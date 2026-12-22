@@ -1,5 +1,6 @@
 name: Feature request
 description: Propose a change to TryPost. A maintainer approves it before anyone writes code.
+title: "[Feature]: "
 type: Feature
 labels: [needs-triage]
 body:
@@ -7,6 +8,8 @@ body:
     attributes:
       value: |
         We accept requests that solve a real problem for many people who schedule and publish with TryPost.
+
+        After `[Feature]: `, write in the title what you want to do, not how to build it: `[Feature]: Choose who can see a Mastodon post`.
 
         Do not open a pull request for a new feature or a change to existing behavior until a maintainer adds the `approved` label to this issue. Read [What you can send](https://github.com/trypostit/trypost/blob/main/CONTRIBUTING.md#what-you-can-send) first. For questions and open ideas, use [Discussions](https://github.com/trypostit/trypost/discussions).
 

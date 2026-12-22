@@ -15,7 +15,7 @@ installs in the next release. Older releases get no backports: upgrade to the la
 
 Do not open a public issue, discussion or pull request. Use **Security → Report a vulnerability**
 on this repository ([open a private advisory](https://github.com/trypostit/trypost/security/advisories/new)).
-If you cannot use it, write to support@trypost.it with "Security" in the subject and no technical
+If you cannot use it, write to github@trypost.it with "Security" in the subject and no technical
 details in the first message.
 
 Include:
