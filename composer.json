@@ -57,7 +57,7 @@
         "socialiteproviders/facebook": "^4.1",
         "socialiteproviders/instagram": "^5.1",
         "socialiteproviders/linkedin": "^5.0",
-        "socialiteproviders/pinterest": "^4.3",
+        "socialiteproviders/pinterest": "^5.0",
         "socialiteproviders/tiktok": "^5.2",
         "socialiteproviders/twitter": "^4.1",
         "spatie/laravel-activitylog": "^5.1",
