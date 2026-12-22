@@ -33,7 +33,7 @@
         }
     ],
     "require": {
-        "php": "^8.2",
+        "php": "^8.6",
         "google/apiclient": "^2.19",
         "inertiajs/inertia-laravel": "^3.5.1",
         "intervention/image": "^4.0",

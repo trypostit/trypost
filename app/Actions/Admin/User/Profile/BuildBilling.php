@@ -104,7 +104,7 @@ class BuildBilling
         }
 
         try {
-            $invoices = $account->invoicesIncludingPending(['limit' => self::INVOICES, 'expand' => ['data.discounts']]);
+            $invoices = $account->invoicesIncludingPending(['limit' => self::INVOICES, 'expand' => ['data.discounts.source.coupon']]);
 
             return [
                 'cards' => self::cards($account, $subscription),
@@ -138,7 +138,7 @@ class BuildBilling
         return collect($stripeInvoice->discounts)
             ->filter(fn (mixed $discount): bool => is_object($discount))
             ->map(fn (object $discount): array => [
-                'name' => data_get($discount, 'coupon.name') ?? data_get($discount, 'coupon.id'),
+                'name' => data_get($discount, 'source.coupon.name') ?? data_get($discount, 'source.coupon.id'),
                 'amount_off' => Cashier::formatAmount((int) $amounts->get((string) data_get($discount, 'id'), 0), $stripeInvoice->currency),
                 'invoice_date' => $invoice->date()->toIso8601String(),
             ])

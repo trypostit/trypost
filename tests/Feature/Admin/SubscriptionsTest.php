@@ -107,8 +107,8 @@ test('the MRR after coupons takes off the discounts still running, a yearly pric
             ['id' => 'si_1', 'object' => 'subscription_item', 'quantity' => 1, 'price' => ['id' => 'price_y', 'object' => 'price', 'unit_amount' => 19000, 'recurring' => ['interval' => 'year', 'interval_count' => 1]]],
         ]],
         'discounts' => [
-            ['id' => 'di_1', 'object' => 'discount', 'end' => null, 'coupon' => ['id' => 'HALF', 'object' => 'coupon', 'percent_off' => 50]],
-            ['id' => 'di_2', 'object' => 'discount', 'end' => $now->subDay()->timestamp, 'coupon' => ['id' => 'OLD', 'object' => 'coupon', 'amount_off' => 1000]],
+            ['id' => 'di_1', 'object' => 'discount', 'end' => null, 'source' => ['type' => 'coupon', 'coupon' => ['id' => 'HALF', 'object' => 'coupon', 'percent_off' => 50]]],
+            ['id' => 'di_2', 'object' => 'discount', 'end' => $now->subDay()->timestamp, 'source' => ['type' => 'coupon', 'coupon' => ['id' => 'OLD', 'object' => 'coupon', 'amount_off' => 1000]]],
         ],
     ]);
 
@@ -278,7 +278,7 @@ test('the MRR after coupons takes a fixed amount off once per invoice, however m
             ['id' => 'si_2', 'object' => 'subscription_item', 'quantity' => 2, 'price' => ['id' => 'price_b', 'object' => 'price', 'unit_amount' => 500, 'recurring' => ['interval' => 'month', 'interval_count' => 1]]],
         ]],
         'discounts' => [
-            ['id' => 'di_1', 'object' => 'discount', 'end' => null, 'coupon' => ['id' => 'TEN', 'object' => 'coupon', 'amount_off' => 1000]],
+            ['id' => 'di_1', 'object' => 'discount', 'end' => null, 'source' => ['type' => 'coupon', 'coupon' => ['id' => 'TEN', 'object' => 'coupon', 'amount_off' => 1000]]],
         ],
     ]);
 
@@ -308,7 +308,7 @@ test('the MRR after coupons reads every paying subscription from Stripe', functi
     fakeStripeReads(subscriptions: [
         ['id' => 'sub_a', 'object' => 'subscription', 'status' => 'active', 'items' => $item(1900), 'discounts' => []],
         ['id' => 'sub_p', 'object' => 'subscription', 'status' => 'past_due', 'items' => $item(9900), 'discounts' => [
-            ['id' => 'di_1', 'object' => 'discount', 'end' => null, 'coupon' => ['id' => 'HALF', 'object' => 'coupon', 'percent_off' => 50]],
+            ['id' => 'di_1', 'object' => 'discount', 'end' => null, 'source' => ['type' => 'coupon', 'coupon' => ['id' => 'HALF', 'object' => 'coupon', 'percent_off' => 50]]],
         ]],
     ]);
 
@@ -498,7 +498,7 @@ test('the MRR after coupons never goes below zero, and skips an item it cannot p
             ['id' => 'si_2', 'object' => 'subscription_item', 'quantity' => 1, 'price' => ['id' => 'price_once', 'object' => 'price', 'unit_amount' => 700, 'recurring' => null]],
         ]],
         'discounts' => [
-            ['id' => 'di_1', 'object' => 'discount', 'end' => null, 'coupon' => ['id' => 'BIG', 'object' => 'coupon', 'amount_off' => 5000]],
+            ['id' => 'di_1', 'object' => 'discount', 'end' => null, 'source' => ['type' => 'coupon', 'coupon' => ['id' => 'BIG', 'object' => 'coupon', 'amount_off' => 5000]]],
         ],
     ]);
 

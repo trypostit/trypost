@@ -47,8 +47,8 @@ test('another proxy is trusted when listed', function () {
         ->and(trustedProxiesClientIp($this, TRUSTED_PROXIES_CLOUDFLARE_IP))->toBe(TRUSTED_PROXIES_CLOUDFLARE_IP);
 });
 
-test('every proxy is trusted with a wildcard', function () {
+test('a wildcard trusts the calling proxy only, so the client ip it appended wins', function () {
     config(['trustedproxy.proxies' => '*']);
 
-    expect(trustedProxiesClientIp($this, '198.51.100.7'))->toBe(TRUSTED_PROXIES_FAKED_IP);
+    expect(trustedProxiesClientIp($this, '198.51.100.7'))->toBe(TRUSTED_PROXIES_CLIENT_IP);
 });

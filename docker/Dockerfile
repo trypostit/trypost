@@ -7,13 +7,19 @@
 #   docker build --target production -t trypost:prod -f docker/Dockerfile .
 # ----------------------------------------------------------------------------
 
-ARG PHP_VERSION=8.5.12
+ARG PHP_VERSION=8.6.1
+# imagick has no release that builds on PHP 8.6 yet: pin a master commit until one ships.
+ARG IMAGICK_VERSION=dev-master#6e058f221ce6e51173608b99da6e47e45b621934
 ARG NODE_VERSION=22
 
 # ----------------------------------------------------------------------------
 # Stage 1: system-base — PHP-FPM + system packages + extensions
 # ----------------------------------------------------------------------------
 FROM php:${PHP_VERSION}-fpm-alpine AS system-base
+
+ARG IMAGICK_VERSION
+
+COPY --from=ghcr.io/php/pie:bin /pie /usr/bin/pie
 
 RUN apk add --no-cache \
         nginx \
@@ -39,6 +45,7 @@ RUN apk add --no-cache \
         oniguruma-dev \
         icu-dev \
         linux-headers \
+        libtool \
         $PHPIZE_DEPS \
     && docker-php-ext-configure gd --with-freetype --with-jpeg --with-webp --with-avif \
     && docker-php-ext-install -j"$(nproc)" \
@@ -52,10 +59,8 @@ RUN apk add --no-cache \
         pcntl \
         intl \
         sockets \
-    && pecl install redis \
-    && printf "\\n" | pecl install imagick \
-    && docker-php-ext-enable redis imagick \
-    && apk del $PHPIZE_DEPS \
+    && pie install "imagick/imagick:${IMAGICK_VERSION}" \
+    && apk del libtool $PHPIZE_DEPS \
     && rm -rf /tmp/* /var/cache/apk/*
 
 COPY --from=composer:2 /usr/bin/composer /usr/bin/composer
