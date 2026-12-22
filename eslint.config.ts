@@ -12,6 +12,7 @@ export default defineConfigWithVueTs(
             'node_modules',
             'public',
             'tailwind.config.js',
+            'maizzle/.maizzle',
             'resources/js/components/ui/*',
             // Wayfinder regenerates these on every build with import order
             // matching PHP file scan, not alphabetical. Excluding them avoids
@@ -19,6 +20,13 @@ export default defineConfigWithVueTs(
             'resources/js/actions/**',
             'resources/js/routes/**',
         ],
+    },
+    {
+        // Email templates carry Blade inside <Raw>, which is not a Vue expression.
+        files: ['maizzle/**/*.vue'],
+        rules: {
+            'vue/no-parsing-error': 'off',
+        },
     },
     {
         plugins: {
