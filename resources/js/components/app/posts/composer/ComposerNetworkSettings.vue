@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import ComposerLiveDataPending from '@/components/app/posts/composer/ComposerLiveDataPending.vue';
 import AiGeneratedRow from '@/components/app/posts/editor/AiGeneratedRow.vue';
 import DiscordSettings from '@/components/app/posts/editor/DiscordSettings.vue';
+import FacebookSettings from '@/components/app/posts/editor/FacebookSettings.vue';
 import GoogleBusinessSettings from '@/components/app/posts/editor/GoogleBusinessSettings.vue';
 import InstagramSettings from '@/components/app/posts/editor/InstagramSettings.vue';
 import LinkedInSettings from '@/components/app/posts/editor/LinkedInSettings.vue';
@@ -13,8 +14,7 @@ import ThreadsSettings from '@/components/app/posts/editor/ThreadsSettings.vue';
 import TikTokSettings from '@/components/app/posts/editor/TikTokSettings.vue';
 import YouTubeSettings from '@/components/app/posts/editor/YouTubeSettings.vue';
 import { useComposerLiveState } from '@/composables/app/useComposerData';
-import { filled } from '@/lib/helpers';
-import { isImage, isVideo } from '@/lib/mediaType';
+import { isVideo } from '@/lib/mediaType';
 import type { PinterestBoardsPayload } from '@/types';
 import type { ChannelTikTokCreatorInfo } from '@/types/app/channel';
 import { ContentType } from '@/types/app/content-type';
@@ -87,18 +87,6 @@ const AI_GENERATED_ROWS: Partial<
         metaKey: 'is_ai_generated',
         testId: 'instagram-ai-generated',
     },
-    [ContentType.FacebookPost]: {
-        metaKey: 'is_ai_generated',
-        testId: 'facebook-ai-generated',
-    },
-    [ContentType.FacebookReel]: {
-        metaKey: 'is_ai_generated',
-        testId: 'facebook-ai-generated',
-    },
-    [ContentType.FacebookStory]: {
-        metaKey: 'is_ai_generated',
-        testId: 'facebook-ai-generated',
-    },
     [ContentType.TikTokVideo]: { metaKey: 'is_aigc', testId: 'tiktok-ai-generated' },
     [ContentType.XPost]: { metaKey: 'is_ai_generated', testId: 'x-ai-generated' },
     [ContentType.XPoll]: { metaKey: 'is_ai_generated', testId: 'x-ai-generated' },
@@ -107,34 +95,11 @@ const AI_GENERATED_ROWS: Partial<
 const aiRow = computed(
     () => AI_GENERATED_ROWS[props.destination.content_type] ?? null,
 );
-const aiUnavailableKey = computed((): string | null => {
-    if (props.destination.content_type !== ContentType.FacebookStory) {
-        return null;
-    }
-
-    const [firstMedia] = props.destination.media;
-
-    if (isImage(firstMedia)) {
-        return 'posts.form.ai_generated.facebook_photo_story';
-    }
-
-    return null;
-});
-const aiDisabled = computed((): boolean => {
-    if (filled(aiUnavailableKey.value)) {
-        return true;
-    }
-
-    return props.disabled;
-});
 const aiGenerated = computed({
-    get: (): boolean => {
-        if (!aiRow.value || filled(aiUnavailableKey.value)) {
-            return false;
-        }
-
-        return props.destination.meta?.[aiRow.value.metaKey] === true;
-    },
+    get: (): boolean =>
+        aiRow.value
+            ? props.destination.meta?.[aiRow.value.metaKey] === true
+            : false,
     set: (value: boolean) => {
         if (aiRow.value) {
             update({ ...props.destination.meta, [aiRow.value.metaKey]: value });
@@ -211,6 +176,14 @@ const aiGenerated = computed({
             :disabled="disabled"
             @update:meta="update"
         />
+        <FacebookSettings
+            v-else-if="account.platform === Platform.Facebook"
+            :content-type="destination.content_type"
+            :media="destination.media"
+            :meta="destination.meta"
+            :disabled="disabled"
+            @update:meta="update"
+        />
         <GoogleBusinessSettings
             v-else-if="account.platform === Platform.GoogleBusiness"
             :platform-index="platformIndex"
@@ -237,8 +210,7 @@ const aiGenerated = computed({
             v-if="aiRow"
             v-model="aiGenerated"
             :test-id="aiRow.testId"
-            :disabled="aiDisabled"
-            :unavailable-key="aiUnavailableKey"
+            :disabled="disabled"
         />
     </div>
 </template>

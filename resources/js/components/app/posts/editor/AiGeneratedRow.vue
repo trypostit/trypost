@@ -11,14 +11,9 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 
-withDefaults(
-    defineProps<{
-        testId: string;
-        disabled?: boolean;
-        unavailableKey?: string | null;
-    }>(),
-    { disabled: false, unavailableKey: null },
-);
+withDefaults(defineProps<{ testId: string; disabled?: boolean }>(), {
+    disabled: false,
+});
 
 const checked = defineModel<boolean>({ required: true });
 </script>
@@ -63,13 +58,7 @@ const checked = defineModel<boolean>({ required: true });
                     :aria-label="$t('posts.form.ai_generated.label')"
                 />
             </div>
-            <p
-                v-if="unavailableKey"
-                class="text-xs text-muted-foreground"
-                :data-testid="`${testId}-unavailable`"
-            >
-                {{ $t(unavailableKey) }}
-            </p>
+            <slot />
         </SettingsRow>
     </SettingsSection>
 </template>
