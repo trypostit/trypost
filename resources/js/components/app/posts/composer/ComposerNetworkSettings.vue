@@ -4,6 +4,7 @@ import { computed } from 'vue';
 import ComposerLiveDataPending from '@/components/app/posts/composer/ComposerLiveDataPending.vue';
 import AiGeneratedRow from '@/components/app/posts/editor/AiGeneratedRow.vue';
 import DiscordSettings from '@/components/app/posts/editor/DiscordSettings.vue';
+import FacebookSettings from '@/components/app/posts/editor/FacebookSettings.vue';
 import GoogleBusinessSettings from '@/components/app/posts/editor/GoogleBusinessSettings.vue';
 import InstagramSettings from '@/components/app/posts/editor/InstagramSettings.vue';
 import LinkedInSettings from '@/components/app/posts/editor/LinkedInSettings.vue';
@@ -170,6 +171,14 @@ const aiGenerated = computed({
                 account.platform === Platform.LinkedInPage
             "
             :account-id="account.id"
+            :media="destination.media"
+            :meta="destination.meta"
+            :disabled="disabled"
+            @update:meta="update"
+        />
+        <FacebookSettings
+            v-else-if="account.platform === Platform.Facebook"
+            :content-type="destination.content_type"
             :media="destination.media"
             :meta="destination.meta"
             :disabled="disabled"

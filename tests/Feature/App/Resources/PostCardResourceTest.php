@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Post\BuildPublishPageProps;
+use App\Enums\Facebook\AiLabelFailure;
 use App\Enums\Facebook\CoverFailure;
 use App\Exceptions\Social\ErrorCategory;
 use App\Http\Resources\App\PostCardResource;
@@ -12,6 +13,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceLabel;
 use App\Services\Social\InstagramPublisher;
+use App\Support\Social\FacebookAiLabel;
 use App\Support\Social\FacebookCover;
 
 beforeEach(function () {
@@ -36,6 +38,7 @@ function postCardAsBefore(Post $post): array
         'youtube_thumbnail_warning' => null,
         'instagram_comment_skipped' => false,
         'facebook_cover_warning' => false,
+        'facebook_ai_label_warning' => false,
     ];
 
     $card['user'] = $post->user === null ? null : [
@@ -79,7 +82,7 @@ test('a card without its relations loaded leaves them out', function () {
     $card = PostCardResource::make($post->fresh())->resolve();
 
     expect($card)->not->toHaveKeys(['social_account', 'user', 'labels'])
-        ->and($card)->toEqual([...$post->fresh()->toArray(), 'failure' => null, 'youtube_thumbnail_warning' => null, 'instagram_comment_skipped' => false, 'facebook_cover_warning' => false]);
+        ->and($card)->toEqual([...$post->fresh()->toArray(), 'failure' => null, 'youtube_thumbnail_warning' => null, 'instagram_comment_skipped' => false, 'facebook_cover_warning' => false, 'facebook_ai_label_warning' => false]);
 });
 
 test('a rejected post keeps its failure when its context has no category', function () {
@@ -112,6 +115,16 @@ test('a facebook video published without its cover shows the warning, not a fail
 
     expect($card['failure'])->toBeNull()
         ->and($card['facebook_cover_warning'])->toBeTrue();
+});
+
+test('a facebook post published without its AI label shows the warning, not a failure', function () {
+    $post = Post::factory()->forAccount($this->channel)->published()->create(['user_id' => $this->user->id]);
+    FacebookAiLabel::recordWarning($post, AiLabelFailure::Refused, ['category' => ErrorCategory::Permission->value]);
+
+    $card = PostCardResource::make($post->fresh())->resolve();
+
+    expect($card['failure'])->toBeNull()
+        ->and($card['facebook_ai_label_warning'])->toBeTrue();
 });
 
 test('a failure category the app does not know reads as no category', function () {

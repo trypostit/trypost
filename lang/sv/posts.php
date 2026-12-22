@@ -536,6 +536,7 @@ return [
         'ai_generated' => [
             'label' => 'AI-genererat',
             'hint' => 'Informera tittare om att ditt innehåll har genererats eller redigerats med AI.',
+            'facebook_photo_story' => 'Facebook tar bara emot AI-etiketten på Stories med video. Lägg till en video i stället för ett foto för att använda den.',
         ],
         'mastodon' => [
             'content_warning' => 'Innehållsvarning',
@@ -1120,6 +1121,11 @@ return [
             'badge' => 'Varning',
             'title' => 'Omslaget användes inte',
             'description' => 'Din omslagsbild användes inte på den här videon. Du kan ange den på Facebook.',
+        ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Varning',
+            'title' => 'AI-etiketten lades inte till',
+            'description' => 'Facebook lade inte till AI-etiketten på det här inlägget. Du kan lägga till den på Facebook.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Varning',
