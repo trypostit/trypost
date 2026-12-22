@@ -544,6 +544,7 @@ return [
         'ai_generated' => [
             'label' => 'Gerado por IA',
             'hint' => 'Avise aos espectadores que o conteúdo foi gerado ou editado com IA.',
+            'facebook_photo_story' => 'O Facebook só aceita o rótulo de IA em Stories com vídeo. Para usar, adicione um vídeo no lugar da foto.',
         ],
         'mastodon' => [
             'content_warning' => 'Aviso de conteúdo',
@@ -1128,6 +1129,11 @@ return [
             'badge' => 'Atenção',
             'title' => 'Capa não aplicada',
             'description' => 'Sua imagem de capa não foi aplicada neste vídeo. Você pode definir a capa no Facebook.',
+        ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Atenção',
+            'title' => 'Rótulo de IA não adicionado',
+            'description' => 'O Facebook não adicionou o rótulo de IA a este post. Você pode adicioná-lo no Facebook.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Atenção',

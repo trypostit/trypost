@@ -544,6 +544,7 @@ return [
         'ai_generated' => [
             'label' => 'Généré par IA',
             'hint' => 'Indiquez aux spectateurs que le contenu a été généré ou modifié par IA.',
+            'facebook_photo_story' => 'Facebook n\'accepte l\'étiquette IA que sur les stories avec une vidéo. Pour l\'utiliser, ajoutez une vidéo à la place de la photo.',
         ],
         'mastodon' => [
             'content_warning' => 'Avertissement',
@@ -1128,6 +1129,11 @@ return [
             'badge' => 'Attention',
             'title' => 'Couverture non appliquée',
             'description' => 'Votre image de couverture n\'a pas été appliquée à cette vidéo. Vous pouvez la définir sur Facebook.',
+        ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Attention',
+            'title' => 'Étiquette IA non ajoutée',
+            'description' => 'Facebook n\'a pas ajouté l\'étiquette IA à cette publication. Vous pouvez l\'ajouter sur Facebook.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Attention',

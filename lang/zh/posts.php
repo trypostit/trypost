@@ -544,6 +544,7 @@ return [
         'ai_generated' => [
             'label' => 'AI 生成',
             'hint' => '告诉观众内容是由 AI 生成或编辑的。',
+            'facebook_photo_story' => 'Facebook 仅支持为包含视频的快拍添加 AI 标签。如需使用，请添加视频来代替照片。',
         ],
         'mastodon' => [
             'content_warning' => '内容警告',
@@ -1128,6 +1129,11 @@ return [
             'badge' => '注意',
             'title' => '封面未应用',
             'description' => '封面图片未应用到此视频。你可以在 Facebook 上设置。',
+        ],
+        'facebook_ai_label_warning' => [
+            'badge' => '注意',
+            'title' => '未添加 AI 标签',
+            'description' => 'Facebook 未给此帖子添加 AI 标签。你可以在 Facebook 上添加。',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => '注意',

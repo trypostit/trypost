@@ -544,6 +544,7 @@ return [
         'ai_generated' => [
             'label' => 'AI ile üretildi',
             'hint' => 'İzleyicilere içeriğin AI ile üretildiğini veya düzenlendiğini bildirin.',
+            'facebook_photo_story' => 'Facebook, AI etiketini yalnızca videolu hikayelerde kabul eder. Etiketi kullanmak için fotoğraf yerine video ekleyin.',
         ],
         'mastodon' => [
             'content_warning' => 'İçerik uyarısı',
@@ -1128,6 +1129,11 @@ return [
             'badge' => 'Uyarı',
             'title' => 'Kapak uygulanmadı',
             'description' => 'Kapak görseliniz bu videoya uygulanmadı. Kapağı Facebook\'ta ayarlayabilirsiniz.',
+        ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Uyarı',
+            'title' => 'AI etiketi eklenmedi',
+            'description' => 'Facebook bu gönderiye AI etiketini eklemedi. Etiketi Facebook\'ta ekleyebilirsiniz.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Uyarı',

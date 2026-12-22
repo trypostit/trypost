@@ -544,6 +544,7 @@ return [
         'ai_generated' => [
             'label' => 'AI-generated',
             'hint' => 'Tell viewers your content was generated or edited with AI.',
+            'facebook_photo_story' => 'Facebook only labels Stories with a video. To use the AI label, add a video instead of a photo.',
         ],
         'mastodon' => [
             'content_warning' => 'Content warning',
@@ -1128,6 +1129,11 @@ return [
             'badge' => 'Warning',
             'title' => 'Cover not applied',
             'description' => 'Your cover image wasn\'t applied to this video. You can set it on Facebook.',
+        ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Warning',
+            'title' => 'AI label not added',
+            'description' => 'Facebook didn\'t add the AI label to this post. You can add it on Facebook.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Warning',

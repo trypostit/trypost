@@ -544,6 +544,7 @@ return [
         'ai_generated' => [
             'label' => 'Dibuat AI',
             'hint' => 'Beri tahu penonton bahwa kontenmu dibuat atau diedit dengan AI.',
+            'facebook_photo_story' => 'Facebook hanya menerima label AI di Story dengan video. Untuk memakainya, tambahkan video sebagai ganti foto.',
         ],
         'mastodon' => [
             'content_warning' => 'Peringatan konten',
@@ -1128,6 +1129,11 @@ return [
             'badge' => 'Perhatian',
             'title' => 'Sampul tidak diterapkan',
             'description' => 'Gambar sampulmu tidak diterapkan ke video ini. Kamu bisa mengaturnya di Facebook.',
+        ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Perhatian',
+            'title' => 'Label AI tidak ditambahkan',
+            'description' => 'Facebook tidak menambahkan label AI ke postingan ini. Kamu bisa menambahkannya di Facebook.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Perhatian',
