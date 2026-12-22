@@ -13,9 +13,11 @@ use Illuminate\Contracts\Database\Eloquent\Builder;
 class MoveAnalyticsIdentity
 {
     /**
-     * Carries a card's analytics over when a reconnect seats it under another
-     * platform of its network (Instagram Login and Instagram through Facebook
-     * report different ids for one account). Its publications and daily
+     * Carries a card's analytics over when its identity changes: a reconnect
+     * seats it under another platform of its network (Instagram Login and
+     * Instagram through Facebook report different ids for one account), or a
+     * Pinterest card stored by its username takes its account id
+     * (AdoptPinterestAccountId). Its publications and daily
      * snapshots follow the card, so their metrics keep being collected. A sync
      * state follows it too, unless the new identity already has one from an
      * earlier connection: the card takes that one over and the old one is

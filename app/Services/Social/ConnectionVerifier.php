@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Social;
 
+use App\Actions\SocialAccount\AdoptPinterestAccountId;
 use App\Actions\SocialAccount\ReadBlueskySession;
 use App\Actions\SocialAccount\SyncXSubscription;
 use App\Enums\SocialAccount\Platform;
@@ -803,6 +804,8 @@ class ConnectionVerifier
         }
 
         if ($response->successful()) {
+            AdoptPinterestAccountId::execute($account, (string) $response->json('id'));
+
             return true;
         }
 

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
+use App\Actions\SocialAccount\AdoptPinterestAccountId;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
+use App\Models\Workspace;
 use App\Support\Social\PendingConnection;
 use Exception;
 use Illuminate\Http\RedirectResponse;
@@ -37,6 +39,8 @@ class PinterestController extends SocialController
         try {
             $socialUser = Socialite::driver($this->driver)->user();
 
+            $this->adoptAccountId($workspace, (string) $socialUser->getId(), (string) $socialUser->getNickname());
+
             $scopes = $this->reportedScopes($socialUser->approvedScopes);
 
             return $this->refusalForMissingPublishScopes($scopes) ?? $this->offerIdentities($workspace, [
@@ -64,6 +68,18 @@ class PinterestController extends SocialController
             ]);
 
             return $this->failConnection('error_connecting');
+        }
+    }
+
+    private function adoptAccountId(Workspace $workspace, string $accountId, string $username): void
+    {
+        $connectedByUsername = $workspace->socialAccounts()
+            ->where('platform', $this->platform)
+            ->where('platform_user_id', $username)
+            ->first();
+
+        if (filled($connectedByUsername)) {
+            AdoptPinterestAccountId::execute($connectedByUsername, $accountId);
         }
     }
 }

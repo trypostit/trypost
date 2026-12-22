@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\TokenExpiredException;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
+use App\Models\AnalyticsPublication;
 use App\Models\SocialAccount;
 use App\Services\Social\ConnectionVerifier;
 use Illuminate\Database\Events\QueryExecuted;
@@ -1265,6 +1267,47 @@ test('youtube verify throws TokenExpiredException on a bare 401', function () {
 
     expect(fn () => (new ConnectionVerifier)->verify($account))
         ->toThrow(TokenExpiredException::class);
+});
+
+test('pinterest verify moves a channel stored by its username to the stable account id, with its analytics', function () {
+    Http::fake([
+        config('trypost.platforms.pinterest.api').'/user_account' => Http::response(['id' => '549755885175', 'username' => 'pinner']),
+    ]);
+
+    $account = SocialAccount::factory()->pinterest()->create([
+        'platform_user_id' => 'pinner',
+        'token_expires_at' => now()->addDays(30),
+    ]);
+    $publication = AnalyticsPublication::factory()->create([
+        'workspace_id' => $account->workspace_id,
+        'social_account_id' => $account->id,
+        'platform' => Platform::Pinterest,
+        'network' => Platform::Pinterest->network(),
+        'platform_user_id' => 'pinner',
+    ]);
+
+    expect((new ConnectionVerifier)->verify($account))->toBeTrue()
+        ->and($account->platform_user_id)->toBe('549755885175')
+        ->and($account->fresh()->platform_user_id)->toBe('549755885175')
+        ->and($publication->fresh()->platform_user_id)->toBe('549755885175');
+});
+
+test('pinterest verify leaves a channel stored by its username when another channel of the workspace holds the account id', function () {
+    Http::fake([
+        config('trypost.platforms.pinterest.api').'/user_account' => Http::response(['id' => '549755885175', 'username' => 'pinner']),
+    ]);
+
+    $account = SocialAccount::factory()->pinterest()->create([
+        'platform_user_id' => 'pinner',
+        'token_expires_at' => now()->addDays(30),
+    ]);
+    SocialAccount::factory()->pinterest()->create([
+        'workspace_id' => $account->workspace_id,
+        'platform_user_id' => '549755885175',
+    ]);
+
+    expect((new ConnectionVerifier)->verify($account))->toBeTrue()
+        ->and($account->fresh()->platform_user_id)->toBe('pinner');
 });
 
 test('pinterest verify treats a 5xx as platform unavailable, not a disconnect', function () {
