@@ -80,7 +80,10 @@ your account.
    Run the narrowest set: `php artisan test --compact <file>`.
 4. Run `vendor/bin/pint --dirty` and `npm run lint`.
 5. Write the release notes (see below).
-6. Open the pull request with the template, and link the issue it closes.
+6. Open the pull request with the template, and link the issue it closes. Its title is one
+   imperative sentence that says what the user can do now or what stops going wrong, for example
+   `Retry a LinkedIn video that is still processing`: no `fix:` or `feat:` prefix, no class or file
+   names. It becomes the commit on `main` and the line in the release.
 
 Keep the branch up to date with `main`. Pull requests are merged with **Squash and merge**.
 

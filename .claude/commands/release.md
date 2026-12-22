@@ -317,13 +317,13 @@ After confirmation, in this exact order. Steps 4–6 (tag + release) run from `m
    git checkout -b chore/release-<version>-artifacts
    git add releases/<version>/changelog.md releases/<version>/email.md releases/<version>/banner.html releases/<version>/thumbnail.png
    git rm --quiet <each changelog.d file the release used>
-   git commit -m "chore(release): add <version> changelog, customer email, and thumbnail artifacts"
+   git commit -m "Add the <version> changelog, customer email and banner"
    git push -u origin chore/release-<version>-artifacts
    ```
 8. Open the PR against `main` (body: what the files are + a link to the GitHub release):
    ```bash
    gh pr create --base main --head chore/release-<version>-artifacts \
-     --title "chore(release): <version> changelog, customer email + thumbnail artifacts" \
+     --title "Add the <version> changelog, customer email and banner" \
      --label no-changelog \
      --body "<short body — the artifact files + link to the release>"
    ```

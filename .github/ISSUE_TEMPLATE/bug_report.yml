@@ -1,5 +1,6 @@
 name: Bug report
 description: Report a problem in TryPost that you can reproduce.
+title: "[Bug]: "
 type: Bug
 labels: [needs-triage]
 body:
@@ -7,6 +8,8 @@ body:
     attributes:
       value: |
         Thanks for reporting a bug. Answer every required field: we close reports that do not have enough data to reproduce the problem.
+
+        After `[Bug]: `, write in the title what goes wrong as you see it, with the network or the screen: `[Bug]: A LinkedIn video post fails after two minutes of processing`.
 
         Do not include access tokens, API keys, `.env` values, passwords or private data. Report a vulnerability through the [private security process](https://github.com/trypostit/trypost/security/advisories/new), never here.
 
