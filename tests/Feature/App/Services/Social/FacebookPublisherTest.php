@@ -414,7 +414,7 @@ test('a video marked as AI-generated discloses it when it is published', functio
 
     Http::assertSent(fn (Request $request): bool => Str::contains($request->url(), "/page_123/{$edge}")
         && data_get($request->data(), 'upload_phase') === 'finish'
-        && data_get($request->data(), 'is_ai_generated') === 'true');
+        && data_get($request->data(), 'is_ai_generated') === true);
 })->with('facebook resumable video formats');
 
 test('a page post marked as AI-generated is published without the label, which facebook takes only on a live post', function (array $media, string $edge) {

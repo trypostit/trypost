@@ -78,7 +78,7 @@ test('a live post is labeled by editing it, with nothing but the label', functio
     Http::assertSentCount(1);
     Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
         && $request->url() === labelGraphUrl('page_123_1')
-        && $request->data() === ['access_token' => $this->account->access_token, 'is_ai_generated' => 'true']);
+        && $request->data() === ['access_token' => $this->account->access_token, 'is_ai_generated' => true]);
     expect($post->fresh()->error_context)->toBeNull();
 })->with([
     'text' => [[]],
@@ -102,7 +102,7 @@ test('a feed video is labeled on its page post once facebook has processed it', 
 
     Http::assertSent(fn (Request $request): bool => $request->method() === 'POST'
         && $request->url() === labelGraphUrl('page_123_987')
-        && data_get($request->data(), 'is_ai_generated') === 'true');
+        && data_get($request->data(), 'is_ai_generated') === true);
     expect($post->fresh())
         ->error_context->toBeNull()
         ->platform_post_id->toBe('video_123');

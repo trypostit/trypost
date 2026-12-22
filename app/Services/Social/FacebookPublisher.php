@@ -327,7 +327,7 @@ class FacebookPublisher
             'video_state' => 'PUBLISHED',
             'access_token' => $accessToken,
             'description' => $content,
-            'is_ai_generated' => $isAiGenerated ? 'true' : null,
+            'is_ai_generated' => $isAiGenerated ?: null,
         ], 'reel finish');
 
         $reelId = $response->json('id') ?? $videoId;
@@ -353,7 +353,7 @@ class FacebookPublisher
             'upload_phase' => 'finish',
             'video_id' => $videoId,
             'access_token' => $accessToken,
-            'is_ai_generated' => $isAiGenerated ? 'true' : null,
+            'is_ai_generated' => $isAiGenerated ?: null,
         ], 'story finish');
 
         return $this->storyResult($pageId, $response->json('post_id') ?? $videoId);
@@ -709,7 +709,7 @@ class FacebookPublisher
     {
         $this->postToGraph($pagePostId, [
             'access_token' => $post->socialAccount->access_token,
-            'is_ai_generated' => 'true',
+            'is_ai_generated' => true,
         ], 'AI label', transientFailsForNow: true);
     }
 
@@ -813,7 +813,7 @@ class FacebookPublisher
      * `$transientFailsForNow`, a failure a later try may fix
      * (`GraphError::isTransientFailure()`) is thrown as unavailable instead.
      *
-     * @param  array<string, string|null>  $payload
+     * @param  array<string, string|bool|null>  $payload
      */
     private function postToGraph(string $path, array $payload, string $label, bool $reportFailure = true, ?string $image = null, string $imageField = 'thumb', bool $transientFailsForNow = false): Response
     {
@@ -869,12 +869,12 @@ class FacebookPublisher
     /**
      * The fields without the blank ones (no caption, no alt text, no link), which the request leaves out.
      *
-     * @param  array<string, string|null>  $fields
-     * @return array<string, string>
+     * @param  array<string, string|bool|null>  $fields
+     * @return array<string, string|bool>
      */
     private function filledFields(array $fields): array
     {
-        return Arr::where($fields, fn (?string $value): bool => filled($value));
+        return Arr::where($fields, filled(...));
     }
 
     /**
