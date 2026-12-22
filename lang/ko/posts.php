@@ -536,6 +536,7 @@ return [
         'ai_generated' => [
             'label' => 'AI 생성',
             'hint' => '콘텐츠가 AI로 생성 또는 편집되었음을 시청자에게 알립니다.',
+            'facebook_photo_story' => 'Facebook은 동영상이 있는 스토리에만 AI 라벨을 지원합니다. 라벨을 사용하려면 사진 대신 동영상을 추가하세요.',
         ],
         'mastodon' => [
             'content_warning' => '콘텐츠 경고',

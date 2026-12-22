@@ -536,6 +536,7 @@ return [
         'ai_generated' => [
             'label' => 'AI ile üretildi',
             'hint' => 'İzleyicilere içeriğin AI ile üretildiğini veya düzenlendiğini bildirin.',
+            'facebook_photo_story' => 'Facebook, AI etiketini yalnızca videolu hikayelerde kabul eder. Etiketi kullanmak için fotoğraf yerine video ekleyin.',
         ],
         'mastodon' => [
             'content_warning' => 'İçerik uyarısı',

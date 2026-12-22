@@ -1357,7 +1357,7 @@ A LinkedIn post (profile or page) takes one thread reply, published as a comment
 
 `meta.is_ai_generated` labels a Facebook Post, Reel or video Story as AI-generated (owner decision December 2026), on Graph API v27.0. Instagram, Instagram through Facebook and Threads keep their own versions. An install that pins an older Facebook version cannot label a Post.
 
-- **Reel and video Story:** `is_ai_generated` goes on the `finish` request. A photo Story has no documented label: the composer hides the switch and the publisher sends nothing.
+- **Reel and video Story:** `is_ai_generated` goes on the `finish` request. A photo Story takes none (`photo_stories` ignores the field, checked against the API): the composer shows the switch off and disabled with the reason, keeping the user's choice for when a video replaces the photo, and the publisher sends nothing.
 - **Post** (text, link, photos or video): Meta takes it only by editing a live post, `POST /{page-post-id}` with nothing but `is_ai_generated`, so `LabelFacebookPost` sends it after the publish. Never send it while a feed video is processing: Facebook refuses it then with code 100 "This app does not have the required permission", which reads like a missing scope. The job waits for `video_status` `ready` and edits `{page id}_{post_id}`, with `post_id` read from the video (a field Meta's Video reference does not list); the post keeps its video id.
 - **A label Facebook refuses never fails the post:** it stays published with `FacebookAiLabel::WARNING` in `error_context`, shown on its card by `PostWarningPopover`. No scope is documented for the label, so it is not a `GatedFeature`.
 

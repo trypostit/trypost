@@ -536,6 +536,7 @@ return [
         'ai_generated' => [
             'label' => 'AI 生成',
             'hint' => '告诉观众内容是由 AI 生成或编辑的。',
+            'facebook_photo_story' => 'Facebook 仅支持为包含视频的快拍添加 AI 标签。如需使用，请添加视频来代替照片。',
         ],
         'mastodon' => [
             'content_warning' => '内容警告',

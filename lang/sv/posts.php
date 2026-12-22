@@ -536,6 +536,7 @@ return [
         'ai_generated' => [
             'label' => 'AI-genererat',
             'hint' => 'Informera tittare om att ditt innehåll har genererats eller redigerats med AI.',
+            'facebook_photo_story' => 'Facebook tar bara emot AI-etiketten på händelser med video. Lägg till en video i stället för ett foto för att använda den.',
         ],
         'mastodon' => [
             'content_warning' => 'Innehållsvarning',

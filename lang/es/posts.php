@@ -536,6 +536,7 @@ return [
         'ai_generated' => [
             'label' => 'Generado con IA',
             'hint' => 'Indica a los espectadores que el contenido se creó o editó con IA.',
+            'facebook_photo_story' => 'Facebook solo admite la etiqueta de IA en historias con video. Para usarla, añade un video en lugar de la foto.',
         ],
         'mastodon' => [
             'content_warning' => 'Aviso de contenido',

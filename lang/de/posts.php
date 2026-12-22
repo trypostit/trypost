@@ -536,6 +536,7 @@ return [
         'ai_generated' => [
             'label' => 'KI-generiert',
             'hint' => 'Zeige deinen Zuschauern, dass dein Inhalt mit KI erstellt oder bearbeitet wurde.',
+            'facebook_photo_story' => 'Facebook kennzeichnet nur Storys mit Video. Füge ein Video statt eines Fotos hinzu, um das KI-Label zu nutzen.',
         ],
         'mastodon' => [
             'content_warning' => 'Inhaltswarnung',

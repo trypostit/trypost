@@ -13,7 +13,8 @@ import ThreadsSettings from '@/components/app/posts/editor/ThreadsSettings.vue';
 import TikTokSettings from '@/components/app/posts/editor/TikTokSettings.vue';
 import YouTubeSettings from '@/components/app/posts/editor/YouTubeSettings.vue';
 import { useComposerLiveState } from '@/composables/app/useComposerData';
-import { isVideo } from '@/lib/mediaType';
+import { filled } from '@/lib/helpers';
+import { isImage, isVideo } from '@/lib/mediaType';
 import type { PinterestBoardsPayload } from '@/types';
 import type { ChannelTikTokCreatorInfo } from '@/types/app/channel';
 import { ContentType } from '@/types/app/content-type';
@@ -103,28 +104,37 @@ const AI_GENERATED_ROWS: Partial<
     [ContentType.XPoll]: { metaKey: 'is_ai_generated', testId: 'x-ai-generated' },
 };
 
-const isFacebookStoryWithoutVideo = computed((): boolean => {
+const aiRow = computed(
+    () => AI_GENERATED_ROWS[props.destination.content_type] ?? null,
+);
+const aiUnavailableKey = computed((): string | null => {
     if (props.destination.content_type !== ContentType.FacebookStory) {
-        return false;
+        return null;
     }
 
     const [firstMedia] = props.destination.media;
 
-    return !isVideo(firstMedia);
-});
-
-const aiRow = computed(() => {
-    if (isFacebookStoryWithoutVideo.value) {
-        return null;
+    if (isImage(firstMedia)) {
+        return 'posts.form.ai_generated.facebook_photo_story';
     }
 
-    return AI_GENERATED_ROWS[props.destination.content_type] ?? null;
+    return null;
+});
+const aiDisabled = computed((): boolean => {
+    if (filled(aiUnavailableKey.value)) {
+        return true;
+    }
+
+    return props.disabled;
 });
 const aiGenerated = computed({
-    get: (): boolean =>
-        aiRow.value
-            ? props.destination.meta?.[aiRow.value.metaKey] === true
-            : false,
+    get: (): boolean => {
+        if (!aiRow.value || filled(aiUnavailableKey.value)) {
+            return false;
+        }
+
+        return props.destination.meta?.[aiRow.value.metaKey] === true;
+    },
     set: (value: boolean) => {
         if (aiRow.value) {
             update({ ...props.destination.meta, [aiRow.value.metaKey]: value });
@@ -227,7 +237,8 @@ const aiGenerated = computed({
             v-if="aiRow"
             v-model="aiGenerated"
             :test-id="aiRow.testId"
-            :disabled="disabled"
+            :disabled="aiDisabled"
+            :unavailable-key="aiUnavailableKey"
         />
     </div>
 </template>

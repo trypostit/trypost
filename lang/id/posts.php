@@ -536,6 +536,7 @@ return [
         'ai_generated' => [
             'label' => 'Dibuat AI',
             'hint' => 'Beri tahu penonton bahwa kontenmu dibuat atau diedit dengan AI.',
+            'facebook_photo_story' => 'Facebook hanya menerima label AI di Story dengan video. Untuk memakainya, tambahkan video sebagai ganti foto.',
         ],
         'mastodon' => [
             'content_warning' => 'Peringatan konten',

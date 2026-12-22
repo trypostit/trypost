@@ -451,7 +451,7 @@ test('the tiktok AI label is the last row and saves is_aigc', function () {
     expect(data_get($post->fresh()->meta, 'is_aigc'))->toBeTrue();
 });
 
-test('a facebook post, reel and video story take the AI label', function (ContentType $contentType, array $media) {
+test('a facebook post, reel and story take the AI label', function (ContentType $contentType, array $media) {
     $post = seedChannelSettingsPost(Platform::Facebook, $contentType, $media);
 
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
@@ -470,16 +470,21 @@ test('a facebook post, reel and video story take the AI label', function (Conten
     'post' => [ContentType::FacebookPost, []],
     'reel' => [ContentType::FacebookReel, [facebookLabelMedia(MediaType::Video)]],
     'video story' => [ContentType::FacebookStory, [facebookLabelMedia(MediaType::Video)]],
+    'story without media' => [ContentType::FacebookStory, []],
 ]);
 
-test('a facebook photo story offers no AI label, which facebook does not take there', function () {
+test('a facebook photo story turns the AI label off and says why, until its photo goes', function () {
     $post = seedChannelSettingsPost(Platform::Facebook, ContentType::FacebookStory, [facebookLabelMedia(MediaType::Image)]);
+    $post->update(['meta' => ['is_ai_generated' => true]]);
 
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
-    waitFor($page, '@composer-customization');
-    waitForCount($page, '@composer-network-settings', 1);
+    waitForState($page, '@facebook-ai-generated', "element.disabled && element.getAttribute('aria-checked') === 'false'");
+    $page->assertSeeIn('@facebook-ai-generated-unavailable', __('posts.form.ai_generated.facebook_photo_story'));
 
-    $page->assertMissing('@facebook-ai-generated')->assertNoJavaScriptErrors();
+    $page->click("@composer-{$post->social_account_id}-remove-0");
+    waitForState($page, '@facebook-ai-generated', "! element.disabled && element.getAttribute('aria-checked') === 'true'");
+
+    $page->assertMissing('@facebook-ai-generated-unavailable')->assertNoJavaScriptErrors();
 });
 
 test('google business seeds event dates in the user time zone and an offer drops the event times', function () {

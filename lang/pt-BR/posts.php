@@ -536,6 +536,7 @@ return [
         'ai_generated' => [
             'label' => 'Gerado por IA',
             'hint' => 'Avise aos espectadores que o conteúdo foi gerado ou editado com IA.',
+            'facebook_photo_story' => 'O Facebook só aceita o rótulo de IA em Stories com vídeo. Para usar, adicione um vídeo no lugar da foto.',
         ],
         'mastodon' => [
             'content_warning' => 'Aviso de conteúdo',

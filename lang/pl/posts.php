@@ -536,6 +536,7 @@ return [
         'ai_generated' => [
             'label' => 'Treść AI',
             'hint' => 'Poinformuj widzów, że treść została wygenerowana lub edytowana przez AI.',
+            'facebook_photo_story' => 'Facebook przyjmuje etykietę AI tylko w relacjach z filmem. Aby jej użyć, dodaj film zamiast zdjęcia.',
         ],
         'mastodon' => [
             'content_warning' => 'Ostrzeżenie',

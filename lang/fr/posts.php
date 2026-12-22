@@ -536,6 +536,7 @@ return [
         'ai_generated' => [
             'label' => 'Généré par IA',
             'hint' => 'Indiquez aux spectateurs que le contenu a été généré ou modifié par IA.',
+            'facebook_photo_story' => 'Facebook n\'accepte l\'étiquette IA que sur les stories avec une vidéo. Pour l\'utiliser, ajoutez une vidéo à la place de la photo.',
         ],
         'mastodon' => [
             'content_warning' => 'Avertissement',

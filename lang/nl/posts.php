@@ -536,6 +536,7 @@ return [
         'ai_generated' => [
             'label' => 'AI-gegenereerd',
             'hint' => 'Laat kijkers weten dat je content met AI is gemaakt of bewerkt.',
+            'facebook_photo_story' => 'Facebook accepteert het AI-label alleen bij verhalen met een video. Voeg een video toe in plaats van een foto om het te gebruiken.',
         ],
         'mastodon' => [
             'content_warning' => 'Inhoudswaarschuwing',

@@ -536,6 +536,7 @@ return [
         'ai_generated' => [
             'label' => 'AI 生成',
             'hint' => 'コンテンツが AI で生成・編集されたことを視聴者に伝えます。',
+            'facebook_photo_story' => 'Facebook の AI ラベルは動画のストーリーズでのみ使えます。使うには、写真の代わりに動画を追加してください。',
         ],
         'mastodon' => [
             'content_warning' => 'コンテンツ警告',
