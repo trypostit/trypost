@@ -4,8 +4,8 @@ contact_links:
     url: https://github.com/trypostit/trypost/security/advisories/new
     about: Report a vulnerability privately. Do not open a public issue.
   - name: TryPost Cloud support
-    url: mailto:support@trypost.it
-    about: A problem with your TryPost Cloud account, billing or a post. Write to support.
+    url: mailto:github@trypost.it
+    about: A problem with your TryPost Cloud account, billing or a post. Write to us.
   - name: Questions and ideas
     url: https://github.com/trypostit/trypost/discussions
     about: Ask setup questions and discuss ideas that are not a specific request yet.

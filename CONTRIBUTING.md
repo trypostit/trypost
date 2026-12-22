@@ -48,7 +48,10 @@ A maintainer who reopens a closed pull request starts a new 7-day period.
 
 ## Development setup
 
-You need PHP 8.5, Composer, Node 22 or later, PostgreSQL or MySQL, and Redis.
+You need PHP 8.5, Composer, Node 22 or later, PostgreSQL or MySQL, and Redis. `composer setup`
+runs the migrations, so create the database first: `.env.example` points at a PostgreSQL database
+named `trypost`. For MySQL or other credentials, copy `.env.example` to `.env` and change the
+`DB_*` values before you run it.
 
 ```bash
 git clone https://github.com/trypostit/trypost.git

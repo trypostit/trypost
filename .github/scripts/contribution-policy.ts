@@ -427,6 +427,10 @@ const isUnanswered = (
         );
     }
 
+    if (field.type === 'dropdown') {
+        return false;
+    }
+
     return !/[\p{L}\p{N}].*[\p{L}\p{N}]/su.test(answer);
 };
 
