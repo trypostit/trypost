@@ -37,6 +37,7 @@ use App\Services\Social\XPublisher;
 use App\Services\Social\YouTubePublisher;
 use App\Support\ChannelPermissions;
 use App\Support\Social\DailyPostingLimit;
+use App\Support\Social\FacebookAiLabel;
 use App\Support\Social\FacebookCover;
 use App\Support\Social\GoogleBusinessDerivativeCleaner;
 use App\Support\Social\LimitRetryPolicy;
@@ -284,6 +285,12 @@ class PublishToSocialPlatform implements ShouldBeUnique, ShouldQueue
         if (FacebookCover::isAwaitedBy($this->post)) {
             SetFacebookReelCover::dispatch($this->post)
                 ->delay(now()->addSeconds(SetFacebookReelCover::CHECK_EVERY_SECONDS))
+                ->afterCommit();
+        }
+
+        if (FacebookAiLabel::isAwaitedBy($this->post)) {
+            LabelFacebookPost::dispatch($this->post)
+                ->delay(now()->addSeconds(FacebookAiLabel::isVideo($this->post) ? LabelFacebookPost::CHECK_EVERY_SECONDS : 0))
                 ->afterCommit();
         }
     }

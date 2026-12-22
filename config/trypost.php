@@ -664,7 +664,7 @@ return [
                 'post_history' => ['scopes' => ['pages_read_engagement']],
                 'facebook_reel_cover' => ['scopes' => ['pages_read_user_content', 'pages_manage_engagement']],
             ],
-            'graph_api' => ConfigEnvironment::baseUrl('FACEBOOK_GRAPH_API', 'https://graph.facebook.com/v25.0'),
+            'graph_api' => ConfigEnvironment::baseUrl('FACEBOOK_GRAPH_API', 'https://graph.facebook.com/v27.0'),
             'rupload_host' => env('FACEBOOK_RUPLOAD_HOST', 'rupload.facebook.com'),
         ],
         'instagram' => [

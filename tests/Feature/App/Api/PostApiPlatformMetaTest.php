@@ -1028,6 +1028,43 @@ it('persists instagram options', function () {
     expect(Post::where('social_account_id', $instagram->id)->sole()->meta)->toEqual($meta);
 });
 
+it('persists the facebook AI label', function (ContentType $contentType) {
+    $facebook = SocialAccount::factory()->facebook()->create(['workspace_id' => $this->workspace->id]);
+
+    $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
+        'content' => 'Made with AI',
+        'social_account_id' => $facebook->id,
+        'content_type' => $contentType->value,
+        'meta' => ['is_ai_generated' => true],
+    ])->assertCreated();
+
+    expect(Post::where('social_account_id', $facebook->id)->sole()->meta)->toEqual(['is_ai_generated' => true]);
+})->with([ContentType::FacebookPost, ContentType::FacebookReel, ContentType::FacebookStory]);
+
+it('stores an AI label sent as a number or text as a boolean', function (array $meta, bool $stored) {
+    $facebook = SocialAccount::factory()->facebook()->create(['workspace_id' => $this->workspace->id]);
+
+    $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
+        'content' => 'Made with AI',
+        'social_account_id' => $facebook->id,
+        'content_type' => ContentType::FacebookPost->value,
+        'meta' => $meta,
+    ])->assertCreated();
+    $post = Post::where('social_account_id', $facebook->id)->sole();
+
+    expect($post->meta)->toBe(['is_ai_generated' => $stored]);
+
+    $post->update(['meta' => []]);
+    $this->withHeaders($this->headers)->putJson(route('api.posts.update', $post), ['meta' => $meta])->assertOk();
+
+    expect($post->fresh()->meta)->toBe(['is_ai_generated' => $stored]);
+})->with([
+    '1' => [['is_ai_generated' => 1], true],
+    'text 1' => [['is_ai_generated' => '1'], true],
+    '0' => [['is_ai_generated' => 0], false],
+    'text 0' => [['is_ai_generated' => '0'], false],
+]);
+
 it('rejects a youtube title with angle brackets on a draft', function () {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
 

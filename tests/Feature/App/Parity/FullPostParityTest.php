@@ -846,7 +846,7 @@ function fullPostExpected(string $name): array
         'facebook post' => [
             [
                 'POST',
-                'https://graph.facebook.com/v25.0/page_1/photos',
+                'https://graph.facebook.com/v27.0/page_1/photos',
                 [
                     'url' => '/storage/media/{month}/{uuid}.jpg',
                     'message' => 'Facebook photo post',
@@ -857,7 +857,7 @@ function fullPostExpected(string $name): array
         'facebook link without preview' => [
             [
                 'POST',
-                'https://graph.facebook.com/v25.0/page_1/feed',
+                'https://graph.facebook.com/v27.0/page_1/feed',
                 [
                     'message' => 'Read https://example.com/article',
                 ],
@@ -866,7 +866,7 @@ function fullPostExpected(string $name): array
         'facebook reel' => [
             [
                 'POST',
-                'https://graph.facebook.com/v25.0/page_1/video_reels',
+                'https://graph.facebook.com/v27.0/page_1/video_reels',
                 [
                     'upload_phase' => 'start',
                 ],
@@ -878,7 +878,7 @@ function fullPostExpected(string $name): array
             ],
             [
                 'POST',
-                'https://graph.facebook.com/v25.0/page_1/video_reels',
+                'https://graph.facebook.com/v27.0/page_1/video_reels',
                 [
                     'upload_phase' => 'finish',
                     'video_id' => 'fb-video-#',
@@ -890,7 +890,7 @@ function fullPostExpected(string $name): array
         'facebook photo story' => [
             [
                 'POST',
-                'https://graph.facebook.com/v25.0/page_1/photos',
+                'https://graph.facebook.com/v27.0/page_1/photos',
                 [
                     'url' => '/storage/social-crops/{uuid}.jpg',
                     'published' => 'false',
@@ -898,7 +898,7 @@ function fullPostExpected(string $name): array
             ],
             [
                 'POST',
-                'https://graph.facebook.com/v25.0/page_1/photo_stories',
+                'https://graph.facebook.com/v27.0/page_1/photo_stories',
                 [
                     'photo_id' => 'fb-photo-#',
                 ],

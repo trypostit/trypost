@@ -10,7 +10,8 @@ import {
 
 /**
  * A warning badge on a post that went out with something left off (the
- * Instagram first comment, the Facebook cover), opening its explanation.
+ * Instagram first comment, the Facebook cover, the Facebook AI label),
+ * opening its explanation.
  */
 defineProps<{
     testId: string;

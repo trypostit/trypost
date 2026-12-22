@@ -479,6 +479,16 @@ const onMenuSelect = (action: PostCardMenuAction): void => {
                     $t('posts.publish.facebook_cover_warning.description')
                 "
             />
+            <PostWarningPopover
+                v-if="post.facebook_ai_label_warning"
+                test-id="post-facebook-ai-label-warning"
+                :test-key="post.id"
+                :badge="$t('posts.publish.facebook_ai_label_warning.badge')"
+                :title="$t('posts.publish.facebook_ai_label_warning.title')"
+                :description="
+                    $t('posts.publish.facebook_ai_label_warning.description')
+                "
+            />
             <PostFailurePopover
                 v-if="showStatus && hasFailure"
                 :post="post"
