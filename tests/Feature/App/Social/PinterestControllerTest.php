@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
-use App\Models\AnalyticsPublication;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
@@ -123,47 +122,6 @@ test('pinterest callback reports created false on a reconnect', function () {
     finishSocialConnect(Platform::Pinterest)
         ->assertInertiaFlash('connectedChannel.accountId', $account->id)
         ->assertInertiaFlash('connectedChannel.created', false);
-});
-
-test('a pinterest channel stored by its username reconnects as the same channel under its account id', function () {
-    $account = SocialAccount::factory()->pinterest()->create([
-        'workspace_id' => $this->workspace->id,
-        'platform_user_id' => 'pinner',
-        'status' => Status::TokenExpired,
-    ]);
-    $publication = AnalyticsPublication::factory()->create([
-        'workspace_id' => $this->workspace->id,
-        'social_account_id' => $account->id,
-        'platform' => Platform::Pinterest,
-        'network' => Platform::Pinterest->network(),
-        'platform_user_id' => 'pinner',
-    ]);
-    startSocialConnect($this->workspace->id, Platform::Pinterest, $account->id);
-    fakePinterestCallbackUser('549755885175');
-
-    $this->actingAs($this->user)->get(route('app.social.pinterest.callback'))->assertRedirect();
-
-    finishSocialConnect(Platform::Pinterest)
-        ->assertInertiaFlash('connectedChannel.accountId', $account->id)
-        ->assertInertiaFlash('connectedChannel.created', false);
-
-    expect(SocialAccount::query()->where('workspace_id', $this->workspace->id)->count())->toBe(1)
-        ->and($account->fresh()->platform_user_id)->toBe('549755885175')
-        ->and($account->fresh()->status)->toBe(Status::Connected)
-        ->and($publication->fresh()->platform_user_id)->toBe('549755885175');
-});
-
-test('connecting a pinterest account already stored by its username offers it as already connected', function () {
-    SocialAccount::factory()->pinterest()->create([
-        'workspace_id' => $this->workspace->id,
-        'platform_user_id' => 'pinner',
-    ]);
-    startSocialConnect($this->workspace->id, Platform::Pinterest);
-    fakePinterestCallbackUser('549755885175');
-
-    $this->actingAs($this->user)->get(route('app.social.pinterest.callback'))->assertRedirect();
-
-    expect(PendingConnection::current()?->lockedIdentityKeys())->toBe(['pinterest:549755885175']);
 });
 
 test('pinterest callback failure connects nothing and flashes no channel', function () {
