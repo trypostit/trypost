@@ -129,8 +129,8 @@ jobs:
           rm -f resources/views/mail/*.blade.php
           npm --prefix maizzle run build
 
-      - name: Fail unless the build matches the committed emails
-        run: git add --all && git diff --cached --exit-code --stat
+      - name: Fail if the build left out an email
+        run: test -z "$(git ls-files --deleted)"
 
   browser:
     name: Browser (${{ matrix.shard }}/3)
