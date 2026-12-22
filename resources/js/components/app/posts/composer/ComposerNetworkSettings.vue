@@ -13,7 +13,6 @@ import ThreadsSettings from '@/components/app/posts/editor/ThreadsSettings.vue';
 import TikTokSettings from '@/components/app/posts/editor/TikTokSettings.vue';
 import YouTubeSettings from '@/components/app/posts/editor/YouTubeSettings.vue';
 import { useComposerLiveState } from '@/composables/app/useComposerData';
-import { blank } from '@/lib/helpers';
 import { isVideo } from '@/lib/mediaType';
 import type { PinterestBoardsPayload } from '@/types';
 import type { ChannelTikTokCreatorInfo } from '@/types/app/channel';
@@ -110,10 +109,6 @@ const isFacebookStoryWithoutVideo = computed((): boolean => {
     }
 
     const [firstMedia] = props.destination.media;
-
-    if (blank(firstMedia)) {
-        return true;
-    }
 
     return !isVideo(firstMedia);
 });

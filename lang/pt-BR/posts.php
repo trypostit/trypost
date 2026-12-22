@@ -1124,7 +1124,7 @@ return [
         'facebook_ai_label_warning' => [
             'badge' => 'Atenção',
             'title' => 'Rótulo de IA não adicionado',
-            'description' => 'O Facebook não adicionou o rótulo de IA a este post. Você pode adicionar pelo Facebook.',
+            'description' => 'O Facebook não adicionou o rótulo de IA a este post. Você pode adicioná-lo no Facebook.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Atenção',

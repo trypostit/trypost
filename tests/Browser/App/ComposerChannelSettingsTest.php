@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Dto\MediaItem;
+use App\Enums\Media\Type as MediaType;
 use App\Enums\Post\Status;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
@@ -15,6 +16,7 @@ use App\Models\Workspace;
 use App\Services\Social\ContentSanitizer;
 use Carbon\Carbon;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
@@ -50,17 +52,16 @@ function seedChannelSettingsPost(Platform $platform, ContentType $contentType, a
 /**
  * @return array<string, mixed>
  */
-function facebookLabelMedia(string $type): array
+function facebookLabelMedia(MediaType $type): array
 {
-    $extension = $type === 'video' ? 'mp4' : 'jpg';
-    $mimeType = $type === 'video' ? 'video/mp4' : 'image/jpeg';
+    $extension = Arr::first($type->extensions());
 
     return [
         'id' => (string) Str::uuid(),
         'path' => "media/label.{$extension}",
         'url' => "https://example.com/media/label.{$extension}",
-        'type' => $type,
-        'mime_type' => $mimeType,
+        'type' => $type->value,
+        'mime_type' => Arr::first($type->allowedMimeTypes()),
         'original_filename' => "label.{$extension}",
         'meta' => ['width' => 1080, 'height' => 1920, 'duration' => 10],
     ];
@@ -467,12 +468,12 @@ test('a facebook post, reel and video story take the AI label', function (Conten
     $page->assertNoJavaScriptErrors();
 })->with([
     'post' => [ContentType::FacebookPost, []],
-    'reel' => [ContentType::FacebookReel, [facebookLabelMedia('video')]],
-    'video story' => [ContentType::FacebookStory, [facebookLabelMedia('video')]],
+    'reel' => [ContentType::FacebookReel, [facebookLabelMedia(MediaType::Video)]],
+    'video story' => [ContentType::FacebookStory, [facebookLabelMedia(MediaType::Video)]],
 ]);
 
 test('a facebook photo story offers no AI label, which facebook does not take there', function () {
-    $post = seedChannelSettingsPost(Platform::Facebook, ContentType::FacebookStory, [facebookLabelMedia('image')]);
+    $post = seedChannelSettingsPost(Platform::Facebook, ContentType::FacebookStory, [facebookLabelMedia(MediaType::Image)]);
 
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
     waitFor($page, '@composer-customization');

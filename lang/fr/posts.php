@@ -1123,8 +1123,8 @@ return [
         ],
         'facebook_ai_label_warning' => [
             'badge' => 'Attention',
-            'title' => 'Label IA non ajouté',
-            'description' => 'Facebook n\'a pas ajouté le label IA à cette publication. Vous pouvez l\'ajouter sur Facebook.',
+            'title' => 'Étiquette IA non ajoutée',
+            'description' => 'Facebook n\'a pas ajouté l\'étiquette IA à cette publication. Vous pouvez l\'ajouter sur Facebook.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Attention',

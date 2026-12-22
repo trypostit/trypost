@@ -37,7 +37,7 @@ class LabelFacebookPost implements ShouldBeUnique, ShouldQueue
 
     public bool $deleteWhenMissingModels = true;
 
-    public int $timeout = 600;
+    public int $timeout = 800;
 
     public int $uniqueFor = 3600;
 

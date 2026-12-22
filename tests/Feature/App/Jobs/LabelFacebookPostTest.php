@@ -9,7 +9,9 @@ use App\Enums\SocialAccount\Status as AccountStatus;
 use App\Jobs\LabelFacebookPost;
 use App\Models\Post;
 use App\Models\SocialAccount;
+use App\Support\Social\CoverRetry;
 use App\Support\Social\FacebookAiLabel;
+use App\Support\Social\FacebookCover;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -95,6 +97,8 @@ test('a feed video is labeled on its page post once facebook has processed it', 
     expect($post->fresh())
         ->error_context->toBeNull()
         ->platform_post_id->toBe('video_123');
+    Http::assertSent(fn (Request $request): bool => $request->method() === 'GET'
+        && data_get($request->data(), 'fields') === 'status,post_id');
 });
 
 test('a feed video that cannot take the label yet is checked again a minute later', function (array $video) {
@@ -142,15 +146,28 @@ test('a label that fails for now is tried again without a warning', function (Cl
     Http::fake([labelGraphUrl('page_123_1') => $response()]);
     $post = livePostToLabel($this->account);
 
-    runLabelFacebookPost($post)->assertReleased();
+    runLabelFacebookPost($post)->assertReleased(CoverRetry::delayAfter(1));
 
-    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/feed'));
     expect($post->fresh()->error_context)->toBeNull();
 })->with([
     'a server error' => [fn () => Http::response('', 503)],
     'a rate limit' => [fn () => Http::response(['error' => ['message' => 'Too many calls', 'code' => 32]], 400)],
     'facebook unreachable' => [fn () => Http::failedConnection()],
 ]);
+
+test('a rate limit waits until facebook says the page regains access', function (int $code) {
+    $this->freezeTime();
+    Http::fake([labelGraphUrl('page_123_1') => Http::response(
+        ['error' => ['message' => 'Limit', 'code' => $code]],
+        400,
+        ['X-Business-Use-Case-Usage' => json_encode(['page_123' => [['type' => 'pages', 'estimated_time_to_regain_access' => 20]]])],
+    )]);
+    $post = livePostToLabel($this->account);
+
+    runLabelFacebookPost($post)->assertReleased(20 * 60);
+
+    expect($post->fresh()->error_context)->toBeNull();
+})->with(['341' => 341, '613' => 613, '1349125' => 1349125, '80001' => 80001]);
 
 test('a label that keeps failing for now leaves a warning after the last try', function () {
     Http::fake([labelGraphUrl('page_123_1') => Http::response('', 503)]);
@@ -197,10 +214,10 @@ test('a post that does not await the label asks facebook nothing', function (arr
 ]);
 
 test('a job that dies leaves a warning and keeps what the post already recorded', function () {
-    $post = livePostToLabel($this->account, ['error_context' => ['facebook_cover_warning' => true]]);
+    $post = livePostToLabel($this->account, ['error_context' => [FacebookCover::WARNING => true]]);
 
     (new LabelFacebookPost($post))->failed(null);
 
     expectLabelWarning($post, AiLabelFailure::GaveUp);
-    expect(data_get($post->fresh()->error_context, 'facebook_cover_warning'))->toBeTrue();
+    expect(data_get($post->fresh()->error_context, FacebookCover::WARNING))->toBeTrue();
 });

@@ -348,6 +348,10 @@ class PostPlatformMetaRules
             $meta['category_id'] = (string) $meta['category_id'];
         }
 
+        if (filled(data_get($meta, 'is_ai_generated'))) {
+            $meta['is_ai_generated'] = (bool) $meta['is_ai_generated'];
+        }
+
         if (is_string(data_get($meta, 'topic_tag'))) {
             $meta['topic_tag'] = self::threadsTopicTag($meta['topic_tag']);
         }

@@ -18,10 +18,12 @@ use App\Services\Social\FacebookPublisher;
 use App\Support\Social\FacebookCover;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
+use Illuminate\Support\Str;
 use Intervention\Image\Drivers\Gd\Driver;
 use Intervention\Image\ImageManager;
 
@@ -286,7 +288,7 @@ test('facebook publisher fits an image story to 9:16 and publishes it through ph
     Http::assertSent(fn ($request) => str_contains($request->url(), '/page_123/photo_stories')
         && $request['photo_id'] === 'photo_story_1');
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'video_stories'));
-    Http::assertNotSent(fn (Request $request): bool => array_key_exists('is_ai_generated', $request->data()));
+    Http::assertNotSent(fn (Request $request): bool => Arr::has($request->data(), 'is_ai_generated'));
 });
 
 test('facebook publisher fails an image story when the photo upload is refused', function () {
@@ -410,10 +412,23 @@ test('a video marked as AI-generated discloses it when it is published', functio
 
     $this->publisher->publish($this->post);
 
-    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), "/page_123/{$edge}")
+    Http::assertSent(fn (Request $request): bool => Str::contains($request->url(), "/page_123/{$edge}")
         && data_get($request->data(), 'upload_phase') === 'finish'
         && data_get($request->data(), 'is_ai_generated') === 'true');
 })->with('facebook resumable video formats');
+
+test('a page post marked as AI-generated is published without the label, which facebook takes only on a live post', function (array $media, string $edge) {
+    $this->post->update(['content_type' => ContentType::FacebookPost, 'media' => $media, 'meta' => ['is_ai_generated' => true]]);
+    Http::fake(['*/page_123/feed' => Http::response(['id' => 'page_123_1']), ...facebookVideoUploadFakes('videos')]);
+
+    $this->publisher->publish($this->post);
+
+    Http::assertSent(fn (Request $request): bool => Str::contains($request->url(), "/page_123/{$edge}"));
+    Http::assertNotSent(fn (Request $request): bool => Arr::has($request->data(), 'is_ai_generated'));
+})->with([
+    'text' => [[], 'feed'],
+    'video' => [fn (): array => facebookVideoMedia(), 'videos'],
+]);
 
 test('a video not marked as AI-generated says nothing about it', function (ContentType $contentType, string $edge, array $meta) {
     $this->post->update(['content_type' => $contentType, 'media' => facebookVideoMedia(), 'meta' => $meta]);
@@ -422,7 +437,7 @@ test('a video not marked as AI-generated says nothing about it', function (Conte
     $this->publisher->publish($this->post);
 
     Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'upload_phase') === 'finish');
-    Http::assertNotSent(fn (Request $request): bool => array_key_exists('is_ai_generated', $request->data()));
+    Http::assertNotSent(fn (Request $request): bool => Arr::has($request->data(), 'is_ai_generated'));
 })->with('facebook resumable video formats')->with([
     'switched off' => [['is_ai_generated' => false]],
     'never set' => [[]],
