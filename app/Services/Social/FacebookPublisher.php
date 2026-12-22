@@ -677,10 +677,8 @@ class FacebookPublisher
     }
 
     /**
-     * The Page post that takes the AI label, null while it takes none yet: a
-     * feed video is stored under its video id, and Facebook refuses the label
-     * until it has processed the video. Meta's Video reference does not list
-     * `post_id`, which comes without the Page id.
+     * Null while the post cannot take the AI label yet. Meta's Video reference
+     * does not list `post_id`, which comes without the Page id.
      *
      * @throws PlatformUnavailableException when the video read fails for now
      * @throws FacebookPublishException when Facebook refuses the read, or the video will never be ready (MediaFormat)
