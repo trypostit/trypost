@@ -1613,6 +1613,16 @@ No new code may use them. The two `Type` cases never appear in a user-facing lis
 - Always create a new branch for feature work before making changes.
 - **Exception — TryPost 2.0:** while the checked-out branch is `codex/independent-social-posts`, every change belongs to TryPost 2.0 and stays on that branch. Do not create new branches or worktrees for features, fixes or follow-ups there. This exception ends when that branch is merged into `main`; from then on the rule above applies again.
 
+## Issues and pull requests (contributors and their agents)
+
+Most issues and pull requests reach this repository through someone's coding agent. These rules hold for every agent working for someone outside the `trypostit` organization; `CONTRIBUTING.md` is the full version, and the `Contribution policy` workflow enforces it.
+
+- **Check what you may send first** (`CONTRIBUTING.md`, "What you can send"). A bug fix, a small improvement that changes no behavior, a translation or docs may go straight to a pull request. A new feature, a new network or post type, a behavior change, a new dependency, a migration, or a change to the REST API, MCP, webhooks, OAuth scopes or billing needs an issue with the `approved` label first. Without one, stop and tell the person to open a feature request; never open the pull request anyway.
+- **An issue follows its form even when it is not opened in the browser.** `gh issue create` and the API skip the form, so write the body with every field of `.github/ISSUE_TEMPLATE/bug_report.yml` or `feature_request.yml` as a `### <label>` heading, in its order, with a real answer under each required one and the required checkboxes as `- [x] <label>`. An issue without them is closed by the workflow. A vulnerability never goes in an issue: `SECURITY.md`.
+- **A pull request body is `.github/PULL_REQUEST_TEMPLATE.md`, every section filled** or removed where the template says so, with `Closes #<number>` for the issue it closes. Report the checks you ran (the narrowest tests, Pint, ESLint); CI runs the rest.
+- **Write the release notes**, `changelog.d/<branch>.md` as `changelog.d/README.md` describes, for every change a user can see. Only a maintainer adds `no-changelog`.
+- **What you post shows under the person's GitHub account.** Write as them, do not state a decision they did not make, and never include tokens, `.env` values, private URLs or personal data in an issue, a pull request, a log or a screenshot.
+
 ## Repurpose account health
 
 A repurpose depends on social accounts it does not own the lifecycle of. Three

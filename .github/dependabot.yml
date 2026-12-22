@@ -7,6 +7,8 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 3
     ignore:
       # pestphp/pest-plugin-browser 5.2 cannot drive Playwright 1.66.
       - dependency-name: playwright
@@ -26,6 +28,8 @@ updates:
       interval: weekly
       day: monday
     open-pull-requests-limit: 5
+    cooldown:
+      default-days: 3
     groups:
       composer-minor-and-patch:
         update-types:
@@ -37,6 +41,8 @@ updates:
     schedule:
       interval: weekly
       day: monday
+    cooldown:
+      default-days: 3
     groups:
       github-actions:
         patterns:
