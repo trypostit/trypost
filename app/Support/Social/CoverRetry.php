@@ -11,9 +11,9 @@ use Illuminate\Support\Number;
 /**
  * How a change to a post already live (a video's cover, the Facebook AI label)
  * is tried again after a failure a later try may fix (the network down, a
- * server error, a rate limit): after 1, 2, 5 and 10 minutes. A later reset time
- * the network sent wins, up to an hour. After the last try the post keeps a
- * warning.
+ * server error, a rate limit): after 1, 2, 5 and 10 minutes, then every 10
+ * minutes while the job has tries left. A later reset time the network sent
+ * wins, up to an hour. After the last try the post keeps a warning.
  */
 final class CoverRetry
 {

@@ -7,3 +7,8 @@
 ### Changed
 
 - **If you set FACEBOOK_GRAPH_API, change it to https://graph.facebook.com/v27.0 or remove it, since Facebook posts cannot be labeled as AI-generated on an older version.**
+
+### Fixed
+
+- A post sent through the API or MCP with `is_ai_generated` as `1` now gets the AI label on X and
+  Instagram. Before, it was published without the label.

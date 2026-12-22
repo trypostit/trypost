@@ -69,9 +69,9 @@ function expectLabelWarning(Post $post, AiLabelFailure $reason): void
         ->and($post->fresh()->publish_status)->toBe(PublishStatus::Published);
 }
 
-test('a live post is labeled by editing it, with nothing but the label', function () {
+test('a live post is labeled by editing it, with nothing but the label', function (array $media) {
     Http::fake([labelGraphUrl('page_123_1') => Http::response(['success' => true])]);
-    $post = livePostToLabel($this->account);
+    $post = livePostToLabel($this->account, ['media' => $media]);
 
     runLabelFacebookPost($post)->assertNotReleased();
 
@@ -80,7 +80,16 @@ test('a live post is labeled by editing it, with nothing but the label', functio
         && $request->url() === labelGraphUrl('page_123_1')
         && $request->data() === ['access_token' => $this->account->access_token, 'is_ai_generated' => 'true']);
     expect($post->fresh()->error_context)->toBeNull();
-});
+})->with([
+    'text' => [[]],
+    'photo' => [[[
+        'id' => 'photo-1',
+        'path' => 'medias/photo.jpg',
+        'url' => 'https://cdn.test/medias/photo.jpg',
+        'type' => 'image',
+        'mime_type' => 'image/jpeg',
+    ]]],
+]);
 
 test('a feed video is labeled on its page post once facebook has processed it', function () {
     Http::fake([
@@ -123,6 +132,37 @@ test('a feed video facebook could not process keeps a warning', function () {
     expectLabelWarning($post, AiLabelFailure::ProcessingFailed);
 });
 
+test('a video still processing after 29 minutes is checked once more', function () {
+    Http::fake([labelGraphUrl('video_123?*') => Http::response(['status' => ['video_status' => 'processing'], 'post_id' => '987'])]);
+
+    runLabelFacebookPost(liveVideoToLabel($this->account), 29)->assertReleased(LabelFacebookPost::CHECK_EVERY_SECONDS);
+});
+
+test('a try has time for its slowest requests and ends before redis hands the job to another worker', function () {
+    $timeout = (new LabelFacebookPost(livePostToLabel($this->account)))->timeout;
+
+    expect($timeout)->toBeGreaterThan(2 * 3 * 120)
+        ->and($timeout)->toBeLessThan(config('queue.connections.redis.retry_after'));
+});
+
+test('a video status that fails for now is read again', function () {
+    Http::fake([labelGraphUrl('video_123?*') => Http::response('', 503)]);
+    $post = liveVideoToLabel($this->account);
+
+    runLabelFacebookPost($post)->assertReleased(CoverRetry::delayAfter(1));
+
+    expect($post->fresh()->error_context)->toBeNull();
+});
+
+test('an expired token on the video status leaves a warning', function () {
+    Http::fake([labelGraphUrl('video_123?*') => Http::response(['error' => ['message' => 'Session expired', 'code' => 190]], 400)]);
+    $post = liveVideoToLabel($this->account);
+
+    runLabelFacebookPost($post)->assertNotReleased();
+
+    expectLabelWarning($post, AiLabelFailure::TokenExpired);
+});
+
 test('a video still processing on the last try leaves a warning instead of another check', function () {
     Http::fake([labelGraphUrl('video_123?*') => Http::response(['status' => ['video_status' => 'processing'], 'post_id' => '987'])]);
     $post = liveVideoToLabel($this->account);
@@ -154,6 +194,12 @@ test('a label that fails for now is tried again without a warning', function (Cl
     'a rate limit' => [fn () => Http::response(['error' => ['message' => 'Too many calls', 'code' => 32]], 400)],
     'facebook unreachable' => [fn () => Http::failedConnection()],
 ]);
+
+test('each later try waits longer, up to ten minutes', function (int $attempt, int $seconds) {
+    Http::fake([labelGraphUrl('page_123_1') => Http::response('', 503)]);
+
+    runLabelFacebookPost(livePostToLabel($this->account), $attempt)->assertReleased($seconds);
+})->with(['second' => [2, 120], 'twelfth' => [12, 600]]);
 
 test('a rate limit waits until facebook says the page regains access', function (int $code) {
     $this->freezeTime();

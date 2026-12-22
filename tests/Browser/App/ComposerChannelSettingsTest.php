@@ -451,11 +451,12 @@ test('the tiktok AI label is the last row and saves is_aigc', function () {
     expect(data_get($post->fresh()->meta, 'is_aigc'))->toBeTrue();
 });
 
-test('a facebook post, reel and story take the AI label', function (ContentType $contentType, array $media) {
+test('a facebook post, reel and story take the AI label', function (ContentType $contentType, ?MediaType $mediaType) {
+    $media = Arr::whereNotNull([transform($mediaType, facebookLabelMedia(...))]);
     $post = seedChannelSettingsPost(Platform::Facebook, $contentType, $media);
+    $post->update(['meta' => ['link_preview' => false]]);
 
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
-    waitFor($page, '@facebook-ai-generated');
     waitForState($page, '@facebook-ai-generated', "element.getAttribute('aria-checked') === 'false'");
 
     $page->click('@facebook-ai-generated');
@@ -464,13 +465,14 @@ test('a facebook post, reel and story take the AI label', function (ContentType 
     $page->click('@composer-save-draft');
     waitForGone($page, '@post-composer-dialog');
 
-    expect($post->fresh()->meta)->toEqual(['is_ai_generated' => true]);
+    expect($post->fresh()->meta)->toEqual(['link_preview' => false, 'is_ai_generated' => true]);
     $page->assertNoJavaScriptErrors();
 })->with([
-    'post' => [ContentType::FacebookPost, []],
-    'reel' => [ContentType::FacebookReel, [facebookLabelMedia(MediaType::Video)]],
-    'video story' => [ContentType::FacebookStory, [facebookLabelMedia(MediaType::Video)]],
-    'story without media' => [ContentType::FacebookStory, []],
+    'post' => [ContentType::FacebookPost, null],
+    'photo post' => [ContentType::FacebookPost, MediaType::Image],
+    'reel' => [ContentType::FacebookReel, MediaType::Video],
+    'video story' => [ContentType::FacebookStory, MediaType::Video],
+    'story without media' => [ContentType::FacebookStory, null],
 ]);
 
 test('a facebook photo story turns the AI label off and says why, until its photo goes', function () {
