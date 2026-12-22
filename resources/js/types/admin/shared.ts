@@ -48,6 +48,8 @@ export interface BarListRow {
     barClass?: string;
 }
 
+export type MoneyUnit = 'cents' | 'micros';
+
 export interface AdminChartSeries {
     key: string;
     label: string;

@@ -86,7 +86,7 @@ class GoogleBusinessPublishException extends SocialPublishException
      * Whether this response confirms the account's own access_token is dead
      * (not merely a transient or content-specific failure). Shared with
      * ConnectionVerifier so both the publish and verify paths agree on what
-     * a dead Google Business Profile token looks like.
+     * a dead Google Business token looks like.
      */
     public static function isConfirmedDeadToken(Response $response): bool
     {

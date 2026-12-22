@@ -4,7 +4,7 @@ import { computed } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
-import { filterBySearch } from '@/lib/app/search';
+import { filterBySearch } from '@/lib/search';
 import type { ComposerAccount } from '@/types/app/post-composition';
 
 const props = defineProps<{

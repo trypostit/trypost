@@ -13,7 +13,7 @@ return [
             'personal' => 'شخصي',
             'workspace' => 'مساحة العمل',
             'content' => 'المحتوى',
-            'integrations' => 'التكاملات',
+            'developers' => 'المطورون',
         ],
         'items' => [
             'profile' => 'الملف الشخصي',
@@ -27,6 +27,7 @@ return [
             'webhooks' => 'Webhooks',
             'api_keys' => 'API',
             'mcp' => 'MCP',
+            'integrations' => 'التكاملات',
             'billing' => 'الفوترة',
         ],
     ],

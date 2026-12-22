@@ -6,11 +6,11 @@ allowed-tools: Bash, Write, Read, Skill
 You are running the Friday release ritual for TryPost. Four artifacts are produced:
 
 1. A git tag (semver)
-2. A GitHub release with the **auto-generated** changelog (PR list + authors via GitHub's native generator — flat, technical, for developers)
+2. A GitHub release: the release notes of `changelog.d/` on top (actions after the upgrade first), then the **auto-generated** PR list (authors via GitHub's native generator — flat, technical, for developers)
 3. A **customer-facing email draft** in Cal.com style (themed prose, end-user voice, no commit/PR references)
-4. A **changelog thumbnail** (1200×630 PNG) rendered from the email's headline and themes, on the marketing site's hero design
+4. An **email banner** (1200×630 PNG, `thumbnail.png`) designed for the release's widest-reach feature, from an HTML file rendered on the marketing site's fonts and images
 
-Plus local mirrors in `releases/<version>/` (changelog, email, and thumbnail), versioned via the artifacts PR.
+Plus local mirrors in `releases/<version>/` (changelog, email, the banner's HTML and its PNG), versioned via the artifacts PR.
 
 **Always confirm with the user before any push/tag/release.**
 
@@ -21,6 +21,7 @@ Plus local mirrors in `releases/<version>/` (changelog, email, and thumbnail), v
 - Latest tag: !`git describe --tags --abbrev=0 2>/dev/null || echo "(none)"`
 - Repo (owner/name): !`gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null || echo "(no gh)"`
 - Local vs origin/main: !`git fetch --quiet origin main 2>/dev/null; git rev-list --left-right --count HEAD...origin/main 2>/dev/null || echo "0	0"`
+- Release notes waiting in `changelog.d/`: !`ls changelog.d | grep -vx README.md || echo "(none)"`
 - Commits since latest tag (or all if no tag): !`LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null); if [ -z "$LAST_TAG" ]; then git log --pretty=format:"%H%x09%s" --reverse; else git log "$LAST_TAG"..HEAD --pretty=format:"%H%x09%s" --reverse; fi`
 
 ## Workflow
@@ -80,11 +81,29 @@ The body already contains:
 
 **Do not modify it.** The GitHub-native format is the goal.
 
+Then put the release notes above it. Read every `changelog.d/*.md` except `README.md` and merge their items by group, in the order the pull requests merged (`git log --diff-filter=A --format=%ct -- <file>`):
+
+```markdown
+## Action needed after you upgrade
+
+- **<every bold item, from any group>**
+
+## Added
+
+- <items>
+
+## Changed / ## Removed / ## Fixed / ## Security
+
+- <items>
+```
+
+Leave out a heading with no items, and copy each item as written. The release body is these notes, a blank line, then the generated PR list unchanged. With no files in `changelog.d/`, the body is the PR list alone.
+
 ### Step 4 — Draft the customer email (Cal.com style)
 
 This email is for **end users of TryPost** — non-developers, paying customers, trial users. It must **NOT** reference: commits, PRs, authors, SHAs, conventional commit scopes, version control concepts, internal class names, file paths.
 
-Read the commits only as **internal source material**. Translate to user-facing language.
+Read the release notes of `changelog.d/` first: they are already written for users, one item per change. Use the commits only to fill what the notes miss, as **internal source material**. Translate to user-facing language. An "Action needed after you upgrade" item is for self-hosted installs and stays out of the email.
 
 #### Structure
 
@@ -227,100 +246,36 @@ Run the email body through the `humanizer` skill before previewing:
 
 The humanizer skill itself covers all patterns. Trust it.
 
-### Step 5b — Render the changelog thumbnail
+### Step 5b — Design the email banner
 
-**The image tells one story: the headline, the screenshot and the chips are all about the same feature**, the release's widest-reach one (the email's first section). A headline about the board next to a calendar, with chips about other features, reads as three unrelated things. The rest of the release lives in the email, not in the image.
+The image is the banner at the top of the customer email (1200×630 at 2x). It is **designed for each release**, never a screenshot of the app or a crop of a site page: an HTML file written for this release, rendered on trypost-site's fonts and images. `.claude/release-assets/release-banner/examples/` holds the approved banners; start from the latest one and change its content, not its style.
 
-- **version** — always pass the release version (e.g. `v1.0.6`). It is shown in the violet pill above the headline (`● Changelog · v1.0.6`). Not optional.
-- **headline** — that feature as a hero line that passes the "Now you can…" test (see Voice in Step 4): "Now you can see every post on one board" is concrete and true, so `See every post | on one board` works; `Plan it on a board, ask your followers` does not (vague, two ideas, says nothing a reader can picture). Two short lines of about 15–20 characters each, split with `|`; the script shrinks a line that is too long for the column, so a long line comes out small: shorten it instead. Sentence case, no version number, no period.
-  - ❌ `Plan it on a board, ask your followers` (clever, vague, two ideas)
-  - ❌ `All your posts on one board, polls on X, Mastodon and Threads` (two ideas, too long for the column)
-  - ✅ `See every post | on one board`
-- **scene** — the app path that shows that feature, with its query (`/schedule/board`, `/schedule/board?group=tag`, `/insights`). The script signs in as the demo user and shoots it (see Demo data below).
-- **themes** — 2-4 short chips about the same feature: what it lets the reader do, in the words the screen uses (`By status`, `By tag`, `By channel` for the board). Never another feature of the release.
+**One story: the release's widest-reach feature** (the email's first section). Everything in the image is about it; the rest of the release lives in the email.
 
-#### Demo data
+**Left: the logo, the headline and one line of support, nothing else.**
 
-The screenshot is the real app with demo content, never a real workspace. There is no seeder file for it: create it with tinker right before the render and remove it right after, so the scheduler never picks its posts up.
+- The headline says what the reader can now do, in 2–3 short lines (`Add a / first comment / on Instagram`). The feature's own words are in the purple gradient (`<em>`) and stay together on one line: never break the highlighted words across lines.
+- One sentence under it, two lines at most, saying why it helps in the reader's words ("Keep links and hashtags out of the caption. TryPost posts them right after your post goes live.").
+- No version pill (the version is in the email), no feature chips, no buttons or cursors, no network logo inside the headline. Nothing that repeats what the headline or the right side already says.
 
-- **The brand is the site's:** John Doe / Doe Media, the channel avatar and the coffee and ceramics photos of trypost-site (`public/images/avatars`, `public/images/mockup/posts`). Media URLs use the host `https://demo-media.trypost.invalid/<path under the site's public/images>`; the render script answers them from the site, so nothing is uploaded to a disk.
-- **Shape it for the scene:** the base below fills the board and the calendar (ten channels, three tags, posts in every status dated around today). When the feature needs other data (a poll with results, a cover, ideas, insights), add it to the snippet, built with the model factories and their states (`database/factories`).
-- **Sign-in:** `demo@trypost.it` / `password`, with an active subscription so the app opens without Welcome.
+**Right: the feature's result, drawn like the network shows it.**
 
-Write the snippet to the scratchpad and run it with `--execute` (never `php artisan tinker <file>`, which stays in the interactive shell and hangs):
+- Draw the post as the network shows it (header, photo, actions, likes, caption) and, stacked over it, a card for what TryPost adds (a first comment, a reply, a poll), with a short purple tag naming it (`First comment`). The card copies the network's own layout (avatar, name, `Author`, time, `Reply`, the heart).
+- The demo content tells one coherent story: the brand is **Acme Inc** (`acme.inc`, here "Acme Coffee Bar"), the photo and the avatar come from trypost-site (`/images/mockup/posts/*`, `/images/avatars/persona.svg`), and the caption and the card answer each other ("Oat flat white is back ☕ Link below 👇" → "Skip the line, order ahead: acme.inc/order").
+- No badges or labels that restate the card ("Posted right after your post"), and no TryPost logo inside the network's elements: the post belongs to the customer.
 
-```bash
-php artisan tinker --execute "$(cat <scratchpad>/release-demo.php)" < /dev/null
-```
+**Style:** the site's hero lilac with a faint dot grid, Inter for the headline (`var(--font-heading)`), Geist for the text (`var(--font-sans)`), white cards with soft purple shadows, a slight tilt on the cards. Icons are inline Tabler SVGs.
 
-Base snippet:
-
-```php
-use App\Models\{Account, Post, SocialAccount, User, Workspace, WorkspaceLabel};
-use Carbon\CarbonImmutable;
-use Illuminate\Support\Str;
-
-$media = fn (?string $photo) => blank($photo) ? [] : [['id' => (string) Str::uuid(), 'path' => "demo/{$photo}", 'url' => "https://demo-media.trypost.invalid/mockup/posts/{$photo}", 'type' => 'image', 'mime_type' => 'image/jpeg']];
-
-$user = User::factory()->create(['name' => 'John Doe', 'email' => 'demo@trypost.it', 'password' => 'password', 'timezone' => 'America/New_York']);
-$user->account->update(['name' => 'Doe Media']);
-$user->account->subscriptions()->create(['type' => Account::SUBSCRIPTION_NAME, 'stripe_id' => 'sub_demo', 'stripe_status' => 'active', 'stripe_price' => 'price_demo']);
-$workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id, 'name' => 'Doe Media']);
-$workspace->members()->attach($user->id, ['is_admin' => true, 'requires_approval' => false]);
-$user->update(['current_workspace_id' => $workspace->id]);
-
-$channels = [];
-foreach (['instagram' => 'doe.media', 'linkedin' => 'Doe Media', 'x' => 'doemedia', 'tiktok' => 'doe.media', 'youtube' => 'Doe Media', 'threads' => 'doe.media', 'bluesky' => 'doemedia.bsky.social', 'mastodon' => 'doemedia@mastodon.social', 'facebook' => 'Doe Media', 'pinterest' => 'doemedia'] as $network => $username) {
-    $channels[$network] = SocialAccount::factory()->{$network}()->create(['workspace_id' => $workspace->id, 'display_name' => 'John Doe', 'username' => $username, 'avatar_url' => 'https://demo-media.trypost.invalid/avatars/persona.svg', 'position' => count($channels) + 1, 'timezone' => 'America/New_York']);
-}
-
-$labels = [];
-foreach (['Launch' => '#DDA0DD', 'Behind the scenes' => '#89CFF0', 'Promo' => '#FFD580'] as $name => $color) {
-    $labels[$name] = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id, 'name' => $name, 'color' => $color]);
-}
-
-foreach ([
-    ['instagram', 'draft', 3, 9, 'New mugs, same morning ritual. Which glaze is your favorite?', 'mugs.jpg', ['Launch']],
-    ['linkedin', 'draft', 4, 11, 'Three things we learned shipping our first ceramics collection.', null, ['Behind the scenes']],
-    ['pinterest', 'draft', 5, 15, 'Moodboard for the spring collection: soft clay, warm light.', 'moodboard.jpg', []],
-    ['tiktok', 'pendingApproval', 1, 18, 'From a lump of clay to your morning latte, in 30 seconds.', 'wheel.jpg', ['Behind the scenes']],
-    ['facebook', 'pendingApproval', 2, 10, 'Weekend market this Saturday: come say hi and try a cup.', 'shelf.jpg', ['Promo']],
-    ['instagram', 'scheduled', 1, 9, 'Latte art Friday. Tag a friend who needs a coffee.', 'latte.jpg', ['Promo']],
-    ['x', 'scheduled', 1, 12, 'The spring collection drops Monday. Set a reminder.', null, ['Launch']],
-    ['youtube', 'scheduled', 2, 14, 'How we glaze a mug, start to finish', 'shoot.jpg', ['Behind the scenes']],
-    ['threads', 'scheduled', 3, 11, 'Coffee first, emails later. What is your morning order?', null, []],
-    ['instagram', 'published', -1, 9, 'Our studio shelf is officially full. Thank you for an amazing month.', 'shelf.jpg', []],
-    ['linkedin', 'published', -1, 13, 'We are hiring a part-time studio assistant. Know someone?', 'laptop.jpg', []],
-    ['bluesky', 'published', -2, 10, 'Fresh batch out of the kiln this morning.', 'mug.jpg', ['Behind the scenes']],
-    ['mastodon', 'failed', -1, 16, 'Spring collection preview, now with photos.', 'mugs.jpg', ['Launch']],
-] as [$network, $state, $day, $hour, $text, $photo, $tags]) {
-    $at = CarbonImmutable::now('America/New_York')->startOfDay()->addDays($day)->setHour($hour)->utc();
-    $post = Post::factory()->forAccount($channels[$network])->{$state}()->create(['user_id' => $user->id, 'content' => "<p>{$text}</p>", 'media' => $media($photo), 'scheduled_at' => $at, 'published_at' => $state === 'published' ? $at : null, 'meta' => $network === 'youtube' ? ['title' => $text] : []]);
-    $post->labels()->attach(collect($tags)->map(fn ($tag) => $labels[$tag]->id)->all());
-}
-
-echo "demo ready\n";
-```
-
-After the render (and before anything else), remove it, and check that no demo user is left:
-
-```bash
-php artisan tinker --execute '$user = App\Models\User::where("email", "demo@trypost.it")->first(); $account = $user->account; $account->workspaces()->each(fn ($workspace) => $workspace->delete()); $user->delete(); $account->delete(); echo App\Models\User::where("email", "demo@trypost.it")->count();' < /dev/null
-```
-
-Create the directory and render the thumbnail so the user can preview it before confirming:
+Write the banner to `releases/<version>/banner.html` (markup and its `<style>`, image paths from the site's `/images/...`) and render it:
 
 ```bash
 mkdir -p releases/<version>
-node .claude/release-assets/render-thumbnail.ts \
-  --version "<version>" \
-  --headline "<first line> | <second line>" \
-  --themes "<label 1>,<label 2>,<label 3>" \
-  --scene "<app path>" \
+node .claude/release-assets/release-banner/render.ts \
+  --html releases/<version>/banner.html \
   --out releases/<version>/thumbnail.png
 ```
 
-It draws the marketing site's hero, like the site's share image and the profile banners (`trypost-site/.claude/og-assets/shoot-og-hero.mjs`, `~/Herd/paulo-social-media-banners`): the hero's lilac with the text on the left (logo, version pill, headline, chips) and, on the right, a window holding the real screenshot of the scene, running off the edges, 1200×630 at 2x. It needs the app's Vite dev server (`npm run dev`; start it if `public/hot` is missing) and trypost-site next to this repo (`../trypost-site`, or `TRYPOST_SITE_DIR`), whose dev server on port 4390 it starts and stops when nothing answers there. It needs the demo data above to exist while it runs. If the render fails, report and stop before tagging.
+It draws the file inside a page of trypost-site's dev server on port 4390, which it starts from `../trypost-site` (or `TRYPOST_SITE_DIR`) when nothing answers there, and stops at the end. Open the PNG and check it before showing it: nothing overlaps or is cut, no line wraps where it should not, the dev toolbar is gone. Show it to the user and iterate on their feedback before Step 6. If the render fails, report and stop before tagging.
 
 ### Step 6 — Confirm with the user
 
@@ -334,8 +289,10 @@ Show:
    - GitHub release `<version>`
    - `releases/<version>/changelog.md`
    - `releases/<version>/email.md`
+   - `releases/<version>/banner.html`
    - `releases/<version>/thumbnail.png`
-   - Branch `chore/release-<version>-artifacts` + a PR versioning the three files above
+   - The `changelog.d/` files the release used, deleted
+   - Branch `chore/release-<version>-artifacts` + a PR versioning the files above
 
 Then ask: **"Create the tag, publish the release, and open the PR with the artifacts?"**
 
@@ -355,23 +312,25 @@ After confirmation, in this exact order. Steps 4–6 (tag + release) run from `m
    ```bash
    gh release create <version> --title "<version>" --notes-file releases/<version>/changelog.md
    ```
-7. Version the artifacts on a branch (the three files carry over from the working tree) and push:
+7. Version the artifacts on a branch (the files carry over from the working tree) and push:
    ```bash
    git checkout -b chore/release-<version>-artifacts
-   git add releases/<version>/changelog.md releases/<version>/email.md releases/<version>/thumbnail.png
-   git commit -m "chore(release): add <version> changelog, customer email, and thumbnail artifacts"
+   git add releases/<version>/changelog.md releases/<version>/email.md releases/<version>/banner.html releases/<version>/thumbnail.png
+   git rm --quiet <each changelog.d file the release used>
+   git commit -m "Add the <version> changelog, customer email and banner"
    git push -u origin chore/release-<version>-artifacts
    ```
-8. Open the PR against `main` (body: what the three files are + a link to the GitHub release):
+8. Open the PR against `main` (body: what the files are + a link to the GitHub release):
    ```bash
    gh pr create --base main --head chore/release-<version>-artifacts \
-     --title "chore(release): <version> changelog, customer email + thumbnail artifacts" \
-     --body "<short body — the three artifact files + link to the release>"
+     --title "Add the <version> changelog, customer email and banner" \
+     --label no-changelog \
+     --body "<short body — the artifact files + link to the release>"
    ```
 9. Report to the user:
    - GitHub release URL (from `gh release` output)
    - PR URL (from `gh pr create` output)
-   - Local paths: `releases/<version>/changelog.md`, `releases/<version>/email.md`, `releases/<version>/thumbnail.png`
+   - Local paths: `releases/<version>/changelog.md`, `releases/<version>/email.md`, `releases/<version>/banner.html`, `releases/<version>/thumbnail.png`
 
 ### On failure
 

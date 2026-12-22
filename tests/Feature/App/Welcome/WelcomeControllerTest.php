@@ -517,20 +517,6 @@ test('welcome sends members with app access to the calendar', function () {
         ->assertRedirect(route('app.calendar'));
 });
 
-function completeWelcomeThroughGoals(User $user): void
-{
-    $user->update([
-        'persona' => Persona::Agency->value,
-        'goals' => [Goal::SaveTime->value],
-    ]);
-}
-
-function completeWelcomeThroughSoftware(User $user): void
-{
-    completeWelcomeThroughGoals($user);
-    $user->update(['previous_software' => PreviousSoftware::Buffer->value]);
-}
-
 function attachCurrentWorkspace(User $user): Workspace
 {
     $workspace = Workspace::factory()->create([
@@ -583,6 +569,26 @@ test('plan store hands checkout the offer it tracked', function () {
         ->shouldReceive('redirect')
         ->once()
         ->withArgs(fn ($account, $priceId, $cancelUrl, $plan, $checkoutOffer = null): bool => $checkoutOffer?->is($offer) === true)
+        ->andReturn(redirect('https://checkout.stripe.test/session'));
+
+    $this->actingAs($this->user->fresh())
+        ->post(route('app.welcome.plan.store'))
+        ->assertRedirect('https://checkout.stripe.test/session');
+});
+
+test('an owner who arrived without an offer link sees the default on the plan step and checks out with it', function () {
+    completeWelcomeThroughSoftware($this->user);
+    Plan::where('slug', Slug::Socials)->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
+    $default = Offer::factory()->firstMonth()->asDefault()->create();
+
+    $this->actingAs($this->user->fresh())
+        ->get(route('app.welcome.plan'))
+        ->assertInertia(fn ($page) => $page->where('offer.key', 'fm1'));
+
+    $this->mock(StartSubscriptionCheckout::class)
+        ->shouldReceive('redirect')
+        ->once()
+        ->withArgs(fn ($account, $priceId, $cancelUrl, $plan, $checkoutOffer = null): bool => $checkoutOffer?->is($default) === true)
         ->andReturn(redirect('https://checkout.stripe.test/session'));
 
     $this->actingAs($this->user->fresh())

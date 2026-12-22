@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\GoogleBusiness;
 
 /**
- * Google Business Profile `LocalPost.state` values from Local Posts v4.
+ * Google Business `LocalPost.state` values from Local Posts v4.
  *
  * @see https://developers.google.com/my-business/reference/rest/v4/accounts.locations.localPosts#LocalPostState
  */

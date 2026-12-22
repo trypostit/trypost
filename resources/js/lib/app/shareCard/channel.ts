@@ -1,11 +1,12 @@
 import { IconRosetteDiscountCheckFilled } from '@tabler/icons-vue';
 
-import { getPlatformLogo } from '@/composables/usePlatformLogo';
+import { getPlatformLogo, getPlatformLogoAspect } from '@/composables/usePlatformLogo';
 import { surface } from '@/lib/app/shareCard/colors';
 import { iconPaths } from '@/lib/app/shareCard/icons';
 import { type ShareTint } from '@/lib/app/shareCard/theme';
 import type { Point, ShareChannel, ShareImages, SharePoint } from '@/lib/app/shareCard/types';
 import type { VerifiedBadge } from '@/types/app/social-account';
+import { Platform } from '@/types/platform';
 
 /** A channel's avatar beside its name, at most the page's 24px at 2x, with the network badge at its corner. */
 export const AVATAR = { size: 48, fill: 0.8, radius: 0.25, gap: 14, badge: 0.5, verified: 0.42 };
@@ -29,6 +30,10 @@ export const rowColor = (point: SharePoint, tint: ShareTint): string => {
 };
 
 const avatarImage = (channel: ShareChannel, images: ShareImages): HTMLImageElement | undefined => {
+    if (channel.platform === Platform.YouTube) {
+        return undefined;
+    }
+
     if (!channel.avatar) {
         return undefined;
     }
@@ -45,7 +50,7 @@ const drawCover = (context: CanvasRenderingContext2D, image: HTMLImageElement, a
     context.drawImage(image, at.x + (size - width) / 2, at.y + (size - height) / 2, width, height);
 };
 
-/** An image in a rounded square, on a white ground so a transparent logo reads on any tint. */
+/** An image in a rounded square, on a white ground so a transparent avatar reads on any tint. */
 const paintTile = (context: CanvasRenderingContext2D, image: HTMLImageElement, at: Point, size: number): void => {
     context.save();
     context.beginPath();
@@ -57,17 +62,35 @@ const paintTile = (context: CanvasRenderingContext2D, image: HTMLImageElement, a
     context.restore();
 };
 
+/** A network's logo whole, at the page's `PlatformLogo` shape: the file carries its own tile. */
+const paintLogo = (
+    context: CanvasRenderingContext2D,
+    platform: string,
+    logo: HTMLImageElement,
+    at: Point,
+    size: number,
+): void => {
+    context.drawImage(logo, at.x, at.y, size, size / getPlatformLogoAspect(platform));
+};
+
 /** The network's logo on the avatar's bottom-end corner, ringed in white like `ChannelAvatar`'s badge. */
-const paintNetworkBadge = (context: CanvasRenderingContext2D, logo: HTMLImageElement, avatar: Point, size: number): void => {
+const paintNetworkBadge = (
+    context: CanvasRenderingContext2D,
+    platform: string,
+    logo: HTMLImageElement,
+    avatar: Point,
+    size: number,
+): void => {
     const badge = size * AVATAR.badge;
     const ring = Math.max(BADGE.ringMin, badge * BADGE.ring);
-    const at = { x: avatar.x + size - badge * BADGE.insetX, y: avatar.y + size - badge * BADGE.insetY };
+    const height = badge / getPlatformLogoAspect(platform);
+    const at = { x: avatar.x + size - badge * BADGE.insetX, y: avatar.y + size - badge * BADGE.insetY + badge - height };
 
     context.beginPath();
-    context.roundRect(at.x - ring, at.y - ring, badge + ring * 2, badge + ring * 2, (badge + ring * 2) * AVATAR.radius);
+    context.roundRect(at.x - ring, at.y - ring, badge + ring * 2, height + ring * 2, (height + ring * 2) * AVATAR.radius);
     context.fillStyle = surface();
     context.fill();
-    paintTile(context, logo, at, badge);
+    paintLogo(context, platform, logo, at, badge);
 };
 
 /** The verified rosette on the avatar's top-end corner, on a white disc like `VerifiedBadge`. */
@@ -91,7 +114,8 @@ const paintVerified = (context: CanvasRenderingContext2D, badge: VerifiedBadge, 
 /**
  * The channel as the page's chart shows it: its avatar with the network's logo
  * at the corner and the verified mark when it has one; a channel without an
- * avatar shows the network's logo in its place.
+ * avatar, or a YouTube channel (its branding keeps the logo off a photo), shows
+ * the network's logo in its place.
  */
 export const paintChannel = (
     context: CanvasRenderingContext2D,
@@ -103,18 +127,33 @@ export const paintChannel = (
     const logo = images.get(getPlatformLogo(channel.platform));
     const avatar = avatarImage(channel, images);
 
+    paintChannelImage(context, channel, logo, avatar, at, size);
+
+    if (channel.verified) {
+        paintVerified(context, channel.verified, at, size);
+    }
+};
+
+const paintChannelImage = (
+    context: CanvasRenderingContext2D,
+    channel: ShareChannel,
+    logo: HTMLImageElement | undefined,
+    avatar: HTMLImageElement | undefined,
+    at: Point,
+    size: number,
+): void => {
     if (avatar) {
         paintTile(context, avatar, at, size);
 
         if (logo) {
-            paintNetworkBadge(context, logo, at, size);
+            paintNetworkBadge(context, channel.platform, logo, at, size);
         }
-    } else if (logo) {
-        paintTile(context, logo, at, size);
+
+        return;
     }
 
-    if (channel.verified) {
-        paintVerified(context, channel.verified, at, size);
+    if (logo) {
+        paintLogo(context, channel.platform, logo, at, size);
     }
 };
 

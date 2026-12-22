@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip';
 import { orderChannels } from '@/composables/app/useChannelOrder';
-import { matchesSearch } from '@/lib/app/search';
+import { matchesSearch } from '@/lib/search';
 import { cn } from '@/lib/utils';
 import type { User } from '@/types';
 import { channelName, type SidebarChannel } from '@/types/app/channel';

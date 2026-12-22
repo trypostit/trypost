@@ -24,8 +24,8 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
-import { useBelowBreakpoint } from '@/composables/app/useBreakpoint';
 import { usePublishView } from '@/composables/app/usePublishView';
+import { useBelowBreakpoint } from '@/composables/useBreakpoint';
 import { filled } from '@/lib/helpers';
 import { calendar } from '@/routes/app';
 import { board, index as postsIndex } from '@/routes/app/posts';

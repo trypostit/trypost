@@ -3,6 +3,7 @@ import { IconTable } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
+import InsightsMetricName from '@/components/app/analytics/InsightsMetricName.vue';
 import TablePagination from '@/components/app/analytics/TablePagination.vue';
 import AccountIdentity from '@/components/app/analytics/workspace/AccountIdentity.vue';
 import PerformanceMetricCell from '@/components/app/analytics/workspace/PerformanceMetricCell.vue';
@@ -15,6 +16,7 @@ import {
     DropdownMenuLabel,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import { useYouTubeInsights } from '@/composables/app/insights/useYouTubeInsights';
 import {
     PERFORMANCE_METRICS,
     type PerformanceMetric,
@@ -36,12 +38,15 @@ defineProps<{
     previousRange: WorkspaceAnalyticsReport['previous_range'];
     filtered?: boolean;
 }>();
-const { columns, toggleColumn } = usePerformanceColumns();
+const { columns: pickedColumns, toggleColumn } = usePerformanceColumns();
+const { showsMetric } = useYouTubeInsights();
+
+const columns = computed((): PerformanceMetric[] => pickedColumns.value.filter(showsMetric));
+const choosableMetrics = computed((): PerformanceMetric[] => PERFORMANCE_METRICS.filter(showsMetric));
 
 const PAGE_SIZE = 10;
 
 type ColumnKey = PerformanceMetric | 'channel';
-type Translate = (key: string) => string;
 
 const isMetric = (key: ColumnKey): key is PerformanceMetric => PERFORMANCE_METRICS.some((metric) => metric === key);
 
@@ -60,12 +65,12 @@ const sortValue = (row: PerformanceRow, key: ColumnKey): SortValue => {
     return accountLabel(row);
 };
 
-const headerLabel = (translate: Translate, key: ColumnKey): string => {
+const headerLabelKey = (key: ColumnKey): string => {
     if (isMetric(key)) {
-        return translate(`analytics.channel.metrics.${key}.label`);
+        return `analytics.channel.metrics.${key}.label`;
     }
 
-    return translate('analytics.dashboard.channel');
+    return 'analytics.dashboard.channel';
 };
 
 const display = (row: PerformanceRow, key: PerformanceMetric): string => {
@@ -118,7 +123,7 @@ const metricCell = (row: PerformanceRow, key: PerformanceMetric): { value: strin
                     {{ $t('analytics.insights.columns') }}
                 </DropdownMenuLabel>
                 <DropdownMenuItem
-                    v-for="metric in PERFORMANCE_METRICS"
+                    v-for="metric in choosableMetrics"
                     :key="metric"
                     class="gap-2.5"
                     :disabled="
@@ -134,11 +139,9 @@ const metricCell = (row: PerformanceRow, key: PerformanceMetric): { value: strin
                         tabindex="-1"
                         aria-hidden="true"
                     />
-                    {{
-                        $t(
-                            `analytics.channel.metrics.${metric}.label`,
-                        )
-                    }}
+                    <InsightsMetricName
+                        :label="`analytics.channel.metrics.${metric}.label`"
+                    />
                 </DropdownMenuItem>
             </DropdownMenuContent>
         </DropdownMenu>
@@ -167,7 +170,9 @@ const metricCell = (row: PerformanceRow, key: PerformanceMetric): { value: strin
             test-id="analytics-performance"
             :page-size="PAGE_SIZE"
         >
-            <template #header="{ column }">{{ headerLabel($t, column.key) }}</template>
+            <template #header="{ column }">
+                <InsightsMetricName :label="headerLabelKey(column.key)" />
+            </template>
             <template #cell-channel="{ row }">
                 <AccountIdentity :account="row" with-avatar />
             </template>

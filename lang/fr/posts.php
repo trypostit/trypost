@@ -338,9 +338,25 @@ return [
 
     'actions' => [
         'view' => 'Voir la publication',
+        'retry' => 'Réessayer',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => 'S\'abonner',
+            'blocked' => 'Votre solde ne couvre pas ce post sur X',
+            'warning' => [
+                'owner' => 'Votre solde de :balance ne couvre pas ce post sur X. Pour le publier maintenant, ajoutez d’abord des fonds.',
+                'member' => 'Le solde de :balance ne couvre pas ce post sur X. Pour le publier maintenant, :owner doit ajouter des fonds.',
+                'owner_unsubscribed' => 'Votre solde de :balance ne couvre pas ce post sur X. Pour le publier maintenant, abonnez-vous et ajoutez des fonds.',
+            ],
+            'warning_scheduled' => [
+                'owner' => 'Votre solde de :balance ne couvre pas ce post sur X. Ajoutez des fonds avant l’heure programmée, sinon il ne sera pas publié.',
+                'member' => 'Le solde de :balance ne couvre pas ce post sur X. :owner doit ajouter des fonds avant l’heure programmée, sinon il ne sera pas publié.',
+                'owner_unsubscribed' => 'Votre solde de :balance ne couvre pas ce post sur X. Abonnez-vous et ajoutez des fonds avant l’heure programmée, sinon il ne sera pas publié.',
+            ],
+            'add_funds' => 'Ajouter des fonds',
+        ],
         'post_type' => 'Type de publication',
         'board' => 'Tableau',
         'select_board' => 'Sélectionner un tableau',
@@ -370,6 +386,7 @@ return [
                 'private_disabled_branded' => 'La visibilité d\'un contenu de marque ne peut pas être définie sur privé.',
             ],
             'privacy_hint' => 'Les options disponibles dépendent des paramètres de votre compte TikTok.',
+            'privacy_public_unavailable' => 'Votre compte TikTok est privé : vos publications ne peuvent pas être publiques pour tous. Pour publier pour tous, rendez votre compte public dans TikTok.',
             'auto_add_music' => 'Ajouter automatiquement de la musique',
             'auto_add_music_hint' => 'Cette fonctionnalité est disponible uniquement pour les photos. Elle ajoutera une musique par défaut que vous pourrez changer plus tard.',
             'disclose' => 'Divulguer le contenu de la vidéo',
@@ -531,6 +548,13 @@ return [
         'mastodon' => [
             'content_warning' => 'Avertissement',
             'content_warning_placeholder' => 'Ajoutez un avertissement à votre post',
+            'visibility' => [
+                'label' => 'Visibilité',
+                'public' => 'Public',
+                'unlisted' => 'Public discret',
+                'private' => 'Abonnés seulement',
+            ],
+            'visibility_required' => 'Choisissez qui peut voir ce post sur Mastodon.',
         ],
         'thread' => [
             'start' => 'Lancer un fil',
@@ -876,7 +900,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => 'Vidéo verticale jusqu\'à 3 minutes',
+            'description' => 'Vidéo carrée ou verticale jusqu\'à 3 minutes',
         ],
         'x_post' => [
             'label' => 'Publication',
@@ -979,6 +1003,11 @@ return [
         'account_token_expired' => 'La session du compte social a expiré — veuillez reconnecter',
         'platform_unavailable' => 'La plateforme est temporairement indisponible. Nouvelle tentative sous peu.',
         'platform_unavailable_exhausted' => 'La plateforme est restée indisponible après plusieurs tentatives. Réessayez plus tard.',
+        'daily_limit' => [
+            'channel' => 'Ce canal a atteint sa limite de :limit posts sur :network en 24 heures. Utilisez « Publier maintenant » plus tard ou reprogrammez ce post.',
+            'facebook_reels' => 'Cette Page a atteint sa limite de :limit Reels en 24 heures. Utilisez « Publier maintenant » plus tard ou reprogrammez ce post.',
+            'network_quota' => ':network indique que ce compte n\'a plus de posts disponibles aujourd\'hui. Utilisez « Publier maintenant » plus tard ou reprogrammez ce post.',
+        ],
         'publishing_timed_out' => 'La publication a expiré. Veuillez réessayer.',
         'rejected_in_review' => 'Google a refusé ce post lors de l\'examen. Modifie le contenu ou l\'image et réessaie.',
         'review_unconfirmed' => 'Google n\'a jamais confirmé ce post. Vérifie ta fiche d\'établissement et réessaie.',
@@ -986,6 +1015,11 @@ return [
             'processing_failed' => 'Instagram n\'a pas pu traiter ce média. Essaie un autre fichier.',
             'comment_unconfirmed' => 'Instagram n’a pas confirmé le commentaire. Vérifiez la publication sur Instagram avant de réessayer.',
         ],
+        'x' => [
+            'post_unconfirmed' => 'X n’a pas confirmé cette publication. Vérifiez votre profil X et, si elle n’y est pas, contactez le support pour la publier à nouveau.',
+            'insufficient_balance' => 'Votre solde ne suffit pas pour publier ce post sur X. Ajoutez des fonds, puis choisissez Réessayer.',
+        ],
+        'retry_unavailable' => 'Impossible de réessayer ce post pour le moment. Rechargez la page et vérifiez son statut.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest n’a pas confirmé l’Épingle. Vérifiez votre tableau sur Pinterest avant de réessayer.',
         ],
@@ -1003,16 +1037,16 @@ return [
             'upload_unconfirmed' => 'YouTube a échoué en finalisant l\'envoi. Vérifie ta chaîne avant de réessayer : la vidéo y est peut-être déjà.',
         ],
         'google_business' => [
-            'no_location' => 'Ce compte Google Business Profile n\'a aucun établissement configuré. Reconnecte-le.',
+            'no_location' => 'Ce compte Google Business n\'a aucun établissement configuré. Reconnecte-le.',
             'permission_denied' => 'Autorisation refusée. Reconnecte le compte et confirme l\'accès à cet établissement.',
             'not_found' => 'Établissement introuvable. Il a peut-être été supprimé — reconnecte le compte.',
             'invalid_content' => 'Contenu invalide. Vérifie les détails du post.',
             'rate_limited' => 'Limite de requêtes dépassée. Réessaie plus tard.',
-            'server_error' => 'Erreur serveur Google Business Profile. Réessaie.',
-            'rejected' => 'Google Business Profile a refusé ce post. Réessaie.',
+            'server_error' => 'Erreur serveur Google Business. Réessaie.',
+            'rejected' => 'Google Business a refusé ce post. Réessaie.',
             'event_dates_required' => 'Ce post a besoin d\'une date de début et de fin. Ajoute-les et réessaie.',
-            'token_expired' => 'Le jeton d\'accès Google Business Profile est invalide ou a expiré',
-            'no_refresh_token' => 'Aucun jeton de rafraîchissement disponible pour le compte Google Business Profile',
+            'token_expired' => 'Le jeton d\'accès Google Business est invalide ou a expiré',
+            'no_refresh_token' => 'Aucun jeton de rafraîchissement disponible pour le compte Google Business',
         ],
     ],
 
@@ -1118,6 +1152,7 @@ return [
                 'token_expired' => 'La connexion du canal a expiré. Reconnectez-le pour publier à nouveau.',
                 'job_failed' => 'La publication s\'est arrêtée avant que le réseau ne confirme le post.',
                 'refused' => 'Le réseau a refusé ce post à chaque tentative. Pour le publier, utilisez Dupliquer la publication et programmez-le à nouveau.',
+                'daily_limit' => 'Ce canal a atteint sa limite quotidienne de publications.',
             ],
         ],
         'goal' => ':sent/:goal posts envoyés cette semaine',

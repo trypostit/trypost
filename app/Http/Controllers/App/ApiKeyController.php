@@ -56,7 +56,7 @@ class ApiKeyController extends Controller
             $request->validated(),
         );
 
-        return back()->with('flash.plainToken', $created['plain_token']);
+        return Inertia::flash('plainToken', $created['plain_token'])->back();
     }
 
     public function regenerate(Request $request, string $tokenId): RedirectResponse
@@ -71,7 +71,7 @@ class ApiKeyController extends Controller
             $this->findToken($request, $workspace->id, $tokenId),
         );
 
-        return back()->with('flash.plainToken', $regenerated['plain_token']);
+        return Inertia::flash('plainToken', $regenerated['plain_token'])->back();
     }
 
     public function destroy(Request $request, string $tokenId): RedirectResponse

@@ -7,7 +7,6 @@ use App\Http\Middleware\App\CaptureOffer;
 use App\Models\Account;
 use App\Models\Offer;
 use App\Models\User;
-use App\Models\Workspace;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -19,29 +18,6 @@ beforeEach(function () {
 
     $this->offer = Offer::factory()->create(['slug' => 'black-friday-2026']);
 });
-
-function offerTestOwner(): User
-{
-    $account = Account::factory()->create();
-    $user = User::factory()->create(['account_id' => $account->id]);
-    $account->update(['owner_id' => $user->id]);
-    $workspace = Workspace::factory()->create(['account_id' => $account->id, 'user_id' => $user->id]);
-    $workspace->members()->attach($user->id, membershipPivot('member'));
-    $user->update(['current_workspace_id' => $workspace->id]);
-
-    return $user->refresh();
-}
-
-function offerTestSubscribe(Account $account, string $status = 'active'): void
-{
-    $account->subscriptions()->create([
-        'type' => Account::SUBSCRIPTION_NAME,
-        'stripe_id' => 'sub_test_'.fake()->uuid(),
-        'stripe_status' => $status,
-        'stripe_price' => 'price_123',
-        'ends_at' => $status === 'canceled' ? now()->subDay() : null,
-    ]);
-}
 
 test('a guest\'s offer is claimed when they register', function () {
     $this->get(route('register', ['offer' => 'black-friday-2026']));

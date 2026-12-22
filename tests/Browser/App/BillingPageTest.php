@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Plan\Slug;
 use App\Models\Account;
+use App\Models\Invoice;
 use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
@@ -104,24 +105,43 @@ test('the billing page explains a discount and lists every card, the default fir
 
     $page->assertSeeIn('@billing-current-plan-price', '$19')
         ->assertSeeIn('@billing-current-plan-discount', '50% off until')
-        ->assertSeeIn('@billing-card-pm_fake', 'Visa')
         ->assertSeeIn('@billing-card-pm_fake', '•••• 4242')
         ->assertSeeIn('@billing-card-pm_fake', 'Default')
-        ->assertSeeIn('@billing-card-pm_fake_second', 'Mastercard')
         ->assertSeeIn('@billing-card-pm_fake_second', '•••• 5454')
         ->assertDontSeeIn('@billing-card-pm_fake_second', 'Default')
         ->assertVisible('@billing-manage-stripe')
         ->assertNoJavaScriptErrors();
 
-    $page->assertAttribute('@billing-card-logo-pm_fake', 'src', '/images/card-brands/visa.svg')
-        ->assertAttribute('@billing-card-logo-pm_fake_second', 'src', '/images/card-brands/mastercard.svg');
+    waitForText($page, '@billing-card-pm_fake @billing-card-label', 'Visa');
+    waitForText($page, '@billing-card-pm_fake_second @billing-card-label', 'Mastercard');
+    waitForState($page, '@billing-card-logo-pm_fake svg', "element.getAttribute('fill') === '#1A1F71'");
+    waitForState($page, '@billing-card-logo-pm_fake_second svg', "element.getAttribute('fill') === '#EB001B'");
 
-    waitForState($page, '@billing-card-logo-pm_fake_second', 'element.complete && element.naturalWidth > 0');
-
-    expect($page->script("[...document.querySelectorAll('[data-testid=\"billing-payment-methods\"] > [data-testid^=\"billing-card-\"]')].map((item) => item.dataset.testid)"))
-        ->toBe(['billing-card-pm_fake', 'billing-card-pm_fake_second'])
-        ->and($page->script("document.querySelector('[data-testid=\"billing-card-logo-pm_fake_second\"]').naturalWidth > 0"))->toBeTrue();
+    expect(elementsMap($page, '@billing-payment-methods > [data-testid^="billing-card-"]', 'element.dataset.testid'))
+        ->toBe(['billing-card-pm_fake', 'billing-card-pm_fake_second']);
 });
+
+test('a card shows the brand name people know, and a new brand shows its own name with the generic card', function (string $brand, string $name, string $attribute, string $value) {
+    config(['trypost.self_hosted' => false]);
+
+    $user = billingPageOwner(subscribed: false);
+    fakeStripeBilling($user->account, cardBrand: $brand);
+    $this->actingAs($user->fresh());
+
+    $page = visit(route('app.billing.index'));
+    waitForText($page, '@billing-card-label', $name);
+    waitForState($page, '@billing-card-logo-pm_fake svg', "element.getAttribute('{$attribute}') === '{$value}'");
+
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'American Express' => ['amex', 'American Express', 'fill', '#2E77BC'],
+    'Diners Club' => ['diners', 'Diners Club', 'fill', '#004C97'],
+    'Discover' => ['discover', 'Discover', 'fill', '#FF6000'],
+    'JCB' => ['jcb', 'JCB', 'fill', '#0B4EA2'],
+    'Link' => ['link', 'Link', 'viewBox', '0 0 26 26'],
+    'UnionPay' => ['unionpay', 'UnionPay', 'stroke', 'currentColor'],
+    'a new brand' => ['newbrand', 'Newbrand', 'stroke', 'currentColor'],
+]);
 
 test('the billing page shows the generic card for a brand without its own logo', function () {
     config(['trypost.self_hosted' => false]);
@@ -131,53 +151,56 @@ test('the billing page shows the generic card for a brand without its own logo',
     $this->actingAs($user->fresh());
 
     $page = visit(route('app.billing.index'));
-    waitFor($page, '@billing-card-label');
+    waitForState($page, '@billing-card-logo-pm_fake svg', "element.getAttribute('stroke') === 'currentColor'");
 
     $page->assertSeeIn('@billing-card-label', 'eftpos')
-        ->assertAttribute('@billing-card-logo-pm_fake', 'src', '/images/card-brands/generic.svg')
         ->assertMissing('@billing-current-plan-discount')
         ->assertNoJavaScriptErrors();
 });
 
-test('the invoices tab lists the paid invoices and loads more on scroll', function () {
+test('the payments tab lists plan and balance payments and loads more on scroll', function () {
     config(['trypost.self_hosted' => false, 'app.pagination.default' => 10]);
 
     $user = billingPageOwner(subscribed: false);
-    fakeStripeBilling($user->account, paidInvoices: 12);
+    fakeStripeBilling($user->account);
+    $oldest = Invoice::factory()->for($user->account)->create(['paid_at' => now()->subYear()]);
+    Invoice::factory()->count(10)->for($user->account)->sequence(fn ($sequence): array => ['paid_at' => now()->subDays($sequence->index + 2)])->create();
+    $topUp = Invoice::factory()->for($user->account)->wallet()->create(['paid_at' => now()->subDay()]);
     $this->actingAs($user->fresh());
 
     $page = visit(route('app.billing.index'));
-    waitFor($page, '@billing-tab-invoices');
+    waitFor($page, '@billing-tab-payments');
 
-    $page->assertMissing('@billing-invoices')
-        ->click('@billing-tab-invoices');
-    waitFor($page, '@billing-invoice-in_fake_012');
-    waitForCondition($page, "new URLSearchParams(location.search).get('tab') === 'invoices'");
+    $page->assertMissing('@billing-payments')
+        ->click('@billing-tab-payments');
+    waitFor($page, "@billing-payment-{$topUp->id}");
+    waitForCondition($page, "new URLSearchParams(location.search).get('tab') === 'payments'");
 
-    $page->assertSeeIn('@billing-invoice-in_fake_012', '$19.00')
-        ->assertSeeIn('@billing-invoice-in_fake_012', 'Paid')
-        ->assertVisible('@billing-invoice-download-in_fake_012');
+    $page->assertSeeIn("@billing-payment-{$topUp->id}", '$25.00')
+        ->assertSeeIn("@billing-payment-kind-{$topUp->id}", 'Balance top-up')
+        ->assertSeeIn("@billing-payment-{$topUp->id}", 'Paid')
+        ->assertAttribute("@billing-payment-invoice-{$topUp->id}", 'href', route('app.billing.invoices.show', $topUp));
 
     $page->script('window.scrollTo(0, document.body.scrollHeight)');
-    waitFor($page, '@billing-invoice-in_fake_001');
+    waitFor($page, "@billing-payment-{$oldest->id}");
 
-    $page->assertVisible('@billing-invoice-in_fake_001')
+    $page->assertSeeIn("@billing-payment-kind-{$oldest->id}", 'Subscription')
         ->assertMissing('@billing-current-plan')
         ->assertNoJavaScriptErrors();
 });
 
-test('the invoices tab opens from the link and says when there are none yet', function () {
+test('the payments tab opens from the link and says when there are none yet', function () {
     config(['trypost.self_hosted' => false]);
 
     $user = billingPageOwner(subscribed: false);
     fakeStripeBilling($user->account);
     $this->actingAs($user->fresh());
 
-    $page = visit(route('app.billing.index', ['tab' => 'invoices']));
-    waitFor($page, '@billing-invoices-empty');
+    $page = visit(route('app.billing.index', ['tab' => 'payments']));
+    waitFor($page, '@billing-payments-empty');
 
-    $page->assertSeeIn('@billing-invoices-empty', 'No invoices yet')
-        ->assertMissing('@billing-invoices')
+    $page->assertSeeIn('@billing-payments-empty', 'No payments yet')
+        ->assertMissing('@billing-payments')
         ->assertNoJavaScriptErrors();
 });
 

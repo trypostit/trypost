@@ -34,6 +34,7 @@ import { usePageErrors } from '@/composables/app/usePageErrors';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import debounce from '@/debounce';
 import AppLayout from '@/layouts/AppLayout.vue';
+import { mastodonDefaultMeta } from '@/lib/app/mastodonDefaults';
 import { getPlatformMetaIssue } from '@/lib/app/platformMeta';
 import { MediaType } from '@/lib/mediaType';
 import {
@@ -58,6 +59,7 @@ import type {
     SourceFormatOption,
 } from '@/types/app/repurpose';
 import { repurposeStatusVariant } from '@/types/app/repurpose-status';
+import { Platform } from '@/types/platform';
 import { SocialAccountStatus } from '@/types/social-account-status';
 
 const props = defineProps<{
@@ -157,6 +159,18 @@ const selectedAccountIds = computed(() =>
     form.destinations.map((destination) => destination.social_account_id),
 );
 
+const destinationDefaultMeta = (accountId: string): Record<string, unknown> => {
+    const account = props.destinationAccounts.find(
+        (item) => item.id === accountId,
+    );
+
+    if (account?.platform === Platform.Mastodon) {
+        return mastodonDefaultMeta();
+    }
+
+    return {};
+};
+
 const toggleDestination = (accountId: string) => {
     if (selectedAccountIds.value.includes(accountId)) {
         form.destinations = form.destinations.filter(
@@ -171,7 +185,7 @@ const toggleDestination = (accountId: string) => {
         {
             social_account_id: accountId,
             content_type: props.recommendedFormats[accountId] ?? '',
-            meta: {},
+            meta: destinationDefaultMeta(accountId),
         },
     ];
 };

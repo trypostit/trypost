@@ -236,6 +236,14 @@ test('the channel export is not available for another workspace channel', functi
         ->assertNotFound();
 });
 
+test('a youtube channel cannot export its insights', function (string $format) {
+    $youtube = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::YouTube]);
+
+    $this->actingAs($this->user)
+        ->get(route('app.channels.insights.download', ['account' => $youtube, 'format' => $format]))
+        ->assertForbidden();
+})->with(['csv', 'md']);
+
 test('the poll type counts polls made on the network that were never imported', function (string $platform, ContentType $postType, ContentType $pollType, string $filter, array $expected) {
     $account = SocialAccount::factory()->{$platform}()->create(['workspace_id' => $this->workspace->id]);
     $type = ['poll' => $pollType, 'post' => $postType][$filter]->value;

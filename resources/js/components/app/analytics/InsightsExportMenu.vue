@@ -5,6 +5,7 @@ import {
     IconFileText,
     IconMarkdown,
 } from '@tabler/icons-vue';
+import { createReusableTemplate } from '@vueuse/core';
 import { computed } from 'vue';
 
 import { Button } from '@/components/ui/button';
@@ -12,15 +13,26 @@ import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
+    DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
+import {
+    Tooltip,
+    TooltipContent,
+    TooltipProvider,
+    TooltipTrigger,
+} from '@/components/ui/tooltip';
 import { download as channelDownload } from '@/routes/app/channels/insights';
 import { download } from '@/routes/app/insights';
 
 const props = defineProps<{
     query: Record<string, string | string[]>;
     channelId?: string;
+    unavailable?: boolean;
+    leavesOutYouTube?: boolean;
 }>();
+
+const [DefineExportButton, ReuseExportButton] = createReusableTemplate();
 
 const hrefFor = (format: string): string =>
     props.channelId
@@ -47,24 +59,44 @@ const formats = computed(() => [
 </script>
 
 <template>
-    <DropdownMenu>
+    <DefineExportButton>
+        <Button
+            variant="outline"
+            class="data-[state=open]:bg-accent max-sm:size-8 max-sm:px-0"
+            data-testid="insights-export"
+            :disabled="unavailable"
+        >
+            <IconDownload aria-hidden="true" />
+            <span class="max-sm:sr-only">{{
+                $t('analytics.insights.export.button')
+            }}</span>
+            <IconChevronDown
+                class="text-muted-foreground max-sm:hidden"
+                aria-hidden="true"
+            />
+        </Button>
+    </DefineExportButton>
+    <TooltipProvider v-if="unavailable" :delay-duration="200">
+        <Tooltip>
+            <TooltipTrigger as-child>
+                <span
+                    tabindex="0"
+                    class="inline-flex rounded-md"
+                    data-testid="insights-export-unavailable"
+                >
+                    <ReuseExportButton />
+                </span>
+            </TooltipTrigger>
+            <TooltipContent class="max-w-64">
+                {{ $t('analytics.insights.export.youtube_unavailable') }}
+            </TooltipContent>
+        </Tooltip>
+    </TooltipProvider>
+    <DropdownMenu v-else>
         <DropdownMenuTrigger as-child>
-            <Button
-                variant="outline"
-                class="data-[state=open]:bg-accent max-sm:size-8 max-sm:px-0"
-                data-testid="insights-export"
-            >
-                <IconDownload aria-hidden="true" />
-                <span class="max-sm:sr-only">{{
-                    $t('analytics.insights.export.button')
-                }}</span>
-                <IconChevronDown
-                    class="text-muted-foreground max-sm:hidden"
-                    aria-hidden="true"
-                />
-            </Button>
+            <ReuseExportButton />
         </DropdownMenuTrigger>
-        <DropdownMenuContent align="end" class="w-40">
+        <DropdownMenuContent align="end" class="w-56">
             <DropdownMenuItem
                 v-for="item in formats"
                 :key="item.format"
@@ -79,6 +111,15 @@ const formats = computed(() => [
                     {{ $t(item.label) }}
                 </a>
             </DropdownMenuItem>
+            <template v-if="leavesOutYouTube">
+                <DropdownMenuSeparator />
+                <p
+                    class="px-2 py-1.5 text-xs text-muted-foreground"
+                    data-testid="insights-export-youtube-left-out"
+                >
+                    {{ $t('analytics.insights.export.youtube_left_out') }}
+                </p>
+            </template>
         </DropdownMenuContent>
     </DropdownMenu>
 </template>

@@ -2,8 +2,8 @@
 import { IconWorld } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
-import MultiSelectFilter from '@/components/app/MultiSelectFilter.vue';
-import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
+import MultiSelectFilter from '@/components/MultiSelectFilter.vue';
+import PlatformLogo from '@/components/PlatformLogo.vue';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 
 /**
@@ -56,10 +56,10 @@ const options = computed(() =>
                     class="flex size-8 shrink-0 items-center justify-center rounded-lg border border-border bg-card"
                     aria-hidden="true"
                 >
-                    <PlatformBrandIcon
+                    <PlatformLogo
+                        :size="18"
+                        :title="null"
                         :platform="option.id"
-                        colored
-                        class="size-4.5"
                     />
                 </span>
                 <span class="min-w-0 truncate">{{ option.label }}</span>

@@ -12,8 +12,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
 import { CHURN_SIGNALS } from '@/lib/admin/churnRisk';
 import { lastPostLabel } from '@/lib/admin/format';
-import { formatMoneyRounded } from '@/lib/admin/money';
 import { blank, filled, transform } from '@/lib/helpers';
+import { currencyFromCents } from '@/lib/money';
 import { formatFullNumber, formatPercent } from '@/lib/utils';
 import { show as userShow } from '@/routes/admin/users';
 import type { AdminStat, BarListRow } from '@/types/admin/shared';
@@ -49,7 +49,7 @@ const statsOf = (churn: AdminChurnRisk): AdminStat[] => [
     {
         key: 'churn-mrr',
         label: 'MRR at risk',
-        value: formatMoneyRounded(churn.mrr_at_risk_cents),
+        value: currencyFromCents(churn.mrr_at_risk_cents, 0),
         hint: 'At list price',
     },
 ];
@@ -133,7 +133,7 @@ const postsClass = (account: AdminAccountAtRisk): string => {
                                 </span>
                             </TableCell>
                             <TableCell class="border-r-0 px-4 py-3 text-right align-top text-sm font-medium whitespace-nowrap text-foreground tabular-nums sm:px-5">
-                                {{ formatMoneyRounded(account.mrr_cents) }}
+                                {{ currencyFromCents(account.mrr_cents, 0) }}
                             </TableCell>
                         </TableRow>
                     </TableBody>

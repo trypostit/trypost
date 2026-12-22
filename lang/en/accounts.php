@@ -192,7 +192,7 @@ return [
             'no_facebook_instagram_pages' => 'No Facebook Pages with linked Instagram accounts found.',
             'no_youtube_channels' => 'No YouTube channels found. Please create a channel first.',
             'not_linkedin_admin' => 'You are not an administrator of any LinkedIn page.',
-            'no_google_business_locations' => 'No Google Business Profile locations found. Verify your business first.',
+            'no_google_business_locations' => 'No Google Business locations found. Verify your business first.',
             'location_not_found' => 'Location not found.',
         ],
     ],

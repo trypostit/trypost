@@ -91,6 +91,13 @@ return [
         'no_data_body' => 'Connectez un compte compatible ou attendez la première collecte en arrière-plan. Les publications historiques apparaîtront pendant l’importation.',
         'empty_title' => 'Transformez vos posts en insights',
         'empty_body' => 'Comprenez vos performances et repérez les opportunités sans deviner.',
+        'channel_insights_off' => 'Insights désactivés',
+        'channel_insights_off_body' => 'Pour voir ici les chiffres de ce canal X, activez ses Insights.',
+        'channel_insights_off_turn_on' => 'Activer dans les paramètres',
+        'channel_insights_off_owner_only' => 'Pour voir ici les chiffres de ce canal X, le propriétaire du compte doit activer ses Insights.',
+        'insights_off_title' => '{1} Les Insights sont désactivés pour votre canal X|[2,*] Les Insights sont désactivés pour vos canaux X',
+        'insights_off_body' => '{1} Pour voir ici les performances de vos publications, activez les Insights de ce canal.|[2,*] Pour voir ici les performances de vos publications, activez les Insights de ces canaux.',
+        'insights_off_member_body' => '{1} Pour voir ici les performances de vos publications, le propriétaire du compte doit activer les Insights de ce canal.|[2,*] Pour voir ici les performances de vos publications, le propriétaire du compte doit activer les Insights de ces canaux.',
         'metrics' => 'Métriques',
     ],
     'no_accounts' => 'Aucun compte connecté avec des statistiques.',
@@ -260,7 +267,7 @@ return [
             'reactions' => [
                 'label' => 'Réactions',
                 'about' => 'Indique combien de personnes ont réagi à votre publication.',
-                'about_network' => 'Aussi appelées J’aime sur :network. Indique combien de personnes ont réagi à votre publication.',
+                'about_network' => 'Aussi appelées J\'aime sur :network. Indique combien de personnes ont réagi à votre publication.',
             ],
             'comments' => [
                 'label' => 'Commentaires',
@@ -382,6 +389,8 @@ return [
     'insights' => [
         'export' => [
             'button' => 'Exporter',
+            'youtube_unavailable' => 'L\'export des données YouTube n\'est pas disponible.',
+            'youtube_left_out' => 'Les données YouTube ne sont pas incluses dans l\'export.',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => 'Période',
@@ -485,5 +494,70 @@ return [
         'share_caption' => '{1} J\'ai publié :count semaine d\'affilée avec TryPost !|[0,*] J\'ai publié :count semaines d\'affilée avec TryPost !',
         'image_weeks' => '{1} semaine|[0,*] semaines',
         'image_tagline' => 'de publication régulière !',
+    ],
+    'youtube' => [
+        'dashboard' => [
+            'total_followers' => 'Total des abonnés',
+            'reactions' => 'J\'aime',
+            'followers' => 'Abonnés',
+            'followers_chart_mode' => 'Type de graphique des abonnés',
+            'followers_line_description' => 'Abonnés par compte au fil du temps',
+            'no_follower_data' => 'Aucun historique des abonnés pour cette période.',
+            'no_ranked_posts' => 'Aucune publication avec des J\'aime ou commentaires mesurés pendant cette période.',
+            'filtered_no_followers' => 'Aucune donnée d’abonnés pour les canaux sélectionnés sur cette période. Essayez une autre plage de dates ou effacez le filtre de canaux.',
+        ],
+        'channel' => [
+            'series' => [
+                'followers' => 'Abonnés',
+                'net_followers' => 'Nouveaux abonnés',
+            ],
+            'metrics_card' => [
+                'not_enough_history' => 'Pas encore assez d’historique. Les abonnés sont relevés jour après jour : revenez bientôt.',
+                'menu' => [
+                    'followers' => 'Abonnés',
+                    'net_followers' => 'Nouveaux abonnés',
+                ],
+                'presets' => [
+                    'content_impact' => ['title' => 'Publications et abonnés'],
+                    'audience_growth' => ['title' => 'Abonnés dans le temps'],
+                    'visibility' => [
+                        'title' => 'Vues du profil et abonnés',
+                        'about' => 'Indique combien de personnes qui découvrent votre chaîne finissent par s’y abonner.',
+                    ],
+                    'follower_growth_rate' => [
+                        'label' => 'Croissance des abonnés',
+                        'about' => 'Indique de combien vos abonnés ont augmenté chaque mois sur les 12 derniers mois.',
+                    ],
+                ],
+            ],
+            'metrics' => [
+                'followers' => [
+                    'label' => 'Total des abonnés',
+                    'about' => 'Votre nombre d’abonnés à la fin de la période sélectionnée, d’après la dernière mesure communiquée par YouTube.',
+                ],
+                'reactions' => [
+                    'label' => 'J\'aime',
+                    'about' => 'Indique combien de personnes ont aimé votre vidéo.',
+                    'about_network' => 'Indique combien de personnes ont aimé votre vidéo.',
+                ],
+                'net_followers' => [
+                    'label' => 'Nouveaux abonnés',
+                    'about' => 'Abonnés gagnés moins abonnés perdus sur la période sélectionnée.',
+                ],
+            ],
+        ],
+        'metrics' => [
+            'followers' => 'Abonnés',
+            'reactions' => 'J\'aime',
+        ],
+        'insights' => [
+            'sync' => [
+                'followers' => 'Le nombre d\'abonnés est enregistré une fois par jour.',
+            ],
+            'about' => [
+                'top_posts' => 'Vos cinq vidéos de la période avec le plus de J\'aime ou de commentaires.',
+                'followers' => 'Abonnés par canal en fin de période.',
+            ],
+        ],
     ],
 ];

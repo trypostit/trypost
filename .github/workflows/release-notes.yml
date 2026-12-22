@@ -1,0 +1,42 @@
+name: Release notes
+
+on:
+  pull_request:
+    branches: [main]
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-notes-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  notes:
+    name: Release notes
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+
+      - name: Require release notes
+        if: ${{ !contains(github.event.pull_request.labels.*.name, 'no-changelog') && github.event.pull_request.user.login != 'dependabot[bot]' }}
+        env:
+          BRANCH: ${{ github.head_ref }}
+        run: |
+          if ! git diff --name-only --diff-filter=ACMR HEAD^1 HEAD | grep -vFx changelog.d/README.md | grep -E '^changelog\.d/.+\.md$' >/dev/null; then
+            echo "::error::Write the release notes in changelog.d/${BRANCH//\//-}.md (see changelog.d/README.md), or add the no-changelog label when a user sees no change."
+            exit 1
+          fi
+
+      - name: Check the release notes
+        run: |
+          find changelog.d -name '*.md' ! -path changelog.d/README.md -print0 | xargs -0 -r node .github/scripts/check-release-notes.ts

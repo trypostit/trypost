@@ -33,7 +33,7 @@ class OfferSeeder extends Seeder
 
         Offer::updateOrCreate(
             ['slug' => 'fm1'],
-            ['starts_at' => now(), 'stripe_coupon_id' => 'SOCIALS_18USD', 'first_subscription_only' => true],
+            ['starts_at' => now(), 'stripe_coupon_id' => 'SOCIALS_18USD', 'first_subscription_only' => true, 'is_default' => true],
         );
     }
 }

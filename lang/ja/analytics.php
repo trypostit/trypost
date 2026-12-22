@@ -91,6 +91,13 @@ return [
         'no_data_body' => '対応するアカウントを接続するか、最初のバックグラウンド収集をお待ちください。過去の投稿は取り込み中に表示されます。',
         'empty_title' => '投稿をインサイトに変えよう',
         'empty_body' => '推測に頼らず、パフォーマンスを理解してチャンスを見つけましょう。',
+        'channel_insights_off' => 'Insightsオフ',
+        'channel_insights_off_body' => 'この X チャンネルの数値をここで見るには、Insights をオンにしてください。',
+        'channel_insights_off_turn_on' => '設定でオンにする',
+        'channel_insights_off_owner_only' => 'この X チャンネルの数値をここで見るには、アカウントのオーナーが Insights をオンにする必要があります。',
+        'insights_off_title' => 'Xチャンネルの Insights がオフです',
+        'insights_off_body' => 'ここで投稿の成果を見るには、このチャンネルの Insights をオンにしてください。',
+        'insights_off_member_body' => 'ここで投稿の成果を見るには、アカウントのオーナーがこのチャンネルの Insights をオンにする必要があります。',
         'metrics' => '指標',
     ],
     'no_accounts' => 'アナリティクスを利用できる接続済みアカウントがありません。',
@@ -382,6 +389,8 @@ return [
     'insights' => [
         'export' => [
             'button' => 'エクスポート',
+            'youtube_unavailable' => 'YouTube のデータはエクスポートできません。',
+            'youtube_left_out' => 'エクスポートに YouTube のデータは含まれません。',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => '期間',
@@ -485,5 +494,74 @@ return [
         'share_caption' => 'TryPostで:count週連続で投稿しています！',
         'image_weeks' => '週',
         'image_tagline' => '継続して投稿中！',
+    ],
+    'youtube' => [
+        'dashboard' => [
+            'total_followers' => 'チャンネル登録者数',
+            'reactions' => '高評価',
+            'followers' => 'チャンネル登録者',
+            'followers_chart_mode' => 'チャンネル登録者グラフの表示方法',
+            'followers_line_description' => 'アカウント別チャンネル登録者数の推移',
+            'no_follower_data' => 'この期間のチャンネル登録者の履歴はありません。',
+            'no_ranked_posts' => 'この期間に高評価やコメントが測定された動画はありません。',
+            'filtered_no_followers' => 'この期間、選択したチャンネルのチャンネル登録者データはありません。別の期間を試すか、チャンネルフィルターをクリアしてください。',
+        ],
+        'channel' => [
+            'series' => [
+                'followers' => 'チャンネル登録者',
+                'net_followers' => '新規チャンネル登録者',
+            ],
+            'metrics_card' => [
+                'not_enough_history' => 'まだ十分な履歴がありません。チャンネル登録者数は毎日記録されるので、しばらくしてから確認してください。',
+                'menu' => [
+                    'followers' => 'チャンネル登録者',
+                    'net_followers' => '新規チャンネル登録者',
+                ],
+                'presets' => [
+                    'content_impact' => [
+                        'title' => '投稿とチャンネル登録者',
+                    ],
+                    'audience_growth' => [
+                        'title' => 'チャンネル登録者の推移',
+                    ],
+                    'visibility' => [
+                        'title' => 'プロフィール表示とチャンネル登録者',
+                        'about' => 'チャンネルを見つけた人のうち、実際にチャンネル登録した人の数を示します。',
+                    ],
+                    'follower_growth_rate' => [
+                        'label' => 'チャンネル登録者の増加率',
+                        'about' => '過去12か月の各月にチャンネル登録者がどれだけ増えたかを示します。',
+                    ],
+                ],
+            ],
+            'metrics' => [
+                'followers' => [
+                    'label' => 'チャンネル登録者数',
+                    'about' => '選択した期間の終了時点のチャンネル登録者数です。YouTubeが報告した最新の値を表示します。',
+                ],
+                'reactions' => [
+                    'label' => '高評価',
+                    'about' => '動画に高評価をつけた人数を示します。',
+                    'about_network' => '動画に高評価をつけた人数を示します。',
+                ],
+                'net_followers' => [
+                    'label' => '新規チャンネル登録者',
+                    'about' => '選択した期間に増えたチャンネル登録者から減ったチャンネル登録者を引いた数です。',
+                ],
+            ],
+        ],
+        'metrics' => [
+            'followers' => 'チャンネル登録者',
+            'reactions' => '高評価',
+        ],
+        'insights' => [
+            'sync' => [
+                'followers' => 'チャンネル登録者数は1日1回保存されます。',
+            ],
+            'about' => [
+                'top_posts' => '期間中に高評価またはコメントが最も多かった動画5件。',
+                'followers' => '期間末時点のチャンネル別チャンネル登録者数。',
+            ],
+        ],
     ],
 ];

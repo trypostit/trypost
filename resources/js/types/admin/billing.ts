@@ -68,6 +68,7 @@ export interface AdminOffer {
     first_subscription_only: boolean;
     show_banner: boolean;
     requires_card: boolean;
+    is_default: boolean;
     state: OfferState;
     claimed: number;
     redeemed: number;
@@ -87,6 +88,7 @@ export interface OfferFormValues {
     first_subscription_only: boolean;
     allow_promotion_codes: boolean;
     show_banner: boolean;
+    is_default: boolean;
 }
 
 export interface AdminBreakdownRow {
@@ -138,7 +140,7 @@ export interface AdminFunnelStep {
 
 export type BreakdownArt = WelcomeOptionArt & { platform?: PlatformValue };
 
-export type RevenueKind = 'new' | 'renewal' | 'plan_change' | 'other';
+export type RevenueKind = 'new' | 'renewal' | 'plan_change' | 'wallet' | 'other';
 
 export interface AdminRevenueTotals {
     gross_cents: number;

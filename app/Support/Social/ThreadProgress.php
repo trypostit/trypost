@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Social;
 
+use App\Dto\MediaItem;
 use App\Models\Post;
 use App\Support\ThreadReplies;
 use Illuminate\Support\Collection;
@@ -17,18 +18,22 @@ final class ThreadProgress
     public const string KEY = 'thread_progress';
 
     /**
-     * A reply poll is part of the segment, so changing it is a new segment;
-     * a segment without one keeps the hash it always had.
+     * A poll or a visibility is part of the segment, so changing it is a new
+     * segment; a segment without them keeps the hash it always had.
      *
-     * @param  list<string>  $mediaIds
+     * @param  Collection<int, MediaItem>|null  $media
      * @param  array<string, mixed>|null  $poll
      */
-    public static function hash(string $text, array $mediaIds = [], ?array $poll = null): string
+    public static function hash(string $text, ?Collection $media = null, ?array $poll = null, ?string $visibility = null): string
     {
-        $segment = [$text, $mediaIds];
+        $segment = [$text, $media?->map(fn (MediaItem $item): string => $item->id)->all() ?? []];
 
         if (filled($poll)) {
             $segment[] = $poll;
+        }
+
+        if (filled($visibility)) {
+            $segment[] = ['visibility' => $visibility];
         }
 
         return sha1((string) json_encode($segment));
@@ -45,13 +50,21 @@ final class ThreadProgress
     }
 
     /**
+     * @param  array<string, mixed>|null  $context
+     */
+    public static function publishedCount(?array $context): int
+    {
+        return self::publishedSegments($context)->count();
+    }
+
+    /**
      * The failure message of a thread that stopped with part of it live.
      *
      * @param  array<string, mixed>|null  $context
      */
     public static function failureMessage(Post $post, string $message, ?array $context): string
     {
-        $published = self::publishedSegments($context)->count();
+        $published = self::publishedCount($context);
         $total = 1 + count(ThreadReplies::of($post->meta));
 
         if ($published > 0 && $published < $total) {
@@ -82,13 +95,14 @@ final class ThreadProgress
     }
 
     /**
+     * The X create in flight is answered by this write, so its pending marker
+     * goes in the same one: a crash between the two could never re-post it.
+     *
      * @param  list<array<string, mixed>>  $posted
      */
     public static function remember(Post $post, array $posted): void
     {
-        $post->writePublication([
-            'error_context' => [...($post->error_context ?? []), self::KEY => $posted],
-        ]);
+        $post->writeErrorContext([self::KEY => $posted], forget: [PublishCheckpoint::X_CREATE_PENDING]);
     }
 
     /**

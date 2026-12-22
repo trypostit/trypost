@@ -142,6 +142,14 @@ test('the subscriptions table filters by where a subscription stands and searche
         );
 });
 
+test('the subscriptions table merges the next page by id', function () {
+    adminSubscriptionFor('Active Ann');
+
+    $page = $this->actingAs($this->admin)->get(route('admin.billing.subscriptions.index'))->viewData('page');
+
+    expect(data_get($page, 'matchPropsOn'))->toContain('subscriptions.data.id');
+});
+
 test('searching a lone zero finds the owners whose name holds it', function () {
     adminSubscriptionFor('Active Ann');
     adminSubscriptionFor('Agent 007');

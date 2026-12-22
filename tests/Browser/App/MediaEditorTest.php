@@ -20,13 +20,13 @@ use Illuminate\Support\Facades\Storage;
  *
  * @return array{0: Post}
  */
-function seedMediaEditorPost(ContentType $contentType = ContentType::InstagramFeed, int $imageCount = 1, ?string $firstMediaId = null): array
+function seedMediaEditorPost(ContentType $contentType = ContentType::InstagramFeed, int $imageCount = 1, ?string $firstMediaId = null, ?array $imageSize = null): array
 {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('member'));
     $user->update(['current_workspace_id' => $workspace->id]);
-    $base64 = base64_encode((string) file_get_contents(base_path('tests/fixtures/crop-quadrants.png')));
+    $base64 = base64_encode(mediaEditorImage($imageSize));
 
     $platform = $contentType->platform();
     $account = SocialAccount::factory()->create([
@@ -45,13 +45,29 @@ function seedMediaEditorPost(ContentType $contentType = ContentType::InstagramFe
             'path' => "uploads/image-{$index}.png",
             'url' => "data:image/png;base64,{$base64}",
             'size' => 1024,
-            'meta' => ['width' => 200, 'height' => 200],
+            'meta' => $imageSize ?? ['width' => 200, 'height' => 200],
         ], range(1, $imageCount)),
     ]);
 
     test()->actingAs($user);
 
     return [$post];
+}
+
+/**
+ * @param  array{width: int, height: int}|null  $size
+ */
+function mediaEditorImage(?array $size): string
+{
+    if (blank($size)) {
+        return (string) file_get_contents(base_path('tests/fixtures/crop-quadrants.png'));
+    }
+
+    $image = imagecreatetruecolor($size['width'], $size['height']);
+    ob_start();
+    imagepng($image);
+
+    return (string) ob_get_clean();
 }
 
 function openMediaEditor(mixed $page, string $accountId, int $index = 0): void
@@ -180,6 +196,23 @@ test('rotating an image uploads the rotated pixels', function (int $width, int $
 })->with([
     'desktop' => [1280, 800],
     'mobile' => [375, 667],
+]);
+
+test('an instagram crop preset saves an image inside the feed ratio', function (int $width, int $height, string $preset) {
+    [$post] = seedMediaEditorPost(imageSize: ['width' => $width, 'height' => $height]);
+    $page = visit(route('app.posts.edit', $post));
+    openMediaEditor($page, $post->social_account_id);
+
+    $page->click("@crop-aspect-{$preset}")
+        ->click('@media-editor-apply');
+    saveMediaEditorDraft($page);
+
+    $saved = imagecreatefromstring(Storage::get($post->ownedMedia()->sole()->path));
+
+    expect(imagesx($saved) / imagesy($saved))->toBeGreaterThanOrEqual(0.75)->toBeLessThanOrEqual(1.91);
+})->with([
+    '1.91 from a 1920x1080 photo' => [1920, 1080, '1-91-1'],
+    '3:4 from a 1001x2000 photo' => [1001, 2000, '3-4'],
 ]);
 
 test('one apply saves edits made to several images', function () {

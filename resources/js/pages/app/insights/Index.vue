@@ -19,9 +19,11 @@ import LabelFilter from '@/components/app/labels/LabelFilter.vue';
 import PostChannelFilter from '@/components/app/posts/PostChannelFilter.vue';
 import TourStep from '@/components/app/tours/TourStep.vue';
 import HeaderTitle from '@/components/HeaderTitle.vue';
+import { provideInsightsPlatforms } from '@/composables/app/insights/useYouTubeInsights';
 import { useAnalyticsCoveragePoll } from '@/composables/app/useAnalyticsCoveragePoll';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { accountColor } from '@/lib/analyticsColors';
+import { isOnlyYouTube } from '@/lib/app/youtubeNames';
 import { filled } from '@/lib/helpers';
 import { insights as insightsRoute } from '@/routes/app';
 import type {
@@ -32,6 +34,7 @@ import type {
     WorkspaceAnalyticsReport,
 } from '@/types/analytics';
 import type { PostCardLabel } from '@/types/app/publish';
+import { Platform } from '@/types/platform';
 
 const props = defineProps<{
     report: WorkspaceAnalyticsReport;
@@ -40,7 +43,18 @@ const props = defineProps<{
     availableMetrics: SummaryMetric[] | null;
     sync: InsightsSyncCadence;
     postingActivity?: PostingActivity;
+    canTurnOnInsights: boolean;
 }>();
+
+const hasChannelsWithInsights = computed((): boolean =>
+    props.channelOptions.some((channel) => !channel.insights_off),
+);
+
+const insightsOffChannelIds = computed((): string[] =>
+    props.channelOptions
+        .filter((channel) => channel.insights_off)
+        .map((channel) => channel.id),
+);
 
 const selectedChannelIds = ref<string[]>([...props.report.filters.channels]);
 const selectedLabelIds = ref<string[]>([...props.report.filters.labels]);
@@ -67,6 +81,27 @@ const filterQuery = computed((): Record<string, string | string[]> => {
 
 /** Followers follow the channels only: labels narrow the post metrics. */
 const channelFiltered = computed(() => filled(props.report.filters.channels));
+
+const platformsInView = computed((): string[] => {
+    if (!channelFiltered.value) {
+        return props.channelOptions.map((channel) => channel.platform);
+    }
+
+    return props.channelOptions
+        .filter((channel) => props.report.filters.channels.includes(channel.id))
+        .map((channel) => channel.platform);
+});
+
+const onlyYouTube = computed((): boolean => isOnlyYouTube(platformsInView.value));
+const leavesOutYouTube = computed((): boolean => {
+    if (onlyYouTube.value) {
+        return false;
+    }
+
+    return platformsInView.value.includes(Platform.YouTube);
+});
+
+provideInsightsPlatforms(platformsInView);
 
 /** Whether the post metrics are narrowed, by channel or by label. */
 const filtered = computed((): boolean => {
@@ -185,6 +220,8 @@ const accountColors = computed<Record<string, string>>(() => {
                         />
                         <InsightsExportMenu
                             :query="{ ...rangeQuery(), ...filterQuery }"
+                            :unavailable="onlyYouTube"
+                            :leaves-out-you-tube="leavesOutYouTube"
                         />
                     </div>
                 </div>
@@ -215,6 +252,7 @@ const accountColors = computed<Record<string, string>>(() => {
                                 :channels="channelOptions"
                                 test-id="analytics-channel"
                                 sheet-below-sm
+                                :can-turn-on-insights="canTurnOnInsights"
                             />
                         </TourStep>
                         <TourStep tour="insights.filters" step="labels">
@@ -241,7 +279,9 @@ const accountColors = computed<Record<string, string>>(() => {
             />
             <InsightsEmptyState
                 v-else-if="!report.bounds.min"
-                :has-channels="channelOptions.length > 0"
+                :has-channels="hasChannelsWithInsights"
+                :insights-off-channel-ids="insightsOffChannelIds"
+                :can-turn-on-insights="canTurnOnInsights"
             />
 
             <template v-else>

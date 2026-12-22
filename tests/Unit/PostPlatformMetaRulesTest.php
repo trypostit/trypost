@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\GoogleBusiness\TopicType;
+use App\Enums\Mastodon\Visibility;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\TikTok\PrivacyLevel;
@@ -361,6 +362,29 @@ test('tiktok required meta rejects self only branded content', function () {
         'brand_content_toggle' => true,
     ]))->toBe(['privacy_level', trans('posts.form.tiktok.privacy.private_disabled_branded')]);
 });
+
+test('mastodon required meta treats missing and unknown visibility as unpublished', function (?array $meta) {
+    expect(PostPlatformMetaRules::requiredMetaViolation(Platform::Mastodon, $meta))
+        ->toBe(['visibility', trans('posts.form.mastodon.visibility_required')]);
+})->with([
+    'missing' => [[]],
+    'blank' => [['visibility' => '']],
+    'direct' => [['visibility' => 'direct']],
+]);
+
+test('mastodon required meta accepts every visibility', function (Visibility $visibility) {
+    expect(PostPlatformMetaRules::requiredMetaViolation(Platform::Mastodon, ['visibility' => $visibility->value]))->toBeNull();
+})->with(Visibility::cases());
+
+test('mastodon lists visibility as required meta', function () {
+    expect(PostPlatformMetaRules::requiredMetaKeys(Platform::Mastodon))->toBe(['visibility']);
+});
+
+test('mastodon meta refuses a visibility outside the enum', function (mixed $visibility) {
+    $validator = Validator::make(['meta' => ['visibility' => $visibility]], PostPlatformMetaRules::rules());
+
+    expect($validator->errors()->has('meta.visibility'))->toBeTrue();
+})->with(['direct', 'everyone', 1]);
 
 test('google business event range matches the editor helper', function (array $event, bool $endsBefore) {
     expect(PostPlatformMetaRules::googleBusinessEventEndsBeforeStart(['event' => $event]))->toBe($endsBefore);

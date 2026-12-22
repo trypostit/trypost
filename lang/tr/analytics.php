@@ -91,6 +91,13 @@ return [
         'no_data_body' => 'Desteklenen bir hesap bağlayın veya arka plandaki ilk veri toplamayı bekleyin. Geçmiş gönderiler içe aktarma sırasında görünecek.',
         'empty_title' => 'Gönderilerini içgörülere dönüştür',
         'empty_body' => 'Performansını anla ve fırsatları tahmin yürütmeden yakala.',
+        'channel_insights_off' => 'Insights kapalı',
+        'channel_insights_off_body' => 'Bu X kanalının rakamlarını burada görmek için Insights\'ı açın.',
+        'channel_insights_off_turn_on' => 'Ayarlardan aç',
+        'channel_insights_off_owner_only' => 'Bu X kanalının rakamlarını burada görmek için hesap sahibinin Insights\'ı açması gerekir.',
+        'insights_off_title' => 'X kanalınız için Insights kapalı',
+        'insights_off_body' => 'Gönderilerinizin performansını burada görmek için bu kanalın Insights\'ını açın.',
+        'insights_off_member_body' => 'Gönderilerin performansını burada görmek için hesap sahibinin bu kanalın Insights\'ını açması gerekiyor.',
         'metrics' => 'Metrikler',
     ],
     'no_accounts' => 'Analitiği olan bağlı hesap yok.',
@@ -382,6 +389,8 @@ return [
     'insights' => [
         'export' => [
             'button' => 'Dışa aktar',
+            'youtube_unavailable' => 'YouTube verilerini dışa aktarma kullanılamıyor.',
+            'youtube_left_out' => 'YouTube verileri dışa aktarmaya dahil değil.',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => 'Tarih aralığı',
@@ -485,5 +494,70 @@ return [
         'share_caption' => 'TryPost ile :count haftadır üst üste paylaşım yapıyorum!',
         'image_weeks' => 'hafta',
         'image_tagline' => 'düzenli paylaşım!',
+    ],
+    'youtube' => [
+        'dashboard' => [
+            'total_followers' => 'Toplam abone',
+            'reactions' => 'Beğeniler',
+            'followers' => 'Aboneler',
+            'followers_chart_mode' => 'Abone grafiği modu',
+            'followers_line_description' => 'Zaman içinde hesaplara göre aboneler',
+            'no_follower_data' => 'Bu dönem için abone geçmişi mevcut değil.',
+            'no_ranked_posts' => 'Bu dönemde ölçülmüş beğeni veya yorumu olan gönderi yok.',
+            'filtered_no_followers' => 'Bu dönemde seçili kanallar için abone verisi yok. Başka bir tarih aralığı deneyin veya kanal filtresini temizleyin.',
+        ],
+        'channel' => [
+            'series' => [
+                'followers' => 'Aboneler',
+                'net_followers' => 'Yeni aboneler',
+            ],
+            'metrics_card' => [
+                'not_enough_history' => 'Henüz yeterli geçmiş yok. Aboneler her gün kaydedilir, yakında tekrar bakın.',
+                'menu' => [
+                    'followers' => 'Aboneler',
+                    'net_followers' => 'Yeni aboneler',
+                ],
+                'presets' => [
+                    'content_impact' => ['title' => 'Gönderiler ve aboneler'],
+                    'audience_growth' => ['title' => 'Zaman içinde aboneler'],
+                    'visibility' => [
+                        'title' => 'Profil görüntülemeleri ve aboneler',
+                        'about' => 'Kanalınızı keşfeden kişilerden kaçının abone olduğunu gösterir.',
+                    ],
+                    'follower_growth_rate' => [
+                        'label' => 'Abone büyümesi',
+                        'about' => 'Abonelerinin son 12 ayın her birinde ne kadar büyüdüğünü gösterir.',
+                    ],
+                ],
+            ],
+            'metrics' => [
+                'followers' => [
+                    'label' => 'Toplam abone',
+                    'about' => 'Seçilen dönemin sonundaki abone sayın, YouTube\'un bildirdiği en son ölçüme göre.',
+                ],
+                'reactions' => [
+                    'label' => 'Beğeniler',
+                    'about' => 'Videonu kaç kişinin beğendiğini gösterir.',
+                    'about_network' => 'Videonu kaç kişinin beğendiğini gösterir.',
+                ],
+                'net_followers' => [
+                    'label' => 'Yeni aboneler',
+                    'about' => 'Seçilen dönemde kazanılan aboneler eksi kaybedilen aboneler.',
+                ],
+            ],
+        ],
+        'metrics' => [
+            'followers' => 'Aboneler',
+            'reactions' => 'Beğeniler',
+        ],
+        'insights' => [
+            'sync' => [
+                'followers' => 'Abone sayıları günde bir kez kaydedilir.',
+            ],
+            'about' => [
+                'top_posts' => 'Bu dönemde en çok beğeni veya yorum alan beş videonuz.',
+                'followers' => 'Dönem sonunda kanal başına aboneler.',
+            ],
+        ],
     ],
 ];

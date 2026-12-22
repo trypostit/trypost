@@ -321,8 +321,8 @@ test('show posting times renders empty slots in the week and month views', funct
     $page->refresh();
     waitFor($page, "@calendar-posting-slot-{$slotKey}");
 
-    expect($page->script("(() => { const chip = document.querySelector('[data-testid=\"calendar-posting-slot-{$slotKey}\"]'); return [chip.querySelector('svg[data-testid=\"calendar-posting-slot-icon-{$slotKey}\"]') !== null, chip.querySelector('img') === null]; })()"))
-        ->toBe([true, true]);
+    expect(elementsMap($page, "@calendar-posting-slot-{$slotKey} @calendar-posting-slot-icon-{$slotKey} @platform-logo", "element.getAttribute('alt')"))
+        ->toBe(['LinkedIn']);
 
     $page->hover("@calendar-posting-slot-{$slotKey}");
     $page->assertSeeIn("@calendar-posting-slot-{$slotKey}", __('posts.publish.add_post_in_slot'));
@@ -480,12 +480,12 @@ test('in the month a post shows its network in color and a status icon with a to
             const style = (id) => getComputedStyle(chip(id));
 
             return {
-                postIcon: getComputedStyle(chip('calendar-post-platform-{$scheduled->id}')).color,
-                draftIcon: getComputedStyle(chip('calendar-post-platform-{$draft->id}')).color,
+                postIcon: chip('calendar-post-platform-{$scheduled->id}').querySelector('[data-testid="platform-logo"]').getAttribute('alt'),
+                draftIcon: chip('calendar-post-platform-{$draft->id}').querySelector('[data-testid="platform-logo"]').getAttribute('alt'),
                 draftBorder: style('calendar-post-{$draft->id}').borderStyle,
                 slotBorder: style('calendar-posting-slot-{$slotKey}').borderStyle,
                 slotHatched: style('calendar-posting-slot-{$slotKey}').backgroundImage.startsWith('linear-gradient'),
-                slotIcons: chip('calendar-posting-slot-{$slotKey}').querySelectorAll('svg').length,
+                slotIcons: chip('calendar-posting-slot-{$slotKey}').querySelectorAll('[data-testid="platform-logo"]').length,
                 failedChipLooksScheduled: ['borderColor', 'backgroundColor'].every((key) => style('calendar-post-{$failed->id}')[key] === style('calendar-post-{$scheduled->id}')[key]),
                 failedIconColored: style('calendar-post-failed-{$failed->id}').color !== style('post-schedule-mode-{$scheduled->id}').color,
                 pendingIconMuted: style('calendar-post-pending-{$pending->id}').color === style('post-schedule-mode-{$scheduled->id}').color,
@@ -494,12 +494,12 @@ test('in the month a post shows its network in color and a status icon with a to
     JS);
 
     expect($styles)->toMatchArray([
-        'postIcon' => 'rgb(10, 102, 194)',
+        'postIcon' => 'LinkedIn',
         'draftBorder' => 'solid',
         'slotBorder' => 'dashed',
         'slotHatched' => true,
         'slotIcons' => 1,
-        'draftIcon' => 'rgb(10, 102, 194)',
+        'draftIcon' => 'LinkedIn',
         'failedChipLooksScheduled' => true,
         'failedIconColored' => true,
         'pendingIconMuted' => true,
@@ -589,6 +589,40 @@ test('a published post opens details with its metrics, go to post and the sent m
 
     expect($page->script("Array.from(document.querySelectorAll('[data-testid=\"post-card-menu-content-details-{$post->id}\"] [role=\"menuitem\"]')).map((element) => element.dataset.testid)"))
         ->toBe(["post-duplicate-details-{$post->id}", "post-share-link-details-{$post->id}", "post-copy-link-details-{$post->id}"]);
+    $page->assertNoJavaScriptErrors();
+});
+
+test('duplicating from the post details opens the composer over them and saves the copy', function () {
+    Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
+    [$user, $linkedin, $x] = calendarPageSetup();
+    $post = Post::factory()->forAccount($linkedin)->published()->create([
+        'user_id' => $user->id,
+        'content' => 'Copy me from the calendar',
+        'published_at' => now()->subHour(),
+    ]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.calendar', ['view' => 'month']));
+    waitFor($page, "@calendar-post-{$post->id}");
+    $page->click("@calendar-post-{$post->id}");
+    waitFor($page, "@post-details-{$post->id}");
+    $page->click("@post-card-menu-details-{$post->id}");
+    waitFor($page, "@post-duplicate-details-{$post->id}");
+    $page->click("@post-duplicate-details-{$post->id}");
+    waitForOpen($page, '@post-composer-dialog');
+    waitFor($page, "@composer-account-{$linkedin->id}");
+
+    $page->assertSeeIn('@post-composer-dialog', 'Copy me from the calendar')
+        ->click('@composer-add-account')
+        ->click("@composer-account-option-{$x->id}");
+    waitFor($page, "@composer-account-{$x->id}");
+    $page->click('@composer-save-draft');
+    waitForGone($page, '@post-composer-dialog');
+
+    $copies = Post::query()->whereKeyNot($post->id)->get();
+
+    expect($copies->pluck('social_account_id')->all())->toEqualCanonicalizing([$linkedin->id, $x->id])
+        ->and($copies->pluck('content')->unique()->all())->toBe(['Copy me from the calendar']);
     $page->assertNoJavaScriptErrors();
 });
 
@@ -756,7 +790,7 @@ test('on a phone the month shows its weeks in columns with the posts of each day
         ->assertSeeIn("@calendar-more-{$dayKey}", '+2')
         ->assertDontSeeIn("@calendar-more-{$dayKey}", __('calendar.more', ['count' => 2]))
         ->assertScript(calendarMonthDayFits($dayKey), ['shown' => 3, 'fits' => true])
-        ->assertScript("(() => { const chip = document.querySelector('[data-testid=\"calendar-post-{$posts[0]->id}\"]'); const box = chip.getBoundingClientRect(); return box.height === 28 && box.width >= box.height && chip.innerText.trim() === '' && !chip.querySelector('img, video'); })()", true)
+        ->assertScript("(() => { const chip = document.querySelector('[data-testid=\"calendar-post-{$posts[0]->id}\"]'); const box = chip.getBoundingClientRect(); return box.height === 28 && box.width >= box.height && chip.innerText.trim() === '' && !chip.querySelector('img:not([data-testid=\"platform-logo\"]), video'); })()", true)
         ->assertScript('document.documentElement.scrollWidth <= window.innerWidth', true)
         ->assertNoJavaScriptErrors();
 
@@ -880,4 +914,29 @@ test('hiding posting times keeps the page address in the form the server answers
 
     $page->assertScript('location.search', "?undated=1&week={$week}")
         ->assertNoJavaScriptErrors();
+});
+
+test('an empty slot of a youtube channel on the calendar shows the official youtube logo at least 12px high', function () {
+    [$user, $linkedin] = calendarPageSetup();
+    $schedule = PostingSchedule::empty();
+
+    foreach (range(0, 6) as $weekday) {
+        $schedule = $schedule->withTime($weekday, '15:00');
+    }
+
+    $youtube = SocialAccount::factory()->youtube()->create([
+        'workspace_id' => $linkedin->workspace_id,
+        'timezone' => 'UTC',
+        'posting_schedule' => $schedule,
+    ]);
+    $weekStart = now('UTC')->startOfWeek()->addWeek();
+    $slotKey = "{$youtube->id}-{$weekStart->copy()->addDays(2)->setTime(15, 0)->getTimestamp()}";
+    $this->actingAs($user);
+
+    $page = visit(route('app.calendar', ['view' => 'week', 'week' => $weekStart->format('Y-m-d')]));
+    waitFor($page, "@calendar-posting-slot-icon-{$slotKey} @platform-logo");
+
+    expect(elementsMap($page, "@calendar-posting-slot-icon-{$slotKey} @platform-logo", "[element.getAttribute('alt'), element.getAttribute('src').endsWith('/images/accounts/youtube.svg'), element.getBoundingClientRect().height >= 12]"))
+        ->toBe([['YouTube', true, true]]);
+    $page->assertNoJavaScriptErrors();
 });

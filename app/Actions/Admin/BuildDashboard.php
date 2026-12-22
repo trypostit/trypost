@@ -182,8 +182,7 @@ class BuildDashboard
     private static function postsOnLostChannels(CarbonImmutable $now): array
     {
         $posts = Post::query()
-            ->scheduled()
-            ->whereBetween('posts.scheduled_at', [$now, $now->addDay()])
+            ->scheduledBetween($now, $now->addDay())
             ->whereHas('socialAccount', fn (Builder $channel): Builder => $channel->disconnected());
 
         return [

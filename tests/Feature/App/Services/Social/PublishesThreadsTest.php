@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Dto\Post\ThreadSegmentToPublish;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\ErrorCategory;
@@ -9,7 +10,6 @@ use App\Exceptions\Social\MastodonPublishException;
 use App\Models\Post;
 use App\Services\Social\Concerns\PublishesThreads;
 use App\Support\Social\ThreadProgress;
-use Illuminate\Support\Collection;
 
 function threadPublisher(): object
 {
@@ -40,10 +40,10 @@ test('a thread posts root then replies in order, each replying to the previous',
 
             return ['id' => 'r', 'url' => 'https://mastodon.social/@a/r'];
         },
-        function (string $text, Collection $media, array $parent, array $root) use (&$calls): array {
-            $calls[] = "{$text}>{$parent['id']}>{$root['id']}";
+        function (ThreadSegmentToPublish $reply, array $parent, array $root) use (&$calls): array {
+            $calls[] = "{$reply->text}>{$parent['id']}>{$root['id']}";
 
-            return ['id' => "id-{$text}"];
+            return ['id' => "id-{$reply->text}"];
         },
         function (array $root) use (&$calls): void {
             $calls[] = "after>{$root['id']}";
@@ -57,14 +57,14 @@ test('a thread posts root then replies in order, each replying to the previous',
 test('a failed reply keeps the progress and the retry resumes after it', function () {
     $attempt = 0;
     $failure = new MastodonPublishException(userMessage: 'Rate limited', category: ErrorCategory::RateLimit, platformErrorCode: '429');
-    $reply = function (string $text) use (&$attempt, $failure): array {
+    $reply = function (ThreadSegmentToPublish $reply) use (&$attempt, $failure): array {
         $attempt++;
 
-        if ($text === 'three' && $attempt === 2) {
+        if ($reply->text === 'three' && $attempt === 2) {
             throw $failure;
         }
 
-        return ['id' => "id-{$text}"];
+        return ['id' => "id-{$reply->text}"];
     };
 
     try {
@@ -105,10 +105,10 @@ test('a changed reply is posted again from the first change', function () {
     ]);
     $replies = [];
 
-    $result = threadPublisher()->run($this->post->fresh(), fn (): array => ['id' => 'duplicate'], function (string $text, Collection $media, array $parent) use (&$replies): array {
-        $replies[] = "{$text}>{$parent['id']}";
+    $result = threadPublisher()->run($this->post->fresh(), fn (): array => ['id' => 'duplicate'], function (ThreadSegmentToPublish $reply, array $parent) use (&$replies): array {
+        $replies[] = "{$reply->text}>{$parent['id']}";
 
-        return ['id' => "id-{$text}"];
+        return ['id' => "id-{$reply->text}"];
     });
 
     expect($replies)->toBe(['two>r', 'three>id-two'])
@@ -126,10 +126,10 @@ test('a stored root is trusted on resume even when its text no longer hashes the
         $calls[] = 'root';
 
         return ['id' => 'duplicate'];
-    }, function (string $text, Collection $media, array $parent) use (&$calls): array {
-        $calls[] = "{$text}>{$parent['id']}";
+    }, function (ThreadSegmentToPublish $reply, array $parent) use (&$calls): array {
+        $calls[] = "{$reply->text}>{$parent['id']}";
 
-        return ['id' => "id-{$text}"];
+        return ['id' => "id-{$reply->text}"];
     });
 
     expect($calls)->toBe(['three>id-two'])
@@ -162,10 +162,10 @@ test('each reply gets only its own media, and a changed reply media is posted ag
     ]);
     $calls = [];
 
-    threadPublisher()->run($this->post->fresh(), fn (): array => ['id' => 'duplicate'], function (string $text, Collection $media, array $parent) use (&$calls): array {
-        $calls[] = [$text, $media->pluck('id')->all(), $parent['id']];
+    threadPublisher()->run($this->post->fresh(), fn (): array => ['id' => 'duplicate'], function (ThreadSegmentToPublish $reply, array $parent) use (&$calls): array {
+        $calls[] = [$reply->text, $reply->media->pluck('id')->all(), $parent['id']];
 
-        return ['id' => "id-{$text}"];
+        return ['id' => "id-{$reply->text}"];
     });
 
     expect($calls)->toBe([['two', ['media-1'], 'r'], ['three', [], 'id-two']]);

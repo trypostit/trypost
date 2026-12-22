@@ -128,16 +128,16 @@ test('a network failing exactly at the alarming share with enough failures needs
         ->and(collect($dashboard['attention']['networks'])->pluck('platform')->all())->toBe(['x']);
 });
 
-test('failures the user has to fix never raise a network alarm', function () {
+test('failures the user has to fix never raise a network alarm', function (ErrorCategory $category) {
     $now = CarbonImmutable::now('UTC');
     $channel = SocialAccount::factory()->create(['platform' => Platform::X]);
 
     foreach (range(1, 5) as $ignored) {
-        channelPostAt($channel, $now->subHour(), 'failed', ['error_context' => ['category' => ErrorCategory::MediaFormat->value]]);
+        channelPostAt($channel, $now->subHour(), 'failed', ['error_context' => ['category' => $category->value]]);
     }
 
     expect(BuildDashboard::execute('UTC')['attention']['networks'])->toBe([]);
-});
+})->with([ErrorCategory::MediaFormat, ErrorCategory::InsufficientBalance]);
 
 test('flags scheduled posts that never went out and retries long past due', function () {
     $now = CarbonImmutable::now('UTC');

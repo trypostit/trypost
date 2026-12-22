@@ -2,7 +2,7 @@
 import { IconCheck, IconChevronDown, IconLayoutKanban } from '@tabler/icons-vue';
 import { ref } from 'vue';
 
-import BottomSheet from '@/components/app/BottomSheet.vue';
+import BottomSheet from '@/components/BottomSheet.vue';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -11,7 +11,7 @@ import {
     DropdownMenuRadioItem,
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useBelowBreakpoint } from '@/composables/app/useBreakpoint';
+import { useBelowBreakpoint } from '@/composables/useBreakpoint';
 import type { BoardGroup } from '@/types/app/board';
 
 defineProps<{

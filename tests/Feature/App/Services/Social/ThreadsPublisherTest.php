@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Dto\MediaItem;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
@@ -998,7 +999,6 @@ test('threads publisher can publish video with null content', function () {
 });
 
 test('threads publisher keeps links intact', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
 
     $this->post->update(['content' => 'New post: https://acme.com/blog']);
 
@@ -1498,6 +1498,27 @@ test('a resumed threads container already published is published again for the i
         ->and(threadsContainersSent())->toBeEmpty();
 });
 
+test('a resumed threads container that reports ERROR fails and is marked not sent', function (array $mark) {
+    $workflow = [
+        'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Hello from Threads!'), []),
+        'stage' => 'final_container',
+        'container_id' => 'container-123',
+    ];
+    $this->post->update(['error_context' => ['threads_workflow' => [...$workflow, ...$mark]]]);
+    $base = config('trypost.platforms.threads.graph_api');
+    Http::fake(["{$base}/container-123*" => Http::response(['status' => 'ERROR'])]);
+
+    expect(fn () => $this->publisher->publish($this->post))
+        ->toThrow(ThreadsPublishException::class, 'Threads media processing failed');
+
+    expect(data_get($this->post->fresh()->error_context, 'threads_workflow'))
+        ->toEqual([...$workflow, PublishCheckpoint::PUBLISH_SENT => false]);
+    Http::assertNotSent(fn ($request): bool => Str::endsWith($request->url(), '/threads_publish'));
+})->with([
+    'publish sent' => [[PublishCheckpoint::PUBLISH_SENT => true]],
+    'checkpointed before the publish mark' => [[]],
+]);
+
 test('an expired threads container is replaced by a new one', function () {
     $this->post->update(['error_context' => ['threads_workflow' => [
         'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Hello from Threads!'), []),
@@ -1524,7 +1545,7 @@ test('a resumed threads carousel waits on its children and creates the carousel 
         'content' => 'Look',
         'media' => [threadsImage('a'), threadsImage('b')],
         'error_context' => ['threads_workflow' => [
-            'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Look', ['a', 'b']), []),
+            'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Look', collect([MediaItem::fromArray(threadsImage('a')), MediaItem::fromArray(threadsImage('b'))])), []),
             'stage' => 'carousel_children',
             'child_container_ids' => ['child-1', 'child-2'],
         ]],
@@ -1672,7 +1693,7 @@ test('a resumed threads carousel waits for its new carousel container in the job
         'content' => 'Look',
         'media' => [threadsImage('a'), threadsImage('b')],
         'error_context' => ['threads_workflow' => [
-            'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Look', ['a', 'b']), []),
+            'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Look', collect([MediaItem::fromArray(threadsImage('a')), MediaItem::fromArray(threadsImage('b'))])), []),
             'stage' => 'carousel_children',
             'child_container_ids' => ['child-1', 'child-2'],
         ]],

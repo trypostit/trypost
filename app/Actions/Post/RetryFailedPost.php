@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Post;
 
+use App\Actions\Wallet\ChargeWallet;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\RetryCheck;
 use App\Enums\Post\RetryOutcome;
@@ -20,8 +21,11 @@ use Illuminate\Support\Facades\DB;
 
 class RetryFailedPost
 {
+    private const array KEEPS_X_MEDIA = [ErrorCategory::InsufficientBalance, ErrorCategory::DailyLimit];
+
     public function __construct(
         private readonly TikTokPhotoDerivativeCleaner $tiktokPhotoDerivativeCleaner,
+        private readonly ChargeWallet $chargeWallet,
     ) {}
 
     public function isRetryable(Post $post): bool
@@ -39,6 +43,10 @@ class RetryFailedPost
 
         if (PublishCheckpoint::pinterestPinIsUnconfirmed($post->error_context)) {
             return RetryCheck::PinterestPin;
+        }
+
+        if (PublishCheckpoint::xPostIsUnconfirmed($post->error_context)) {
+            return RetryCheck::XPost;
         }
 
         return null;
@@ -64,7 +72,7 @@ class RetryFailedPost
 
     public function resumesRemotePublish(Post $post): bool
     {
-        return filled($this->contextForRetry($post->error_context));
+        return filled(Arr::except(Arr::wrap($this->contextForRetry($post->error_context)), PublishCheckpoint::X_CREATE_PENDING));
     }
 
     public function execute(Post $post, bool $networkChecked = false): RetryOutcome
@@ -75,13 +83,20 @@ class RetryFailedPost
             return $blocker;
         }
 
+        return $this->executeUnblocked($post, $networkChecked);
+    }
+
+    /** For a caller that already asked what `blocker()` asks, so the block is read once. */
+    public function executeUnblocked(Post $post, bool $networkChecked = false): RetryOutcome
+    {
         if (filled($this->check($post)) && ! $networkChecked) {
             return RetryOutcome::AwaitsNetworkCheck;
         }
 
         $previousContext = $post->error_context;
+        $retryContext = $this->contextForRetry($previousContext);
 
-        if (! $this->prepareRetry($post, $this->contextForRetry($previousContext))) {
+        if (! $this->prepareRetry($post, $retryContext)) {
             return RetryOutcome::ChangedMeanwhile;
         }
 
@@ -99,6 +114,23 @@ class RetryFailedPost
     /**
      * @param  array<string, mixed>|null  $retryContext
      */
+    private function markChargeConfirmedMissing(Post $post, ?array $retryContext): void
+    {
+        $confirmedKey = PublishCheckpoint::xConfirmedMissingCreateKey($retryContext);
+
+        if (filled($confirmedKey)) {
+            $this->chargeWallet->markChargesConfirmedMissing($post->workspace->account, $confirmedKey);
+        }
+    }
+
+    /**
+     * The charge is stamped confirmed missing under the post's lock, once the
+     * post is known unchanged: a retry that lost the race would move the stamp
+     * past the winner's resend and let reconcile refund a create X may bill.
+     * A failed stamp rolls the retry back, so the post stays failed.
+     *
+     * @param  array<string, mixed>|null  $retryContext
+     */
     private function prepareRetry(Post $post, ?array $retryContext): bool
     {
         return DB::transaction(function () use ($post, $retryContext): bool {
@@ -108,9 +140,11 @@ class RetryFailedPost
                 return false;
             }
 
-            if ($locked->error_context !== $post->error_context) {
+            if (Arr::sortRecursive($locked->error_context ?? []) !== Arr::sortRecursive($post->error_context ?? [])) {
                 return false;
             }
+
+            $this->markChargeConfirmedMissing($locked, $retryContext);
 
             $locked->writePublication([
                 'publish_status' => PublishStatus::Pending,
@@ -138,6 +172,8 @@ class RetryFailedPost
         $checkpoints = Arr::whereNotNull([
             ThreadProgress::KEY => $this->threadProgress($context),
             ...$this->networkCheckpoints($context),
+            ...$this->xMediaCheckpoints($context),
+            PublishCheckpoint::X_CREATE_PENDING => PublishCheckpoint::xPostConfirmedMissingMarker($context),
         ]);
 
         return filled($checkpoints) ? $checkpoints : null;
@@ -178,12 +214,26 @@ class RetryFailedPost
     }
 
     /**
+     * A post refused for balance or for the daily limit keeps the media X already
+     * holds, with its alt text, so publishing it again neither uploads nor pays for
+     * them twice: the limit stops a post before any X request of that attempt.
+     *
      * @param  array<string, mixed>|null  $context
-     * @return array<array-key, mixed>|null
+     * @return array<string, mixed>
      */
+    private function xMediaCheckpoints(?array $context): array
+    {
+        if (! collect(self::KEEPS_X_MEDIA)->containsStrict(ErrorCategory::tryFromContext($context))) {
+            return [];
+        }
+
+        return PublishCheckpoint::xMediaHeld($context);
+    }
+
     /**
      * A Pin checked missing on Pinterest reuses the video Pinterest already
-     * processed, whatever lost its answer.
+     * processed, whatever lost its answer. A container whose publish may have
+     * gone out is resumed whatever the failure, so a retry never posts it twice.
      *
      * @param  array<string, mixed>|null  $context
      */
@@ -193,9 +243,21 @@ class RetryFailedPost
             return true;
         }
 
+        if (PublishCheckpoint::containerMayBeLive(PublishCheckpoint::instagramWorkflow($context))) {
+            return true;
+        }
+
+        if (PublishCheckpoint::containerMayBeLive(PublishCheckpoint::threadsWorkflow($context))) {
+            return true;
+        }
+
         return ErrorCategory::tryFromContext($context)?->isResumable() === true;
     }
 
+    /**
+     * @param  array<string, mixed>|null  $context
+     * @return array<array-key, mixed>|null
+     */
     private function tiktokDerivativePaths(?array $context): ?array
     {
         if (blank(PublishCheckpoint::tiktokPublishId($context))) {

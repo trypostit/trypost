@@ -152,6 +152,25 @@ test('the web schedule accepts a 4:5 instagram feed image', function () {
     expect($post->fresh()->status)->toBe(Status::Scheduled);
 });
 
+test('the web schedule refuses an instagram feed image a hair wider than 1.91', function () {
+    $upload = uploadAspectTestImage($this->user, 1200, 628);
+    $post = aspectTestPost($this->workspace, $this->user, $this->instagram, $upload, ContentType::InstagramFeed);
+
+    $this->actingAs($this->user)->put(route('app.posts.update', $post), [
+        'status' => Status::Scheduled->value,
+        'scheduled_at' => now()->addDay()->toIso8601String(),
+        'media' => [MediaItem::fromMedia($upload)->toArray()],
+        'content_type' => ContentType::InstagramFeed->value,
+    ]);
+
+    expect(sessionErrorMessages())->toContain(trans('posts.form.warnings.aspect_ratio_too_wide', [
+        'destination' => ContentType::InstagramFeed->destinationLabel(),
+        'current' => '1.92',
+        'max' => '1.91',
+    ]))
+        ->and($post->fresh()->status)->toBe(Status::Draft);
+});
+
 test('client-sent dimensions never override the stored row', function () {
     $upload = uploadAspectTestImage($this->user, 2000, 1000);
     $post = aspectTestPost($this->workspace, $this->user, $this->instagram, $upload, ContentType::InstagramFeed);
@@ -234,6 +253,22 @@ test('mcp scheduling and publishing reject the stored too-wide image with the sa
     expect($post->fresh()->status)->toBe(Status::Draft);
 });
 
+test('the stored-post publish guard takes an instagram carousel of 20 and refuses 21', function () {
+    $carousel = fn (int $count): Post => Post::factory()->forAccount($this->instagram, ContentType::InstagramFeed)->create([
+        'user_id' => $this->user->id,
+        'status' => Status::Draft,
+        'scheduled_at' => null,
+        'media' => collect(range(1, $count))
+            ->map(fn (): array => MediaItem::fromMedia(aspectTestAsset($this->workspace, 1080, 1080, ['width' => 1080, 'height' => 1080]))->toArray())
+            ->all(),
+    ]);
+
+    PostStatusRules::assertStoredPostPublishable($carousel(20));
+
+    expect(fn () => PostStatusRules::assertStoredPostPublishable($carousel(21)))
+        ->toThrow(ValidationException::class, __('posts.form.warnings.max_files_exceeded', ['max' => 20, 'current' => 21]));
+});
+
 test('the stored-post publish guard rejects the too-wide image', function () {
     $wide = aspectTestAsset($this->workspace, 2000, 1000, ['width' => 2000, 'height' => 1000]);
     $post = aspectTestPost($this->workspace, $this->user, $this->instagram, $wide, ContentType::InstagramFeed);
@@ -278,7 +313,7 @@ test('google business rejects an image under 250 px on its short edge', function
 
 test('the destination names the network and the post type', function () {
     expect(ContentType::InstagramFeed->destinationLabel())->toBe('Instagram · Feed Post')
-        ->and(ContentType::GoogleBusinessPost->destinationLabel())->toBe('Google Business Profile · Post');
+        ->and(ContentType::GoogleBusinessPost->destinationLabel())->toBe('Google Business · Post');
 });
 
 test('a legacy aspect ratio no longer lets a too-wide instagram feed image through on web, api and mcp', function (string $legacyRatio) {

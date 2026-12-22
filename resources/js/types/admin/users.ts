@@ -7,7 +7,7 @@ import type {
 import type { MediaSourceOption } from '@/types';
 import type { LifecycleStage } from '@/types/admin/shared';
 import type { ChurnSignal, RiskLevel } from '@/types/admin/userInsights';
-import type { Invoice, PaymentMethod, SubscriptionDiscount } from '@/types/billing';
+import type { PaymentMethod, SubscriptionDiscount } from '@/types/billing';
 import type { ChangelogReaction } from '@/types/changelog';
 import type { GatedFeatureValue } from '@/types/channel-permission';
 import type { PostStatusValue } from '@/types/post-status';
@@ -182,6 +182,14 @@ export interface AdminUserIntegrationsData {
     }[];
 }
 
+export interface AdminInvoice {
+    id: string;
+    date: string;
+    total: string;
+    status: string;
+    invoice_pdf: string | null;
+}
+
 export interface AdminAccountBilling {
     account: {
         stripe_id: string | null;
@@ -209,9 +217,31 @@ export interface AdminAccountBilling {
             amount_off: string;
             invoice_date: string;
         }[];
-        invoices: Invoice[];
+        invoices: AdminInvoice[];
         error: string | null;
     } | null;
+    wallet: AdminWallet | null;
+}
+
+export interface AdminWallet {
+    balance: string;
+    auto_top_up: string;
+    ledger_mismatch: {
+        ledger_sum: string | null;
+        difference: string | null;
+        failed_checks: string;
+    } | null;
+    transactions: AdminWalletTransaction[];
+}
+
+export interface AdminWalletTransaction {
+    id: string;
+    label: string;
+    amount: string;
+    balance_after: string;
+    reason: string | null;
+    actor: string | null;
+    created_at: string;
 }
 
 export type AdminUserBillingData = AdminAccountBilling | { account: null };

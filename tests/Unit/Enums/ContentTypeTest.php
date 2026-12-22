@@ -69,7 +69,7 @@ test('media rules for frontend expose the full editor rule set keyed by content 
     expect($rules['instagram_feed'])->toMatchArray(['aspect_ratio_min' => 0.75, 'aspect_ratio_max' => 1.91, 'video_aspect_ratio_min' => 0.01, 'video_aspect_ratio_max' => 10.0]);
     expect($rules['instagram_story'])->toMatchArray(['aspect_ratio_min' => null, 'video_aspect_ratio_min' => 0.1, 'video_aspect_ratio_max' => 10.0]);
     expect($rules['facebook_reel'])->toMatchArray(['video_aspect_ratio_min' => 0.5, 'video_aspect_ratio_max' => 0.6]);
-    expect($rules['youtube_short'])->toMatchArray(['video_aspect_ratio_min' => null, 'video_aspect_ratio_max' => null]);
+    expect($rules['youtube_short'])->toMatchArray(['video_aspect_ratio_min' => 0.01, 'video_aspect_ratio_max' => 1.0]);
     expect($rules['discord_message']['accepts_gif'])->toBeTrue();
     expect($rules['telegram_post']['accepts_gif'])->toBeTrue();
     expect($rules['bluesky_post']['accepts_mov'])->toBeTrue();
@@ -132,7 +132,7 @@ test('instagram_carousel is not a content type — it is an AI generation format
 });
 
 test('content type has correct max media count', function () {
-    expect(ContentType::InstagramFeed->maxMediaCount())->toBe(10);
+    expect(ContentType::InstagramFeed->maxMediaCount())->toBe(20);
     expect(ContentType::InstagramReel->maxMediaCount())->toBe(1);
     expect(ContentType::LinkedInPost->maxMediaCount())->toBe(10);
     expect(ContentType::XPost->maxMediaCount())->toBe(4);
@@ -210,7 +210,7 @@ test('media rules preserve pre-centralization editor limits for mapped types', f
         'instagram_feed' => [
             'requires_media' => true,
             'accepts_gif' => false,
-            'max_files' => 10,
+            'max_files' => 20,
             'max_video_duration_sec' => 60,
             'max_image_bytes' => min(8 * $mb, $hardImage),
             'max_video_bytes' => min(100 * $mb, $hardVideo),
@@ -479,7 +479,7 @@ test('crop presets are non-empty and never repeat', function (ContentType $type)
 
 test('media rules carry the documented pixel limits and the platform label', function () {
     expect(ContentType::GoogleBusinessPost->mediaRules())->toMatchArray([
-        'platform_label' => 'Google Business Profile',
+        'platform_label' => 'Google Business',
         'image_min_width' => 250,
         'image_min_height' => 250,
         'image_max_width' => null,
@@ -506,7 +506,7 @@ test('video aspect ratio bounds are the ranges each network documents as accepte
     'instagram story' => [ContentType::InstagramStory, ['min' => 0.1, 'max' => 10.0]],
     'facebook reel' => [ContentType::FacebookReel, ['min' => 0.5, 'max' => 0.6]],
     'facebook story' => [ContentType::FacebookStory, ['min' => 0.5, 'max' => 0.6]],
-    'youtube short' => [ContentType::YouTubeShort, null],
+    'youtube short' => [ContentType::YouTubeShort, ['min' => 0.01, 'max' => 1.0]],
     'tiktok video' => [ContentType::TikTokVideo, null],
     'pinterest video pin' => [ContentType::PinterestVideoPin, null],
     'threads' => [ContentType::ThreadsPost, null],

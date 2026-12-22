@@ -18,10 +18,9 @@ class CheckUpcomingPostConnections extends Command
     public function handle(): void
     {
         $workspaceIds = Post::query()
-            ->scheduled()
-            ->whereBetween('scheduled_at', [now(), now()->addHour()])
+            ->scheduledBetween(now(), now()->addHour())
             ->where('publish_status', PublishStatus::Pending)
-            ->whereHas('socialAccount')
+            ->withLiveChannel()
             ->where(function ($query) {
                 $query->whereNull('connection_warning_sent_at')
                     ->orWhere('connection_warning_sent_at', '<', now()->subDay());

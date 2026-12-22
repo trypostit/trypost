@@ -10,8 +10,8 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { detectBrowserLanguage } from '@/lib/app/detectPreferences';
-import { matchesSearch } from '@/lib/app/search';
 import { blank, filled } from '@/lib/helpers';
+import { matchesSearch } from '@/lib/search';
 import type { Language } from '@/types';
 
 const props = defineProps<{

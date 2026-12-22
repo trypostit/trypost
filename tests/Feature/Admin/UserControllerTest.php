@@ -32,6 +32,12 @@ test('lists users newest first', function () {
         );
 });
 
+test('the users list merges the next page by id', function () {
+    $page = $this->actingAs($this->admin)->get(route('admin.users.index'))->viewData('page');
+
+    expect(data_get($page, 'matchPropsOn'))->toContain('users.data.id');
+});
+
 test('the search matches a user by name or email, ignoring case', function (string $search, array $names) {
     User::factory()->create(['name' => 'Grace Hopper', 'email' => 'grace@navy.test']);
     User::factory()->create(['name' => 'Ada Lovelace', 'email' => 'ada@math.test']);

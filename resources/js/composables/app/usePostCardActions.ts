@@ -3,15 +3,14 @@ import { trans } from 'laravel-vue-i18n';
 import { inject, type InjectionKey, type Ref } from 'vue';
 import { toast } from 'vue-sonner';
 
-import { duplicate as duplicatePost } from '@/actions/App/Http/Controllers/App/PostController';
 import { update as updatePostLabels } from '@/actions/App/Http/Controllers/App/PostLabelController';
 import { update as updatePostSchedule } from '@/actions/App/Http/Controllers/App/PostScheduleController';
 import { openPostComposer } from '@/composables/app/useGlobalPostComposer';
-import { rememberInAppPush } from '@/lib/app/inAppHistory';
 import { postPermalink } from '@/lib/app/postNetwork';
 import { filled } from '@/lib/helpers';
 import { copyToClipboard } from '@/lib/utils';
 import type { SidebarChannel } from '@/types/app/channel';
+import type { ComposerInitialDraft } from '@/types/app/post-composition';
 import type {
     PostCard,
     PostCardLabel,
@@ -32,8 +31,8 @@ export interface PostCardReload {
     reset: string[];
 }
 
-/** What a List card's approval action (approve, reject, take back) reloads. */
-export const POST_CARD_APPROVAL_RELOAD: PostCardReload = {
+/** What a List card's action that changes the post's status (approve, reject, take back, retry) reloads. */
+export const POST_CARD_STATUS_RELOAD: PostCardReload = {
     only: ['posts', 'counts', 'queue', 'hasData'],
     reset: ['posts'],
 };
@@ -86,12 +85,24 @@ export const schedulePostCard = (
     );
 };
 
+/** Opens the new-post composer filled from the card, on the card's channel with its post type and settings. */
 export const duplicatePostCard = (post: PostCard): void => {
-    router.post(
-        duplicatePost.url(post.id),
-        {},
-        { onSuccess: rememberInAppPush },
-    );
+    const draft: ComposerInitialDraft = {
+        content: post.content ?? '',
+        media: post.media ?? [],
+        scheduled_at: null,
+        label_ids: post.labels.map((label) => label.id),
+    };
+
+    if (filled(post.social_account_id) && filled(post.content_type)) {
+        draft.channel = {
+            social_account_id: post.social_account_id,
+            content_type: post.content_type,
+            meta: post.meta ?? {},
+        };
+    }
+
+    openPostComposer({ draft });
 };
 
 /** Opens the composer with the sent post's link and every channel of the workspace. */

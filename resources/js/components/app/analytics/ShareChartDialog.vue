@@ -19,6 +19,7 @@ import {
 } from '@/components/ui/dialog';
 import { openPostComposer } from '@/composables/app/useGlobalPostComposer';
 import { uploadChunked } from '@/lib/app/chunkedUpload';
+import { showsChanges } from '@/lib/app/insightsShare';
 import {
     drawShareCard,
     prepareShareCard,
@@ -44,6 +45,18 @@ const tint = ref<ShareTint>(SHARE_TINTS[0]);
 const posting = ref(false);
 const painted = ref(false);
 const canvas = useTemplateRef<HTMLCanvasElement>('canvas');
+
+const previewChanges = computed((): string => {
+    if (!props.option) {
+        return 'none';
+    }
+
+    if (showsChanges(props.option)) {
+        return 'shown';
+    }
+
+    return 'none';
+});
 
 const previewDescription = computed((): string =>
     [props.option?.label, props.option?.figure].filter(Boolean).join(' '),
@@ -220,6 +233,7 @@ const createPost = async (): Promise<void> => {
                 :aria-label="previewDescription"
                 :data-state="painted ? 'ready' : 'loading'"
                 :data-shape="option?.shape"
+                :data-changes="previewChanges"
                 data-testid="share-chart-preview"
             />
 

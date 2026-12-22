@@ -13,7 +13,7 @@ return [
             'personal' => 'Προσωπικά',
             'workspace' => 'Workspace',
             'content' => 'Περιεχόμενο',
-            'integrations' => 'Ενσωματώσεις',
+            'developers' => 'Προγραμματιστές',
         ],
         'items' => [
             'profile' => 'Προφίλ',
@@ -27,6 +27,7 @@ return [
             'webhooks' => 'Webhooks',
             'api_keys' => 'API',
             'mcp' => 'MCP',
+            'integrations' => 'Ενσωματώσεις',
             'billing' => 'Χρέωση',
         ],
     ],

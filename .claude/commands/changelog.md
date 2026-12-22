@@ -22,7 +22,7 @@ Nothing is uploaded anywhere.
 
 ```markdown
 ---
-title: Music, collaborators and trial reels for Instagram
+title: "First comments on Instagram: Keep your caption clean 💬"
 date: 2026-10-14
 tags: [new]         # optional, any of: new, improved, fixed, beta
 ---
@@ -49,9 +49,9 @@ files; never describe behaviour you have not confirmed.
 
 ### Step 2 — Write the copy
 
-Load the `in-app-copy` skill first, then write:
+Load the `changelog-copy` skill first and follow it for the **title** and the **body**: it holds
+the formula, the format and a worked example. Then pick the tags:
 
-- **title**: what the user can now do, in their words, sentence case, max ~60 characters.
 - **tags** (render above the title, each with a fixed color):
   - `new`: a capability users did not have before.
   - `improved`: something that already existed works better.
@@ -60,11 +60,8 @@ Load the `in-app-copy` skill first, then write:
 
   Adding a tag means a case in `App\Enums\Changelog\Tag` with its English `label()`, and its
   color in `ChangelogTagBadge.vue`. Tags are not translated, like the rest of the entry.
-- **body**: one short lead sentence on the benefit, then details. Use a bullet list when there
-  are several parts (bold the part's name). Use the names the user sees on screen. No internal
-  names, no PR or commit references, no apologies, 40–120 words.
 
-Run the text through the `humanizer` skill before saving.
+One entry announces one feature.
 
 ### Step 3 — Draw the cover
 
@@ -93,10 +90,20 @@ never another product's composition, elements or sample content.
   control: `handle` chips with `@`, a `track` playing (`eq`: a thin green sound wave (five 3px bars, 4px gap) centered on its axis, then title and muted artist), the
   app's violet `switch`.
 - **Content is ours:** handles are the team's own, `@paulocastellano` then `@luizmazini`, never
-  an invented handle that may belong to someone else, and never a customer's account or data. Tracks are songs known worldwide (e.g. Bohemian Rhapsody ·
+  an invented handle that may belong to someone else, and never a customer's account or data.
+  A drawn post belongs to **Acme Inc** (avatar "A" on the yellow tint), never TryPost's own
+  account. Tracks are songs known worldwide (e.g. Bohemian Rhapsody ·
   Queen), never an invented one. Make the panel wider
   rather than let a chip touch its border.
 - **No decoration:** no sparkles, confetti, glows or shadows. The UI is the picture.
+- **Media inside a drawn post** is a real-looking slide: one tint and a short, bold headline
+  (`5 tips for better captions`). Never placeholder art (mountains and a sun, a photo icon in a
+  circle, a play button) and never text that repeats the UI around it (`Carousel · 1 of 4`,
+  `Swipe →`, a `1/4` counter): the dots under the media already say it is a carousel.
+- **Draw the network's post the way our preview shows it** (`components/app/posts/previews`):
+  Instagram's action icons with the carousel dots centered below the media, the caption led by
+  the bold account name. The network's mark sits at the right of the post header, aligned with
+  the name; never a mini badge on the avatar, which never lines up at this size.
 - **Readable small:** labels about 28px semibold, nothing under 19px; the cover also shows small
   in the sidebar card. Keep everything inside the 1200×675 canvas, nothing overlapping by
   accident.
@@ -113,6 +120,7 @@ as they are), then compare your render with the template's example.
 | 1 | Settings panel (default) | `settings-panel.html` | `examples/settings-panel.png` | A new or improved option, control or screen of a network. |
 | 2 | Integration | `integration.html` | `examples/integration.png` | A new network, app or service: the TryPost mark, a plus and the service's official logo. |
 | 3 | Announcement | `announcement.html` | `examples/announcement.png` | Broad news with nothing to draw (a release, a milestone, a round-up). |
+| 4 | Post and reply | `post-reply.html` | `examples/post-reply.png` | Something TryPost now publishes with or under a post: a first comment, a reply, a thread. |
 
 **Template 1 · Settings panel.**
 - Fixed: the panel's place and width (`left: 190px; top: 252px; width: 820px`), the network's
@@ -137,6 +145,16 @@ with three stronger tiles in the middle row. Nothing else goes on them.
 - Swap: the tint pair (`tiles-violet` by default) and the two side emojis, from the approved
   set only: 🎁 🎉 🎈 🚀 (default 🎁 📣 🎉). Never a bell, sparkles or any other emoji. The emojis
   render as Apple's set, so render covers on a Mac.
+
+**Template 4 · Post and reply.**
+- Fixed: the post card on the left (`left: 112px; top: 44px; width: 540px`), the second card
+  over its lower right corner (`left: 596px; top: 352px; width: 500px`) and ending below it, so
+  the two read as stacked; the Acme Inc account; the network's mark at the header's right.
+- Swap: the network (mark and color, its preview's details), the slide's tint and headline, a
+  short caption that does not compete with the second card, and the second card: a violet
+  label pill naming the feature as on screen (`First comment`) and the content it adds, drawn
+  the way the network shows it (avatar, name, `now`, text, `Reply`, a heart).
+- Keep the caption short: the second card covers the post's right edge.
 
 A fix usually uses Template 1 with the control that works again. Render the copy:
 

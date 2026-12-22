@@ -9,7 +9,7 @@ import { reject as rejectPostRoute } from '@/actions/App/Http/Controllers/App/Po
 import ApprovePostButton from '@/components/app/publish/ApprovePostButton.vue';
 import { Button } from '@/components/ui/button';
 import {
-    POST_CARD_APPROVAL_RELOAD,
+    POST_CARD_STATUS_RELOAD,
     schedulePostCard,
     toastFirstError,
     usePostCardReload,
@@ -28,7 +28,7 @@ const props = defineProps<{
 
 const { canApprove } = useWorkspaceAbilities();
 
-const approvalReload = usePostCardReload(POST_CARD_APPROVAL_RELOAD);
+const approvalReload = usePostCardReload(POST_CARD_STATUS_RELOAD);
 
 const rejecting = ref(false);
 

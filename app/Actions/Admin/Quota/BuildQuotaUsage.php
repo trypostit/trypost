@@ -6,10 +6,10 @@ namespace App\Actions\Admin\Quota;
 
 use App\Dto\Analytics\DateRange;
 use App\Enums\Admin\QuotaSource;
+use App\Enums\Wallet\Operation;
 use App\Services\Admin\Quota\XQuotaReader;
 use App\Services\Admin\Quota\YouTubeQuotaReader;
 use App\Support\Admin\Quota\QuotaSnapshot;
-use App\Support\Admin\Quota\XPricing;
 use App\Support\Admin\Quota\YouTubeQuota;
 
 class BuildQuotaUsage
@@ -23,7 +23,7 @@ class BuildQuotaUsage
      *         credits: array<string, mixed>|null,
      *         usage: array<string, mixed>|null,
      *         estimate: list<array<string, mixed>>,
-     *         prices: array{read: float, plain: float, with_link: float}
+     *         prices: array{read_micros: int, plain_micros: int, with_link_micros: int}
      *     }
      * }
      */
@@ -46,9 +46,9 @@ class BuildQuotaUsage
                 'usage' => self::xUsageBetween(data_get($x, 'data.usage'), $range),
                 'estimate' => self::xEstimate(data_get($x, 'data.usage.daily_project_usage', []), $range),
                 'prices' => [
-                    'read' => XPricing::POST_READ,
-                    'plain' => XPricing::POST_CREATE_PLAIN,
-                    'with_link' => XPricing::POST_CREATE_WITH_LINK,
+                    'read_micros' => Operation::XPostRead->priceMicros(),
+                    'plain_micros' => Operation::XPostCreate->priceMicros(),
+                    'with_link_micros' => Operation::XPostCreateWithLink->priceMicros(),
                 ],
             ],
         ];

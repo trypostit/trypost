@@ -1,0 +1,71 @@
+<!--
+  TEMPLATE 4 · POST AND REPLY: a post as the network shows it, with a second card
+  stacked over its lower right corner for what TryPost now adds to it (a first
+  comment, a reply, a thread post). Rendered example: examples/post-reply.png
+  (Instagram first comments).
+  Fixed: both cards' places and widths, the second card ending below the first,
+  the sample account (Acme Inc, avatar "A"), the network's mark at the header's right.
+  Swap: the network (mark, color, the preview's own details), the slide's tint and
+  headline, the caption, the second card's label and content.
+-->
+<style>
+.post { left: 112px; top: 44px; width: 540px; overflow: hidden; }
+.head { display: flex; align-items: center; gap: 20px; padding: 18px 22px; }
+.avatar { display: grid; place-items: center; width: 46px; height: 46px; border: 2.5px solid var(--ink); border-radius: 999px; background: #fdefc3; font-size: 22px; font-weight: 700; flex-shrink: 0; }
+.name { font-size: 24px; font-weight: 700; letter-spacing: -0.01em; }
+.head .more { margin-left: auto; font-size: 30px; display: grid; }
+.media { position: relative; height: 300px; background: #d2c7fd; border-top: 2.5px solid var(--ink); border-bottom: 2.5px solid var(--ink); overflow: hidden; }
+.actions { position: relative; display: flex; align-items: center; gap: 18px; padding: 16px 22px 8px; font-size: 32px; }
+.actions > span { display: grid; }
+.actions .save { margin-left: auto; }
+.dots { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -30%); display: flex; gap: 7px; }
+.dots i { width: 9px; height: 9px; border-radius: 999px; background: #c9c7c3; }
+.dots i.on { background: #2563eb; }
+.caption { padding: 6px 22px 22px; font-size: 22px; line-height: 1.4; }
+.caption b { font-weight: 700; }
+.comment { left: 596px; top: 352px; width: 500px; padding: 22px 24px 24px; }
+.label { display: inline-flex; align-items: center; gap: 9px; padding: 6px 14px 6px 11px; border-radius: 999px; background: #ede9fe; color: var(--primary-strong); font-size: 19px; font-weight: 600; }
+.label .icon { font-size: 22px; }
+.row { display: flex; gap: 16px; margin-top: 18px; }
+.row .body { flex: 1; }
+.who { font-size: 22px; font-weight: 700; }
+.who span { margin-left: 8px; font-size: 19px; font-weight: 500; color: var(--muted-foreground); }
+.text { margin-top: 4px; font-size: 23px; line-height: 1.45; }
+.tag { color: #1d4ed8; }
+.reply { margin-top: 8px; font-size: 19px; font-weight: 600; color: var(--muted-foreground); }
+.heart { font-size: 24px; color: var(--muted-foreground); display: grid; padding-top: 4px; }
+.ig { color: #e1306c; font-size: 34px; }
+.slide { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; padding: 0 40px; gap: 14px; }
+.big { font-size: 52px; font-weight: 800; line-height: 1.08; letter-spacing: -0.03em; }
+</style>
+<div class="canvas bg-blue">
+    <div class="surface post at">
+        <div class="head">
+            <span class="avatar">A</span>
+            <div class="name">Acme Inc</div>
+            <span class="more ig"><i data-icon="brand-instagram"></i></span>
+        </div>
+        <div class="media">
+            <div class="slide"><span class="big">5 tips for<br>better captions</span></div>
+            
+        </div>
+        <div class="actions">
+            <span><i data-icon="heart"></i></span><span><i data-icon="message-circle"></i></span><span><i data-icon="send"></i></span>
+            <div class="dots"><i class="on"></i><i></i><i></i><i></i></div>
+            <span class="save"><i data-icon="bookmark"></i></span>
+        </div>
+        <div class="caption"><b>Acme Inc</b> Save it for later 📌</div>
+    </div>
+    <div class="surface comment at">
+        <span class="label"><i data-icon="message-circle"></i>First comment</span>
+        <div class="row">
+            <span class="avatar">A</span>
+            <div class="body">
+                <div class="who">Acme Inc<span>now</span></div>
+                <div class="text">Link in bio 👆<br><span class="tag">#socialmedia #scheduling</span></div>
+                <div class="reply">Reply</div>
+            </div>
+            <span class="heart"><i data-icon="heart"></i></span>
+        </div>
+    </div>
+</div>

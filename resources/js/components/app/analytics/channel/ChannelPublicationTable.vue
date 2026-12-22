@@ -12,6 +12,7 @@ import {
 import { computed, ref } from 'vue';
 
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
+import InsightsMetricName from '@/components/app/analytics/InsightsMetricName.vue';
 import PublicationTypeBadge from '@/components/app/analytics/PublicationTypeBadge.vue';
 import RankBadge from '@/components/app/analytics/RankBadge.vue';
 import TablePagination from '@/components/app/analytics/TablePagination.vue';
@@ -39,6 +40,7 @@ import { useUserStorage } from '@/composables/app/useBrowserStorage';
 import { usePostDetails } from '@/composables/app/usePostDetails';
 import date from '@/date';
 import { videoFrameUrl } from '@/lib/app/videoFrame';
+import { filled } from '@/lib/helpers';
 import { isVideo } from '@/lib/mediaType';
 import {
     copyToClipboard,
@@ -50,6 +52,7 @@ import type {
     ChannelInsightsFilters,
     ChannelPublicationPage,
     ChannelPublicationRow,
+    DateRange,
     PublicationPeriod,
     SummaryMetric,
 } from '@/types/analytics';
@@ -137,17 +140,30 @@ const periods = [
         test: 'insights-period-previous',
     },
 ] as const;
-const periodRange = computed(() =>
-    props.filters.period === 'previous'
-        ? props.report.previous_range
-        : props.report.range,
-);
-const postCount = computed(
-    () =>
-        (props.filters.period === 'previous'
-            ? props.report.summary.posts.previous
-            : props.report.summary.posts.value) ?? 0,
-);
+const comparesPeriods = computed(() => filled(props.report.previous_range));
+const periodRange = computed((): DateRange => {
+    const previous = props.report.previous_range;
+
+    if (props.filters.period !== 'previous') {
+        return props.report.range;
+    }
+
+    if (!filled(previous)) {
+        return props.report.range;
+    }
+
+    return previous;
+});
+const postCount = computed((): number => {
+    const posts = props.report.summary.posts;
+    const count = props.filters.period === 'previous' ? posts.previous : posts.value;
+
+    if (!filled(count)) {
+        return 0;
+    }
+
+    return count;
+});
 
 const rows = computed<ChannelPublicationRow[]>(
     () => props.publications?.data ?? [],
@@ -254,7 +270,7 @@ const display = (row: ChannelPublicationRow, key: SummaryMetric): string => {
         :range="periodRange"
         flush
     >
-        <template #actions>
+        <template v-if="comparesPeriods" #actions>
             <AnalyticsModeToggle
                 :model-value="filters.period"
                 label="analytics.channel.performance"
@@ -305,12 +321,9 @@ const display = (row: ChannelPublicationRow, key: SummaryMetric): string => {
                                         v-if="!isSortable(column)"
                                         class="whitespace-nowrap"
                                         :data-testid="`insights-column-head-${column}`"
-                                        >{{
-                                            $t(
-                                                `analytics.channel.metrics.${column}.label`,
-                                            )
-                                        }}</span
-                                    >
+                                        ><InsightsMetricName
+                                            :label="`analytics.channel.metrics.${column}.label`"
+                                    /></span>
                                     <button
                                         v-else
                                         type="button"
@@ -318,11 +331,9 @@ const display = (row: ChannelPublicationRow, key: SummaryMetric): string => {
                                         :data-testid="`insights-sort-${column}`"
                                         @click="changeSort(column)"
                                     >
-                                        {{
-                                            $t(
-                                                `analytics.channel.metrics.${column}.label`,
-                                            )
-                                        }}
+                                        <InsightsMetricName
+                                            :label="`analytics.channel.metrics.${column}.label`"
+                                        />
                                         <IconChevronDown
                                             :class="[
                                                 'size-3 transition-opacity',
@@ -380,11 +391,9 @@ const display = (row: ChannelPublicationRow, key: SummaryMetric): string => {
                                                     toggleColumn(metric, $event)
                                                 "
                                             >
-                                                {{
-                                                    $t(
-                                                        `analytics.channel.metrics.${metric}.label`,
-                                                    )
-                                                }}
+                                                <InsightsMetricName
+                                                    :label="`analytics.channel.metrics.${metric}.label`"
+                                                />
                                             </DropdownMenuCheckboxItem>
                                         </DropdownMenuContent>
                                     </DropdownMenu>

@@ -1,21 +1,58 @@
 <script setup lang="ts">
+import { Link } from '@inertiajs/vue3';
 import {
     IconInfoCircle,
     IconPlus,
     IconTrendingDown,
     IconTrendingUp,
 } from '@tabler/icons-vue';
+import { computed } from 'vue';
 
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import { Button } from '@/components/ui/button';
 import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDialog';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import date from '@/date';
+import { filled } from '@/lib/helpers';
+import { insights } from '@/routes/app/channels';
 
-
-defineProps<{
+const props = defineProps<{
     hasChannels: boolean;
+    insightsOffChannelIds: string[];
+    canTurnOnInsights: boolean;
 }>();
+
+const showsInsightsOff = computed((): boolean => {
+    if (props.hasChannels) {
+        return false;
+    }
+
+    return filled(props.insightsOffChannelIds);
+});
+
+const insightsOffCount = computed(
+    (): number => props.insightsOffChannelIds.length,
+);
+
+const insightsOffBodyKey = computed((): string => {
+    if (props.canTurnOnInsights) {
+        return 'analytics.dashboard.insights_off_body';
+    }
+
+    return 'analytics.dashboard.insights_off_member_body';
+});
+
+const insightsOffChannelUrl = computed((): string =>
+    insights.url(props.insightsOffChannelIds[0]),
+);
+
+const tileEmojiClass = (emoji: string | null): string => {
+    if (filled(emoji)) {
+        return '';
+    }
+
+    return 'opacity-0 transition-opacity duration-200 group-hover:opacity-100';
+};
 
 const { canManageAccounts } = useWorkspaceAbilities();
 const { open: openConnectDialog } = useConnectChannelDialog();
@@ -73,44 +110,78 @@ const reachCurve =
                     :style="{ left: `${tile.left}%`, top: `${tile.top}%` }"
                     data-testid="analytics-empty-tile"
                 >
-                    <span
-                        :class="
-                            tile.emoji
-                                ? ''
-                                : 'opacity-0 transition-opacity duration-200 group-hover:opacity-100'
-                        "
+                    <span :class="tileEmojiClass(tile.emoji)"
                         >{{ tile.emoji ?? '📊' }}</span
                     >
                 </div>
             </div>
             <div class="relative flex max-w-3xl flex-col items-center">
-                <h2
-                    class="font-heading text-xl leading-[25px] font-normal text-foreground"
-                    data-testid="analytics-empty-title"
-                >
-                    <template v-if="hasChannels">{{
-                        $t('analytics.dashboard.no_data_title')
-                    }}</template>
-                    <template v-else
-                        >{{ $t('analytics.dashboard.empty_title') }} 🔥</template
+                <template v-if="showsInsightsOff">
+                    <h2
+                        class="font-heading text-xl leading-[25px] font-normal text-foreground"
+                        data-testid="analytics-empty-title"
                     >
-                </h2>
-                <p class="mt-3 text-base text-foreground">
-                    {{
-                        hasChannels
-                            ? $t('analytics.dashboard.no_data_body')
-                            : $t('analytics.dashboard.empty_body')
-                    }}
-                </p>
-                <Button
-                    v-if="!hasChannels && canManageAccounts"
-                    class="mt-4"
-                    data-testid="analytics-empty-connect"
-                    @click="openConnectDialog()"
-                >
-                    <IconPlus />
-                    {{ $t('channels.connect') }}
-                </Button>
+                        {{
+                            $tChoice(
+                                'analytics.dashboard.insights_off_title',
+                                insightsOffCount,
+                            )
+                        }}
+                    </h2>
+                    <p
+                        class="mt-3 text-base text-foreground"
+                        data-testid="analytics-empty-body"
+                    >
+                        {{ $tChoice(insightsOffBodyKey, insightsOffCount) }}
+                    </p>
+                    <Button
+                        v-if="canTurnOnInsights"
+                        as-child
+                        class="mt-4"
+                        data-testid="analytics-empty-turn-on-insights"
+                    >
+                        <Link :href="insightsOffChannelUrl">
+                            {{ $t('channels.x_analytics.enable') }}
+                        </Link>
+                    </Button>
+                </template>
+                <template v-else-if="hasChannels">
+                    <h2
+                        class="font-heading text-xl leading-[25px] font-normal text-foreground"
+                        data-testid="analytics-empty-title"
+                    >
+                        {{ $t('analytics.dashboard.no_data_title') }}
+                    </h2>
+                    <p
+                        class="mt-3 text-base text-foreground"
+                        data-testid="analytics-empty-body"
+                    >
+                        {{ $t('analytics.dashboard.no_data_body') }}
+                    </p>
+                </template>
+                <template v-else>
+                    <h2
+                        class="font-heading text-xl leading-[25px] font-normal text-foreground"
+                        data-testid="analytics-empty-title"
+                    >
+                        {{ $t('analytics.dashboard.empty_title') }} 🔥
+                    </h2>
+                    <p
+                        class="mt-3 text-base text-foreground"
+                        data-testid="analytics-empty-body"
+                    >
+                        {{ $t('analytics.dashboard.empty_body') }}
+                    </p>
+                    <Button
+                        v-if="canManageAccounts"
+                        class="mt-4"
+                        data-testid="analytics-empty-connect"
+                        @click="openConnectDialog()"
+                    >
+                        <IconPlus />
+                        {{ $t('channels.connect') }}
+                    </Button>
+                </template>
             </div>
         </section>
 

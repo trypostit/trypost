@@ -2,7 +2,7 @@
 import { IconPlus } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
-import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
+import PlatformLogo from '@/components/PlatformLogo.vue';
 import {
     calendarTargetKey,
     useCalendarDragContext,
@@ -55,6 +55,14 @@ const newPost = (): void => {
         queueSlot: props.postingSlot.at,
     });
 };
+
+const slotIconSize = computed((): number => {
+    if (props.compact) {
+        return 14;
+    }
+
+    return 18;
+});
 </script>
 
 <template>
@@ -75,8 +83,10 @@ const newPost = (): void => {
         :data-testid="`calendar-posting-slot-${testKey}`"
         @click="canCreatePost ? newPost() : undefined"
     >
-        <PlatformBrandIcon
+        <PlatformLogo
             v-if="channel"
+            :size="18"
+            :title="null"
             :platform="channel.platform"
             class="shrink-0"
             :data-testid="`calendar-posting-slot-icon-${testKey}`"
@@ -123,11 +133,12 @@ const newPost = (): void => {
         :data-testid="`calendar-posting-slot-${testKey}`"
         @click="canCreatePost ? newPost() : undefined"
     >
-        <PlatformBrandIcon
+        <PlatformLogo
             v-if="channel"
+            :title="null"
             :platform="channel.platform"
-            class="opacity-60"
-            :class="compact ? 'size-3.5' : 'shrink-0'"
+            :size="slotIconSize"
+            class="shrink-0"
             :data-testid="`calendar-posting-slot-icon-${testKey}`"
         />
         <template v-if="!compact">

@@ -4,11 +4,9 @@ declare(strict_types=1);
 
 namespace App\Actions\Admin\Quota;
 
-use App\Enums\SocialAccount\Platform;
+use App\Enums\Wallet\Operation;
 use App\Models\Post;
-use App\Services\Social\ContentSanitizer;
-use App\Support\Admin\Quota\XPricing;
-use App\Support\ThreadReplies;
+use App\Support\Wallet\XPublishCost;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 
@@ -17,7 +15,7 @@ class BuildXCostEstimate
     /**
      * @param  list<string>  $days  UTC calendar days, `Y-m-d`
      * @param  array<string, int>  $readsByDay
-     * @return list<array{date: string, reads: int, plain: int, with_link: int, cost_reads: float, cost_plain: float, cost_with_link: float}>
+     * @return list<array{date: string, reads: int, plain: int, with_link: int, cost_reads_micros: int, cost_plain_micros: int, cost_with_link_micros: int}>
      */
     public static function execute(array $days, array $readsByDay): array
     {
@@ -38,9 +36,9 @@ class BuildXCostEstimate
                     'reads' => $reads,
                     'plain' => $plain,
                     'with_link' => $withLink,
-                    'cost_reads' => round($reads * XPricing::POST_READ, 3),
-                    'cost_plain' => round($plain * XPricing::POST_CREATE_PLAIN, 3),
-                    'cost_with_link' => round($withLink * XPricing::POST_CREATE_WITH_LINK, 3),
+                    'cost_reads_micros' => Operation::XPostRead->costMicros($reads),
+                    'cost_plain_micros' => Operation::XPostCreate->costMicros($plain),
+                    'cost_with_link_micros' => Operation::XPostCreateWithLink->costMicros($withLink),
                 ];
             })
             ->values()
@@ -52,37 +50,19 @@ class BuildXCostEstimate
      */
     private static function createdByDay(string $first, string $last): Collection
     {
-        $sanitizer = app(ContentSanitizer::class);
-
         return Post::query()
-            ->createdInTryPost()
-            ->onPlatforms([Platform::X])
-            ->wentOut()
-            ->whereBetween('posts.published_at', [
-                CarbonImmutable::parse($first, 'UTC')->startOfDay(),
-                CarbonImmutable::parse($last, 'UTC')->endOfDay(),
-            ])
+            ->sentToXByTryPost()
+            ->wentOutBetween(CarbonImmutable::parse($first, 'UTC')->startOfDay(), CarbonImmutable::parse($last, 'UTC')->endOfDay())
             ->select(['id', 'content', 'meta', 'thread_reply_ids', 'published_at', 'platform'])
             ->cursor()
-            ->map(function (Post $post) use ($sanitizer): array {
-                $texts = collect(self::textsSent($post));
-                $withLink = $texts->filter(fn (string $text): bool => $sanitizer->containsXLink($sanitizer->sanitize($text, Platform::X)))->count();
+            ->map(function (Post $post): array {
+                $texts = collect(XPublishCost::sentTexts($post));
+                $withLink = $texts->filter(fn (string $text): bool => XPublishCost::segmentOperation($text) === Operation::XPostCreateWithLink)->count();
 
                 return ['date' => $post->published_at->utc()->toDateString(), 'plain' => $texts->count() - $withLink, 'with_link' => $withLink];
             })
             ->groupBy('date')
             ->map(fn (Collection $posts): array => ['plain' => (int) $posts->sum('plain'), 'with_link' => (int) $posts->sum('with_link')])
             ->collect();
-    }
-
-    /** @return list<string> */
-    private static function textsSent(Post $post): array
-    {
-        $liveReplies = collect($post->thread_reply_ids)->count();
-
-        return [
-            (string) $post->content,
-            ...collect(ThreadReplies::of($post->meta))->take($liveReplies)->pluck('text')->all(),
-        ];
     }
 }

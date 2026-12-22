@@ -29,6 +29,7 @@ $accountDeleteInvitedMemberMarkers = [
     'tr' => 'davet edilen üyeler',
     'ar' => 'الأعضاء المدعوون',
     'id' => 'anggota yang diundang',
+    'sv' => 'inbjudna medlemmar',
 ];
 
 /**
@@ -52,6 +53,7 @@ $workspaceDeleteConditionalMemberMarkers = [
     'tr' => 'Başka bir TryPost workspace',
     'ar' => 'مساحة عمل أخرى في TryPost',
     'id' => 'tanpa workspace TryPost lain',
+    'sv' => 'utan en annan arbetsyta i TryPost',
 ];
 
 test('workspace delete members warning describes conditional permanent deletion', function () {

@@ -45,12 +45,11 @@ test('every workspace member can view a post', function (string $access) {
     expect($this->policy->view($actor, $post))->toBeTrue();
 })->with(['owner', 'admin', 'member', 'approval']);
 
-test('post update/delete/duplicate is allowed for every member and denied outside the workspace', function (string $access, bool $allowed, bool $deletes) {
+test('post update/delete is allowed for every member and denied outside the workspace', function (string $access, bool $allowed, bool $deletes) {
     [$actor, $post] = postPolicyActor($access);
 
     expect($this->policy->update($actor, $post))->toBe($allowed);
     expect($this->policy->delete($actor, $post))->toBe($deletes);
-    expect($this->policy->duplicate($actor, $post))->toBe($allowed);
 })->with([
     'owner' => ['owner', true, true],
     'admin' => ['admin', true, true],
@@ -82,7 +81,7 @@ test('another member pending request is hidden as not found from a member who ca
     [$actor, $post] = postPolicyActor($access);
     $post->update(['status' => Status::PendingApproval]);
 
-    foreach (['view', 'update', 'delete', 'duplicate'] as $ability) {
+    foreach (['view', 'update', 'delete'] as $ability) {
         $result = $this->policy->{$ability}($actor, $post->fresh());
 
         expect($visible ? $result === true : $result instanceof Response && $result->status() === HttpResponse::HTTP_NOT_FOUND)->toBeTrue();

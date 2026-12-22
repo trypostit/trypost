@@ -1,8 +1,8 @@
 import { computed, type ComputedRef } from 'vue';
 
-import { useBelowBreakpoint } from '@/composables/app/useBreakpoint';
 import { useUserStorage } from '@/composables/app/useBrowserStorage';
 import { useActiveUrl } from '@/composables/useActiveUrl';
+import { useBelowBreakpoint } from '@/composables/useBreakpoint';
 import { calendar } from '@/routes/app';
 import {
     board as channelBoard,

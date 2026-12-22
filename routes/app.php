@@ -5,12 +5,14 @@ declare(strict_types=1);
 use App\Enums\Analytics\ExportFormat;
 use App\Http\Controllers\App\ApiKeyController;
 use App\Http\Controllers\App\BillingController;
+use App\Http\Controllers\App\BillingInvoiceController;
 use App\Http\Controllers\App\CanvaController;
 use App\Http\Controllers\App\ChangelogEntryReactionController;
 use App\Http\Controllers\App\ChangelogEntryViewController;
 use App\Http\Controllers\App\ChannelController;
 use App\Http\Controllers\App\ChannelPostingScheduleController;
 use App\Http\Controllers\App\ChannelQueueController;
+use App\Http\Controllers\App\ChannelXAnalyticsController;
 use App\Http\Controllers\App\ComposerAccountDataController;
 use App\Http\Controllers\App\ComposerLiveDataController;
 use App\Http\Controllers\App\DiscordController as AppDiscordController;
@@ -23,6 +25,7 @@ use App\Http\Controllers\App\IdeaGenerateController;
 use App\Http\Controllers\App\IdeaStageController;
 use App\Http\Controllers\App\InsightsController;
 use App\Http\Controllers\App\InstagramAudioController;
+use App\Http\Controllers\App\IntegrationController;
 use App\Http\Controllers\App\LibraryTemplateController;
 use App\Http\Controllers\App\LinkPreviewController;
 use App\Http\Controllers\App\LinkPreviewMediaController;
@@ -42,6 +45,7 @@ use App\Http\Controllers\App\PostNoteController;
 use App\Http\Controllers\App\PostNoteMentionableController;
 use App\Http\Controllers\App\PostNoteReactionController;
 use App\Http\Controllers\App\PostRecurrenceController;
+use App\Http\Controllers\App\PostRetryController;
 use App\Http\Controllers\App\PostScheduleController;
 use App\Http\Controllers\App\PostTemplateController;
 use App\Http\Controllers\App\PostTemplatePickerController;
@@ -58,6 +62,8 @@ use App\Http\Controllers\App\Settings\ProfileController;
 use App\Http\Controllers\App\Settings\SessionController;
 use App\Http\Controllers\App\TourController;
 use App\Http\Controllers\App\UnsplashController;
+use App\Http\Controllers\App\WalletAutoTopUpController;
+use App\Http\Controllers\App\WalletTopUpController;
 use App\Http\Controllers\App\WebdavMediaController;
 use App\Http\Controllers\App\WebhookController;
 use App\Http\Controllers\App\WelcomeController;
@@ -84,6 +90,7 @@ use App\Http\Controllers\Auth\XController;
 use App\Http\Controllers\Auth\YouTubeController;
 use App\Http\Middleware\App\EnsureAccountReady;
 use App\Http\Middleware\App\EnsureHasWorkspace;
+use App\Http\Middleware\EnsureWalletEnabled;
 use App\Support\TemplateLibrary;
 use Illuminate\Support\Facades\Route;
 
@@ -236,6 +243,7 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::post('channels/{account}/posting-schedule/copy', [ChannelPostingScheduleController::class, 'copy'])->name('app.channels.posting-schedule.copy');
     Route::put('channels/{account}/queue/order', [ChannelQueueController::class, 'reorder'])->name('app.channels.queue.order');
     Route::put('channels/{account}/queue/slot', [ChannelQueueController::class, 'moveToSlot'])->name('app.channels.queue.slot');
+    Route::put('channels/{account}/x-analytics', [ChannelXAnalyticsController::class, 'update'])->middleware(EnsureWalletEnabled::class)->name('app.channels.x-analytics.update');
 
     Route::get('insights', [InsightsController::class, 'index'])->name('app.insights');
     Route::get('insights/download/{format}', [InsightsController::class, 'download'])
@@ -266,7 +274,7 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::delete('posts/{post}/recurrence', [PostRecurrenceController::class, 'destroy'])->name('app.posts.recurrence.destroy');
     Route::get('posts/{post}/group', [PostGroupController::class, 'show'])->name('app.posts.group.show');
     Route::delete('posts/{post}', [PostController::class, 'destroy'])->name('app.posts.destroy');
-    Route::post('posts/{post}/duplicate', [PostController::class, 'duplicate'])->name('app.posts.duplicate');
+    Route::post('posts/{post}/retry', [PostRetryController::class, 'store'])->name('app.posts.retry.store');
     Route::post('posts/link-preview', LinkPreviewController::class)
         ->middleware('throttle:30,1')
         ->name('app.posts.link-preview');
@@ -400,6 +408,9 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::post('settings/workspace/api-keys/{tokenId}/regenerate', [ApiKeyController::class, 'regenerate'])->name('app.api-keys.regenerate');
     Route::delete('settings/workspace/api-keys/{tokenId}', [ApiKeyController::class, 'destroy'])->name('app.api-keys.destroy');
 
+    Route::get('settings/workspace/integrations', [IntegrationController::class, 'index'])->name('app.integrations.index');
+    Route::get('settings/workspace/integrations/{integration}', [IntegrationController::class, 'show'])->name('app.integrations.show');
+
     Route::get('settings/workspace/mcp', [McpSettingsController::class, 'index'])->name('app.mcp.index');
     Route::delete('settings/workspace/mcp/{client}', [McpSettingsController::class, 'disconnect'])->name('app.mcp.disconnect');
     Route::get('settings/workspace/mcp/prompt', [McpPromptController::class, 'show'])
@@ -434,8 +445,13 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
 
     Route::get('settings/account/billing', [BillingController::class, 'index'])->name('app.billing.index');
     Route::get('settings/account/billing/portal', [BillingController::class, 'portal'])->name('app.billing.portal');
+    Route::get('settings/account/billing/invoices/{invoice}', [BillingInvoiceController::class, 'show'])->name('app.billing.invoices.show');
     Route::post('settings/account/billing/change-plan', [BillingController::class, 'changePlan'])->name('app.billing.change-plan');
     Route::post('settings/account/billing/checkout', [BillingController::class, 'checkout'])->name('app.billing.checkout');
+    Route::middleware(EnsureWalletEnabled::class)->group(function (): void {
+        Route::post('settings/account/billing/wallet/top-up', [WalletTopUpController::class, 'store'])->name('app.billing.wallet.top-up.store');
+        Route::put('settings/account/billing/wallet/auto-top-up', [WalletAutoTopUpController::class, 'update'])->name('app.billing.wallet.auto-top-up.update');
+    });
 
 });
 

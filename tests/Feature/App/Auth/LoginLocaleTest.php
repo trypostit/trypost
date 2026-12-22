@@ -52,7 +52,7 @@ test('the locale the login screen renders in never overwrites the stored one', f
 test('an unsupported locale is rejected rather than stored', function () {
     $user = User::factory()->create(['locale' => Locale::Japanese]);
 
-    loginWith($user, ['locale' => 'sv'])->assertSessionHasErrors('locale');
+    loginWith($user, ['locale' => 'fi'])->assertSessionHasErrors('locale');
 
     $this->assertGuest();
     expect($user->refresh()->locale)->toBe(Locale::Japanese);

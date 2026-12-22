@@ -30,7 +30,7 @@ class WorkspaceLabelController extends Controller
 
         return Inertia::render('app/labels/Index', [
             'workspace' => $workspace,
-            'labels' => Inertia::scroll(fn () => $labels),
+            'labels' => Inertia::scroll(fn () => $labels)->matchOn('data.id'),
             'hasData' => $workspace->labels()->exists(),
             'filters' => [
                 'search' => $request->input('search', ''),

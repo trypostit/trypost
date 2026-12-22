@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Changelog\Reaction;
 use App\Enums\SocialAccount\Platform;
+use App\Enums\Wallet\Operation;
 use App\Models\Account;
 use App\Models\AnalyticsAccountDailySnapshot;
 use App\Models\ChangelogEntry;
@@ -12,6 +13,8 @@ use App\Models\Invoice;
 use App\Models\Offer;
 use App\Models\Post;
 use App\Models\SocialAccount;
+use App\Models\Wallet;
+use App\Models\WalletTransaction;
 use Stripe\ApiRequestor;
 use Stripe\Subscription as StripeSubscription;
 
@@ -42,8 +45,8 @@ test('every admin page opens without a JavaScript error', function (string $rout
     'dashboard' => ['admin.dashboard', [], 'admin-dashboard'],
     'users' => ['admin.users.index', [], 'admin-users'],
     'posts' => ['admin.posts.index', [], 'admin-publishing'],
-    'published posts' => ['admin.posts.index', ['tab' => 'published'], 'admin-posts-tab-published'],
-    'failed posts' => ['admin.posts.index', ['tab' => 'failed'], 'admin-posts-tab-actions'],
+    'published posts' => ['admin.posts.index', ['tab' => 'published'], 'admin-published-posts'],
+    'failed posts' => ['admin.posts.index', ['tab' => 'failed'], 'admin-failed-posts'],
     'networks' => ['admin.networks.index', [], 'admin-networks'],
     'quotas' => ['admin.quotas.index', [], 'admin-quotas'],
     'subscriptions' => ['admin.billing.subscriptions.index', [], 'admin-subscriptions'],
@@ -52,6 +55,39 @@ test('every admin page opens without a JavaScript error', function (string $rout
     'people insights' => ['admin.users.insights.index', [], 'admin-user-insights'],
     'offers' => ['admin.billing.offers.index', [], 'admin-offers'],
 ]);
+
+test('the quotas page shows the X read charges of the day next to what X counted', function () {
+    config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
+    $wallet = Wallet::factory()->create(['account_id' => $this->owner->account_id]);
+    WalletTransaction::factory()->create([
+        'wallet_id' => $wallet->id,
+        'operation' => Operation::XPostRead,
+        'quantity' => 3,
+        'unit_price_micros' => Operation::XPostRead->priceMicros(),
+        'amount_micros' => -Operation::XPostRead->costMicros(3),
+        'created_at' => now('UTC'),
+    ]);
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.quotas.index'));
+
+    waitForText($page, '@admin-quota-x-charges', '$0.015');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the X charges table opens on the newest day', function () {
+    config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.quotas.index'));
+
+    waitFor($page, '@admin-quota-x-charges-row-0');
+    $dates = elementsMap($page, '@admin-quota-x-charges [data-testid$="-cell-date"]', 'element.textContent.trim()');
+
+    expect($dates[0])->toBe(now('UTC')->isoFormat('LL'))
+        ->and(count($dates))->toBeGreaterThan(1);
+    $page->assertNoJavaScriptErrors();
+});
 
 test('each tab of a user page opens its content', function () {
     $this->actingAs($this->admin);
@@ -170,6 +206,17 @@ test('an unknown profile tab opens the overview', function () {
     waitFor($page, '@admin-user-overview');
     $page->assertAttribute('@admin-user-tab-overview', 'aria-selected', 'true')
         ->assertNoJavaScriptErrors();
+});
+
+test('the billing tab of a user shows their card with its brand', function () {
+    fakeStripeBilling($this->owner->account, cardBrand: 'visa');
+    $this->actingAs($this->admin);
+
+    $page = visit(route('admin.users.show', ['user' => $this->owner, 'tab' => 'billing']));
+    waitForText($page, '@admin-user-billing-cards', 'Visa •••• 4242');
+    waitForState($page, '@admin-user-billing-cards svg[fill="#1A1F71"]', 'true');
+
+    $page->assertNoJavaScriptErrors();
 });
 
 test('billing distinguishes an ended subscription from an upcoming cancellation', function (string $status, int $days, string $label) {

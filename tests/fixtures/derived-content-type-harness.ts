@@ -6,7 +6,9 @@
  * picks the same.
  *
  * Node strips type annotations on import; the resolve hook maps the `@/` alias
- * and extension-less specifiers onto `resources/js/**.ts`.
+ * and extension-less specifiers onto `resources/js/**.ts`, and hands the network
+ * logos `usePlatformLogo.ts` imports an empty module, since CI runs the backend
+ * tests without `node_modules`.
  */
 import fs from 'node:fs';
 import { registerHooks } from 'node:module';
@@ -15,11 +17,20 @@ import { pathToFileURL } from 'node:url';
 
 const [resourcesDir, inputFile] = process.argv.slice(2);
 
+const EMPTY_LOGO = 'data:text/javascript,export default {}';
+
 registerHooks({
-    resolve: (specifier, context, nextResolve) =>
-        specifier.startsWith('@/')
-            ? nextResolve(pathToFileURL(path.join(path.resolve(resourcesDir), `${specifier.slice(2)}.ts`)).href, context)
-            : nextResolve(specifier, context),
+    resolve: (specifier, context, nextResolve) => {
+        if (specifier.startsWith('@/')) {
+            return nextResolve(pathToFileURL(path.join(path.resolve(resourcesDir), `${specifier.slice(2)}.ts`)).href, context);
+        }
+
+        if (specifier.startsWith('@thesvg/vue/')) {
+            return { url: EMPTY_LOGO, shortCircuit: true };
+        }
+
+        return nextResolve(specifier, context);
+    },
 });
 
 const { derivedContentTypeFor } = await import(

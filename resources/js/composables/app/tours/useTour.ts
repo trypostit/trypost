@@ -11,9 +11,9 @@ import {
 } from 'vue';
 
 import { isDialogBlockingTours } from '@/composables/app/tours/useTourWaitsForDialogs';
-import { useBelowBreakpoint } from '@/composables/app/useBreakpoint';
 import { useUserStorage } from '@/composables/app/useBrowserStorage';
 import { isPostComposerOpen } from '@/composables/app/useGlobalPostComposer';
+import { useBelowBreakpoint } from '@/composables/useBreakpoint';
 import {
     firstStep,
     shownSteps,

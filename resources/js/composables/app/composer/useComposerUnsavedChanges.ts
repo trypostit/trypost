@@ -6,8 +6,8 @@ import type { InstagramAudio } from '@/types/app/instagram';
 import { PostStatus } from '@/types/post-status';
 
 interface ComposerUnsavedChangesOptions {
-    /** Only an edit of a saved post can lose work: a new post is autosaved. */
-    editingSavedPost: boolean;
+    /** Only a composer that is not autosaved can lose work: an edit, or a new post opened prefilled (a duplicate). */
+    guardsChanges: boolean;
     isOpen: () => boolean;
     /** Closes the composer: what discarding after the browser's back button does. */
     close: () => void;
@@ -102,7 +102,7 @@ export const useComposerUnsavedChanges = (
     };
 
     const hasUnsavedChanges = (): boolean =>
-        options.editingSavedPost &&
+        options.guardsChanges &&
         options.isOpen() &&
         !saved.value &&
         (options.uploading() ||

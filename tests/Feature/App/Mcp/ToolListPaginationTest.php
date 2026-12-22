@@ -6,6 +6,7 @@ use App\Mcp\Servers\TryPostServer;
 use Illuminate\Testing\TestResponse;
 
 beforeEach(function () {
+    config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
     $result = createApiTestToken();
     subscribeAccount($result['user']->account);
 
@@ -34,6 +35,16 @@ test('tools/list returns every registered tool in one page, without a next curso
 
     expect($response->json('result.tools'))->toHaveCount($this->registeredTools)
         ->and($response->json('result'))->not->toHaveKey('nextCursor');
+});
+
+test('tools/list leaves out the balance tool with the wallet off', function () {
+    $walletOnTools = collect(listMcpTools($this)->json('result.tools'))->pluck('name');
+    config()->set('trypost.wallet.enabled', false);
+    $walletOffTools = collect(listMcpTools($this)->json('result.tools'))->pluck('name');
+
+    expect($walletOnTools)->toContain('get-balance-tool')
+        ->and($walletOffTools)->not->toContain('get-balance-tool')
+        ->and($walletOffTools)->toHaveCount($this->registeredTools - 1);
 });
 
 test('a client asking for a bigger page still gets one page of up to 200 tools', function () {

@@ -40,7 +40,7 @@ class SubscriptionController extends Controller
             ]),
             'subscriptions' => Inertia::scroll(fn (): AnonymousResourceCollection => SubscriptionResource::collection(
                 ListSubscriptions::execute($request->status(), $request->validated('search'))->paginate((int) config('app.pagination.default')),
-            )),
+            ))->matchOn('data.id'),
             'statusCounts' => fn (): array => ListSubscriptions::statusCounts($request->validated('search')),
             'ranges' => DateRangePreset::admin(),
             'range' => $range->toArray(),

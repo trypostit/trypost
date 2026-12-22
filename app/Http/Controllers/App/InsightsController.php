@@ -11,6 +11,7 @@ use App\Actions\Analytics\ListAvailableChannelMetrics;
 use App\Actions\Analytics\ReadPublicationAnalytics;
 use App\Actions\Analytics\ResolveAnalyticsChannelFilter;
 use App\Actions\Analytics\ResolveAnalyticsRangePreset;
+use App\Actions\Analytics\ResolveExportableChannelKeys;
 use App\Dto\Analytics\PublicationFilter;
 use App\Enums\Analytics\ExportFormat;
 use App\Http\Controllers\Controller;
@@ -18,12 +19,14 @@ use App\Http\Requests\App\Insights\AnalyticsReportRequest;
 use App\Http\Requests\App\Insights\DownloadInsightsRequest;
 use App\Http\Resources\App\PublicationDetailResource;
 use App\Models\SocialAccount;
+use App\Models\User;
 use App\Support\Analytics\InsightsExportWriter;
 use App\Support\Analytics\SyncCadence;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class InsightsController extends Controller
@@ -47,6 +50,7 @@ class InsightsController extends Controller
 
         return Inertia::render('app/insights/Index', [
             'channelOptions' => $channels,
+            'canTurnOnInsights' => fn (): bool => $this->canTurnOnInsights($request->user(), $channels),
             'labels' => fn () => $workspace->labels()->orderBy('name')->get(['id', 'name', 'color']),
             'availableMetrics' => $single === null ? null : $availableMetrics->handle($single, data_get($channelKeys, $single->id)),
             'sync' => SyncCadence::toArray(),
@@ -58,6 +62,20 @@ class InsightsController extends Controller
             ), 'activity'),
             'report' => fn (): array => $this->report($analytics, $request, $period, $channelSelection, $filter),
         ]);
+    }
+
+    /**
+     * @param  list<array{id: string, insights_off: bool}>  $channels
+     */
+    private function canTurnOnInsights(User $user, array $channels): bool
+    {
+        $channelId = data_get(collect($channels)->firstWhere('insights_off', true), 'id');
+
+        if (blank($channelId)) {
+            return false;
+        }
+
+        return $user->can('toggleXAnalytics', $user->currentWorkspace->socialAccounts()->findOrFail($channelId));
     }
 
     /**
@@ -96,6 +114,7 @@ class InsightsController extends Controller
         BuildInsightsExport $export,
         ResolveAnalyticsRangePreset $presets,
         ResolveAnalyticsChannelFilter $channelFilter,
+        ResolveExportableChannelKeys $exportableKeys,
     ): StreamedResponse {
         $workspace = $request->user()->currentWorkspace;
         $this->authorize('view', $workspace);
@@ -103,7 +122,9 @@ class InsightsController extends Controller
         $format = ExportFormat::from($format);
         $timezone = $request->user()->timezone;
         ['selection' => $selection, 'clamped' => $clamped] = $presets->selection($request->validated(), $timezone);
-        ['keys' => $channelKeys] = $channelFilter->execute($workspace, $request->collect('channels'));
+        ['channels' => $channels, 'selected' => $selected, 'keys' => $channelKeys] = $channelFilter->execute($workspace, $request->collect('channels'));
+        $channelKeys = $exportableKeys->execute($workspace, $channels, $selected, $channelKeys);
+        abort_if($channelKeys === [] && filled($channels), HttpResponse::HTTP_FORBIDDEN);
         $accountKeys = $analytics->keys($channelKeys);
         ['bounds' => $bounds, 'range' => $current] = $analytics->resolveRange($workspace, $selection, $accountKeys, $clamped);
         $report = $analytics->forRange($workspace, $current, $bounds, $channelKeys, $request->user()->week_starts_on, PublicationFilter::labelsFrom($request->safe()));

@@ -6,7 +6,6 @@ use App\Actions\Media\AuditMedia;
 use App\Actions\Media\SyncOwnedMedia;
 use App\Actions\Post\CreatePosts;
 use App\Actions\Post\DeletePost;
-use App\Actions\Post\DuplicatePost;
 use App\Dto\MediaItem;
 use App\Enums\Post\Status;
 use App\Enums\PostPlatform\ContentType;
@@ -164,11 +163,19 @@ test('mcp takes the cover as a media id of the workspace and copies it', functio
         ->and($otherPostImage->fresh()->post_id)->toBe($otherPost->id);
 });
 
-test('a duplicate copies the cover and deleting the post deletes it', function () {
+test('a post created from another post copies its cover and deleting the original deletes only its own', function () {
     $upload = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
     updateVideoCoverImageOnWeb($this, [videoCoverImageItem($this->video, MediaItem::fromMedia($upload)->toArray())]);
 
-    $copy = DuplicatePost::execute($this->post->fresh(), $this->user);
+    $copy = CreatePosts::execute($this->workspace, $this->user, [
+        'status' => Status::Draft->value,
+        'content' => 'Copy',
+        'media' => $this->post->fresh()->media,
+        'destinations' => [[
+            'social_account_id' => $this->post->social_account_id,
+            'content_type' => ContentType::InstagramReel->value,
+        ]],
+    ])->sole();
     $copiedId = data_get($copy->fresh()->media, '0.meta.cover.id');
 
     expect($copiedId)->not->toBe($upload->id)

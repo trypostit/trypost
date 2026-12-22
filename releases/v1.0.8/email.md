@@ -28,7 +28,6 @@ If you build against the TryPost API or connect an AI assistant to your workspac
 
 - Connect your first social account during signup, before you reach checkout
 - Browse, preview, and attach Asset Library files over the API and through connected AI assistants
-- Self-hosted: connect more than one account per network by setting `ALLOW_MULTIPLE_SOCIAL_ACCOUNTS`
 - Self-hosted: search now works on MySQL as well as PostgreSQL
 
 ## Fixes

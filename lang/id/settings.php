@@ -13,7 +13,7 @@ return [
             'personal' => 'Pribadi',
             'workspace' => 'Workspace',
             'content' => 'Konten',
-            'integrations' => 'Integrasi',
+            'developers' => 'Developer',
         ],
         'items' => [
             'profile' => 'Profil',
@@ -27,6 +27,7 @@ return [
             'webhooks' => 'Webhook',
             'api_keys' => 'API',
             'mcp' => 'MCP',
+            'integrations' => 'Integrasi',
             'billing' => 'Tagihan',
         ],
     ],

@@ -91,6 +91,10 @@ class CollectPublicationMetrics implements ShouldQueue
         $today = CarbonImmutable::now('UTC')->startOfDay();
 
         if ($date->lessThan($today)) {
+            if ($this->isAlreadyMeasured()) {
+                return;
+            }
+
             self::dispatch($this->publicationId, $today->toDateString(), $this->baseline);
 
             return;
@@ -98,7 +102,7 @@ class CollectPublicationMetrics implements ShouldQueue
 
         $publication = AnalyticsPublication::query()->available()->find($this->publicationId);
         $channel = $publication ? SocialAccount::query()
-            ->connected()
+            ->collectingAnalytics()
             ->includedInAnalytics()
             ->find($publication->social_account_id) : null;
 
@@ -129,6 +133,10 @@ class CollectPublicationMetrics implements ShouldQueue
                 $publication->forceFill(['metric_failures' => 0])->save();
             }
         } catch (AnalyticsCollectionException $exception) {
+            if ($exception->skipped) {
+                return;
+            }
+
             $log->record($channel, 'publication_metrics', $this->observationDate, $this->attempts(), $exception->category);
             $this->recordTerminalFailure($publication, $exception, $readStartedAt);
             $this->retry($publication, $date, $exception->category, $exception->retryAt, $log);
@@ -202,8 +210,17 @@ class CollectPublicationMetrics implements ShouldQueue
             return false;
         }
 
-        return $this->refreshSameDay || ! AnalyticsPublicationDailySnapshot::query()
-            ->where('publication_id', $publication->id)
+        return ! $this->isAlreadyMeasured();
+    }
+
+    private function isAlreadyMeasured(): bool
+    {
+        if ($this->refreshSameDay) {
+            return false;
+        }
+
+        return AnalyticsPublicationDailySnapshot::query()
+            ->where('publication_id', $this->publicationId)
             ->where('date', $this->observationDate)
             ->exists();
     }

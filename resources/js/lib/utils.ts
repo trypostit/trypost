@@ -128,27 +128,6 @@ export const formatPercentChange = withDash((value: number, digits: number = 2):
     }).format(value / 100);
 });
 
-export const formatMoney = (cents: number, maximumFractionDigits = 2): string => {
-    const dollars = cents / 100;
-    return dollars.toLocaleString('en-US', {
-        style: 'currency',
-        currency: 'USD',
-        minimumFractionDigits: Math.min(2, maximumFractionDigits),
-        maximumFractionDigits,
-    });
-};
-
-export const formatMoneyCompact = (cents: number): string => {
-    const dollars = cents / 100;
-    return new Intl.NumberFormat('en-US', {
-        style: 'currency',
-        currency: 'USD',
-        notation: 'compact',
-        compactDisplay: 'short',
-        maximumFractionDigits: 1,
-    }).format(dollars);
-};
-
 export const copyToClipboard = async (
     text: string,
     message?: string,

@@ -91,6 +91,13 @@ return [
         'no_data_body' => 'Collega un account supportato o attendi la prima raccolta in background. I post precedenti appariranno durante l’importazione.',
         'empty_title' => 'Trasforma i tuoi post in insight',
         'empty_body' => 'Capisci le tue prestazioni e scopri opportunità senza tirare a indovinare.',
+        'channel_insights_off' => 'Insights disattivati',
+        'channel_insights_off_body' => 'Per vedere qui i numeri di questo canale X, attiva i suoi Insights.',
+        'channel_insights_off_turn_on' => 'Attiva nelle impostazioni',
+        'channel_insights_off_owner_only' => 'Per vedere qui i numeri di questo canale X, il proprietario dell\'account deve attivare i suoi Insights.',
+        'insights_off_title' => '{1} Gli Insights sono disattivati per il tuo canale X|[2,*] Gli Insights sono disattivati per i tuoi canali X',
+        'insights_off_body' => '{1} Per vedere qui il rendimento dei tuoi post, attiva gli Insights di questo canale.|[2,*] Per vedere qui il rendimento dei tuoi post, attiva gli Insights di questi canali.',
+        'insights_off_member_body' => '{1} Per vedere qui il rendimento dei tuoi post, il proprietario dell\'account deve attivare gli Insights di questo canale.|[2,*] Per vedere qui il rendimento dei tuoi post, il proprietario dell\'account deve attivare gli Insights di questi canali.',
         'metrics' => 'Metriche',
     ],
     'no_accounts' => 'Nessun account collegato con statistiche.',
@@ -382,6 +389,8 @@ return [
     'insights' => [
         'export' => [
             'button' => 'Esporta',
+            'youtube_unavailable' => 'L\'esportazione dei dati di YouTube non è disponibile.',
+            'youtube_left_out' => 'I dati di YouTube non sono inclusi nell\'esportazione.',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => 'Periodo',
@@ -485,5 +494,70 @@ return [
         'share_caption' => '{1} Pubblico da :count settimana di fila con TryPost!|[0,*] Pubblico da :count settimane di fila con TryPost!',
         'image_weeks' => '{1} settimana|[0,*] settimane',
         'image_tagline' => 'di pubblicazioni costanti!',
+    ],
+    'youtube' => [
+        'dashboard' => [
+            'total_followers' => 'Iscritti totali',
+            'reactions' => 'Mi piace',
+            'followers' => 'Iscritti',
+            'followers_chart_mode' => 'Tipo di grafico degli iscritti',
+            'followers_line_description' => 'Iscritti per account nel tempo',
+            'no_follower_data' => 'La cronologia degli iscritti non è disponibile per questo periodo.',
+            'no_ranked_posts' => 'Nessun post con Mi piace o commenti misurati in questo periodo.',
+            'filtered_no_followers' => 'Nessun dato sugli iscritti per i canali selezionati in questo periodo. Prova un altro intervallo di date o cancella il filtro dei canali.',
+        ],
+        'channel' => [
+            'series' => [
+                'followers' => 'Iscritti',
+                'net_followers' => 'Nuovi iscritti',
+            ],
+            'metrics_card' => [
+                'not_enough_history' => 'Non c’è ancora abbastanza storico. Gli iscritti vengono registrati giorno per giorno: torna presto.',
+                'menu' => [
+                    'followers' => 'Iscritti',
+                    'net_followers' => 'Nuovi iscritti',
+                ],
+                'presets' => [
+                    'content_impact' => ['title' => 'Post e iscritti'],
+                    'audience_growth' => ['title' => 'Iscritti nel tempo'],
+                    'visibility' => [
+                        'title' => 'Visualizzazioni del profilo e iscritti',
+                        'about' => 'Mostra quante persone che scoprono il tuo canale poi si iscrivono.',
+                    ],
+                    'follower_growth_rate' => [
+                        'label' => 'Crescita iscritti',
+                        'about' => 'Mostra quanto sono cresciuti i tuoi iscritti ogni mese negli ultimi 12 mesi.',
+                    ],
+                ],
+            ],
+            'metrics' => [
+                'followers' => [
+                    'label' => 'Iscritti totali',
+                    'about' => 'Il numero dei tuoi iscritti alla fine del periodo selezionato, secondo l’ultima lettura comunicata da YouTube.',
+                ],
+                'reactions' => [
+                    'label' => 'Mi piace',
+                    'about' => 'Mostra quante persone hanno messo Mi piace al tuo video.',
+                    'about_network' => 'Mostra quante persone hanno messo Mi piace al tuo video.',
+                ],
+                'net_followers' => [
+                    'label' => 'Nuovi iscritti',
+                    'about' => 'Iscritti ottenuti meno iscritti persi nel periodo selezionato.',
+                ],
+            ],
+        ],
+        'metrics' => [
+            'followers' => 'Iscritti',
+            'reactions' => 'Mi piace',
+        ],
+        'insights' => [
+            'sync' => [
+                'followers' => 'Il numero di iscritti viene salvato una volta al giorno.',
+            ],
+            'about' => [
+                'top_posts' => 'I tuoi cinque video del periodo con più Mi piace o commenti.',
+                'followers' => 'Iscritti per canale a fine periodo.',
+            ],
+        ],
     ],
 ];

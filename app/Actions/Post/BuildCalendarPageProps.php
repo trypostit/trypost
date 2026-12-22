@@ -119,7 +119,7 @@ class BuildCalendarPageProps
                 ->latest('created_at')
                 ->orderBy('id')
                 ->paginate((int) config('app.pagination.default'), ['*'], self::UNDATED_PAGE_NAME)
-                ->through(fn (Post $post): array => PostCardResource::make($post)->resolve()));
+                ->through(fn (Post $post): array => PostCardResource::make($post)->resolve()))->matchOn('data.id');
         }
 
         $slots = fn (): array => self::slots(
