@@ -1121,6 +1121,11 @@ return [
             'title' => 'لم يُطبَّق الغلاف',
             'description' => 'لم تُطبَّق صورة الغلاف على هذا الفيديو. يمكنك تعيينها على Facebook.',
         ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'تنبيه',
+            'title' => 'لم تتم إضافة تصنيف الذكاء الاصطناعي',
+            'description' => 'لم يُضِف Facebook تصنيف الذكاء الاصطناعي إلى هذا المنشور. يمكنك إضافته على Facebook.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'تنبيه',
             'title' => 'لم يُطبَّق الغلاف',

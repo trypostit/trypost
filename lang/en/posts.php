@@ -1121,6 +1121,11 @@ return [
             'title' => 'Cover not applied',
             'description' => 'Your cover image wasn\'t applied to this video. You can set it on Facebook.',
         ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Warning',
+            'title' => 'AI label not added',
+            'description' => 'Facebook didn\'t add the AI label to this post. You can add it on Facebook.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Warning',
             'title' => 'Cover not applied',

@@ -1028,6 +1028,19 @@ it('persists instagram options', function () {
     expect(Post::where('social_account_id', $instagram->id)->sole()->meta)->toEqual($meta);
 });
 
+it('persists the facebook AI label', function (ContentType $contentType) {
+    $facebook = SocialAccount::factory()->facebook()->create(['workspace_id' => $this->workspace->id]);
+
+    $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
+        'content' => 'Made with AI',
+        'social_account_id' => $facebook->id,
+        'content_type' => $contentType->value,
+        'meta' => ['is_ai_generated' => true],
+    ])->assertCreated();
+
+    expect(Post::where('social_account_id', $facebook->id)->sole()->meta)->toEqual(['is_ai_generated' => true]);
+})->with([ContentType::FacebookPost, ContentType::FacebookReel, ContentType::FacebookStory]);
+
 it('rejects a youtube title with angle brackets on a draft', function () {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
 

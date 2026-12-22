@@ -1121,6 +1121,11 @@ return [
             'title' => 'Couverture non appliquée',
             'description' => 'Votre image de couverture n\'a pas été appliquée à cette vidéo. Vous pouvez la définir sur Facebook.',
         ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Attention',
+            'title' => 'Label IA non ajouté',
+            'description' => 'Facebook n\'a pas ajouté le label IA à cette publication. Vous pouvez l\'ajouter sur Facebook.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Attention',
             'title' => 'Couverture non appliquée',

@@ -1121,6 +1121,11 @@ return [
             'title' => 'Обкладинку не застосовано',
             'description' => 'Обкладинку не застосовано до цього відео. Ви можете встановити її у Facebook.',
         ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Увага',
+            'title' => 'Позначку AI не додано',
+            'description' => 'Facebook не додав позначку AI до цього допису. Ви можете додати її у Facebook.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Увага',
             'title' => 'Обкладинку не застосовано',

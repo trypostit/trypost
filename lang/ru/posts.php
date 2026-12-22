@@ -1121,6 +1121,11 @@ return [
             'title' => 'Обложка не применена',
             'description' => 'Обложка не была применена к этому видео. Вы можете установить её в Facebook.',
         ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Внимание',
+            'title' => 'Метка ИИ не добавлена',
+            'description' => 'Facebook не добавил метку ИИ к этой публикации. Вы можете добавить её в Facebook.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Внимание',
             'title' => 'Обложка не применена',

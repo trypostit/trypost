@@ -1121,6 +1121,11 @@ return [
             'title' => 'Nie zastosowano okładki',
             'description' => 'Okładka nie została zastosowana do tego filmu. Możesz ustawić ją na Facebooku.',
         ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Uwaga',
+            'title' => 'Nie dodano etykiety AI',
+            'description' => 'Facebook nie dodał etykiety AI do tego posta. Możesz dodać ją na Facebooku.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Uwaga',
             'title' => 'Nie zastosowano okładki',

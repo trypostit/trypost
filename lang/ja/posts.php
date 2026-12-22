@@ -1121,6 +1121,11 @@ return [
             'title' => 'カバーが適用されませんでした',
             'description' => 'この動画にカバー画像は適用されませんでした。Facebook で設定できます。',
         ],
+        'facebook_ai_label_warning' => [
+            'badge' => '注意',
+            'title' => 'AI ラベルが追加されませんでした',
+            'description' => 'Facebook でこの投稿に AI ラベルが追加されませんでした。Facebook で追加できます。',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => '注意',
             'title' => 'カバーが適用されませんでした',

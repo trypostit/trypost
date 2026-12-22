@@ -1121,6 +1121,11 @@ return [
             'title' => 'Omslag niet toegepast',
             'description' => 'Je omslagafbeelding is niet op deze video toegepast. Je kunt die instellen op Facebook.',
         ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Let op',
+            'title' => 'AI-label niet toegevoegd',
+            'description' => 'Facebook heeft het AI-label niet aan dit bericht toegevoegd. Je kunt het op Facebook toevoegen.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Let op',
             'title' => 'Omslag niet toegepast',

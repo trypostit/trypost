@@ -501,3 +501,9 @@ test('instagram music and trial reel rules apply only to reels', function () {
         ->and(PostPlatformMetaRules::requiredMetaViolation(Platform::InstagramFacebook, $trialWithCollaborators, ContentType::InstagramFeed))->toBeNull()
         ->and(PostPlatformMetaRules::requiredMetaViolation(Platform::Instagram, $music, ContentType::InstagramStory))->toBeNull();
 });
+
+test('the documentation says which facebook formats take the AI label', function () {
+    expect(PostPlatformMetaRules::documentation())
+        ->toContain('Facebook: is_ai_generated (facebook_post, facebook_reel and a facebook_story with a video')
+        ->not->toContain('Facebook reels and stories: no settings');
+});

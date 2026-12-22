@@ -1121,6 +1121,11 @@ return [
             'title' => '封面未应用',
             'description' => '封面图片未应用到此视频。你可以在 Facebook 上设置。',
         ],
+        'facebook_ai_label_warning' => [
+            'badge' => '注意',
+            'title' => '未添加 AI 标签',
+            'description' => 'Facebook 未给此帖子添加 AI 标签。你可以在 Facebook 上添加。',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => '注意',
             'title' => '封面未应用',

@@ -1121,6 +1121,11 @@ return [
             'title' => 'Vorschaubild nicht übernommen',
             'description' => 'Dein Vorschaubild wurde für dieses Video nicht übernommen. Du kannst es auf Facebook festlegen.',
         ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Hinweis',
+            'title' => 'KI-Label nicht hinzugefügt',
+            'description' => 'Facebook hat das KI-Label nicht zu diesem Beitrag hinzugefügt. Du kannst es auf Facebook hinzufügen.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Hinweis',
             'title' => 'Vorschaubild nicht übernommen',

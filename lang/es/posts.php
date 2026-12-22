@@ -1122,6 +1122,11 @@ return [
             'title' => 'Portada no aplicada',
             'description' => 'Tu imagen de portada no se aplicó a este video. Puedes ponerla en Facebook.',
         ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Aviso',
+            'title' => 'Etiqueta de IA no añadida',
+            'description' => 'Facebook no añadió la etiqueta de IA a esta publicación. Puedes añadirla en Facebook.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Aviso',
             'title' => 'Portada no aplicada',

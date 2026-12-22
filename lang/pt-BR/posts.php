@@ -1121,6 +1121,11 @@ return [
             'title' => 'Capa não aplicada',
             'description' => 'Sua imagem de capa não foi aplicada neste vídeo. Você pode definir a capa no Facebook.',
         ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Atenção',
+            'title' => 'Rótulo de IA não adicionado',
+            'description' => 'O Facebook não adicionou o rótulo de IA a este post. Você pode adicionar pelo Facebook.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Atenção',
             'title' => 'Capa não aplicada',

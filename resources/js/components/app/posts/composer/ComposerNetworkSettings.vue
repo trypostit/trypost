@@ -13,6 +13,7 @@ import ThreadsSettings from '@/components/app/posts/editor/ThreadsSettings.vue';
 import TikTokSettings from '@/components/app/posts/editor/TikTokSettings.vue';
 import YouTubeSettings from '@/components/app/posts/editor/YouTubeSettings.vue';
 import { useComposerLiveState } from '@/composables/app/useComposerData';
+import { blank } from '@/lib/helpers';
 import { isVideo } from '@/lib/mediaType';
 import type { PinterestBoardsPayload } from '@/types';
 import type { ChannelTikTokCreatorInfo } from '@/types/app/channel';
@@ -86,14 +87,44 @@ const AI_GENERATED_ROWS: Partial<
         metaKey: 'is_ai_generated',
         testId: 'instagram-ai-generated',
     },
+    [ContentType.FacebookPost]: {
+        metaKey: 'is_ai_generated',
+        testId: 'facebook-ai-generated',
+    },
+    [ContentType.FacebookReel]: {
+        metaKey: 'is_ai_generated',
+        testId: 'facebook-ai-generated',
+    },
+    [ContentType.FacebookStory]: {
+        metaKey: 'is_ai_generated',
+        testId: 'facebook-ai-generated',
+    },
     [ContentType.TikTokVideo]: { metaKey: 'is_aigc', testId: 'tiktok-ai-generated' },
     [ContentType.XPost]: { metaKey: 'is_ai_generated', testId: 'x-ai-generated' },
     [ContentType.XPoll]: { metaKey: 'is_ai_generated', testId: 'x-ai-generated' },
 };
 
-const aiRow = computed(
-    () => AI_GENERATED_ROWS[props.destination.content_type] ?? null,
-);
+const isFacebookStoryWithoutVideo = computed((): boolean => {
+    if (props.destination.content_type !== ContentType.FacebookStory) {
+        return false;
+    }
+
+    const [firstMedia] = props.destination.media;
+
+    if (blank(firstMedia)) {
+        return true;
+    }
+
+    return !isVideo(firstMedia);
+});
+
+const aiRow = computed(() => {
+    if (isFacebookStoryWithoutVideo.value) {
+        return null;
+    }
+
+    return AI_GENERATED_ROWS[props.destination.content_type] ?? null;
+});
 const aiGenerated = computed({
     get: (): boolean =>
         aiRow.value

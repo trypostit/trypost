@@ -26,6 +26,7 @@ use App\Exceptions\Social\SocialPublishException;
 use App\Exceptions\Social\YouTubePublishException;
 use App\Exceptions\TokenExpiredException;
 use App\Jobs\DispatchWebhook;
+use App\Jobs\LabelFacebookPost;
 use App\Jobs\PublishToSocialPlatform;
 use App\Jobs\ResolveTikTokVideoId;
 use App\Jobs\SendNotification;
@@ -2735,6 +2736,41 @@ test('a facebook reel published with a cover image sets it a minute later', func
     'a reel with a cover image' => [ContentType::FacebookReel, true, true],
     'a reel without one' => [ContentType::FacebookReel, false, false],
     'a feed video, whose cover went with the upload' => [ContentType::FacebookPost, true, false],
+]);
+
+test('a facebook post marked as AI-generated is labeled once it is live', function (ContentType $type, array $meta, array $media, ?int $delay) {
+    Event::fake();
+    Mail::fake();
+    Queue::fake([LabelFacebookPost::class]);
+    $this->freezeTime();
+
+    $account = SocialAccount::factory()->facebook()->create(['workspace_id' => $this->workspace->id]);
+    $this->post->update(['media' => $media]);
+    $post = publishJobRetarget($this->post, $account, [
+        'content_type' => $type,
+        'publish_status' => PlatformStatus::Pending,
+        'meta' => $meta,
+    ]);
+
+    $publisher = Mockery::mock(FacebookPublisher::class);
+    $publisher->shouldReceive('publish')->once()->andReturn(['id' => 'page_123_1', 'url' => 'https://www.facebook.com/page_123_1']);
+    $this->app->instance(FacebookPublisher::class, $publisher);
+
+    (new PublishToSocialPlatform($post))->handle();
+
+    if (blank($delay)) {
+        Queue::assertNotPushed(LabelFacebookPost::class);
+
+        return;
+    }
+
+    Queue::assertPushedOn(Platform::Facebook->queue(), LabelFacebookPost::class, fn (LabelFacebookPost $job): bool => $job->post->is($post)
+        && $job->delay->equalTo(now()->addSeconds($delay)));
+})->with([
+    'a text post, at once' => [ContentType::FacebookPost, ['is_ai_generated' => true], [], 0],
+    'a video, a minute later' => [ContentType::FacebookPost, ['is_ai_generated' => true], [['id' => 'video', 'path' => 'media/video.mp4', 'url' => 'https://example.com/media/video.mp4', 'type' => 'video', 'mime_type' => 'video/mp4']], 60],
+    'not a post switched off' => [ContentType::FacebookPost, ['is_ai_generated' => false], [], null],
+    'not a reel, labeled as it is published' => [ContentType::FacebookReel, ['is_ai_generated' => true], [['id' => 'video', 'path' => 'media/video.mp4', 'url' => 'https://example.com/media/video.mp4', 'type' => 'video', 'mime_type' => 'video/mp4']], null],
 ]);
 
 test('a facebook feed video whose cover could not go with it is published with a cover warning', function () {

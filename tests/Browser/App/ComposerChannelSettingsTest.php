@@ -47,6 +47,25 @@ function seedChannelSettingsPost(Platform $platform, ContentType $contentType, a
     return $post;
 }
 
+/**
+ * @return array<string, mixed>
+ */
+function facebookLabelMedia(string $type): array
+{
+    $extension = $type === 'video' ? 'mp4' : 'jpg';
+    $mimeType = $type === 'video' ? 'video/mp4' : 'image/jpeg';
+
+    return [
+        'id' => (string) Str::uuid(),
+        'path' => "media/label.{$extension}",
+        'url' => "https://example.com/media/label.{$extension}",
+        'type' => $type,
+        'mime_type' => $mimeType,
+        'original_filename' => "label.{$extension}",
+        'meta' => ['width' => 1080, 'height' => 1920, 'duration' => 10],
+    ];
+}
+
 function channelSettingsEventDay(int $daysAfterStart): string
 {
     return now()->addYear()->startOfDay()->addDays($daysAfterStart)->toDateString();
@@ -429,6 +448,37 @@ test('the tiktok AI label is the last row and saves is_aigc', function () {
     $page->click('@composer-save-draft')->assertMissing('@post-composer-dialog');
 
     expect(data_get($post->fresh()->meta, 'is_aigc'))->toBeTrue();
+});
+
+test('a facebook post, reel and video story take the AI label', function (ContentType $contentType, array $media) {
+    $post = seedChannelSettingsPost(Platform::Facebook, $contentType, $media);
+
+    $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
+    waitFor($page, '@facebook-ai-generated');
+    waitForState($page, '@facebook-ai-generated', "element.getAttribute('aria-checked') === 'false'");
+
+    $page->click('@facebook-ai-generated');
+    waitForState($page, '@facebook-ai-generated', "element.getAttribute('aria-checked') === 'true'");
+
+    $page->click('@composer-save-draft');
+    waitForGone($page, '@post-composer-dialog');
+
+    expect($post->fresh()->meta)->toEqual(['is_ai_generated' => true]);
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'post' => [ContentType::FacebookPost, []],
+    'reel' => [ContentType::FacebookReel, [facebookLabelMedia('video')]],
+    'video story' => [ContentType::FacebookStory, [facebookLabelMedia('video')]],
+]);
+
+test('a facebook photo story offers no AI label, which facebook does not take there', function () {
+    $post = seedChannelSettingsPost(Platform::Facebook, ContentType::FacebookStory, [facebookLabelMedia('image')]);
+
+    $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
+    waitFor($page, '@composer-customization');
+    waitForCount($page, '@composer-network-settings', 1);
+
+    $page->assertMissing('@facebook-ai-generated')->assertNoJavaScriptErrors();
 });
 
 test('google business seeds event dates in the user time zone and an offer drops the event times', function () {

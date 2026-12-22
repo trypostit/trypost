@@ -1121,6 +1121,11 @@ return [
             'title' => 'Omslaget användes inte',
             'description' => 'Din omslagsbild användes inte på den här videon. Du kan ange den på Facebook.',
         ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Varning',
+            'title' => 'AI-etiketten lades inte till',
+            'description' => 'Facebook lade inte till AI-etiketten på det här inlägget. Du kan lägga till den på Facebook.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Varning',
             'title' => 'Omslaget användes inte',

@@ -19,6 +19,7 @@ use App\Services\Social\Concerns\HostsProcessedImages;
 use App\Services\Social\Meta\GraphError;
 use App\Support\FacebookLinkPreview;
 use App\Support\Social\CoverRetry;
+use App\Support\Social\FacebookAiLabel;
 use App\Support\Social\FacebookCover;
 use App\Support\Social\NetworkLimitReset;
 use App\Support\Social\PublishContentValidator;
@@ -69,10 +70,11 @@ class FacebookPublisher
         $content = $this->sanitizedContent($post);
         $media = $post->mediaItems;
         $contentType = $post->content_type;
+        $isAiGenerated = FacebookAiLabel::isRequestedBy($post);
 
         return match ($contentType) {
-            ContentType::FacebookReel => $this->publishReel($pageId, $accessToken, $content, $this->requireVideo($media->first(), 'Reels')),
-            ContentType::FacebookStory => $this->publishStory($pageId, $accessToken, $this->requireMedia($media->first(), 'Stories')),
+            ContentType::FacebookReel => $this->publishReel($pageId, $accessToken, $content, $this->requireVideo($media->first(), 'Reels'), $isAiGenerated),
+            ContentType::FacebookStory => $this->publishStory($pageId, $accessToken, $this->requireMedia($media->first(), 'Stories'), $isAiGenerated),
             ContentType::FacebookPost => $this->publishPost($pageId, $accessToken, $content, $media, $post->attachesLinkPreview()),
             default => throw new FacebookPublishException(
                 userMessage: "Unsupported Facebook content type: {$contentType?->value}",
@@ -315,7 +317,7 @@ class FacebookPublisher
     /**
      * @return array{id: mixed, url: string}
      */
-    private function publishReel(string $pageId, string $accessToken, ?string $content, MediaItem $media): array
+    private function publishReel(string $pageId, string $accessToken, ?string $content, MediaItem $media, bool $isAiGenerated): array
     {
         $videoId = $this->uploadVideo($pageId, $accessToken, 'video_reels', $media);
 
@@ -325,6 +327,7 @@ class FacebookPublisher
             'video_state' => 'PUBLISHED',
             'access_token' => $accessToken,
             'description' => $content,
+            'is_ai_generated' => $isAiGenerated ? 'true' : null,
         ], 'reel finish');
 
         $reelId = $response->json('id') ?? $videoId;
@@ -338,7 +341,7 @@ class FacebookPublisher
     /**
      * @return array{id: mixed, url: string}
      */
-    private function publishStory(string $pageId, string $accessToken, MediaItem $media): array
+    private function publishStory(string $pageId, string $accessToken, MediaItem $media, bool $isAiGenerated): array
     {
         if ($media->isImage()) {
             return $this->publishPhotoStory($pageId, $accessToken, $media);
@@ -350,6 +353,7 @@ class FacebookPublisher
             'upload_phase' => 'finish',
             'video_id' => $videoId,
             'access_token' => $accessToken,
+            'is_ai_generated' => $isAiGenerated ? 'true' : null,
         ], 'story finish');
 
         return $this->storyResult($pageId, $response->json('post_id') ?? $videoId);
@@ -669,11 +673,55 @@ class FacebookPublisher
      */
     public function reelIsProcessing(Post $post): bool
     {
-        $response = $this->readVideoStatus($post->platform_post_id, $post->socialAccount->access_token, 'reel status');
+        return $this->isProcessing($this->readPublishedVideo($post, 'reel', 'status'));
+    }
+
+    /**
+     * The Page post that takes the AI label, null while it takes none yet: a
+     * feed video is stored under its video id, and Facebook refuses the label
+     * until it has processed the video. Meta's Video reference does not list
+     * `post_id`, which comes without the Page id.
+     *
+     * @throws PlatformUnavailableException when the video read fails for now
+     * @throws FacebookPublishException when Facebook refuses the read, or the video will never be ready (MediaFormat)
+     */
+    public function labelablePostId(Post $post): ?string
+    {
+        if (! FacebookAiLabel::isVideo($post)) {
+            return $post->platform_post_id;
+        }
+
+        $video = $this->readPublishedVideo($post, 'video', 'status,post_id');
+        $postId = $video->json('post_id');
+
+        if ($this->isProcessing($video) || blank($postId)) {
+            return null;
+        }
+
+        return "{$post->socialAccount->platform_user_id}_{$postId}";
+    }
+
+    /**
+     * @see https://developers.facebook.com/documentation/development/graph-api/changelog/version27.0
+     *
+     * @throws PlatformUnavailableException when Facebook fails for now
+     * @throws FacebookPublishException when Facebook refuses the label
+     */
+    public function labelAsAiGenerated(Post $post, string $pagePostId): void
+    {
+        $this->postToGraph($pagePostId, [
+            'access_token' => $post->socialAccount->access_token,
+            'is_ai_generated' => 'true',
+        ], 'AI label', transientFailsForNow: true);
+    }
+
+    private function readPublishedVideo(Post $post, string $format, string $fields): Response
+    {
+        $response = $this->readVideoStatus($post->platform_post_id, $post->socialAccount->access_token, "{$format} status", $fields);
 
         if ($response->failed() && GraphError::isTransientFailure($response)) {
             throw new PlatformUnavailableException(
-                message: 'Facebook reel status failed for now: '.$this->redactResponseBody($response->body()),
+                message: "Facebook {$format} status failed for now: ".$this->redactResponseBody($response->body()),
                 httpStatus: $response->status(),
             );
         }
@@ -682,11 +730,16 @@ class FacebookPublisher
             $this->handleApiError($response);
         }
 
-        $videoStatus = $this->videoStatus((array) $response->json('status'));
+        return $response;
+    }
+
+    private function isProcessing(Response $video): bool
+    {
+        $videoStatus = $this->videoStatus((array) $video->json('status'));
 
         if ($videoStatus?->hasFailed() === true) {
             throw new FacebookPublishException(
-                userMessage: "Facebook could not process the Reel ({$videoStatus->value})",
+                userMessage: "Facebook could not process the video ({$videoStatus->value})",
                 category: ErrorCategory::MediaFormat,
             );
         }
@@ -742,11 +795,11 @@ class FacebookPublisher
         }
     }
 
-    private function readVideoStatus(string $videoId, string $accessToken, string $label): Response
+    private function readVideoStatus(string $videoId, string $accessToken, string $label, string $fields = 'status'): Response
     {
         return $this->reachOrRetry(
             fn (): Response => $this->socialHttp()->get("{$this->baseUrl}/{$videoId}", [
-                'fields' => 'status',
+                'fields' => $fields,
                 'access_token' => $accessToken,
             ]),
             $label,

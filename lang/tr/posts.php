@@ -1121,6 +1121,11 @@ return [
             'title' => 'Kapak uygulanmadı',
             'description' => 'Kapak görseliniz bu videoya uygulanmadı. Kapağı Facebook\'ta ayarlayabilirsiniz.',
         ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Uyarı',
+            'title' => 'AI etiketi eklenmedi',
+            'description' => 'Facebook bu gönderiye AI etiketini eklemedi. Etiketi Facebook\'ta ekleyebilirsiniz.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Uyarı',
             'title' => 'Kapak uygulanmadı',

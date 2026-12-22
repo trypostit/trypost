@@ -1121,6 +1121,11 @@ return [
             'title' => 'Sampul tidak diterapkan',
             'description' => 'Gambar sampulmu tidak diterapkan ke video ini. Kamu bisa mengaturnya di Facebook.',
         ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Perhatian',
+            'title' => 'Label AI tidak ditambahkan',
+            'description' => 'Facebook tidak menambahkan label AI ke postingan ini. Kamu bisa menambahkannya di Facebook.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Perhatian',
             'title' => 'Sampul tidak diterapkan',
