@@ -251,7 +251,7 @@ A function that decides between several outcomes is a list of early returns, one
 
 ## Frontend (Vue/TypeScript)
 
-- **TypeScript only, never JavaScript** (owner decision November 2026). Every script, config and test harness is a `.ts` file: `eslint.config.ts`, `vite.config.ts`, the Node harnesses in `tests/fixtures/*-harness.ts` (Node strips the types when it runs them, so they need no build step). Never add a `.js` or `.mjs` file. The one exception is the Maizzle email project (`maizzle/*.js`), which keeps its own JavaScript config.
+- **TypeScript only, never JavaScript** (owner decision November 2026). Every script, config and test harness is a `.ts` file: `eslint.config.ts`, `vite.config.ts`, the Node harnesses in `tests/fixtures/*-harness.ts` (Node strips the types when it runs them, so they need no build step). Never add a `.js` or `.mjs` file.
 - **Imports go through the `@/` alias** (`import { formatNumberCompact } from '@/lib/utils'`), never a relative path (`./`, `../`), even for a sibling file. ESLint refuses relative imports (`no-restricted-imports`): the stylesheet is loaded by `@vite` in `app.blade.php`, not imported from `app.ts`. The one exception is `vite.config.ts` (owner decision November 2026): Vite loads it before the alias exists, so it imports its own plugins from the root `vite/` folder (`./vite/build-info`), never through a `package.json` `imports` entry. CI runs Prettier (`prettier-plugin-organize-imports` reorders imports) before ESLint, so never rely on an `eslint-disable-next-line` above an import.
 - Always use arrow functions in Vue components and TypeScript files. Never use `function` declarations.
 - Template event handlers call a named function (`@click="openCreateDialog"`), never an inline statement that mutates state (`@click="isCreateDialogOpen = true"`). Opening something usually grows a second step later (reset a form, focus, track an event), and a named function is where that goes. Passing an argument through is fine: `@click="openEditDialog(label)"`.
@@ -947,8 +947,8 @@ codebase, and adding one is a regression — not a gap to fill in later.
 `__()`.** Both halves are mandatory, with no exceptions for "small",
 "transactional", "internal" or "temporary" emails:
 
-- **Maizzle, always.** Email HTML is authored in `maizzle/templates/<slug>.html`
-  and compiled to `resources/views/mail/<slug>.blade.php` by
+- **Maizzle, always.** Email HTML is authored in `maizzle/templates/<slug>.vue`
+  (Maizzle 6: Vue components, rendered only at build time) and compiled to `resources/views/mail/<slug>.blade.php` by
   `cd maizzle && npm run build`. Never hand-write a Blade view under
   `resources/views/mail/`, never use Laravel's markdown mailables, and **never
   edit the Blade files** — they are build output and the next build overwrites
@@ -962,19 +962,30 @@ codebase, and adding one is a regression — not a gap to fill in later.
 
 How that works in practice:
 
-- **Maizzle eats one `{`-level.** Write `@{{ ... }}` in the template to emit Blade
-  `{{ ... }}`; write `{!! ... !!}` as-is (it passes through via
-  `posthtml.expressions.unescapeDelimiters`). A `{{ }}` written directly is
-  evaluated by Maizzle at build time and disappears.
+- **Blade in text goes inside `<Raw>`, Blade in an attribute is written plain:**
+  `<Raw>{{ __('mail.<slug>.heading') }}</Raw>`, `<Raw>{!! ... !!}</Raw>`,
+  `<Raw>@if($channel)</Raw>` … `<Raw>@endif</Raw>`, and `href="{{ $url }}"`. Outside
+  `<Raw>`, Vue evaluates `{{ }}` at build time and the text disappears with no error.
+  Wrap only the Blade, never the markup around it: Tailwind and the CSS inliner do not
+  read what is inside `<Raw>`.
+- **Always close it with `</Raw>`**, also with a value: `<Raw :content="title"></Raw>`. A
+  self-closing `<Raw :content="title" />` makes Maizzle skip the content up to the next
+  `</Raw>`, again with no error. `tests/Unit/Mail/MailTemplateSourceTest.php` checks both
+  rules, and that every template has its compiled view.
+- **Colors and fonts** are the `@theme` of `maizzle/components/EmailLayout.vue`. Our
+  components are named `Email*` where Maizzle has its own (`Button`, `Heading`,
+  `Spacer`), so a wrong name never falls back to Maizzle's design.
+- **The build empties `resources/views/mail` first**, so nothing but compiled templates
+  can live there. It needs Node 22.12 or newer.
 - **Copy lives in the template, not in the Mailable.** Body text is
-  `@{{ __('mail.<slug>.<key>') }}` inside the template; the Mailable resolves only
+  `<Raw>{{ __('mail.<slug>.<key>') }}</Raw>` inside the template; the Mailable resolves only
   the envelope metadata the layout needs — `subject`, `title`, `previewText` — and
   otherwise passes **data** (`$workspaceName`, `$endpoint`, `$publishedPlatforms`),
   never sentences. Injecting resolved strings as view variables is what the
   disconnected-connections email used to do, and it meant every new sentence had
   to be threaded through PHP while the template gave no hint it was translatable.
 - **One `lang/*/mail.php` block per template**, keyed by the slug with dashes as
-  underscores (`post-published.html` => `post_published`). Shared chrome (footer
+  underscores (`post-published.vue` => `post_published`). Shared chrome (footer
   tagline, sign-off) lives under `layout`. Keys go in all 16 locales;
   `LocalizationParityTest` fails on drift. Feature lang files must not carry email
   copy — `webhooks.mail.*` moved here for that reason.
