@@ -130,13 +130,7 @@ jobs:
           npm --prefix maizzle run build
 
       - name: Fail unless the build matches the committed emails
-        run: |
-          if [ -n "$(git status --porcelain)" ]; then
-            git status --short
-            git diff --stat
-            echo "::error::The built emails differ from the committed ones. Run 'npm ci && npm run build' in maizzle/ and commit the result."
-            exit 1
-          fi
+        run: git add --all && git diff --cached --exit-code --stat
 
   browser:
     name: Browser (${{ matrix.shard }}/3)
