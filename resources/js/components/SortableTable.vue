@@ -57,9 +57,13 @@ const valueOf = (row: Row, key: Key): SortValue => {
     return fieldValue(row, key);
 };
 
-/** A new column starts with its largest numbers or its first names. */
+/** A new column starts with its largest numbers, its newest days or its first names. */
 const firstDirection = (column: TableColumn<Key>): SortDirection => {
     if (column.numeric) {
+        return 'descending';
+    }
+
+    if (column.newestFirst) {
         return 'descending';
     }
 

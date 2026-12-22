@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Analytics\MetricKey;
 use App\Enums\Analytics\PublicationOrigin;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
@@ -709,3 +710,217 @@ test('the web, api and mcp count a sao paulo evening post on the viewer local da
             ->where('publications', $list)
             ->etc());
 });
+
+/**
+ * @return array{account: SocialAccount, range: array{start: string, end: string}}
+ */
+function seedYouTubeInsightsParity(Workspace $workspace, Platform $platform = Platform::YouTube): array
+{
+    $end = now('UTC')->subDay()->startOfDay();
+    $start = $end->subDays(29);
+    $account = SocialAccount::factory()->create(['workspace_id' => $workspace->id, 'platform' => $platform]);
+    $identity = [
+        'workspace_id' => $workspace->id,
+        'social_account_id' => $account->id,
+        'social_account_key' => $account->id,
+        'network' => $platform->network(),
+        'platform_user_id' => $account->platform_user_id,
+        'platform' => $platform,
+    ];
+
+    foreach ([[$start->subDays(10), 100], [$start->addDays(5), 120], [$end->subDay(), 150]] as [$day, $followers]) {
+        AnalyticsAccountDailySnapshot::factory()->create([...$identity, 'date' => $day->toDateString(), 'followers_count' => $followers]);
+    }
+
+    foreach ([[$start->subDays(10), 5], [$start->addDays(10), 10], [$start->addDays(20), 20]] as [$day, $reactions]) {
+        $publication = AnalyticsPublication::factory()->create([
+            ...$identity,
+            'origin' => PublicationOrigin::External,
+            'provider_published_at' => $day->setTime(10, 0),
+        ]);
+        AnalyticsPublicationDailySnapshot::factory()->create([
+            'publication_id' => $publication->id,
+            'date' => $day->toDateString(),
+            'reactions_count' => $reactions,
+            'comments_count' => 1,
+            'views_count' => $reactions * 10,
+            'engagement_count' => $reactions + 1,
+            'exposure_count' => $reactions * 10,
+            'average_watch_time_milliseconds' => 30000,
+            'metrics' => [MetricKey::Engagements->value => ['key' => MetricKey::Engagements->value, 'value' => $reactions + 1]],
+        ]);
+    }
+
+    return ['account' => $account, 'range' => ['start' => $start->toDateString(), 'end' => $end->toDateString()]];
+}
+
+test('a youtube channel gets no number worked out from its data and no previous period on web, api and mcp', function () {
+    ['account' => $account, 'range' => $range] = seedYouTubeInsightsParity($this->workspace);
+    $query = [...$range, 'sort' => 'reactions'];
+    $web = webChannelInsightsProps($this, $this->user, $account, $query);
+
+    $api = $this->withHeaders(parityApi($this->token))
+        ->getJson(route('api.channels.insights.show', [$account, ...$query]))
+        ->assertOk()
+        ->json();
+    $list = $this->withHeaders(parityApi($this->token))
+        ->getJson(route('api.channels.insights.publications', [$account, ...$query]))
+        ->assertOk()
+        ->json('data');
+    $report = $this->withHeaders(parityApi($this->token))
+        ->getJson(route('api.analytics.index', [...$range, 'channels' => [$account->id]]))
+        ->assertOk()
+        ->json();
+
+    foreach ([data_get($api, 'summary'), $report] as $workspaceReport) {
+        expect(data_get($workspaceReport, 'previous_range'))->toBeNull()
+            ->and(collect(data_get($workspaceReport, 'summary'))->pluck('previous')->filter()->all())->toBe([]);
+    }
+
+    expect(data_get($api, 'metric_series.previous_range'))->toBeNull()
+        ->and(data_get($api, 'metric_series.previous'))->toBe([]);
+
+    foreach ([data_get($api, 'summary.summary'), data_get($report, 'summary')] as $summary) {
+        expect(data_get($summary, 'reactions.value'))->toBe(30)
+            ->and(collect($summary)->pluck('change')->filter()->all())->toBe([])
+            ->and(data_get($summary, 'engagement_rate.value'))->toBeNull()
+            ->and(data_get($summary, 'average_watch_time_seconds.value'))->toBeNull();
+    }
+
+    expect(data_get($api, 'metric_series.growth'))->toBeNull()
+        ->and($api['available_metrics'])->toContain('reactions')->not->toContain('engagement_rate')->not->toContain('average_watch_time_seconds')
+        ->and(collect($list)->pluck('rank')->filter()->all())->toBe([])
+        ->and(collect($list)->pluck('metrics.engagement_rate')->filter()->all())->toBe([])
+        ->and(collect($list)->pluck('metrics.average_watch_time_seconds')->filter()->all())->toBe([])
+        ->and(collect($list)->pluck('metrics.reactions')->all())->toBe([20, 10])
+        ->and($api['summary'])->toEqual($web['report'])
+        ->and($api['metric_series'])->toEqual($web['metricSeries'])
+        ->and($list)->toEqual(data_get($web, 'publications.data'));
+
+    $arguments = ['account_id' => $account->id, ...$query];
+    TryPostServer::actingAs($this->user)
+        ->tool(GetChannelInsightsTool::class, $arguments)
+        ->assertOk()
+        ->assertStructuredContent(fn (AssertableJson $json) => $json
+            ->where('summary', $api['summary'])
+            ->where('metric_series', $api['metric_series'])
+            ->etc());
+    TryPostServer::actingAs($this->user)
+        ->tool(ListChannelPublicationsTool::class, $arguments)
+        ->assertOk()
+        ->assertStructuredContent(fn (AssertableJson $json) => $json->where('publications', $list)->etc());
+    TryPostServer::actingAs($this->user)
+        ->tool(GetAnalyticsReportTool::class, [...$range, 'channels' => [$account->id]])
+        ->assertOk()
+        ->assertStructuredContent(fn (AssertableJson $json) => $json->where('summary', $report['summary'])->etc());
+});
+
+test('a youtube channel asked for its previous period lists the selected period on web, api and mcp', function () {
+    ['account' => $account, 'range' => $range] = seedYouTubeInsightsParity($this->workspace);
+    $query = [...$range, 'sort' => 'reactions', 'period' => 'previous'];
+    $web = webChannelInsightsProps($this, $this->user, $account, $query);
+
+    $list = $this->withHeaders(parityApi($this->token))
+        ->getJson(route('api.channels.insights.publications', [$account, ...$query]))
+        ->assertOk();
+
+    expect(data_get($web, 'filters.period'))->toBe('current')
+        ->and(collect(data_get($web, 'publications.data'))->pluck('metrics.reactions')->all())->toBe([20, 10])
+        ->and($list->json('filters.period'))->toBe('current')
+        ->and($list->json('data'))->toEqual(data_get($web, 'publications.data'));
+    TryPostServer::actingAs($this->user)
+        ->tool(ListChannelPublicationsTool::class, ['account_id' => $account->id, ...$query])
+        ->assertOk()
+        ->assertStructuredContent(fn (AssertableJson $json) => $json
+            ->where('publications', $list->json('data'))
+            ->where('filters.period', 'current')
+            ->etc());
+});
+
+test('sorting a youtube channel by engagement rate falls back to likes on web, api and mcp', function () {
+    ['account' => $account, 'range' => $range] = seedYouTubeInsightsParity($this->workspace);
+    $query = [...$range, 'sort' => 'engagement_rate'];
+    $web = webChannelInsightsProps($this, $this->user, $account, $query);
+
+    $api = $this->withHeaders(parityApi($this->token))
+        ->getJson(route('api.channels.insights.show', [$account, ...$query]))
+        ->assertOk()
+        ->json();
+    $list = $this->withHeaders(parityApi($this->token))
+        ->getJson(route('api.channels.insights.publications', [$account, ...$query]))
+        ->assertOk()
+        ->json('data');
+
+    expect(data_get($api, 'filters.sort'))->toBe('reactions')
+        ->and(collect($list)->pluck('metrics.reactions')->all())->toBe([20, 10])
+        ->and($list)->toEqual(data_get($web, 'publications.data'));
+    TryPostServer::actingAs($this->user)
+        ->tool(ListChannelPublicationsTool::class, ['account_id' => $account->id, ...$query])
+        ->assertOk()
+        ->assertStructuredContent(fn (AssertableJson $json) => $json->where('publications', $list)->etc());
+});
+
+test('a selection mixing youtube with another network keeps the totals worked out from both', function () {
+    ['range' => $range] = seedYouTubeInsightsParity($this->workspace);
+    seedYouTubeInsightsParity($this->workspace, Platform::Instagram);
+
+    $summary = $this->withHeaders(parityApi($this->token))
+        ->getJson(route('api.analytics.index', $range))
+        ->assertOk()
+        ->json('summary');
+
+    expect(data_get($summary, 'reactions.change'))->not->toBeNull()
+        ->and(data_get($summary, 'engagement_rate.value'))->not->toBeNull();
+});
+
+test('an instagram channel keeps its rank, engagement rate and changes', function () {
+    ['account' => $account, 'range' => $range] = seedYouTubeInsightsParity($this->workspace, Platform::Instagram);
+    $query = [...$range, 'sort' => 'reactions'];
+
+    $api = $this->withHeaders(parityApi($this->token))
+        ->getJson(route('api.channels.insights.show', [$account, ...$query]))
+        ->assertOk();
+    $list = $this->withHeaders(parityApi($this->token))
+        ->getJson(route('api.channels.insights.publications', [$account, ...$query]))
+        ->assertOk()
+        ->json('data');
+
+    expect($api->json('summary.summary.reactions.change'))->not->toBeNull()
+        ->and($api->json('metric_series.growth'))->not->toBeNull()
+        ->and(collect($list)->pluck('rank')->all())->toBe([1, 2]);
+});
+
+test('a youtube publication detail carries no engagements total, engagement rate or average watch time on web, api and mcp', function (Platform $platform, bool $hasDerived) {
+    seedYouTubeInsightsParity($this->workspace, $platform);
+    $publication = AnalyticsPublication::query()->where('platform', $platform)->latest('provider_published_at')->first();
+
+    $web = $this->actingAs($this->user)
+        ->getJson(route('app.insights.publications.details', $publication->id))
+        ->assertOk()
+        ->json();
+    auth()->forgetGuards();
+    $api = $this->withHeaders(parityApi($this->token))
+        ->getJson(route('api.analytics.publications.show', $publication->id))
+        ->assertOk()
+        ->json();
+    $mcp = TryPostServer::actingAs($this->user)
+        ->tool(GetAnalyticsPublicationTool::class, ['publication_id' => $publication->id])
+        ->assertOk();
+
+    foreach ([$web, $api] as $detail) {
+        expect(array_key_exists('engagement_rate', data_get($detail, 'metrics')))->toBe($hasDerived)
+            ->and(array_key_exists('engagements', data_get($detail, 'metrics')))->toBe($hasDerived)
+            ->and(filled(data_get($detail, 'snapshot.engagement_count')))->toBe($hasDerived)
+            ->and(filled(data_get($detail, 'snapshot.average_watch_time_milliseconds')))->toBe($hasDerived);
+    }
+
+    $mcp->assertStructuredContent(fn (AssertableJson $json) => $json
+        ->where('metrics', fn ($metrics) => collect($metrics)->has('engagement_rate') === $hasDerived
+            && collect($metrics)->has('engagements') === $hasDerived)
+        ->where('snapshot.engagement_count', fn ($value) => filled($value) === $hasDerived)
+        ->where('snapshot.average_watch_time_milliseconds', fn ($value) => filled($value) === $hasDerived)
+        ->etc());
+})->with([
+    'youtube' => [Platform::YouTube, false],
+    'instagram' => [Platform::Instagram, true],
+]);

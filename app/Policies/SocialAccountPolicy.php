@@ -23,4 +23,21 @@ class SocialAccountPolicy
 
         return true;
     }
+
+    public function toggleXAnalytics(User $user, SocialAccount $account): Response
+    {
+        if ($account->workspace_id !== $user->current_workspace_id) {
+            return Response::denyAsNotFound();
+        }
+
+        if (! $account->billsXReads()) {
+            return Response::denyAsNotFound();
+        }
+
+        if (! $user->can('manageBilling', $user->currentWorkspace->account)) {
+            return Response::deny();
+        }
+
+        return Response::allow();
+    }
 }

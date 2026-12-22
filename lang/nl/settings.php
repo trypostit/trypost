@@ -13,7 +13,7 @@ return [
             'personal' => 'Persoonlijk',
             'workspace' => 'Workspace',
             'content' => 'Content',
-            'integrations' => 'Integraties',
+            'developers' => 'Ontwikkelaars',
         ],
         'items' => [
             'profile' => 'Profiel',
@@ -27,6 +27,7 @@ return [
             'webhooks' => 'Webhooks',
             'api_keys' => 'API',
             'mcp' => 'MCP',
+            'integrations' => 'Integraties',
             'billing' => 'Facturatie',
         ],
     ],

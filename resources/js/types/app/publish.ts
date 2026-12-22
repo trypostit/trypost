@@ -8,6 +8,7 @@ import type { MediaItem } from '@/types/app/media';
 import type { PostOriginValue, PublishStatusValue, QueuePositionValue, ScheduleModeValue } from '@/types/app/post';
 import type { VerifiedBadge } from '@/types/app/social-account';
 import type { MissingPermissions } from '@/types/channel-permission';
+import type { ErrorCategory } from '@/types/error-category';
 import type { PlatformValue } from '@/types/platform';
 import type { PostStatusValue } from '@/types/post-status';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
@@ -37,6 +38,8 @@ export interface PublishSocialAccount {
     status?: SocialAccountStatusValue | null;
     /** The features the channel lacks a scope for (`ChannelPermissions::missing()`). */
     missing_permissions?: MissingPermissions;
+    analytics_enabled: boolean;
+    can_toggle_x_analytics: boolean;
 }
 
 export interface PublishChannel extends PublishSocialAccount {
@@ -64,7 +67,7 @@ export type PostCardMetrics = PublicationAnalyticsDetail | UnavailablePostMetric
 export type YouTubeThumbnailWarning = 'forbidden' | 'daily_limit' | 'invalid_image' | 'failed';
 
 export interface PostCardFailure {
-    category?: string | null;
+    category?: ErrorCategory | null;
     failed_at?: string | null;
 }
 
@@ -107,6 +110,8 @@ export interface PostCard {
     notes_count: number;
     media?: MediaItem[];
     can_delete: boolean;
+    can_edit?: boolean;
+    can_retry?: boolean;
     metrics?: PostCardMetrics | null;
 }
 

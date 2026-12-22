@@ -91,6 +91,13 @@ return [
         'no_data_body' => 'Koppel een ondersteund account of wacht op de eerste verzameling op de achtergrond. Eerdere berichten verschijnen tijdens de import.',
         'empty_title' => 'Maak van je posts inzichten',
         'empty_body' => 'Begrijp je prestaties en ontdek kansen zonder giswerk.',
+        'channel_insights_off' => 'Insights uit',
+        'channel_insights_off_body' => 'Zet Insights aan om de cijfers van dit X-kanaal hier te zien.',
+        'channel_insights_off_turn_on' => 'Inschakelen in instellingen',
+        'channel_insights_off_owner_only' => 'Om de cijfers van dit X-kanaal hier te zien, moet de accounteigenaar Insights aanzetten.',
+        'insights_off_title' => '{1} Insights staan uit voor je X-kanaal|[2,*] Insights staan uit voor je X-kanalen',
+        'insights_off_body' => '{1} Schakel Insights in voor dit kanaal om hier te zien hoe je posts presteren.|[2,*] Schakel Insights in voor deze kanalen om hier te zien hoe je posts presteren.',
+        'insights_off_member_body' => '{1} Om hier te zien hoe je posts presteren, moet de accounteigenaar Insights voor dit kanaal inschakelen.|[2,*] Om hier te zien hoe je posts presteren, moet de accounteigenaar Insights voor deze kanalen inschakelen.',
         'metrics' => 'Statistieken',
     ],
     'no_accounts' => 'Geen gekoppelde accounts met statistieken.',
@@ -382,6 +389,8 @@ return [
     'insights' => [
         'export' => [
             'button' => 'Exporteren',
+            'youtube_unavailable' => 'Het exporteren van YouTube-gegevens is niet beschikbaar.',
+            'youtube_left_out' => 'YouTube-gegevens zitten niet in de export.',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => 'Periode',
@@ -485,5 +494,74 @@ return [
         'share_caption' => '{1} Ik post al :count week op rij met TryPost!|[0,*] Ik post al :count weken op rij met TryPost!',
         'image_weeks' => '{1} week|[0,*] weken',
         'image_tagline' => 'consequent gepost!',
+    ],
+    'youtube' => [
+        'dashboard' => [
+            'total_followers' => 'Totaal abonnees',
+            'reactions' => 'Vind ik leuk',
+            'followers' => 'Abonnees',
+            'followers_chart_mode' => 'Weergave van de abonneesgrafiek',
+            'followers_line_description' => 'Abonnees per account in de loop van de tijd',
+            'no_follower_data' => 'Er is geen abonneesgeschiedenis beschikbaar voor deze periode.',
+            'no_ranked_posts' => 'Geen video\'s met gemeten \'Vind ik leuk\'s of reacties in deze periode.',
+            'filtered_no_followers' => 'Geen abonneesgegevens voor de geselecteerde kanalen in deze periode. Probeer een ander datumbereik of wis het kanaalfilter.',
+        ],
+        'channel' => [
+            'series' => [
+                'followers' => 'Abonnees',
+                'net_followers' => 'Nieuwe abonnees',
+            ],
+            'metrics_card' => [
+                'not_enough_history' => 'Nog niet genoeg geschiedenis. Abonnees worden dag voor dag bijgehouden, kom snel terug.',
+                'menu' => [
+                    'followers' => 'Abonnees',
+                    'net_followers' => 'Nieuwe abonnees',
+                ],
+                'presets' => [
+                    'content_impact' => [
+                        'title' => 'Berichten en abonnees',
+                    ],
+                    'audience_growth' => [
+                        'title' => 'Abonnees in de tijd',
+                    ],
+                    'visibility' => [
+                        'title' => 'Profielweergaven en abonnees',
+                        'about' => 'Laat zien hoeveel mensen die je kanaal ontdekken zich ook abonneren.',
+                    ],
+                    'follower_growth_rate' => [
+                        'label' => 'Abonneegroei',
+                        'about' => 'Laat zien hoeveel je abonnees elke maand zijn gegroeid in de afgelopen 12 maanden.',
+                    ],
+                ],
+            ],
+            'metrics' => [
+                'followers' => [
+                    'label' => 'Totaal abonnees',
+                    'about' => 'Je aantal abonnees aan het einde van de gekozen periode, volgens de meest recente meting die YouTube doorgaf.',
+                ],
+                'reactions' => [
+                    'label' => 'Vind ik leuk',
+                    'about' => 'Laat zien hoeveel mensen \'Vind ik leuk\' hebben gegeven op je video.',
+                    'about_network' => 'Laat zien hoeveel mensen \'Vind ik leuk\' hebben gegeven op je video.',
+                ],
+                'net_followers' => [
+                    'label' => 'Nieuwe abonnees',
+                    'about' => 'Gewonnen min verloren abonnees in de gekozen periode.',
+                ],
+            ],
+        ],
+        'metrics' => [
+            'followers' => 'Abonnees',
+            'reactions' => 'Vind ik leuk',
+        ],
+        'insights' => [
+            'sync' => [
+                'followers' => 'Het aantal abonnees wordt eenmaal per dag opgeslagen.',
+            ],
+            'about' => [
+                'top_posts' => 'Je vijf video\'s uit deze periode met de meeste \'Vind ik leuk\'s of reacties.',
+                'followers' => 'Abonnees per kanaal aan het eind van de periode.',
+            ],
+        ],
     ],
 ];

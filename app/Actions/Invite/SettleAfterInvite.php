@@ -55,7 +55,7 @@ class SettleAfterInvite
 
             DB::transaction(function () use ($leavingAccount, $userId, &$settlement): void {
                 // Serialize with workspace/member deletes on this account.
-                Account::query()->whereKey($leavingAccount->id)->lockForUpdate()->first();
+                $leavingAccount->lock();
 
                 $stranded = User::query()->find($userId);
 

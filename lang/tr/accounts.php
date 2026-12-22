@@ -192,7 +192,7 @@ return [
             'no_facebook_instagram_pages' => 'Bağlı Instagram hesabı olan Facebook Sayfası bulunamadı.',
             'no_youtube_channels' => 'YouTube kanalı bulunamadı. Lütfen önce bir kanal oluşturun.',
             'not_linkedin_admin' => 'Hiçbir LinkedIn sayfasının yöneticisi değilsiniz.',
-            'no_google_business_locations' => 'Google İşletme Profili konumu bulunamadı. Önce işletmenizi doğrulayın.',
+            'no_google_business_locations' => 'Google Business konumu bulunamadı. Önce işletmenizi doğrulayın.',
             'location_not_found' => 'Konum bulunamadı.',
         ],
     ],

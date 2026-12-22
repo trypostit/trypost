@@ -20,7 +20,8 @@ import PostMetricsBand from '@/components/app/publish/PostMetricsBand.vue';
 import PostPollResults from '@/components/app/publish/PostPollResults.vue';
 import PostPollResultsList from '@/components/app/publish/PostPollResultsList.vue';
 import PostStatusBadge from '@/components/app/publish/PostStatusBadge.vue';
-import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
+import RetryPostButton from '@/components/app/publish/RetryPostButton.vue';
+import PlatformLogo from '@/components/PlatformLogo.vue';
 import { Button } from '@/components/ui/button';
 import {
     Dialog,
@@ -47,6 +48,7 @@ import {
 import date from '@/date';
 import dayjs from '@/dayjs';
 import { postPollResults } from '@/lib/app/poll';
+import { postOffersPublishNow } from '@/lib/app/postCard';
 import { isDeletedOnNetwork, postPermalink } from '@/lib/app/postNetwork';
 import { postThreadOf } from '@/lib/app/postThread';
 import { compactPublicationMetrics } from '@/lib/app/publicationMetrics';
@@ -56,7 +58,6 @@ import type { MediaItem } from '@/types/app/media';
 import { PostOrigin } from '@/types/app/post';
 import type { PostCard, PostCardMenuAction } from '@/types/app/publish';
 import { Platform } from '@/types/platform';
-import { PostStatus } from '@/types/post-status';
 
 const props = defineProps<{
     post: PostCard;
@@ -238,12 +239,9 @@ const openMediaPreview = (items: MediaItem[], index: number): void => {
     lightboxOpen.value = true;
 };
 
-const isEditable = computed(
-    () =>
-        current.value.status === PostStatus.Draft ||
-        current.value.status === PostStatus.Scheduled ||
-        current.value.status === PostStatus.PendingApproval,
-);
+const isEditable = computed(() => current.value.can_edit === true);
+
+const canPublishNow = computed((): boolean => postOffersPublishNow(current.value, canPublishDirectly.value));
 
 const siblingAccount = (sibling: PostCard) => sibling.social_account ?? null;
 
@@ -519,7 +517,9 @@ const siblingMoment = (sibling: PostCard): string | null => {
                                             :data-testid="`post-details-published-via-${currentKey}`"
                                         >
                                             {{ $t('posts.publish.published_via') }}
-                                            <PlatformBrandIcon
+                                            <PlatformLogo
+                                                :size="18"
+                                                :title="null"
                                                 :platform="channel.platform"
                                                 :data-testid="`post-details-published-via-icon-${currentKey}`"
                                             />
@@ -565,10 +565,7 @@ const siblingMoment = (sibling: PostCard): string | null => {
                                 {{ $t('posts.publish.actions.view_post') }}
                             </Button>
                             <Button
-                                v-if="
-                                    current.status === PostStatus.Scheduled &&
-                                    canPublishDirectly
-                                "
+                                v-if="canPublishNow"
                                 variant="outline"
                                 :data-testid="`post-details-publish-now-${currentKey}`"
                                 @click="publishCurrentNow"
@@ -576,6 +573,10 @@ const siblingMoment = (sibling: PostCard): string | null => {
                                 <IconSend class="size-4" />
                                 {{ $t('posts.publish.actions.publish_now') }}
                             </Button>
+                            <RetryPostButton
+                                :post="current"
+                                :test-key="`details-${currentKey}`"
+                            />
                             <Button
                                 v-if="isEditable"
                                 variant="outline"

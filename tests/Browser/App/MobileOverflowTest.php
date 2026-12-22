@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Integration\Integration;
 use App\Enums\User\Goal;
 use App\Enums\User\Persona;
 use App\Enums\User\PreviousSoftware;
@@ -72,6 +73,23 @@ test('key pages do not overflow horizontally on a phone', function () {
         assertNoHorizontalOverflow(visit($url)->resize(375, 812), $label);
     }
 });
+
+test('the integrations do not overflow horizontally on a phone', function (?Integration $integration, string $content) {
+    config(['trypost.self_hosted' => false]);
+    $owner = workspaceOwner();
+    subscribeAccount($owner->account);
+    $this->actingAs($owner);
+
+    $url = $integration ? route('app.integrations.show', $integration) : route('app.integrations.index');
+    $page = visit($url)->resize(375, 812);
+    waitFor($page, $content);
+
+    assertNoHorizontalOverflow($page, $content);
+})->with([
+    'the list' => [null, '@integration-card-mcp'],
+    'one with an API key' => [Integration::N8n, '@integration-page'],
+    'one with a config' => [Integration::Mcp, '@integration-page'],
+]);
 
 test('auth and welcome pages do not overflow horizontally on a phone', function () {
     config(['trypost.self_hosted' => false]);

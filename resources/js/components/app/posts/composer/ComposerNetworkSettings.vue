@@ -193,6 +193,7 @@ const aiGenerated = computed({
         <MastodonSettings
             v-else-if="account.platform === Platform.Mastodon"
             :meta="destination.meta"
+            :platform-index="platformIndex"
             :disabled="disabled"
             @update:meta="update"
         />

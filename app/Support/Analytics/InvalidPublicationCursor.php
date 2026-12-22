@@ -20,6 +20,10 @@ class InvalidPublicationCursor
             return true;
         }
 
+        if ($response->collect('errors')->contains(fn (mixed $error): bool => filled(data_get($error, 'parameters.pagination_token')))) {
+            return true;
+        }
+
         foreach (['error.message', 'message', 'detail', 'title', 'error_description'] as $path) {
             $message = data_get($response->json(), $path);
 

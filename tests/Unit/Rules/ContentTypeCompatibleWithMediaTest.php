@@ -463,3 +463,13 @@ test('a tiktok photo post takes up to 35 photos', function () {
         ->and(runMediaRule(ContentType::TikTokPhoto->value, array_fill(0, 36, $photo)))
         ->toBe([__('posts.form.warnings.max_files_exceeded', ['max' => 35, 'current' => 36])]);
 });
+
+test('instagram feed accepts a carousel of 20 items and refuses 21', function () {
+    $image = ['type' => MediaType::Image->value, 'mime_type' => 'image/jpeg'];
+
+    expect(runMediaRule(ContentType::InstagramFeed->value, array_fill(0, 20, $image)))->toBe([]);
+
+    $errors = runMediaRule(ContentType::InstagramFeed->value, array_fill(0, 21, $image));
+
+    expect($errors)->toBe([trans('posts.form.warnings.max_files_exceeded', ['max' => 20, 'current' => 21])]);
+});

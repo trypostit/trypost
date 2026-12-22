@@ -330,9 +330,25 @@ return [
 
     'actions' => [
         'view' => '投稿を表示',
+        'retry' => '再試行',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => '今すぐ申し込む',
+            'blocked' => '残高が X のこの投稿の料金に足りません',
+            'warning' => [
+                'owner' => '残高 :balance では X でのこの投稿に足りません。今すぐ公開するには、先に残高を追加してください。',
+                'member' => '残高 :balance では X でのこの投稿に足りません。今すぐ公開するには、:owner が残高を追加する必要があります。',
+                'owner_unsubscribed' => '残高 :balance では X でのこの投稿に足りません。今すぐ公開するには、プランに申し込んで残高を追加してください。',
+            ],
+            'warning_scheduled' => [
+                'owner' => '残高 :balance では X でのこの投稿に足りません。予約時刻までに残高を追加しないと、投稿は公開されません。',
+                'member' => '残高 :balance では X でのこの投稿に足りません。予約時刻までに :owner が残高を追加しないと、投稿は公開されません。',
+                'owner_unsubscribed' => '残高 :balance では X でのこの投稿に足りません。予約時刻までにプランに申し込んで残高を追加しないと、投稿は公開されません。',
+            ],
+            'add_funds' => '残高を追加',
+        ],
         'post_type' => '投稿タイプ',
         'board' => 'ボード',
         'select_board' => 'ボードを選択',
@@ -362,6 +378,7 @@ return [
                 'private_disabled_branded' => 'ブランドコンテンツの公開範囲は「自分のみ」に設定できません。',
             ],
             'privacy_hint' => '利用可能な選択肢は TikTok アカウントの設定によって異なります。',
+            'privacy_public_unavailable' => 'TikTok アカウントが非公開のため、投稿を全員に公開できません。全員に公開するには、TikTok でアカウントを公開にしてください。',
             'auto_add_music' => '音楽を自動追加',
             'auto_add_music_hint' => 'この機能は写真のみで利用できます。後で変更できるデフォルトの音楽が追加されます。',
             'disclose' => '動画コンテンツを開示',
@@ -523,6 +540,13 @@ return [
         'mastodon' => [
             'content_warning' => 'コンテンツ警告',
             'content_warning_placeholder' => '投稿に警告メッセージを追加',
+            'visibility' => [
+                'label' => '公開範囲',
+                'public' => '公開',
+                'unlisted' => 'ひかえめな公開',
+                'private' => 'フォロワーのみ',
+            ],
+            'visibility_required' => 'Mastodon でこの投稿を見られる人を選んでください。',
         ],
         'thread' => [
             'start' => 'スレッドを開始',
@@ -868,7 +892,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'ショート',
-            'description' => '最大 3 分の縦型動画',
+            'description' => '最大 3 分の正方形または縦型動画',
         ],
         'x_post' => [
             'label' => '投稿',
@@ -971,6 +995,11 @@ return [
         'account_token_expired' => 'ソーシャルアカウントのセッションの有効期限が切れました — 再接続してください',
         'platform_unavailable' => 'プラットフォームが一時的に利用できません。まもなく再試行します。',
         'platform_unavailable_exhausted' => '何度か再試行しましたがプラットフォームが利用できませんでした。後でもう一度お試しください。',
+        'daily_limit' => [
+            'channel' => 'このチャンネルは24時間以内の:networkの投稿上限（:limit件）に達しました。後で「今すぐ公開」を使うか、この投稿の日時を変更してください。',
+            'facebook_reels' => 'このページは24時間以内のリール上限（:limit件）に達しました。後で「今すぐ公開」を使うか、この投稿の日時を変更してください。',
+            'network_quota' => ':networkによると、このアカウントは本日これ以上投稿できません。後で「今すぐ公開」を使うか、この投稿の日時を変更してください。',
+        ],
         'publishing_timed_out' => '公開がタイムアウトしました。もう一度お試しください。',
         'rejected_in_review' => 'Google の審査でこの投稿が拒否されました。本文または画像を修正して、もう一度お試しください。',
         'review_unconfirmed' => 'Google からこの投稿の結果が返りませんでした。ビジネス プロフィールを確認して、もう一度お試しください。',
@@ -978,6 +1007,11 @@ return [
             'processing_failed' => 'Instagram でこのメディアを処理できませんでした。別のファイルをお試しください。',
             'comment_unconfirmed' => 'Instagram でコメントを確認できませんでした。再試行する前に Instagram で投稿を確認してください。',
         ],
+        'x' => [
+            'post_unconfirmed' => 'X でこの投稿を確認できませんでした。X のプロフィールを確認し、投稿がない場合はサポートに連絡して再公開してください。',
+            'insufficient_balance' => '残高が足りないため、この投稿を X に公開できません。残高を追加してから、「再試行」を選んでください。',
+        ],
+        'retry_unavailable' => 'この投稿は今は再試行できません。ページを再読み込みして状態を確認してください。',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest でピンを確認できませんでした。再試行する前に Pinterest でボードを確認してください。',
         ],
@@ -995,16 +1029,16 @@ return [
             'upload_unconfirmed' => 'YouTubeでアップロードの完了中にエラーが発生しました。再試行する前にチャンネルを確認してください。動画がすでに公開されている可能性があります。',
         ],
         'google_business' => [
-            'no_location' => 'この Google ビジネス プロフィール アカウントには店舗が設定されていません。再接続してください。',
+            'no_location' => 'この Google Business アカウントには店舗が設定されていません。再接続してください。',
             'permission_denied' => '権限がありません。再接続して、この店舗へのアクセスを確認してください。',
             'not_found' => '店舗が見つかりません。削除された可能性があります。再接続してください。',
             'invalid_content' => '投稿内容が無効です。詳細を確認してください。',
             'rate_limited' => 'リクエスト上限を超えました。後でもう一度お試しください。',
-            'server_error' => 'Google ビジネス プロフィールのサーバーエラーです。もう一度お試しください。',
-            'rejected' => 'Google ビジネス プロフィールがこの投稿を拒否しました。もう一度お試しください。',
+            'server_error' => 'Google Businessのサーバーエラーです。もう一度お試しください。',
+            'rejected' => 'Google Businessがこの投稿を拒否しました。もう一度お試しください。',
             'event_dates_required' => 'この投稿には開始日と終了日が必要です。追加してもう一度お試しください。',
-            'token_expired' => 'Google ビジネス プロフィールのアクセストークンが無効または期限切れです',
-            'no_refresh_token' => 'Google ビジネス プロフィール アカウントのリフレッシュトークンがありません',
+            'token_expired' => 'Google Businessのアクセストークンが無効または期限切れです',
+            'no_refresh_token' => 'Google Business アカウントのリフレッシュトークンがありません',
         ],
     ],
 
@@ -1110,6 +1144,7 @@ return [
                 'token_expired' => 'チャンネルの接続が切れました。再接続すると再び公開できます。',
                 'job_failed' => 'SNSが投稿を確認する前に公開が停止しました。',
                 'refused' => 'SNSがこの投稿をすべての試行で拒否しました。公開するには「投稿を複製」を使って、もう一度予約してください。',
+                'daily_limit' => 'このチャンネルは1日の投稿上限に達しました。',
             ],
         ],
         'goal' => ':sent/:goal 件の投稿を今週送信済み',

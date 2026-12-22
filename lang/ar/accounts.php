@@ -192,7 +192,7 @@ return [
             'no_facebook_instagram_pages' => 'لم يتم العثور على صفحات Facebook مرتبطة بحسابات Instagram.',
             'no_youtube_channels' => 'لم يتم العثور على قنوات YouTube. يرجى إنشاء قناة أولًا.',
             'not_linkedin_admin' => 'أنت لست مشرفًا على أي صفحة LinkedIn.',
-            'no_google_business_locations' => 'لم يتم العثور على مواقع Google Business Profile. يرجى التحقق من نشاطك التجاري أولاً.',
+            'no_google_business_locations' => 'لم يتم العثور على مواقع Google Business. يرجى التحقق من نشاطك التجاري أولاً.',
             'location_not_found' => 'الموقع غير موجود.',
         ],
     ],

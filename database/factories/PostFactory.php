@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Enums\Post\DailyLimit;
 use App\Enums\Post\Origin;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\ScheduleMode;
@@ -11,10 +12,12 @@ use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\TikTok\PrivacyLevel;
+use App\Exceptions\Social\ErrorCategory;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\Social\DailyPostingLimit;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -126,6 +129,28 @@ class PostFactory extends Factory
             'status' => PostStatus::Failed,
             'publish_status' => PublishStatus::Failed,
             'error_message' => 'Failed to publish',
+        ]);
+    }
+
+    public function failedForDailyLimit(): static
+    {
+        return $this->failed()->state(fn (array $attributes) => [
+            'scheduled_at' => now()->subHour(),
+            'schedule_mode' => ScheduleMode::Custom,
+            'error_context' => [
+                'category' => ErrorCategory::DailyLimit->value,
+                DailyPostingLimit::FAILURE_LIMIT_KEY => DailyLimit::Channel->value,
+                DailyPostingLimit::FAILURE_CAP_KEY => 50,
+                'failed_at' => now()->subHour()->toIso8601String(),
+            ],
+        ]);
+    }
+
+    public function blockedForBalance(): static
+    {
+        return $this->failed()->state(fn (array $attributes) => [
+            'error_message' => __('posts.errors.x.insufficient_balance'),
+            'error_context' => ['category' => ErrorCategory::InsufficientBalance->value],
         ]);
     }
 

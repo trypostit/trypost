@@ -42,7 +42,7 @@ trait LoadsTabProps
     {
         return collect($tabs)
             ->only($request->string('tab')->toString())
-            ->map(fn (Closure $build): ScrollProp => Inertia::scroll($build))
+            ->map(fn (Closure $build): ScrollProp => Inertia::scroll($build)->matchOn('data.id'))
             ->all();
     }
 }

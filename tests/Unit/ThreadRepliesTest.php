@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Dto\MediaItem;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
@@ -37,12 +38,12 @@ test('thread replies are checked per network', function (Platform $platform, arr
 })->with([
     'x replies fit' => [Platform::X, [Str::repeat('a', 280)], null],
     'x 280' => [Platform::X, [Str::repeat('a', 281)], 'thread_replies.0'],
-    'mastodon replies fit' => [Platform::Mastodon, ['second', 'third'], null],
+    'mastodon replies fit' => [Platform::Mastodon, ['second', 'third'], null, ['visibility' => 'public']],
     'bluesky replies fit' => [Platform::Bluesky, [Str::repeat('a', 300)], null],
     'bluesky 300' => [Platform::Bluesky, [Str::repeat('a', 301)], 'thread_replies.0'],
     'mastodon 500' => [Platform::Mastodon, ['ok', Str::repeat('a', 501)], 'thread_replies.1'],
     'mastodon reply plus warning' => [Platform::Mastodon, [Str::repeat('a', 495)], 'thread_replies.0', ['spoiler_text' => 'Ten chars!']],
-    'mastodon reply poll question fits' => [Platform::Mastodon, [['text' => Str::repeat('a', 500), 'media' => [], 'poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60]]], null],
+    'mastodon reply poll question fits' => [Platform::Mastodon, [['text' => Str::repeat('a', 500), 'media' => [], 'poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60]]], null, ['visibility' => 'public']],
     'mastodon reply poll question 500' => [Platform::Mastodon, [['text' => Str::repeat('a', 501), 'media' => [], 'poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60]]], 'thread_replies.0'],
     'mastodon reply poll question plus warning' => [Platform::Mastodon, [['text' => Str::repeat('a', 495), 'media' => [], 'poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60]]], 'thread_replies.0', ['spoiler_text' => 'Ten chars!']],
     'blank reply' => [Platform::Mastodon, ['  '], 'thread_replies.0'],
@@ -105,10 +106,19 @@ test('a published root needs its remote id and a recorded hash', function (array
 test('a segment without a poll keeps the checkpoint hash it had before polls, and a poll changes it', function () {
     $poll = ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60];
 
-    expect(ThreadProgress::hash('two', ['m1']))->toBe(sha1((string) json_encode(['two', ['m1']])))
-        ->and(ThreadProgress::hash('two', ['m1'], null))->toBe(ThreadProgress::hash('two', ['m1']))
-        ->and(ThreadProgress::hash('two', ['m1'], $poll))->toBe(sha1((string) json_encode(['two', ['m1'], $poll])))
-        ->and(ThreadProgress::hash('two', ['m1'], $poll))->not->toBe(ThreadProgress::hash('two', ['m1']));
+    $media = collect([MediaItem::fromArray(['id' => 'm1', 'path' => 'm1.jpg', 'url' => 'u'])]);
+
+    expect(ThreadProgress::hash('two', $media))->toBe(sha1((string) json_encode(['two', ['m1']])))
+        ->and(ThreadProgress::hash('two', $media, null))->toBe(ThreadProgress::hash('two', $media))
+        ->and(ThreadProgress::hash('two', $media, $poll))->toBe(sha1((string) json_encode(['two', ['m1'], $poll])))
+        ->and(ThreadProgress::hash('two', $media, $poll))->not->toBe(ThreadProgress::hash('two', $media));
+});
+
+test('a segment without a visibility keeps its checkpoint hash, and each visibility changes it', function () {
+    expect(ThreadProgress::hash('two', visibility: null))->toBe(ThreadProgress::hash('two'))
+        ->and(ThreadProgress::hash('two', visibility: 'unlisted'))->toBe(sha1((string) json_encode(['two', [], ['visibility' => 'unlisted']])))
+        ->and(ThreadProgress::hash('two', visibility: 'unlisted'))->not->toBe(ThreadProgress::hash('two'))
+        ->and(ThreadProgress::hash('two', visibility: 'unlisted'))->not->toBe(ThreadProgress::hash('two', visibility: 'private'));
 });
 
 test('thread_replies has a rule so validated() keeps it', function () {

@@ -44,7 +44,7 @@ final class BuildPostNotesProps
             'highlightNoteId' => $canRead && filled($noteId) && $post->notes()->whereKey($noteId)->exists() ? $noteId : null,
             'postNotes' => $canRead
                 ? Inertia::scroll(fn () => PostNoteResource::collection(ListPostNotes::thread($post, self::CURSOR_NAME))
-                    ->additional(['meta' => ['total' => $post->notes()->count()]]))
+                    ->additional(['meta' => ['total' => $post->notes()->count()]]))->matchOn('data.id')
                 : null,
         ];
     }

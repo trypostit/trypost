@@ -3,6 +3,99 @@
 declare(strict_types=1);
 
 return [
+    'title' => 'Integrationen',
+    'description' => 'Verbinde TryPost mit deinen KI-Tools und Automationen.',
+    'setup' => 'Einrichtung',
+    'examples' => 'Probier es aus',
+    'examples_prompts' => 'Kopiere einen dieser Prompts und leg los.',
+    'examples_workflows' => 'Ein paar Workflows, die du bauen kannst.',
+    'setup_guide' => 'Anleitung lesen',
+    'manage_keys' => 'Keys verwalten',
+    'key_admin_only' => 'Um :name zu verbinden, muss ein Workspace-Admin diesen Key generieren.',
+    'connected' => 'Mit diesem Workspace verbunden.',
+    'see_connected' => 'Verbundene Apps ansehen',
+    'show_config' => 'Konfiguration anzeigen',
+    'package' => 'Paketname',
+    'ai' => [
+        'tagline' => 'Plane und veröffentliche Posts mit :name.',
+        'intro' => 'Lass :name deine Posts entwerfen, planen und veröffentlichen, sieh nach, was ansteht, und wie deine Kanäle laufen.',
+    ],
+    'prompts' => [
+        'week' => 'Welche Posts habe ich für diese Woche geplant?',
+        'draft' => 'Entwirf einen LinkedIn-Post über unser neues Feature',
+    ],
+    'steps' => [
+        'listed' => [
+            'title' => 'Öffne TryPost in :name',
+            'description' => 'Klicke auf der TryPost-Seite auf „Verbinden“.',
+        ],
+        'manual_mcp' => [
+            'title' => 'Füge TryPost zu deiner App hinzu',
+            'description' => 'Füge in deiner App einen MCP-Server hinzu und trage Name und URL oder die Konfiguration ein.',
+        ],
+        'login' => [
+            'title' => 'Melde dich bei TryPost an',
+            'description' => 'Wähle den gewünschten Workspace und klicke auf „Autorisieren“.',
+        ],
+        'ask' => [
+            'title' => 'Starte einen Chat',
+            'description' => 'Frag in deinen eigenen Worten nach dem, was du brauchst.',
+        ],
+        'api_key' => [
+            'title' => 'Generiere einen API-Key',
+            'description' => ':name greift damit auf diesen Workspace zu. Jeder Key gilt für einen Workspace.',
+        ],
+        'n8n_node' => [
+            'title' => 'Finde den TryPost-Node',
+            'description' => 'Suche im Node-Panel von n8n nach TryPost. Wenn du n8n selbst hostest, installiere dieses Paket unter Settings > Community Nodes.',
+        ],
+        'n8n_credential' => [
+            'title' => 'Füge deine Zugangsdaten hinzu',
+            'description' => 'Erstelle Zugangsdaten vom Typ TryPost API und füge deinen Key ein.',
+        ],
+        'n8n_build' => [
+            'title' => 'Baue deinen Workflow',
+            'description' => 'Füge den TryPost-Node hinzu, wähle Post > Create und suche einen Kanal aus.',
+        ],
+        'zapier_open' => [
+            'title' => 'Öffne TryPost in Zapier',
+            'description' => 'Nimm die Einladung an und starte einen neuen Zap mit TryPost.',
+        ],
+        'zapier_connection' => [
+            'title' => 'Verbinde dein Konto',
+            'description' => 'Füge deinen Key ein, wenn Zapier danach fragt.',
+        ],
+        'zapier_build' => [
+            'title' => 'Baue deinen Zap',
+            'description' => 'Wähle einen Trigger oder eine Aktion von TryPost.',
+        ],
+    ],
+    'n8n' => [
+        'tagline' => 'Automatisiere deine Posts mit n8n.',
+        'intro' => 'Erstelle, plane und veröffentliche Posts aus jedem n8n-Workflow mit dem offiziellen TryPost-Node. Auch der AI Agent von n8n kann ihn als Tool nutzen.',
+        'examples' => [
+            'sheet' => 'Jede Zeile eines Redaktionsplans in Google Sheets zu ihrem Datum planen',
+            'rss' => 'Jeden neuen Artikel aus deinem Blog zur Warteschlange eines Kanals hinzufügen',
+            'notion' => 'Aus jeder neuen Notion-Seite einen Post-Entwurf machen',
+            'agent' => 'Einen AI Agent Posts schreiben und als Entwürfe für dein Team speichern lassen',
+        ],
+    ],
+    'zapier' => [
+        'tagline' => 'Automatisiere deine Posts mit Zapier.',
+        'intro' => 'Erstelle Posts und Ideen aus den Apps, die du schon nutzt, und starte einen Zap, wenn ein Post veröffentlicht wird, fehlschlägt oder eine Freigabe braucht.',
+        'examples' => [
+            'sheet' => 'Jede Zeile eines Redaktionsplans in Google Sheets zu ihrem Datum planen',
+            'wordpress' => 'Jeden neuen WordPress-Beitrag zur Warteschlange eines Kanals hinzufügen',
+            'slack' => 'Eine Slack-Nachricht senden, wenn ein Post nicht veröffentlicht werden konnte',
+            'trello' => 'Aus einer neuen Trello-Karte eine Idee in TryPost machen',
+        ],
+    ],
+    'mcp' => [
+        'name' => 'Andere Apps',
+        'tagline' => 'Verbinde jede App mit MCP-Unterstützung.',
+        'intro' => 'Nutze TryPost in Cursor, Codex, Grok und jeder anderen App mit MCP-Unterstützung.',
+    ],
+
     'media_source_popup' => [
         'title_success' => 'Design empfangen',
         'title_error' => 'Etwas ist schiefgelaufen',

@@ -370,7 +370,7 @@ test('approving a poll request schedules it as a poll with its choices', functio
         'destinations' => [[
             'social_account_id' => $account->id,
             'content_type' => $type->value,
-            'meta' => ['poll' => $poll],
+            'meta' => [...requiredPublishMeta($type->platform()), 'poll' => $poll],
         ]],
         ...$timing,
     ])->sole();
@@ -387,7 +387,7 @@ test('approving a poll request schedules it as a poll with its choices', functio
         ->status->toBe(PostStatus::Scheduled)
         ->scheduled_at->not->toBeNull()
         ->content_type->toBe($type)
-        ->meta->toEqual(['poll' => $poll]);
+        ->meta->toEqual([...requiredPublishMeta($type->platform()), 'poll' => $poll]);
 })->with([
     'x' => ['x', ContentType::XPoll, ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60]],
     'mastodon' => ['mastodon', ContentType::MastodonPoll, ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60, 'multiple' => true, 'hide_totals' => true]],

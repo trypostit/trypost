@@ -19,7 +19,7 @@ class DispatchAccountAnalytics
     {
         try {
             $connectedChannel = SocialAccount::query()
-                ->connected()
+                ->collectingAnalytics()
                 ->includedInAnalytics()
                 ->find($socialAccount->id);
 

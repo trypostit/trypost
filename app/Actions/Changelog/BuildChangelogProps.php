@@ -34,7 +34,7 @@ class BuildChangelogProps
             )],
             'changelogEntries' => Inertia::optional(fn (): ScrollProp => Inertia::scroll(
                 fn (): AnonymousResourceCollection => ChangelogEntryResource::collection(ListChangelogEntries::execute($user)),
-            )),
+            )->matchOn('data.id')),
         ];
     }
 }

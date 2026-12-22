@@ -1,26 +1,18 @@
 import type { MediaType } from '@/lib/mediaType';
+import type { ErrorCategory } from '@/types/error-category';
 import type { PlatformValue } from '@/types/platform';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
 
 /** Mirrors `App\Enums\Post\CreatedVia`. */
 export type PostCreatedVia = 'web' | 'api' | 'mcp' | 'repurpose';
 
-/** Mirrors `App\Exceptions\Social\ErrorCategory`. */
-export type ErrorCategory =
-    | 'unknown'
-    | 'server_error'
-    | 'content_policy'
-    | 'timeout'
-    | 'rate_limit'
-    | 'media_format'
-    | 'token_expired'
-    | 'permission'
-    | 'platform_unavailable'
-    | 'job_failed'
-    | 'refused';
-
 /** Mirrors `App\Enums\Post\RetryCheck`. */
-export type RetryCheck = 'instagram_comment' | 'pinterest_pin';
+export type RetryCheck = 'instagram_comment' | 'pinterest_pin' | 'x_post';
+
+export interface ErrorCategoryCount {
+    category: ErrorCategory;
+    count: number;
+}
 
 export interface AdminPublishingDay {
     date: string;
@@ -45,7 +37,7 @@ export interface AdminPublishingStats {
         message: string;
         count: number;
     }[];
-    categories: { category: ErrorCategory; count: number }[];
+    categories: ErrorCategoryCount[];
     created_via: (AdminPublishOutcomes & { created_via: PostCreatedVia })[];
     content_types: (AdminPublishOutcomes & {
         platform: PlatformValue;

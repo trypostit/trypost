@@ -7,7 +7,7 @@ namespace App\Support;
 use Illuminate\Support\Str;
 
 /**
- * Google Business Profile location resource names.
+ * Google Business location resource names.
  *
  * v1 Business Information returns `locations/{id}`. v4 Local Posts wants
  * `accounts/{account}/locations/{id}`. The dashboard deep-link uses the

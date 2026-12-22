@@ -34,9 +34,9 @@ export interface AdminXCredits {
 }
 
 export interface AdminXPrices {
-    read: number;
-    plain: number;
-    with_link: number;
+    read_micros: number;
+    plain_micros: number;
+    with_link_micros: number;
 }
 
 export interface AdminQuotaUsage {
@@ -61,7 +61,19 @@ export interface AdminXCostDay {
     reads: number;
     plain: number;
     with_link: number;
-    cost_reads: number;
-    cost_plain: number;
-    cost_with_link: number;
+    cost_reads_micros: number;
+    cost_plain_micros: number;
+    cost_with_link_micros: number;
+}
+
+export interface AdminXChargeDay {
+    date: string;
+    charged_micros: number;
+    charged_reads_micros: number;
+    x_debited_micros: number | null;
+    difference_micros: number | null;
+    charged: string;
+    charged_reads: string;
+    x_debited: string | null;
+    difference: string | null;
 }

@@ -58,8 +58,8 @@ export interface PostBucket extends DateRange {
 
 export interface TopPost {
     id: string;
-    /** Its place in the Top 5, from 1. */
-    rank: number;
+    /** Its place in the Top 5, from 1; null on a network that forbids ranking its posts (YouTube). */
+    rank: number | null;
     post_id: string | null;
     social_account_key: string;
     platform: string;
@@ -117,7 +117,7 @@ export interface CoverageRow {
 export interface AnalyticsReport {
     bounds: { min: string | null; max: string | null };
     range: DateRange;
-    previous_range: DateRange;
+    previous_range: DateRange | null;
     summary: {
         posts: Comparison;
         followers: Comparison;
@@ -186,6 +186,7 @@ export interface AnalyticsChannelOption {
     avatar_url: string | null;
     status: SocialAccountStatusValue;
     analytics_key: string;
+    insights_off: boolean;
 }
 
 export type SummaryMetric = keyof AnalyticsReport['summary'];
@@ -229,7 +230,7 @@ export interface ChannelMetricSeries {
     resolution: BucketResolution;
     metrics: SeriesMetric[];
     range: DateRange;
-    previous_range: DateRange;
+    previous_range: DateRange | null;
     current: MetricSeriesPoint[];
     previous: MetricSeriesPoint[];
     totals: { current: SeriesValues; previous: SeriesValues };

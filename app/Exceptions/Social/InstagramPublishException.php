@@ -59,12 +59,6 @@ class InstagramPublishException extends SocialPublishException
         );
     }
 
-    public static function isRateLimit(Response $response): bool
-    {
-        return $response->tooManyRequests()
-            || collect(GraphError::RATE_LIMIT_CODES)->containsStrict($response->json('error.code'));
-    }
-
     public static function fromApiResponse(mixed $response): static
     {
         /** @var Response $response */
@@ -96,16 +90,20 @@ class InstagramPublishException extends SocialPublishException
     {
         $documentedError = self::forSubcode($subcode);
 
-        if (filled($documentedError)) {
+        if (filled($documentedError) && data_get($documentedError, 1) !== ErrorCategory::ServerError) {
             return [...$documentedError, self::isUserRejectionSubcode($subcode)];
         }
 
-        if (self::isRateLimit($response)) {
+        if (GraphError::isRateLimit($response)) {
             return [
                 'Too many API calls. Please try again later.',
                 ErrorCategory::RateLimit,
                 collect(GraphError::ACCOUNT_RATE_LIMIT_CODES)->containsStrict($response->json('error.code')),
             ];
+        }
+
+        if (filled($documentedError)) {
+            return [...$documentedError, self::isUserRejectionSubcode($subcode)];
         }
 
         $message = $response->json('error.error_user_msg')
@@ -148,7 +146,7 @@ class InstagramPublishException extends SocialPublishException
             self::MEDIA_NOT_READY_SUBCODE => ['Media is not ready for publishing. Please wait and try again.', ErrorCategory::ServerError],
             2207001 => ['Instagram server error. Please try again.', ErrorCategory::ServerError],
             2207010 => ['Caption is too long (max 2,200 characters, 30 hashtags, 20 @mentions).', ErrorCategory::ContentPolicy],
-            2207028 => ['Carousel needs between 2 and 10 photos/videos.', ErrorCategory::ContentPolicy],
+            2207028 => ['Carousel needs between 2 and 20 photos/videos.', ErrorCategory::ContentPolicy],
             2207051 => ['Instagram restricted this action to protect the community.', ErrorCategory::ContentPolicy],
             2207035 => ['Product tag positions are not supported for videos.', ErrorCategory::ContentPolicy],
             2207036 => ['Product tag positions are required for photos.', ErrorCategory::ContentPolicy],

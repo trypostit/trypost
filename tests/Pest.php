@@ -2,42 +2,64 @@
 
 declare(strict_types=1);
 
+use App\Actions\Wallet\RecordWalletEntry;
+use App\Actions\Wallet\VerifyWalletLedger;
 use App\Enums\Plan\Slug;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
+use App\Enums\User\Goal;
+use App\Enums\User\Persona;
+use App\Enums\User\PreviousSoftware;
+use App\Enums\Wallet\ChargeOutcome;
+use App\Enums\Wallet\TransactionType;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
 use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Post\UpdatePostTool;
 use App\Models\AccessToken;
 use App\Models\Account;
+use App\Models\AnalyticsPublication;
 use App\Models\Plan;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Models\Wallet;
+use App\Models\WalletTransaction;
 use App\Models\Workspace;
 use App\Services\Http\HostResolver;
+use App\Services\Social\Meta\PublishingQuota;
 use App\Support\ChannelPermissions;
 use App\Support\Social\PendingConnection;
 use App\Support\Social\Poll;
+use App\Support\Wallet\WalletLock;
 use Carbon\CarbonInterface;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpClientRequest;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Laravel\Cashier\Events\WebhookReceived;
 use Laravel\Mcp\Server\Testing\TestResponse as McpTestResponse;
 use Stripe\ApiRequestor;
 use Stripe\HttpClient\ClientInterface;
+use Stripe\HttpClient\CurlClient;
 use Stripe\Invoice as StripeInvoice;
 use Stripe\Subscription as StripeSubscription;
+use Symfony\Component\Process\ExecutableFinder;
+use Symfony\Component\Process\Process;
 use Tests\BrowserTestCase;
+use Tests\FakeStripeFxQuoteClient;
 use Tests\FakeStripeReadClient;
 use Tests\TestCase;
 
@@ -56,8 +78,10 @@ pest()->extend(TestCase::class)
     ->use(RefreshDatabase::class)
     ->beforeEach(function (): void {
         Http::preventStrayRequests();
+        ApiRequestor::setHttpClient(null);
         fakePwnedPasswords();
         fakeChatGptEgressRanges();
+        withoutPublishingQuota();
         Queue::fake([BootstrapAccountAnalytics::class]);
     })
     ->in('Feature', 'Unit');
@@ -72,6 +96,9 @@ pest()->extend(BrowserTestCase::class)
 
 pest()->in('Feature/Admin', 'Browser/Admin')
     ->beforeEach(fn () => config()->set('trypost.self_hosted', false));
+
+pest()->in('Feature/App/Wallet', 'Browser/App/Wallet')
+    ->beforeEach(fn () => config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]));
 
 pest()->in('Feature/App/Social')
     ->beforeEach(fn () => Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]));
@@ -187,6 +214,33 @@ function fakeChatGptEgressRanges(?array $ranges = []): void
             : Http::response([
                 'prefixes' => collect(config('testing.chatgpt_egress_ranges'))->map(fn (mixed $range): array => ['ipv4Prefix' => $range])->all(),
             ]),
+    ]);
+}
+
+function withoutPublishingQuota(): void
+{
+    app()->instance(PublishingQuota::class, new class extends PublishingQuota
+    {
+        public function remaining(SocialAccount $account): ?int
+        {
+            return null;
+        }
+    });
+}
+
+function fakePublishingQuota(?callable $response = null): void
+{
+    app()->forgetInstance(PublishingQuota::class);
+
+    $response ??= fn () => Http::response([
+        'data' => [['quota_usage' => 0, 'config' => ['quota_total' => 100, 'quota_duration' => 86400]]],
+    ]);
+
+    $answer = fn (HttpClientRequest $request): mixed => $response($request);
+
+    Http::fake([
+        '*/content_publishing_limit*' => $answer,
+        '*/threads_publishing_limit*' => $answer,
     ]);
 }
 
@@ -387,6 +441,98 @@ function subscribeAccount(Account $account, array $attributes = []): Subscriptio
     ]);
 }
 
+function creditWallet(Wallet $wallet, int $amountMicros): void
+{
+    WalletLock::run($wallet->id, fn (Wallet $locked): WalletTransaction => app(RecordWalletEntry::class)->execute($locked, TransactionType::TopUp, $amountMicros));
+}
+
+function refundWalletCharge(WalletTransaction $charge, int $amountMicros, ChargeOutcome $outcome): WalletTransaction
+{
+    return WalletLock::run($charge->wallet_id, fn (Wallet $wallet): WalletTransaction => app(RecordWalletEntry::class)->execute($wallet, TransactionType::Refund, $amountMicros, [
+        'workspace_id' => $charge->workspace_id,
+        'operation' => $charge->operation,
+        'unit_price_micros' => $charge->unit_price_micros,
+        'chargeable_type' => $charge->chargeable_type,
+        'chargeable_id' => $charge->chargeable_id,
+        'refunded_transaction_id' => $charge->id,
+        'meta' => ['reason' => $outcome->value],
+    ]));
+}
+
+function fundWalletThroughLedger(Wallet $wallet, int $amountMicros): Wallet
+{
+    creditWallet($wallet, $amountMicros);
+
+    return $wallet->refresh();
+}
+
+function setWalletBalanceThroughLedger(Wallet $wallet, int $balanceMicros): Wallet
+{
+    WalletLock::run($wallet->id, function (Wallet $locked) use ($balanceMicros): void {
+        if ($locked->balance_micros === $balanceMicros) {
+            return;
+        }
+
+        app(RecordWalletEntry::class)->withoutBalanceCheck($locked, TransactionType::Adjustment, $balanceMicros - $locked->balance_micros);
+    });
+
+    return $wallet->refresh();
+}
+
+function setSignedInWalletBalance(int $balanceMicros): Wallet
+{
+    return setWalletBalanceThroughLedger(auth()->user()->account->wallet, $balanceMicros);
+}
+
+/**
+ * @return list<string>
+ */
+function walletLedgerFailedChecks(Wallet $wallet): array
+{
+    return app(VerifyWalletLedger::class)->failedChecks($wallet->fresh());
+}
+
+function putOnGenericTrial(Account $account): void
+{
+    $account->subscriptions()->delete();
+    $account->forceFill(['trial_ends_at' => now()->addDays(7)])->save();
+}
+
+function microsCorpusPath(): string
+{
+    $testsPath = __DIR__;
+
+    return "{$testsPath}/fixtures/micros-corpus.json";
+}
+
+function microsCorpus(): Collection
+{
+    return collect((new Filesystem)->json(microsCorpusPath()));
+}
+
+/**
+ * @param  list<list<mixed>>  $calls
+ * @return list<mixed>
+ */
+function callTypeScript(string $module, string $function, array $calls): array
+{
+    $node = (new ExecutableFinder)->find('node');
+
+    if (blank($node)) {
+        test()->markTestSkipped('node is unavailable');
+    }
+
+    $process = new Process([$node, base_path('tests/fixtures/typescript-harness.ts'), resource_path('js')]);
+    $process->setInput(collect(['module' => $module, 'function' => $function, 'calls' => $calls])->toJson(JSON_THROW_ON_ERROR))->mustRun();
+
+    return json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
+}
+
+function cancelStripeSubscription(Account $account): void
+{
+    $account->subscriptions()->update(['stripe_status' => StripeSubscription::STATUS_CANCELED, 'ends_at' => now()->subDay()]);
+}
+
 /**
  * @param  array<string, mixed>  $attributes
  * @param  array<string, mixed>  $workspaceAttributes
@@ -559,6 +705,115 @@ function fakeStripeReads(array $prices = [], array $subscriptions = [], bool $do
     ApiRequestor::setHttpClient($client);
 
     return $client;
+}
+
+function fakeStripeFxQuote(?float $exchangeRate = 5.4321): FakeStripeFxQuoteClient
+{
+    config(['cashier.secret' => 'sk_test_fake']);
+
+    $quote = new FakeStripeFxQuoteClient($exchangeRate, fakeStripeClientSetBefore());
+    ApiRequestor::setHttpClient($quote);
+
+    return $quote;
+}
+
+function fakeStripeClientSetBefore(): ?ClientInterface
+{
+    $client = ApiRequestor::httpClient();
+
+    if ($client instanceof CurlClient) {
+        return null;
+    }
+
+    return $client;
+}
+
+/**
+ * @return Collection<int, array{method: string, params: array<string, mixed>, headers: array<string, string>}>
+ */
+function stripeFxQuoteRequests(): Collection
+{
+    $client = ApiRequestor::httpClient();
+
+    if (! $client instanceof FakeStripeFxQuoteClient) {
+        return collect();
+    }
+
+    return collect($client->requests);
+}
+
+/**
+ * @return Collection<int, string>
+ */
+function lockingSelectsOn(string $table): Collection
+{
+    $lockingSelects = collect();
+
+    DB::listen(function (QueryExecuted $query) use ($table, $lockingSelects): void {
+        $sql = Str::lower($query->sql);
+
+        if (Str::startsWith($sql, 'select') && Str::contains($sql, $table) && Str::contains($sql, 'for update')) {
+            $lockingSelects->push($sql);
+        }
+    });
+
+    return $lockingSelects;
+}
+
+function scheduledEvent(string $command): ?Event
+{
+    return scheduledEvents($command)->first();
+}
+
+/**
+ * @return Collection<int, Event>
+ */
+function scheduledEvents(string $command): Collection
+{
+    return collect(app(Schedule::class)->events())
+        ->filter(fn (Event $event): bool => Str::contains((string) $event->command, $command))
+        ->values();
+}
+
+function sendStripeWebhook(string $type, array $object): void
+{
+    $eventId = fake()->uuid();
+
+    event(new WebhookReceived(['id' => "evt_{$eventId}", 'type' => $type, 'data' => ['object' => $object]]));
+}
+
+function analyticsPublicationFor(SocialAccount $channel, array $attributes = []): AnalyticsPublication
+{
+    return AnalyticsPublication::factory()->create([
+        'workspace_id' => $channel->workspace_id,
+        'social_account_id' => $channel->id,
+        'social_account_key' => $channel->id,
+        'platform' => $channel->platform,
+        'network' => $channel->platform->network(),
+        'platform_user_id' => $channel->platform_user_id,
+        'provider_published_at' => now('UTC')->subHours(3),
+        ...$attributes,
+    ]);
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function imageMedia(string $id, ?string $altText = null): array
+{
+    $image = [
+        'id' => $id,
+        'path' => "media/photos/{$id}.jpg",
+        'url' => "https://example.com/media/photos/{$id}.jpg",
+        'mime_type' => 'image/jpeg',
+        'original_filename' => "{$id}.jpg",
+    ];
+
+    if (filled($altText)) {
+        $image['meta'] = ['alt_text' => $altText];
+    }
+
+    return $image;
 }
 
 /**
@@ -836,8 +1091,20 @@ function pollParityPost(ContentType $type, array $meta = [], array $accountMeta 
         'content' => 'Tabs or spaces?',
         'status' => PostStatus::Draft,
         'media' => [],
-        'meta' => $meta,
+        'meta' => [...requiredPublishMeta($type->platform()), ...$meta],
     ]);
+}
+
+/**
+ * @return array<string, string>
+ */
+function requiredPublishMeta(Platform $platform): array
+{
+    if ($platform === Platform::Mastodon) {
+        return ['visibility' => 'public'];
+    }
+
+    return [];
 }
 
 /**
@@ -1421,4 +1688,43 @@ function gateFeature(Platform $platform, GatedFeature $feature, array $scopes, a
         "trypost.platforms.{$platform->value}.permissions.{$feature->value}" => ['scopes' => $scopes, ...$copy],
         "trypost.platforms.{$platform->value}.scopes" => [...ChannelPermissions::requestedScopes($platform), ...$scopes],
     ]);
+}
+
+function offerTestOwner(): User
+{
+    $account = Account::factory()->create();
+    $user = User::factory()->create(['account_id' => $account->id]);
+    $account->update(['owner_id' => $user->id]);
+    $workspace = Workspace::factory()->create(['account_id' => $account->id, 'user_id' => $user->id]);
+    $workspace->members()->attach($user->id, membershipPivot('member'));
+    $user->update(['current_workspace_id' => $workspace->id]);
+
+    return $user->refresh();
+}
+
+function offerTestSubscribe(Account $account, string $status = 'active'): void
+{
+    $uuid = fake()->uuid();
+
+    $account->subscriptions()->create([
+        'type' => Account::SUBSCRIPTION_NAME,
+        'stripe_id' => "sub_test_{$uuid}",
+        'stripe_status' => $status,
+        'stripe_price' => 'price_123',
+        'ends_at' => $status === 'canceled' ? now()->subDay() : null,
+    ]);
+}
+
+function completeWelcomeThroughGoals(User $user): void
+{
+    $user->update([
+        'persona' => Persona::Agency->value,
+        'goals' => [Goal::SaveTime->value],
+    ]);
+}
+
+function completeWelcomeThroughSoftware(User $user): void
+{
+    completeWelcomeThroughGoals($user);
+    $user->update(['previous_software' => PreviousSoftware::Buffer->value]);
 }

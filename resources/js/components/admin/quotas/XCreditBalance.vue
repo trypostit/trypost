@@ -3,8 +3,8 @@ import { computed } from 'vue';
 
 import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import date from '@/date';
-import { formatDollars } from '@/lib/admin/money';
 import { filled } from '@/lib/helpers';
+import { currency } from '@/lib/money';
 import type { AdminXCredits } from '@/types/admin/quotas';
 import type { AdminStat } from '@/types/admin/shared';
 
@@ -16,19 +16,19 @@ const creditStats = computed((): AdminStat[] => [
     {
         key: 'x-total-balance',
         label: 'Credit balance',
-        value: formatDollars(props.credits.total_balance),
+        value: currency(props.credits.total_balance),
         hint: 'Prepaid plus free, never below zero',
     },
     {
         key: 'x-prepaid-balance',
         label: 'Prepaid',
-        value: formatDollars(props.credits.prepaid_balance),
+        value: currency(props.credits.prepaid_balance),
         hint: 'Below zero when paid usage overdrew it',
     },
     {
         key: 'x-free-balance',
         label: 'Free credits',
-        value: formatDollars(props.credits.free_balance),
+        value: currency(props.credits.free_balance),
         hint: 'Left across unexpired free grants',
     },
 ]);
@@ -60,7 +60,7 @@ const grantExpiry = (expiresAt: string | null): string => {
                 <span class="text-foreground">Free grant</span>
                 <span class="flex items-center gap-3 tabular-nums">
                     <span class="text-muted-foreground">{{ grantExpiry(grant.expires_at) }}</span>
-                    <span class="text-foreground">{{ formatDollars(grant.amount) }}</span>
+                    <span class="text-foreground">{{ currency(grant.amount) }}</span>
                 </span>
             </li>
         </ul>

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Enums\SocialAccount;
 
+use App\Enums\Analytics\PublicationPeriod;
 use App\Enums\Media\Type as MediaType;
+use App\Enums\PostPlatform\ContentType;
 use App\Enums\TikTok\PrivacyLevel;
 use App\Enums\YouTube\Category;
 use App\Support\Hashtags;
@@ -56,6 +58,25 @@ enum Platform: string
         };
     }
 
+    public function allowsInsightsExport(): bool
+    {
+        return $this !== self::YouTube;
+    }
+
+    public function showsDerivedMetrics(): bool
+    {
+        return $this !== self::YouTube;
+    }
+
+    public function insightsPeriod(?PublicationPeriod $requested): PublicationPeriod
+    {
+        if (! $this->showsDerivedMetrics()) {
+            return PublicationPeriod::Current;
+        }
+
+        return $requested ?? PublicationPeriod::Current;
+    }
+
     public function reportsPublicationFollows(): bool
     {
         return match ($this) {
@@ -101,7 +122,7 @@ enum Platform: string
             self::Mastodon => 'Mastodon',
             self::Telegram => 'Telegram',
             self::Discord => 'Discord',
-            self::GoogleBusiness => 'Google Business Profile',
+            self::GoogleBusiness => 'Google Business',
         };
     }
 
@@ -164,7 +185,7 @@ enum Platform: string
             self::TikTok => 0,
             self::YouTube => 0,
             self::Facebook => 10,
-            self::Instagram, self::InstagramFacebook => 10,
+            self::Instagram, self::InstagramFacebook => ContentType::InstagramFeed->maxMediaCount(),
             self::Threads => 10,
             self::Pinterest => 5,
             self::Bluesky => 4,
@@ -239,7 +260,7 @@ enum Platform: string
      *  - Mastodon: 500 default; instances may be higher (we stay conservative)
      *  - Telegram: 4096 for a text message (media captions are capped at 1024,
      *    handled in the publisher by sending long text as its own message)
-     *  - Google Business Profile Local Post `summary`: 1500
+     *  - Google Business Local Post `summary`: 1500
      */
     public function maxContentLength(): int
     {
@@ -322,7 +343,7 @@ enum Platform: string
             self::Telegram => 400,
             // Discord — conversational community posts read best when concise
             self::Discord => 280,
-            // Google Business Profile — image does most of the work, keep the
+            // Google Business — image does most of the work, keep the
             // summary tight and scannable
             self::GoogleBusiness => 300,
         };
@@ -422,7 +443,7 @@ enum Platform: string
      *
      *  - X: a 2-hour access token.
      *  - Instagram / Threads: Meta's 60-day long-lived token.
-     *  - Google Business Profile: standard Google OAuth2 1-hour access token.
+     *  - Google Business: standard Google OAuth2 1-hour access token.
      *
      * Networks that always return expires_in (LinkedIn, TikTok, YouTube,
      * Pinterest), whose refresh sets a fixed lifetime directly (Bluesky), or

@@ -6,17 +6,10 @@ return [
     'title' => 'MCP',
     'subtitle' => 'Підключіть ШІ-асистентів до простору.',
     'copy' => 'Копіювати',
-    'connect' => 'Підключити :client',
     'name_label' => 'Назва',
     'url_label' => 'URL сервера',
     'config_label' => 'Config',
-    'tabs' => [
-        'connected' => 'Підключені застосунки',
-        'connect' => 'Підключити застосунок',
-    ],
-    'connect_other' => 'Підключити',
-    'other_hint' => 'Будь-який застосунок із підтримкою MCP.',
-    'other_dialog_title' => 'Підключіть TryPost до іншого застосунку',
+    'connect_app' => 'Підключити застосунок',
     'connected_description' => 'Асистенти, у які ви увійшли. Від’єднайте ті, якими більше не користуєтесь.',
     'connected_empty_title' => 'Немає підключених застосунків',
     'connected_empty' => 'Підключіть Claude, ChatGPT або інший застосунок, щоб побачити його тут.',
@@ -52,27 +45,15 @@ return [
         'error_code' => 'Помилка: :error',
     ],
 
-    'other_clients_title' => 'Інші застосунки',
-
     'dialog' => [
         'title' => 'Підключіть TryPost до :client',
         'description' => 'Це займе близько хвилини. Сторінка оновиться, щойно ви підключитеся.',
         'open' => 'Відкрити :client',
         'steps' => [
-            'claude' => [
-                'paste' => 'Вставте URL у поле URL конектора',
-                'add' => 'Натисніть «Додати», потім «Підключити»',
-                'login' => 'Увійдіть у TryPost і виберіть workspace',
-            ],
-            'chatgpt' => [
-                'open' => 'Відкрийте TryPost у ChatGPT і натисніть «Підключити»',
-                'login' => 'Увійдіть у TryPost і виберіть workspace',
-            ],
-            'other' => [
-                'add' => 'Додайте власний MCP-сервер у застосунку',
-                'paste' => 'Вставте назву й URL або конфігурацію',
-                'login' => 'Увійдіть у TryPost і виберіть workspace',
-            ],
+            'open' => 'Відкрийте TryPost у :client і натисніть «Підключити»',
+            'login' => 'Увійдіть у TryPost і виберіть workspace',
+            'add_chatgpt' => 'Увімкніть Developer mode у ChatGPT, створіть конектор і вставте ці значення. Адреса вашого TryPost має бути доступна для ChatGPT через публічний HTTPS.',
+            'add_claude' => 'Додайте власний конектор у Claude і вставте ці значення. Адреса вашого TryPost має бути доступна для Claude через публічний HTTPS.',
         ],
         'waiting' => 'Чекаємо на підключення вашого ШІ…',
     ],

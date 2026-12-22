@@ -8,8 +8,11 @@ use App\Enums\Analytics\FacebookMediaKey;
 use App\Enums\Analytics\PublicationAvailability;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\Analytics\PublicationOrigin;
+use App\Enums\Analytics\SyncCollector;
 use App\Enums\SocialAccount\Platform;
+use App\Models\Traits\HasProviderIdentity;
 use App\Observers\AnalyticsPublicationObserver;
+use Carbon\CarbonImmutable;
 use Database\Factories\AnalyticsPublicationFactory;
 use Illuminate\Database\Eloquent\Attributes\ObservedBy;
 use Illuminate\Database\Eloquent\Builder;
@@ -23,7 +26,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class AnalyticsPublication extends Model
 {
     /** @use HasFactory<AnalyticsPublicationFactory> */
-    use HasFactory, HasUuids;
+    use HasFactory, HasProviderIdentity, HasUuids;
 
     protected $fillable = [
         'workspace_id',
@@ -81,6 +84,17 @@ class AnalyticsPublication extends Model
         return $this->belongsTo(SocialAccount::class);
     }
 
+    public function isAnalyticsEnabled(): bool
+    {
+        $account = $this->socialAccount;
+
+        if (blank($account)) {
+            return true;
+        }
+
+        return $account->isAnalyticsEnabled();
+    }
+
     public function post(): BelongsTo
     {
         return $this->belongsTo(Post::class);
@@ -94,6 +108,69 @@ class AnalyticsPublication extends Model
     public function scopeAvailable(Builder $query): Builder
     {
         return $query->where('availability', PublicationAvailability::Available);
+    }
+
+    /**
+     * Never measured, and published since X Insights were turned on or found by
+     * the one-time history import: a post from a time they were off is never read.
+     */
+    public function scopeDueForFirstRead(Builder $query, ?SocialAccount $account): Builder
+    {
+        $query->whereDoesntHave('dailySnapshots');
+        $enabledAt = $account?->firstAnalyticsReadSince();
+
+        if (blank($enabledAt)) {
+            return $query;
+        }
+
+        $imported = self::importedRange($account);
+
+        if (blank($imported)) {
+            return $query->where('provider_published_at', '>=', $enabledAt);
+        }
+
+        return $query->where(fn (Builder $published): Builder => $published
+            ->where('provider_published_at', '>=', $enabledAt)
+            ->orWhereBetween('provider_published_at', $imported));
+    }
+
+    /**
+     * The import's price covers one metrics read per post, so a post it found is
+     * never read again; every other measured post is.
+     */
+    public function scopeReadMoreThanOnce(Builder $query, SocialAccount $account): Builder
+    {
+        $query->has('dailySnapshots');
+        $enabledAt = $account->firstAnalyticsReadSince();
+
+        if (blank($enabledAt)) {
+            return $query;
+        }
+
+        $imported = self::importedRange($account);
+
+        if (blank($imported)) {
+            return $query;
+        }
+
+        return $query->where(fn (Builder $published): Builder => $published
+            ->where('provider_published_at', '>=', $enabledAt)
+            ->orWhereNotBetween('provider_published_at', $imported));
+    }
+
+    /** @return array{CarbonImmutable, CarbonImmutable}|null */
+    private static function importedRange(SocialAccount $account): ?array
+    {
+        $import = AnalyticsSyncState::query()
+            ->forIdentity($account)
+            ->forCollector(SyncCollector::PublicationBackfill)
+            ->first();
+
+        if (blank($import?->oldest_reached_at) || blank($import->high_watermark_at)) {
+            return null;
+        }
+
+        return [$import->oldest_reached_at, $import->high_watermark_at];
     }
 
     /**

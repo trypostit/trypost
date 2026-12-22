@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\Admin\Billing;
 
 use App\Enums\Invoice\BillingReason;
+use App\Enums\Invoice\Kind;
 use App\Models\Invoice;
 
 /**
@@ -16,10 +17,15 @@ enum RevenueKind: string
     case New = 'new';
     case Renewal = 'renewal';
     case PlanChange = 'plan_change';
+    case Wallet = 'wallet';
     case Other = 'other';
 
     public static function forInvoice(Invoice $invoice, bool $isFirstCharge): self
     {
+        if ($invoice->kind === Kind::Wallet) {
+            return self::Wallet;
+        }
+
         if ($isFirstCharge) {
             return self::New;
         }
@@ -41,6 +47,7 @@ enum RevenueKind: string
             self::New => 'New subscriptions',
             self::Renewal => 'Renewals',
             self::PlanChange => 'Plan changes',
+            self::Wallet => 'Balance top-ups',
             self::Other => 'Other',
         };
     }

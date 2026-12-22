@@ -33,17 +33,20 @@ class PostController extends Controller
         $range = $dateRange->execute($bounds, $selection);
         $pageSize = (int) config('app.pagination.default');
 
+        $lists = $this->tabScrollProps($request, [
+            'published' => fn (): AnonymousResourceCollection => PublishedPostResource::collection(
+                ListPublishedPosts::execute($request->platforms())->paginate($pageSize, pageName: 'published_page'),
+            ),
+            'failed' => fn (): AnonymousResourceCollection => FailedPostDetailResource::collection(
+                ListFailedPosts::execute($request->platforms(), $request->categories())->paginate($pageSize, pageName: 'failed_page'),
+            ),
+        ]);
+        $insights = fn (): array => BuildPublishingStats::execute($range, $request->platforms());
+
         return Inertia::render('admin/posts/Index', [
             'tab' => $request->string('tab')->toString(),
-            'insights' => fn (): array => BuildPublishingStats::execute($range, $request->platforms()),
-            ...$this->tabScrollProps($request, [
-                'published' => fn (): AnonymousResourceCollection => PublishedPostResource::collection(
-                    ListPublishedPosts::execute($request->platforms())->paginate($pageSize, pageName: 'published_page'),
-                ),
-                'failed' => fn (): AnonymousResourceCollection => FailedPostDetailResource::collection(
-                    ListFailedPosts::execute($request->platforms(), $request->categories())->paginate($pageSize, pageName: 'failed_page'),
-                ),
-            ]),
+            'insights' => filled($lists) ? Inertia::optional($insights) : $insights,
+            ...$lists,
             'categories' => fn (): array => ListFailedPosts::categoryCounts($request->platforms()),
             'networks' => Platform::enabledNetworks(),
             'alarmingFailureRate' => PublishOutcomes::ALARMING_FAILURE_RATE,

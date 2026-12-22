@@ -152,6 +152,7 @@ test('a known first comment rejection resumes from the confirmed instagram media
         'error_context' => ['instagram_workflow' => [
             'stage' => 'final_container',
             'container_id' => 'container',
+            PublishCheckpoint::PUBLISH_SENT => true,
             'media_id' => 'published-media',
         ]],
     ]);
@@ -221,6 +222,7 @@ test('an unconfirmed instagram comment becomes an incomplete publication without
         'error_context' => ['instagram_workflow' => [
             'stage' => 'final_container',
             'container_id' => 'container',
+            PublishCheckpoint::PUBLISH_SENT => true,
             'media_id' => 'published-media',
         ]],
     ])->save();
@@ -494,6 +496,7 @@ test('a first comment rejected for an expired instagram token uses the refreshed
         'error_context' => ['instagram_workflow' => [
             'stage' => 'final_container',
             'container_id' => 'container',
+            PublishCheckpoint::PUBLISH_SENT => true,
             'media_id' => 'published-media',
         ]],
     ])->save();
@@ -1333,6 +1336,7 @@ test('instagram publisher resumes media processing without creating another cont
             'instagram_workflow' => [
                 'stage' => 'final_container',
                 'container_id' => 'container-123',
+                PublishCheckpoint::PUBLISH_SENT => false,
             ],
             'instagram_status' => 'IN_PROGRESS',
         ])->and($exception->retryDelaySeconds)->toBe(60)
@@ -1376,6 +1380,7 @@ test('instagram publisher does not publish a container that never finishes proce
                 'instagram_workflow' => [
                     'stage' => 'final_container',
                     'container_id' => 'container-123',
+                    PublishCheckpoint::PUBLISH_SENT => false,
                 ],
                 'instagram_status' => 'IN_PROGRESS',
             ]);
@@ -1384,12 +1389,12 @@ test('instagram publisher does not publish a container that never finishes proce
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/media_publish'));
 });
 
-test('instagram retries long interruptions without abandoning or duplicating the container', function (int $minutes, string $interruption, bool $recovers) {
+test('instagram retries long interruptions without abandoning or duplicating the container', function (int $minutes, string $interruption, bool $recovers, array $retryingWorkflow) {
     Queue::fake();
     $this->freezeTime();
     $startedAt = now();
     $availableAt = $startedAt->copy()->addMinutes($minutes);
-    $workflow = ['stage' => 'final_container', 'container_id' => 'container-123'];
+    $workflow = ['stage' => 'final_container', 'container_id' => 'container-123', PublishCheckpoint::PUBLISH_SENT => false];
     $this->post->update(['status' => PostStatus::Publishing]);
     $this->post->update(['error_context' => ['instagram_workflow' => $workflow]]);
 
@@ -1429,7 +1434,7 @@ test('instagram retries long interruptions without abandoning or duplicating the
         $job->withFakeQueueInteractions()->handle();
 
         expect($this->post->refresh()->publish_status)->toBe(PublishStatus::Retrying)
-            ->and($this->post->error_context['instagram_workflow'])->toBe($workflow)
+            ->and($this->post->error_context['instagram_workflow'])->toBe($retryingWorkflow)
             ->and($this->post->error_context['processing_retry_count'])->toBe($minute + 1);
 
         $job->assertReleased(delay: 60);
@@ -1456,15 +1461,15 @@ test('instagram retries long interruptions without abandoning or duplicating the
 
     if (! $recovers) {
         expect($this->post->error_message)->toBe(__('posts.errors.platform_unavailable_exhausted'))
-            ->and($this->post->error_context['instagram_workflow'])->toBe($workflow);
+            ->and($this->post->error_context['instagram_workflow'])->toBe($retryingWorkflow);
     }
 })->with([
-    'processing for 30 minutes' => [30, 'processing', true],
-    'status unavailable for over an hour' => [61, 'status', true],
-    'connection unavailable for over an hour' => [61, 'connection', true],
-    'publish unavailable for over an hour' => [61, 'publish', true],
-    'ready on the last retry' => [120, 'processing', true],
-    'still processing after two hours' => [120, 'processing', false],
+    'processing for 30 minutes' => [30, 'processing', true, ['stage' => 'final_container', 'container_id' => 'container-123', PublishCheckpoint::PUBLISH_SENT => false]],
+    'status unavailable for over an hour' => [61, 'status', true, ['stage' => 'final_container', 'container_id' => 'container-123', PublishCheckpoint::PUBLISH_SENT => false]],
+    'connection unavailable for over an hour' => [61, 'connection', true, ['stage' => 'final_container', 'container_id' => 'container-123', PublishCheckpoint::PUBLISH_SENT => false]],
+    'publish unavailable for over an hour' => [61, 'publish', true, ['stage' => 'final_container', 'container_id' => 'container-123', PublishCheckpoint::PUBLISH_SENT => true]],
+    'ready on the last retry' => [120, 'processing', true, ['stage' => 'final_container', 'container_id' => 'container-123', PublishCheckpoint::PUBLISH_SENT => false]],
+    'still processing after two hours' => [120, 'processing', false, ['stage' => 'final_container', 'container_id' => 'container-123', PublishCheckpoint::PUBLISH_SENT => false]],
 ]);
 
 test('instagram publisher retries a transient Graph rate-limit on container status', function (int $code) {
@@ -1495,6 +1500,7 @@ test('instagram publisher retries a transient Graph rate-limit on container stat
                     'instagram_workflow' => [
                         'stage' => 'final_container',
                         'container_id' => 'container-123',
+                        PublishCheckpoint::PUBLISH_SENT => false,
                     ],
                 ]);
         });
@@ -1537,6 +1543,7 @@ test('instagram publisher retries a transient Graph failure on media_publish', f
                     'instagram_workflow' => [
                         'stage' => 'final_container',
                         'container_id' => 'container-123',
+                        PublishCheckpoint::PUBLISH_SENT => true,
                     ],
                 ]);
         });
@@ -1589,7 +1596,7 @@ test('instagram publisher still retries a documented server subcode sent under a
     expect(fn () => $this->publisher->publish($this->post))->toThrow(PlatformUnavailableException::class);
 });
 
-test('instagram publisher waits for a container media_publish reports as not ready yet', function () {
+test('instagram publisher waits, marked not sent, for a container media_publish reports as not ready yet', function () {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -1623,9 +1630,16 @@ test('instagram publisher waits for a container media_publish reports as not rea
                     'instagram_workflow' => [
                         'stage' => 'final_container',
                         'container_id' => 'container-123',
+                        PublishCheckpoint::PUBLISH_SENT => false,
                     ],
                 ]);
         });
+
+    expect(data_get($this->post->fresh()->error_context, 'instagram_workflow'))->toEqual([
+        'stage' => 'final_container',
+        'container_id' => 'container-123',
+        PublishCheckpoint::PUBLISH_SENT => false,
+    ]);
 });
 
 test('instagram publisher retries a dropped connection on media_publish', function () {
@@ -1651,6 +1665,7 @@ test('instagram publisher retries a dropped connection on media_publish', functi
                 'instagram_workflow' => [
                     'stage' => 'final_container',
                     'container_id' => 'container-123',
+                    PublishCheckpoint::PUBLISH_SENT => true,
                 ],
             ]);
         });
@@ -1678,6 +1693,7 @@ test('instagram publisher retries a dropped connection on container status', fun
                 'instagram_workflow' => [
                     'stage' => 'final_container',
                     'container_id' => 'container-123',
+                    PublishCheckpoint::PUBLISH_SENT => false,
                 ],
             ]);
         });
@@ -1733,6 +1749,7 @@ test('instagram publisher keeps a published media id when the permalink request 
     expect($this->post->fresh()->error_context['instagram_workflow'] ?? null)->toEqual([
         'stage' => 'final_container',
         'container_id' => 'container-123',
+        PublishCheckpoint::PUBLISH_SENT => true,
         'media_id' => 'media-123456789',
     ]);
 });
@@ -1743,6 +1760,7 @@ test('instagram publisher does not publish again when a transient media_publish 
             'instagram_workflow' => [
                 'stage' => 'final_container',
                 'container_id' => 'container-123',
+                PublishCheckpoint::PUBLISH_SENT => false,
             ],
         ],
     ]);
@@ -1804,12 +1822,13 @@ test('instagram publisher rejects an invalid workflow instead of starting over',
     'carousel without children' => [['stage' => 'carousel_children', 'child_container_ids' => []]],
 ]);
 
-test('instagram publisher fails a resumed container that reports ERROR', function () {
+test('instagram publisher fails a resumed container that reports ERROR and marks it not sent', function (array $mark) {
     $this->post->update([
         'error_context' => [
             'instagram_workflow' => [
                 'stage' => 'final_container',
                 'container_id' => 'container-123',
+                ...$mark,
             ],
         ],
     ]);
@@ -1827,16 +1846,27 @@ test('instagram publisher fails a resumed container that reports ERROR', functio
                 ->and($exception->rawResponse)->toContain('Media download has failed');
         });
 
+    expect(data_get($this->post->fresh()->error_context, 'instagram_workflow'))->toEqual([
+        'stage' => 'final_container',
+        'container_id' => 'container-123',
+        PublishCheckpoint::PUBLISH_SENT => false,
+    ]);
+
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/media_publish'));
     Http::assertNotSent(fn ($request) => $request->method() === 'POST' && str_contains($request->url(), '/media'));
-});
+})->with([
+    'never sent' => [[PublishCheckpoint::PUBLISH_SENT => false]],
+    'publish sent' => [[PublishCheckpoint::PUBLISH_SENT => true]],
+    'checkpointed before the publish mark' => [[]],
+]);
 
-test('instagram publisher fails an expired container instead of retrying it', function () {
+test('instagram publisher fails an expired container instead of retrying it and marks it not sent', function (array $mark) {
     $this->post->update([
         'error_context' => [
             'instagram_workflow' => [
                 'stage' => 'final_container',
                 'container_id' => 'container-123',
+                ...$mark,
             ],
         ],
     ]);
@@ -1851,9 +1881,19 @@ test('instagram publisher fails an expired container instead of retrying it', fu
                 ->and($exception->category)->toBe(ErrorCategory::ServerError);
         });
 
+    expect(data_get($this->post->fresh()->error_context, 'instagram_workflow'))->toEqual([
+        'stage' => 'final_container',
+        'container_id' => 'container-123',
+        PublishCheckpoint::PUBLISH_SENT => false,
+    ]);
+
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/media_publish'));
     Http::assertNotSent(fn ($request) => $request->method() === 'POST' && str_contains($request->url(), '/media'));
-});
+})->with([
+    'never sent' => [[PublishCheckpoint::PUBLISH_SENT => false]],
+    'publish sent' => [[PublishCheckpoint::PUBLISH_SENT => true]],
+    'checkpointed before the publish mark' => [[]],
+]);
 
 test('instagram publisher completes a published container without calling media_publish', function () {
     $this->post->update([
@@ -1861,6 +1901,7 @@ test('instagram publisher completes a published container without calling media_
             'instagram_workflow' => [
                 'stage' => 'final_container',
                 'container_id' => 'container-123',
+                PublishCheckpoint::PUBLISH_SENT => false,
             ],
         ],
     ]);
@@ -1899,6 +1940,7 @@ test('instagram publisher does not bind another account post when a published st
             'instagram_workflow' => [
                 'stage' => 'final_container',
                 'container_id' => 'container-123',
+                PublishCheckpoint::PUBLISH_SENT => false,
             ],
         ],
     ]);
@@ -1946,6 +1988,7 @@ test('instagram publisher does not bind another reel from /media when published 
             'instagram_workflow' => [
                 'stage' => 'final_container',
                 'container_id' => 'container-123',
+                PublishCheckpoint::PUBLISH_SENT => false,
             ],
         ],
     ]);
@@ -2029,6 +2072,7 @@ test('instagram publisher resumes a checkpointed media id without listing recent
             'instagram_workflow' => [
                 'stage' => 'final_container',
                 'container_id' => 'container-123',
+                PublishCheckpoint::PUBLISH_SENT => true,
                 'media_id' => 'media-persisted',
             ],
         ],
@@ -2089,6 +2133,7 @@ test('instagram publisher checkpoints the media id before fetching the permalink
     expect($this->post->fresh()->error_context['instagram_workflow'] ?? null)->toEqual([
         'stage' => 'final_container',
         'container_id' => 'container-123',
+        PublishCheckpoint::PUBLISH_SENT => true,
         'media_id' => 'media-123456789',
     ]);
 });
@@ -2109,6 +2154,7 @@ test('instagram facebook publisher recovers a published container on graph.faceb
             'instagram_workflow' => [
                 'stage' => 'final_container',
                 'container_id' => 'container-123',
+                PublishCheckpoint::PUBLISH_SENT => false,
             ],
         ],
     ])->save();
@@ -2169,6 +2215,7 @@ test('instagram publisher retries a 5xx on container status without publishing',
                     'instagram_workflow' => [
                         'stage' => 'final_container',
                         'container_id' => 'container-123',
+                        PublishCheckpoint::PUBLISH_SENT => false,
                     ],
                 ]);
         });
@@ -2199,6 +2246,7 @@ test('instagram publisher retries a 429 on container status without publishing',
                     'instagram_workflow' => [
                         'stage' => 'final_container',
                         'container_id' => 'container-123',
+                        PublishCheckpoint::PUBLISH_SENT => false,
                     ],
                 ]);
         });
@@ -2720,7 +2768,6 @@ test('instagram publisher sends alt text on image carousel children but never on
 });
 
 test('instagram publisher keeps links intact', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
 
     $this->post->update([
         'content' => 'New post: https://acme.com/blog',

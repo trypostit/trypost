@@ -29,6 +29,7 @@ import 'dayjs/locale/ru';
 import 'dayjs/locale/tr';
 import 'dayjs/locale/ar';
 import 'dayjs/locale/id';
+import 'dayjs/locale/sv';
 
 // Extend dayjs with plugins
 dayjs.extend(utc);
@@ -44,7 +45,7 @@ dayjs.extend(weekday);
 dayjs.extend(isBetween);
 
 // Set Monday as first day of week (to match Carbon/Laravel)
-const weekStartMonday = ['en', 'uk', 'es', 'pt-br', 'fr', 'de', 'it', 'nl', 'pl', 'el', 'ja', 'ko', 'zh', 'ru', 'tr', 'ar', 'id'];
+const weekStartMonday = ['en', 'uk', 'es', 'pt-br', 'fr', 'de', 'it', 'nl', 'pl', 'el', 'ja', 'ko', 'zh', 'ru', 'tr', 'ar', 'id', 'sv'];
 weekStartMonday.forEach((locale) => dayjs.updateLocale(locale, { weekStart: 1 }));
 
 dayjs.updateLocale('pt-br', {

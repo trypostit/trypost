@@ -12,6 +12,13 @@ use App\Mail\PostApproved;
 use App\Mail\PostNoteAdded;
 use App\Mail\PostNoteMentioned;
 use App\Mail\PostRejected;
+use App\Mail\WalletAutoToppedUp;
+use App\Mail\WalletAutoTopUpFailed;
+use App\Mail\WalletAutoTopUpLimitReached;
+use App\Mail\WalletLowBalance;
+use App\Mail\WalletPostsAtRisk;
+use App\Mail\WalletPostsBlocked;
+use App\Mail\WalletToppedUp;
 use App\Mail\WorkspaceConnectionsDisconnected;
 use App\Mail\WorkspaceInvite;
 use App\Models\Account;
@@ -20,12 +27,15 @@ use App\Models\Post;
 use App\Models\PostNote;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Models\Wallet;
 use App\Models\Workspace;
 use App\Support\Mail\ApprovalEmailPost;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Mail\Mailable;
 use Illuminate\Notifications\Notification as BaseNotification;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
 use Symfony\Component\DomCrawler\Crawler;
 
@@ -498,4 +508,35 @@ test('approval emails show one channel card and escape its name', function () {
     expect($document->filter('img[src="'.asset('images/accounts/instagram.png').'"]')->count())->toBe(1)
         ->and($html)->toContain('Studio &lt;Team&gt;')
         ->not->toContain('Studio <Team>');
+});
+
+/**
+ * @return Collection<int, Mailable>
+ */
+function walletMailables(): Collection
+{
+    $owner = User::factory()->create();
+    $wallet = Wallet::factory()->create(['account_id' => $owner->account_id, 'balance_micros' => 1_000_000, 'auto_top_up_monthly_limit_micros' => 400_000_000]);
+    $post = Post::factory()->x()->scheduled()->create(['workspace_id' => Workspace::factory()->create(['user_id' => $owner->id])->id]);
+
+    return collect([
+        new WalletToppedUp(25_000_000, 26_000_000),
+        new WalletAutoToppedUp(25_000_000, '4242', 300_000_000, 26_000_000, 400_000_000),
+        new WalletAutoTopUpFailed($wallet->balance_micros),
+        new WalletAutoTopUpLimitReached(390_000_000, 400_000_000, 25_000_000, $wallet->balance_micros),
+        new WalletLowBalance($wallet->balance_micros),
+        new WalletPostsAtRisk($wallet->account->owner, [$post->id], 400_000, $wallet->balance_micros),
+        new WalletPostsBlocked($wallet->balance_micros, 15_000, [$post->id]),
+    ]);
+}
+
+test('every wallet email renders without a missing translation key in every locale', function (Locale $locale) {
+    walletMailables()->each(fn (Mailable $mailable) => expect($mailable->locale($locale->value)->render())
+        ->not->toContain('mail.wallet_', ':amount', ':balance', ':count', ':total', ':limit'));
+})->with(Locale::cases());
+
+test('every wallet email links to the balance tab of the billing page', function () {
+    $balanceTab = e(route('app.billing.index', ['tab' => 'balance']));
+
+    walletMailables()->each(fn (Mailable $mailable) => expect($mailable->render())->toContain("href=\"{$balanceTab}\""));
 });

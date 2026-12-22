@@ -3,6 +3,7 @@ import { InfiniteScroll, Link } from '@inertiajs/vue3';
 import { IconEdit, IconX } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
+import PlatformLogo from '@/components/PlatformLogo.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -10,10 +11,6 @@ import {
     HINT_ID_PREFIX,
     useCalendarDragContext,
 } from '@/composables/app/calendar/useCalendarDrag';
-import {
-    getPlatformLabel,
-    getPlatformLogo,
-} from '@/composables/usePlatformLogo';
 import type { CalendarDropTarget } from '@/lib/app/calendarDrop';
 import { isImage } from '@/lib/mediaType';
 import { htmlToPlainText } from '@/lib/utils';
@@ -146,11 +143,11 @@ const preview = (draft: UndatedDraft): DraftPreview =>
                             :data-testid="`calendar-undated-${draft.id}`"
                         >
                             <div class="flex min-w-0 items-center gap-2">
-                                <img
+                                <PlatformLogo
                                     v-if="draft.platform"
-                                    :src="getPlatformLogo(draft.platform)"
-                                    :alt="getPlatformLabel(draft.platform)"
-                                    class="size-4 shrink-0 rounded-sm"
+                                    :platform="draft.platform"
+                                    :size="16"
+                                    :title="null"
                                 />
                                 <span
                                     class="min-w-0 flex-1 truncate text-sm leading-[17.5px] font-emphasis text-foreground"

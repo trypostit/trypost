@@ -330,9 +330,25 @@ return [
 
     'actions' => [
         'view' => '게시물 보기',
+        'retry' => '다시 시도',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => '지금 구독하기',
+            'blocked' => '잔액으로 X의 이 게시물 비용을 충당할 수 없습니다',
+            'warning' => [
+                'owner' => '잔액 :balance(으)로는 X의 이 게시물을 게시할 수 없습니다. 지금 게시하려면 먼저 잔액을 추가하세요.',
+                'member' => '잔액 :balance(으)로는 X의 이 게시물을 게시할 수 없습니다. 지금 게시하려면 :owner 님이 잔액을 추가해야 합니다.',
+                'owner_unsubscribed' => '잔액 :balance(으)로는 X의 이 게시물을 게시할 수 없습니다. 지금 게시하려면 구독하고 잔액을 추가하세요.',
+            ],
+            'warning_scheduled' => [
+                'owner' => '잔액 :balance(으)로는 X의 이 게시물을 게시할 수 없습니다. 예약 시간 전에 잔액을 추가하지 않으면 게시되지 않습니다.',
+                'member' => '잔액 :balance(으)로는 X의 이 게시물을 게시할 수 없습니다. 예약 시간 전에 :owner 님이 잔액을 추가하지 않으면 게시되지 않습니다.',
+                'owner_unsubscribed' => '잔액 :balance(으)로는 X의 이 게시물을 게시할 수 없습니다. 예약 시간 전에 구독하고 잔액을 추가하지 않으면 게시되지 않습니다.',
+            ],
+            'add_funds' => '잔액 추가',
+        ],
         'post_type' => '게시물 유형',
         'board' => '보드',
         'select_board' => '보드 선택',
@@ -362,6 +378,7 @@ return [
                 'private_disabled_branded' => '브랜디드 콘텐츠는 공개 범위를 나만 보기로 설정할 수 없습니다.',
             ],
             'privacy_hint' => '사용 가능한 옵션은 TikTok 계정 설정에 따라 다릅니다.',
+            'privacy_public_unavailable' => 'TikTok 계정이 비공개라서 게시물을 모두에게 공개할 수 없습니다. 모두에게 게시하려면 TikTok에서 계정을 공개로 바꾸세요.',
             'auto_add_music' => '음악 자동 추가',
             'auto_add_music_hint' => '이 기능은 사진에만 사용할 수 있습니다. 나중에 변경할 수 있는 기본 음악이 추가됩니다.',
             'disclose' => '동영상 콘텐츠 공개',
@@ -523,6 +540,13 @@ return [
         'mastodon' => [
             'content_warning' => '콘텐츠 경고',
             'content_warning_placeholder' => '게시물에 경고 메시지를 추가하세요',
+            'visibility' => [
+                'label' => '공개 범위',
+                'public' => '공개',
+                'unlisted' => '조용한 공개',
+                'private' => '팔로워만',
+            ],
+            'visibility_required' => 'Mastodon에서 이 게시물을 볼 수 있는 사람을 선택하세요.',
         ],
         'thread' => [
             'start' => '스레드 시작',
@@ -868,7 +892,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => '최대 3분 세로 동영상',
+            'description' => '최대 3분 정사각형 또는 세로 동영상',
         ],
         'x_post' => [
             'label' => '게시물',
@@ -971,6 +995,11 @@ return [
         'account_token_expired' => '소셜 계정 세션이 만료되었습니다 — 재연결하세요',
         'platform_unavailable' => '플랫폼을 일시적으로 사용할 수 없습니다. 곧 다시 시도합니다.',
         'platform_unavailable_exhausted' => '여러 번 재시도했지만 플랫폼을 사용할 수 없었습니다. 나중에 다시 시도하세요.',
+        'daily_limit' => [
+            'channel' => '이 채널은 24시간 동안 :network 게시물 한도(:limit개)에 도달했습니다. 나중에 \'지금 게시\'를 사용하거나 이 게시물의 일정을 변경하세요.',
+            'facebook_reels' => '이 페이지는 24시간 동안 릴스 한도(:limit개)에 도달했습니다. 나중에 \'지금 게시\'를 사용하거나 이 게시물의 일정을 변경하세요.',
+            'network_quota' => ':network에 따르면 이 계정은 오늘 더 이상 게시할 수 없습니다. 나중에 \'지금 게시\'를 사용하거나 이 게시물의 일정을 변경하세요.',
+        ],
         'publishing_timed_out' => '게시에 시간이 초과되었습니다. 다시 시도하세요.',
         'rejected_in_review' => 'Google 검토에서 이 게시물이 거부되었습니다. 내용이나 이미지를 수정한 후 다시 시도하세요.',
         'review_unconfirmed' => 'Google가 이 게시물을 확인해 주지 않았습니다. 비즈니스 프로필을 확인한 후 다시 시도하세요.',
@@ -978,6 +1007,11 @@ return [
             'processing_failed' => 'Instagram에서 이 미디어를 처리하지 못했습니다. 다른 파일을 사용해 보세요.',
             'comment_unconfirmed' => 'Instagram에서 댓글을 확인하지 못했습니다. 다시 시도하기 전에 Instagram에서 게시물을 확인하세요.',
         ],
+        'x' => [
+            'post_unconfirmed' => 'X에서 이 게시물을 확인하지 못했습니다. X 프로필을 확인하고, 게시물이 없으면 지원팀에 문의해 다시 게시하세요.',
+            'insufficient_balance' => '잔액이 부족해 이 게시물을 X에 게시할 수 없습니다. 잔액을 추가한 뒤 “다시 시도”를 선택하세요.',
+        ],
+        'retry_unavailable' => '지금은 이 게시물을 다시 시도할 수 없습니다. 페이지를 새로 고치고 상태를 확인하세요.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest에서 핀을 확인하지 못했습니다. 다시 시도하기 전에 Pinterest에서 보드를 확인하세요.',
         ],
@@ -995,16 +1029,16 @@ return [
             'upload_unconfirmed' => 'YouTube에서 업로드를 마무리하지 못했습니다. 다시 시도하기 전에 채널을 확인하세요. 동영상이 이미 올라가 있을 수 있습니다.',
         ],
         'google_business' => [
-            'no_location' => '이 Google 비즈니스 프로필 계정에 설정된 위치가 없습니다. 다시 연결하세요.',
+            'no_location' => '이 Google Business 계정에 설정된 위치가 없습니다. 다시 연결하세요.',
             'permission_denied' => '권한이 거부되었습니다. 다시 연결하고 이 위치에 대한 액세스를 확인하세요.',
             'not_found' => '위치를 찾을 수 없습니다. 삭제되었을 수 있습니다. 다시 연결하세요.',
             'invalid_content' => '게시물 내용이 올바르지 않습니다. 세부 정보를 확인하세요.',
             'rate_limited' => '요청 한도를 초과했습니다. 나중에 다시 시도하세요.',
-            'server_error' => 'Google 비즈니스 프로필 서버 오류입니다. 다시 시도하세요.',
-            'rejected' => 'Google 비즈니스 프로필이 이 게시물을 거부했습니다. 다시 시도하세요.',
+            'server_error' => 'Google Business 서버 오류입니다. 다시 시도하세요.',
+            'rejected' => 'Google Business에서 이 게시물을 거부했습니다. 다시 시도하세요.',
             'event_dates_required' => '이 게시물에는 시작일과 종료일이 필요합니다. 추가한 후 다시 시도하세요.',
-            'token_expired' => 'Google 비즈니스 프로필 액세스 토큰이 유효하지 않거나 만료되었습니다',
-            'no_refresh_token' => 'Google 비즈니스 프로필 계정에 사용할 새로고침 토큰이 없습니다',
+            'token_expired' => 'Google Business 액세스 토큰이 유효하지 않거나 만료되었습니다',
+            'no_refresh_token' => 'Google Business 계정에 사용할 새로고침 토큰이 없습니다',
         ],
     ],
 
@@ -1110,6 +1144,7 @@ return [
                 'token_expired' => '채널 연결이 만료되었습니다. 다시 연결하면 게시할 수 있습니다.',
                 'job_failed' => '네트워크가 게시물을 확인하기 전에 게시가 중단되었습니다.',
                 'refused' => '네트워크가 모든 시도에서 이 게시물을 거부했습니다. 게시하려면 게시물 복제를 사용해 다시 예약하세요.',
+                'daily_limit' => '이 채널이 일일 게시 한도에 도달했습니다.',
             ],
         ],
         'goal' => '이번 주 게시물 :sent/:goal개 전송됨',

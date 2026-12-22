@@ -2,19 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Enums\Integration\Integration;
 use App\Models\AccessToken;
 use App\Models\User;
 use App\Models\Workspace;
-
-/**
- * @return list<string>
- */
-function mcpSettingsTestIds(mixed $page, string $selector): array
-{
-    $encodedSelector = json_encode($selector);
-
-    return $page->script("[...document.querySelectorAll({$encodedSelector})].map((element) => element.dataset.testid)");
-}
 
 test('disconnecting an MCP app asks for the translated disconnect keyword, not the app name', function () {
     $user = User::factory()->create();
@@ -36,8 +27,7 @@ test('disconnecting an MCP app asks for the translated disconnect keyword, not t
     $page = visit(route('app.mcp.index'));
     waitFor($page, "@mcp-connected-menu-{$clientId}");
 
-    $page->assertAttribute('@mcp-tab-connected', 'aria-selected', 'true')
-        ->assertVisible('@mcp-connected-logo-claude');
+    $page->assertVisible('@mcp-connected-logo-claude');
 
     $page->click("@mcp-connected-menu-{$clientId}");
     waitFor($page, "@mcp-disconnect-{$clientId}");
@@ -53,11 +43,17 @@ test('disconnecting an MCP app asks for the translated disconnect keyword, not t
         ->fill('@confirm-delete-input', mb_strtoupper($keyword))
         ->assertAttribute('@confirm-delete-action', 'disabled', '')
         ->fill('@confirm-delete-input', $keyword)
-        ->click('@confirm-delete-action')
-        ->assertMissing('@confirm-delete-modal')
-        ->assertNoJavaScriptErrors();
+        ->click('@confirm-delete-action');
+    waitForGone($page, '@confirm-delete-modal');
+    waitFor($page, '@mcp-connected-empty');
 
     expect(AccessToken::query()->where('client_id', $clientId)->where('revoked', false)->exists())->toBeFalse();
+
+    $page->assertVisible('@settings-centered')
+        ->click('@mcp-connected-empty-connect');
+    waitForPath($page, route('app.integrations.show', Integration::Mcp, absolute: false));
+
+    $page->assertNoJavaScriptErrors();
 });
 
 test('a connected app shows its brand logo, and one without a logo shows the MCP mark', function () {
@@ -85,7 +81,43 @@ test('a connected app shows its brand logo, and one without a logo shows the MCP
         ->assertNoJavaScriptErrors();
 });
 
-test('the MCP settings open on the connected tab, whose empty state leads to the connect tab', function () {
+test('connecting an app opens the MCP setup page, from the empty state and from the header', function (bool $selfHosted) {
+    config(['trypost.self_hosted' => $selfHosted]);
+    $user = User::factory()->create();
+    $workspace = Workspace::factory()->create([
+        'account_id' => $user->account_id,
+        'user_id' => $user->id,
+    ]);
+    $workspace->members()->attach($user->id, membershipPivot('admin'));
+    $user->update(['current_workspace_id' => $workspace->id]);
+    subscribeAccount($user->account);
+
+    $this->actingAs($user->fresh());
+    $setupPath = route('app.integrations.show', Integration::Mcp, absolute: false);
+
+    $page = visit(route('app.mcp.index'));
+    waitFor($page, '@mcp-connected-empty');
+    $page->assertVisible('@mcp-empty-illustration')
+        ->assertSeeIn('@mcp-connected-empty', __('mcp.connected_empty_title'))
+        ->assertVisible('@settings-centered')
+        ->assertNotPresent('@settings-page-learn-more')
+        ->assertNotPresent('@mcp-connect-app')
+        ->click('@mcp-connected-empty-connect');
+    waitForPath($page, $setupPath);
+    waitFor($page, '@integration-connector-url');
+
+    connectAiTo($user->fresh());
+    $page->navigate(route('app.mcp.index'));
+    waitFor($page, '@mcp-connect-app');
+    $page->assertNotPresent('@settings-centered')
+        ->assertAttribute('@settings-page-learn-more', 'href', 'https://docs.trypost.it/ai/introduction')
+        ->click('@mcp-connect-app');
+    waitForPath($page, $setupPath);
+
+    $page->assertNoJavaScriptErrors();
+})->with(['Cloud' => false, 'self-hosted' => true]);
+
+test('an app connected while the page is open appears in the list', function () {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -100,98 +132,10 @@ test('the MCP settings open on the connected tab, whose empty state leads to the
     $page = visit(route('app.mcp.index'));
     waitFor($page, '@mcp-connected-empty');
 
-    $page->assertAttribute('@mcp-tab-connected', 'aria-selected', 'true')
-        ->assertVisible('@mcp-empty-illustration')
-        ->assertSeeIn('@mcp-connected-empty', __('mcp.connected_empty_title'))
-        ->assertSeeIn('@mcp-connected-empty-connect', __('mcp.tabs.connect'))
-        ->click('@mcp-connected-empty-connect');
-    waitFor($page, '@mcp-connect-claude');
-
-    expect(mcpSettingsTestIds($page, '[data-testid^=mcp-primary-client-]'))->toBe(['mcp-primary-client-claude', 'mcp-primary-client-chatgpt', 'mcp-primary-client-other']);
-
-    $page->assertAttribute('@mcp-tab-connect', 'aria-selected', 'true')
-        ->assertSeeIn('@settings-page-learn-more', __('common.learn_more'))
-        ->assertAttribute('@settings-page-learn-more', 'href', 'https://docs.trypost.it/ai/introduction');
-
-    $page->click('@mcp-connect-claude');
-    waitFor($page, '@mcp-dialog-waiting');
-
-    $page->assertSeeIn('@mcp-dialog', 'Connect TryPost to Claude')
-        ->assertSeeIn('@mcp-dialog-url', route('mcp.trypost'))
-        ->keys('@mcp-dialog', 'Escape');
-
-    waitForGone($page, '@mcp-dialog');
-
-    $page->click('@mcp-connect-other');
-    waitFor($page, '@mcp-dialog-config');
-
-    $page->assertSeeIn('@mcp-dialog', __('mcp.other_dialog_title'))
-        ->assertVisible('@mcp-dialog-step-add')
-        ->assertSeeIn('@mcp-dialog-name', 'TryPost')
-        ->assertSeeIn('@mcp-dialog-config', '"mcpServers"')
-        ->assertSeeIn('@mcp-dialog-config', route('mcp.trypost'))
-        ->assertMissing('@mcp-dialog-open')
-        ->assertNoJavaScriptErrors();
-});
-
-test('a new connection closes the connect dialog and shows the connected tab', function () {
-    $user = User::factory()->create();
-    $workspace = Workspace::factory()->create([
-        'account_id' => $user->account_id,
-        'user_id' => $user->id,
-    ]);
-    $workspace->members()->attach($user->id, membershipPivot('admin'));
-    $user->update(['current_workspace_id' => $workspace->id]);
-    subscribeAccount($user->account);
-
-    $this->actingAs($user->fresh());
-
-    $page = visit(route('app.mcp.index'));
-    waitFor($page, '@mcp-connected-empty-connect');
-
-    $page->click('@mcp-connected-empty-connect');
-    waitFor($page, '@mcp-connect-chatgpt');
-
-    $page->click('@mcp-connect-chatgpt');
-    waitFor($page, '@mcp-dialog-waiting');
-
     $clientId = mcpOauthClient('ChatGPT');
     mcpAccessToken($user, $clientId, $workspace);
-
-    waitFor($page, '@confetti-canvas');
-    $page->assertPresent('@confetti-canvas');
     waitFor($page, "@mcp-connected-client-{$clientId}");
-    waitForGone($page, '@mcp-dialog');
 
-    $page->assertVisible("@mcp-connected-client-{$clientId}")
-        ->assertNotPresent('@mcp-dialog')
-        ->assertAttribute('@mcp-tab-connected', 'aria-selected', 'true')
+    $page->assertNotPresent('@mcp-connected-empty')
         ->assertNoJavaScriptErrors();
-});
-
-test('copying the MCP URL from the connect dialog copies it and says it was copied', function () {
-    $user = User::factory()->create();
-    $workspace = Workspace::factory()->create([
-        'account_id' => $user->account_id,
-        'user_id' => $user->id,
-    ]);
-    $workspace->members()->attach($user->id, membershipPivot('admin'));
-    $user->update(['current_workspace_id' => $workspace->id]);
-    subscribeAccount($user->account);
-
-    $this->actingAs($user->fresh());
-
-    $page = visit(route('app.mcp.index'));
-    waitFor($page, '@mcp-connected-empty-connect');
-    $page->click('@mcp-connected-empty-connect');
-    waitFor($page, '@mcp-connect-claude');
-    $page->click('@mcp-connect-claude');
-    waitFor($page, '@mcp-dialog-url-copy');
-    $page->script('window.__copied = []; navigator.clipboard.writeText = async (text) => { window.__copied.push(text); }; true;');
-
-    $page->click('@mcp-dialog-url-copy');
-    waitForText($page, '@mcp-dialog-url-copy', __('mcp.copied'));
-
-    expect($page->script('window.__copied'))->toBe([route('mcp.trypost')]);
-    $page->assertNoJavaScriptErrors();
 });

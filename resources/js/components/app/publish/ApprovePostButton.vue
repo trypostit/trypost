@@ -14,7 +14,7 @@ import {
     PopoverTrigger,
 } from '@/components/ui/popover';
 import {
-    POST_CARD_APPROVAL_RELOAD,
+    POST_CARD_STATUS_RELOAD,
     toastFirstError,
     usePostCardReload,
 } from '@/composables/app/usePostCardActions';
@@ -31,7 +31,7 @@ const props = defineProps<{
     testKey: string;
 }>();
 
-const reload = usePostCardReload(POST_CARD_APPROVAL_RELOAD);
+const reload = usePostCardReload(POST_CARD_STATUS_RELOAD);
 
 const pickerOpen = ref(false);
 

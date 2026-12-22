@@ -35,7 +35,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(false)]
 #[IsDestructive(true)]
 #[IsOpenWorld(true)]
-#[Description('Create one post for one social account in the current workspace: a draft, a post scheduled at a custom time, a post queued in the channel\'s next free slot (queue: next) or first slot (queue: top), a queue post in one specific free slot (queue_slot, an instant from list-free-slots-tool), or a post published now. When the acting member needs approval in this workspace, a scheduled, queued or publish-now post is stored with status pending_approval instead and waits for approve-post-tool. Use create-posts-tool to create a batch. Use list-content-types-tool to discover valid content_types. '.PostPlatformMetaRules::THREAD_REPLIES_DOCUMENTATION.' '.PostPlatformMetaRules::SCHEDULING_REQUIREMENTS)]
+#[Description('Create one post for one social account in the current workspace: a draft, a post scheduled at a custom time, a post queued in the channel\'s next free slot (queue: next) or first slot (queue: top), a queue post in one specific free slot (queue_slot, an instant from list-free-slots-tool), or a post published now. When the acting member needs approval in this workspace, a scheduled, queued or publish-now post is stored with status pending_approval instead and waits for approve-post-tool. Use create-posts-tool to create a batch. Use list-content-types-tool to discover valid content_types. '.PostPlatformMetaRules::THREAD_REPLIES_DOCUMENTATION.' '.PostPlatformMetaRules::SCHEDULING_REQUIREMENTS.' On TryPost Cloud an X post is paid from the account\'s balance when it goes out. To check the cost first, create it as a draft and read x_cost (US dollars) from preview-post-tool; when get-balance-tool is listed, compare it with the balance (workspace admins). An X post the balance does not cover fails, and is sent again from the TryPost app once the balance is topped up.')]
 class CreatePostTool extends Tool
 {
     use AuthorizesMcpTool;
@@ -85,7 +85,7 @@ class CreatePostTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'content' => $schema->string()->description('The post text, in plain text; use \n for line breaks. When link defusing is on, an X post publishes its links non-clickable (example(.)com); preview-post-tool shows the exact text each network gets. The text must fit the account limit (max_content_length in list-social-accounts-tool; on X, 25000 for an account with long_posts, else 280), Instagram takes at most 5 hashtags, and stories publish no text.'),
+            'content' => $schema->string()->description('The post text, in plain text; use \n for line breaks. preview-post-tool shows the exact text each network gets. The text must fit the account limit (max_content_length in list-social-accounts-tool; on X, 25000 for an account with long_posts, else 280), Instagram takes at most 5 hashtags, and stories publish no text.'),
             'media' => $this->mediaSchema($schema, 'Media for the post.'),
             'status' => $schema->string()
                 ->enum([Status::Draft->value, Status::Scheduled->value, Status::Publishing->value])

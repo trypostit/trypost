@@ -56,7 +56,7 @@ const rowClass = (row: BarListRow): string => {
 <template>
     <ul class="flex flex-col border-t border-border py-2" :data-testid="testId">
         <li v-for="row in rows" :key="row.key">
-            <component :is="rowElement(row)" :href="row.href" class="flex items-center gap-3 px-4 py-1.5 sm:px-5" :class="rowClass(row)">
+            <component :is="rowElement(row)" :href="row.href" class="flex items-center gap-3 px-4 py-1.5 sm:px-5" :class="rowClass(row)" :data-testid="`${testId}-row-${row.key}`">
                 <span class="flex shrink-0 items-center gap-2.5" :class="labelClass">
                     <PlatformLogo v-if="filled(row.platform)" :platform="row.platform" size="xs" />
                     <span class="truncate text-sm text-foreground">{{ row.label }}</span>

@@ -621,7 +621,7 @@ test('tiktok publisher keeps checking a status refused with a code that only nam
     ]);
 
     expect(fn () => $this->publisher->publish($this->post->fresh()))->toThrow(PlatformUnavailableException::class);
-})->with(['invalid_params', 'invalid_param', 'invalid_publish_id', 'rate_limit_exceeded']);
+})->with(['invalid_params', 'invalid_param', 'invalid_publish_id', 'rate_limit_exceeded', 'spam_risk_too_many_posts']);
 
 test('tiktok publisher times a publish checkpointed without its start from the resume', function () {
     $this->post->update([
@@ -1752,7 +1752,6 @@ test('tiktok publisher still reports success when derivative cleanup throws on t
 });
 
 test('tiktok publisher keeps links intact', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
 
     $this->post->update([
         'content' => 'New post: https://acme.com/blog',

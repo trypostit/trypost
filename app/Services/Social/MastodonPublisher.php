@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Services\Social;
 
 use App\Dto\MediaItem;
+use App\Dto\Post\ThreadSegmentToPublish;
+use App\Enums\Mastodon\Visibility;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
@@ -17,6 +19,7 @@ use App\Services\Media\MediaOptimizer;
 use App\Services\Social\Concerns\HasSocialHttpClient;
 use App\Services\Social\Concerns\PublishesThreads;
 use App\Services\Social\Mastodon\MastodonApi;
+use App\Support\PostPlatformMetaRules;
 use App\Support\Social\MastodonPoll;
 use App\Support\Social\MediaDownload;
 use App\Support\Social\PublishContentValidator;
@@ -43,20 +46,21 @@ class MastodonPublisher
         $instance = $account->mastodon_instance;
 
         $isPoll = $post->content_type === ContentType::MastodonPoll;
-        $rootHash = ThreadProgress::hash((string) $content, $post->mediaItems->map(fn (MediaItem $item): string => $item->id)->all(), $this->rootPoll($post, $isPoll));
+        $visibility = $this->visibility($post);
+        $rootHash = ThreadProgress::hash((string) $content, $post->mediaItems, $this->rootPoll($post, $isPoll), $this->hashedVisibility($visibility));
 
         return $this->publishThread(
             $post,
             $rootHash,
-            fn (): array => $this->publishRoot($post, $account, $instance, $content, $isPoll, "{$post->id}:{$rootHash}"),
-            fn (string $text, Collection $media, array $parent, array $root, ?array $poll): array => $this->createStatus(
+            fn (): array => $this->publishRoot($post, $account, $instance, $content, $isPoll, $visibility, "{$post->id}:{$rootHash}"),
+            fn (ThreadSegmentToPublish $reply, array $parent): array => $this->createStatus(
                 $account,
                 $instance,
                 [
-                    ...$this->replyPayload($post, $text, (string) $parent['id']),
-                    ...$this->attachments($account, $instance, $text, $media, filled($poll), ['poll' => $poll]),
+                    ...$this->replyPayload($post, $reply->text, $visibility, (string) $parent['id']),
+                    ...$this->attachments($account, $instance, $reply->text, $reply->media, filled($reply->poll), ['poll' => $reply->poll]),
                 ],
-                "{$post->id}:{$parent['id']}:".ThreadProgress::hash($text, $media->map(fn (MediaItem $item): string => $item->id)->all(), $poll),
+                "{$post->id}:{$parent['id']}:{$reply->hash}",
             ),
         );
     }
@@ -64,11 +68,11 @@ class MastodonPublisher
     /**
      * @return array{id: string, url: ?string}
      */
-    private function publishRoot(Post $post, SocialAccount $account, string $instance, ?string $content, bool $isPoll, string $idempotencyKey): array
+    private function publishRoot(Post $post, SocialAccount $account, string $instance, ?string $content, bool $isPoll, Visibility $visibility, string $idempotencyKey): array
     {
         $payload = [
             'status' => $content ?? '',
-            'visibility' => 'public',
+            'visibility' => $visibility->value,
             ...$this->attachments($account, $instance, $content, $post->mediaItems, $isPoll, $post->meta),
         ];
 
@@ -135,18 +139,43 @@ class MastodonPublisher
     }
 
     /**
-     * A reply repeats the root's content warning, so the thread stays behind it.
+     * A reply repeats the root's visibility and content warning, so the thread
+     * never reaches further than its first post and stays behind its warning.
      *
      * @return array<string, mixed>
      */
-    private function replyPayload(Post $post, string $text, string $inReplyToId): array
+    private function replyPayload(Post $post, string $text, Visibility $visibility, string $inReplyToId): array
     {
         return [
             'status' => $text,
-            'visibility' => 'public',
+            'visibility' => $visibility->value,
             'in_reply_to_id' => $inReplyToId,
             ...$this->contentWarning($post),
         ];
+    }
+
+    private function visibility(Post $post): Visibility
+    {
+        $violation = PostPlatformMetaRules::requiredMetaViolation(Platform::Mastodon, $post->meta);
+
+        if (filled($violation)) {
+            throw new MastodonPublishException(userMessage: data_get($violation, 1), category: ErrorCategory::ContentPolicy);
+        }
+
+        return Visibility::from((string) data_get($post->meta, 'visibility'));
+    }
+
+    /**
+     * Public stays out of the root hash, so a post scheduled before visibility
+     * could be chosen resumes under the checkpoint it already has.
+     */
+    private function hashedVisibility(Visibility $visibility): ?string
+    {
+        if ($visibility === Visibility::Public) {
+            return null;
+        }
+
+        return $visibility->value;
     }
 
     /**

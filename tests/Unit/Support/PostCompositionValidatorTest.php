@@ -248,14 +248,13 @@ test('owned media metadata comes from the asset while per-post alt text and user
         ]);
 });
 
-test('the X length check uses the sanitized and defused caption', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
+test('the X length check uses the sanitized caption', function () {
     $workspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
 
     $resolved = PostCompositionValidator::validate($workspace, $workspace->owner, [
         'status' => 'scheduled', 'scheduled_at' => now()->addDay()->toIso8601String(),
-        'content' => 'https://example.com '.str_repeat('x', 265), 'media' => [],
+        'content' => 'https://example.com '.str_repeat('x', 255), 'media' => [],
         'destinations' => [[
             'social_account_id' => $account->id,
             'content_type' => ContentType::XPost->value,

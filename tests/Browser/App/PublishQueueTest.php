@@ -123,8 +123,8 @@ test('a member whose posts need approval can still open the composer from an emp
     $page = visit(route('app.posts.index'));
     waitFor($page, "@queue-slot-new-{$slotKey}");
 
-    expect($page->script("(() => { const slot = document.querySelector('[data-testid=\"queue-slot-new-{$slotKey}\"]'); const icon = slot.querySelector('svg[data-testid=\"queue-slot-icon-{$slotKey}\"]'); return [icon !== null, slot.querySelector('img') === null, icon && getComputedStyle(icon).color]; })()"))
-        ->toBe([true, true, 'rgb(10, 102, 194)']);
+    expect(elementsMap($page, "@queue-slot-new-{$slotKey} @queue-slot-icon-{$slotKey} @platform-logo", "element.getAttribute('alt')"))
+        ->toBe(['LinkedIn']);
 
     $page->assertSeeIn("@queue-slot-new-{$slotKey}", 'New')
         ->click("@queue-slot-new-{$slotKey}");
@@ -994,4 +994,23 @@ test('moving a post to the top toasts with a link to its details, through the pa
 
     $page->assertSeeIn('[data-testid="flash-success-toast"] [data-button]', 'View post')
         ->assertNoJavaScriptErrors();
+});
+
+test('an empty slot of a youtube channel shows the official youtube logo at least 12px high', function () {
+    [$user, $workspace, $linkedin] = publishQueueSetup();
+    $channel = SocialAccount::factory()->youtube()->create([
+        'workspace_id' => $workspace->id,
+        'timezone' => 'UTC',
+        'posting_schedule' => $linkedin->posting_schedule,
+    ]);
+    $linkedin->update(['posting_schedule' => PostingSchedule::empty()]);
+    $slotKey = publishQueueSlotKey($channel, $channel->posting_schedule->nextSlots(now()->addMinute(), $channel->timezone, 1)[0]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.posts.index'));
+    waitFor($page, "@queue-slot-icon-{$slotKey} @platform-logo");
+
+    expect(elementsMap($page, "@queue-slot-icon-{$slotKey} @platform-logo", "[element.getAttribute('alt'), element.getAttribute('src').endsWith('/images/accounts/youtube.svg'), element.getBoundingClientRect().height >= 12]"))
+        ->toBe([['YouTube', true, true]]);
+    $page->assertNoJavaScriptErrors();
 });

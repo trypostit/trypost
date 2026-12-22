@@ -13,6 +13,11 @@ final class FakeStripeInvoiceClient implements ClientInterface
     /** @var list<string> */
     public array $requests = [];
 
+    /** @var array<string, int> */
+    public array $busyResponses = [];
+
+    public string $busyCode = 'lock_timeout';
+
     /**
      * @param  array<string, array<string, mixed>>  $invoices
      * @param  array<string, array<string, mixed>>  $paymentIntents
@@ -34,6 +39,12 @@ final class FakeStripeInvoiceClient implements ClientInterface
 
         if (filled($this->errorCode)) {
             return $this->error($this->errorCode, Response::HTTP_BAD_REQUEST);
+        }
+
+        if (data_get($this->busyResponses, $resource, 0) > 0) {
+            $this->busyResponses[$resource]--;
+
+            return $this->error($this->busyCode, Response::HTTP_TOO_MANY_REQUESTS);
         }
 
         if ($resource === 'invoice_payments') {

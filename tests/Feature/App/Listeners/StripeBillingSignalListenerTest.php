@@ -128,6 +128,18 @@ test('failed invoice payment dispatches TrackInvoicePaymentFailed', function () 
     );
 });
 
+test('a refused automatic top-up is not tracked as a failed subscription payment', function () {
+    Queue::fake();
+
+    (new StripeBillingSignalListener)->handle(new WebhookReceived([
+        'id' => 'evt_failed_top_up',
+        'type' => 'invoice.payment_failed',
+        'data' => ['object' => ['id' => 'in_top_up', 'customer' => 'cus_signal', 'metadata' => ['trypost_wallet_account_id' => $this->account->id]]],
+    ]));
+
+    Queue::assertNotPushed(TrackInvoicePaymentFailed::class);
+});
+
 test('upcoming invoice dispatches TrackInvoiceUpcoming', function () {
     Queue::fake();
 

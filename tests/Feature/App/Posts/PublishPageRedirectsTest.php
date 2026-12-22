@@ -231,30 +231,6 @@ test('deleting from a calendar returns to that calendar as it was', function (st
     expect(Post::find($post->id))->toBeNull();
 })->with(['app.calendar', 'app.channels.calendar']);
 
-test('duplicating from the channel page opens the copy on that page', function () {
-    $post = publishRedirectPost($this->channel, PostStatus::Scheduled);
-
-    $response = $this->actingAs($this->user)
-        ->from(route('app.channels.publish', [$this->channel, 'tab' => 'queue', 'edit' => $post->id]))
-        ->post(route('app.posts.duplicate', $post));
-
-    $copy = Post::query()->whereKeyNot($post->id)->sole();
-
-    $response->assertRedirect(route('app.channels.publish', [$this->channel, 'tab' => 'queue', 'edit' => $copy->id]));
-});
-
-test('duplicating outside the publish page opens the copy through its edit route', function () {
-    $post = publishRedirectPost($this->channel, PostStatus::Scheduled);
-
-    $response = $this->actingAs($this->user)
-        ->from(route('app.calendar'))
-        ->post(route('app.posts.duplicate', $post));
-
-    $copy = Post::query()->whereKeyNot($post->id)->sole();
-
-    $response->assertRedirect(route('app.posts.edit', $copy));
-});
-
 test('a referer on another host never becomes the redirect target', function () {
     $post = publishRedirectPost($this->channel);
 

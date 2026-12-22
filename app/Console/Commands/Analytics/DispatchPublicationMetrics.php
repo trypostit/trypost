@@ -25,7 +25,7 @@ class DispatchPublicationMetrics extends Command
         $now = CarbonImmutable::now('UTC');
 
         SocialAccount::query()
-            ->connected()
+            ->collectingAnalytics()
             ->includedInAnalytics()
             ->with('workspace.account.subscriptions')
             ->lazyById(100)
@@ -41,8 +41,10 @@ class DispatchPublicationMetrics extends Command
                     ->where('social_account_id', $channel->id)
                     ->where('provider_published_at', '<=', $now->subMinutes(SyncCadence::FIRST_READ_DELAY_MINUTES))
                     ->where(fn (Builder $query): Builder => $query
-                        ->where(fn (Builder $due): Builder => $this->whereDueForRead($due, $channel->platform, $now, $windowStart))
-                        ->orWhereDoesntHave('dailySnapshots'))
+                        ->where(fn (Builder $measured): Builder => $measured
+                            ->readMoreThanOnce($channel)
+                            ->where(fn (Builder $due): Builder => $this->whereDueForRead($due, $channel->platform, $now, $windowStart)))
+                        ->orWhere(fn (Builder $unmeasured): Builder => $unmeasured->dueForFirstRead($channel)))
                     ->where(function ($query) use ($now): void {
                         $query->where('content_type', '!=', PublicationContentType::Story)
                             ->orWhere('provider_published_at', '>=', $now->subDay());

@@ -330,9 +330,25 @@ return [
 
     'actions' => [
         'view' => 'Gönderiyi görüntüle',
+        'retry' => 'Yeniden dene',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => 'Şimdi abone ol',
+            'blocked' => 'Bakiyeniz X\'teki bu gönderiyi karşılamıyor',
+            'warning' => [
+                'owner' => 'Bakiyeniz (:balance) X\'teki bu gönderiyi karşılamıyor. Hemen yayınlamak için önce bakiye yükleyin.',
+                'member' => 'Bakiye (:balance) X\'teki bu gönderiyi karşılamıyor. Hemen yayınlamak için :owner bakiye yüklemeli.',
+                'owner_unsubscribed' => 'Bakiyeniz (:balance) X\'teki bu gönderiyi karşılamıyor. Hemen yayınlamak için abone olun ve bakiye yükleyin.',
+            ],
+            'warning_scheduled' => [
+                'owner' => 'Bakiyeniz (:balance) X\'teki bu gönderiyi karşılamıyor. Planlanan saatten önce bakiye yükleyin, yoksa gönderi yayınlanmaz.',
+                'member' => 'Bakiye (:balance) X\'teki bu gönderiyi karşılamıyor. :owner planlanan saatten önce bakiye yüklemeli, yoksa gönderi yayınlanmaz.',
+                'owner_unsubscribed' => 'Bakiyeniz (:balance) X\'teki bu gönderiyi karşılamıyor. Planlanan saatten önce abone olun ve bakiye yükleyin, yoksa gönderi yayınlanmaz.',
+            ],
+            'add_funds' => 'Bakiye yükle',
+        ],
         'post_type' => 'Gönderi Türü',
         'board' => 'Pano',
         'select_board' => 'Bir pano seçin',
@@ -362,6 +378,7 @@ return [
                 'private_disabled_branded' => 'Markalı içerik görünürlüğü özel olarak ayarlanamaz.',
             ],
             'privacy_hint' => 'Mevcut seçenekler TikTok hesap ayarlarınıza bağlıdır.',
+            'privacy_public_unavailable' => 'TikTok hesabınız gizli olduğu için gönderiler herkese açık olamaz. Herkese açık paylaşmak için hesabınızı TikTok\'ta herkese açık yapın.',
             'auto_add_music' => 'Otomatik müzik ekle',
             'auto_add_music_hint' => 'Bu özellik yalnızca fotoğraflar için kullanılabilir. Daha sonra değiştirebileceğiniz varsayılan bir müzik ekler.',
             'disclose' => 'Video içeriğini beyan et',
@@ -523,6 +540,13 @@ return [
         'mastodon' => [
             'content_warning' => 'İçerik uyarısı',
             'content_warning_placeholder' => 'Gönderine bir uyarı mesajı ekle',
+            'visibility' => [
+                'label' => 'Görünürlük',
+                'public' => 'Herkese açık',
+                'unlisted' => 'Sessizce herkese açık',
+                'private' => 'Yalnızca takipçiler',
+            ],
+            'visibility_required' => 'Bu gönderiyi Mastodon\'da kimlerin görebileceğini seçin.',
         ],
         'thread' => [
             'start' => 'Zincir başlat',
@@ -868,7 +892,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => '3 dakikaya kadar dikey video',
+            'description' => '3 dakikaya kadar kare veya dikey video',
         ],
         'x_post' => [
             'label' => 'Gönderi',
@@ -971,6 +995,11 @@ return [
         'account_token_expired' => 'Sosyal hesap oturumunun süresi doldu — lütfen yeniden bağlanın',
         'platform_unavailable' => 'Platform geçici olarak kullanılamıyor. Kısa süre içinde yeniden deneyeceğiz.',
         'platform_unavailable_exhausted' => 'Platform birkaç denemeden sonra kullanılamaz kaldı. Lütfen daha sonra tekrar deneyin.',
+        'daily_limit' => [
+            'channel' => 'Bu kanal 24 saatte :network üzerindeki :limit gönderi sınırına ulaştı. Daha sonra "Şimdi yayınla" seçeneğini kullanın veya bu gönderiyi yeniden planlayın.',
+            'facebook_reels' => 'Bu Sayfa 24 saatteki :limit Reels sınırına ulaştı. Daha sonra "Şimdi yayınla" seçeneğini kullanın veya bu gönderiyi yeniden planlayın.',
+            'network_quota' => ':network, bu hesabın bugün için gönderi hakkının kalmadığını bildiriyor. Daha sonra "Şimdi yayınla" seçeneğini kullanın veya bu gönderiyi yeniden planlayın.',
+        ],
         'publishing_timed_out' => 'Yayınlama zaman aşımına uğradı. Lütfen tekrar deneyin.',
         'rejected_in_review' => 'Google bu gönderiyi incelemede reddetti. İçeriği veya görseli düzenleyip tekrar deneyin.',
         'review_unconfirmed' => 'Google bu gönderiyi hiç onaylamadı. İşletme Profili\'ni kontrol edip tekrar deneyin.',
@@ -978,6 +1007,11 @@ return [
             'processing_failed' => 'Instagram bu medyayı işleyemedi. Başka bir dosya deneyin.',
             'comment_unconfirmed' => 'Instagram yorumu onaylamadı. Tekrar denemeden önce gönderiyi Instagram’da kontrol et.',
         ],
+        'x' => [
+            'post_unconfirmed' => 'X bu gönderiyi onaylamadı. X profilinizi kontrol edin; gönderi orada yoksa yeniden yayınlanması için destekle iletişime geçin.',
+            'insufficient_balance' => 'Bakiyeniz bu gönderiyi X\'te yayınlamaya yetmiyor. Bakiye ekleyin ve Yeniden dene\'yi seçin.',
+        ],
+        'retry_unavailable' => 'Bu gönderi şu anda yeniden denenemiyor. Sayfayı yenileyip durumunu kontrol edin.',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest pini onaylamadı. Tekrar denemeden önce Pinterest’teki panonu kontrol et.',
         ],
@@ -995,16 +1029,16 @@ return [
             'upload_unconfirmed' => 'YouTube yüklemeyi tamamlarken başarısız oldu. Tekrar denemeden önce kanalınızı kontrol edin: video zaten orada olabilir.',
         ],
         'google_business' => [
-            'no_location' => 'Bu Google Business Profile hesabında yapılandırılmış bir konum yok. Yeniden bağlayın.',
+            'no_location' => 'Bu Google Business hesabında yapılandırılmış bir konum yok. Yeniden bağlayın.',
             'permission_denied' => 'İzin reddedildi. Yeniden bağlanın ve bu konuma erişimi onaylayın.',
             'not_found' => 'Konum bulunamadı. Silinmiş olabilir — hesabı yeniden bağlayın.',
             'invalid_content' => 'Geçersiz içerik. Gönderi ayrıntılarını kontrol edin.',
             'rate_limited' => 'İstek sınırı aşıldı. Daha sonra tekrar deneyin.',
-            'server_error' => 'Google Business Profile sunucu hatası. Tekrar deneyin.',
-            'rejected' => 'Google Business Profile bu gönderiyi reddetti. Tekrar deneyin.',
+            'server_error' => 'Google Business sunucu hatası. Tekrar deneyin.',
+            'rejected' => 'Google Business bu gönderiyi reddetti. Tekrar deneyin.',
             'event_dates_required' => 'Bu gönderinin bir başlangıç ve bitiş tarihi olmalı. Ekleyip tekrar deneyin.',
-            'token_expired' => 'Google Business Profile erişim belirteci geçersiz veya süresi dolmuş',
-            'no_refresh_token' => 'Google Business Profile hesabı için yenileme belirteci yok',
+            'token_expired' => 'Google Business erişim belirteci geçersiz veya süresi dolmuş',
+            'no_refresh_token' => 'Google Business hesabı için yenileme belirteci yok',
         ],
     ],
 
@@ -1110,6 +1144,7 @@ return [
                 'token_expired' => 'Kanalın bağlantısının süresi doldu. Tekrar yayınlamak için yeniden bağlayın.',
                 'job_failed' => 'Yayınlama, ağ gönderiyi onaylamadan durdu.',
                 'refused' => 'Ağ bu gönderiyi her denemede reddetti. Yayınlamak için Gönderiyi çoğalt\'ı kullanıp yeniden planlayın.',
+                'daily_limit' => 'Bu kanal günlük paylaşım sınırına ulaştı.',
             ],
         ],
         'goal' => ':sent/:goal gönderi bu hafta gönderildi',

@@ -1,0 +1,171 @@
+name: Bug report
+description: Report a problem in TryPost that you can reproduce.
+title: "[Bug]: "
+type: Bug
+labels: [needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug. Answer every required field: we close reports that do not have enough data to reproduce the problem.
+
+        After `[Bug]: `, write in the title what goes wrong as you see it, with the network or the screen: `[Bug]: A LinkedIn video post fails after two minutes of processing`.
+
+        Do not include access tokens, API keys, `.env` values, passwords or private data. Report a vulnerability through the [private security process](https://github.com/trypostit/trypost/security/advisories/new), never here.
+
+        On TryPost Cloud, a problem with your account, billing or one post goes to support@trypost.it.
+
+  - type: dropdown
+    id: installation
+    attributes:
+      label: Installation
+      options:
+        - TryPost Cloud
+        - Self-hosted with Docker
+        - Self-hosted without Docker
+    validations:
+      required: true
+
+  - type: input
+    id: version
+    attributes:
+      label: TryPost version
+      description: "Docker: the image tag. Any install: the date and commit at the bottom of the Settings sidebar. Write \"latest\" on TryPost Cloud."
+      placeholder: ghcr.io/trypostit/trypost:2.1.1
+    validations:
+      required: true
+
+  - type: dropdown
+    id: database
+    attributes:
+      label: Database
+      description: Self-hosted only.
+      options:
+        - PostgreSQL
+        - MySQL
+        - I do not know
+
+  - type: dropdown
+    id: networks
+    attributes:
+      label: Networks
+      description: Select every network that the problem affects.
+      multiple: true
+      options:
+        - Not related to a network
+        - X
+        - LinkedIn
+        - Instagram
+        - Facebook
+        - Threads
+        - TikTok
+        - YouTube
+        - Pinterest
+        - Bluesky
+        - Mastodon
+        - Google Business
+        - Telegram
+        - Discord
+    validations:
+      required: true
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - Connecting a channel
+        - Composer
+        - Publishing
+        - Queue and calendar
+        - Insights
+        - Approvals and members
+        - Media
+        - Ideas and repurpose
+        - REST API
+        - MCP
+        - Billing and balance
+        - Installation and upgrade
+        - Other
+    validations:
+      required: true
+
+  - type: dropdown
+    id: regression
+    attributes:
+      label: Did this work in an earlier version?
+      options:
+        - "Yes"
+        - "No"
+        - I do not know
+    validations:
+      required: true
+
+  - type: input
+    id: last-good-version
+    attributes:
+      label: Last version that worked
+      placeholder: 2.1.0
+
+  - type: textarea
+    id: description
+    attributes:
+      label: What happened?
+      description: A short summary of the problem.
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Give each action and its exact values.
+      placeholder: |
+        1. Open ...
+        2. Select ...
+        3. Click ...
+        4. See ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected result
+    validations:
+      required: true
+
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual result
+      description: Include the exact error text that TryPost shows, and the error that the network gave when the post failed.
+    validations:
+      required: true
+
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs
+      description: "Self-hosted: only the relevant lines of `storage/logs/laravel.log`, or of `docker compose logs` for Docker. Remove tokens, email addresses and private URLs."
+      render: shell
+
+  - type: textarea
+    id: media
+    attributes:
+      label: Screenshots or recording
+      description: Drag files here. Hide private data first.
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched the existing issues, and this is not a duplicate.
+          required: true
+        - label: I can reproduce this in the latest release.
+          required: true
+        - label: I removed tokens, API keys, `.env` values and personal data.
+          required: true
+        - label: This is not a vulnerability report.
+          required: true

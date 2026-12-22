@@ -192,7 +192,7 @@ return [
             'no_facebook_instagram_pages' => 'Δεν βρέθηκαν σελίδες Facebook με συνδεδεμένους λογαριασμούς Instagram.',
             'no_youtube_channels' => 'Δεν βρέθηκαν κανάλια YouTube. Παρακαλούμε δημιουργήστε πρώτα ένα κανάλι.',
             'not_linkedin_admin' => 'Δεν είστε διαχειριστής καμίας σελίδας LinkedIn.',
-            'no_google_business_locations' => 'Δεν βρέθηκαν τοποθεσίες Google Business Profile. Επαληθεύστε πρώτα την επιχείρησή σας.',
+            'no_google_business_locations' => 'Δεν βρέθηκαν τοποθεσίες Google Business. Επαληθεύστε πρώτα την επιχείρησή σας.',
             'location_not_found' => 'Η τοποθεσία δεν βρέθηκε.',
         ],
     ],

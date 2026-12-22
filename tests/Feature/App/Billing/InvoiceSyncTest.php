@@ -6,6 +6,7 @@ use App\Actions\Billing\Invoice\SyncStripeInvoice;
 use App\Enums\Billing\Currency;
 use App\Enums\Billing\Interval;
 use App\Enums\Invoice\BillingReason;
+use App\Enums\Invoice\Kind;
 use App\Enums\Invoice\Status;
 use App\Enums\Plan\Slug;
 use App\Jobs\Billing\SyncInvoice;
@@ -15,6 +16,13 @@ use App\Models\Account;
 use App\Models\Invoice;
 use App\Models\Offer;
 use App\Models\Plan;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\MaxAttemptsExceededException;
+use Illuminate\Queue\Worker;
+use Illuminate\Queue\WorkerOptions;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -95,6 +103,21 @@ function stripePaymentIntentPayload(string $id, array $charge = []): array
             'refunds' => ['object' => 'list', 'data' => []],
         ], $charge),
     ];
+}
+
+function invoiceSyncWorker(): Worker
+{
+    Exceptions::fake();
+    Event::fake([JobFailed::class]);
+    Queue::swap(Queue::getFacadeRoot()->queue);
+    app()->forgetInstance('queue.worker');
+
+    return app('queue.worker')->setCache(app('cache.store'));
+}
+
+function runNextInvoiceSync(Worker $worker): void
+{
+    $worker->runNextJob('database', 'default', new WorkerOptions(sleep: 0, maxTries: 1));
 }
 
 beforeEach(function () {
@@ -307,6 +330,25 @@ test('a plan change takes the plan of the line it charges, not of the credit for
         ->and($invoice->interval)->toBe(Interval::Yearly);
 });
 
+test('an invoice carrying a balance top-up is a top-up, and any other is a subscription', function () {
+    fakeStripeInvoices(
+        [
+            'in_top_up' => stripeInvoicePayload([
+                'id' => 'in_top_up',
+                'billing_reason' => 'manual',
+                'parent' => null,
+                'metadata' => ['trypost_wallet_account_id' => fake()->uuid(), 'trypost_wallet_type' => 'top_up'],
+            ]),
+            'in_usd' => stripeInvoicePayload(),
+        ],
+        ['pi_usd' => stripePaymentIntentPayload('pi_usd')],
+    );
+
+    expect(SyncStripeInvoice::execute('in_top_up')->kind)->toBe(Kind::Wallet)
+        ->and(SyncStripeInvoice::execute('in_usd')->kind)->toBe(Kind::Subscription)
+        ->and(SyncStripeInvoice::execute('in_top_up')->stripe_subscription_id)->toBeNull();
+});
+
 test('a stripe error other than a missing invoice is thrown and keeps the invoice', function () {
     Invoice::factory()->create(['stripe_id' => 'in_usd']);
     fakeStripeInvoices([], errorCode: 'parameter_invalid');
@@ -388,4 +430,92 @@ test('the country of the card that paid wins over the billing address', function
     );
 
     expect(SyncStripeInvoice::execute('in_usd')->customer_country)->toBe('US');
+});
+
+test('a sync stripe answers as busy goes back to the queue and leaves the stored invoice alone', function (string $resource, string $code) {
+    $invoice = Invoice::factory()->create(['stripe_id' => 'in_usd', 'status' => Status::Open]);
+    $client = fakeStripeInvoices(['in_usd' => stripeInvoicePayload()], ['pi_usd' => stripePaymentIntentPayload('pi_usd')]);
+    $client->busyResponses = [$resource => 1];
+    $client->busyCode = $code;
+    $job = (new SyncInvoice('in_usd'))->withFakeQueueInteractions();
+
+    $job->handle();
+
+    $job->assertReleased(delay: 60);
+    $job->assertNotFailed();
+    expect($invoice->fresh()->status)->toBe(Status::Open);
+})->with([
+    'the invoice is locked' => ['invoices', 'lock_timeout'],
+    'the payment is locked' => ['payment_intents', 'lock_timeout'],
+    'too many requests' => ['invoices', 'rate_limit'],
+]);
+
+test('a sync stripe keeps answering as busy waits longer each time, up to ten minutes', function (int $attempt, int $seconds) {
+    fakeStripeInvoices(['in_usd' => stripeInvoicePayload()])->busyResponses = ['invoices' => 1];
+    $job = (new SyncInvoice('in_usd'))->withFakeQueueInteractions();
+    $job->job->attempts = $attempt;
+
+    $job->handle();
+
+    $job->assertReleased(delay: $seconds);
+})->with([
+    'first' => [1, 60],
+    'second' => [2, 120],
+    'third' => [3, 300],
+    'fourth' => [4, 600],
+    'every later one' => [12, 600],
+]);
+
+test('a sync that finds the invoice locked more often than its allowed exceptions still stores it, without reporting', function () {
+    $worker = invoiceSyncWorker();
+    $client = fakeStripeInvoices(['in_usd' => stripeInvoicePayload()], ['pi_usd' => stripePaymentIntentPayload('pi_usd')]);
+    $client->busyResponses = ['invoices' => 5];
+    SyncInvoice::dispatch('in_usd')->onConnection('database');
+
+    foreach (range(1, 5) as $lockedAttempt) {
+        runNextInvoiceSync($worker);
+        $this->travel(601)->seconds();
+    }
+
+    expect(Invoice::query()->exists())->toBeFalse()
+        ->and(DB::table('jobs')->count())->toBe(1);
+
+    runNextInvoiceSync($worker);
+
+    expect(Invoice::query()->where('stripe_id', 'in_usd')->sole()->status)->toBe(Status::Paid)
+        ->and(DB::table('jobs')->count())->toBe(0);
+    Event::assertNotDispatched(JobFailed::class);
+    Exceptions::assertNothingReported();
+});
+
+test('a sync whose invoice is still locked after six hours fails and is reported', function () {
+    $worker = invoiceSyncWorker();
+    $client = fakeStripeInvoices(['in_usd' => stripeInvoicePayload()]);
+    $client->busyResponses = ['invoices' => 2];
+    SyncInvoice::dispatch('in_usd')->onConnection('database');
+
+    runNextInvoiceSync($worker);
+    $this->travel(7)->hours();
+    runNextInvoiceSync($worker);
+
+    expect(DB::table('jobs')->count())->toBe(0);
+    Event::assertDispatchedTimes(JobFailed::class, 1);
+    Exceptions::assertReported(MaxAttemptsExceededException::class);
+});
+
+test('a sync stripe refuses for any other reason is reported and fails after three exceptions', function () {
+    $worker = invoiceSyncWorker();
+    fakeStripeInvoices([], errorCode: 'parameter_invalid');
+    SyncInvoice::dispatch('in_usd')->onConnection('database');
+
+    foreach (range(1, 3) as $refusedAttempt) {
+        Event::assertNotDispatched(JobFailed::class);
+        runNextInvoiceSync($worker);
+        $this->travel(121)->seconds();
+    }
+
+    expect(DB::table('jobs')->count())->toBe(0);
+    Event::assertDispatchedTimes(JobFailed::class, 1);
+    Exceptions::assertReported(InvalidRequestException::class);
+    Exceptions::assertReportedCount(3);
 });

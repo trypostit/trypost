@@ -24,8 +24,9 @@ import {
     numericTick,
 } from '@/components/ui/chart';
 import { useChartAppContext } from '@/composables/analytics/useChartAppContext';
-import { useBelowBreakpoint } from '@/composables/app/useBreakpoint';
+import { useYouTubeInsights } from '@/composables/app/insights/useYouTubeInsights';
 import { useCanHover } from '@/composables/app/useCanHover';
+import { useBelowBreakpoint } from '@/composables/useBreakpoint';
 import date from '@/date';
 import { accountColor } from '@/lib/analyticsColors';
 import { spreadLabels } from '@/lib/app/labelLayout';
@@ -41,6 +42,8 @@ type ChartPoint = {
     index: number;
     [key: string]: string | number | undefined;
 };
+
+const { nameKey } = useYouTubeInsights();
 
 const props = defineProps<{
     accounts: FollowerAccount[];
@@ -280,7 +283,7 @@ const crosshairColor = (_point: ChartPoint, index: number): string =>
         ref="frame"
         class="relative"
         role="img"
-        :aria-label="$t('analytics.dashboard.followers_line_description')"
+        :aria-label="$t(nameKey('analytics.dashboard.followers_line_description'))"
     >
         <ChartContainer
             :config="chartConfig"

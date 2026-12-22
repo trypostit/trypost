@@ -44,9 +44,9 @@ import {
 import { mediaUploadLimits, useMediaUpload } from '@/composables/app/useMediaUpload';
 import { editorTabsFor, rulesFor } from '@/lib/app/mediaEditor';
 import { isGooglePickerOpen } from '@/lib/app/mediaSources/googleDrive';
-import { filterBySearch, matchesSearch } from '@/lib/app/search';
 import { filled } from '@/lib/helpers';
 import { acceptAttribute } from '@/lib/mediaType';
+import { filterBySearch, matchesSearch } from '@/lib/search';
 import { store, update } from '@/routes/app/create/ideas';
 import {
     columnKey,

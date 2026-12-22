@@ -134,7 +134,7 @@ class BuildPublishPageProps
             $props['queue'] = $defersList ? Inertia::defer($queue) : $queue;
         }
 
-        $posts = Inertia::scroll(fn () => self::paginatedCards($tab, $cards(), $tab === self::TAB_QUEUE ? null : $focusedPostId, $requester));
+        $posts = Inertia::scroll(fn () => self::paginatedCards($tab, $cards(), $tab === self::TAB_QUEUE ? null : $focusedPostId, $requester))->matchOn('data.id');
         $props['posts'] = $defersList ? $posts->defer() : $posts;
 
         return [
@@ -332,7 +332,7 @@ class BuildPublishPageProps
             ->get();
 
         $publishing = $cards()
-            ->where('status', PostStatus::Publishing)
+            ->publishing()
             ->orderBy('posts.scheduled_at')
             ->orderBy('posts.id')
             ->limit((int) config('app.pagination.default'))
@@ -380,9 +380,10 @@ class BuildPublishPageProps
     }
 
     /**
-     * Marks each post with what the viewer may do on its card. `can_delete` comes
-     * from PostPolicy::delete, evaluated once per kind of authorship (the policy
-     * reads only the workspace, the status and who wrote or requested the post).
+     * Marks each post with what the viewer may do on its card. `can_delete` and
+     * `can_edit` come from PostPolicy::delete and ::update, evaluated once per kind
+     * of authorship (the policies read only the workspace, the status and who
+     * wrote or requested the post).
      *
      * @param  Collection<int, Post>  $posts
      */
@@ -392,6 +393,8 @@ class BuildPublishPageProps
 
         $viewer = Auth::user();
         $deletable = [];
+        $editable = [];
+        $retryable = app(RetryPostForUser::class)->idsRetryableBy($viewer, $posts);
 
         foreach ($posts as $post) {
             $authorship = implode(':', [
@@ -401,10 +404,14 @@ class BuildPublishPageProps
                 (int) ($post->approval_requested_by === null),
                 (int) ($post->approval_requested_by === $viewer?->id),
             ]);
-            $deletable[$authorship] ??= $viewer !== null
+            $deletable[$authorship] ??= filled($viewer)
                 && Gate::forUser($viewer)->allows('delete', $post->loadMissing($post->approval_requested_by === null ? 'user' : 'approvalRequestedBy'));
+            $editable[$authorship] ??= filled($viewer) && Gate::forUser($viewer)->allows('update', $post);
             $post->unsetRelation('approvalRequestedBy');
             $post->setAttribute('can_delete', $deletable[$authorship] && ! PostStatusRules::blocksDeletion($post));
+            $post->setAttribute('can_edit', $editable[$authorship] && ! PostStatusRules::blocksEditing($post));
+
+            $post->setAttribute('can_retry', $retryable->contains($post->id));
 
             $account = $post->socialAccount;
 

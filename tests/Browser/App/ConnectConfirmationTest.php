@@ -328,13 +328,13 @@ test('the bluesky and mastodon steps use the same page with the TryPost mark nex
             const logos = document.querySelector('[data-testid="connect-header-logos"]');
             return {
                 mark: logos.querySelector('[data-testid="app-logo"] svg') !== null,
-                network: logos.querySelector('img')?.getAttribute('src') ?? null,
+                network: logos.querySelector('[data-testid="platform-logo"]')?.getAttribute('alt') ?? null,
                 title: document.querySelector('[data-testid="connect-title"]').textContent.trim(),
             };
         })()
     JS))->toMatchArray([
         'mark' => true,
-        'network' => "/images/accounts/{$platform}.png",
+        'network' => ucfirst($platform),
         'title' => __($title),
     ]);
 
@@ -481,3 +481,28 @@ test('finish shows its loading state and stays disabled while the connection is 
     JS))->toBe(['disabled' => true, 'loading' => true]);
     $page->assertNoJavaScriptErrors();
 });
+
+test('the header shows the TryPost mark and the network logo on tiles of the same size, each logo centered in its tile', function (string $route, string $platform) {
+    $this->actingAs(connectConfirmAdmin());
+
+    $page = visit(route($route))->resize(1280, 900);
+    waitFor($page, '@connect-header-logos');
+
+    $tiles = elementsMap($page, '@connect-header-tile', <<<'JS'
+        (() => {
+            const box = element.getBoundingClientRect();
+            const logo = (element.querySelector('[data-testid="platform-logo"]') ?? element.querySelector('[data-testid="app-logo"] svg')).getBoundingClientRect();
+            const centered = Math.abs((logo.left + logo.right) / 2 - (box.left + box.right) / 2) <= 1
+                && Math.abs((logo.top + logo.bottom) / 2 - (box.top + box.bottom) / 2) <= 1;
+            return { width: Math.round(box.width), height: Math.round(box.height), centered, inside: logo.width < box.width };
+        })()
+    JS);
+
+    expect($tiles)->toHaveCount(2)
+        ->and($tiles[0])->toBe($tiles[1])
+        ->and($tiles[0])->toMatchArray(['centered' => true, 'inside' => true]);
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'bluesky' => ['app.social.bluesky.connect', 'bluesky'],
+    'mastodon' => ['app.social.mastodon.connect', 'mastodon'],
+]);

@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Enums\Billing\Currency;
 use App\Enums\Invoice\BillingReason;
+use App\Enums\Invoice\Kind;
 use App\Enums\Invoice\Status;
 use App\Models\Account;
 use App\Models\Invoice;
@@ -28,6 +29,7 @@ class InvoiceFactory extends Factory
             'stripe_subscription_id' => 'sub_'.fake()->bothify('??????????????'),
             'number' => fake()->bothify('????????-####'),
             'status' => Status::Paid,
+            'kind' => Kind::Subscription,
             'billing_reason' => BillingReason::SubscriptionCycle,
             'currency' => Currency::Usd,
             'subtotal' => 1900,
@@ -42,6 +44,20 @@ class InvoiceFactory extends Factory
             'paid_at' => now(),
             'stripe_created_at' => now(),
         ];
+    }
+
+    public function wallet(): static
+    {
+        return $this->state([
+            'kind' => Kind::Wallet,
+            'stripe_subscription_id' => null,
+            'billing_reason' => BillingReason::Manual,
+            'subtotal' => 2500,
+            'total' => 2500,
+            'amount_due' => 2500,
+            'amount_paid' => 2500,
+            'amount_paid_usd' => 2500,
+        ]);
     }
 
     public function inBrl(int $amountPaid, float $usdRate): static

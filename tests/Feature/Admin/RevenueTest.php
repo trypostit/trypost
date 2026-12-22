@@ -27,18 +27,20 @@ function revenueTotalsByKind(array $revenue): array
     return collect($revenue['kinds'])->mapWithKeys(fn (array $kind): array => [$kind['key'] => collect($kind['cents_by_day'])->sum()])->all();
 }
 
-test('splits what was paid into new subscriptions, renewals, plan changes and other, in dollars', function () {
+test('splits what was paid into new subscriptions, renewals, plan changes, balance top-ups and other, in dollars', function () {
     Invoice::factory()->create(['stripe_subscription_id' => 'sub_old', 'paid_at' => $this->now->subMonths(2)]);
     Invoice::factory()->create(['stripe_subscription_id' => 'sub_old', 'paid_at' => $this->now->subDay()]);
     Invoice::factory()->create(['stripe_subscription_id' => 'sub_old', 'billing_reason' => BillingReason::SubscriptionUpdate, 'amount_paid_usd' => 500, 'paid_at' => $this->now->subDay()]);
     Invoice::factory()->inBrl(9900, 0.18)->create(['stripe_subscription_id' => 'sub_trial', 'paid_at' => $this->now->subDays(2), 'fee_usd' => 80]);
     Invoice::factory()->create(['stripe_subscription_id' => null, 'billing_reason' => BillingReason::Manual, 'amount_paid_usd' => 1000, 'paid_at' => $this->now]);
     Invoice::factory()->create(['amount_paid' => 0, 'amount_paid_usd' => 0, 'paid_at' => $this->now]);
+    Invoice::factory()->wallet()->create(['paid_at' => $this->now]);
 
     $revenue = BuildRevenue::execute($this->range);
 
-    expect(revenueTotalsByKind($revenue))->toBe(['new' => 1782, 'renewal' => 1900, 'plan_change' => 500, 'other' => 1000])
-        ->and($revenue['totals'])->toMatchArray(['gross_cents' => 5182, 'refunds_cents' => 0, 'net_cents' => 5182, 'fees_cents' => 80, 'payments' => 4, 'new_subscriptions' => 1]);
+    expect(revenueTotalsByKind($revenue))->toBe(['new' => 1782, 'renewal' => 1900, 'plan_change' => 500, 'wallet' => 2500, 'other' => 1000])
+        ->and($revenue['totals'])->toMatchArray(['gross_cents' => 7682, 'refunds_cents' => 0, 'net_cents' => 7682, 'fees_cents' => 80, 'payments' => 5, 'new_subscriptions' => 1])
+        ->and(collect($revenue['plans'])->pluck('label'))->toContain('Balance top-up');
 });
 
 test('a subscription opened by a free invoice is new on its first paid one', function () {
@@ -92,7 +94,7 @@ test('the revenue page shows the chart and the breakdowns', function () {
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('admin/billing/revenue/Index')
-            ->has('revenue.kinds', 4)
+            ->has('revenue.kinds', 5)
             ->where('revenue.countries.0.code', 'BR')
             ->where('revenue.plans.0.label', 'No plan'));
 });

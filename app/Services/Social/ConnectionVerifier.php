@@ -609,7 +609,7 @@ class ConnectionVerifier
         $response = Http::withToken($account->access_token)
             ->withHeaders([
                 'X-Restli-Protocol-Version' => '2.0.0',
-                'LinkedIn-Version' => '202601',
+                'LinkedIn-Version' => config('trypost.platforms.linkedin-page.api_version'),
             ])
             ->get(config('trypost.platforms.linkedin-page.api').'/rest/organizationAcls', [
                 'q' => 'roleAssignee',

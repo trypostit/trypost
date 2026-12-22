@@ -2,7 +2,7 @@
 import { IconPlus } from '@tabler/icons-vue';
 import { computed, watch } from 'vue';
 
-import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
+import PlatformLogo from '@/components/PlatformLogo.vue';
 import { useDisplayTimezone } from '@/composables/app/useDisplayTimezone';
 import { openPostComposer } from '@/composables/app/useGlobalPostComposer';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
@@ -68,10 +68,11 @@ const newPost = (): void => {
             :data-testid="canCreatePost ? `queue-slot-new-${testKey}` : undefined"
             @click="canCreatePost ? newPost() : undefined"
         >
-            <PlatformBrandIcon
+            <PlatformLogo
                 v-if="channel"
+                :size="18"
+                :title="null"
                 :platform="channel.platform"
-                colored
                 class="shrink-0"
                 :data-testid="`queue-slot-icon-${testKey}`"
             />

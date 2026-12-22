@@ -146,6 +146,14 @@ test('tiktok privacy level is required to schedule and is refused with an unknow
     netParityRefused($payload(['privacy_level' => 'EVERYONE']), 'privacy_level', 'destinations.0.meta.privacy_level');
 });
 
+test('mastodon visibility is required to schedule and is refused with an unknown value by api and mcp', function () {
+    $account = netParityAccount(Platform::Mastodon);
+    $payload = fn (array $meta) => netParityPayload($account, ContentType::MastodonPost, [], $meta);
+
+    netParityRefused($payload([]), __('posts.form.mastodon.visibility_required'), 'destinations.0.meta.visibility');
+    netParityRefused($payload(['visibility' => 'direct']), 'visibility', 'destinations.0.meta.visibility');
+});
+
 test('tiktok private posts cannot be branded content through api and mcp', function () {
     $account = netParityAccount(Platform::TikTok);
     $meta = ['privacy_level' => 'SELF_ONLY', 'brand_content_toggle' => true];
@@ -395,6 +403,24 @@ test('instagram feed refuses a batch mixing an upload_token item and an id item 
     netParityRefused($payload, trans("posts.form.warnings.{$message}", ['destination' => ContentType::InstagramFeed->destinationLabel(), 'current' => $tokenBreaks ? '0.50' : '2.50', 'min' => '0.75', 'max' => '1.91']));
 })->with(['token item breaks' => [true], 'id item breaks' => [false]]);
 
+test('an instagram carousel takes 20 items and refuses 21 through api and mcp, on both logins', function (Platform $platform) {
+    $account = netParityAccount($platform);
+    $images = fn (int $count) => collect(range(1, $count))->map(fn () => netParityImage())->all();
+
+    netParityRefused(
+        netParityPayload($account, ContentType::InstagramFeed, ['media' => $images(21)]),
+        __('posts.form.warnings.max_files_exceeded', ['max' => 20, 'current' => 21]),
+    );
+
+    [$api, $mcp] = netParityAccepted(
+        netParityPayload($account, ContentType::InstagramFeed, ['media' => $images(20)]),
+        netParityPayload($account, ContentType::InstagramFeed, ['media' => $images(20)]),
+    );
+
+    expect($api->mediaItems)->toHaveCount(20)
+        ->and($mcp->mediaItems)->toHaveCount(20);
+})->with([Platform::Instagram, Platform::InstagramFacebook]);
+
 test('instagram feed accepts the boundary ratios through api and mcp', function (int $width, int $height) {
     $account = netParityAccount(Platform::Instagram);
     $payload = fn () => netParityPayload($account, ContentType::InstagramFeed, ['media' => [netParityImage($width, $height)]]);
@@ -403,6 +429,22 @@ test('instagram feed accepts the boundary ratios through api and mcp', function 
 })->with([
     'portrait 3:4' => [1080, 1440],
     'landscape 1.91:1' => [1910, 1000],
+]);
+
+test('instagram feed refuses an image whose ratio reads just past a bound through api and mcp', function (int $width, int $height, string $key, string $current) {
+    $account = netParityAccount(Platform::Instagram);
+    $payload = netParityPayload($account, ContentType::InstagramFeed, ['media' => [netParityImage($width, $height)]]);
+
+    netParityRefused($payload, trans("posts.form.warnings.{$key}", [
+        'destination' => ContentType::InstagramFeed->destinationLabel(),
+        'current' => $current,
+        'min' => '0.75',
+        'max' => '1.91',
+    ]));
+})->with([
+    'link card 1200x628, 1.9108, rounded up' => [1200, 628, 'aspect_ratio_too_wide', '1.92'],
+    'landscape 2200x1000, whose ratio carries float noise' => [2200, 1000, 'aspect_ratio_too_wide', '2.20'],
+    'portrait 1080x1449, 0.7453, rounded down' => [1080, 1449, 'aspect_ratio_too_narrow', '0.74'],
 ]);
 
 test('facebook and instagram stories accept a photo through api and mcp', function (Platform $platform, ContentType $type) {
@@ -458,12 +500,12 @@ test('the mastodon content warning counts toward the 500 character limit through
     $account = netParityAccount(Platform::Mastodon);
 
     netParityRefused(
-        netParityPayload($account, ContentType::MastodonPost, ['content' => str_repeat('a', 499)], ['spoiler_text' => 'cw']),
+        netParityPayload($account, ContentType::MastodonPost, ['content' => str_repeat('a', 499)], ['visibility' => 'public', 'spoiler_text' => 'cw']),
         __('posts.form.content_exceeds_platform', ['platform' => Platform::Mastodon->label(), 'limit' => 500, 'over' => 1]),
         'destinations.0.content',
     );
 
-    $payload = fn () => netParityPayload($account, ContentType::MastodonPost, ['content' => str_repeat('a', 498)], ['spoiler_text' => 'cw']);
+    $payload = fn () => netParityPayload($account, ContentType::MastodonPost, ['content' => str_repeat('a', 498)], ['visibility' => 'public', 'spoiler_text' => 'cw']);
 
     [$api] = netParityAccepted($payload(), $payload());
 

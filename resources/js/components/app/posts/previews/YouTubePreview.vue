@@ -1,6 +1,5 @@
 <script setup lang="ts">
 import {
-    IconBrandYoutubeFilled,
     IconMessage2,
     IconShare3,
     IconThumbDown,
@@ -12,8 +11,10 @@ import PreviewAvatar from '@/components/app/posts/previews/PreviewAvatar.vue';
 import PreviewText from '@/components/app/posts/previews/PreviewText.vue';
 import PreviewVerticalCard from '@/components/app/posts/previews/PreviewVerticalCard.vue';
 import type { PreviewProps } from '@/components/app/posts/previews/types';
+import PlatformLogo from '@/components/PlatformLogo.vue';
 import { isVideo } from '@/lib/mediaType';
 import { toNullableText } from '@/lib/utils';
+import { Platform } from '@/types/platform';
 
 
 const props = defineProps<PreviewProps>();
@@ -37,7 +38,7 @@ const description = computed(
         ]"
     >
         <template #placeholder>
-            <IconBrandYoutubeFilled class="size-14 text-white" />
+            <PlatformLogo :platform="Platform.YouTube" :size="56" :title="null" />
         </template>
         <template #footer>
             <div class="flex min-w-0 items-center gap-2">

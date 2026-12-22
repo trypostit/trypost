@@ -91,6 +91,13 @@ return [
         'no_data_body' => 'Połącz obsługiwane konto lub poczekaj na pierwsze pobranie w tle. Starsze posty pojawią się podczas importu.',
         'empty_title' => 'Zamień posty w statystyki',
         'empty_body' => 'Poznaj swoje wyniki i odkrywaj możliwości bez zgadywania.',
+        'channel_insights_off' => 'Insights wyłączone',
+        'channel_insights_off_body' => 'Aby zobaczyć tutaj liczby tego kanału X, włącz dla niego Insights.',
+        'channel_insights_off_turn_on' => 'Włącz w ustawieniach',
+        'channel_insights_off_owner_only' => 'Aby zobaczyć tutaj liczby tego kanału X, właściciel konta musi włączyć dla niego Insights.',
+        'insights_off_title' => '{1} Insights są wyłączone dla Twojego kanału X|[2,*] Insights są wyłączone dla Twoich kanałów X',
+        'insights_off_body' => '{1} Aby zobaczyć tutaj wyniki swoich postów, włącz Insights dla tego kanału.|[2,*] Aby zobaczyć tutaj wyniki swoich postów, włącz Insights dla tych kanałów.',
+        'insights_off_member_body' => '{1} Aby zobaczyć tutaj wyniki postów, właściciel konta musi włączyć Insights dla tego kanału.|[2,*] Aby zobaczyć tutaj wyniki postów, właściciel konta musi włączyć Insights dla tych kanałów.',
         'metrics' => 'Metryki',
     ],
     'no_accounts' => 'Brak połączonych kont z analityką.',
@@ -382,6 +389,8 @@ return [
     'insights' => [
         'export' => [
             'button' => 'Eksportuj',
+            'youtube_unavailable' => 'Eksport danych z YouTube jest niedostępny.',
+            'youtube_left_out' => 'Dane z YouTube nie są uwzględnione w eksporcie.',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => 'Okres',
@@ -485,5 +494,74 @@ return [
         'share_caption' => 'Publikuję z TryPost już od tygodni: :count z rzędu!',
         'image_weeks' => 'tyg.',
         'image_tagline' => 'regularnego publikowania!',
+    ],
+    'youtube' => [
+        'dashboard' => [
+            'total_followers' => 'Łącznie subskrybentów',
+            'reactions' => 'Łapki w górę',
+            'followers' => 'Subskrybenci',
+            'followers_chart_mode' => 'Widok wykresu subskrybentów',
+            'followers_line_description' => 'Subskrybenci według konta w czasie',
+            'no_follower_data' => 'Historia subskrybentów nie jest dostępna dla tego okresu.',
+            'no_ranked_posts' => 'Brak filmów z mierzonymi łapkami w górę lub komentarzami w tym okresie.',
+            'filtered_no_followers' => 'Brak danych o subskrybentach dla wybranych kanałów w tym okresie. Wybierz inny zakres dat lub wyczyść filtr kanałów.',
+        ],
+        'channel' => [
+            'series' => [
+                'followers' => 'Subskrybenci',
+                'net_followers' => 'Nowi subskrybenci',
+            ],
+            'metrics_card' => [
+                'not_enough_history' => 'Za mało historii. Liczba subskrybentów zapisywana jest codziennie, wróć wkrótce.',
+                'menu' => [
+                    'followers' => 'Subskrybenci',
+                    'net_followers' => 'Nowi subskrybenci',
+                ],
+                'presets' => [
+                    'content_impact' => [
+                        'title' => 'Posty i subskrybenci',
+                    ],
+                    'audience_growth' => [
+                        'title' => 'Subskrybenci w czasie',
+                    ],
+                    'visibility' => [
+                        'title' => 'Wyświetlenia profilu i subskrybenci',
+                        'about' => 'Pokazuje, ile osób, które odkrywają Twój kanał, zaczyna go subskrybować.',
+                    ],
+                    'follower_growth_rate' => [
+                        'label' => 'Wzrost subskrybentów',
+                        'about' => 'Pokazuje, o ile rosła liczba subskrybentów w każdym z ostatnich 12 miesięcy.',
+                    ],
+                ],
+            ],
+            'metrics' => [
+                'followers' => [
+                    'label' => 'Łącznie subskrybentów',
+                    'about' => 'Liczba subskrybentów na koniec wybranego okresu, według najnowszego odczytu podanego przez YouTube.',
+                ],
+                'reactions' => [
+                    'label' => 'Łapki w górę',
+                    'about' => 'Pokazuje, ile osób dało Twojemu filmowi łapkę w górę.',
+                    'about_network' => 'Pokazuje, ile osób dało Twojemu filmowi łapkę w górę.',
+                ],
+                'net_followers' => [
+                    'label' => 'Nowi subskrybenci',
+                    'about' => 'Zdobyci minus utraceni subskrybenci w wybranym okresie.',
+                ],
+            ],
+        ],
+        'metrics' => [
+            'followers' => 'Subskrybenci',
+            'reactions' => 'Łapki w górę',
+        ],
+        'insights' => [
+            'sync' => [
+                'followers' => 'Liczba subskrybentów jest zapisywana raz dziennie.',
+            ],
+            'about' => [
+                'top_posts' => 'Twoje pięć filmów z okresu z największą liczbą łapek w górę lub komentarzy.',
+                'followers' => 'Subskrybenci na kanał na koniec okresu.',
+            ],
+        ],
     ],
 ];

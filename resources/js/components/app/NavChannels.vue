@@ -6,7 +6,7 @@ import { computed, ref, useTemplateRef } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import NavChannelItem from '@/components/app/NavChannelItem.vue';
-import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
+import PlatformLogo from '@/components/PlatformLogo.vue';
 import { Kbd, KbdGroup } from '@/components/ui/kbd';
 import {
     SidebarGroup,
@@ -279,7 +279,7 @@ const reconnect = (channel: SidebarChannel): void => {
                                 :data-testid="`sidebar-channels-empty-connect-${platform}`"
                                 @click="startConnect(platform)"
                             >
-                                <PlatformBrandIcon :platform="platform" />
+                                <PlatformLogo :size="18" :title="null" :platform="platform" />
                             </button>
                         </TooltipTrigger>
                         <TooltipContent side="top">

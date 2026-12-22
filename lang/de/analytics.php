@@ -91,6 +91,13 @@ return [
         'no_data_body' => 'Verbinde ein unterstütztes Konto oder warte auf die erste Erfassung im Hintergrund. Frühere Beiträge erscheinen während des Imports.',
         'empty_title' => 'Mach aus deinen Posts Insights',
         'empty_body' => 'Verstehe deine Performance und erkenne Chancen ohne Rätselraten.',
+        'channel_insights_off' => 'Insights aus',
+        'channel_insights_off_body' => 'Um die Zahlen dieses X-Kanals hier zu sehen, aktiviere seine Insights.',
+        'channel_insights_off_turn_on' => 'In den Einstellungen aktivieren',
+        'channel_insights_off_owner_only' => 'Um die Zahlen dieses X-Kanals hier zu sehen, muss der Kontoinhaber seine Insights aktivieren.',
+        'insights_off_title' => '{1} Insights sind für deinen X-Kanal aus|[2,*] Insights sind für deine X-Kanäle aus',
+        'insights_off_body' => '{1} Um hier zu sehen, wie deine Beiträge laufen, aktiviere Insights für diesen Kanal.|[2,*] Um hier zu sehen, wie deine Beiträge laufen, aktiviere Insights für diese Kanäle.',
+        'insights_off_member_body' => '{1} Um hier zu sehen, wie deine Beiträge laufen, muss der Kontoinhaber Insights für diesen Kanal aktivieren.|[2,*] Um hier zu sehen, wie deine Beiträge laufen, muss der Kontoinhaber Insights für diese Kanäle aktivieren.',
         'metrics' => 'Kennzahlen',
     ],
     'no_accounts' => 'Keine verbundenen Konten mit Analysedaten.',
@@ -382,6 +389,8 @@ return [
     'insights' => [
         'export' => [
             'button' => 'Exportieren',
+            'youtube_unavailable' => 'Der Export von YouTube-Daten ist nicht verfügbar.',
+            'youtube_left_out' => 'YouTube-Daten sind nicht im Export enthalten.',
             'csv' => 'CSV',
             'markdown' => 'Markdown',
             'range' => 'Zeitraum',
@@ -485,5 +494,74 @@ return [
         'share_caption' => '{1} Ich poste seit :count Woche in Folge mit TryPost!|[0,*] Ich poste seit :count Wochen in Folge mit TryPost!',
         'image_weeks' => '{1} Woche|[0,*] Wochen',
         'image_tagline' => 'regelmäßig gepostet!',
+    ],
+    'youtube' => [
+        'dashboard' => [
+            'total_followers' => 'Abonnenten insgesamt',
+            'reactions' => 'Mag ich',
+            'followers' => 'Abonnenten',
+            'followers_chart_mode' => 'Ansicht des Abonnenten-Diagramms',
+            'followers_line_description' => 'Abonnenten je Konto im Zeitverlauf',
+            'no_follower_data' => 'Für diesen Zeitraum ist kein Abonnenten-Verlauf verfügbar.',
+            'no_ranked_posts' => 'Keine Videos mit erfassten „Mag ich“-Bewertungen oder Kommentaren in diesem Zeitraum.',
+            'filtered_no_followers' => 'Keine Abonnenten-Daten der ausgewählten Kanäle in diesem Zeitraum. Versuche einen anderen Zeitraum oder setze den Kanalfilter zurück.',
+        ],
+        'channel' => [
+            'series' => [
+                'followers' => 'Abonnenten',
+                'net_followers' => 'Neue Abonnenten',
+            ],
+            'metrics_card' => [
+                'not_enough_history' => 'Noch nicht genug Verlauf. Abonnenten werden täglich erfasst – schau bald wieder vorbei.',
+                'menu' => [
+                    'followers' => 'Abonnenten',
+                    'net_followers' => 'Neue Abonnenten',
+                ],
+                'presets' => [
+                    'content_impact' => [
+                        'title' => 'Beiträge und Abonnenten',
+                    ],
+                    'audience_growth' => [
+                        'title' => 'Abonnenten im Zeitverlauf',
+                    ],
+                    'visibility' => [
+                        'title' => 'Profilaufrufe und Abonnenten',
+                        'about' => 'Zeigt, wie viele Menschen, die deinen Kanal entdecken, ihn auch abonnieren.',
+                    ],
+                    'follower_growth_rate' => [
+                        'label' => 'Abonnentenwachstum',
+                        'about' => 'Zeigt, wie stark deine Abonnenten in jedem der letzten 12 Monate gewachsen sind.',
+                    ],
+                ],
+            ],
+            'metrics' => [
+                'followers' => [
+                    'label' => 'Abonnenten insgesamt',
+                    'about' => 'Deine Abonnentenzahl am Ende des gewählten Zeitraums, laut dem neuesten Stand, den YouTube gemeldet hat.',
+                ],
+                'reactions' => [
+                    'label' => 'Mag ich',
+                    'about' => 'Zeigt, wie viele Personen dein Video mit „Mag ich“ bewertet haben.',
+                    'about_network' => 'Zeigt, wie viele Personen dein Video mit „Mag ich“ bewertet haben.',
+                ],
+                'net_followers' => [
+                    'label' => 'Neue Abonnenten',
+                    'about' => 'Gewonnene minus verlorene Abonnenten im gewählten Zeitraum.',
+                ],
+            ],
+        ],
+        'metrics' => [
+            'followers' => 'Abonnenten',
+            'reactions' => 'Mag ich',
+        ],
+        'insights' => [
+            'sync' => [
+                'followers' => 'Abonnentenzahlen werden einmal täglich gespeichert.',
+            ],
+            'about' => [
+                'top_posts' => 'Deine fünf Videos des Zeitraums mit den meisten „Mag ich“-Bewertungen oder Kommentaren.',
+                'followers' => 'Abonnenten pro Kanal am Ende des Zeitraums.',
+            ],
+        ],
     ],
 ];

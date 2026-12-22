@@ -3,15 +3,18 @@
 declare(strict_types=1);
 
 use App\Actions\Post\CreatePosts;
+use App\Dto\MediaItem;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Jobs\PublishPost;
+use App\Models\Media;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Support\PostingSchedule;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * @return list<string>
@@ -176,23 +179,97 @@ test('move to drafts takes the card out of the queue and updates the tab counts'
     expect($page->script("document.querySelector('[data-testid=\"publish-tab-count-queue\"]')?.textContent.trim() ?? '0'"))->toBe('0');
 });
 
-test('duplicate creates a copy and opens it in the composer', function () {
+test('duplicate opens the composer with the post on its channel, and saves a copy to another network too', function () {
+    Storage::fake();
     [$user, $workspace, $channel] = cardActionsSetup();
+    $x = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id, 'timezone' => 'UTC']);
     $queued = cardActionsPost($user, $workspace, $channel);
+    $image = Media::factory()->ownedByPost($queued)->create(['meta' => ['width' => 1, 'height' => 1]]);
+    Storage::put($image->path, (string) file_get_contents(base_path('tests/fixtures/1x1.png')));
+    $queued->update(['media' => [MediaItem::fromMedia($image)->toArray()]]);
     $this->actingAs($user);
 
     $page = visit(route('app.posts.index'));
     openCardActionsMenu($page, $queued->id);
     $page->click("@post-duplicate-{$queued->id}");
-    waitFor($page, '@post-composer-dialog');
+    waitForOpen($page, '@post-composer-dialog');
+    waitFor($page, "@composer-account-{$channel->id}");
 
-    $copy = Post::query()->where('workspace_id', $workspace->id)->whereKeyNot($queued->id)->first();
+    expect(Post::query()->count())->toBe(1)
+        ->and($page->script('new URLSearchParams(location.search).get("edit")'))->toBeNull();
+    $page->assertPresent("@composer-account-{$channel->id}")
+        ->assertMissing("@composer-account-{$x->id}")
+        ->assertSeeIn('@post-composer-dialog', 'Card actions post');
 
-    expect($copy)->not->toBeNull()
-        ->and($copy->content)->toBe($queued->content)
-        ->and($page->script('new URLSearchParams(location.search).get("edit")'))->toBe($copy->id);
-    $page->assertVisible('@post-composer-dialog')
+    $page->click('@composer-add-account')
+        ->click("@composer-account-option-{$x->id}");
+    waitFor($page, "@composer-account-{$x->id}");
+    $page->click('@composer-save-draft');
+    waitForGone($page, '@post-composer-dialog');
+
+    $copies = Post::query()->whereKeyNot($queued->id)->get();
+
+    expect($copies->pluck('social_account_id')->all())->toEqualCanonicalizing([$channel->id, $x->id])
+        ->and($copies->pluck('content')->unique()->all())->toBe(['Card actions post'])
+        ->and($copies->map(fn (Post $copy): string => $copy->ownedMedia()->sole()->id)->unique())->toHaveCount(2)
+        ->and($image->fresh()->post_id)->toBe($queued->id);
+    $page->assertNoJavaScriptErrors();
+});
+
+test('duplicating a draft without a channel opens the composer with no channel picked', function () {
+    [$user, $workspace, $channel] = cardActionsSetup();
+    $draft = Post::factory()->create([
+        'workspace_id' => $workspace->id,
+        'user_id' => $user->id,
+        'content' => 'A draft from before channels',
+    ]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.posts.index', ['tab' => 'drafts']));
+    openCardActionsMenu($page, $draft->id);
+    $page->click("@post-duplicate-{$draft->id}");
+    waitForOpen($page, '@post-composer-dialog');
+    waitForState($page, '@composer-base-content', "element.value === 'A draft from before channels'");
+
+    $page->assertMissing("@composer-account-{$channel->id}")
         ->assertNoJavaScriptErrors();
+    expect(Post::query()->count())->toBe(1);
+});
+
+test('a duplicate keeps the original\'s settings on its own network only', function () {
+    [$user, $workspace, $channel] = cardActionsSetup();
+    $x = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id, 'timezone' => 'UTC']);
+    $original = CreatePosts::execute($workspace, $user, [
+        'status' => 'draft',
+        'content' => 'Thread opener',
+        'media' => [],
+        'destinations' => [[
+            'social_account_id' => $x->id,
+            'content_type' => ContentType::XPost->value,
+            'meta' => ['thread_replies' => [['text' => 'Second post', 'media' => []]]],
+        ]],
+    ])->sole();
+    $this->actingAs($user);
+
+    $page = visit(route('app.posts.index', ['tab' => 'drafts']));
+    openCardActionsMenu($page, $original->id);
+    $page->click("@post-duplicate-{$original->id}");
+    waitForOpen($page, '@post-composer-dialog');
+    waitFor($page, "@composer-account-{$x->id}");
+
+    $page->click('@composer-add-account')
+        ->click("@composer-account-option-{$channel->id}");
+    waitFor($page, "@composer-account-{$channel->id}");
+    $page->click('@composer-save-draft');
+    waitForGone($page, '@post-composer-dialog');
+
+    $xCopy = Post::query()->whereKeyNot($original->id)->where('social_account_id', $x->id)->sole();
+    $linkedinCopy = Post::query()->where('social_account_id', $channel->id)->sole();
+
+    expect(data_get($xCopy->meta, 'thread_replies.0.text'))->toBe('Second post')
+        ->and(data_get($linkedinCopy->meta, 'thread_replies'))->toBeNull()
+        ->and($linkedinCopy->content_type)->toBe(ContentType::LinkedInPost);
+    $page->assertNoJavaScriptErrors();
 });
 
 test('post details opens a read-only preview of the post', function () {

@@ -44,7 +44,7 @@ class BuildChannelMetricSeries
 
     /**
      * @param  array<string, bool>|null  $availability  The channel's metric availability, when already resolved for this request.
-     * @return array{resolution: string, metrics: list<string>, range: array{start: string, end: string}, previous_range: array{start: string, end: string}, current: list<array{start: string, end: string, values: array<string, int|null>}>, previous: list<array{start: string, end: string, values: array<string, int|null>}>, totals: array{current: array<string, int|null>, previous: array<string, int|null>}}
+     * @return array{resolution: string, metrics: list<string>, range: array{start: string, end: string}, previous_range: array{start: string, end: string}|null, current: list<array{start: string, end: string, values: array<string, int|null>}>, previous: list<array{start: string, end: string, values: array<string, int|null>}>, totals: array{current: array<string, int|null>, previous: array<string, int|null>}}
      */
     public function handle(SocialAccount $channel, string $accountKey, DateRange $current, WeekStart $weekStart = WeekStart::DEFAULT, ?PublicationFilter $filter = null, ?array $availability = null): array
     {
@@ -86,7 +86,7 @@ class BuildChannelMetricSeries
         $currentPoints = $this->withFollowers(data_get($points, 'current'), $followers, $current);
         $previousPoints = $this->withFollowers(data_get($points, 'previous'), $followers, $previous);
 
-        return [
+        $series = [
             'resolution' => $resolution,
             'metrics' => $metrics,
             'range' => $current->toArray(),
@@ -96,6 +96,33 @@ class BuildChannelMetricSeries
             'totals' => [
                 'current' => $this->totals($currentPoints, $metrics),
                 'previous' => $this->totals($previousPoints, $metrics),
+            ],
+        ];
+
+        if ($channel->platform->showsDerivedMetrics()) {
+            return $series;
+        }
+
+        return $this->withoutPreviousPeriod($series, $metrics);
+    }
+
+    /**
+     * YouTube's API policies forbid comparing its data with a period TryPost picked, so its
+     * series carries the selected period only.
+     *
+     * @param  array<string, mixed>  $series
+     * @param  list<string>  $metrics
+     * @return array<string, mixed>
+     */
+    private function withoutPreviousPeriod(array $series, array $metrics): array
+    {
+        return [
+            ...$series,
+            'previous_range' => null,
+            'previous' => [],
+            'totals' => [
+                'current' => data_get($series, 'totals.current'),
+                'previous' => array_fill_keys($metrics, null),
             ],
         ];
     }

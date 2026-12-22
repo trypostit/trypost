@@ -60,21 +60,6 @@ class PostPolicy
     }
 
     /**
-     * Authorize duplicating a post into the user's current workspace as a
-     * fresh draft. The post must live in the user's current workspace
-     * (404 otherwise — tenancy guard, see `view()`) AND the user must
-     * have permission to create posts there (403 otherwise).
-     */
-    public function duplicate(User $user, Post $post): bool|Response
-    {
-        if ($this->isHidden($user, $post)) {
-            return Response::denyAsNotFound();
-        }
-
-        return $user->can('createPost', $user->currentWorkspace);
-    }
-
-    /**
      * Authorize approving or rejecting a pending post: tenancy guard (404 across
      * tenants) then the approver gate (members who publish directly).
      */
@@ -85,6 +70,19 @@ class PostPolicy
         }
 
         return $user->can('approvePosts', $user->currentWorkspace);
+    }
+
+    public function retry(User $user, Post $post): Response
+    {
+        if ($post->workspace_id !== $user->current_workspace_id) {
+            return Response::denyAsNotFound();
+        }
+
+        if (! $user->can('publishDirectly', $user->currentWorkspace)) {
+            return Response::deny();
+        }
+
+        return Response::allow();
     }
 
     /**

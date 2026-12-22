@@ -3,7 +3,6 @@ import { router, usePage } from '@inertiajs/vue3';
 import { computed, ref, watch } from 'vue';
 
 import PostComposerDialog from '@/components/app/posts/composer/PostComposerDialog.vue';
-import { clearComposerAutosave } from '@/composables/app/useComposerAutosave';
 import { useComposerData } from '@/composables/app/useComposerData';
 import {
     closePostComposer,
@@ -81,10 +80,6 @@ const submitComposition = (
         preserveScroll: true,
         only: [] as string[],
         onSuccess: () => {
-            clearComposerAutosave(
-                page.props.auth?.user?.id,
-                page.props.auth?.currentWorkspace?.id,
-            );
             closePostComposer();
             if (createAnother) openPostComposer();
             onSaved?.();

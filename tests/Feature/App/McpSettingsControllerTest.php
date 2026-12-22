@@ -30,7 +30,7 @@ it('shows the mcp settings page', function (): void {
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('app/settings/workspace/Mcp')
-            ->where('mcpUrl', route('mcp.trypost'))
+            ->missing('mcpUrl')
             ->missing('docsUrl')
             ->missing('mcpClients')
             ->has('connectedClients'));
@@ -44,8 +44,7 @@ it('shows the mcp settings page without a subscription in self-hosted mode', fun
         ->get(route('app.mcp.index'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page
-            ->component('app/settings/workspace/Mcp')
-            ->where('mcpUrl', route('mcp.trypost')));
+            ->component('app/settings/workspace/Mcp'));
 });
 
 it('lists only the current users oauth clients as connected, excluding personal access tokens', function (): void {

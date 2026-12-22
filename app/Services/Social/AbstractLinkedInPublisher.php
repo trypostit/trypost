@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services\Social;
 
-use App\Dto\MediaItem;
+use App\Dto\Post\ThreadSegmentToPublish;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
@@ -24,7 +24,6 @@ use App\Support\Social\PublishContentValidator;
 use App\Support\Social\ThreadProgress;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -78,8 +77,6 @@ abstract class AbstractLinkedInPublisher
      */
     private const string LITTLE_TEXT_PATTERN = '/(?:https?:\/\/|www\.)\S+|(?<![\p{L}\p{N}_\/=&])#(?=\p{N}*\p{L})(*SKIP)(*FAIL)|'.self::LITTLE_RESERVED.'/iu';
 
-    private string $apiVersion = '202601';
-
     private string $accessToken;
 
     protected SocialAccount $account;
@@ -121,7 +118,7 @@ abstract class AbstractLinkedInPublisher
         }
 
         $this->accessToken = $this->account->access_token;
-        $rootHash = ThreadProgress::hash((string) $content, $post->mediaItems->map(fn (MediaItem $item): string => $item->id)->all());
+        $rootHash = ThreadProgress::hash((string) $content, $post->mediaItems);
 
         try {
             return $this->publishWithComment($post, $content, $rootHash);
@@ -139,8 +136,8 @@ abstract class AbstractLinkedInPublisher
             $post,
             $rootHash,
             fn (): array => $this->dispatchByMedia($content, $post),
-            fn (string $text, Collection $media, array $previous, array $root): array => [
-                'id' => $this->createComment((string) data_get($root, 'id'), $text),
+            fn (ThreadSegmentToPublish $reply, array $previous, array $root): array => [
+                'id' => $this->createComment((string) data_get($root, 'id'), $reply->text),
             ],
         );
     }
@@ -801,7 +798,7 @@ abstract class AbstractLinkedInPublisher
         return $this->socialHttp()->withToken($this->accessToken)
             ->withHeaders([
                 'X-Restli-Protocol-Version' => '2.0.0',
-                'LinkedIn-Version' => $this->apiVersion,
+                'LinkedIn-Version' => config("trypost.platforms.{$this->platform()->value}.api_version"),
                 'Content-Type' => 'application/json',
             ]);
     }

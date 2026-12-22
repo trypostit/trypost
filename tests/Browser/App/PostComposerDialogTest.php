@@ -289,7 +289,7 @@ test('composer can search channels, preview a selected account, and expand to th
     expect(abs($viewport['width'] - $viewport['viewportWidth']))->toBeLessThan(2)
         ->and(abs($viewport['height'] - $viewport['viewportHeight']))->toBeLessThan(2);
     expect($page->script('document.querySelectorAll("[data-testid=composer-all-accounts] [data-slot=avatar]").length'))->toBe(2)
-        ->and($page->script('document.querySelectorAll("[data-testid=composer-all-accounts] img").length'))->toBe(2);
+        ->and(elementsMap($page, '@composer-all-accounts @platform-logo', 'true'))->toHaveCount(2);
 
     $composerPosition = <<<'JS'
         (async () => {
@@ -393,12 +393,12 @@ test('composer renders the Facebook and TikTok previews even before media is upl
         ->click('@composer-select-all')
         ->fill('@composer-base-content', 'Facebook and TikTok preview');
 
-    expect($page->script(<<<'JS'
-        [...document.querySelectorAll('[data-testid="composer-preview-card"]')].map((card) => ({
-            platform: card.querySelector('h4')?.textContent?.trim(),
-            hasFrame: Boolean(card.querySelector('[data-testid="composer-preview-frame"]')),
-            hasCaption: card.textContent?.includes('Facebook and TikTok preview'),
-        }))
+    expect(elementsMap($page, '@composer-preview-card', <<<'JS'
+        ({
+            platform: element.querySelector('[data-testid="composer-preview-label"]')?.innerText?.trim(),
+            hasFrame: Boolean(element.querySelector('[data-testid="composer-preview-frame"]')),
+            hasCaption: element.textContent?.includes('Facebook and TikTok preview'),
+        })
     JS))->toEqual([
         ['platform' => 'Facebook', 'hasFrame' => true, 'hasCaption' => true],
         ['platform' => 'TikTok', 'hasFrame' => true, 'hasCaption' => true],
@@ -660,15 +660,15 @@ test('creating a four account draft keeps composition in the browser until save'
     $page = visit(route('app.posts.create'));
     $page->assertVisible('@post-composer-dialog');
     expect(Post::where('workspace_id', $workspace->id)->count())->toBe(0);
-    expect($page->script('getComputedStyle(document.querySelector("[data-testid=composer-all-accounts] [aria-hidden=true]")).filter'))->toBe('grayscale(1)')
-        ->and($page->script('document.querySelector("[data-testid=composer-all-accounts]").textContent'))->toContain('+2');
+    expect(elementsMap($page, '@composer-all-accounts [aria-hidden=true]', 'getComputedStyle(element).filter'))->not->toBeEmpty()->each->toBe('none')
+        ->and($page->text('@composer-all-accounts'))->toContain('+2');
 
     $page->click('@composer-add-account');
     foreach ($accounts as $account) {
         $page->click("@composer-account-option-{$account->id}")
             ->assertVisible('@composer-account-search');
     }
-    expect($page->script('getComputedStyle(document.querySelector("[data-testid^=composer-account-] img")).filter'))->toBe('none');
+    expect(elementsMap($page, '[data-testid^=composer-account-] @platform-logo', 'getComputedStyle(element).filter'))->not->toBeEmpty()->each->toBe('none');
 
     $page->assertVisible('@composer-save-draft')
         ->assertVisible('@composer-schedule-trigger')
@@ -922,8 +922,7 @@ test('going back to the shared step asks first and discards the per-network edit
         ->assertValue('@composer-base-content', 'LinkedIn only')
         ->assertNoJavaScriptErrors();
 });
-test('X remaining characters use the same link defusing as its preview', function () {
-    config()->set('trypost.platforms.x.defuse_links', true);
+test('X remaining characters count a link as written', function () {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -935,12 +934,11 @@ test('X remaining characters use the same link defusing as its preview', functio
     $page = visit(route('app.posts.create'));
     waitForComposerReady($page);
     $page->click('@composer-add-account')->click("@composer-account-option-{$account->id}")
-        ->fill("@composer-caption-{$account->id}", 'https://example.com/post')
-        ->assertVisible("@composer-char-count-{$account->id}");
+        ->fill("@composer-caption-{$account->id}", 'https://example.com/post');
 
-    expect(trim((string) $page->script("document.querySelector('[data-testid=\"composer-char-count-{$account->id}\"]').textContent")))
-        ->toBe((string) (280 - mb_strlen('example(.)com/post')));
-    $page->assertSee('example(.)com/post');
+    waitForState($page, "@composer-char-count-{$account->id}", "element.textContent.trim() === '".(280 - mb_strlen('https://example.com/post'))."'");
+    $page->assertSee('https://example.com/post')
+        ->assertNoJavaScriptErrors();
 });
 
 test('selecting a new image uploads an asset before any post is saved', function () {

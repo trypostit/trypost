@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Post\BuildPublishPageProps;
 use App\Enums\Facebook\CoverFailure;
+use App\Exceptions\Social\ErrorCategory;
 use App\Http\Resources\App\PostCardResource;
 use App\Models\Post;
 use App\Models\SocialAccount;
@@ -51,7 +52,7 @@ test('a card keeps the shape of the post with its channel, labels and a short au
     $first = Post::factory()->forAccount($this->channel)->scheduled()->create(['user_id' => $this->user->id]);
     $second = Post::factory()->forAccount($this->channel)->failed()->create([
         'user_id' => $this->user->id,
-        'error_context' => ['category' => 'auth', 'failed_at' => now()->toIso8601String()],
+        'error_context' => ['category' => ErrorCategory::Permission->value, 'failed_at' => now()->toIso8601String()],
     ]);
     $first->labels()->attach($label);
 
@@ -68,7 +69,7 @@ test('a card keeps the shape of the post with its channel, labels and a short au
         ->and(data_get($cards, '0.social_account.id'))->toBe($this->channel->id)
         ->and(data_get($cards, '1.social_account'))->toEqual(data_get($cards, '0.social_account'))
         ->and(data_get($cards, '0.user'))->toBe(['id' => $this->user->id, 'name' => $this->user->name, 'photo_url' => $this->user->photo_url])
-        ->and(data_get($cards, '1.failure.category'))->toBe('auth')
+        ->and(data_get($cards, '1.failure.category'))->toBe(ErrorCategory::Permission->value)
         ->and($posts->first()->getHidden())->not->toContain('user', 'socialAccount');
 });
 
@@ -111,4 +112,15 @@ test('a facebook video published without its cover shows the warning, not a fail
 
     expect($card['failure'])->toBeNull()
         ->and($card['facebook_cover_warning'])->toBeTrue();
+});
+
+test('a failure category the app does not know reads as no category', function () {
+    $post = Post::factory()->forAccount($this->channel)->failed()->create([
+        'user_id' => $this->user->id,
+        'error_context' => ['category' => 'review_unconfirmed', 'failed_at' => now()->toIso8601String()],
+    ]);
+
+    $card = PostCardResource::make($post->fresh())->resolve();
+
+    expect(data_get($card, 'failure.category'))->toBeNull();
 });

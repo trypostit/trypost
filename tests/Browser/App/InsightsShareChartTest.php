@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Symfony\Component\HttpFoundation\Response;
 
-function insightsShareBrowserUser(): array
+function insightsShareBrowserUser(Platform $platform = Platform::Instagram): array
 {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id, 'name' => 'Acme Studio']);
@@ -27,15 +27,15 @@ function insightsShareBrowserUser(): array
     $user->update(['current_workspace_id' => $workspace->id]);
     subscribeAccount($user->account);
 
-    $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);
+    $account = SocialAccount::factory()->create(['workspace_id' => $workspace->id, 'platform' => $platform]);
 
     foreach ([5, 3] as $daysAgo) {
         AnalyticsAccountDailySnapshot::factory()->create([
             'workspace_id' => $workspace->id,
             'social_account_id' => $account->id,
             'social_account_key' => $account->id,
-            'platform' => Platform::Instagram,
-            'network' => Platform::Instagram->network(),
+            'platform' => $platform,
+            'network' => $platform->network(),
             'platform_user_id' => $account->platform_user_id,
             'date' => now('UTC')->subDays($daysAgo)->toDateString(),
             'followers_count' => 120 + $daysAgo,
@@ -305,6 +305,34 @@ test('Create post opens the composer with the card’s number as the post text',
     expect(composerText($page))->toStartWith('Followers across our channels: 123 (');
     $page->assertNoJavaScriptErrors();
 });
+
+test('a youtube followers card is shared under youtube’s own word, subscribers', function () {
+    [$user] = insightsShareBrowserUser(Platform::YouTube);
+    $this->actingAs($user);
+
+    $page = visit(route('app.insights'));
+    openShareCard($page, '@share-followers');
+    $page->click('@share-chart-post');
+
+    expect(composerText($page))->toStartWith('Subscribers across our channels: 123 (');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a share card of youtube numbers shows no change, while another network’s does', function (Platform $platform, string $route, string $button, string $changes) {
+    [$user, $account] = insightsShareBrowserUser($platform);
+    $this->actingAs($user);
+
+    $page = visit(route($route, $route === 'app.insights' ? [] : $account));
+    openShareCard($page, $button);
+
+    $page->assertAttribute('@share-chart-preview', 'data-changes', $changes);
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'youtube followers' => [Platform::YouTube, 'app.insights', '@share-followers', 'none'],
+    'instagram followers' => [Platform::Instagram, 'app.insights', '@share-followers', 'shown'],
+    'youtube channel metrics' => [Platform::YouTube, 'app.channels.insights', '@share-channel-metrics', 'none'],
+    'instagram channel metrics' => [Platform::Instagram, 'app.channels.insights', '@share-channel-metrics', 'shown'],
+]);
 
 test('the channel chart’s post text leaves out a metric that has no value', function () {
     [$user, $account] = insightsShareBrowserUser();

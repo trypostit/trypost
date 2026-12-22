@@ -330,9 +330,25 @@ return [
 
     'actions' => [
         'view' => '查看帖子',
+        'retry' => '重试',
     ],
 
     'form' => [
+        'x_balance' => [
+            'subscribe' => '立即订阅',
+            'blocked' => '你的余额不足以支付这条 X 帖子',
+            'warning' => [
+                'owner' => '你的余额 :balance 不足以支付这条 X 帖子。要立即发布，请先充值。',
+                'member' => '余额 :balance 不足以支付这条 X 帖子。要立即发布，需要 :owner 充值。',
+                'owner_unsubscribed' => '你的余额 :balance 不足以支付这条 X 帖子。要立即发布，请订阅并充值。',
+            ],
+            'warning_scheduled' => [
+                'owner' => '你的余额 :balance 不足以支付这条 X 帖子。请在预定时间前充值，否则它不会发布。',
+                'member' => '余额 :balance 不足以支付这条 X 帖子。:owner 需要在预定时间前充值，否则它不会发布。',
+                'owner_unsubscribed' => '你的余额 :balance 不足以支付这条 X 帖子。请在预定时间前订阅并充值，否则它不会发布。',
+            ],
+            'add_funds' => '充值',
+        ],
         'post_type' => '帖子类型',
         'board' => '图板',
         'select_board' => '选择一个图板',
@@ -362,6 +378,7 @@ return [
                 'private_disabled_branded' => '品牌内容的可见性不能设为私密。',
             ],
             'privacy_hint' => '可用选项取决于你的 TikTok 账号设置。',
+            'privacy_public_unavailable' => '你的 TikTok 账号是私密账号，因此帖子无法对所有人公开。如需公开发布，请在 TikTok 中将账号设为公开。',
             'auto_add_music' => '自动添加音乐',
             'auto_add_music_hint' => '此功能仅对照片可用。它会添加一段默认音乐，你之后可以更换。',
             'disclose' => '披露视频内容',
@@ -523,6 +540,13 @@ return [
         'mastodon' => [
             'content_warning' => '内容警告',
             'content_warning_placeholder' => '为你的帖子添加警告信息',
+            'visibility' => [
+                'label' => '可见范围',
+                'public' => '公开',
+                'unlisted' => '悄悄公开',
+                'private' => '仅关注者',
+            ],
+            'visibility_required' => '选择谁可以在 Mastodon 上看到这条帖子。',
         ],
         'thread' => [
             'start' => '开始帖子串',
@@ -868,7 +892,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => '最长 3 分钟的竖版视频',
+            'description' => '最长 3 分钟的方形或竖版视频',
         ],
         'x_post' => [
             'label' => '帖子',
@@ -971,6 +995,11 @@ return [
         'account_token_expired' => '社交账号会话已过期——请重新连接',
         'platform_unavailable' => '平台暂时不可用。我们稍后会重试。',
         'platform_unavailable_exhausted' => '多次重试后平台仍不可用。请稍后再试。',
+        'daily_limit' => [
+            'channel' => '此频道在 24 小时内已达到 :network 的 :limit 条帖子上限。请稍后使用“立即发布”，或将此帖子改期。',
+            'facebook_reels' => '此主页在 24 小时内已达到 :limit 条 Reels 上限。请稍后使用“立即发布”，或将此帖子改期。',
+            'network_quota' => ':network 表示此账号今天已没有剩余的发帖额度。请稍后使用“立即发布”，或将此帖子改期。',
+        ],
         'publishing_timed_out' => '发布超时。请重试。',
         'rejected_in_review' => 'Google 在审核中拒绝了这篇帖子。请修改内容或图片后重试。',
         'review_unconfirmed' => 'Google 始终未确认这篇帖子。请检查你的商家资料后重试。',
@@ -978,6 +1007,11 @@ return [
             'processing_failed' => 'Instagram 无法处理此媒体，请换一个文件。',
             'comment_unconfirmed' => 'Instagram 未确认评论。请先在 Instagram 查看帖子，再重试。',
         ],
+        'x' => [
+            'post_unconfirmed' => 'X 未确认此帖子。请查看你的 X 主页，如果帖子不在，请联系支持团队重新发布。',
+            'insufficient_balance' => '余额不足，无法在 X 上发布此帖子。请充值后选择“重试”。',
+        ],
+        'retry_unavailable' => '现在无法重试这条帖子。请刷新页面并查看其状态。',
         'pinterest' => [
             'pin_unconfirmed' => 'Pinterest 未确认 Pin。请先在 Pinterest 查看你的图板，再重试。',
         ],
@@ -995,16 +1029,16 @@ return [
             'upload_unconfirmed' => 'YouTube 在完成上传时失败。重试前请先检查你的频道：视频可能已经在那里了。',
         ],
         'google_business' => [
-            'no_location' => '此 Google 商家资料账号尚未配置地点。请重新连接。',
+            'no_location' => '此 Google Business 账号尚未配置地点。请重新连接。',
             'permission_denied' => '权限被拒绝。请重新连接并确认对此地点的访问权限。',
             'not_found' => '找不到该地点。可能已被删除 — 请重新连接。',
             'invalid_content' => '帖子内容无效。请检查帖子详情。',
             'rate_limited' => '已超出请求限额。请稍后再试。',
-            'server_error' => 'Google 商家资料服务器错误。请重试。',
-            'rejected' => 'Google 商家资料拒绝了这篇帖子。请重试。',
+            'server_error' => 'Google Business 服务器错误。请重试。',
+            'rejected' => 'Google Business 拒绝了这篇帖子。请重试。',
             'event_dates_required' => '这篇帖子需要开始日期和结束日期。请添加后重试。',
-            'token_expired' => 'Google 商家资料访问令牌无效或已过期',
-            'no_refresh_token' => '此 Google 商家资料账号没有可用的刷新令牌',
+            'token_expired' => 'Google Business 访问令牌无效或已过期',
+            'no_refresh_token' => '此 Google Business 账号没有可用的刷新令牌',
         ],
     ],
 
@@ -1110,6 +1144,7 @@ return [
                 'token_expired' => '频道连接已过期，重新连接后即可再次发布。',
                 'job_failed' => '发布在平台确认帖子之前中止了。',
                 'refused' => '平台每次都拒绝了这条帖子。如需发布，请使用“复制帖子”并重新安排。',
+                'daily_limit' => '此频道已达到每日发布上限。',
             ],
         ],
         'goal' => '本周已发送 :sent/:goal 篇帖子',

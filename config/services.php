@@ -127,7 +127,7 @@ return [
         'redirect' => env('DISCORD_CLIENT_REDIRECT'),
     ],
 
-    // Google Business Profile — dedicated OAuth app, isolated from 'google'
+    // Google Business — dedicated OAuth app, isolated from 'google'
     // (YouTube) so adding the sensitive business.manage scope never triggers
     // Google to re-review the YouTube app's already-verified scope set.
     'google-business' => [

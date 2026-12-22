@@ -7,6 +7,7 @@ namespace App\Http\Middleware\App;
 use App\Actions\AccessToken\HasConnectedMcpClient;
 use App\Actions\Analytics\ShowPostingStreak;
 use App\Actions\Changelog\BuildChangelogProps;
+use App\Actions\Wallet\ShowWalletStatus;
 use App\Enums\Auth\SocialAuthProvider;
 use App\Enums\Media\CropPreset;
 use App\Enums\Media\Source as MediaSource;
@@ -21,6 +22,7 @@ use App\Http\Resources\App\HandleInertiaRequests\AuthUserResource;
 use App\Http\Resources\App\HandleInertiaRequests\AuthWorkspaceResource;
 use App\Http\Resources\App\HandleInertiaRequests\ComposerResource;
 use App\Http\Resources\App\HandleInertiaRequests\SidebarChannelResource;
+use App\Http\Resources\App\HandleInertiaRequests\XPublishPricesResource;
 use App\Http\Resources\App\PlanResource;
 use App\Models\Account;
 use App\Models\Plan;
@@ -30,6 +32,7 @@ use App\Support\Admin\Impersonation;
 use App\Support\Auth\LoginMethods;
 use App\Support\HeicConverter;
 use App\Support\LinkTlds;
+use App\Support\Wallet\WalletBilling;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
@@ -82,6 +85,7 @@ class HandleInertiaRequests extends Middleware
             'tracking' => Inertia::always(! $impersonating && ! $request->routeIs('admin.*')),
             'usage' => fn (): ?array => $account && ! $isSelfHosted ? $account->usage() : null,
             'features' => fn (): ?array => $account && ! $isSelfHosted ? $account->featureLimits() : null,
+            'walletStatus' => fn (): ?array => ShowWalletStatus::forPage($user),
             ...($user ? BuildChangelogProps::execute($user) : []),
             'flash' => Inertia::always(fn (): array => $request->session()->get('flash', [])),
             'applicationUrl' => config('app.url'),
@@ -143,7 +147,7 @@ class HandleInertiaRequests extends Middleware
                 ],
             ] : []),
             ...(filled($workspace) ? ['composer' => ComposerResource::once($workspace)] : []),
-            ...(filled($user) && config('trypost.platforms.x.defuse_links') ? ['xLinkTlds' => fn (): array => LinkTlds::all()] : []),
+            ...$this->xPublishPricingProps($user),
         ];
     }
 
@@ -167,6 +171,21 @@ class HandleInertiaRequests extends Middleware
         }
 
         return $user;
+    }
+
+    /**
+     * @return array<string, callable(): array<array-key, mixed>>
+     */
+    private function xPublishPricingProps(?User $user): array
+    {
+        if (blank($user) || ! WalletBilling::isEnabled()) {
+            return [];
+        }
+
+        return [
+            'xLinkTlds' => fn (): array => LinkTlds::all(),
+            'xPublishPrices' => fn (): array => XPublishPricesResource::make(null)->resolve(),
+        ];
     }
 
     /**

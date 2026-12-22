@@ -8,7 +8,7 @@ defineProps<{
 </script>
 
 <template>
-    <span class="flex items-center -space-x-1.5 grayscale" aria-hidden="true">
+    <span class="flex items-center -space-x-1.5" aria-hidden="true">
         <ChannelAvatar
             :status="account.status"
             :account-id="account.id"

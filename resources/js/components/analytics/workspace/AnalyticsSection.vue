@@ -13,7 +13,7 @@ defineProps<{
     subtitleTestid?: string;
     range?: WorkspaceAnalyticsReport['range'];
     /** The period the section's changes compare against, shown next to `range`. */
-    previousRange?: WorkspaceAnalyticsReport['range'];
+    previousRange?: WorkspaceAnalyticsReport['previous_range'];
     flush?: boolean;
 }>();
 </script>

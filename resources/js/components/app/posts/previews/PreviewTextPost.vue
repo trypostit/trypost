@@ -13,8 +13,9 @@ import type {
 } from '@/components/app/posts/previews/types';
 import VerifiedBadge from '@/components/app/VerifiedBadge.vue';
 import { firstHttpUrl, useLinkCard } from '@/composables/app/useLinkCard';
+import { truncatePreviewText } from '@/lib/app/previewText';
+import { filled } from '@/lib/helpers';
 import type { MediaItem } from '@/types/app/media';
-
 
 const props = withDefaults(
     defineProps<{
@@ -106,11 +107,13 @@ const isTruncated = computed(
         props.truncate !== null && props.content.length > props.truncate,
 );
 
-const visibleContent = computed((): string =>
-    isTruncated.value
-        ? props.content.slice(0, props.truncate ?? undefined).trimEnd()
-        : props.content,
-);
+const visibleContent = computed((): string => {
+    if (filled(props.truncate)) {
+        return truncatePreviewText(props.content, props.truncate);
+    }
+
+    return props.content;
+});
 
 const subtitle = computed((): string =>
     [props.handle, props.caption].filter(Boolean).join(' · '),

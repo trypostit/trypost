@@ -6,7 +6,6 @@ namespace App\Jobs\Analytics;
 
 use App\Actions\Analytics\ResolveAnalyticsAccountKey;
 use App\Actions\Analytics\WriteAccountDailySnapshot;
-use App\Enums\Analytics\ObservationProvenance;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Models\AnalyticsAccountDailySnapshot;
 use App\Models\SocialAccount;
@@ -71,7 +70,7 @@ class CollectAccountDailySnapshot implements ShouldQueue
         }
 
         $channel = SocialAccount::query()
-            ->connected()
+            ->collectingAnalytics()
             ->find($this->socialAccountId);
 
         if (! $channel?->workspace->account->hasAppAccess()
@@ -80,10 +79,7 @@ class CollectAccountDailySnapshot implements ShouldQueue
         }
 
         $alreadyCollected = AnalyticsAccountDailySnapshot::query()
-            ->where('workspace_id', $channel->workspace_id)
-            ->where('social_account_key', $accountKeys->for($channel))
-            ->where('date', $this->observationDate)
-            ->where('provenance', ObservationProvenance::Actual)
+            ->observedOn($channel->workspace_id, $accountKeys->for($channel), $this->observationDate)
             ->exists();
 
         if ($alreadyCollected) {
@@ -98,6 +94,10 @@ class CollectAccountDailySnapshot implements ShouldQueue
             $writer->handle($channel, $observation);
             $log->record($channel, 'followers', $this->observationDate, $this->attempts(), 'actual');
         } catch (AnalyticsCollectionException $exception) {
+            if ($exception->skipped) {
+                return;
+            }
+
             if (in_array($exception->category, ['authentication', 'permission'], true)) {
                 $log->record($channel, 'followers', $this->observationDate, $this->attempts(), $exception->category);
 

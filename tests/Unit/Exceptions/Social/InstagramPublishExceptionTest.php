@@ -216,3 +216,13 @@ test('a container status is marked only for a subcode caused by the account', fu
     'unsupported video format' => [2207026, true],
     'the media type we send' => [2207023, false],
 ]);
+
+test('a rate limit code is a rate limit whatever server error subcode comes with it', function (int $subcode) {
+    Http::fake([
+        'graph.instagram.com/rate-limited' => Http::response(['error' => ['message' => 'Application request limit reached', 'code' => 4, 'error_subcode' => $subcode]], 400),
+        'graph.instagram.com/server-error' => Http::response(['error' => ['message' => 'Server error', 'code' => 36000, 'error_subcode' => $subcode]], 400),
+    ]);
+
+    expect(InstagramPublishException::fromApiResponse(Http::post('https://graph.instagram.com/rate-limited'))->category)->toBe(ErrorCategory::RateLimit)
+        ->and(InstagramPublishException::fromApiResponse(Http::post('https://graph.instagram.com/server-error'))->category)->toBe(ErrorCategory::ServerError);
+})->with([2207001, 2207003, 2207006, 2207008, 2207020, 2207027, 2207032, 2207052, 2207053]);
