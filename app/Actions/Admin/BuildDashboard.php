@@ -57,7 +57,7 @@ class BuildDashboard
      *         quotas: list<array{source: string, label: string, detail: string}>
      *     },
      *     last_24h: array{published: int, failed: int, failure_rate: float},
-     *     publishing_days: list<array{date: string, published: int, failed: int}>
+     *     publishing_chart: array{resolution: 'daily'|'weekly'|'monthly', periods: list<array{start: string, end: string, published: int, failed: int}>}
      * }
      */
     public static function execute(string $timezone): array
@@ -105,7 +105,7 @@ class BuildDashboard
                 'failed' => $failed,
                 'failure_rate' => Math::percentage($failed, $published + $failed),
             ],
-            'publishing_days' => BuildPublishingStats::dailyCounts(new DateRange($today->subDays(self::CHART_DAYS - 1), $today, timezone: $timezone)),
+            'publishing_chart' => BuildPublishingStats::periodCounts(new DateRange($today->subDays(self::CHART_DAYS - 1), $today, timezone: $timezone)),
         ];
     }
 

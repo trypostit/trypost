@@ -31,7 +31,7 @@ const props = defineProps<{
     testId?: string;
 }>();
 
-const { ticks, formatDay } = useDayAxis(() => props.days);
+const { ticks, formatAxisLabel } = useDayAxis(() => props.days);
 
 const chartConfig = computed(
     (): ChartConfig => ({ value: { label: props.label, color: props.color } }),
@@ -79,7 +79,7 @@ const tooltipTemplate = computed(() =>
         chartConfig.value,
         ChartTooltipContent,
         {
-            labelFormatter: formatDay,
+            labelFormatter: formatAxisLabel,
         },
         appContext,
     ),
@@ -110,7 +110,7 @@ const tooltipTemplate = computed(() =>
             />
             <VisAxis
                 type="x"
-                :tick-format="formatDay"
+                :tick-format="formatAxisLabel"
                 :tick-values="ticks"
                 :grid-line="false"
                 :domain-line="false"
