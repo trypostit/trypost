@@ -40,7 +40,7 @@ const props = defineProps<{
     showTotal?: boolean;
 }>();
 
-const { ticks, formatDay, formatTooltipLabel } = useDayAxis(() => props.days, () => props.labels);
+const { ticks, formatAxisLabel, formatTooltipLabel } = useDayAxis(() => props.days, () => props.labels);
 
 const formatsAsMoney = computed((): boolean => filled(props.moneyUnit));
 
@@ -188,7 +188,7 @@ const tooltipTriggers = computed(() => ({
             />
             <VisAxis
                 type="x"
-                :tick-format="formatDay"
+                :tick-format="formatAxisLabel"
                 :tick-values="ticks"
                 :grid-line="false"
                 :domain-line="false"

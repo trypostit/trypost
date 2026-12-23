@@ -189,6 +189,8 @@ test('the follower growth rate preset draws the last twelve months and ignores t
     $page->click('@insights-preset-follower_growth_rate');
     waitFor($page, '@insights-metrics-legend-growth_rate');
 
+    waitForText($page, '@insights-metrics-caption', now($this->user->timezone)->subMonthsNoOverflow(11)->format('M Y').' – '.now($this->user->timezone)->format('M Y'));
+
     $page->assertAttribute('@insights-preset-follower_growth_rate', 'aria-pressed', 'true')
         ->assertSeeIn('@insights-metrics-legend-growth_rate', 'Growth Rate')
         ->assertScript('document.querySelector("[data-testid=insights-metrics-legend-growth_rate-value]").textContent.trim().endsWith("%")', true)

@@ -107,7 +107,7 @@ test('the publishing page follows the period picked', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the publishing chart groups a long period by week or month', function (int $days, string $title) {
+test('the publishing chart groups a long period by week or month', function (int $days, string $title, string $firstTickFormat) {
     $this->actingAs(admin(['timezone' => 'UTC']));
     $today = CarbonImmutable::now('UTC');
     Post::factory()->forAccount(SocialAccount::factory()->create(['platform' => Platform::X]))->published()->create(['published_at' => $today->subDays(3), 'publication_updated_at' => $today->subDays(3)]);
@@ -116,10 +116,11 @@ test('the publishing chart groups a long period by week or month', function (int
 
     waitFor($page, '@admin-publishing-chart');
     waitForText($page, '@admin-publishing', $title);
+    waitForText($page, '@admin-publishing-chart', $today->subDays($days - 1)->format($firstTickFormat));
     $page->assertNoJavaScriptErrors();
 })->with([
-    'weekly' => [120, 'Posts per week'],
-    'monthly' => [300, 'Posts per month'],
+    'weekly' => [120, 'Posts per week', 'j M'],
+    'monthly' => [300, 'Posts per month', 'M Y'],
 ]);
 
 test('the networks table sorts by the column clicked and flips on a second click', function () {

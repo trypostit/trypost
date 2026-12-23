@@ -227,6 +227,33 @@ test('counts each post in the week it went out, on the weeks of the start of wee
         ->and(collect($stats['chart']['periods'])->sum('published'))->toBe(2);
 });
 
+test('cuts the first and last weeks at the range and still counts their posts', function () {
+    $x = SocialAccount::factory()->create(['platform' => Platform::X]);
+    $saturday = CarbonImmutable::parse(now('UTC')->toDateString(), 'UTC')->previous(CarbonImmutable::SATURDAY);
+    $sunday = $saturday->subWeeks(15)->addDay();
+    channelPostAt($x, $sunday->addHours(12));
+    channelPostAt($x, $saturday->addHours(12), 'failed');
+
+    $stats = BuildPublishingStats::execute(new DateRange($sunday, $saturday, timezone: 'UTC'), [], WeekStart::Monday);
+    $periods = $stats['chart']['periods'];
+
+    expect($periods)->toHaveCount(16)
+        ->and($periods[0])->toBe(['start' => $sunday->toDateString(), 'end' => $sunday->toDateString(), 'published' => 1, 'failed' => 0])
+        ->and(collect($periods)->last())->toBe(['start' => $saturday->subDays(5)->toDateString(), 'end' => $saturday->toDateString(), 'published' => 0, 'failed' => 1])
+        ->and(collect($periods)->sum('published'))->toBe($stats['totals']['published'])
+        ->and(collect($periods)->sum('failed'))->toBe($stats['totals']['failed']);
+});
+
+test('the chart counts only the networks filtered', function () {
+    $today = CarbonImmutable::now('UTC');
+    channelPostAt(SocialAccount::factory()->create(['platform' => Platform::X]), $today);
+    channelPostAt(SocialAccount::factory()->create(['platform' => Platform::LinkedIn]), $today);
+    $range = new DateRange(CarbonImmutable::parse($today->subDays(200)->toDateString(), 'UTC'), CarbonImmutable::parse($today->toDateString(), 'UTC'), timezone: 'UTC');
+
+    expect(collect(BuildPublishingStats::execute($range, [Platform::X])['chart']['periods'])->sum('published'))->toBe(1)
+        ->and(collect(BuildPublishingStats::execute($range)['chart']['periods'])->sum('published'))->toBe(2);
+});
+
 test('counts a post in the month of the viewer\'s zone', function () {
     $x = SocialAccount::factory()->create(['platform' => Platform::X]);
     $thisMonth = CarbonImmutable::now('UTC')->startOfMonth();
