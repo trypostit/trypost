@@ -50,6 +50,11 @@ export interface BarListRow {
 
 export type MoneyUnit = 'cents' | 'micros';
 
+export interface AdminChartLabel {
+    axis: string;
+    tooltip: string;
+}
+
 export interface AdminChartSeries {
     key: string;
     label: string;

@@ -41,7 +41,7 @@ class PostController extends Controller
                 ListFailedPosts::execute($request->platforms(), $request->categories())->paginate($pageSize, pageName: 'failed_page'),
             ),
         ]);
-        $insights = fn (): array => BuildPublishingStats::execute($range, $request->platforms());
+        $insights = fn (): array => BuildPublishingStats::execute($range, $request->platforms(), $request->user()->week_starts_on);
 
         return Inertia::render('admin/posts/Index', [
             'tab' => $request->string('tab')->toString(),

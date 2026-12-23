@@ -7,6 +7,7 @@ use App\Actions\Admin\Post\BuildPublishingStats;
 use App\Actions\Admin\SocialAccount\BuildNetworkHealth;
 use App\Dto\Analytics\DateRange;
 use App\Enums\SocialAccount\Platform;
+use App\Enums\User\WeekStart;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use Carbon\CarbonImmutable;
@@ -29,9 +30,10 @@ test('counts published and failed posts per day and network', function () {
 
     $stats = BuildPublishingStats::execute(new DateRange(CarbonImmutable::parse($today->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($today->toDateString(), 'UTC'), timezone: 'UTC'));
 
-    $days = collect($stats['days'])->keyBy('date');
+    $days = collect($stats['chart']['periods'])->keyBy('start');
 
-    expect($stats['days'])->toHaveCount(7)
+    expect($stats['chart']['resolution'])->toBe('daily')
+        ->and($stats['chart']['periods'])->toHaveCount(7)
         ->and($days[$today->toDateString()])->toMatchArray(['published' => 1, 'failed' => 1])
         ->and($days[$yesterday->toDateString()])->toMatchArray(['published' => 2, 'failed' => 0])
         ->and($stats['totals'])->toMatchArray(['published' => 3, 'failed' => 1])
@@ -89,7 +91,7 @@ test('the admin posts page reads the range and networks like Insights', function
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('admin/posts/Index')
-            ->has('insights.days', 7)
+            ->has('insights.chart.periods', 7)
             ->where('insights.totals.published', 1)
             ->where('filters.range', '7d')
             ->where('filters.networks', ['linkedin'])
@@ -98,7 +100,7 @@ test('the admin posts page reads the range and networks like Insights', function
 
     $this->actingAs($admin)
         ->get(route('admin.posts.index', ['range' => 'custom', 'start' => $today->subDays(2)->toDateString(), 'end' => $today->toDateString()]))
-        ->assertInertia(fn (AssertableInertia $page) => $page->has('insights.days', 3));
+        ->assertInertia(fn (AssertableInertia $page) => $page->has('insights.chart.periods', 3));
 
     $this->actingAs($admin)
         ->get(route('admin.posts.index', ['range' => 'custom']))
@@ -146,8 +148,8 @@ test('counts each post on the day it went out in the viewer\'s zone', function (
     $saoPaulo = BuildPublishingStats::execute(new DateRange(CarbonImmutable::parse($today->subDay()->toDateString(), 'UTC'), CarbonImmutable::parse($today->toDateString(), 'UTC'), timezone: 'America/Sao_Paulo'));
     $utc = BuildPublishingStats::execute(new DateRange(CarbonImmutable::parse($today->subDay()->toDateString(), 'UTC'), CarbonImmutable::parse($today->toDateString(), 'UTC'), timezone: 'UTC'));
 
-    expect(collect($saoPaulo['days'])->pluck('published')->all())->toBe([1, 0])
-        ->and(collect($utc['days'])->pluck('published')->all())->toBe([0, 1]);
+    expect(collect($saoPaulo['chart']['periods'])->pluck('published')->all())->toBe([1, 0])
+        ->and(collect($utc['chart']['periods'])->pluck('published')->all())->toBe([0, 1]);
 });
 
 test('a post counts as sent when it was published, never when a later write moved its publication; a failure by when it failed', function () {
@@ -163,7 +165,32 @@ test('a post counts as sent when it was published, never when a later write move
     $stats = BuildPublishingStats::execute($week);
 
     expect($stats['totals'])->toMatchArray(['published' => 0, 'failed' => 1])
-        ->and(collect($stats['days'])->firstWhere('date', $now->toDateString()))->toBe(['date' => $now->toDateString(), 'published' => 0, 'failed' => 1])
+        ->and(collect($stats['chart']['periods'])->firstWhere('start', $now->toDateString()))->toBe(['start' => $now->toDateString(), 'end' => $now->toDateString(), 'published' => 0, 'failed' => 1])
         ->and(collect(BuildNetworkHealth::execute())->firstWhere('platform', 'x')['last_24h'])->toMatchArray(['published' => 0, 'failed' => 1])
         ->and(BuildDashboard::execute('UTC')['last_24h'])->toMatchArray(['published' => 0, 'failed' => 1]);
+});
+
+test('groups a long range by month and a mid-length one by the admin\'s weeks', function () {
+    $x = SocialAccount::factory()->create(['platform' => Platform::X]);
+    $thisMonth = CarbonImmutable::now('UTC')->startOfMonth();
+    $lastMonth = $thisMonth->subMonthNoOverflow();
+    channelPostAt($x, $thisMonth->addHours(2));
+    channelPostAt($x, $lastMonth->addHours(2));
+    channelPostAt($x, $lastMonth->addDays(10), 'failed');
+    $year = new DateRange(CarbonImmutable::parse($thisMonth->subMonths(11)->toDateString(), 'UTC'), CarbonImmutable::parse(now('UTC')->toDateString(), 'UTC'), timezone: 'UTC');
+
+    $chart = BuildPublishingStats::execute($year)['chart'];
+    $months = collect($chart['periods'])->keyBy('start');
+
+    expect($chart['resolution'])->toBe('monthly')
+        ->and($chart['periods'])->toHaveCount(12)
+        ->and($months[$thisMonth->toDateString()])->toMatchArray(['published' => 1, 'failed' => 0])
+        ->and($months[$lastMonth->toDateString()])->toMatchArray(['end' => $lastMonth->endOfMonth()->toDateString(), 'published' => 1, 'failed' => 1]);
+
+    $sunday = CarbonImmutable::parse('last sunday', 'UTC');
+    $halfYear = new DateRange($sunday->subWeeks(20)->addDay(), $sunday, timezone: 'UTC');
+    $weeks = BuildPublishingStats::execute($halfYear, [], WeekStart::Sunday)['chart'];
+
+    expect($weeks['resolution'])->toBe('weekly')
+        ->and(collect($weeks['periods'])->last())->toMatchArray(['start' => $sunday->toDateString(), 'end' => $sunday->toDateString()]);
 });
