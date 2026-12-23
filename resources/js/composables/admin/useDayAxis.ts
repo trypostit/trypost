@@ -21,7 +21,7 @@ export const useDayAxis = (
 ): {
     ticks: ComputedRef<number[]>;
     formatDay: ReturnType<typeof numericTick<string>>;
-    formatTooltipDay: ReturnType<typeof numericTick<string>>;
+    formatTooltipLabel: ReturnType<typeof numericTick<string>>;
 } => {
     const labels = computed((): AdminChartLabel[] => {
         const given = toValue(periodLabels);
@@ -53,7 +53,7 @@ export const useDayAxis = (
 
     const formatDay = numericTick((tick): string => labelAt(tick, 'axis'));
 
-    const formatTooltipDay = numericTick((tick): string => labelAt(tick, 'tooltip'));
+    const formatTooltipLabel = numericTick((tick): string => labelAt(tick, 'tooltip'));
 
-    return { ticks, formatDay, formatTooltipDay };
+    return { ticks, formatDay, formatTooltipLabel };
 };

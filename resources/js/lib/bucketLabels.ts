@@ -1,17 +1,16 @@
 import date from '@/date';
+import dayjs from '@/dayjs';
 import type { BucketResolution, DateRange } from '@/types/analytics';
 
-/** The days a week covers: "5 Oct – 11 Oct". */
 export const weekLabel = (week: DateRange): string =>
     `${date.formatMonthDay(week.start)} – ${date.formatMonthDay(week.end)}`;
 
 export const monthLabel = (day: string): string => {
-    const [year, month] = day.split('-').map(Number);
+    const month = dayjs(day);
 
-    return date.formatMonthYear(month, year);
+    return date.formatMonthYear(month.month() + 1, month.year());
 };
 
-/** A bucket on the chart's time axis: the month for monthly buckets, else the day it starts. */
 export const axisBucketLabel = (
     bucket: { start: string },
     resolution: BucketResolution,
@@ -23,12 +22,15 @@ export const axisBucketLabel = (
     return date.formatMonthDay(bucket.start);
 };
 
-/** A bucket as its column's label: the month, the day, or the days a week covers. */
 export const bucketRangeLabel = (
     bucket: DateRange,
     resolution: BucketResolution,
 ): string => {
-    if (resolution === 'monthly' || bucket.start === bucket.end) {
+    if (resolution === 'monthly') {
+        return axisBucketLabel(bucket, resolution);
+    }
+
+    if (bucket.start === bucket.end) {
         return axisBucketLabel(bucket, resolution);
     }
 

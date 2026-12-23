@@ -32,7 +32,6 @@ type ChartPoint = {
 
 const props = defineProps<{
     days: string[];
-    /** One per day; without them each day is labeled by its date. */
     labels?: AdminChartLabel[];
     series: AdminChartSeries[];
     testId?: string;
@@ -41,7 +40,7 @@ const props = defineProps<{
     showTotal?: boolean;
 }>();
 
-const { ticks, formatDay, formatTooltipDay } = useDayAxis(() => props.days, () => props.labels);
+const { ticks, formatDay, formatTooltipLabel } = useDayAxis(() => props.days, () => props.labels);
 
 const formatsAsMoney = computed((): boolean => filled(props.moneyUnit));
 
@@ -153,7 +152,7 @@ const tooltipTemplate = computed(() =>
         chartConfig.value,
         ChartTooltipContent,
         {
-            labelFormatter: formatTooltipDay,
+            labelFormatter: formatTooltipLabel,
             totalFormatter: formatDayTotal,
             valueFormatter: formatSeriesValue,
             detailFormatter: seriesDetails,

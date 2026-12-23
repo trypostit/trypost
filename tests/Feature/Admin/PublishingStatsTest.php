@@ -170,27 +170,85 @@ test('a post counts as sent when it was published, never when a later write move
         ->and(BuildDashboard::execute('UTC')['last_24h'])->toMatchArray(['published' => 0, 'failed' => 1]);
 });
 
-test('groups a long range by month and a mid-length one by the admin\'s weeks', function () {
+test('picks the grouping by the length of the range and covers every day once', function (int $days, string $resolution) {
+    $today = CarbonImmutable::parse(now('UTC')->toDateString(), 'UTC');
+
+    $chart = BuildPublishingStats::execute(new DateRange($today->subDays($days - 1), $today, timezone: 'UTC'))['chart'];
+
+    expect($chart['resolution'])->toBe($resolution)
+        ->and(collect($chart['periods'])->sum(fn (array $period): int => (int) CarbonImmutable::parse($period['start'])->diffInDays(CarbonImmutable::parse($period['end'])) + 1))->toBe($days);
+})->with([
+    '90 days' => [90, 'daily'],
+    '92 days' => [92, 'daily'],
+    '93 days' => [93, 'weekly'],
+    '184 days' => [184, 'weekly'],
+    '185 days' => [185, 'monthly'],
+]);
+
+test('counts each post in the month it went out, the first month starting with the range', function () {
     $x = SocialAccount::factory()->create(['platform' => Platform::X]);
     $thisMonth = CarbonImmutable::now('UTC')->startOfMonth();
+    $start = $thisMonth->subMonths(10)->addDays(14);
     $lastMonth = $thisMonth->subMonthNoOverflow();
-    channelPostAt($x, $thisMonth->addHours(2));
+    channelPostAt($x, $start->subDay()->addHours(12));
+    channelPostAt($x, $start->addHours(12));
     channelPostAt($x, $lastMonth->addHours(2));
     channelPostAt($x, $lastMonth->addDays(10), 'failed');
-    $year = new DateRange(CarbonImmutable::parse($thisMonth->subMonths(11)->toDateString(), 'UTC'), CarbonImmutable::parse(now('UTC')->toDateString(), 'UTC'), timezone: 'UTC');
+    channelPostAt($x, $thisMonth->addHours(2));
+    $range = new DateRange($start, CarbonImmutable::parse(now('UTC')->toDateString(), 'UTC'), timezone: 'UTC');
 
-    $chart = BuildPublishingStats::execute($year)['chart'];
-    $months = collect($chart['periods'])->keyBy('start');
+    $stats = BuildPublishingStats::execute($range);
+    $months = collect($stats['chart']['periods'])->keyBy('start');
 
-    expect($chart['resolution'])->toBe('monthly')
-        ->and($chart['periods'])->toHaveCount(12)
+    expect($stats['chart']['resolution'])->toBe('monthly')
+        ->and($stats['chart']['periods'])->toHaveCount(11)
+        ->and($stats['chart']['periods'][0])->toBe(['start' => $start->toDateString(), 'end' => $start->endOfMonth()->toDateString(), 'published' => 1, 'failed' => 0])
+        ->and($months[$lastMonth->toDateString()])->toMatchArray(['end' => $lastMonth->endOfMonth()->toDateString(), 'published' => 1, 'failed' => 1])
         ->and($months[$thisMonth->toDateString()])->toMatchArray(['published' => 1, 'failed' => 0])
-        ->and($months[$lastMonth->toDateString()])->toMatchArray(['end' => $lastMonth->endOfMonth()->toDateString(), 'published' => 1, 'failed' => 1]);
-
-    $sunday = CarbonImmutable::parse('last sunday', 'UTC');
-    $halfYear = new DateRange($sunday->subWeeks(20)->addDay(), $sunday, timezone: 'UTC');
-    $weeks = BuildPublishingStats::execute($halfYear, [], WeekStart::Sunday)['chart'];
-
-    expect($weeks['resolution'])->toBe('weekly')
-        ->and(collect($weeks['periods'])->last())->toMatchArray(['start' => $sunday->toDateString(), 'end' => $sunday->toDateString()]);
+        ->and(collect($stats['chart']['periods'])->sum('published'))->toBe($stats['totals']['published'])
+        ->and(collect($stats['chart']['periods'])->sum('failed'))->toBe($stats['totals']['failed']);
 });
+
+test('counts each post in the week it went out, on the weeks of the start of week given', function () {
+    $x = SocialAccount::factory()->create(['platform' => Platform::X]);
+    $saturday = CarbonImmutable::parse(now('UTC')->toDateString(), 'UTC')->previous(CarbonImmutable::SATURDAY);
+    channelPostAt($x, $saturday->subWeek()->addHours(12));
+    channelPostAt($x, $saturday->subDays(6)->addHours(12));
+    channelPostAt($x, $saturday->subDays(5)->addHours(12), 'failed');
+    $range = new DateRange($saturday->subWeeks(15)->addDay(), $saturday, timezone: 'UTC');
+
+    $stats = BuildPublishingStats::execute($range, [], WeekStart::Sunday);
+    $weeks = collect($stats['chart']['periods'])->keyBy('start');
+
+    expect($stats['chart']['resolution'])->toBe('weekly')
+        ->and($stats['chart']['periods'])->toHaveCount(15)
+        ->and($weeks[$saturday->subWeeks(2)->addDay()->toDateString()])->toBe(['start' => $saturday->subWeeks(2)->addDay()->toDateString(), 'end' => $saturday->subWeek()->toDateString(), 'published' => 1, 'failed' => 0])
+        ->and($weeks[$saturday->subDays(6)->toDateString()])->toBe(['start' => $saturday->subDays(6)->toDateString(), 'end' => $saturday->toDateString(), 'published' => 1, 'failed' => 1])
+        ->and(collect($stats['chart']['periods'])->sum('published'))->toBe(2);
+});
+
+test('counts a post in the month of the viewer\'s zone', function () {
+    $x = SocialAccount::factory()->create(['platform' => Platform::X]);
+    $thisMonth = CarbonImmutable::now('UTC')->startOfMonth();
+    channelPostAt($x, $thisMonth->addHour());
+    $year = fn (string $timezone): DateRange => new DateRange($thisMonth->subMonths(11), CarbonImmutable::parse(now('UTC')->toDateString(), 'UTC'), timezone: $timezone);
+
+    $saoPaulo = collect(BuildPublishingStats::execute($year('America/Sao_Paulo'))['chart']['periods'])->keyBy('start');
+    $utc = collect(BuildPublishingStats::execute($year('UTC'))['chart']['periods'])->keyBy('start');
+
+    expect($saoPaulo[$thisMonth->subMonthNoOverflow()->toDateString()]['published'])->toBe(1)
+        ->and($saoPaulo[$thisMonth->toDateString()]['published'])->toBe(0)
+        ->and($utc[$thisMonth->toDateString()]['published'])->toBe(1);
+});
+
+test('the admin posts page groups weeks by the admin\'s start of week', function (WeekStart $weekStart) {
+    $today = CarbonImmutable::now('UTC');
+
+    $this->actingAs(admin(['week_starts_on' => $weekStart, 'timezone' => 'UTC']))
+        ->get(route('admin.posts.index', ['range' => 'custom', 'start' => $today->subDays(119)->toDateString(), 'end' => $today->toDateString()]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('insights.chart.resolution', 'weekly')
+            ->where('insights.chart.periods.1.start', fn (string $start): bool => CarbonImmutable::parse($start)->dayOfWeek === $weekStart->firstDay())
+            ->where('insights.chart.periods.0.end', fn (string $end): bool => CarbonImmutable::parse($end)->dayOfWeek === $weekStart->lastDay()),
+        );
+})->with([WeekStart::Monday, WeekStart::Sunday]);
