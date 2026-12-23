@@ -6,7 +6,7 @@ allowed-tools: Bash, Write, Read, Skill
 You are running the Friday release ritual for TryPost. Four artifacts are produced:
 
 1. A git tag (semver)
-2. A GitHub release with the **auto-generated** changelog (PR list + authors via GitHub's native generator — flat, technical, for developers)
+2. A GitHub release: the release notes of `changelog.d/` on top (actions after the upgrade first), then the **auto-generated** PR list (authors via GitHub's native generator — flat, technical, for developers)
 3. A **customer-facing email draft** in Cal.com style (themed prose, end-user voice, no commit/PR references)
 4. An **email banner** (1200×630 PNG, `thumbnail.png`) designed for the release's widest-reach feature, from an HTML file rendered on the marketing site's fonts and images
 
@@ -21,6 +21,7 @@ Plus local mirrors in `releases/<version>/` (changelog, email, the banner's HTML
 - Latest tag: !`git describe --tags --abbrev=0 2>/dev/null || echo "(none)"`
 - Repo (owner/name): !`gh repo view --json nameWithOwner -q .nameWithOwner 2>/dev/null || echo "(no gh)"`
 - Local vs origin/main: !`git fetch --quiet origin main 2>/dev/null; git rev-list --left-right --count HEAD...origin/main 2>/dev/null || echo "0	0"`
+- Release notes waiting in `changelog.d/`: !`ls changelog.d | grep -vx README.md || echo "(none)"`
 - Commits since latest tag (or all if no tag): !`LAST_TAG=$(git describe --tags --abbrev=0 2>/dev/null); if [ -z "$LAST_TAG" ]; then git log --pretty=format:"%H%x09%s" --reverse; else git log "$LAST_TAG"..HEAD --pretty=format:"%H%x09%s" --reverse; fi`
 
 ## Workflow
@@ -80,11 +81,29 @@ The body already contains:
 
 **Do not modify it.** The GitHub-native format is the goal.
 
+Then put the release notes above it. Read every `changelog.d/*.md` except `README.md` and merge their items by group, in the order the pull requests merged (`git log --diff-filter=A --format=%ct -- <file>`):
+
+```markdown
+## Action needed after you upgrade
+
+- **<every bold item, from any group>**
+
+## Added
+
+- <items>
+
+## Changed / ## Removed / ## Fixed / ## Security
+
+- <items>
+```
+
+Leave out a heading with no items, and copy each item as written. The release body is these notes, a blank line, then the generated PR list unchanged. With no files in `changelog.d/`, the body is the PR list alone.
+
 ### Step 4 — Draft the customer email (Cal.com style)
 
 This email is for **end users of TryPost** — non-developers, paying customers, trial users. It must **NOT** reference: commits, PRs, authors, SHAs, conventional commit scopes, version control concepts, internal class names, file paths.
 
-Read the commits only as **internal source material**. Translate to user-facing language.
+Read the release notes of `changelog.d/` first: they are already written for users, one item per change. Use the commits only to fill what the notes miss, as **internal source material**. Translate to user-facing language. An "Action needed after you upgrade" item is for self-hosted installs and stays out of the email.
 
 #### Structure
 
@@ -272,6 +291,7 @@ Show:
    - `releases/<version>/email.md`
    - `releases/<version>/banner.html`
    - `releases/<version>/thumbnail.png`
+   - The `changelog.d/` files the release used, deleted
    - Branch `chore/release-<version>-artifacts` + a PR versioning the files above
 
 Then ask: **"Create the tag, publish the release, and open the PR with the artifacts?"**
@@ -296,13 +316,15 @@ After confirmation, in this exact order. Steps 4–6 (tag + release) run from `m
    ```bash
    git checkout -b chore/release-<version>-artifacts
    git add releases/<version>/changelog.md releases/<version>/email.md releases/<version>/banner.html releases/<version>/thumbnail.png
-   git commit -m "chore(release): add <version> changelog, customer email, and thumbnail artifacts"
+   git rm --quiet <each changelog.d file the release used>
+   git commit -m "Add the <version> changelog, customer email and banner"
    git push -u origin chore/release-<version>-artifacts
    ```
 8. Open the PR against `main` (body: what the files are + a link to the GitHub release):
    ```bash
    gh pr create --base main --head chore/release-<version>-artifacts \
-     --title "chore(release): <version> changelog, customer email + thumbnail artifacts" \
+     --title "Add the <version> changelog, customer email and banner" \
+     --label no-changelog \
      --body "<short body — the artifact files + link to the release>"
    ```
 9. Report to the user:

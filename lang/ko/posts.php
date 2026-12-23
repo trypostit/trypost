@@ -536,6 +536,7 @@ return [
         'ai_generated' => [
             'label' => 'AI 생성',
             'hint' => '콘텐츠가 AI로 생성 또는 편집되었음을 시청자에게 알립니다.',
+            'facebook_photo_story' => 'Facebook은 동영상이 있는 스토리에만 AI 라벨을 지원합니다. 라벨을 사용하려면 사진 대신 동영상을 추가하세요.',
         ],
         'mastodon' => [
             'content_warning' => '콘텐츠 경고',
@@ -1121,6 +1122,11 @@ return [
             'badge' => '주의',
             'title' => '커버가 적용되지 않음',
             'description' => '이 동영상에 커버 이미지가 적용되지 않았습니다. Facebook에서 설정할 수 있습니다.',
+        ],
+        'facebook_ai_label_warning' => [
+            'badge' => '주의',
+            'title' => 'AI 라벨이 추가되지 않음',
+            'description' => 'Facebook이 이 게시물에 AI 라벨을 추가하지 않았습니다. Facebook에서 추가할 수 있습니다.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => '주의',

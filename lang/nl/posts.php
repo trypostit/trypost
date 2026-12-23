@@ -536,6 +536,7 @@ return [
         'ai_generated' => [
             'label' => 'AI-gegenereerd',
             'hint' => 'Laat kijkers weten dat je content met AI is gemaakt of bewerkt.',
+            'facebook_photo_story' => 'Facebook accepteert het AI-label alleen bij Stories met een video. Voeg een video toe in plaats van een foto om het te gebruiken.',
         ],
         'mastodon' => [
             'content_warning' => 'Inhoudswaarschuwing',
@@ -1121,6 +1122,11 @@ return [
             'badge' => 'Let op',
             'title' => 'Omslag niet toegepast',
             'description' => 'Je omslagafbeelding is niet op deze video toegepast. Je kunt die instellen op Facebook.',
+        ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Let op',
+            'title' => 'AI-label niet toegevoegd',
+            'description' => 'Facebook heeft het AI-label niet aan dit bericht toegevoegd. Je kunt het op Facebook toevoegen.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Let op',

@@ -118,10 +118,11 @@ test('the header offers CSV and Markdown exports of the filtered page and explai
     $page->assertSeeIn('@insights-export-csv', 'CSV')
         ->assertSeeIn('@insights-export-md', 'Markdown')
         ->keys('@insights-export-csv', 'Escape');
+    waitForGone($page, '@insights-export-csv');
 
     $page->assertScript('getComputedStyle(document.querySelector("[data-testid=insights-sync-status]")).backgroundColor !== "rgba(0, 0, 0, 0)"', true)
         ->click('@insights-sync-status');
-    waitFor($page, '@insights-sync-popover');
+    waitForOpen($page, '@insights-sync-popover');
 
     $page->assertSeeIn('@insights-sync-popover', 'How Insights stay updated')
         ->assertSeeIn('@insights-sync-new-posts', 'New posts are picked up daily.')

@@ -536,6 +536,7 @@ return [
         'ai_generated' => [
             'label' => 'KI-generiert',
             'hint' => 'Zeige deinen Zuschauern, dass dein Inhalt mit KI erstellt oder bearbeitet wurde.',
+            'facebook_photo_story' => 'Facebook kennzeichnet nur Stories mit Video. Füge ein Video statt eines Fotos hinzu, um das KI-Label zu nutzen.',
         ],
         'mastodon' => [
             'content_warning' => 'Inhaltswarnung',
@@ -1121,6 +1122,11 @@ return [
             'badge' => 'Hinweis',
             'title' => 'Vorschaubild nicht übernommen',
             'description' => 'Dein Vorschaubild wurde für dieses Video nicht übernommen. Du kannst es auf Facebook festlegen.',
+        ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Hinweis',
+            'title' => 'KI-Label nicht hinzugefügt',
+            'description' => 'Facebook hat das KI-Label nicht zu diesem Beitrag hinzugefügt. Du kannst es auf Facebook hinzufügen.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Hinweis',

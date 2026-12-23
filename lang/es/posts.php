@@ -536,6 +536,7 @@ return [
         'ai_generated' => [
             'label' => 'Generado con IA',
             'hint' => 'Indica a los espectadores que el contenido se creó o editó con IA.',
+            'facebook_photo_story' => 'Facebook solo admite la etiqueta de IA en historias con video. Para usarla, añade un video en lugar de la foto.',
         ],
         'mastodon' => [
             'content_warning' => 'Aviso de contenido',
@@ -1122,6 +1123,11 @@ return [
             'badge' => 'Aviso',
             'title' => 'Portada no aplicada',
             'description' => 'Tu imagen de portada no se aplicó a este video. Puedes ponerla en Facebook.',
+        ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Aviso',
+            'title' => 'Etiqueta de IA no añadida',
+            'description' => 'Facebook no añadió la etiqueta de IA a esta publicación. Puedes añadirla en Facebook.',
         ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Aviso',

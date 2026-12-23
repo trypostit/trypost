@@ -1,0 +1,14 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security vulnerability
+    url: https://github.com/trypostit/trypost/security/advisories/new
+    about: Report a vulnerability privately. Do not open a public issue.
+  - name: TryPost Cloud support
+    url: mailto:support@trypost.it
+    about: A problem with your TryPost Cloud account, billing or a post. Write to us.
+  - name: Questions and ideas
+    url: https://github.com/trypostit/trypost/discussions
+    about: Ask setup questions and discuss ideas that are not a specific request yet.
+  - name: Documentation
+    url: https://docs.trypost.it
+    about: Guides for self-hosting, the API and MCP.

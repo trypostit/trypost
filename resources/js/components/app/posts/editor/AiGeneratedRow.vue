@@ -58,6 +58,7 @@ const checked = defineModel<boolean>({ required: true });
                     :aria-label="$t('posts.form.ai_generated.label')"
                 />
             </div>
+            <slot />
         </SettingsRow>
     </SettingsSection>
 </template>

@@ -838,6 +838,19 @@ test('create post persists youtube metadata in MCP', function () {
         ->toEqual(['title' => 'Title', 'privacy_status' => 'unlisted', 'made_for_kids' => true, 'is_ai_generated' => true]);
 });
 
+test('create post persists the facebook AI label in MCP', function () {
+    $facebook = SocialAccount::factory()->facebook()->create(['workspace_id' => $this->workspace->id]);
+
+    TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
+        'content' => 'Made with AI',
+        'social_account_id' => $facebook->id,
+        'content_type' => ContentType::FacebookPost->value,
+        'meta' => ['is_ai_generated' => true],
+    ])->assertOk();
+
+    expect(Post::where('social_account_id', $facebook->id)->sole()->meta)->toEqual(['is_ai_generated' => true]);
+});
+
 test('create post rejects an unknown youtube privacy status in MCP', function () {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
 

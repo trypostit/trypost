@@ -9,8 +9,6 @@ import date from '@/date';
 import { activeLocale } from '@/language';
 import { accountLabel } from '@/lib/app/analyticsAccounts';
 import {
-    axisBucketLabel,
-    bucketRangeLabel,
     type ChartMode,
     formatSeriesValue,
     type SeriesSpec,
@@ -30,6 +28,7 @@ import {
     type ShareShape,
     type ShareTile,
 } from '@/lib/app/shareCard';
+import { axisBucketLabel, bucketRangeLabel } from '@/lib/bucketLabels';
 import { filled } from '@/lib/helpers';
 import { formatCountChange, formatFullNumber, formatNumberCompact } from '@/lib/utils';
 import type {

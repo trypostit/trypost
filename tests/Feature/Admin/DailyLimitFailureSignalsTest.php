@@ -56,7 +56,7 @@ test('publishing stats leave out a daily limit failure', function () {
 
     expect($stats['totals'])->toMatchArray(['published' => 1, 'failed' => 1])
         ->and(collect($stats['categories'])->pluck('category'))->not->toContain(ErrorCategory::DailyLimit->value)
-        ->and(collect($stats['days'])->sum('failed'))->toBe(1);
+        ->and(collect($stats['chart']['periods'])->sum('failed'))->toBe(1);
 });
 
 test('the dashboard last 24 hours ignore a daily limit failure', function () {

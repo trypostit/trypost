@@ -9,9 +9,11 @@ use App\Enums\Post\CreatedVia;
 use App\Enums\Post\PublishStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
+use App\Enums\User\WeekStart;
 use App\Exceptions\Social\ErrorCategory;
 use App\Models\Post;
 use App\Support\Admin\PublishOutcomes;
+use App\Support\Analytics\PeriodBuckets;
 use Illuminate\Support\Collection;
 
 class BuildPublishingStats
@@ -20,10 +22,14 @@ class BuildPublishingStats
 
     private const int TOP_CONTENT_TYPES = 12;
 
+    private const int MAX_DAILY_DAYS = 92;
+
+    private const int MAX_WEEKLY_DAYS = 184;
+
     /**
      * @param  list<Platform>  $platforms
      * @return array{
-     *     days: list<array{date: string, published: int, failed: int}>,
+     *     chart: array{resolution: 'daily'|'weekly'|'monthly', periods: list<array{start: string, end: string, published: int, failed: int}>},
      *     totals: array{published: int, failed: int, failure_rate: float},
      *     networks: list<array{network: string, published: int, failed: int, failure_rate: float}>,
      *     top_errors: list<array{platform: string, network: string, category: string, message: string, count: int}>,
@@ -32,7 +38,7 @@ class BuildPublishingStats
      *     content_types: list<array{platform: string, platform_label: string, content_type: string, label: string, published: int, failed: int, failure_rate: float}>
      * }
      */
-    public static function execute(DateRange $range, array $platforms = []): array
+    public static function execute(DateRange $range, array $platforms = [], WeekStart $weekStart = WeekStart::DEFAULT): array
     {
         $groups = Post::query()
             ->createdInTryPost()
@@ -52,7 +58,7 @@ class BuildPublishingStats
         $failures = self::failures($range, $platforms);
 
         return [
-            'days' => self::dailyCounts($range, $platforms),
+            'chart' => self::periodCounts($range, $platforms, $weekStart),
             'totals' => PublishOutcomes::tally($groups),
             'networks' => self::groupedByTotal($groups, fn (array $group): string => Platform::from(data_get($group, 'platform'))->network())
                 ->map(fn (Collection $networkGroups, string $network): array => ['network' => $network, ...PublishOutcomes::tally($networkGroups)])
@@ -100,12 +106,49 @@ class BuildPublishingStats
     }
 
     /**
+     * @param  list<Platform>  $platforms
+     * @return array{resolution: 'daily'|'weekly'|'monthly', periods: list<array{start: string, end: string, published: int, failed: int}>}
+     */
+    public static function periodCounts(DateRange $range, array $platforms = [], WeekStart $weekStart = WeekStart::DEFAULT): array
+    {
+        $days = collect(self::dailyCounts($range, $platforms));
+        $resolution = self::resolution($range);
+
+        return [
+            'resolution' => $resolution,
+            'periods' => collect(app(PeriodBuckets::class)->for($range, $weekStart, $resolution))
+                ->map(function (array $period) use ($days): array {
+                    $periodDays = $days->whereBetween('date', [data_get($period, 'start'), data_get($period, 'end')]);
+
+                    return [...$period, 'published' => (int) $periodDays->sum('published'), 'failed' => (int) $periodDays->sum('failed')];
+                })
+                ->all(),
+        ];
+    }
+
+    /**
+     * @return 'daily'|'weekly'|'monthly'
+     */
+    private static function resolution(DateRange $range): string
+    {
+        if ($range->days() <= self::MAX_DAILY_DAYS) {
+            return 'daily';
+        }
+
+        if ($range->days() <= self::MAX_WEEKLY_DAYS) {
+            return 'weekly';
+        }
+
+        return 'monthly';
+    }
+
+    /**
      * Bucketed in PHP, not SQL, so PostgreSQL and MySQL agree.
      *
      * @param  list<Platform>  $platforms
      * @return list<array{date: string, published: int, failed: int}>
      */
-    public static function dailyCounts(DateRange $range, array $platforms = []): array
+    private static function dailyCounts(DateRange $range, array $platforms = []): array
     {
         $counts = Post::query()
             ->createdInTryPost()

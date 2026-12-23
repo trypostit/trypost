@@ -251,7 +251,7 @@ A function that decides between several outcomes is a list of early returns, one
 
 ## Frontend (Vue/TypeScript)
 
-- **TypeScript only, never JavaScript** (owner decision November 2026). Every script, config and test harness is a `.ts` file: `eslint.config.ts`, `vite.config.ts`, the Node harnesses in `tests/fixtures/*-harness.ts` (Node strips the types when it runs them, so they need no build step). Never add a `.js` or `.mjs` file. The one exception is the Maizzle email project (`maizzle/*.js`), which keeps its own JavaScript config.
+- **TypeScript only, never JavaScript** (owner decision November 2026). Every script, config and test harness is a `.ts` file: `eslint.config.ts`, `vite.config.ts`, the Node harnesses in `tests/fixtures/*-harness.ts` (Node strips the types when it runs them, so they need no build step). Never add a `.js` or `.mjs` file.
 - **Imports go through the `@/` alias** (`import { formatNumberCompact } from '@/lib/utils'`), never a relative path (`./`, `../`), even for a sibling file. ESLint refuses relative imports (`no-restricted-imports`): the stylesheet is loaded by `@vite` in `app.blade.php`, not imported from `app.ts`. The one exception is `vite.config.ts` (owner decision November 2026): Vite loads it before the alias exists, so it imports its own plugins from the root `vite/` folder (`./vite/build-info`), never through a `package.json` `imports` entry. CI runs Prettier (`prettier-plugin-organize-imports` reorders imports) before ESLint, so never rely on an `eslint-disable-next-line` above an import.
 - Always use arrow functions in Vue components and TypeScript files. Never use `function` declarations.
 - Template event handlers call a named function (`@click="openCreateDialog"`), never an inline statement that mutates state (`@click="isCreateDialogOpen = true"`). Opening something usually grows a second step later (reset a form, focus, track an event), and a named function is where that goes. Passing an argument through is fine: `@click="openEditDialog(label)"`.
@@ -1000,8 +1000,8 @@ codebase, and adding one is a regression — not a gap to fill in later.
 `__()`.** Both halves are mandatory, with no exceptions for "small",
 "transactional", "internal" or "temporary" emails:
 
-- **Maizzle, always.** Email HTML is authored in `maizzle/templates/<slug>.html`
-  and compiled to `resources/views/mail/<slug>.blade.php` by
+- **Maizzle, always.** Email HTML is authored in `maizzle/templates/<slug>.vue`
+  (Maizzle 6: Vue components, rendered only at build time) and compiled to `resources/views/mail/<slug>.blade.php` by
   `cd maizzle && npm run build`. Never hand-write a Blade view under
   `resources/views/mail/`, never use Laravel's markdown mailables, and **never
   edit the Blade files** — they are build output and the next build overwrites
@@ -1015,19 +1015,30 @@ codebase, and adding one is a regression — not a gap to fill in later.
 
 How that works in practice:
 
-- **Maizzle eats one `{`-level.** Write `@{{ ... }}` in the template to emit Blade
-  `{{ ... }}`; write `{!! ... !!}` as-is (it passes through via
-  `posthtml.expressions.unescapeDelimiters`). A `{{ }}` written directly is
-  evaluated by Maizzle at build time and disappears.
+- **Blade in text goes inside `<Raw>`, Blade in an attribute is written plain:**
+  `<Raw>{{ __('mail.<slug>.heading') }}</Raw>`, `<Raw>{!! ... !!}</Raw>`,
+  `<Raw>@if($channel)</Raw>` … `<Raw>@endif</Raw>`, and `href="{{ $url }}"`. Outside
+  `<Raw>`, Vue evaluates `{{ }}` at build time and the text disappears with no error.
+  Wrap only the Blade, never the markup around it: Tailwind and the CSS inliner do not
+  read what is inside `<Raw>`.
+- **Always close it with `</Raw>`**, also with a value: `<Raw :content="title"></Raw>`. A
+  self-closing `<Raw :content="title" />` makes Maizzle skip the content up to the next
+  `</Raw>`, again with no error. `tests/Unit/Mail/MailTemplateSourceTest.php` checks both
+  rules, and that every template has its compiled view.
+- **Colors and fonts** are the `@theme` of `maizzle/components/EmailLayout.vue`. Our
+  components are named `Email*` where Maizzle has its own (`Button`, `Heading`,
+  `Spacer`), so a wrong name never falls back to Maizzle's design.
+- **The build empties `resources/views/mail` first**, so nothing but compiled templates
+  can live there. It needs Node 22.12 or newer.
 - **Copy lives in the template, not in the Mailable.** Body text is
-  `@{{ __('mail.<slug>.<key>') }}` inside the template; the Mailable resolves only
+  `<Raw>{{ __('mail.<slug>.<key>') }}</Raw>` inside the template; the Mailable resolves only
   the envelope metadata the layout needs — `subject`, `title`, `previewText` — and
   otherwise passes **data** (`$workspaceName`, `$endpoint`, `$publishedPlatforms`),
   never sentences. Injecting resolved strings as view variables is what the
   disconnected-connections email used to do, and it meant every new sentence had
   to be threaded through PHP while the template gave no hint it was translatable.
 - **One `lang/*/mail.php` block per template**, keyed by the slug with dashes as
-  underscores (`post-published.html` => `post_published`). Shared chrome (footer
+  underscores (`post-published.vue` => `post_published`). Shared chrome (footer
   tagline, sign-off) lives under `layout`. Keys go in all 16 locales;
   `LocalizationParityTest` fails on drift. Feature lang files must not carry email
   copy — `webhooks.mail.*` moved here for that reason.
@@ -1205,7 +1216,7 @@ Every app route that works on the current workspace sits behind `EnsureHasWorksp
 
 ChatGPT offers sign-in inside the conversation when a user who never connected (or whose token expired) asks for something (owner decision October 2026). Every other MCP client, Claude included, keeps the plain flow: a 401 on any request without a token, so it signs in when it connects. Claude stays there on purpose: it shows "Connect to Claude" on the connector page, and its own Connect card already appears in the chat when a token expires, because a tool call gets a 401. Giving Claude the anonymous discovery below would stop it from asking to sign in when the connector is added.
 
-- **Recognising ChatGPT** goes through `App\Support\Mcp\ChatGptMcpClient::matches()`, by the egress ranges OpenAI publishes, the identification OpenAI documents: `chatgpt-connectors.json` (`trypost.mcp_chatgpt_ip_ranges_url`), read by `ListChatGptEgressRanges` on the first request that needs it and cached for an hour (a failed read for a minute); only valid IPv4 ranges of /8 or narrower are kept. Never by user agent: it is undocumented, and a local client sending the same one would lose its sign-in on connect. The IP is a hint, not a security boundary: behind `trustProxies(at: '*')` a client can fake it with `X-Forwarded-For`, which only lets it read the public tool list.
+- **Recognising ChatGPT** goes through `App\Support\Mcp\ChatGptMcpClient::matches()`, by the egress ranges OpenAI publishes, the identification OpenAI documents: `chatgpt-connectors.json` (`trypost.mcp_chatgpt_ip_ranges_url`), read by `ListChatGptEgressRanges` on the first request that needs it and cached for an hour (a failed read for a minute); only valid IPv4 ranges of /8 or narrower are kept. Never by user agent: it is undocumented, and a local client sending the same one would lose its sign-in on connect. The IP is a hint, not a security boundary: a client that could fake it would only read the public tool list.
 - **Without a token, ChatGPT may only connect and list tools** (`initialize`, `notifications/initialized`, `ping`, `tools/list`), through `AuthenticateMcp` and `LoadMcpWorkspace` (the MCP route's own workspace middleware: it lets that discovery through and hands every other request to the shared `LoadWorkspaceFromToken` with `mcp`, which the MCP change leaves untouched). A tool call always needs a token, so no tool ever runs without a user. A request that carries a token, valid or not, is always authenticated; Passport blanks the `Authorization` header when it refuses a token, so `AuthenticateMcp` records `ChatGptMcpClient::TOKEN_SENT` before it runs.
 - **A refused tool call from ChatGPT** gets `ChallengeChatGptToolCalls`'s 200 tool result with `isError` and `_meta["mcp/www_authenticate"]`: ChatGPT never shows its sign-in prompt for a 401. 402 and 403 are unchanged.
 - **Every tool declares `securitySchemes`** (`oauth2`, `mcp:use`) through `ListToolsWithSecuritySchemes`; ChatGPT offers sign-in only for tools that declare it, other clients ignore it.
@@ -1216,7 +1227,7 @@ ChatGPT offers sign-in inside the conversation when a user who never connected (
 All of `Mcp::oauthRoutes()` sits in one `throttle:mcp-oauth` group in `routes/ai.php`, and the `mcp-oauth` limiter (`AppServiceProvider`) limits only what can be abused: `POST /oauth/register` (public dynamic client registration, which writes an `oauth_clients` row), 30 a minute per IP. It never limits ChatGPT and Claude (the egress ranges OpenAI and Anthropic publish: `chatgpt-connectors.json` through `ListChatGptEgressRanges`, and `trypost.mcp_claude_ip_ranges`): each registers for all of its users from a few shared addresses, so a per-IP limit would hold every user to one budget (owner decision October 2026: we trust their ranges).
 
 - The `/.well-known/oauth-protected-resource*` and `/.well-known/oauth-authorization-server*` GETs (and HEADs, `isMethodCacheable()`) are public static JSON and are never limited. Clients fetch them before every connection, even with a stored token (Codex desktop does it for each thread, from the user's own IP), and a 429 there makes the client drop the server, so its tools never appear.
-- The exemption reads `$request->ip()`, so it holds as long as only real proxies are trusted (see "Trusted proxies"). With `TRUSTED_PROXIES=*` a client can fake an OpenAI or Anthropic address with `X-Forwarded-For`.
+- The exemption reads `$request->ip()`, so it holds as long as only real proxies are trusted (see "Trusted proxies").
 - `tests/Feature/App/Mcp/OAuthRegistrationTest.php` covers the limit, the exemption and the metadata.
 
 ## Trusted proxies (`config/trustedproxy.php`)
@@ -1224,7 +1235,7 @@ All of `Mcp::oauthRoutes()` sits in one `throttle:mcp-oauth` group in `routes/ai
 The client IP (`$request->ip()`, used by every per-IP rate limit and by the ChatGPT/Claude ranges) is only as good as the proxies Laravel trusts. There is one setting, `trustedproxy.proxies`, the key Laravel's `TrustProxies` reads; `bootstrap/app.php` does not call `trustProxies()` (owner decision October 2026).
 
 - It defaults to the ranges Cloudflare publishes (https://www.cloudflare.com/ips-v4 and https://www.cloudflare.com/ips-v6), written in the config file. TryPost Cloud runs on one machine behind Cloudflare, so the IP is the one Cloudflare appended and a client cannot fake it. When Cloudflare changes its lists (rarely), update the config.
-- Another install sets `TRUSTED_PROXIES` to its proxy's IPs or ranges (comma-separated), or `*` to trust any proxy, which lets a client fake its IP with `X-Forwarded-For`. Never `trustProxies(at: '*')` in code: that was the bug.
+- Another install sets `TRUSTED_PROXIES` to its proxy's IPs or ranges (comma-separated), or `*` to trust whichever proxy the request comes from (Laravel trusts only the calling address, `REMOTE_ADDR`, since 13.45: before, `*` trusted every address in `X-Forwarded-For`, so a client could fake its IP). Never `trustProxies(at: '*')` in code: that was the bug.
 - `tests/Feature/App/TrustedProxiesTest.php` covers Cloudflare (IPv4 and IPv6), a direct request, a listed proxy and `*`.
 
 ## MCP tool annotations
@@ -1394,6 +1405,14 @@ A LinkedIn post (profile or page) takes one thread reply, published as a comment
 - **Failure:** like every thread. The post is checkpointed once it is live, a refused comment fails the publish with `posts.errors.thread_incomplete`, and a retry only comments. A dead token is refreshed once and the thread resumes, never creating the post again.
 - **A post not ready yet:** LinkedIn can answer 404 to a comment sent right after its post (seen on a profile post with an image: "Unable to obtain activity"). A 404 on the comment throws `PlatformUnavailableException` with its own policy (30 seconds, 10 tries), so the job waits in Retrying and resumes from the checkpoint for up to five minutes before failing like any thread.
 - **Composer:** "Add comment" (`posts.form.thread.add_comment`) replaces "Start thread" where replies are comments (`repliesAreComments()`), and the preview shows the comment under the post (`LinkedInPreviewComment`) instead of as a post of its own.
+
+## Facebook AI label
+
+`meta.is_ai_generated` labels a Facebook Post, Reel or video Story as AI-generated (owner decision December 2026), on Graph API v27.0. Instagram, Instagram through Facebook and Threads keep their own versions. An install that pins an older Facebook version cannot label a Post.
+
+- **Reel and video Story:** `is_ai_generated` goes on the `finish` request. A photo Story takes none (`photo_stories` ignores the field, checked against the API): the composer shows the switch off and disabled with the reason, keeping the user's choice for when a video replaces the photo, and the publisher sends nothing.
+- **Post** (text, link, photos or video): Meta takes it only by editing a live post, `POST /{page-post-id}` with nothing but `is_ai_generated`, so `LabelFacebookPost` sends it after the publish. Never send it while a feed video is processing: Facebook refuses it then with code 100 "This app does not have the required permission", which reads like a missing scope. The job waits for `video_status` `ready` and edits `{page id}_{post_id}`, with `post_id` read from the video (a field Meta's Video reference does not list); the post keeps its video id.
+- **A label Facebook refuses never fails the post:** it stays published with `FacebookAiLabel::WARNING` in `error_context`, shown on its card by `PostWarningPopover`. No scope is documented for the label, so it is not a `GatedFeature`.
 
 ## Instagram first comment
 
@@ -1665,6 +1684,19 @@ No new code may use them. The two `Type` cases never appear in a user-facing lis
 - NEVER commit, push, or open PRs unless explicitly asked by the user.
 - Always create a new branch for feature work before making changes.
 - **Exception — TryPost 2.0:** while the checked-out branch is `codex/independent-social-posts`, every change belongs to TryPost 2.0 and stays on that branch. Do not create new branches or worktrees for features, fixes or follow-ups there. This exception ends when that branch is merged into `main`; from then on the rule above applies again.
+
+## Issues and pull requests (contributors and their agents)
+
+Most issues and pull requests reach this repository through someone's coding agent. These rules hold for every agent working for someone outside the `trypostit` organization, and the release notes rule for everyone; `CONTRIBUTING.md` is the full version, and the `Contribution policy` and `Release notes` workflows enforce it.
+
+- **Check what you may send first** (`CONTRIBUTING.md`, "What you can send"). A bug fix, a small improvement that changes no behavior, a translation or docs may go straight to a pull request. A new feature, a new network or post type, a behavior change, a new dependency, a migration, or a change to the REST API, MCP, webhooks, OAuth scopes or billing needs an issue with the `approved` label first. Without one, stop and tell the person to open a feature request; never open the pull request anyway.
+- **An issue follows its form even when it is not opened in the browser.** `gh issue create` and the API skip the form, so write the body with every field of `.github/ISSUE_TEMPLATE/bug_report.yml` or `feature_request.yml` as a `### <label>` heading, in its order, with a real answer under each required one and the required checkboxes as `- [x] <label>`. An issue without them is closed by the workflow. A vulnerability never goes in an issue: `SECURITY.md`.
+- **Titles follow one pattern, for everyone, maintainers included.**
+    - An issue title starts with its type, `[Bug]: `, `[Feature]: ` or `[Task]: ` (work a maintainer plans), and the issue gets the same issue type (`gh api -X PATCH repos/trypostit/trypost/issues/<number> -f type=Bug`). After it comes one sentence in the user's words: for a bug, what goes wrong and where (`[Bug]: A LinkedIn video post fails after two minutes of processing`); for a feature, what the user wants to do (`[Feature]: Choose who can see a Mastodon post`); for a task, the work (`[Task]: Move the LinkedIn API to version 202611`).
+    - A pull request title is one imperative sentence that says what the user can do now or what stops going wrong (`Let users choose who can see a Mastodon post`, `Retry a LinkedIn video that is still processing`). No `fix:`, `feat:` or `chore(...)` prefix, no class or file names, no issue number, about 70 characters at most. It becomes the squash commit and the line of the GitHub release.
+- **A pull request body is `.github/PULL_REQUEST_TEMPLATE.md`, every section filled** or removed where the template says so, with `Closes #<number>` for the issue it closes. Report the checks you ran (the narrowest tests, Pint, ESLint); CI runs the rest.
+- **Every pull request writes its release notes**, maintainers' included: `changelog.d/<branch>.md` as `changelog.d/README.md` describes, for every change a user can see. A pull request with nothing a user sees gets the `no-changelog` label instead (`gh pr create --label no-changelog`); the `Release notes` check fails without one or the other. Someone outside the organization cannot add labels, so they ask a maintainer.
+- **What you post shows under the person's GitHub account.** Write as them, do not state a decision they did not make, and never include tokens, `.env` values, private URLs or personal data in an issue, a pull request, a log or a screenshot.
 
 ## Repurpose account health
 

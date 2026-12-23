@@ -1,0 +1,62 @@
+name: Contribution policy
+
+# Applies "What you can send" in CONTRIBUTING.md to people outside the organization
+# (.github/scripts/contribution-policy.ts). `pull_request_target` gives a fork's pull request a token
+# that can label, comment and set a status. It is safe only because no step checks out or runs the
+# pull request's code: the job checks out the default branch and reads the pull request through the API.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize, edited, labeled, unlabeled]
+  issues:
+    types: [opened, labeled]
+  schedule:
+    - cron: '17 6 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+  pull-requests: write
+  statuses: write
+
+jobs:
+  policy:
+    name: Apply contribution policy
+    # On an issue, only a new one, or the `approved` label, which checks the waiting pull requests at once.
+    if: >-
+      github.event_name != 'issues' ||
+      github.event.action == 'opened' ||
+      github.event.label.name == 'approved'
+    concurrency:
+      group: contribution-policy-${{ github.event.pull_request.number || (github.event.action == 'opened' && github.event.issue.number) || 'sweep' }}
+      cancel-in-progress: false
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+          sparse-checkout: |
+            .github/ISSUE_TEMPLATE
+            .github/scripts
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+
+      - name: Apply the policy
+        env:
+          GH_TOKEN: ${{ github.token }}
+          EVENT: ${{ github.event_name }}
+          ACTION: ${{ github.event.action }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+          ISSUE_NUMBER: ${{ github.event.issue.number }}
+        run: |
+          if [ "$EVENT" = pull_request_target ]; then
+            node .github/scripts/contribution-policy.ts pr "$PR_NUMBER"
+          elif [ "$EVENT" = issues ] && [ "$ACTION" = opened ]; then
+            node .github/scripts/contribution-policy.ts issue "$ISSUE_NUMBER"
+          else
+            node .github/scripts/contribution-policy.ts sweep
+          fi
