@@ -131,7 +131,7 @@ const hasNoPayments = computed((): boolean => blank(props.payments?.data));
                                     {{ $t('billing.payments.paid') }}
                                 </Badge>
                             </TableCell>
-                            <TableCell class="border-r-0 px-2 py-2 text-right">
+                            <TableCell class="border-r-0 px-2 py-2 text-end">
                                 <TooltipProvider :delay-duration="200">
                                     <Tooltip>
                                         <TooltipTrigger as-child>
