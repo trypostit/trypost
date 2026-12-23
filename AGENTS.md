@@ -1353,6 +1353,14 @@ A LinkedIn post (profile or page) takes one thread reply, published as a comment
 - **A post not ready yet:** LinkedIn can answer 404 to a comment sent right after its post (seen on a profile post with an image: "Unable to obtain activity"). A 404 on the comment throws `PlatformUnavailableException` with its own policy (30 seconds, 10 tries), so the job waits in Retrying and resumes from the checkpoint for up to five minutes before failing like any thread.
 - **Composer:** "Add comment" (`posts.form.thread.add_comment`) replaces "Start thread" where replies are comments (`repliesAreComments()`), and the preview shows the comment under the post (`LinkedInPreviewComment`) instead of as a post of its own.
 
+## Facebook AI label
+
+`meta.is_ai_generated` labels a Facebook Post, Reel or video Story as AI-generated (owner decision December 2026), on Graph API v27.0. Instagram, Instagram through Facebook and Threads keep their own versions. An install that pins an older Facebook version cannot label a Post.
+
+- **Reel and video Story:** `is_ai_generated` goes on the `finish` request. A photo Story takes none (`photo_stories` ignores the field, checked against the API): the composer shows the switch off and disabled with the reason, keeping the user's choice for when a video replaces the photo, and the publisher sends nothing.
+- **Post** (text, link, photos or video): Meta takes it only by editing a live post, `POST /{page-post-id}` with nothing but `is_ai_generated`, so `LabelFacebookPost` sends it after the publish. Never send it while a feed video is processing: Facebook refuses it then with code 100 "This app does not have the required permission", which reads like a missing scope. The job waits for `video_status` `ready` and edits `{page id}_{post_id}`, with `post_id` read from the video (a field Meta's Video reference does not list); the post keeps its video id.
+- **A label Facebook refuses never fails the post:** it stays published with `FacebookAiLabel::WARNING` in `error_context`, shown on its card by `PostWarningPopover`. No scope is documented for the label, so it is not a `GatedFeature`.
+
 ## Instagram first comment
 
 An Instagram feed post or reel (both logins) takes one thread reply, published as the account's first comment on the media right after it (`POST /{media id}/comments`), through `ThreadReplies`, `PublishesThreads` and `ThreadProgress` like the LinkedIn comment (owner decision November 2026). A story takes none (`replies.standalone_types`, `posts.form.thread.instagram_story`).
