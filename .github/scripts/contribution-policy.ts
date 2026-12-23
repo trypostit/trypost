@@ -38,13 +38,14 @@ type PullRequest = {
     labels: string[];
 };
 
+// Only newlines go: a trailing tab is an empty last `@tsv` column, such as no labels.
 const gh = (args: string[], input?: string): string =>
     execFileSync('gh', args, {
         encoding: 'utf8',
         input,
         stdio: ['pipe', 'pipe', 'pipe'],
         maxBuffer: 64 * 1024 * 1024,
-    }).trimEnd();
+    }).replace(/\n+$/, '');
 
 const read = (path: string, jq: string): string =>
     gh(['api', path, '--jq', jq]);
