@@ -321,6 +321,72 @@ test('on a phone the presets wrap and the mode toggle sits under the legend', fu
         ->assertNoJavaScriptErrors();
 });
 
+const METRICS_X_TICKS = <<<'JS'
+    (() => {
+        const chart = document.querySelector('[data-testid="insights-metrics-chart"]').getBoundingClientRect();
+        const ticks = [...document.querySelectorAll('[data-testid="insights-metrics-x-tick"]')]
+            .map((tick) => ({ label: tick.textContent.trim(), box: tick.querySelector('text').getBoundingClientRect() }))
+            .filter((tick) => tick.label !== '')
+            .sort((a, b) => a.box.left - b.box.left);
+
+        return {
+            labels: ticks.map((tick) => tick.label),
+            overlapping: ticks.some((tick, index) => index > 0 && ticks[index - 1].box.right > tick.box.left),
+            clipped: ticks.some((tick) => tick.box.left < chart.left || tick.box.right > chart.right),
+        };
+    })()
+JS;
+
+function waitForSettledXAxis(mixed $page): void
+{
+    waitFor($page, '@insights-metrics-x-tick');
+    waitForCondition($page, <<<'JS'
+        (() => {
+            const now = JSON.stringify([...document.querySelectorAll('[data-testid="insights-metrics-x-tick"]')]
+                .map((tick) => [tick.textContent.trim(), Math.round(tick.getBoundingClientRect().left)]));
+
+            if (window.__xAxis?.value !== now) {
+                window.__xAxis = { value: now, since: Date.now() };
+
+                return false;
+            }
+
+            return Date.now() - window.__xAxis.since > 800;
+        })()
+    JS);
+}
+
+test('on a phone the date axis shows evenly spaced short labels that do not overlap', function () {
+    $page = visit(route('app.channels.insights', $this->instagram))->resize(390, 844);
+    waitForSettledXAxis($page);
+
+    $page->assertScript(METRICS_X_TICKS.'.labels.length >= 4', true)
+        ->assertScript(METRICS_X_TICKS.'.overlapping', false)
+        ->assertScript(METRICS_X_TICKS.'.clipped', false)
+        ->assertScript(METRICS_X_TICKS.'.labels.some((label) => /^\d+$/.test(label))', true)
+        ->assertNoJavaScriptErrors();
+});
+
+test('on a wide screen the date axis keeps month and day labels', function () {
+    $page = visit(route('app.channels.insights', $this->instagram));
+    waitForSettledXAxis($page);
+
+    $page->assertScript(METRICS_X_TICKS.'.labels.length >= 5', true)
+        ->assertScript(METRICS_X_TICKS.'.labels.length <= 8', true)
+        ->assertScript(METRICS_X_TICKS.'.overlapping', false)
+        ->assertScript(METRICS_X_TICKS.'.labels.every((label) => /\D/.test(label))', true)
+        ->assertNoJavaScriptErrors();
+});
+
+test('a short range labels every day on the date axis', function () {
+    $page = visit(route('app.channels.insights', [$this->instagram, 'range' => '7d']));
+    waitForSettledXAxis($page);
+
+    $page->assertScript(METRICS_X_TICKS.'.labels.length', 7)
+        ->assertScript(METRICS_X_TICKS.'.overlapping', false)
+        ->assertNoJavaScriptErrors();
+});
+
 test('the column chooser hides and adds columns and remembers the choice', function () {
     $page = visit(route('app.channels.insights', $this->instagram));
     waitFor($page, '@insights-columns-trigger');

@@ -233,6 +233,10 @@ export default {
         return localized(date).format('D MMM');
     },
 
+    formatDayOfMonth(date: string | Date) {
+        return localized(date).format('D');
+    },
+
     /** A weekday by its number (0 = Sunday), short: "Mon". */
     formatShortWeekday(weekday: number) {
         return localized().day(weekday).format('ddd');
