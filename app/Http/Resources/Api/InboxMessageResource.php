@@ -103,6 +103,7 @@ class InboxMessageResource extends JsonResource
             'delivery_error' => filled($this->delivery_error)
                 ? __("inbox.errors.{$this->delivery_error}", ['network' => $this->resource->loadMissing('socialAccount')->socialAccount?->platform->label()])
                 : null,
+            'can_retry' => $this->canRetry(),
             'review_reply_state' => $this->review_reply_state?->value,
             'policy_violation' => data_get($this->meta, 'policy_violation'),
             'rejection_reason' => $this->review_reply_state === ReviewReplyState::Rejected

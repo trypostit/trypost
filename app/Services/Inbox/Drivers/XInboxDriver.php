@@ -12,8 +12,13 @@ use App\Dto\Inbox\SentReply;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\Wallet\Operation;
+use App\Enums\X\ProblemType;
+use App\Exceptions\Inbox\DeliveryUnconfirmedException;
+use App\Exceptions\Inbox\DirectMessagesUnavailableException;
+use App\Exceptions\Inbox\ReplyNotAllowedException;
 use App\Exceptions\Inbox\XInboxReadFailed;
 use App\Exceptions\Inbox\XInboxReadSkipped;
+use App\Exceptions\Social\XPublishException;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
@@ -23,21 +28,23 @@ use App\Services\Inbox\Concerns\InboxHttpClient;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Drivers\Concerns\ChargesXInboxReads;
+use App\Services\Inbox\Drivers\Concerns\ChargesXInboxWrites;
 use App\Services\Inbox\Drivers\X\XConversationRoots;
 use App\Services\Inbox\Drivers\X\XDirectMessageMapper;
 use App\Services\Inbox\Drivers\X\XMentionMapper;
 use App\Services\Inbox\InboxDrivers;
 use App\Support\Wallet\XBilledResources;
+use App\Support\Wallet\XPublishCost;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
-use LogicException;
+use Illuminate\Support\Str;
 
 class XInboxDriver implements DirectMessageDriver, InboxDriver
 {
-    use ChargesXInboxReads, InboxHttpClient;
+    use ChargesXInboxReads, ChargesXInboxWrites, InboxHttpClient;
 
     private const int PAGE_SIZE = 100;
 
@@ -414,9 +421,36 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
         return $response;
     }
 
+    /**
+     * @throws ReplyNotAllowedException
+     * @throws DeliveryUnconfirmedException
+     */
     public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentReply
     {
-        throw new LogicException('Replying on X is not available yet.');
+        try {
+            $response = $this->chargedInboxWrite(
+                $account,
+                XPublishCost::segmentOperation($text),
+                $parent,
+                "x-inbox-reply:{$parent->id}:".sha1($text),
+                fn (): Response => $this->post($account, '/tweets', ['text' => $text, 'reply' => ['in_reply_to_tweet_id' => $parent->platform_message_id]]),
+                fn (Response $response): ?string => transform($response->json('data.id'), fn (mixed $id): string => (string) $id),
+            );
+        } catch (XPublishException $exception) {
+            if ($exception->platformErrorCode === ProblemType::NotAuthorizedForResource->value) {
+                throw new ReplyNotAllowedException('X only takes API replies to posts that mention the account or are in its threads.', previous: $exception);
+            }
+
+            throw $exception;
+        }
+
+        $id = (string) $response->json('data.id');
+
+        return new SentReply(
+            platformMessageId: $id,
+            platformUrl: XMentionMapper::statusUrl((string) $account->username, $id),
+            platformCreatedAt: CarbonImmutable::now(),
+        );
     }
 
     public function replyLength(SocialAccount $account): int
@@ -434,9 +468,49 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
         return false;
     }
 
+    /**
+     * @throws DeliveryUnconfirmedException
+     */
     public function sendDirectMessage(SocialAccount $account, InboxConversation $conversation, string $text): SentReply
     {
-        throw new LogicException('Direct messages on X are not available yet.');
+        $participantId = $this->participantId($account, $conversation);
+
+        $response = $this->chargedInboxWrite(
+            $account,
+            Operation::XDmCreate,
+            $conversation,
+            "x-inbox-dm:{$conversation->id}:".sha1($text),
+            fn (): Response => $this->post($account, "/dm_conversations/with/{$participantId}/messages", ['text' => $text]),
+            fn (Response $response): ?string => transform($response->json('data.dm_event_id'), fn (mixed $id): string => (string) $id),
+        );
+
+        return new SentReply(
+            platformMessageId: (string) $response->json('data.dm_event_id'),
+            platformUrl: null,
+            platformCreatedAt: CarbonImmutable::now(),
+        );
+    }
+
+    /** X names a 1:1 conversation by its two user ids joined by a dash. */
+    private function participantId(SocialAccount $account, InboxConversation $conversation): string
+    {
+        $participantId = Str::of((string) $conversation->platform_conversation_id)
+            ->explode('-')
+            ->first(fn (string $id): bool => filled($id) && $id !== (string) $account->platform_user_id);
+
+        if (blank($participantId)) {
+            throw new DirectMessagesUnavailableException('The X conversation names no other participant.');
+        }
+
+        return $participantId;
+    }
+
+    /** @param array<string, mixed> $body */
+    private function post(SocialAccount $account, string $path, array $body): Response
+    {
+        return $this->socialHttp()
+            ->withToken($account->access_token)
+            ->post(config('trypost.platforms.x.api').$path, $body);
     }
 
     public function directMessageText(InboxConversation $conversation, string $text): string

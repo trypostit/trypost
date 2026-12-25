@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Inbox',
     'views' => [
@@ -174,6 +176,13 @@ return [
         'window_hours' => '{1} :count hour|[0,*] :count hours',
         'delivery_window_closed' => "Couldn't send on :network: the time to answer this conversation ran out first.",
         'delivery_messages_unavailable' => "Couldn't send on :network: this channel can't send messages from TryPost right now.",
+        'delivery_unconfirmed' => 'Couldn\'t confirm this went out on :network. Check on :network whether it was posted before sending it again.',
+        'delivery_reply_not_allowed' => 'Couldn\'t reply on :network: it only accepts replies to posts that mention you or are in your threads.',
+        'delivery_insufficient_balance' => 'Couldn\'t send on :network: the balance didn\'t cover it. Send it again once funds are added.',
+        'delivery_inbox_off' => 'Couldn\'t send on :network: the owner turned off the Inbox for this channel.',
+        'unconfirmed_retry' => 'This may already be on X, so it can\'t be sent again from here. Check on X and send a new one if it\'s missing.',
+        'insufficient_balance' => 'The balance doesn\'t cover sending this on X. Send it once funds are added.',
+        'inbox_off' => 'The owner turned off the Inbox for this X channel, so you can\'t send from here.',
         'not_direct_message' => 'Only message conversations accept new messages.',
         'reply_in_conversation' => 'Send messages from the conversation, not as a reply to one message.',
     ],

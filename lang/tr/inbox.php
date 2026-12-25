@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Gelen kutusu',
     'views' => [
@@ -174,6 +176,13 @@ return [
         'window_hours' => '[0,*] :count saat',
         'delivery_window_closed' => ':network üzerinde gönderilemedi: bu konuşmayı yanıtlama süresi daha önce doldu.',
         'delivery_messages_unavailable' => ":network üzerinde gönderilemedi: bu kanal şu anda TryPost'tan mesaj gönderemiyor.",
+        'delivery_unconfirmed' => ':network üzerinde gönderildiği doğrulanamadı. Tekrar göndermeden önce yayımlanıp yayımlanmadığını :network üzerinde kontrol edin.',
+        'delivery_reply_not_allowed' => ':network üzerinde yanıtlanamadı: yalnızca sizden bahseden veya zincirlerinizdeki gönderilere yanıt kabul ediyor.',
+        'delivery_insufficient_balance' => ':network üzerinde gönderilemedi: bakiye yetmedi. Bakiye eklendiğinde tekrar gönderin.',
+        'delivery_inbox_off' => ':network üzerinde gönderilemedi: sahip bu kanalın Gelen kutusunu kapattı.',
+        'unconfirmed_retry' => 'Bu zaten X\'te olabilir, bu yüzden buradan tekrar gönderilemez. X\'te kontrol edin ve yoksa yeni bir tane gönderin.',
+        'insufficient_balance' => 'Bakiye bunu X\'te göndermeye yetmiyor. Bakiye eklendiğinde gönderin.',
+        'inbox_off' => 'Sahip bu X kanalının Gelen kutusunu kapattı, bu yüzden buradan gönderemezsiniz.',
         'not_direct_message' => 'Yalnızca mesaj konuşmaları yeni mesaj kabul eder.',
         'reply_in_conversation' => 'Mesajları tek bir mesaja yanıt olarak değil, konuşmadan gönder.',
     ],

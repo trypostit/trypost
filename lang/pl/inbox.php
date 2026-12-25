@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Skrzynka',
     'views' => [
@@ -174,6 +176,13 @@ return [
         'window_hours' => ':count godziny|:count godzin|:count godzin',
         'delivery_window_closed' => 'Nie udało się wysłać w :network: czas na odpowiedź w tej rozmowie minął wcześniej.',
         'delivery_messages_unavailable' => 'Nie udało się wysłać w :network: ten kanał nie może teraz wysyłać wiadomości z TryPost.',
+        'delivery_unconfirmed' => 'Nie udało się potwierdzić, czy to trafiło na :network. Sprawdź na :network, czy zostało opublikowane, zanim wyślesz ponownie.',
+        'delivery_reply_not_allowed' => 'Nie udało się odpowiedzieć w :network: przyjmuje tylko odpowiedzi na posty, które Cię oznaczają lub są w Twoich wątkach.',
+        'delivery_insufficient_balance' => 'Nie udało się wysłać w :network: saldo nie wystarczyło. Wyślij ponownie po doładowaniu środków.',
+        'delivery_inbox_off' => 'Nie udało się wysłać w :network: właściciel wyłączył Skrzynkę dla tego kanału.',
+        'unconfirmed_retry' => 'To może już być na X, więc nie można wysłać tego ponownie stąd. Sprawdź na X i wyślij nową wiadomość, jeśli jej brakuje.',
+        'insufficient_balance' => 'Saldo nie pokrywa wysłania tego na X. Wyślij po doładowaniu środków.',
+        'inbox_off' => 'Właściciel wyłączył Skrzynkę dla tego kanału X, więc nie można stąd wysyłać.',
         'not_direct_message' => 'Nowe wiadomości przyjmują tylko rozmowy w wiadomościach.',
         'reply_in_conversation' => 'Wysyłaj wiadomości z poziomu rozmowy, a nie jako odpowiedź na jedną wiadomość.',
     ],

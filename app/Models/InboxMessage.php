@@ -29,6 +29,14 @@ class InboxMessage extends Model
 
     public const string MESSAGES_UNAVAILABLE = 'delivery_messages_unavailable';
 
+    public const string UNCONFIRMED = 'delivery_unconfirmed';
+
+    public const string REPLY_NOT_ALLOWED = 'delivery_reply_not_allowed';
+
+    public const string INSUFFICIENT_BALANCE = 'delivery_insufficient_balance';
+
+    public const string INBOX_OFF = 'delivery_inbox_off';
+
     /**
      * The conversations this message's tree left on its last upsert, so they
      * can be refreshed live. Never stored.
@@ -99,6 +107,15 @@ class InboxMessage extends Model
     public function sentBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'sent_by_user_id');
+    }
+
+    public function canRetry(): bool
+    {
+        if ($this->direction !== MessageDirection::Outbound || $this->delivery_status !== DeliveryStatus::Failed) {
+            return false;
+        }
+
+        return $this->delivery_error !== self::UNCONFIRMED;
     }
 
     public function isOpen(): bool

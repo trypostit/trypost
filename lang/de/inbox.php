@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Posteingang',
     'views' => [
@@ -174,6 +176,13 @@ return [
         'window_hours' => '{1} :count Stunde|[0,*] :count Stunden',
         'delivery_window_closed' => 'Senden auf :network fehlgeschlagen: Die Zeit zum Antworten in dieser Unterhaltung ist vorher abgelaufen.',
         'delivery_messages_unavailable' => 'Senden auf :network fehlgeschlagen: Dieser Kanal kann gerade keine Nachrichten aus TryPost senden.',
+        'delivery_unconfirmed' => 'Ob das auf :network rausging, ließ sich nicht bestätigen. Prüfe auf :network, ob es veröffentlicht wurde, bevor du es erneut sendest.',
+        'delivery_reply_not_allowed' => 'Antworten auf :network fehlgeschlagen: Es nimmt nur Antworten auf Beiträge an, die dich erwähnen oder in deinen Threads sind.',
+        'delivery_insufficient_balance' => 'Senden auf :network fehlgeschlagen: Das Guthaben hat nicht gereicht. Sende es erneut, sobald Guthaben aufgeladen ist.',
+        'delivery_inbox_off' => 'Senden auf :network fehlgeschlagen: Der Inhaber hat den Posteingang für diesen Kanal ausgeschaltet.',
+        'unconfirmed_retry' => 'Das ist vielleicht schon auf X, deshalb kann es hier nicht erneut gesendet werden. Prüfe es auf X und sende eine neue Nachricht, falls sie fehlt.',
+        'insufficient_balance' => 'Das Guthaben reicht nicht, um das auf X zu senden. Sende es, sobald Guthaben aufgeladen ist.',
+        'inbox_off' => 'Der Inhaber hat den Posteingang für diesen X-Kanal ausgeschaltet, deshalb kannst du hier nicht senden.',
         'not_direct_message' => 'Nur Nachrichten-Unterhaltungen nehmen neue Nachrichten an.',
         'reply_in_conversation' => 'Sende Nachrichten in der Unterhaltung, nicht als Antwort auf eine einzelne Nachricht.',
     ],

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Bandeja de entrada',
     'views' => [
@@ -174,6 +176,13 @@ return [
         'window_hours' => '{1} :count hora|[0,*] :count horas',
         'delivery_window_closed' => 'No se pudo enviar en :network: el plazo para responder esta conversación terminó antes.',
         'delivery_messages_unavailable' => 'No se pudo enviar en :network: este canal no puede enviar mensajes desde TryPost ahora.',
+        'delivery_unconfirmed' => 'No se pudo confirmar si esto salió en :network. Revisa en :network si se publicó antes de enviarlo de nuevo.',
+        'delivery_reply_not_allowed' => 'No se pudo responder en :network: solo acepta respuestas a publicaciones que te mencionan o que están en tus hilos.',
+        'delivery_insufficient_balance' => 'No se pudo enviar en :network: el saldo no alcanzó. Envíalo de nuevo cuando se añadan fondos.',
+        'delivery_inbox_off' => 'No se pudo enviar en :network: el propietario desactivó la Bandeja de entrada de este canal.',
+        'unconfirmed_retry' => 'Puede que esto ya esté en X, así que no se puede volver a enviar desde aquí. Revisa en X y envía uno nuevo si falta.',
+        'insufficient_balance' => 'El saldo no cubre el envío en X. Envíalo cuando se añadan fondos.',
+        'inbox_off' => 'El propietario desactivó la Bandeja de entrada de este canal de X, así que no puedes enviar desde aquí.',
         'not_direct_message' => 'Solo las conversaciones de mensajes aceptan mensajes nuevos.',
         'reply_in_conversation' => 'Envía mensajes desde la conversación, no como respuesta a un mensaje.',
     ],

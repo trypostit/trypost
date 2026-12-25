@@ -1,0 +1,392 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Actions\Inbox\ReplyToInboxMessage;
+use App\Actions\Inbox\RetryInboxReply;
+use App\Actions\Inbox\SendInboxDirectMessage;
+use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\DeliveryStatus;
+use App\Enums\Inbox\MessageDirection;
+use App\Enums\Post\Origin;
+use App\Enums\SocialAccount\Platform;
+use App\Enums\Wallet\Operation;
+use App\Enums\Wallet\TransactionType;
+use App\Http\Resources\Api\InboxMessageResource;
+use App\Jobs\Inbox\SendInboxReply;
+use App\Jobs\Wallet\CheckWalletBalance;
+use App\Models\InboxConversation;
+use App\Models\InboxMessage;
+use App\Models\SocialAccount;
+use App\Models\WalletTransaction;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Psr7\Request as GuzzleRequest;
+use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request;
+use Illuminate\Http\Request as HttpRequest;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Validation\ValidationException;
+
+beforeEach(function (): void {
+    config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
+    switchInboxOnlyOn(Platform::X);
+    Queue::fake([CheckWalletBalance::class]);
+
+    $this->account = SocialAccount::factory()->x()->withDirectMessageScopes()->create([
+        'platform_user_id' => '1',
+        'username' => 'brand',
+        'x_inbox_enabled_at' => now()->subHour(),
+    ]);
+    subscribeAccount($this->account->workspace->account);
+    $this->wallet = fundWalletThroughLedger($this->account->workspace->account->wallet, 1_000_000);
+    $this->user = $this->account->workspace->owner;
+
+    $mentions = InboxConversation::factory()->create([
+        'social_account_id' => $this->account->id,
+        'kind' => ConversationKind::Mention,
+        'platform_conversation_id' => '500',
+        'platform_conversation_hash' => InboxConversation::hashOf('500'),
+    ]);
+    $this->parent = InboxMessage::factory()->create([
+        'inbox_conversation_id' => $mentions->id,
+        'platform_message_id' => '501',
+        'platform_message_hash' => InboxConversation::hashOf('501'),
+        'author_platform_id' => '9',
+        'author_username' => 'fan',
+    ]);
+    $this->directMessages = InboxConversation::factory()->create([
+        'social_account_id' => $this->account->id,
+        'kind' => ConversationKind::DirectMessage,
+        'platform_conversation_id' => '1-9',
+        'platform_conversation_hash' => InboxConversation::hashOf('1-9'),
+        'participant_username' => 'fan',
+    ]);
+    InboxMessage::factory()->create([
+        'inbox_conversation_id' => $this->directMessages->id,
+        'platform_message_id' => '700',
+        'platform_message_hash' => InboxConversation::hashOf('700'),
+        'author_platform_id' => '9',
+    ]);
+
+    $this->tweetsUrl = config('trypost.platforms.x.api').'/tweets';
+    $this->dmUrl = config('trypost.platforms.x.api').'/dm_conversations/with/9/messages';
+});
+
+function xInboxWriteCharges(): Collection
+{
+    return WalletTransaction::query()->where('type', TransactionType::Charge)->orderBy('id')->get();
+}
+
+function xInboxWriteRefunds(): Collection
+{
+    return WalletTransaction::query()->where('type', TransactionType::Refund)->orderBy('id')->get();
+}
+
+function xInboxNeverSent(int $errno): ConnectionException
+{
+    $previous = new ConnectException("cURL error {$errno}", new GuzzleRequest('POST', config('trypost.platforms.x.api').'/tweets'), null, ['errno' => $errno]);
+
+    return new ConnectionException($previous->getMessage(), 0, $previous);
+}
+
+function xInboxSending(InboxMessage $parent, string $text): InboxMessage
+{
+    return InboxMessage::query()->create([
+        'inbox_conversation_id' => $parent->inbox_conversation_id,
+        'social_account_id' => $parent->social_account_id,
+        'parent_id' => $parent->id,
+        'root_id' => $parent->id,
+        'direction' => MessageDirection::Outbound,
+        'origin' => Origin::TryPost,
+        'delivery_status' => DeliveryStatus::Sending,
+        'author_platform_id' => '1',
+        'body' => $text,
+        'platform_created_at' => now(),
+    ]);
+}
+
+test('a reply is charged 0.015 and sent', function (): void {
+    Http::fake([$this->tweetsUrl => Http::response(['data' => ['id' => '777', 'text' => 'Thanks!']], 201)]);
+
+    $reply = ReplyToInboxMessage::execute($this->parent, $this->user, 'Thanks!')->fresh();
+
+    $charge = xInboxWriteCharges()->sole();
+    expect($reply->delivery_status)->toBe(DeliveryStatus::Sent)
+        ->and($reply->platform_message_id)->toBe('777')
+        ->and($reply->platform_url)->toBe(config('trypost.platforms.x.web').'/brand/status/777')
+        ->and($charge->operation)->toBe(Operation::XPostCreate)
+        ->and($charge->amount_micros)->toBe(-15_000)
+        ->and($charge->settled_at)->not->toBeNull()
+        ->and($charge->idempotency_key)->toBe("x-inbox-reply:{$this->parent->id}:".sha1('Thanks!'))
+        ->and(xInboxWriteRefunds())->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertSent(fn (Request $request): bool => $request->url() === $this->tweetsUrl
+        && $request['text'] === 'Thanks!'
+        && data_get($request->data(), 'reply.in_reply_to_tweet_id') === '501');
+});
+
+test('a reply with a link is charged 0.20', function (): void {
+    Http::fake([$this->tweetsUrl => Http::response(['data' => ['id' => '778', 'text' => 'See trypost.it']], 201)]);
+
+    ReplyToInboxMessage::execute($this->parent, $this->user, 'See https://trypost.it');
+
+    $charge = xInboxWriteCharges()->sole();
+    expect($charge->operation)->toBe(Operation::XPostCreateWithLink)
+        ->and($charge->amount_micros)->toBe(-200_000)
+        ->and($charge->settled_at)->not->toBeNull()
+        ->and(xInboxWriteRefunds())->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 200_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a refused reply is refunded and says why', function (): void {
+    Http::fake([$this->tweetsUrl => Http::response([
+        'title' => 'Forbidden',
+        'type' => 'https://api.x.com/2/problems/not-authorized-for-resource',
+        'detail' => 'You are not permitted to reply to this post.',
+    ], 403)]);
+
+    $reply = ReplyToInboxMessage::execute($this->parent, $this->user, 'Thanks!')->fresh();
+
+    $charge = xInboxWriteCharges()->sole();
+    $refund = xInboxWriteRefunds()->sole();
+    expect($reply->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($reply->delivery_error)->toBe(InboxMessage::REPLY_NOT_ALLOWED)
+        ->and($charge->settled_at)->not->toBeNull()
+        ->and($refund->refunded_transaction_id)->toBe($charge->id)
+        ->and($refund->amount_micros)->toBe(15_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('another refusal is refunded and can be retried', function (): void {
+    Http::fake([$this->tweetsUrl => Http::response(['title' => 'Invalid Request', 'type' => 'https://api.x.com/2/problems/invalid-request'], 400)]);
+
+    $reply = ReplyToInboxMessage::execute($this->parent, $this->user, 'Thanks!')->fresh();
+
+    expect($reply->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($reply->delivery_error)->toBe(InboxMessage::REPLY_FAILED)
+        ->and(xInboxWriteRefunds()->sole()->amount_micros)->toBe(15_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
+        ->and(InboxMessageResource::make($reply)->resolve(HttpRequest::create('/'))['can_retry'])->toBeTrue()
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a reply that never reached X is refunded and can be retried', function (int $errno): void {
+    $reachesX = false;
+    Http::fake([$this->tweetsUrl => function () use (&$reachesX, $errno) {
+        if (! $reachesX) {
+            throw xInboxNeverSent($errno);
+        }
+
+        return Http::response(['data' => ['id' => '779', 'text' => 'Thanks!']], 201);
+    }]);
+
+    $reply = ReplyToInboxMessage::execute($this->parent, $this->user, 'Thanks!')->fresh();
+
+    expect($reply->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($reply->delivery_error)->toBe(InboxMessage::REPLY_FAILED)
+        ->and(xInboxWriteCharges()->sole()->settled_at)->not->toBeNull()
+        ->and(xInboxWriteRefunds()->sole()->amount_micros)->toBe(15_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
+        ->and(InboxMessageResource::make($reply)->resolve(HttpRequest::create('/'))['can_retry'])->toBeTrue()
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+
+    $reachesX = true;
+    RetryInboxReply::execute($reply);
+
+    $charges = xInboxWriteCharges();
+    expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Sent)
+        ->and($charges)->toHaveCount(2)
+        ->and($charges->last()->attempt)->toBe(2)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+})->with([
+    'host not resolved' => [CURLE_COULDNT_RESOLVE_HOST],
+    'connection refused' => [CURLE_COULDNT_CONNECT],
+]);
+
+test('an unanswered reply keeps its charge and cannot be retried for free', function (Closure $response): void {
+    Http::fake([$this->tweetsUrl => $response]);
+
+    $reply = ReplyToInboxMessage::execute($this->parent, $this->user, 'Thanks!')->fresh();
+
+    $charge = xInboxWriteCharges()->sole();
+    expect($reply->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($reply->delivery_error)->toBe(InboxMessage::UNCONFIRMED)
+        ->and($charge->unconfirmed_at)->not->toBeNull()
+        ->and($charge->settled_at)->toBeNull()
+        ->and(xInboxWriteRefunds())->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
+        ->and(InboxMessageResource::make($reply)->resolve(HttpRequest::create('/'))['can_retry'])->toBeFalse()
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    expect(fn () => RetryInboxReply::execute($reply))
+        ->toThrow(ValidationException::class, __('inbox.errors.unconfirmed_retry'));
+    expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed);
+})->with([
+    'a timeout' => [fn () => fn () => throw new ConnectionException('Timed out')],
+    'a server error' => [fn () => fn () => Http::response(['title' => 'Service Unavailable'], 503)],
+    'a request timeout' => [fn () => fn () => Http::response([], 408)],
+    'an answer without an id' => [fn () => fn () => Http::response(['data' => []], 201)],
+]);
+
+test('a direct message is charged 0.015', function (): void {
+    Http::fake([$this->dmUrl => Http::response(['data' => ['dm_conversation_id' => '1-9', 'dm_event_id' => '801']], 201)]);
+
+    $message = SendInboxDirectMessage::execute($this->directMessages, $this->user, 'Hello there')->fresh();
+
+    $charge = xInboxWriteCharges()->sole();
+    expect($message->delivery_status)->toBe(DeliveryStatus::Sent)
+        ->and($message->platform_message_id)->toBe('801')
+        ->and($charge->operation)->toBe(Operation::XDmCreate)
+        ->and($charge->amount_micros)->toBe(-15_000)
+        ->and($charge->settled_at)->not->toBeNull()
+        ->and(xInboxWriteRefunds())->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertSent(fn (Request $request): bool => $request->url() === $this->dmUrl && $request['text'] === 'Hello there');
+});
+
+test('a direct message with a link is still charged 0.015', function (): void {
+    Http::fake([$this->dmUrl => Http::response(['data' => ['dm_conversation_id' => '1-9', 'dm_event_id' => '802']], 201)]);
+
+    SendInboxDirectMessage::execute($this->directMessages, $this->user, 'See https://trypost.it');
+
+    expect(xInboxWriteCharges()->sole()->amount_micros)->toBe(-15_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('an unanswered direct message keeps its charge', function (): void {
+    Http::fake([$this->dmUrl => Http::response(['data' => ['dm_conversation_id' => '1-9']], 201)]);
+
+    $message = SendInboxDirectMessage::execute($this->directMessages, $this->user, 'Hello there')->fresh();
+
+    $charge = xInboxWriteCharges()->sole();
+    expect($message->delivery_error)->toBe(InboxMessage::UNCONFIRMED)
+        ->and($charge->operation)->toBe(Operation::XDmCreate)
+        ->and($charge->unconfirmed_at)->not->toBeNull()
+        ->and(xInboxWriteRefunds())->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('without balance the reply is refused before it is queued and nothing is charged', function (): void {
+    Http::fake();
+    Queue::fake([CheckWalletBalance::class, SendInboxReply::class]);
+    setWalletBalanceThroughLedger($this->wallet, 14_000);
+
+    expect(fn () => ReplyToInboxMessage::execute($this->parent, $this->user, 'Thanks!'))
+        ->toThrow(ValidationException::class, __('inbox.errors.insufficient_balance'));
+
+    expect(InboxMessage::query()->where('direction', MessageDirection::Outbound)->exists())->toBeFalse()
+        ->and(xInboxWriteCharges())->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(14_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Queue::assertNotPushed(SendInboxReply::class);
+    Http::assertNothingSent();
+});
+
+test('the balance check prices a reply with a link', function (): void {
+    Queue::fake([CheckWalletBalance::class, SendInboxReply::class]);
+    setWalletBalanceThroughLedger($this->wallet, 100_000);
+
+    expect(fn () => ReplyToInboxMessage::execute($this->parent, $this->user, 'See https://trypost.it'))
+        ->toThrow(ValidationException::class, __('inbox.errors.insufficient_balance'));
+
+    ReplyToInboxMessage::execute($this->parent, $this->user, 'Thanks!');
+
+    Queue::assertPushed(SendInboxReply::class, 1);
+});
+
+test('without balance the direct message is refused before it is queued', function (): void {
+    Http::fake();
+    Queue::fake([CheckWalletBalance::class, SendInboxReply::class]);
+    setWalletBalanceThroughLedger($this->wallet, 0);
+
+    expect(fn () => SendInboxDirectMessage::execute($this->directMessages, $this->user, 'Hello'))
+        ->toThrow(ValidationException::class, __('inbox.errors.insufficient_balance'));
+
+    expect(InboxMessage::query()->where('direction', MessageDirection::Outbound)->exists())->toBeFalse()
+        ->and(xInboxWriteCharges())->toBeEmpty();
+    Queue::assertNotPushed(SendInboxReply::class);
+});
+
+test('a balance spent after queuing fails the reply without sending it', function (): void {
+    Http::fake();
+    $reply = xInboxSending($this->parent, 'Thanks!');
+    setWalletBalanceThroughLedger($this->wallet, 0);
+
+    (new SendInboxReply($reply->id))->handle();
+
+    expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($reply->fresh()->delivery_error)->toBe(InboxMessage::INSUFFICIENT_BALANCE)
+        ->and(xInboxWriteCharges())->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(0)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertNothingSent();
+});
+
+test('with the wallet off a reply is sent and nothing is charged', function (): void {
+    config()->set('trypost.wallet.enabled', false);
+    $this->account->forceFill(['x_inbox_enabled_at' => null])->save();
+    Http::fake([$this->tweetsUrl => Http::response(['data' => ['id' => '780', 'text' => 'Thanks!']], 201)]);
+
+    $reply = ReplyToInboxMessage::execute($this->parent, $this->user, 'Thanks!')->fresh();
+
+    expect($reply->delivery_status)->toBe(DeliveryStatus::Sent)
+        ->and(xInboxWriteCharges())->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000);
+});
+
+test('with the inbox off a reply and a direct message are refused before they are queued', function (): void {
+    Http::fake();
+    Queue::fake([CheckWalletBalance::class, SendInboxReply::class]);
+    $this->account->forceFill(['x_inbox_enabled_at' => null])->save();
+
+    expect(fn () => ReplyToInboxMessage::execute($this->parent->fresh(), $this->user, 'Thanks!'))
+        ->toThrow(ValidationException::class, __('inbox.errors.inbox_off'));
+    expect(fn () => SendInboxDirectMessage::execute($this->directMessages->fresh(), $this->user, 'Hello'))
+        ->toThrow(ValidationException::class, __('inbox.errors.inbox_off'));
+
+    expect(InboxMessage::query()->where('direction', MessageDirection::Outbound)->exists())->toBeFalse()
+        ->and(xInboxWriteCharges())->toBeEmpty();
+    Queue::assertNotPushed(SendInboxReply::class);
+});
+
+test('a reply queued before the inbox was turned off is neither charged nor sent', function (): void {
+    Http::fake();
+    $reply = xInboxSending($this->parent, 'Thanks!');
+    $this->account->forceFill(['x_inbox_enabled_at' => null])->save();
+
+    (new SendInboxReply($reply->id))->handle();
+
+    expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($reply->fresh()->delivery_error)->toBe(InboxMessage::INBOX_OFF)
+        ->and(xInboxWriteCharges())->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertNothingSent();
+});
+
+test('a reply failed for balance is retried only once the balance covers it', function (): void {
+    Http::fake([$this->tweetsUrl => Http::response(['data' => ['id' => '781', 'text' => 'Thanks!']], 201)]);
+    $reply = xInboxSending($this->parent, 'Thanks!');
+    setWalletBalanceThroughLedger($this->wallet, 0);
+    (new SendInboxReply($reply->id))->handle();
+
+    expect(fn () => RetryInboxReply::execute($reply->fresh()))
+        ->toThrow(ValidationException::class, __('inbox.errors.insufficient_balance'));
+    expect($reply->fresh()->delivery_error)->toBe(InboxMessage::INSUFFICIENT_BALANCE);
+
+    fundWalletThroughLedger($this->wallet, 15_000);
+    RetryInboxReply::execute($reply->fresh());
+
+    expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Sent)
+        ->and(xInboxWriteCharges()->sole()->amount_micros)->toBe(-15_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(0)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});

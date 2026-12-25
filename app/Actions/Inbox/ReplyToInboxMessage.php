@@ -12,6 +12,7 @@ use App\Jobs\Inbox\SendInboxReply;
 use App\Models\InboxMessage;
 use App\Models\User;
 use App\Services\Inbox\InboxDrivers;
+use App\Support\Wallet\XPublishCost;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -41,6 +42,8 @@ class ReplyToInboxMessage
         if ($length > $max) {
             throw ValidationException::withMessages(['text' => ($driver?->replyLengthUnit() ?? ReplyLengthUnit::Characters)->tooLongMessage($max)]);
         }
+
+        AssertXInboxWrite::execute($account, XPublishCost::segmentOperation($text));
 
         $reply = DB::transaction(fn (): InboxMessage => InboxMessage::query()->create([
             'inbox_conversation_id' => $parent->inbox_conversation_id,

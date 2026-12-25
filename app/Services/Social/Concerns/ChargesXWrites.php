@@ -25,7 +25,7 @@ use Illuminate\Support\Arr;
  */
 trait ChargesXWrites
 {
-    private const array NEVER_SENT_CURL_ERRORS = [CURLE_COULDNT_RESOLVE_HOST, CURLE_COULDNT_CONNECT];
+    public const array NEVER_SENT_CURL_ERRORS = [CURLE_COULDNT_RESOLVE_HOST, CURLE_COULDNT_CONNECT];
 
     private ?string $reusableCreateKey = null;
 

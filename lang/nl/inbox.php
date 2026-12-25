@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Inbox',
     'views' => [
@@ -174,6 +176,13 @@ return [
         'window_hours' => '{1} :count uur|[0,*] :count uur',
         'delivery_window_closed' => 'Versturen op :network mislukt: de tijd om in dit gesprek te antwoorden was eerder voorbij.',
         'delivery_messages_unavailable' => 'Versturen op :network mislukt: dit kanaal kan nu geen berichten vanuit TryPost versturen.',
+        'delivery_unconfirmed' => 'Niet te bevestigen of dit op :network is verschenen. Controleer op :network of het is geplaatst voordat je het opnieuw verstuurt.',
+        'delivery_reply_not_allowed' => 'Antwoorden op :network mislukt: het accepteert alleen antwoorden op posts die jou noemen of in je threads staan.',
+        'delivery_insufficient_balance' => 'Versturen op :network mislukt: het tegoed was niet genoeg. Verstuur het opnieuw zodra er tegoed is toegevoegd.',
+        'delivery_inbox_off' => 'Versturen op :network mislukt: de eigenaar heeft de Inbox voor dit kanaal uitgezet.',
+        'unconfirmed_retry' => 'Dit staat misschien al op X, dus het kan hier niet opnieuw worden verstuurd. Controleer het op X en stuur een nieuw bericht als het ontbreekt.',
+        'insufficient_balance' => 'Het tegoed is niet genoeg om dit op X te versturen. Verstuur het zodra er tegoed is toegevoegd.',
+        'inbox_off' => 'De eigenaar heeft de Inbox voor dit X-kanaal uitgezet, dus je kunt hier niet versturen.',
         'not_direct_message' => 'Alleen berichtgesprekken accepteren nieuwe berichten.',
         'reply_in_conversation' => 'Stuur berichten vanuit het gesprek, niet als antwoord op één bericht.',
     ],

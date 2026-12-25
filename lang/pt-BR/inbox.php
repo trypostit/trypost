@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Caixa de entrada',
     'views' => [
@@ -174,6 +176,13 @@ return [
         'window_hours' => '{1} :count hora|[0,*] :count horas',
         'delivery_window_closed' => 'Não foi possível enviar no :network: o prazo para responder esta conversa acabou antes.',
         'delivery_messages_unavailable' => 'Não foi possível enviar no :network: este canal não pode enviar mensagens pelo TryPost agora.',
+        'delivery_unconfirmed' => 'Não foi possível confirmar se isto saiu no :network. Confira no :network se foi publicado antes de enviar de novo.',
+        'delivery_reply_not_allowed' => 'Não foi possível responder no :network: ele só aceita respostas a posts que mencionam você ou que estão nas suas threads.',
+        'delivery_insufficient_balance' => 'Não foi possível enviar no :network: o saldo não cobriu o envio. Envie de novo quando houver saldo.',
+        'delivery_inbox_off' => 'Não foi possível enviar no :network: o dono desligou a Caixa de entrada deste canal.',
+        'unconfirmed_retry' => 'Isto pode já estar no X, então não dá para enviar de novo daqui. Confira no X e envie uma nova mensagem se não estiver lá.',
+        'insufficient_balance' => 'O saldo não cobre o envio no X. Envie quando houver saldo.',
+        'inbox_off' => 'O dono desligou a Caixa de entrada deste canal do X, então não dá para enviar daqui.',
         'not_direct_message' => 'Só conversas de mensagens aceitam novas mensagens.',
         'reply_in_conversation' => 'Envie mensagens pela conversa, não como resposta a uma mensagem.',
     ],

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => '받은 편지함',
     'views' => [
@@ -174,6 +176,13 @@ return [
         'window_hours' => '[0,*] :count시간',
         'delivery_window_closed' => ':network에서 보내지 못했습니다. 이 대화에 답장할 수 있는 시간이 먼저 끝났습니다.',
         'delivery_messages_unavailable' => ':network에서 보내지 못했습니다. 이 채널은 지금 TryPost에서 메시지를 보낼 수 없습니다.',
+        'delivery_unconfirmed' => ':network에 전송되었는지 확인하지 못했습니다. 다시 보내기 전에 :network에서 게시되었는지 확인하세요.',
+        'delivery_reply_not_allowed' => ':network에서 답장하지 못했습니다. 회원님을 언급한 게시물이나 회원님의 스레드에 있는 게시물에만 답장할 수 있습니다.',
+        'delivery_insufficient_balance' => ':network에서 보내지 못했습니다. 잔액이 부족했습니다. 잔액이 충전되면 다시 보내세요.',
+        'delivery_inbox_off' => ':network에서 보내지 못했습니다. 소유자가 이 채널의 받은 편지함을 껐습니다.',
+        'unconfirmed_retry' => '이미 X에 게시되었을 수 있어 여기서 다시 보낼 수 없습니다. X에서 확인하고 없으면 새로 보내세요.',
+        'insufficient_balance' => 'X에서 보내기에 잔액이 부족합니다. 잔액이 충전되면 보내세요.',
+        'inbox_off' => '소유자가 이 X 채널의 받은 편지함을 꺼서 여기서 보낼 수 없습니다.',
         'not_direct_message' => '새 메시지는 메시지 대화에서만 보낼 수 있습니다.',
         'reply_in_conversation' => '메시지는 개별 메시지에 대한 답장이 아니라 대화에서 보내세요.',
     ],

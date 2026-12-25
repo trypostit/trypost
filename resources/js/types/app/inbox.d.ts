@@ -81,6 +81,7 @@ export interface InboxMessage {
     platform_created_at: string | null;
     delivery_status: InboxDeliveryStatus | null;
     delivery_error: string | null;
+    can_retry: boolean;
     review_reply_state: InboxReviewReplyState | null;
     rejection_reason: string | null;
     sent_by: { id: string; name: string } | null;

@@ -167,7 +167,7 @@ final readonly class XMentionMapper
         return self::statusUrl((string) $username, (string) data_get($tweet, 'id'));
     }
 
-    private static function statusUrl(string $username, string $id): string
+    public static function statusUrl(string $username, string $id): string
     {
         return config('trypost.platforms.x.web')."/{$username}/status/{$id}";
     }

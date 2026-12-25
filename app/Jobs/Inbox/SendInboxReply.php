@@ -13,11 +13,15 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Post\Origin;
 use App\Events\InboxUpdated;
+use App\Exceptions\Inbox\DeliveryUnconfirmedException;
 use App\Exceptions\Inbox\DirectMessagesUnavailableException;
+use App\Exceptions\Inbox\InboxOffException;
+use App\Exceptions\Inbox\ReplyNotAllowedException;
 use App\Exceptions\Inbox\ReplyWindowClosedException;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\SocialPublishException;
 use App\Exceptions\TokenExpiredException;
+use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
@@ -74,6 +78,22 @@ class SendInboxReply implements ShouldQueue
             return;
         } catch (DirectMessagesUnavailableException) {
             $this->markFailed($message, null, InboxMessage::MESSAGES_UNAVAILABLE);
+
+            return;
+        } catch (DeliveryUnconfirmedException) {
+            $this->markFailed($message, null, InboxMessage::UNCONFIRMED);
+
+            return;
+        } catch (ReplyNotAllowedException) {
+            $this->markFailed($message, null, InboxMessage::REPLY_NOT_ALLOWED);
+
+            return;
+        } catch (InsufficientBalanceException) {
+            $this->markFailed($message, null, InboxMessage::INSUFFICIENT_BALANCE);
+
+            return;
+        } catch (InboxOffException) {
+            $this->markFailed($message, null, InboxMessage::INBOX_OFF);
 
             return;
         } catch (Throwable $exception) {

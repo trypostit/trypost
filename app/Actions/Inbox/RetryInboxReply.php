@@ -22,6 +22,12 @@ class RetryInboxReply
                 throw ValidationException::withMessages(['message' => __('inbox.errors.not_retryable')]);
             }
 
+            if ($message->delivery_error === InboxMessage::UNCONFIRMED) {
+                throw ValidationException::withMessages(['message' => __('inbox.errors.unconfirmed_retry')]);
+            }
+
+            AssertXInboxWrite::execute($message->socialAccount, AssertXInboxWrite::operationFor($message->conversation, $message->body), 'message');
+
             if ($message->conversation?->isFlat()) {
                 SendInboxDirectMessage::assertWindowOpen($message->conversation);
             }

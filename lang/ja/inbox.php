@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => '受信箱',
     'views' => [
@@ -174,6 +176,13 @@ return [
         'window_hours' => '[0,*] :count時間',
         'delivery_window_closed' => ':networkで送信できませんでした。この会話に返信できる時間が先に終了しました。',
         'delivery_messages_unavailable' => ':networkで送信できませんでした。このチャンネルは現在TryPostからメッセージを送信できません。',
+        'delivery_unconfirmed' => ':networkに送信されたか確認できませんでした。もう一度送信する前に、:networkで投稿されたか確認してください。',
+        'delivery_reply_not_allowed' => ':networkで返信できませんでした。あなたをメンションしている投稿か、あなたのスレッド内の投稿への返信しか受け付けません。',
+        'delivery_insufficient_balance' => ':networkで送信できませんでした。残高が足りませんでした。残高が追加されたら、もう一度送信してください。',
+        'delivery_inbox_off' => ':networkで送信できませんでした。オーナーがこのチャンネルの受信箱をオフにしました。',
+        'unconfirmed_retry' => 'すでに X に投稿されている可能性があるため、ここから再送信できません。X で確認し、見当たらなければ新しく送信してください。',
+        'insufficient_balance' => 'X で送信するための残高が足りません。残高が追加されたら送信してください。',
+        'inbox_off' => 'オーナーがこの X チャンネルの受信箱をオフにしたため、ここから送信できません。',
         'not_direct_message' => '新しいメッセージを送れるのはメッセージの会話だけです。',
         'reply_in_conversation' => 'メッセージは個別のメッセージへの返信ではなく、会話から送信してください。',
     ],

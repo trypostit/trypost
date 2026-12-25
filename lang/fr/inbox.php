@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Boîte de réception',
     'views' => [
@@ -174,6 +176,13 @@ return [
         'window_hours' => '{1} :count heure|[0,*] :count heures',
         'delivery_window_closed' => 'Envoi impossible sur :network : le délai pour répondre à cette conversation a expiré avant.',
         'delivery_messages_unavailable' => 'Envoi impossible sur :network : cette chaîne ne peut pas envoyer de messages depuis TryPost pour le moment.',
+        'delivery_unconfirmed' => 'Impossible de confirmer l\'envoi sur :network. Vérifiez sur :network s\'il a été publié avant de le renvoyer.',
+        'delivery_reply_not_allowed' => 'Réponse impossible sur :network : il n\'accepte que les réponses aux posts qui vous mentionnent ou qui font partie de vos fils.',
+        'delivery_insufficient_balance' => 'Envoi impossible sur :network : le solde ne suffisait pas. Renvoyez-le une fois des fonds ajoutés.',
+        'delivery_inbox_off' => 'Envoi impossible sur :network : le propriétaire a désactivé la Boîte de réception de cette chaîne.',
+        'unconfirmed_retry' => 'Ce message est peut-être déjà sur X, il ne peut donc pas être renvoyé d\'ici. Vérifiez sur X et envoyez-en un nouveau s\'il manque.',
+        'insufficient_balance' => 'Le solde ne couvre pas cet envoi sur X. Envoyez-le une fois des fonds ajoutés.',
+        'inbox_off' => 'Le propriétaire a désactivé la Boîte de réception de cette chaîne X, vous ne pouvez donc pas envoyer d\'ici.',
         'not_direct_message' => 'Seules les conversations de messages acceptent de nouveaux messages.',
         'reply_in_conversation' => 'Envoie les messages depuis la conversation, pas en réponse à un message.',
     ],
