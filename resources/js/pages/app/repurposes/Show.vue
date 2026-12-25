@@ -123,17 +123,18 @@ const channels = computed<Channel[]>(() =>
             (item) => item.social_account_id === account.id,
         );
         const destination = form.destinations[index];
+        const publishConfig =
+            props.platformConfigs?.[account.id]?.publishConfig ?? {};
+        const meta = destination?.meta ?? {};
+        let issue = null;
+        if (index !== -1) {
+            issue = getPlatformMetaIssue(account.platform, meta, publishConfig);
+        }
 
         return {
             id: account.id,
             platform: account.platform,
-            issue:
-                index === -1
-                    ? null
-                    : getPlatformMetaIssue(
-                          account.platform,
-                          destination.meta ?? {},
-                      ),
+            issue,
             displayName: account.display_name,
             username: account.username ?? null,
             avatarUrl: account.avatar_url,
@@ -142,13 +143,12 @@ const channels = computed<Channel[]>(() =>
                 destination?.content_type ??
                 props.recommendedFormats[account.id] ??
                 '',
-            meta: destination?.meta ?? {},
+            meta,
             boards: props.pinterestBoards?.[account.id]?.boards ?? [],
             boardsTruncated:
                 props.pinterestBoards?.[account.id]?.truncated ?? false,
             creatorInfo: props.tiktokCreatorInfos?.[account.id] ?? null,
-            publishConfig:
-                props.platformConfigs?.[account.id]?.publishConfig ?? {},
+            publishConfig,
             contentTypeError:
                 errors.value[`destinations.${index}.content_type`],
         };

@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Enums\Post\Status;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\YouTubePublishException;
 use App\Exceptions\TokenExpiredException;
+use App\Jobs\PublishPost;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
@@ -448,8 +450,41 @@ test('youtube metadata reaches videos.insert', function () {
     });
 });
 
-test('a youtube post without metadata publishes with today defaults', function () {
-    youtubeVideoPost($this, []);
+test('the youtube upload sends separate keywords and the text language without changing the title or description', function (bool $scheduled) {
+    youtubeVideoPost($this, [
+        'title' => 'My Short',
+        'description' => "Details\n#AI",
+        'tags' => ['AI agents', 'MCP'],
+        'default_language' => 'pt-BR',
+    ]);
+    fakeYouTubeUpload();
+
+    if ($scheduled) {
+        $this->post->update(['status' => Status::Scheduled, 'scheduled_at' => now()->subMinute()]);
+        $this->artisan('posts:process-scheduled')->assertSuccessful();
+    } else {
+        PublishPost::dispatchSync($this->post);
+    }
+
+    expect($this->post->fresh()->status)->toBe(Status::Published);
+    Http::assertSent(function (Request $request): bool {
+        if (! str_contains($request->url(), '/upload/youtube/v3/videos')) {
+            return false;
+        }
+
+        $snippet = json_decode($request->body(), true, flags: JSON_THROW_ON_ERROR)['snippet'];
+
+        return $request->method() === 'POST'
+            && $snippet['title'] === 'My Short'
+            && $snippet['description'] === "Details\n#AI"
+            && $snippet['tags'] === ['AI agents', 'MCP']
+            && $snippet['defaultLanguage'] === 'pt-BR'
+            && ! array_key_exists('defaultAudioLanguage', $snippet);
+    });
+})->with(['publish now' => false, 'scheduled' => true]);
+
+test('a youtube post with omitted or cleared keywords publishes with the defaults', function (array $meta) {
+    youtubeVideoPost($this, $meta);
     $publisher = fakeYouTubeUpload();
 
     $publisher->publish($this->post->fresh());
@@ -462,6 +497,8 @@ test('a youtube post without metadata publishes with today defaults', function (
         $payload = json_decode($request->body(), true, flags: JSON_THROW_ON_ERROR);
 
         return ! str_contains($request->url(), 'notifySubscribers')
+            && ! array_key_exists('tags', $payload['snippet'])
+            && ! array_key_exists('defaultLanguage', $payload['snippet'])
             && $payload['snippet']['title'] === 'Short title. More text'
             && $payload['snippet']['categoryId'] === '22'
             && $payload['status']['privacyStatus'] === 'public'
@@ -470,7 +507,23 @@ test('a youtube post without metadata publishes with today defaults', function (
             && $payload['status']['selfDeclaredMadeForKids'] === false
             && $payload['status']['containsSyntheticMedia'] === false;
     });
-});
+})->with(['omitted' => [[]], 'cleared' => [['tags' => [], 'default_language' => null]]]);
+
+test('youtube rejects invalid stored keywords or language before token refresh or upload', function (array $meta, string $key) {
+    youtubeVideoPost($this, $meta);
+    $this->socialAccount->update(['token_expires_at' => now()->subHour()]);
+    Http::fake();
+
+    expect(fn () => $this->publisher->publish($this->post->fresh()))
+        ->toThrow(YouTubePublishException::class, __($key));
+    Http::assertNothingSent();
+})->with([
+    'not a list' => [['tags' => 'MCP'], 'posts.form.youtube.tags_invalid'],
+    'single Latin-1 character' => [['tags' => ['é']], 'posts.form.youtube.tag_short'],
+    'too long' => [['tags' => [str_repeat('a', 101)]], 'posts.form.youtube.tag_max'],
+    'over budget' => [['tags' => array_fill(0, 5, str_repeat('a', 100))], 'posts.form.youtube.tags_max'],
+    'unknown language' => [['default_language' => 'xx'], 'posts.form.youtube.language_invalid'],
+]);
 
 test('a stored invalid youtube title fails before any upload', function () {
     youtubeVideoPost($this, ['title' => 'a <b> title']);

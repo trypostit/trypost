@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Mcp\Method;
 use App\Enums\Post\Status;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
@@ -329,6 +330,52 @@ test('scheduling a youtube short with no text and no title is refused by api and
 
     expect($api->meta['title'])->toBe('A title');
 });
+
+test('YouTube batch drafts apply the same tag and language rules in the API and MCP', function () {
+    $account = netParityAccount(Platform::YouTube);
+    $payload = fn (array $meta): array => netParityPayload($account, ContentType::YouTubeShort, ['status' => 'draft', 'scheduled_at' => null], $meta);
+
+    netParityRefused($payload(['tags' => [' é ']]), __('posts.form.youtube.tag_short'), 'destinations.0.meta.tags');
+    netParityRefused($payload(['tags' => ['AI agents', 'ai agents']]), __('posts.form.youtube.tags_duplicate'), 'destinations.0.meta.tags');
+    netParityRefused($payload(['default_language' => 'xx']), __('posts.form.youtube.language_invalid'), 'destinations.0.meta.default_language');
+
+    [$short] = netParityAccepted($payload(['tags' => [' AI agents ', 'MCP'], 'default_language' => 'zh-CN']));
+    expect($short->meta)->toEqual(['tags' => ['AI agents', 'MCP'], 'default_language' => 'zh-CN']);
+});
+
+test('a JSON object cannot replace or clear YouTube tags over REST or MCP', function (object $tags) {
+    Queue::fake();
+    subscribeAccount($this->user->account);
+    $account = netParityAccount(Platform::YouTube);
+    $post = Post::factory()->forAccount($account, ContentType::YouTubeShort)->create([
+        'user_id' => $this->user->id,
+        'status' => Status::Draft,
+        'meta' => ['tags' => ['AI agents', 'MCP']],
+    ]);
+
+    netParityApi()->putJson(route('api.posts.update', $post), ['meta' => ['tags' => $tags]])
+        ->assertUnprocessable()->assertJsonValidationErrors(['meta.tags' => __('posts.form.youtube.tags_invalid')]);
+    expect($post->fresh()->meta['tags'])->toBe(['AI agents', 'MCP']);
+
+    auth()->forgetGuards();
+    $token = mcpBearerToken($this->user, $this->workspace)['plain_token'];
+    $update = fn (array $meta) => $this->withToken($token)->postJson(route('mcp.trypost'), [
+        'jsonrpc' => '2.0',
+        'id' => 1,
+        'method' => Method::ToolsCall->value,
+        'params' => ['name' => 'update-post-tool', 'arguments' => ['post_id' => $post->id, 'meta' => $meta]],
+    ], ['Accept' => 'application/json, text/event-stream']);
+
+    $update(['tags' => $tags])->assertOk()->assertJsonPath('result.isError', true)
+        ->assertSee(__('posts.form.youtube.tags_invalid'));
+    expect($post->fresh()->meta['tags'])->toBe(['AI agents', 'MCP']);
+
+    $update(['tags' => []])->assertOk()->assertJsonPath('result.isError', false);
+    expect($post->fresh()->meta['tags'])->toBe([]);
+})->with([
+    'empty object' => [(object) []],
+    'numeric keys' => [(object) ['MCP']],
+]);
 
 test('a youtube title with angle brackets is refused even as a draft by api and mcp', function () {
     $account = netParityAccount(Platform::YouTube);

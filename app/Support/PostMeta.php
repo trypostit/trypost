@@ -28,15 +28,19 @@ class PostMeta
      * @param  array<string, mixed>  $stored  the meta the post had before this save
      * @return array<string, mixed>
      */
-    public static function forChannel(SocialAccount $account, array $meta, array $stored = [], ContentType|string|null $contentType = null): array
+    public static function forChannel(SocialAccount $account, array $meta, array $stored = [], ?ContentType $contentType = null): array
     {
         $meta = [
             ...PostPlatformMetaRules::normalize($meta),
             ...Arr::only($stored, PostPlatformMetaRules::SYSTEM_KEYS),
         ];
 
-        $meta = self::withPoll($meta, ContentType::resolve($contentType));
+        $meta = self::withPoll($meta, $contentType);
         $meta = ThreadReplies::forNetwork($account->platform, $meta);
+
+        if ($account->platform !== Platform::YouTube) {
+            $meta = Arr::except($meta, ['tags', 'default_language']);
+        }
 
         return match ($account->platform) {
             Platform::Discord => self::withDiscordChannelName($account, $meta),
