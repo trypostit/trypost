@@ -86,9 +86,6 @@ final readonly class XMentionMapper
     }
 
     /**
-     * The channel's post a root read returned, as its publication, so the
-     * comments under it can import it.
-     *
      * @param  array<string, mixed>  $tweet
      * @param  Collection<string, array<string, mixed>>  $media
      */

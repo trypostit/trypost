@@ -12,11 +12,12 @@ use App\Dto\Inbox\SentReply;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\Wallet\Operation;
+use App\Exceptions\Inbox\XInboxReadFailed;
 use App\Exceptions\Inbox\XInboxReadSkipped;
-use App\Exceptions\Social\XPublishException;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
+use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Concerns\InboxHttpClient;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
@@ -27,17 +28,12 @@ use App\Services\Inbox\Drivers\X\XMentionMapper;
 use App\Services\Inbox\InboxDrivers;
 use App\Support\Wallet\XBilledResources;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use LogicException;
 
-/**
- * Comments and mentions come from one paid read of the channel's mentions
- * timeline, run by the first of the two kinds that syncs.
- *
- * @see https://docs.x.com/x-api/users/get-mentions
- * @see https://docs.x.com/x-api/posts/get-post-by-id
- */
 class XInboxDriver implements DirectMessageDriver, InboxDriver
 {
     use ChargesXInboxReads, InboxHttpClient;
@@ -65,6 +61,8 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
             return new PollResult([], $cursor);
         }
 
+        $cursor = $this->sharedCursor($account, $kind, $cursor);
+
         try {
             return $this->pollMentions($account, $cursor, $since);
         } catch (XInboxReadSkipped) {
@@ -75,9 +73,26 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
     private function readsMentions(SocialAccount $account, ConversationKind $kind): bool
     {
         $reader = collect(app(InboxDrivers::class)->kindsFor($account))
-            ->first(fn (ConversationKind $synced): bool => in_array($synced, self::MENTION_KINDS, true));
+            ->first(fn (ConversationKind $synced): bool => collect(self::MENTION_KINDS)->contains($synced));
 
         return $reader === $kind;
+    }
+
+    /**
+     * Comments and mentions share one read, so the kind that reads now starts
+     * where the other one stopped when it read last.
+     */
+    private function sharedCursor(SocialAccount $account, ConversationKind $kind, ?string $cursor): ?string
+    {
+        return InboxSyncState::query()
+            ->where('social_account_id', $account->id)
+            ->whereIn('kind', self::MENTION_KINDS)
+            ->where('kind', '!=', $kind)
+            ->pluck('cursor')
+            ->push($cursor)
+            ->filter(fn (?string $stored): bool => filled($stored))
+            ->sortByDesc(fn (string $stored): int => (int) $stored)
+            ->first();
     }
 
     /**
@@ -115,17 +130,17 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
             }
         }
 
-        $newestId = head($responses)->json('meta.newest_id');
+        $mapper = XMentionMapper::fromResponses($account, $responses);
+        [$roots, $publications, $unread] = $this->classifyRoots($account, $mapper);
+        $heldBack = $mapper->tweets->filter(fn (array $tweet): bool => $unread->contains((string) data_get($tweet, 'conversation_id')) && ! XMentionMapper::isRoot($tweet));
 
-        return new PollResult($this->messages($account, XMentionMapper::fromResponses($account, $responses)), filled($newestId) ? (string) $newestId : $cursor);
+        return new PollResult(
+            $this->messages($account, $mapper, $mapper->tweets->diffKeys($heldBack), $roots, $publications),
+            $this->nextCursor(head($responses), $cursor, $heldBack),
+        );
     }
 
-    /**
-     * Forward from the newest post read; without one, from the later of the
-     * backfill window and the moment the owner turned the inbox on.
-     *
-     * @return array<string, string>
-     */
+    /** @return array<string, string> */
     private function lowerBound(SocialAccount $account, ?string $cursor, CarbonImmutable $since): array
     {
         if (filled($cursor)) {
@@ -142,32 +157,85 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
     }
 
     /**
-     * @return list<IncomingMessage>
+     * A reply whose root could not be read for now is left out, and the
+     * cursor stays just below the oldest of them, so the next poll reads it
+     * again (the posts already paid for that UTC day are refunded).
+     *
+     * @param  Collection<int, array<string, mixed>>  $heldBack
+     */
+    private function nextCursor(Response $firstPage, ?string $cursor, Collection $heldBack): ?string
+    {
+        if ($heldBack->isNotEmpty()) {
+            return (string) ($heldBack->min(fn (array $tweet): int => (int) data_get($tweet, 'id')) - 1);
+        }
+
+        $newestId = $firstPage->json('meta.newest_id');
+
+        if (blank($newestId)) {
+            return $cursor;
+        }
+
+        return (string) $newestId;
+    }
+
+    /**
+     * A root X refuses for good (deleted, protected) is remembered as not the
+     * channel's, so its replies are filed as mentions; a root that could not
+     * be read for now (no balance, a limit, a server error) is left unread.
+     *
+     * @return array{0: array<string, bool>, 1: array<string, DiscoveredPublication|null>, 2: Collection<int, string>}
      *
      * @throws XInboxReadSkipped
      */
-    private function messages(SocialAccount $account, XMentionMapper $mapper): array
+    private function classifyRoots(SocialAccount $account, XMentionMapper $mapper): array
     {
         $replies = $mapper->tweets->reject(fn (array $tweet): bool => XMentionMapper::isRoot($tweet));
         $roots = $this->roots->known($account, $replies->map(fn (array $tweet): string => (string) data_get($tweet, 'conversation_id'))->values()->all());
         $publications = [];
+        $unread = collect();
 
         $unknown = $replies
             ->filter(fn (array $tweet): bool => (string) data_get($tweet, 'in_reply_to_user_id') === $account->platform_user_id)
             ->map(fn (array $tweet): string => (string) data_get($tweet, 'conversation_id'))
-            ->reject(fn (string $conversationId): bool => array_key_exists($conversationId, $roots))
+            ->reject(fn (string $conversationId): bool => Arr::exists($roots, $conversationId))
             ->unique();
 
         foreach ($unknown as $conversationId) {
-            $publication = $this->channelRoot($account, $mapper, $conversationId);
+            try {
+                $publication = $this->channelRoot($account, $mapper, $conversationId);
+            } catch (XInboxReadSkipped|ConnectionException) {
+                $unread->push($conversationId);
+
+                continue;
+            } catch (XInboxReadFailed $exception) {
+                if ($exception->isTransient()) {
+                    $unread->push($conversationId);
+
+                    continue;
+                }
+
+                $publication = null;
+            }
+
             $roots[$conversationId] = filled($publication);
             $publications[$conversationId] = $publication;
             $this->roots->remember($account, $conversationId, $roots[$conversationId]);
         }
 
-        $kinds = app(InboxDrivers::class)->kindsFor($account);
+        return [$roots, $publications, $unread];
+    }
 
-        return $mapper->tweets
+    /**
+     * @param  Collection<int, array<string, mixed>>  $tweets
+     * @param  array<string, bool>  $roots
+     * @param  array<string, DiscoveredPublication|null>  $publications
+     * @return list<IncomingMessage>
+     */
+    private function messages(SocialAccount $account, XMentionMapper $mapper, Collection $tweets, array $roots, array $publications): array
+    {
+        $kinds = collect(app(InboxDrivers::class)->kindsFor($account));
+
+        return $tweets
             ->map(function (array $tweet) use ($mapper, $roots, $publications): IncomingMessage {
                 $conversationId = (string) data_get($tweet, 'conversation_id');
 
@@ -177,16 +245,14 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
 
                 return $mapper->mention($tweet);
             })
-            ->filter(fn (IncomingMessage $message): bool => in_array($message->kind, $kinds, true))
+            ->filter(fn (IncomingMessage $message): bool => $kinds->contains($message->kind))
             ->values()
             ->all();
     }
 
     /**
-     * Reads a conversation's root once: the channel's post comes back as its
-     * publication, anyone else's (or one X no longer returns) as null.
-     *
      * @throws XInboxReadSkipped
+     * @throws XInboxReadFailed
      */
     private function channelRoot(SocialAccount $account, XMentionMapper $mapper, string $conversationId): ?DiscoveredPublication
     {
@@ -212,7 +278,11 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
         return $mapper->publication($root, $response->collect('includes.media')->keyBy('media_key'));
     }
 
-    /** @param array<string, mixed> $query */
+    /**
+     * @param  array<string, mixed>  $query
+     *
+     * @throws XInboxReadFailed
+     */
     private function get(SocialAccount $account, string $path, array $query): Response
     {
         $response = $this->socialHttp()
@@ -220,7 +290,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
             ->get(config('trypost.platforms.x.api').$path, Arr::where($query, fn (mixed $value): bool => filled($value)));
 
         if ($response->failed()) {
-            throw XPublishException::fromApiResponse($response);
+            throw XInboxReadFailed::fromApiResponse($response);
         }
 
         return $response;

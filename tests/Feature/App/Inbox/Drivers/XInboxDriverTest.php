@@ -10,6 +10,7 @@ use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\InboxConversation;
+use App\Models\InboxSyncState;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\WalletTransaction;
@@ -128,6 +129,9 @@ test('a reply deep in the thread of the channel\'s post is a comment on that pos
     expect($message->kind)->toBe(ConversationKind::Comment)
         ->and($message->subject->platformId)->toBe('500')
         ->and($message->platformParentId)->toBe('650')
+        ->and(xDriverCharges()->sole()->operation)->toBe(Operation::XPostRead)
+        ->and(xDriverCharges()->sole()->quantity)->toBe(100)
+        ->and(xDriverRefundedMicros())->toBe(99 * 5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSentCount(1);
@@ -311,7 +315,67 @@ test('with the wallet off nothing is charged and the first read starts at the ba
     expect($result->messages)->toHaveCount(1)
         ->and(xMentionRequests()->sole()['start_time'])->toBe($this->since->toIso8601ZuluString())
         ->and(xDriverCharges())->toHaveCount(0)
-        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000);
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a root x refuses does not block the other mentions and its replies are filed as mentions', function (): void {
+    Http::fake([
+        xMentionsUrl() => Http::response(xMentionsPage([xReply('901', '850', '850', '1'), xTweet('800')])),
+        "{$this->api}/tweets/850*" => Http::response(['title' => 'Forbidden'], 403),
+    ]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '700', $this->since);
+
+    expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['901', '800'])
+        ->and(collect($result->messages)->pluck('kind')->unique()->all())->toBe([ConversationKind::Mention])
+        ->and($result->cursor)->toBe('901')
+        ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100, 1])
+        ->and(xDriverRefundedMicros())->toBe(98 * 5_000 + 5_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a root that cannot be read for now holds its replies back and the next poll reads them again without charging twice', function (): void {
+    Http::fake([
+        xMentionsUrl() => Http::sequence()
+            ->push(xMentionsPage([xReply('901', '850', '850', '1'), xTweet('800')]))
+            ->push(xMentionsPage([xReply('901', '850', '850', '1')])),
+        "{$this->api}/tweets/850*" => Http::sequence()
+            ->push(['title' => 'Service Unavailable'], 503)
+            ->push(['data' => xTweet('850', ['author_id' => '1'])]),
+    ]);
+
+    $first = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '700', $this->since);
+
+    expect(collect($first->messages)->pluck('platformMessageId')->all())->toBe(['800'])
+        ->and($first->cursor)->toBe('900')
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000);
+
+    $second = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, $first->cursor, $this->since);
+
+    expect(xMentionRequests()->last()['since_id'])->toBe('900')
+        ->and($second->messages)->toHaveCount(1)
+        ->and($second->messages[0]->kind)->toBe(ConversationKind::Comment)
+        ->and($second->messages[0]->subject->platformId)->toBe('850')
+        ->and($second->cursor)->toBe('901')
+        ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100, 1, 100, 1])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 3 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('the read keeps its cursor when mentions take over from comments', function (): void {
+    InboxSyncState::query()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Comment])
+        ->forceFill(['cursor' => '1500'])->save();
+    switchInboxOnlyOn(Platform::X, InboxTab::Mentions);
+    Http::fake([xMentionsUrl() => Http::response(xMentionsPage([]))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Mention, null, $this->since);
+
+    expect(xMentionRequests()->sole()['since_id'])->toBe('1500')
+        ->and(xMentionRequests()->sole()->data())->not->toHaveKey('start_time')
+        ->and($result->cursor)->toBe('1500')
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
 test('replies to x are as long as the account may post', function (): void {

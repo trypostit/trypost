@@ -9,20 +9,16 @@ use App\Models\AnalyticsPublication;
 use App\Models\InboxConversation;
 use App\Models\Post;
 use App\Models\SocialAccount;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 
-/**
- * Whether an X conversation (the thread under its root post) starts with a
- * post of the channel: its stored posts, its publications, the comment
- * conversations already filed, and the roots read once before.
- */
 class XConversationRoots
 {
     private const int REMEMBER_DAYS = 30;
 
     /**
      * @param  list<string>  $conversationIds
-     * @return array<string, bool> the ids whose root is known: true when it is the channel's
+     * @return array<string, bool>
      */
     public function known(SocialAccount $account, array $conversationIds): array
     {
@@ -51,7 +47,7 @@ class XConversationRoots
             ->all();
 
         return $ids
-            ->reject(fn (string $id): bool => isset($channelRoots[$id]))
+            ->reject(fn (string $id): bool => Arr::exists($channelRoots, $id))
             ->mapWithKeys(fn (string $id): array => [$id => Cache::get($this->key($account, $id))])
             ->filter(fn (mixed $isChannelRoot): bool => is_bool($isChannelRoot))
             ->union($channelRoots)
