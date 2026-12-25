@@ -78,6 +78,14 @@ return [
             'more' => 'Fler mediakällor',
             'select_from' => 'Välj från :source',
             'importing' => 'Importerar…',
+            'webdav' => [
+                'root' => 'Alla filer',
+                'up' => 'Tillbaka',
+                'loading' => 'Laddar…',
+                'empty' => 'Det finns inga bilder eller videor i den här mappen.',
+                'load_failed' => 'Mappen kunde inte öppnas.',
+                'add' => 'Lägg till (:count)',
+            ],
             'canva_presets' => [
                 'square' => 'Kvadratisk 1:1',
                 'portrait_4_5' => 'Stående 4:5',

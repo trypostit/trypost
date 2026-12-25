@@ -1,3 +1,4 @@
+import { IconCloud } from '@tabler/icons-vue';
 import Canva from '@thesvg/vue/canva';
 import Giphy from '@thesvg/vue/giphy';
 import GoogleDrive from '@thesvg/vue/google-drive-2026';
@@ -13,4 +14,5 @@ export const mediaSourceLogos: Record<MediaSourceOption['source'], BrandLogo> = 
     google_drive: { logo: GoogleDrive },
     google_photos: { logo: GooglePhotos },
     unsplash: { logo: Unsplash, logoClass: 'fill-current' },
+    webdav: { logo: IconCloud },
 };
