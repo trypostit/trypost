@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Inbox\InboxTab;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\Operation;
 use App\Jobs\Wallet\CheckWalletBalance;
@@ -38,6 +39,38 @@ test('the settings tell the owner when the balance does not cover one inbox read
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $this->channel))
         ->assertInertia(fn ($page) => $page->where('xInboxReadsUnfunded', false));
+
+    expect(walletLedgerFailedChecks($this->account->wallet))->toBe([]);
+});
+
+test('the settings warn when the balance covers a mentions read but not a direct message read', function () {
+    $this->channel->forceFill(['scopes' => SocialAccount::factory()->x()->withDirectMessageScopes()->make()->scopes])->save();
+    $neededMicros = Operation::XDmEventRead->costMicros(XInboxDriver::PAGE_SIZE);
+    setWalletBalanceThroughLedger($this->account->wallet, $neededMicros - 1);
+
+    expect($this->account->wallet->refresh()->covers(Operation::XPostRead, XInboxDriver::PAGE_SIZE))->toBeTrue();
+
+    $this->actingAs($this->owner)
+        ->get(route('app.channels.settings', $this->channel))
+        ->assertInertia(fn ($page) => $page->where('xInboxReadsUnfunded', true));
+
+    setWalletBalanceThroughLedger($this->account->wallet->refresh(), $neededMicros);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.channels.settings', $this->channel))
+        ->assertInertia(fn ($page) => $page->where('xInboxReadsUnfunded', false));
+
+    expect(walletLedgerFailedChecks($this->account->wallet))->toBe([]);
+});
+
+test('with only direct messages on, the notice follows the direct message read', function () {
+    switchInboxOnlyOn(Platform::X, InboxTab::Messages);
+    $this->channel->forceFill(['scopes' => SocialAccount::factory()->x()->withDirectMessageScopes()->make()->scopes])->save();
+    setWalletBalanceThroughLedger($this->account->wallet, Operation::XDmEventRead->costMicros(XInboxDriver::PAGE_SIZE) - 1);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.channels.settings', $this->channel))
+        ->assertInertia(fn ($page) => $page->where('xInboxReadsUnfunded', true));
 
     expect(walletLedgerFailedChecks($this->account->wallet))->toBe([]);
 });
