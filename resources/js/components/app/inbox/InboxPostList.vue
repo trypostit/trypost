@@ -211,6 +211,7 @@ defineExpose({ loadMore });
                     <li
                         v-for="conversation in conversations"
                         :key="inboxItemKey(conversation)"
+                        data-testid="inbox-post-item"
                     >
                         <InboxPostCard
                             :conversation="conversation"

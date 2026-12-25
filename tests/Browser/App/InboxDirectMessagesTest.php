@@ -117,10 +117,10 @@ test('older messages load when the thread scrolls up', function () {
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
-    waitForState($page, '@inbox-dm-message[data-message-id]', 'true');
+    waitFor($page, '@inbox-dm-message');
     $oldest = InboxMessage::query()->where('platform_message_id', 'm1')->value('id');
-    $page->script("document.querySelector('[data-testid=\"inbox-dm-messages\"]').scrollTo({ top: 0 })");
-    waitForState($page, "[data-message-id=\"{$oldest}\"]", 'element.getBoundingClientRect().height > 0');
+    onElement($page, '@inbox-dm-messages', 'element.scrollTo({ top: 0 })');
+    waitFor($page, "@inbox-dm-message[data-message-id=\"{$oldest}\"]");
     $page->assertNoJavaScriptErrors();
 });
 
@@ -173,7 +173,7 @@ test('a participant picture that no longer loads falls back to the initial', fun
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
     waitFor($page, "@inbox-dm-card-{$this->dm->id}");
-    waitForGone($page, "@inbox-dm-card-{$this->dm->id} [data-slot=\"avatar\"] img");
+    waitForGone($page, "@inbox-dm-card-{$this->dm->id} [data-slot=\"avatar-image\"]");
     $page->assertSeeIn("@inbox-dm-card-{$this->dm->id}", 'AF')->assertNoJavaScriptErrors();
 });
 
@@ -321,7 +321,7 @@ test('a shared reel with its preview opens the post, and the list names it', fun
     ]);
     $message = "[data-message-id=\"{$share->id}\"]";
     $card = "{$message} [data-testid=\"inbox-dm-shared-post\"]";
-    $thumbnail = "{$card} [data-testid=\"inbox-dm-shared-post-thumbnail\"] img";
+    $thumbnail = "{$card} [data-testid=\"inbox-dm-shared-post-image\"]";
     $preview = "[data-testid=\"inbox-dm-card-{$this->dm->id}\"] [data-testid=\"inbox-dm-card-preview\"]";
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
@@ -381,7 +381,7 @@ test('a share without a link and unsupported content read as unavailable on Inst
 test('a story reply shows its label, an image shows in its bubble', function () {
     $image = storeDirectContent($this->account, 'm-image', 10, null, media: [['type' => 'image', 'path' => storeServedInboxImage('inbox/image.gif')]]);
     $story = storeDirectContent($this->account, 'm-story', 5, null, meta: ['content' => ['type' => 'story_reply', 'url' => 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=1']]);
-    $imageElement = "[data-message-id=\"{$image->id}\"] [data-testid=\"inbox-dm-media\"] img";
+    $imageElement = "[data-message-id=\"{$image->id}\"] [data-testid=\"inbox-dm-media-image\"]";
     $label = "[data-message-id=\"{$story->id}\"] [data-testid=\"inbox-dm-story-reply\"]";
     $preview = "[data-testid=\"inbox-dm-card-{$this->dm->id}\"] [data-testid=\"inbox-dm-card-preview\"]";
 
@@ -492,7 +492,7 @@ test('the new messages pill sits above the first conversation and restarts the l
     broadcastToPage($page, "workspace.{$this->account->workspace_id}", 'inbox.updated', ['conversation_id' => $fresh->id]);
 
     waitForState($page, '@inbox-dm-new-pill', inViewport());
-    waitForLayout($page, '@inbox-dm-new-pill', '#inbox-dm-items > li', 'a.bottom <= b.top');
+    waitForLayout($page, '@inbox-dm-new-pill', '@inbox-dm-item', 'a.bottom <= b.top');
     $page->assertSeeIn('@inbox-dm-new-pill', __('inbox.new_activity.messages'));
 
     $page->click('@inbox-dm-new-pill');
@@ -506,14 +506,14 @@ test('every message the person wrote shows their picture, never initials on some
     storeDirectContent($this->account, 'm-3', 30, 'Third one');
     $this->dm->refresh()->forceFill(['participant_avatar_path' => storeServedInboxImage('inbox/ana.gif')])->save();
     InboxMessage::query()->where('platform_message_id', 'm-2')->update(['author_avatar_path' => 'inbox/missing.gif']);
-    $avatars = '[data-testid="inbox-dm-message"][data-direction="inbound"] [data-slot="avatar"] img';
+    $avatars = '@inbox-dm-message[data-direction="inbound"] [data-slot="avatar-image"]';
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
-    waitForCondition($page, "document.querySelectorAll('[data-testid=\"inbox-dm-message\"][data-direction=\"inbound\"]').length === 3");
-    waitForCondition($page, "[...document.querySelectorAll('{$avatars}')].filter((image) => image.complete && image.naturalWidth > 0).length === 3");
-    $page->assertScript("[...document.querySelectorAll('{$avatars}')].every((image) => image.getAttribute('src') === ".json_encode(Storage::url('inbox/ana.gif')).')', true)
-        ->assertNoJavaScriptErrors();
+    waitForCount($page, '@inbox-dm-message[data-direction="inbound"]', 3);
+    waitForCountWhere($page, $avatars, 'element.complete && element.naturalWidth > 0', 3);
+    expect(elementsMap($page, $avatars, "element.getAttribute('src')"))->toBe(array_fill(0, 3, Storage::url('inbox/ana.gif')));
+    $page->assertNoJavaScriptErrors();
 });
 
 test('a message that is only a link reads as a shared link in the conversation list', function () {
@@ -540,7 +540,7 @@ test('a photo still being copied shows as loading, never as an expired message',
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
-    waitForState($page, "{$bubble} [data-testid=\"inbox-dm-media-pending\"]", inViewport());
+    waitForState($page, "{$bubble} @inbox-dm-media-pending", inViewport());
     $page->assertMissing("{$bubble} [data-testid=\"inbox-dm-unavailable\"]")->assertNoJavaScriptErrors();
 });
 
@@ -552,7 +552,7 @@ test('a shared post that came without its link opens its picture in the lightbox
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
-    waitForState($page, "{$card} [data-testid=\"inbox-dm-shared-post-thumbnail\"] img", 'element.complete && element.naturalWidth > 0');
+    waitForState($page, "{$card} @inbox-dm-shared-post-image", 'element.complete && element.naturalWidth > 0');
     $page->assertMissing("{$card} [data-testid=\"inbox-dm-shared-post-link\"]")->click("{$card} [data-testid=\"inbox-dm-shared-post-thumbnail\"]");
     waitForState($page, '@media-lightbox-image', "element.getAttribute('src') === ".json_encode(Storage::url('inbox/shared-no-link.gif')));
     $page->assertSeeIn($card, 'We are ❤️')->assertNoJavaScriptErrors();

@@ -165,7 +165,7 @@ const moveReply = (direction: -1 | 1): void => {
 </script>
 
 <template>
-    <div class="min-w-0" :data-thread-id="root.id">
+    <div class="min-w-0" :data-testid="`inbox-thread-${root.id}`">
         <article
             class="min-w-0 overflow-hidden rounded-xl border bg-card transition-control"
             :class="[

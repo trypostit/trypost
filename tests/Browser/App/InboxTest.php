@@ -101,7 +101,8 @@ test('on mobile the post navigator moves between posts', function () {
 
     waitForState($page, '@inbox-post-previous', 'element.disabled');
     waitForState($page, '@inbox-post-next', '!element.disabled');
-    $first = $page->script("document.querySelector('[data-testid=\"inbox-subject-card\"]').textContent.trim()");
+    waitFor($page, '@inbox-subject-card');
+    [$first] = elementsMap($page, '@inbox-subject-card', 'element.textContent.trim()');
 
     $page->click('@inbox-post-next');
     waitForState($page, '@inbox-post-previous', '!element.disabled');
@@ -133,8 +134,8 @@ test('on mobile the tabs open in a bottom sheet', function () {
     $page->assertMissing('@inbox-tab-comments')->assertMissing('@inbox-status-filter');
     waitForState($page, '@inbox-filters @inbox-view-post', inViewport());
     waitForState($page, '@inbox-channel-filter', inViewport());
-    $page->assertScript("document.querySelector('[data-testid=\"inbox-channel-filter\"]').innerText.trim() === ''", true)
-        ->assertScript("(() => { const label = document.querySelector('[data-testid=\"inbox-tab-menu\"]'); const clipped = [label, ...label.querySelectorAll('*')].filter((node) => getComputedStyle(node).textOverflow === 'ellipsis'); return clipped.length > 0 && clipped.every((node) => node.scrollWidth <= node.clientWidth); })()", true);
+    expect(elementsMap($page, '@inbox-channel-filter', 'element.innerText.trim()'))->toBe([''])
+        ->and(elementsMap($page, '@inbox-tab-menu', "((clipped) => clipped.length > 0 && clipped.every((node) => node.scrollWidth <= node.clientWidth))([element, ...element.querySelectorAll('*')].filter((node) => getComputedStyle(node).textOverflow === 'ellipsis'))"))->toBe([true]);
 
     $page->click('@inbox-tab-menu');
     waitForState($page, '@inbox-tab-sheet', inViewport());
@@ -243,31 +244,21 @@ test('the reorder button reads the posts again and brings new comments to the to
 
     $page = visit(route('app.inbox.index'));
 
-    waitFor($page, "#inbox-post-items > li:first-child @inbox-post-card-{$this->conversation->id}");
+    waitFor($page, "@inbox-post-item:first-child @inbox-post-card-{$this->conversation->id}");
     $page->assertMissing('@inbox-reorder-menu');
 
     InboxMessage::factory()->for($second, 'conversation')->create(['platform_created_at' => now()]);
     RecountInboxConversation::execute($second);
 
-    $page->script(<<<'JS'
-        (() => {
-            const scroller = document.querySelector('[data-testid="inbox-post-items-scroller"]');
-            scroller.scrollTop = scroller.scrollHeight;
-            window.__sawReorderSpinner = false;
-            new MutationObserver(() => {
-                if (document.querySelector('[data-testid="inbox-reorder-loading"]')) {
-                    window.__sawReorderSpinner = true;
-                }
-            }).observe(document.body, { childList: true, subtree: true });
-        })();
-    JS);
+    onElement($page, '@inbox-post-items-scroller', 'element.scrollTop = element.scrollHeight');
+    watchMatches($page, '@inbox-reorder-loading', 'reorderSpinner');
     waitForState($page, '@inbox-post-items-scroller', 'element.scrollTop > 0');
 
     waitForState($page, '@inbox-reorder', inViewport());
     $page->click('@inbox-reorder');
 
-    waitForCondition($page, 'window.__sawReorderSpinner === true');
-    waitFor($page, "#inbox-post-items > li:first-child @inbox-post-card-{$second->id}");
+    waitForWatched($page, 'reorderSpinner', 'seen.most > 0');
+    waitFor($page, "@inbox-post-item:first-child @inbox-post-card-{$second->id}");
     waitForState($page, '@inbox-reorder', '!element.disabled');
     waitForState($page, '@inbox-post-items-scroller', 'element.scrollTop === 0');
     $page->assertMissing('@inbox-reorder-menu')
@@ -381,9 +372,9 @@ test('the sidebar shows the open inbox count as a highlighted pill', function ()
 
     waitForState($page, '@sidebar-inbox-count', "element.textContent.trim() === '1'");
     $page->assertSeeIn('@sidebar-inbox-count', '1')
-        ->assertScript("getComputedStyle(document.querySelector('[data-testid=\"sidebar-inbox-count\"]')).backgroundColor !== 'rgba(0, 0, 0, 0)'", true)
-        ->assertScript("getComputedStyle(document.querySelector('[data-testid=\"sidebar-publish-count\"]')).backgroundColor === 'rgba(0, 0, 0, 0)'", true)
         ->assertNoJavaScriptErrors();
+    expect(elementsMap($page, '@sidebar-inbox-count', 'getComputedStyle(element).backgroundColor'))->not->toBe(['rgba(0, 0, 0, 0)'])
+        ->and(elementsMap($page, '@sidebar-publish-count', 'getComputedStyle(element).backgroundColor'))->toBe(['rgba(0, 0, 0, 0)']);
 });
 
 test('icon buttons explain themselves on hover', function () {
@@ -392,9 +383,8 @@ test('icon buttons explain themselves on hover', function () {
     waitFor($page, '@inbox-sort-menu');
     $page->hover('@inbox-sort-menu');
     waitForText($page, '@inbox-tooltip', __('inbox.filters.menu'));
-    $page->assertSeeIn('@inbox-tooltip', __('inbox.filters.menu'))
-        ->assertScript("document.querySelector('[data-testid=\"inbox-tooltip\"]').getBoundingClientRect().bottom <= document.querySelector('[data-testid=\"inbox-sort-menu\"]').getBoundingClientRect().top", true)
-        ->assertNoJavaScriptErrors();
+    waitForLayout($page, '@inbox-tooltip', '@inbox-sort-menu', 'a.bottom <= b.top');
+    $page->assertSeeIn('@inbox-tooltip', __('inbox.filters.menu'))->assertNoJavaScriptErrors();
 });
 
 test('every header menu opens anchored inside the viewport', function (string $trigger, string $option, string $query) {
@@ -521,7 +511,7 @@ test('the mentions tab opens the mentions feed and resolves a mention', function
     waitForState($page, '@inbox-mentions-count', "element.textContent.trim() === '1'");
     $page->click('@inbox-tab-mentions');
     waitForCondition($page, "location.search.includes('tab=mentions')");
-    waitForState($page, "[data-thread-id=\"{$mention->id}\"]", inViewport());
+    waitForState($page, "@inbox-thread-{$mention->id}", inViewport());
     waitForState($page, '@inbox-tab-mentions', "element.getAttribute('aria-current') === 'page'");
     $page->assertSee('Shoutout to @me')
         ->assertDontSee('Love it')
@@ -529,7 +519,7 @@ test('the mentions tab opens the mentions feed and resolves a mention', function
         ->assertMissing('@inbox-subject-card')
         ->assertSeeIn('@inbox-open-count', '1');
 
-    $page->click("[data-thread-id=\"{$mention->id}\"] [data-testid=\"inbox-resolve\"]");
+    $page->click("[data-testid=\"inbox-thread-{$mention->id}\"] [data-testid=\"inbox-resolve\"]");
     waitForState($page, '@inbox-mentions-count', "element.textContent.trim() === '0'");
     $page->assertSeeIn('@inbox-open-count', '1')->assertNoJavaScriptErrors();
 
@@ -625,7 +615,7 @@ test('on mobile the tab sheet switches to mentions', function () {
     $page->click('@inbox-tab-sheet-mentions');
     waitForGone($page, '@inbox-tab-sheet');
     waitForCondition($page, "location.search.includes('tab=mentions')");
-    waitForState($page, "[data-thread-id=\"{$mention->id}\"]", inViewport());
+    waitForState($page, "@inbox-thread-{$mention->id}", inViewport());
     $page->assertSeeIn('@inbox-tab-menu', __('inbox.tabs.mentions'))->assertNoJavaScriptErrors();
 });
 
@@ -735,7 +725,7 @@ test('picking a channel on the mentions tab shows its mentions', function () {
     waitForState($page, "@inbox-channel-option-{$channelId}", inViewport());
     $page->click("@inbox-channel-option-{$channelId}");
     waitForCondition($page, "location.search.includes('{$channelId}') && location.search.includes('tab=mentions')");
-    waitForState($page, "[data-thread-id=\"{$mention->id}\"]", inViewport());
+    waitForState($page, "@inbox-thread-{$mention->id}", inViewport());
     $page->assertScript("location.search.includes('{$channelId}')", true)
         ->assertSee('Shoutout to @me')
         ->assertNoJavaScriptErrors();
@@ -753,9 +743,9 @@ test('switching to mentions drops a channel filter mentions do not cover', funct
 });
 
 test('a busy post loads its next comments as the conversation scrolls', function () {
-    config()->set('app.pagination.default', 2);
-    $older = collect(range(1, 3))->map(fn (int $hours): InboxMessage => InboxMessage::factory()->for($this->conversation, 'conversation')->create([
-        'body' => "Older comment {$hours}",
+    config()->set('app.pagination.default', 6);
+    $older = collect(range(1, 11))->map(fn (int $hours): InboxMessage => InboxMessage::factory()->for($this->conversation, 'conversation')->create([
+        'body' => "Older comment {$hours}\n".str_repeat("A long line that keeps the first page taller than the pane.\n", 6),
         'platform_created_at' => now()->subHours(1 + $hours),
     ]));
     RecountInboxConversation::execute($this->conversation);
@@ -763,13 +753,13 @@ test('a busy post loads its next comments as the conversation scrolls', function
 
     $page = visit(route('app.inbox.conversations.show', $this->conversation));
     waitFor($page, '@inbox-conversation');
-    $page->assertMissing("[data-thread-id=\"{$oldest->id}\"]");
+    $page->assertMissing("@inbox-thread-{$oldest->id}");
 
-    $page->script("document.querySelector('[data-testid=\"inbox-conversation\"]').parentElement.scrollTo(0, 99999)");
-    waitForState($page, "[data-thread-id=\"{$oldest->id}\"]", 'element.getBoundingClientRect().height > 0');
-    $page->script("document.querySelector('[data-thread-id=\"{$oldest->id}\"]').scrollIntoView()");
-    waitForState($page, "[data-thread-id=\"{$oldest->id}\"]", inViewport());
-    $page->assertSee('Older comment 3')->assertNoJavaScriptErrors();
+    onElement($page, '@inbox-conversation-column', 'element.scrollTo(0, 99999)');
+    waitFor($page, "@inbox-thread-{$oldest->id}");
+    onElement($page, "@inbox-thread-{$oldest->id}", 'element.scrollIntoView()');
+    waitForState($page, "@inbox-thread-{$oldest->id}", inViewport());
+    $page->assertSee('Older comment 11')->assertNoJavaScriptErrors();
 });
 
 test('resolving a comment on a later page keeps the page and the reply draft', function () {
@@ -784,23 +774,21 @@ test('resolving a comment on a later page keeps the page and the reply draft', f
 
     $page = visit(route('app.inbox.conversations.show', $this->conversation));
     waitFor($page, '@inbox-conversation');
-    $page->script("document.querySelector('[data-testid=\"inbox-conversation\"]').parentElement.scrollTo(0, 99999)");
-    waitForState($page, "[data-thread-id=\"{$oldest->id}\"]", 'element.getBoundingClientRect().height > 0');
+    onElement($page, '@inbox-conversation-column', 'element.scrollTo(0, 99999)');
+    waitFor($page, "@inbox-thread-{$oldest->id}");
 
-    $page->script("document.querySelector('[data-thread-id=\"{$draftTarget->id}\"]').scrollIntoView()");
-    $page->click("[data-thread-id=\"{$draftTarget->id}\"] [data-testid=\"inbox-message\"]");
-    waitForState($page, "[data-thread-id=\"{$draftTarget->id}\"] [data-testid=\"inbox-reply-input\"]", 'element.getBoundingClientRect().height > 0');
-    $page->fill("[data-thread-id=\"{$draftTarget->id}\"] [data-testid=\"inbox-reply-input\"]", 'Half written reply');
+    onElement($page, "@inbox-thread-{$draftTarget->id}", 'element.scrollIntoView()');
+    $page->click("[data-testid=\"inbox-thread-{$draftTarget->id}\"] [data-testid=\"inbox-message\"]");
+    waitFor($page, "@inbox-thread-{$draftTarget->id} @inbox-reply-input");
+    $page->fill("[data-testid=\"inbox-thread-{$draftTarget->id}\"] [data-testid=\"inbox-reply-input\"]", 'Half written reply');
 
-    $page->script("document.querySelector('[data-thread-id=\"{$oldest->id}\"]').scrollIntoView()");
-    $page->click("[data-thread-id=\"{$oldest->id}\"] [data-testid=\"inbox-resolve\"]");
-    waitForState($page, "[data-thread-id=\"{$oldest->id}\"] [data-testid=\"inbox-resolve\"]", "element.dataset.resolved === 'true'");
+    onElement($page, "@inbox-thread-{$oldest->id}", 'element.scrollIntoView()');
+    $page->click("[data-testid=\"inbox-thread-{$oldest->id}\"] [data-testid=\"inbox-resolve\"]");
+    waitForState($page, "@inbox-thread-{$oldest->id} @inbox-resolve", "element.dataset.resolved === 'true'");
 
-    $page->assertScript("document.querySelector('[data-thread-id=\"{$oldest->id}\"] [data-testid=\"inbox-resolve\"]').dataset.resolved", 'true')
-        ->assertValue("[data-thread-id=\"{$draftTarget->id}\"] [data-testid=\"inbox-reply-input\"]", 'Half written reply')
+    $page->assertValue("[data-testid=\"inbox-thread-{$draftTarget->id}\"] [data-testid=\"inbox-reply-input\"]", 'Half written reply')
         ->assertNoJavaScriptErrors();
-    waitForState($page, "[data-thread-id=\"{$oldest->id}\"]", inViewport());
-    $page->assertScript("(r => r.top >= 0 && r.bottom <= window.innerHeight)(document.querySelector('[data-thread-id=\"{$oldest->id}\"]').getBoundingClientRect())", true);
+    waitForState($page, "@inbox-thread-{$oldest->id}", inViewport());
 
     expect($oldest->fresh()->resolved_at)->not->toBeNull();
 });
@@ -824,15 +812,15 @@ test('a comment that arrives while the post is open shows on top after a reload'
     RecountInboxConversation::execute($this->conversation);
 
     $page = visit(route('app.inbox.conversations.show', $this->conversation));
-    waitForState($page, "[data-thread-id=\"{$older->id}\"]", 'element.getBoundingClientRect().height > 0');
+    waitFor($page, "@inbox-thread-{$older->id}");
 
     $arrived = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Brand new comment', 'platform_created_at' => now()]);
     RecountInboxConversation::execute($this->conversation);
-    $page->click("[data-thread-id=\"{$older->id}\"] [data-testid=\"inbox-resolve\"]");
-    waitForState($page, "[data-thread-id=\"{$arrived->id}\"]", 'element.getBoundingClientRect().height > 0');
+    $page->click("[data-testid=\"inbox-thread-{$older->id}\"] [data-testid=\"inbox-resolve\"]");
+    waitFor($page, "@inbox-thread-{$arrived->id}");
 
-    $page->assertScript("document.querySelector('#inbox-conversation-items [data-thread-id]').dataset.threadId", $arrived->id)
-        ->assertNoJavaScriptErrors();
+    waitForState($page, '@inbox-conversation-items > :first-child', "element.dataset.testid === 'inbox-thread-{$arrived->id}'");
+    $page->assertNoJavaScriptErrors();
 });
 
 test('a channel opens its own inbox from the sidebar, with its open count, and stays there', function () {

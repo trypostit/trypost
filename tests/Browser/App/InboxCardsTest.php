@@ -61,7 +61,7 @@ test('the reply pill sends on Enter, grows with the text and shows the counter o
     waitForState($page, '@inbox-reply-composer', inViewport());
     $page->assertMissing('@inbox-reply-counter');
 
-    $height = $page->script("document.querySelector('[data-testid=\"inbox-reply-input\"]').getBoundingClientRect().height");
+    [$height] = elementsMap($page, '@inbox-reply-input', 'element.getBoundingClientRect().height');
     $page->fill('@inbox-reply-input', str_repeat('A long reply line. ', 12));
     waitForState($page, '@inbox-reply-input', "element.getBoundingClientRect().height > {$height}");
     $page->assertMissing('@inbox-reply-counter');
@@ -217,8 +217,8 @@ test('our replies say discreetly whether they were sent from TryPost or from the
 
     $page = visit(route('app.inbox.index'));
 
-    waitForText($page, "[data-message-id=\"{$fromTryPost->id}\"] [data-testid=\"inbox-message-origin\"]", 'via TryPost');
-    waitForText($page, "[data-message-id=\"{$fromNetwork->id}\"] [data-testid=\"inbox-message-origin\"]", 'via Bluesky');
+    waitForText($page, "[data-message-id=\"{$fromTryPost->id}\"] @inbox-message-origin", 'via TryPost');
+    waitForText($page, "[data-message-id=\"{$fromNetwork->id}\"] @inbox-message-origin", 'via Bluesky');
     $page->assertMissing("[data-message-id=\"{$this->comment->id}\"] [data-testid=\"inbox-message-origin\"]")
         ->assertDontSeeIn('@inbox-comment-footer', 'Comment on')
         ->assertNoJavaScriptErrors();

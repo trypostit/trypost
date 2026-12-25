@@ -149,7 +149,7 @@ const showNewComments = (): void => {
             :params="{ data: { thread_conversation: conversation.id } }"
             preserve-url
         >
-            <div id="inbox-conversation-items" class="flex flex-col gap-3">
+            <div id="inbox-conversation-items" class="flex flex-col gap-3" data-testid="inbox-conversation-items">
                 <template v-for="(thread, index) in threads" :key="thread.root.id">
                     <InboxCommentCard
                         :thread="thread"

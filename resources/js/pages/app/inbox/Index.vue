@@ -589,6 +589,7 @@ const toggleAllPosts = (): void => {
                 />
                 <div
                     ref="conversationColumn"
+                    data-testid="inbox-conversation-column"
                     class="min-w-0 flex-1 scroll-mt-4 pt-4 max-md:flex max-md:flex-col max-md:gap-4 md:min-h-0 md:overflow-y-auto md:ps-4"
                     :class="isPostsPanelOpen ? 'max-md:pt-3' : 'max-md:pt-[15px]'"
                 >

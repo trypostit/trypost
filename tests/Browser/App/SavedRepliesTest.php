@@ -51,10 +51,9 @@ function savedRepliesCommentInbox(): array
     return [$user->fresh(), $conversation, $comment];
 }
 
-/** The script that puts the caret of a textarea at `$position`. */
 function savedRepliesPlaceCaret(mixed $page, string $testId, int $position): void
 {
-    $page->script("(() => { const element = document.querySelector('[data-testid=\"{$testId}\"]'); element.focus(); element.setSelectionRange({$position}, {$position}); })()");
+    onElement($page, "@{$testId}", "element.focus(); element.setSelectionRange({$position}, {$position})");
 }
 
 function savedRepliesOutboundCount(): int

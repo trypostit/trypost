@@ -1393,6 +1393,17 @@ function waitForCount(mixed $page, string $selector, int $count, string $operato
 }
 
 /**
+ * Wait until exactly that many elements matching the selector make the
+ * expression, written about `element`, true: "element.complete".
+ */
+function waitForCountWhere(mixed $page, string $selector, string $expression, int $count): void
+{
+    $selector = jsSelector($selector);
+
+    waitForCondition($page, "[...document.querySelectorAll({$selector})].filter((element) => {$expression}).length === {$count}");
+}
+
+/**
  * Wait until one element is gone or another is shown, whichever happens
  * first, so the assertion after it fails at once on the other outcome
  * instead of waiting out the timeout.
@@ -1531,6 +1542,43 @@ function onElement(mixed $page, string $selector, string $statement): void
 function letPageRun(mixed $page, int $milliseconds): void
 {
     $page->script("new Promise((resolve) => setTimeout(resolve, {$milliseconds}))");
+}
+
+/**
+ * Keeps, from now on, the fewest and the most elements that ever matched the
+ * selector as `window.__watched[$name]`, so a test can tell that a list never
+ * started over, or that a spinner showed, even when it is gone again by the
+ * time the test looks.
+ */
+function watchMatches(mixed $page, string $selector, string $name): void
+{
+    $selector = jsSelector($selector);
+    $name = json_encode($name);
+
+    $page->script("(() => { const count = () => document.querySelectorAll({$selector}).length; const seen = { fewest: count(), most: count() }; window.__watched = { ...window.__watched, [{$name}]: seen }; new MutationObserver(() => { seen.fewest = Math.min(seen.fewest, count()); seen.most = Math.max(seen.most, count()); }).observe(document.body, { childList: true, subtree: true }); })()");
+}
+
+/**
+ * The fewest and the most elements that matched since `watchMatches()`.
+ *
+ * @return array{fewest: int, most: int}
+ */
+function watchedMatches(mixed $page, string $name): array
+{
+    $name = json_encode($name);
+
+    return $page->script("window.__watched[{$name}]");
+}
+
+/**
+ * Wait until the expression, written about `seen` (the `fewest` and the
+ * `most` elements that matched since `watchMatches()`), is true.
+ */
+function waitForWatched(mixed $page, string $name, string $expression): void
+{
+    $name = json_encode($name);
+
+    waitForCondition($page, "((seen) => seen && ({$expression}))(window.__watched?.[{$name}])");
 }
 
 /**

@@ -161,6 +161,7 @@ const retryMessage = (): void => {
                                 :src="sharedVisual.url"
                                 alt=""
                                 class="block h-auto max-h-96 w-full object-cover"
+                                data-testid="inbox-dm-shared-post-image"
                                 loading="lazy"
                                 @error="hideThumbnail"
                             />
@@ -246,6 +247,7 @@ const retryMessage = (): void => {
                                 :src="item.thumbnail_url ?? item.url"
                                 alt=""
                                 class="size-full object-cover"
+                                data-testid="inbox-dm-media-image"
                                 loading="lazy"
                             />
                             <video v-else :src="item.url" class="size-full object-cover" muted preload="metadata" />

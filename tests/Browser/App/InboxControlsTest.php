@@ -127,7 +127,7 @@ test('a comment that arrives on the open post shows the new comments pill and di
     RecountInboxConversation::execute($this->conversation);
 
     $page = visit(route('app.inbox.conversations.show', $this->conversation));
-    waitForState($page, "[data-thread-id=\"{$older->id}\"]", inViewport());
+    waitForState($page, "@inbox-thread-{$older->id}", inViewport());
 
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Brand new comment', 'platform_created_at' => now()]);
     RecountInboxConversation::execute($this->conversation);
@@ -153,13 +153,13 @@ test('resolving on the post the index opened keeps that post and only its commen
     $page = visit(route('app.inbox.index'));
 
     waitForText($page, '@inbox-subject-card', 'My launch post');
-    waitForState($page, "[data-thread-id=\"{$this->comment->id}\"] [data-testid=\"inbox-resolve\"]", inViewport());
-    $page->click("[data-thread-id=\"{$this->comment->id}\"] [data-testid=\"inbox-resolve\"]");
-    waitForState($page, "[data-thread-id=\"{$this->comment->id}\"] [data-testid=\"inbox-resolve\"]", "element.dataset.resolved === 'true' && !element.disabled");
+    waitForState($page, "@inbox-thread-{$this->comment->id} @inbox-resolve", inViewport());
+    $page->click("[data-testid=\"inbox-thread-{$this->comment->id}\"] [data-testid=\"inbox-resolve\"]");
+    waitForState($page, "@inbox-thread-{$this->comment->id} @inbox-resolve", "element.dataset.resolved === 'true' && !element.disabled");
     waitForState($page, "@inbox-post-card-{$this->conversation->id}", "element.getAttribute('aria-current') === 'true'");
 
     $page->assertSeeIn('@inbox-subject-card', 'My launch post')
-        ->assertMissing("[data-thread-id=\"{$otherComment->id}\"]")
+        ->assertMissing("@inbox-thread-{$otherComment->id}")
         ->assertNoJavaScriptErrors();
 });
 
@@ -182,11 +182,11 @@ test('a comment card picked with the keyboard opens its reply box', function () 
 
     $page = visit(route('app.inbox.index'));
 
-    waitForState($page, "[data-thread-id=\"{$second->id}\"] [data-testid=\"inbox-comment-card\"]", inViewport());
-    $page->assertMissing("[data-thread-id=\"{$second->id}\"] [data-testid=\"inbox-reply-box\"]");
-    $page->assertAttribute("[data-thread-id=\"{$second->id}\"] [data-testid=\"inbox-comment-card\"]", 'tabindex', '0');
-    $page->keys("[data-thread-id=\"{$second->id}\"] [data-testid=\"inbox-comment-card\"]", 'Enter');
-    waitForState($page, "[data-thread-id=\"{$second->id}\"] [data-testid=\"inbox-reply-input\"]", inViewport());
+    waitForState($page, "@inbox-thread-{$second->id} @inbox-comment-card", inViewport());
+    $page->assertMissing("[data-testid=\"inbox-thread-{$second->id}\"] [data-testid=\"inbox-reply-box\"]");
+    $page->assertAttribute("[data-testid=\"inbox-thread-{$second->id}\"] [data-testid=\"inbox-comment-card\"]", 'tabindex', '0');
+    $page->keys("[data-testid=\"inbox-thread-{$second->id}\"] [data-testid=\"inbox-comment-card\"]", 'Enter');
+    waitForState($page, "@inbox-thread-{$second->id} @inbox-reply-input", inViewport());
     $page->assertNoJavaScriptErrors();
 });
 

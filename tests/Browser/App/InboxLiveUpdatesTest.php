@@ -26,19 +26,6 @@ beforeEach(function () {
     $this->actingAs($this->user->fresh());
 });
 
-/** Clicks two controls in the same task, so the second starts while the first request is still on its way. */
-function clickBoth(mixed $page, string $first, string $second): void
-{
-    $page->script('(() => { document.querySelector('.json_encode($first).').click(); document.querySelector('.json_encode($second).').click(); return true; })()');
-}
-
-/** Records the fewest items the list ever held from now on, so a reload that starts it over is caught even if it scrolls back. */
-function watchFewestItems(mixed $page, string $selector): void
-{
-    $selector = json_encode($selector);
-    $page->script("(() => { const count = () => document.querySelectorAll({$selector}).length; window.__fewestItems = count(); new MutationObserver(() => { window.__fewestItems = Math.min(window.__fewestItems, count()); }).observe(document.body, { childList: true, subtree: true }); return true; })()");
-}
-
 function outboundBodies(): array
 {
     return InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->pluck('body')->all();
@@ -55,7 +42,8 @@ test('a reply sent right before picking another post is stored once and its draf
     waitForState($page, '@inbox-reply-send', '!element.disabled');
     $page->assertEnabled('@inbox-reply-send');
 
-    clickBoth($page, '[data-testid="inbox-reply-send"]', "[data-testid=\"inbox-post-card-{$second->id}\"]");
+    onElement($page, '@inbox-reply-send', 'element.click()');
+    onElement($page, "@inbox-post-card-{$second->id}", 'element.click()');
 
     waitForText($page, '@inbox-subject-card', 'Second post');
     $page->assertSeeIn('@inbox-subject-card', 'Second post');
@@ -78,7 +66,8 @@ test('a reply sent right before resolving the comment is stored and the comment 
     waitForState($page, '@inbox-reply-send', '!element.disabled');
     $page->assertEnabled('@inbox-reply-send');
 
-    clickBoth($page, '[data-testid="inbox-reply-send"]', '[data-testid="inbox-resolve"]');
+    onElement($page, '@inbox-reply-send', 'element.click()');
+    onElement($page, '@inbox-resolve', 'element.click()');
 
     waitForState($page, '@inbox-resolve', "element.dataset.resolved === 'true' && !element.disabled");
     waitFor($page, '@inbox-outbound-message');
@@ -97,19 +86,16 @@ test('resolving a card in the List view keeps every page loaded and updates the 
 
     $page = visit(route('app.inbox.messages.index', ['status' => 'all', 'sort' => 'newest']));
 
-    waitForCondition($page, "document.querySelectorAll('[data-testid=\"inbox-comment-card\"]').length === 3");
-    $page->assertScript("document.querySelectorAll('[data-testid=\"inbox-comment-card\"]').length", 3);
+    waitForCount($page, '@inbox-comment-card', 3);
 
-    $resolve = "[data-thread-id=\"{$this->comment->id}\"] [data-testid=\"inbox-resolve\"]";
+    $resolve = "[data-testid=\"inbox-thread-{$this->comment->id}\"] [data-testid=\"inbox-resolve\"]";
     waitForState($page, $resolve, inViewport());
-    watchFewestItems($page, '[data-testid="inbox-comment-card"]');
+    watchMatches($page, '@inbox-comment-card', 'cards');
     $page->click($resolve);
     waitForState($page, $resolve, "element.dataset.resolved === 'true' && !element.disabled");
 
-    $page->assertAttribute($resolve, 'data-resolved', 'true')
-        ->assertScript("document.querySelectorAll('[data-testid=\"inbox-comment-card\"]').length", 3)
-        ->assertScript('window.__fewestItems', 3)
-        ->assertNoJavaScriptErrors();
+    $page->assertAttribute($resolve, 'data-resolved', 'true')->assertCount('@inbox-comment-card', 3)->assertNoJavaScriptErrors();
+    expect(watchedMatches($page, 'cards')['fewest'])->toBe(3);
     expect($this->comment->fresh()->resolved_at)->not->toBeNull();
 });
 
@@ -122,10 +108,9 @@ test('news about a conversation that is not loaded flags the List view instead o
 
     $page = visit(route('app.inbox.messages.index', ['status' => 'all', 'sort' => 'newest']));
 
-    waitForCondition($page, "document.querySelectorAll('[data-testid=\"inbox-comment-card\"]').length === 3");
-    $page->assertScript("document.querySelectorAll('[data-testid=\"inbox-comment-card\"]').length", 3);
+    waitForCount($page, '@inbox-comment-card', 3);
 
-    watchFewestItems($page, '[data-testid="inbox-comment-card"]');
+    watchMatches($page, '@inbox-comment-card', 'cards');
     $fresh = inboxSecondConversation($this->conversation, 'Fresh post');
     InboxMessage::query()->where('inbox_conversation_id', $fresh->id)->update(['platform_created_at' => now()->addMinute()]);
     broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $fresh->id]);
@@ -134,8 +119,8 @@ test('news about a conversation that is not loaded flags the List view instead o
     waitForLayout($page, '@inbox-feed-new-pill', '@inbox-comment-card', 'a.bottom <= b.top');
     waitForState($page, '@inbox-open-count', "element.textContent.trim() === '4'");
     $page->assertSeeIn('@inbox-open-count', '4')->assertSeeIn('@inbox-feed-new-pill', __('inbox.conversation.new_available'))
-        ->assertScript("document.querySelectorAll('[data-testid=\"inbox-comment-card\"]').length", 3)
-        ->assertScript('window.__fewestItems', 3);
+        ->assertCount('@inbox-comment-card', 3);
+    expect(watchedMatches($page, 'cards')['fewest'])->toBe(3);
 
     $page->click('@inbox-feed-new-pill');
     waitForGone($page, '@inbox-feed-new-pill');
@@ -158,21 +143,18 @@ test('sending a message keeps every loaded conversation in the Messages list', f
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
-    waitForCondition($page, "document.querySelectorAll('#inbox-dm-items > li').length === 3");
-    $page->assertScript("document.querySelectorAll('#inbox-dm-items > li').length", 3);
+    waitForCount($page, '@inbox-dm-item', 3);
 
     waitForState($page, '@inbox-dm-input', inViewport());
     $page->fill('@inbox-dm-input', 'Thanks for writing!');
     waitForState($page, '@inbox-dm-send', '!element.disabled');
-    watchFewestItems($page, '#inbox-dm-items > li');
+    watchMatches($page, '@inbox-dm-item', 'conversations');
     $page->click('@inbox-dm-send');
     waitForState($page, '@inbox-dm-message[data-direction="outbound"]', "element.dataset.status === 'sending'");
     waitForState($page, '@inbox-dm-input', "element.value === ''");
 
-    $page->assertValue('@inbox-dm-input', '')
-        ->assertScript("document.querySelectorAll('#inbox-dm-items > li').length", 3)
-        ->assertScript('window.__fewestItems', 3)
-        ->assertNoJavaScriptErrors();
+    $page->assertValue('@inbox-dm-input', '')->assertCount('@inbox-dm-item', 3)->assertNoJavaScriptErrors();
+    expect(watchedMatches($page, 'conversations')['fewest'])->toBe(3);
 });
 
 test('an unsent direct message never shows its text in the conversation list', function () {
@@ -204,8 +186,8 @@ test('a link a network sent that is not http(s) is never rendered', function () 
     $page->assertVisible('@inbox-comment-footer')
         ->assertMissing('@inbox-comment-view')
         ->assertMissing('@inbox-subject-link')
-        ->assertScript("[...document.querySelectorAll('a[href]')].some((link) => link.getAttribute('href').startsWith('javascript:'))", false)
         ->assertNoJavaScriptErrors();
+    expect(elementsMap($page, '[href]', "element.getAttribute('href')"))->each->not->toStartWith('javascript:');
 });
 
 test('an instagram-only filter keeps full post cards that show their text', function () {

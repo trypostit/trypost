@@ -61,7 +61,7 @@ const selectConversation = (conversation: InboxConversation): void => {
             />
             <InfiniteScroll data="conversations" items-element="#inbox-dm-items" preserve-url>
                 <ul id="inbox-dm-items" class="flex flex-col gap-2">
-                    <li v-for="conversation in conversations" :key="conversation.id">
+                    <li v-for="conversation in conversations" :key="conversation.id" data-testid="inbox-dm-item">
                         <InboxDirectCard
                             :conversation="conversation"
                             :selected="conversation.id === selectedId"
