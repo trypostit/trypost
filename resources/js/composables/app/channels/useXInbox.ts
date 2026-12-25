@@ -27,6 +27,7 @@ export const useXInbox = (channel: () => XInboxChannel) => {
         }
 
         const previous = enabled.value;
+        let saved = false;
         enabled.value = next;
         isSaving.value = true;
 
@@ -36,12 +37,18 @@ export const useXInbox = (channel: () => XInboxChannel) => {
             {
                 preserveScroll: true,
                 preserveState: true,
-                onError: () => {
-                    enabled.value = previous;
-                    toast.error(trans('channels.x_inbox.save_failed'));
+                onSuccess: () => {
+                    saved = true;
                 },
                 onFinish: () => {
                     isSaving.value = false;
+
+                    if (saved) {
+                        return;
+                    }
+
+                    enabled.value = previous;
+                    toast.error(trans('channels.x_inbox.save_failed'));
                 },
             },
         );

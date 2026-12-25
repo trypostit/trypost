@@ -243,3 +243,104 @@ test('a channel inbox shows its messages tab and asks to reconnect when the chan
     waitFor($page, "@inbox-reconnect-button-{$channel->id}");
     $page->assertNoJavaScriptErrors();
 });
+
+function xInboxDirectConversation(SocialAccount $channel): InboxConversation
+{
+    $channel->forceFill(['x_inbox_enabled_at' => now()->subHour()])->save();
+    $conversation = InboxConversation::factory()->create([
+        'social_account_id' => $channel->id,
+        'kind' => ConversationKind::DirectMessage,
+        'platform_conversation_id' => '1-9',
+        'platform_conversation_hash' => InboxConversation::hashOf('1-9'),
+        'participant_username' => 'fan',
+        'last_inbound_at' => now()->subHour(),
+    ]);
+    InboxMessage::factory()->for($conversation, 'conversation')->create([
+        'platform_message_id' => '700',
+        'platform_message_hash' => InboxConversation::hashOf('700'),
+        'author_platform_id' => '9',
+    ]);
+    RecountInboxConversation::execute($conversation);
+
+    return $conversation;
+}
+
+test('a toggle the server never saves goes back and says so', function () {
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.settings', $this->channel));
+    waitFor($page, '@x-inbox-toggle-switch');
+    $page->script(<<<'JS'
+        (() => {
+            const open = XMLHttpRequest.prototype.open;
+            XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+                return open.call(this, method, method.toUpperCase() === 'PUT' ? 'http://127.0.0.1:9/' : url, ...rest);
+            };
+        })()
+    JS);
+
+    $page->click('@x-inbox-toggle-switch');
+    waitForText($page, '[data-sonner-toast]', __('channels.x_inbox.save_failed'));
+    waitForState($page, '@x-inbox-toggle-switch', "element.getAttribute('aria-checked') === 'false' && !element.disabled");
+
+    expect($this->channel->fresh()->x_inbox_enabled_at)->toBeNull();
+});
+
+test('an unconfirmed direct message offers no retry', function () {
+    $conversation = xInboxDirectConversation($this->channel);
+    InboxMessage::factory()->outbound()->for($conversation, 'conversation')->create([
+        'delivery_status' => DeliveryStatus::Failed,
+        'delivery_error' => InboxMessage::UNCONFIRMED,
+    ]);
+    $this->actingAs($this->owner->fresh());
+    setSignedInWalletBalance(1_000_000);
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']));
+    waitForText($page, '@inbox-dm-failed-reason', __('inbox.errors.delivery_unconfirmed', ['network' => 'X']));
+
+    $page->assertMissing('@inbox-dm-retry')->assertNoJavaScriptErrors();
+});
+
+test('the reply box warning goes away once funds land and the owner comes back', function () {
+    xInboxComment($this->channel);
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.inbox.index'));
+    waitFor($page, '@inbox-reply-x-balance-warning');
+
+    setSignedInWalletBalance(1_000_000);
+    $page->script("window.dispatchEvent(new Event('focus'))");
+
+    waitForGone($page, '@inbox-reply-x-balance-warning');
+    $page->fill('@inbox-reply-input', '@fan thanks!');
+    waitForState($page, '@inbox-reply-send', '!element.disabled');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the message box warning goes away once funds land and the owner comes back', function () {
+    xInboxDirectConversation($this->channel);
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']));
+    waitFor($page, '@inbox-dm-x-balance-warning');
+
+    setSignedInWalletBalance(1_000_000);
+    $page->script("window.dispatchEvent(new Event('focus'))");
+
+    waitForGone($page, '@inbox-dm-x-balance-warning');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('an owner on the trial without a card is asked to subscribe in the reply box', function () {
+    xInboxComment($this->channel);
+    $this->workspace->account->subscriptions()->delete();
+    $this->workspace->account->forceFill(['trial_ends_at' => now()->addDays(5)])->save();
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.inbox.index'));
+    waitFor($page, '@inbox-reply-x-balance-subscribe');
+
+    $page->assertMissing('@inbox-reply-x-balance-top-up')
+        ->assertSeeIn('@inbox-reply-x-balance-warning', __('inbox.x_balance.subscribe'))
+        ->assertNoJavaScriptErrors();
+});
