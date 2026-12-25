@@ -36,10 +36,21 @@ final readonly class XMentionMapper
 
         return new self(
             $account,
-            $responses->flatMap(fn (Response $response): array => (array) $response->json('data', []))->values(),
+            $responses->flatMap(fn (Response $response): array => (array) $response->json('data', []))->reject(self::isRetweet(...))->values(),
             $responses->flatMap(fn (Response $response): array => (array) $response->json('includes.users', []))->keyBy('id'),
             $responses->flatMap(fn (Response $response): array => (array) $response->json('includes.media', []))->keyBy('media_key'),
         );
+    }
+
+    /**
+     * The mentions read cannot leave retweets out (X refuses `exclude`
+     * there), so they are dropped here; X still bills them.
+     *
+     * @param  array<string, mixed>  $tweet
+     */
+    private static function isRetweet(array $tweet): bool
+    {
+        return collect((array) data_get($tweet, 'referenced_tweets', []))->contains('type', 'retweeted');
     }
 
     /** @param array<string, mixed> $tweet */

@@ -225,7 +225,7 @@ test('the first poll after turning it on sends start_time and no since_id', func
     expect($request['start_time'])->toBe($this->enabledAt->toIso8601ZuluString())
         ->and($request->data())->not->toHaveKey('since_id')
         ->and($request['max_results'])->toBe(100)
-        ->and($request['exclude'])->toBe('retweets')
+        ->and($request->data())->not->toHaveKey('exclude')
         ->and($request['tweet.fields'])->toBe('created_at,conversation_id,in_reply_to_user_id,referenced_tweets,author_id,entities,attachments')
         ->and($request['expansions'])->toBe('author_id,attachments.media_keys')
         ->and($request['user.fields'])->toBe('name,username,profile_image_url')
@@ -494,5 +494,21 @@ test('the next poll after a short balance reads the same posts again without cha
         ->and($second->unfunded)->toBeFalse()
         ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100, 100, 100])
         ->and($this->wallet->fresh()->balance_micros)->toBe(505_000 + 1_000_000 - 3 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('the mentions read sends only options x takes and leaves retweets out while still paying for them', function (): void {
+    $retweet = xTweet('1003', ['referenced_tweets' => [['type' => 'retweeted', 'id' => '950']]]);
+    Http::fake([xMentionsUrl() => Http::response(xMentionsPage([$retweet, xTweet('1002')]))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '900', $this->since);
+
+    expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['1002'])
+        ->and($result->cursor)->toBe('1003')
+        ->and(xMentionRequests()->sole()->data())->not->toHaveKey('exclude')
+        ->and(xMentionRequests()->sole()['tweet.fields'])->toContain('referenced_tweets')
+        ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100])
+        ->and(xDriverRefundedMicros())->toBe(98 * 5_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });

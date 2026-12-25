@@ -398,7 +398,6 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
                 ...$this->lowerBound($account, $cursor, $since),
                 'max_results' => self::PAGE_SIZE,
                 'pagination_token' => $paginationToken,
-                'exclude' => 'retweets',
                 'tweet.fields' => self::TWEET_FIELDS,
                 'expansions' => 'author_id,attachments.media_keys',
                 'user.fields' => 'name,username,profile_image_url',
