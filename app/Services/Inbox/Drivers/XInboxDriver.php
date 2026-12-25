@@ -55,6 +55,8 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
 
     private const int DM_PROBE_SIZE = 1;
 
+    private const int DM_FIRST_PAGE_SIZE = 10;
+
     private const int DM_MAX_LENGTH = 10_000;
 
     private const int RATE_LIMIT_WINDOW_MINUTES = 15;
@@ -67,6 +69,14 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
     public function kinds(): array
     {
         return [ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage];
+    }
+
+    public static function readOperation(ConversationKind $kind): Operation
+    {
+        return match ($kind) {
+            ConversationKind::Comment, ConversationKind::Mention => Operation::XPostRead,
+            ConversationKind::DirectMessage => Operation::XDmEventRead,
+        };
     }
 
     public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): PollResult
@@ -107,25 +117,32 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
      * The newest event alone is read first, so a quiet inbox costs one event
      * a day (X bills an event once per UTC day); only when it is new are the
      * pages read back to the cursor, or to the lower bound on the first read.
+     * X bills every event a page returns, new or not, so the first page is
+     * small and full pages follow only while every event read is new.
      *
      * @throws XInboxReadSkipped
      * @throws XInboxReadFailed
      */
     private function readDirectMessages(SocialAccount $account, ?string $cursor, CarbonImmutable $since): PollResult
     {
-        $newestId = $this->dmEvents($account, self::DM_PROBE_SIZE, null)->json('data.0.id');
+        $newest = (array) $this->dmEvents($account, self::DM_PROBE_SIZE, null)->json('data.0', []);
+        $newestId = data_get($newest, 'id');
+        $stopAt = $this->dmLowerBound($account, $since);
 
         if (blank($newestId) || (string) $newestId === $cursor) {
             return new PollResult([], $cursor);
         }
 
-        $stopAt = $this->dmLowerBound($account, $since);
+        if (! $this->isNewDirectMessage($newest, $cursor, $stopAt)) {
+            return new PollResult([], (string) $newestId);
+        }
+
         $responses = [];
         $events = collect();
         $paginationToken = null;
 
         for ($page = 0; $page < self::MAX_PAGES; $page++) {
-            $response = $this->dmEvents($account, self::PAGE_SIZE, $paginationToken);
+            $response = $this->dmEvents($account, $this->dmPageSize($page), $paginationToken);
             $responses[] = $response;
             $read = $response->collect('data');
             $fresh = $read->takeWhile(fn (array $event): bool => $this->isNewDirectMessage($event, $cursor, $stopAt));
@@ -147,6 +164,15 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
                 ->all(),
             (string) $newestId,
         );
+    }
+
+    private function dmPageSize(int $page): int
+    {
+        if ($page === 0) {
+            return self::DM_FIRST_PAGE_SIZE;
+        }
+
+        return self::PAGE_SIZE;
     }
 
     /** @param array<string, mixed> $event */

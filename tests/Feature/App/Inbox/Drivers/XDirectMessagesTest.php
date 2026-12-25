@@ -121,9 +121,9 @@ test('new messages are read back to the cursor and charged once each', function 
         ->and($message->authorPlatformId)->toBe('9')
         ->and($message->authorUsername)->toBe('fan')
         ->and($message->body)->toBe('Hello 5003')
-        ->and(xDmRequests()->map(fn (Request $request): mixed => $request['max_results'])->all())->toBe([1, 100])
-        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1, 100])
-        ->and(xDmRefundedMicros())->toBe(97 * 10_000)
+        ->and(xDmRequests()->map(fn (Request $request): mixed => $request['max_results'])->all())->toBe([1, 10])
+        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1, 10])
+        ->and(xDmRefundedMicros())->toBe(7 * 10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 4 * 10_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSentCount(2);
@@ -142,11 +142,64 @@ test('the first read stops at the moment the inbox was turned on', function (): 
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['5003', '5002'])
         ->and($result->cursor)->toBe('5003')
-        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1, 100])
-        ->and(xDmRefundedMicros())->toBe(98 * 10_000)
+        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1, 10])
+        ->and(xDmRefundedMicros())->toBe(8 * 10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 3 * 10_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSentCount(2);
+});
+
+test('a first read whose newest message predates turning the inbox on reads nothing more', function (): void {
+    $old = fn (string $id): array => xDmEvent($id, ['created_at' => $this->enabledAt->subMinutes(10)->toIso8601ZuluString()]);
+    Http::fake([xDmUrl() => Http::sequence()
+        ->push(xDmPage([$old('5100')]))
+        ->push(xDmPage(collect(range(5100, 5001))->map(fn (int $id): array => $old((string) $id))->all(), ['next_token' => 'older']))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, null, $this->since);
+
+    expect($result->messages)->toBe([])
+        ->and($result->cursor)->toBe('5100')
+        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1])
+        ->and(xDmRefundedMicros())->toBe(0)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertSentCount(1);
+});
+
+test('one new message among old ones costs the probe and a small page', function (): void {
+    Http::fake([xDmUrl() => Http::sequence()
+        ->push(xDmPage([xDmEvent('5003')]))
+        ->push(xDmPage([xDmEvent('5003'), ...collect(range(5000, 4992))->map(fn (int $id): array => xDmEvent((string) $id))->all()], ['next_token' => 'older']))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since);
+
+    expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['5003'])
+        ->and($result->cursor)->toBe('5003')
+        ->and(xDmRequests()->map(fn (Request $request): mixed => $request['max_results'])->all())->toBe([1, 10])
+        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1, 10])
+        ->and(xDmRefundedMicros())->toBe(10_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10 * 10_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertSentCount(2);
+});
+
+test('a small page of only new messages goes on with full pages', function (): void {
+    Http::fake([xDmUrl() => Http::sequence()
+        ->push(xDmPage([xDmEvent('5020')]))
+        ->push(xDmPage(collect(range(5020, 5011))->map(fn (int $id): array => xDmEvent((string) $id))->all(), ['next_token' => 'older']))
+        ->push(xDmPage(collect(range(5010, 5000))->map(fn (int $id): array => xDmEvent((string) $id))->all(), ['next_token' => 'oldest']))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since);
+
+    expect($result->messages)->toHaveCount(20)
+        ->and($result->cursor)->toBe('5020')
+        ->and(xDmRequests()->map(fn (Request $request): mixed => $request['max_results'])->all())->toBe([1, 10, 100])
+        ->and(xDmRequests()->last()['pagination_token'])->toBe('older')
+        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1, 10, 100])
+        ->and(xDmRefundedMicros())->toBe((1 + 89) * 10_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 21 * 10_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertSentCount(3);
 });
 
 test('the channel\'s own messages are outbound', function (): void {
@@ -191,8 +244,8 @@ test('a group conversation is left out when x lists no participants', function (
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['5001'])
         ->and($result->cursor)->toBe('5002')
-        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1, 100])
-        ->and(xDmRefundedMicros())->toBe(98 * 10_000)
+        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1, 10])
+        ->and(xDmRefundedMicros())->toBe(8 * 10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 3 * 10_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -213,8 +266,8 @@ test('a 429 is refunded and retried at the reset time', function (): void {
     expect($result->messages)->toBe([])
         ->and($result->cursor)->toBe('5000')
         ->and($result->retryAt?->getTimestamp())->toBe($resetAt->getTimestamp())
-        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1, 100])
-        ->and(xDmRefundedMicros())->toBe(100 * 10_000)
+        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1, 10])
+        ->and(xDmRefundedMicros())->toBe(10 * 10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
