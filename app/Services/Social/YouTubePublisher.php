@@ -345,6 +345,16 @@ class YouTubePublisher
         $snippet->setDescription($description);
         $snippet->setCategoryId(YouTubeMetadata::categoryId($meta));
 
+        $tags = data_get($meta, 'tags');
+        if (filled($tags)) {
+            $snippet->setTags(YouTubeMetadata::trimTags($tags));
+        }
+
+        $language = data_get($meta, 'default_language');
+        if (filled($language)) {
+            $snippet->setDefaultLanguage($language);
+        }
+
         $status = new VideoStatus;
         $status->setPrivacyStatus((PrivacyStatus::tryFrom((string) data_get($meta, 'privacy_status')) ?? PrivacyStatus::DEFAULT)->value);
         $status->setLicense((License::tryFrom((string) data_get($meta, 'license')) ?? License::DEFAULT)->value);

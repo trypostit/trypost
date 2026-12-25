@@ -462,13 +462,15 @@ test('threads publish config serves the poll limits, without a length to pick', 
     ]]);
 });
 
-test('youtube publish config exposes only the fixed categories and the default', function () {
+test('youtube publish config exposes categories and the languages of video titles and descriptions', function () {
     $config = Platform::YouTube->publishConfig();
 
-    expect(array_keys($config))->toBe(['categoryOptions', 'defaultCategoryId'])
+    expect(array_keys($config))->toBe(['categoryOptions', 'defaultCategoryId', 'languageOptions'])
         ->and($config['categoryOptions'])->toHaveCount(15)
         ->and($config['categoryOptions'][0])->toBe(['value' => '2', 'labelKey' => 'posts.form.youtube.categories.autos_and_vehicles'])
-        ->and($config['defaultCategoryId'])->toBe('22');
+        ->and($config['defaultCategoryId'])->toBe('22')
+        ->and($config['languageOptions'])->toHaveCount(18)
+        ->toContain(['value' => 'zh-CN', 'label' => '中文'], ['value' => 'pt-BR', 'label' => 'Português']);
 });
 
 test('enabled lists the enabled platforms in their declared order', function () {

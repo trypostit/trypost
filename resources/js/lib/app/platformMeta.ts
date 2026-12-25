@@ -11,23 +11,47 @@ import {
     resolveGoogleBusinessTopicType,
 } from '@/lib/app/googleBusiness';
 import { getYouTubeDescriptionIssue } from '@/lib/app/youtubeDescription';
+import {
+    getYouTubeLanguageIssue,
+    getYouTubeTagsIssue,
+} from '@/lib/app/youtubeMetadata';
+import { filled } from '@/lib/helpers';
 import { isMastodonVisibility } from '@/types/app/mastodon-visibility';
 import { isTikTokPrivacyLevel, TikTokPrivacyLevel } from '@/types/app/tiktok-privacy';
-import { Platform } from '@/types/platform';
+import { Platform, type PublishConfig } from '@/types/platform';
 
 type MetaRule = (
     meta: Record<string, any>,
     content: string | null,
+    config?: PublishConfig,
 ) => { valid: boolean; tooltipKey: string | null };
 
 const PLATFORM_META_RULES: Record<string, MetaRule> = {
-    [Platform.YouTube]: (meta, content) => {
-        const titleMissing = content !== null
-            && !String(meta.title ?? '').trim()
-            && !content.split('\n').some((line) => line.replace(/[<>]/g, '').trim() !== '');
-        const tooltipKey = titleMissing
-            ? 'posts.form.youtube.title_required'
-            : getYouTubeDescriptionIssue(meta.description);
+    [Platform.YouTube]: (meta, content, config) => {
+        if (
+            content !== null &&
+            !filled(meta.title) &&
+            !content
+                .split('\n')
+                .some((line) => filled(line.replace(/[<>]/g, '')))
+        ) {
+            return {
+                valid: false,
+                tooltipKey: 'posts.form.youtube.title_required',
+            };
+        }
+        const descriptionIssue = getYouTubeDescriptionIssue(meta.description);
+        if (filled(descriptionIssue)) {
+            return { valid: false, tooltipKey: descriptionIssue };
+        }
+        const tagsIssue = getYouTubeTagsIssue(meta.tags);
+        if (filled(tagsIssue)) {
+            return { valid: false, tooltipKey: tagsIssue };
+        }
+        const tooltipKey = getYouTubeLanguageIssue(
+            meta.default_language,
+            config,
+        );
         return { valid: tooltipKey === null, tooltipKey };
     },
     [Platform.TikTok]: (meta) => {
@@ -109,18 +133,30 @@ export const evaluatePlatformMeta = (
     platform: string,
     meta: Record<string, any>,
     content: string | null = null,
+    config?: PublishConfig,
 ): { valid: boolean; tooltipKey: string | null } => {
     const rule = PLATFORM_META_RULES[platform];
-    if (!rule) return { valid: true, tooltipKey: null };
-    return rule(meta ?? {}, content);
+    if (!rule) {
+        return { valid: true, tooltipKey: null };
+    }
+    return rule(meta ?? {}, content, config);
 };
 
 /**
  * Translated meta issue for a platform (or null when compliant) — the same
  * requirement the post editor enforces before scheduling.
  */
-export const getPlatformMetaIssue = (platform: string, meta: Record<string, any>): string | null => {
-    const result = evaluatePlatformMeta(platform, meta);
-    if (result.valid) return null;
-    return result.tooltipKey ? trans(result.tooltipKey) : trans('posts.edit.compliance_incomplete');
+export const getPlatformMetaIssue = (
+    platform: string,
+    meta: Record<string, any>,
+    config?: PublishConfig,
+): string | null => {
+    const result = evaluatePlatformMeta(platform, meta, null, config);
+    if (result.valid) {
+        return null;
+    }
+    if (filled(result.tooltipKey)) {
+        return trans(result.tooltipKey);
+    }
+    return trans('posts.edit.compliance_incomplete');
 };

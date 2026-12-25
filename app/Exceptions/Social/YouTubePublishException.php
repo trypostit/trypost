@@ -25,17 +25,15 @@ class YouTubePublishException extends SocialPublishException
     private const array RETRYABLE_SERVER_STATUSES = [500, 502, 503, 504];
 
     /**
-     * Reasons YouTube documents as caused by the user's title, description
-     * or channel limits. Metadata we build or never send (category, tags,
-     * publishAt, recording details, game rating, filename, media body), the
-     * license and privacy values we send, an undescribed `forbidden`,
-     * failedPrecondition and the project quota and rate limits stay reported.
+     * Only user-entered metadata and channel limits are network rejections.
+     * Keep reporting errors for metadata TryPost builds and project quotas.
      *
      * @var list<string>
      */
     private const array USER_REJECTION_REASONS = [
         'invalidTitle',
         'invalidDescription',
+        'invalidTags',
         'uploadLimitExceeded',
         'uploadRateLimitExceeded',
     ];

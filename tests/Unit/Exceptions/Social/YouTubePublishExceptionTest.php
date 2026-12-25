@@ -164,6 +164,7 @@ test('only a reason YouTube documents as caused by the user is marked as a netwo
     'invalid title' => ['invalidTitle', 400, true],
     'channel upload limit' => ['uploadLimitExceeded', 400, true],
     'invalid description' => ['invalidDescription', 400, true],
+    'invalid keywords' => ['invalidTags', 400, true],
     'channel upload rate limit' => ['uploadRateLimitExceeded', 403, true],
     'our project quota' => ['quotaExceeded', 403, false],
     'category we send' => ['invalidCategoryId', 400, false],
@@ -178,6 +179,7 @@ test('a Google exception is marked only for a reason caused by the user', functi
     expect(YouTubePublishException::fromGoogleException($exception)->isNetworkRejection())->toBe($marked);
 })->with([
     'invalid title' => ['invalidTitle', true],
+    'invalid keywords' => ['invalidTags', true],
     'our project quota' => ['quotaExceeded', false],
 ]);
 

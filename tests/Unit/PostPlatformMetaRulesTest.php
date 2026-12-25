@@ -11,11 +11,14 @@ use App\Rules\ContentFitsPlatformLimits;
 use App\Support\PostPlatformMetaRules;
 use Illuminate\Support\Facades\Validator;
 
-test('custom meta messages cover pinterest, instagram collaborators, google business and x polls', function () {
+test('custom meta messages cover pinterest, youtube, instagram collaborators, google business and x polls', function () {
     expect(PostPlatformMetaRules::messages())->toBe([
         'meta.link.url' => __('posts.form.pinterest.link_invalid'),
         'meta.link.max' => __('posts.form.pinterest.link_max'),
         'meta.title.max' => __('posts.form.pinterest.title_max'),
+        'meta.tags.list' => __('posts.form.youtube.tags_invalid'),
+        'meta.default_language.in' => __('posts.form.youtube.language_invalid'),
+        'meta.default_language.string' => __('posts.form.youtube.language_invalid'),
         'meta.collaborators.max' => __('posts.form.instagram.collaborators.max', ['max' => PostPlatformMetaRules::INSTAGRAM_MAX_COLLABORATORS]),
         'meta.collaborators.*.regex' => __('posts.form.instagram.collaborators.invalid'),
         'meta.event.end_date.after_or_equal' => __('posts.form.google_business.event_end_date_before_start'),
@@ -35,6 +38,8 @@ test('custom meta attributes use translated field names', function () {
     expect(PostPlatformMetaRules::attributes())->toBe([
         'meta.title' => __('posts.form.pinterest.title'),
         'meta.description' => __('posts.form.youtube.description'),
+        'meta.tags' => __('posts.form.youtube.tags'),
+        'meta.default_language' => __('posts.form.youtube.default_language'),
         'meta.link' => __('posts.form.pinterest.link'),
         'meta.event.title' => __('posts.form.google_business.event_title'),
         'meta.call_to_action.url' => __('posts.form.google_business.cta_url'),
@@ -405,17 +410,25 @@ test('youtube title is checked only for youtube', function () {
         ->and(PostPlatformMetaRules::requiredMetaViolation(Platform::Pinterest, ['board_id' => 'b', 'title' => 'a > b']))->toBeNull();
 });
 
+test('the shared tag rules refuse invalid lists before a post or destination can be saved', function () {
+    $validator = Validator::make(['meta' => ['tags' => ['AI', 'AI']]], PostPlatformMetaRules::rules());
+
+    expect($validator->errors()->first('meta.tags'))->toBe(__('posts.form.youtube.tags_duplicate'));
+});
+
 test('youtube enum keys reject unknown values', function () {
     $validator = Validator::make(['meta' => [
         'privacy_status' => 'friends',
         'license' => 'mine',
         'category_id' => 'music',
+        'default_language' => 'not-a-language',
     ]], PostPlatformMetaRules::rules());
 
     expect($validator->errors()->keys())->toEqualCanonicalizing([
         'meta.privacy_status',
         'meta.license',
         'meta.category_id',
+        'meta.default_language',
     ]);
 });
 
@@ -432,7 +445,7 @@ test('youtube category accepts only the fixed category ids', function () {
 });
 
 test('the meta documentation names every youtube key', function () {
-    expect(PostPlatformMetaRules::documentation())->toContain('privacy_status', 'category_id', 'license', 'notify_subscribers', 'embeddable', 'made_for_kids', 'is_ai_generated');
+    expect(PostPlatformMetaRules::documentation())->toContain('privacy_status', 'category_id', 'license', 'notify_subscribers', 'embeddable', 'made_for_kids', 'is_ai_generated', 'tags', 'default_language', 'pt-BR', 'zh-CN');
 });
 
 test('youtube category accepts numeric ids', function () {

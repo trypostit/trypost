@@ -380,7 +380,7 @@ test('the youtube card saves its fields in the reference order with the AI label
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
     waitFor($page, '@youtube-title');
 
-    $order = ['youtube-title', 'youtube-category', 'youtube-privacy', 'youtube-license',
+    $order = ['youtube-title', 'youtube-tags', 'youtube-language', 'youtube-category', 'youtube-privacy', 'youtube-license',
         'youtube-notify-subscribers', 'youtube-embeddable', 'youtube-made-for-kids', 'youtube-ai-generated'];
     $orderJson = json_encode($order);
     expect($page->script(<<<JS
@@ -397,6 +397,17 @@ test('the youtube card saves its fields in the reference order with the AI label
 
     $page->assertMissing('@youtube-description-0')
         ->assertValue('@youtube-title', 'Channel settings')
+        ->keys('@youtube-tags', ['A', 'I', 'Space', 'a', 'g', 'e', 'n', 't', 's', 'Enter', 'M', 'C', 'P'])
+        ->assertValue('@youtube-tags', "AI agents\nMCP")
+        ->assertSeeIn('@youtube-tags-count', '15 / 500')
+        ->keys('@youtube-tags', ['Home', 'ArrowLeft', ...array_fill(0, 6, 'Backspace'), 't', 'o', 'o', 'l', 's'])
+        ->assertValue('@youtube-tags', "AI tools\nMCP")
+        ->assertSeeIn('@youtube-tags-count', '14 / 500')
+        ->click('@youtube-language');
+    waitFor($page, '@youtube-language-en');
+    $page->click('@youtube-language-en');
+    waitForGone($page, '[role="listbox"]');
+    $page->assertValue('@youtube-title', 'Channel settings')
         ->fill('@youtube-title', 'Explicit title')
         ->click('@youtube-category');
     waitFor($page, '@youtube-category-27');
@@ -420,6 +431,8 @@ test('the youtube card saves its fields in the reference order with the AI label
 
     expect($post->fresh()->meta)->toEqual([
         'title' => 'Explicit title',
+        'tags' => ['AI tools', 'MCP'],
+        'default_language' => 'en',
         'category_id' => '27',
         'privacy_status' => 'unlisted',
         'license' => 'creativeCommon',
@@ -427,6 +440,73 @@ test('the youtube card saves its fields in the reference order with the AI label
         'made_for_kids' => true,
         'is_ai_generated' => true,
     ]);
+});
+
+test('a reopened YouTube draft counts, edits and clears tags and the text language on mobile', function () {
+    fakeChannelSettingsApis();
+    $post = seedChannelSettingsPost(Platform::YouTube, ContentType::YouTubeShort);
+    $post->update(['meta' => ['tags' => ['AI agents', 'MCP'], 'default_language' => 'pt-BR', 'description' => 'A #short']]);
+    $page = visit(route('app.posts.edit', $post))->resize(375, 812);
+    waitFor($page, '@youtube-tags');
+    $page->assertValue('@youtube-tags', "AI agents\nMCP")
+        ->assertSeeIn('@youtube-language', 'Português')
+        ->fill('@youtube-tags', "MCP\nMCP")
+        ->assertSee(__('posts.form.youtube.tags_duplicate'))
+        ->assertAttribute('@youtube-tags', 'aria-invalid', 'true')
+        ->click('@composer-save-draft');
+    waitForText($page, '@composer-errors', __('posts.form.youtube.tags_duplicate'));
+    expect($post->fresh()->meta['tags'])->toBe(['AI agents', 'MCP']);
+
+    $tags = [str_repeat('a', 100), str_repeat('b', 100), str_repeat('c', 100), str_repeat('d', 100), str_repeat('é', 96)];
+    $page->fill('@youtube-tags', implode("\n", $tags).'!')
+        ->assertSeeIn('@youtube-tags-count', '501 / 500')
+        ->assertSee(__('posts.form.youtube.tags_max'))
+        ->fill('@youtube-tags', implode("\n", $tags)."\u{200B}")
+        ->assertSeeIn('@youtube-tags-count', '500 / 500')
+        ->assertAttributeMissing('@youtube-tags-count', 'data-exceeded')
+        ->assertDontSee(__('posts.form.youtube.tags_max'))
+        ->fill('@youtube-tags', "AI tools\nMCP")
+        ->click('@composer-save-draft')
+        ->assertMissing('@post-composer-dialog')
+        ->assertNoJavaScriptErrors();
+    expect($post->fresh()->meta['tags'])->toBe(['AI tools', 'MCP']);
+
+    $page = visit(route('app.posts.edit', $post))->resize(375, 812);
+    waitFor($page, '@youtube-tags');
+    $page->assertValue('@youtube-tags', "AI tools\nMCP")
+        ->fill('@youtube-tags', '')
+        ->assertSeeIn('@youtube-tags-count', '0 / 500')
+        ->click('@youtube-language');
+    waitFor($page, '@youtube-language-unset');
+    $page->click('@youtube-language-unset');
+    waitForGone($page, '[role="listbox"]');
+    $page->click('@composer-save-draft')
+        ->assertMissing('@post-composer-dialog')
+        ->assertNoJavaScriptErrors();
+
+    expect($post->fresh()->meta)->toEqual(['title' => 'Channel settings', 'description' => 'A #short', 'tags' => []]);
+});
+
+test('a YouTube draft with a stale language warns until the creator clears it', function () {
+    fakeChannelSettingsApis();
+    $post = seedChannelSettingsPost(Platform::YouTube, ContentType::YouTubeShort);
+    $post->update(['meta' => ['default_language' => 'xx', 'tags' => ['MCP']]]);
+    $warning = "@composer-meta-warning-{$post->social_account_id}";
+
+    $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
+    waitFor($page, '@youtube-language');
+    $page->assertSeeIn($warning, __('posts.form.youtube.language_invalid'))
+        ->assertAttribute('@youtube-language', 'aria-invalid', 'true')
+        ->click('@youtube-language');
+    waitFor($page, '@youtube-language-unset');
+    $page->click('@youtube-language-unset');
+    waitForGone($page, $warning);
+    $page->assertSeeIn('@youtube-language', __('posts.form.youtube.language_unset'))
+        ->click('@composer-save-draft')
+        ->assertMissing('@post-composer-dialog')
+        ->assertNoJavaScriptErrors();
+    expect($post->fresh()->meta)->not->toHaveKey('default_language')
+        ->and($post->fresh()->meta['tags'])->toBe(['MCP']);
 });
 
 test('the tiktok AI label is the last row and saves is_aigc', function () {
