@@ -67,20 +67,9 @@ trait HasWorkspace
         return Workspace::where('user_id', $this->id)->count();
     }
 
-    /**
-     * The workspace limit never applies self-hosted, nor to the first workspace.
-     */
-    public function workspaceLimitApplies(): bool
+    public function createsAdditionalWorkspace(): bool
     {
         return ! config('trypost.self_hosted') && $this->ownedWorkspacesCount() > 0;
-    }
-
-    /**
-     * The account already holds as many workspaces as its plan allows.
-     */
-    public function atWorkspaceLimit(): bool
-    {
-        return $this->workspaceLimitApplies() && $this->account?->canCreateWorkspace() === false;
     }
 
     /**

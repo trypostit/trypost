@@ -8,6 +8,7 @@ use App\Enums\Billing\Interval;
 use App\Enums\PostHog\PlanEvent;
 use App\Models\Account;
 use App\Models\Plan;
+use App\Support\Billing\StripePriceAmounts;
 use App\Support\Billing\StripeValue;
 
 class TrackPlanChanged extends AbstractTrackStripeEvent
@@ -64,9 +65,11 @@ class TrackPlanChanged extends AbstractTrackStripeEvent
      */
     private function itemAmount(string $itemPath): ?int
     {
-        $unitAmount = data_get($this->payload, "{$itemPath}.price.unit_amount");
-
-        return is_int($unitAmount) ? $unitAmount * (int) data_get($this->payload, "{$itemPath}.quantity", 1) : null;
+        return StripePriceAmounts::itemCents(
+            data_get($this->payload, "{$itemPath}.price.id"),
+            StripeValue::cents(data_get($this->payload, "{$itemPath}.price.unit_amount")),
+            (int) data_get($this->payload, "{$itemPath}.quantity", 1),
+        );
     }
 
     private function monthlyMinorUnits(string $itemPath): float

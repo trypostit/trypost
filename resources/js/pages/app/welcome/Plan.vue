@@ -10,6 +10,7 @@ import WelcomeOfferBanner from '@/components/app/welcome/WelcomeOfferBanner.vue'
 import { useAutoRotate } from '@/composables/app/useAutoRotate';
 import WelcomeLayout from '@/layouts/WelcomeLayout.vue';
 import { REVIEWS } from '@/lib/app/reviews';
+import { filled } from '@/lib/helpers';
 import { store } from '@/routes/app/welcome/plan';
 import type { Offer } from '@/types/app/offer';
 import type { PlanOption } from '@/types/app/plan';
@@ -27,17 +28,19 @@ interface PriceCopy {
     terms: string;
 }
 
-const FULL_PRICE_COPY: PriceCopy = {
-    price: 'billing.subscribe.prices.socials.monthly',
-    unit: 'billing.plans.per_month',
-    period: null,
-    checkoutButton: 'welcome.plan_checkout_button',
-    terms: 'welcome.plan_cancel_anytime',
-};
+const fullPriceKey = computed(
+    (): string => `billing.subscribe.prices.${props.plan.slug}.monthly`,
+);
 
 const priceCopy = computed((): PriceCopy => {
     if (!props.offer?.has_checkout_copy) {
-        return FULL_PRICE_COPY;
+        return {
+            price: fullPriceKey.value,
+            unit: 'billing.plans.per_month',
+            period: null,
+            checkoutButton: 'welcome.plan_checkout_button',
+            terms: 'welcome.plan_cancel_anytime',
+        };
     }
 
     const offerCopy = `offers.${props.offer.key}`;
@@ -49,9 +52,30 @@ const priceCopy = computed((): PriceCopy => {
         checkoutButton: `${offerCopy}.checkout_button`,
         terms: props.offer.has_terms
             ? `${offerCopy}.terms`
-            : 'welcome.plan_terms',
+            : 'welcome.plan_cancel_anytime',
     };
 });
+
+type Translate = (key: string, replacements?: Record<string, string>) => string;
+
+const includedChannelsLine = ($t: Translate): string => {
+    const channels = $t('welcome.plan_up_to_channels', {
+        count: String(props.plan.included_channels),
+    });
+    const period = priceCopy.value.period;
+
+    if (filled(period)) {
+        return $t('welcome.plan_offer_period', { period: $t(period), channels });
+    }
+
+    return channels;
+};
+
+const extraChannelsLine = ($t: Translate): string => {
+    return $t('welcome.plan_extra_channels', {
+        price: $t(`billing.subscribe.prices.${props.plan.slug}.extra_channel`),
+    });
+};
 
 const form = useForm({});
 
@@ -170,8 +194,7 @@ const submit = (): void => {
                         v-if="priceCopy.period"
                         class="text-sm text-muted-foreground"
                         :data-testid="`plan-price-original-${plan.slug}`"
-                        >{{ $t('billing.subscribe.prices.socials.monthly')
-                        }}{{ $t('billing.plans.per_month') }}</s
+                        >{{ $t(fullPriceKey) }}{{ $t('billing.plans.per_month') }}</s
                     >
                     <p class="flex items-baseline gap-1 whitespace-nowrap">
                         <span
@@ -187,17 +210,20 @@ const submit = (): void => {
                         >
                     </p>
                     <span
-                        v-if="priceCopy.period"
                         class="text-base text-foreground"
                         :data-testid="`plan-price-suffix-${plan.slug}`"
-                        >{{ $t(priceCopy.period) }}</span
+                        >{{ includedChannelsLine($t) }}</span
+                    >
+                    <span
+                        class="text-sm text-muted-foreground"
+                        :data-testid="`plan-price-extra-channels-${plan.slug}`"
+                        >{{ extraChannelsLine($t) }}</span
                     >
                 </div>
             </div>
 
             <PlanFeatureList
-                :scope="plan.slug"
-                spacious
+                :plan="plan"
                 class="rounded-b-xl border border-border bg-card p-5 max-sm:border-t-0 sm:rounded-e-xl sm:rounded-es-none sm:border-s-0 sm:p-6"
             />
         </article>
@@ -216,11 +242,7 @@ const submit = (): void => {
                 class="text-center text-sm text-muted-foreground"
                 data-testid="welcome-plan-terms"
             >
-                {{
-                    $t(priceCopy.terms, {
-                        price: $t('billing.subscribe.prices.socials.monthly'),
-                    })
-                }}
+                {{ $t(priceCopy.terms) }}
             </p>
         </template>
     </WelcomeLayout>

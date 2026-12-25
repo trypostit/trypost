@@ -10,13 +10,6 @@ return [
     'connections' => 'Anslutningar: :count',
     'posts' => ':count inlägg',
     'subscription_required' => 'Prenumerera för att skapa fler arbetsytor.',
-    'limit_reached' => 'Din plan inkluderar en arbetsyta. Uppgradera för att lägga till fler.',
-
-    'upgrade_dialog' => [
-        'title' => 'Uppgradera för att lägga till arbetsytor',
-        'description' => 'Din plan inkluderar en arbetsyta. Uppgradera till Workspaces för obegränsat antal arbetsytor — en för varje varumärke eller kund.',
-    ],
-
     'create' => [
         'page_title' => 'Skapa din arbetsyta',
         'title' => 'Konfigurera din arbetsyta',

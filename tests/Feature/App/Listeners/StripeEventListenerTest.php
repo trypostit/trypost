@@ -377,6 +377,23 @@ test('subscription updated overwrites socials with workspaces when active', func
     expect($this->account->fresh()->plan_id)->toBe($this->workspaces->id);
 });
 
+test('subscription updated moves a legacy account to the per-channel plan by its price id', function () {
+    $channels = Plan::where('slug', Slug::Channels)->firstOrFail();
+    $channels->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
+    $this->account->update(['plan_id' => $this->socials->id]);
+
+    $this->listener->handle(new WebhookHandled([
+        'type' => 'customer.subscription.updated',
+        'data' => ['object' => [
+            'customer' => 'cus_test123',
+            'status' => 'active',
+            'items' => ['data' => [['price' => ['id' => 'price_channels_monthly'], 'quantity' => 31]]],
+        ]],
+    ]));
+
+    expect($this->account->fresh()->plan_id)->toBe($channels->id);
+});
+
 test('subscription updated overwrites workspaces with socials when active', function () {
     $this->account->update(['plan_id' => $this->workspaces->id]);
 

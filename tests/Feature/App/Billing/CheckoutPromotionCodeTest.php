@@ -14,8 +14,8 @@ use Stripe\HttpClient\ClientInterface;
 beforeEach(function () {
     config(['cashier.secret' => 'sk_test_fake']);
 
-    $this->socials = Plan::where('slug', Slug::Socials)->firstOrFail();
-    $this->socials->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
+    $this->plan = Plan::where('slug', Slug::Channels)->firstOrFail();
+    $this->plan->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
 
     $this->account = Account::factory()->create();
     $this->account->update(['owner_id' => User::factory()->create(['account_id' => $this->account->id])->id]);
@@ -45,7 +45,7 @@ beforeEach(function () {
 });
 
 test('a checkout without an offer charges the full price and takes a promotion code', function () {
-    app(StartSubscriptionCheckout::class)->redirect($this->account, 'price_socials_monthly', route('app.welcome.plan'), $this->socials);
+    app(StartSubscriptionCheckout::class)->redirect($this->account, 'price_channels_monthly', route('app.welcome.plan'), $this->plan);
 
     expect(data_get($this->stripe->session, 'allow_promotion_codes'))->toBe('true')
         ->and(data_get($this->stripe->session, 'discounts'))->toBeNull()
@@ -55,7 +55,7 @@ test('a checkout without an offer charges the full price and takes a promotion c
 test('a coupon offer sends its coupon and no promotion code field, which Stripe rejects together', function () {
     $offer = Offer::factory()->create(['stripe_coupon_id' => 'BF26_TEST']);
 
-    app(StartSubscriptionCheckout::class)->redirect($this->account, 'price_socials_monthly', route('app.welcome.plan'), $this->socials, $offer);
+    app(StartSubscriptionCheckout::class)->redirect($this->account, 'price_channels_monthly', route('app.welcome.plan'), $this->plan, $offer);
 
     expect(data_get($this->stripe->session, 'discounts.0.coupon'))->toBe('BF26_TEST')
         ->and(data_get($this->stripe->session, 'allow_promotion_codes'))->toBeNull();
@@ -64,7 +64,7 @@ test('a coupon offer sends its coupon and no promotion code field, which Stripe 
 test('a trial offer that does not allow promotion codes sends the trial without the field', function () {
     $offer = Offer::factory()->trial(8)->create();
 
-    app(StartSubscriptionCheckout::class)->redirect($this->account, 'price_socials_monthly', route('app.welcome.plan'), $this->socials, $offer);
+    app(StartSubscriptionCheckout::class)->redirect($this->account, 'price_channels_monthly', route('app.welcome.plan'), $this->plan, $offer);
 
     expect(data_get($this->stripe->session, 'subscription_data.trial_end'))->not->toBeNull()
         ->and(data_get($this->stripe->session, 'allow_promotion_codes'))->toBeNull();

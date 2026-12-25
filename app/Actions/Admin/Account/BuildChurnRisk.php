@@ -13,7 +13,7 @@ use App\Enums\Admin\Account\RiskLevel;
 use App\Models\Account;
 use App\Models\Subscription;
 use App\Support\Admin\Account\AccountSummary;
-use App\Support\Admin\Billing\StripePriceAmounts;
+use App\Support\Billing\StripePriceAmounts;
 use App\Support\Math;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;

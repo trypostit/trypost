@@ -1,16 +1,16 @@
 <script setup lang="ts">
 import { Head, Link, router } from '@inertiajs/vue3';
 import { IconCheck } from '@tabler/icons-vue';
-import { ref } from 'vue';
 
-import WorkspaceUpgradeDialog from '@/components/app/workspaces/WorkspaceUpgradeDialog.vue';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
-import { useWorkspaceLimit } from '@/composables/app/useWorkspaceLimit';
 import AuthLayout from '@/layouts/AuthLayout.vue';
 import { home } from '@/routes/app';
-import { switchMethod } from '@/routes/app/workspaces';
+import {
+    create as createWorkspaceRoute,
+    switchMethod,
+} from '@/routes/app/workspaces';
 
 interface Workspace {
     id: string;
@@ -25,13 +25,9 @@ interface Props {
     currentWorkspaceId: string | null;
 }
 
-const props = defineProps<Props>();
+defineProps<Props>();
 
 const { canCreateWorkspace } = useWorkspaceAbilities();
-const { createOrUpgrade } = useWorkspaceLimit(() => props.workspaces.length);
-
-const upgradeDialogOpen = ref(false);
-
 const switchToWorkspace = (workspace: Workspace): void => {
     router.post(
         switchMethod.url(workspace.id),
@@ -42,12 +38,8 @@ const switchToWorkspace = (workspace: Workspace): void => {
     );
 };
 
-const openUpgradeDialog = (): void => {
-    upgradeDialogOpen.value = true;
-};
-
 const handleCreateWorkspace = (): void => {
-    createOrUpgrade(openUpgradeDialog);
+    router.visit(createWorkspaceRoute.url());
 };
 </script>
 
@@ -136,6 +128,5 @@ const handleCreateWorkspace = (): void => {
             </div>
         </div>
 
-        <WorkspaceUpgradeDialog v-model:open="upgradeDialogOpen" />
     </AuthLayout>
 </template>

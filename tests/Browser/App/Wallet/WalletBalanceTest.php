@@ -252,9 +252,9 @@ test('auto top-up saved without a threshold says what is missing', function () {
 
 test('subscribe on the balance tab opens the Stripe Checkout of the plan', function () {
     putOnGenericTrial($this->owner->account);
-    $socials = Plan::where('slug', Slug::Socials)->firstOrFail();
-    $socials->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
-    $this->owner->account->update(['plan_id' => $socials->id]);
+    $channels = Plan::where('slug', Slug::Channels)->firstOrFail();
+    $channels->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
+    $this->owner->account->update(['plan_id' => $channels->id]);
     $this->mock(StartSubscriptionCheckout::class)
         ->shouldReceive('redirect')
         ->once()

@@ -8,6 +8,7 @@ use App\Enums\SocialAccount\Platform;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
 use App\Support\ChannelPermissions;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Session;
@@ -152,10 +153,61 @@ final class PendingConnection
      */
     public function lockedIdentityKeys(): array
     {
-        $platform = $this->platform();
-        $keys = $this->identityKeys();
+        if (filled($this->reconnectId())) {
+            return [];
+        }
 
-        if ($this->reconnectId() !== null || $platform === null || $keys === []) {
+        return $this->connectedIdentityKeys($this->identityKeys());
+    }
+
+    /**
+     * The picked identities that become new channels of the workspace: a
+     * reconnect or a refresh of one already there adds none, even through the
+     * network's other login (see SocialAccount::isIdentity()).
+     *
+     * @param  array<int, string>  $keys
+     */
+    public function newIdentityCount(array $keys): int
+    {
+        $connected = $this->connectedAccounts();
+
+        return collect($this->selected($keys))
+            ->reject(fn (array $identity): bool => $connected->contains(
+                fn (SocialAccount $account): bool => $account->isIdentity(
+                    Platform::from((string) data_get($identity, 'platform')),
+                    (string) data_get($identity, 'platform_user_id'),
+                    data_get($identity, 'attributes.meta.ig_user_id'),
+                ),
+            ))
+            ->count();
+    }
+
+    /**
+     * @return Collection<int, SocialAccount>
+     */
+    private function connectedAccounts(): Collection
+    {
+        $platform = $this->platform();
+
+        if (blank($platform)) {
+            return new Collection;
+        }
+
+        return SocialAccount::query()
+            ->where('workspace_id', $this->workspaceId())
+            ->whereIn('platform', $platform->networkPlatformValues())
+            ->get();
+    }
+
+    /**
+     * @param  array<int, string>  $keys
+     * @return list<string>
+     */
+    private function connectedIdentityKeys(array $keys): array
+    {
+        $platform = $this->platform();
+
+        if (blank($platform) || blank($keys)) {
             return [];
         }
 

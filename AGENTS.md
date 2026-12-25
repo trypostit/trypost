@@ -404,61 +404,110 @@ Standing constraints:
 - There are no fm1 coupon or promotion code envs any more (`STRIPE_*_FIRST_MONTH_COUPON_ID` and `CASHIER_ALLOW_PROMOTION_CODES` were removed in October 2026). Every offer reaches an account through its link, or as the default offer (see "Offers"): the 7-day trial (`ft7d`, `trial_days` 8 because Stripe Checkout counts the trial one day short and shows 8 as 7 days, `first_subscription_only`), the 7-day trial without a card (`ft7dnc`, `first_subscription_only`, so a former customer can never take free days again, `trial_days` 7: it never opens Stripe, so the generic trial lasts exactly what the row says), the `$1` first month (`fm1`, `first_subscription_only`) and Black Friday (`bf26`). An owner left without a usable offer (no link, or none they can still use) gets the default offer an admin marked; with no default, they pay the full price. Do not reintroduce a checkout env.
 - First-subscription offers skip an account with a prior real subscription (`incomplete` / `incomplete_expired` still qualify).
 - An owner without app access is always sent to the plan step (`EnsureAccountReady`, the old subscribe route): it sends them back to the first unanswered step, so a new owner still starts at persona while a former customer lands on the plan directly.
-- Welcome checkout is the last Welcome step, the plan step (`app.welcome.plan.store`): it shows only **Socials**, monthly, and always opens Stripe Checkout on the **Socials monthly** price. Offers apply there and, coupons only, at **Subscribe now** on billing. Yearly and Workspaces stay on the billing change-plan picker for existing subscribers (no offer).
-- An offer with `requires_card = false` and `trial_days` (`Offer::startsWithoutCard()`) never opens Stripe: the Welcome plan step starts Cashier's generic trial (`StartGenericTrial`: `accounts.trial_ends_at`, the Socials `plan_id`, the redemption, `trial.started`) and goes on to Processing (owner decision October 2026). The account has app access while it lasts (`Account::hasAppAccess()` = subscribed or `onGenericTrial()`), billing shows the trial and **Subscribe now** (`app.billing.checkout`), a Checkout on the plan's monthly price charged at once, without carrying the days left of the trial (owner decision October 2026), applies a coupon offer claimed meanwhile (never a trial) and returns to billing after paying (`app.billing.processing?from=billing`, read through `CheckoutOrigin`). Changing plan during the trial (the workspace upgrade picker; billing shows only Subscribe now) opens the same Checkout on the picked plan and interval, under the same `swapPlan` rules, which allow a generic trial. Only Socials monthly gets an offer (`StartSubscriptionCheckout::qualifiesForOffer()`). An old subscription ending during the trial leaves its plan alone, and a second submit of the no-card trial starts nothing. The Welcome no-card trial goes through Processing too (`from=welcome`, ready at once), which opens the schedule like a paid checkout. Cashier's `customer.subscription.created` handler clears `trial_ends_at`. When the trial ends without a subscription, access stops and the owner is back at Welcome. Every other offer goes through Stripe Checkout and asks for a card.
+- Welcome checkout is the last Welcome step, the plan step (`app.welcome.plan.store`): it shows only the per-channel plan and always opens Stripe Checkout on its monthly price (see "Plans, channels and workspaces"). Offers apply there and, coupons only, at **Subscribe now** on billing.
+- An offer with `requires_card = false` and `trial_days` (`Offer::startsWithoutCard()`) never opens Stripe: the Welcome plan step starts Cashier's generic trial (`StartGenericTrial`: `accounts.trial_ends_at`, the per-channel `plan_id`, the redemption, `trial.started`) and goes on to Processing (owner decision October 2026). The account has app access while it lasts (`Account::hasAppAccess()` = subscribed or `onGenericTrial()`), billing shows the trial and **Subscribe now** (`app.billing.checkout`), a Checkout on the plan's monthly price charged at once, without carrying the days left of the trial (owner decision October 2026), applies a coupon offer claimed meanwhile (never a trial) and returns to billing after paying (`app.billing.processing?from=billing`, read through `CheckoutOrigin`). Only the per-channel plan gets an offer (`StartSubscriptionCheckout::qualifiesForOffer()`). An old subscription ending during the trial leaves its plan alone, and a second submit of the no-card trial starts nothing. The Welcome no-card trial goes through Processing too (`from=welcome`, ready at once), which opens the schedule like a paid checkout. Cashier's `customer.subscription.created` handler clears `trial_ends_at`. When the trial ends without a subscription, access stops and the owner is back at Welcome. Every other offer goes through Stripe Checkout and asks for a card.
 - Prefer documenting durable billing decisions here (and in `AGENTS.md`) — do **not** create a `.ai/` rules folder for this project.
 
-## Plans and the workspace limit
+## Plans, channels and workspaces
 
-TryPost sells two plans. Both are flat: Stripe subscription **quantity is never
-used** — `syncWorkspaceQuantity()` was removed with the per-workspace model.
+TryPost sells one plan, billed per channel (ENG-53, owner decision December
+2026): $19/month with 5 channels, $3 for each channel from the 6th to the 100th,
+$1 from the 101st on. Workspaces and members are unlimited, and there is no
+yearly price. The older flat plans stay for the subscribers already on them.
 
-| slug | name | price | workspace_limit |
-| --- | --- | --- | --- |
-| `socials` | Socials | $19/mo, $190/yr | 1 |
-| `workspaces` | Workspaces | $99/mo, $990/yr | `null` (unlimited) |
-| `workspace` | Workspace (legacy, archived) | $12/mo per workspace | 1 |
+| slug | name | price | included_channels | bills_extra_channels |
+| --- | --- | --- | --- | --- |
+| `channels` | Socials | graduated: 5 for $19, then $3, then $1 | 5 | true |
+| `socials` | Socials (legacy) | $19/mo, $190/yr | 30 | false |
+| `workspaces` | Workspaces (legacy) | $99/mo, $990/yr | 30 | false |
+| `workspace` | Workspace (legacy, archived) | $12/mo per workspace | 30 | false |
 
-- The cap lives in `plans.workspace_limit`, **not** in code. `null` on that
-  column means unlimited. Read it through `Account::workspaceLimit()` /
-  `Account::canCreateWorkspace()` — never compare `plan->slug` to decide what
-  an account may do. A **missing** `plan_id` is not unlimited: it may create
-  only the signup workspace (`count === 0`).
-- `WorkspacePolicy::create()` is owner-only. The cap is not a permission and the
-  server decides it, never the browser's shared props (owner decision October
-  2026), through `User::atWorkspaceLimit()` (`workspaceLimitApplies()`: never
-  self-hosted, never the first workspace).
-  - Every "new workspace" entry point (sidebar workspace menu, workspaces list)
-    asks first with a non-navigating `useHttp` POST to
-    `app.workspaces.creation-check.store` (`useWorkspaceLimit().createOrUpgrade`).
-    `{ allowed: false }` opens the `WorkspaceUpgradeDialog` in place, on the page
-    the user is on; `allowed: true` (or a failed check) visits
-    `app.workspaces.create`. A refused check tracks `workspace.limit_hit`.
-  - GET `/workspaces/create` is never shown at the cap: it tracks
-    `workspace.limit_hit` and redirects to `app.workspaces.index` with
-    `workspaces.limit_reached`. Without a subscription it still goes to billing.
-  - POST at the cap is refused the same way (to the list, not 403'd, never to create),
-    tracked once by `store` itself after its transaction.
-- Welcome checks out Socials monthly only, so an offer's price is always about
-  Socials monthly. Billing keeps yearly and Workspaces for subscribers changing
-  plan.
-- The legacy plan is archived: it never appears in the picker, so nobody can move
-  back to it. Its `workspace_limit` is 1 because it costs less than Socials.
+- **Plans differ by data, never by slug.** Two columns decide everything:
+  `plans.included_channels` (what the price covers) and
+  `plans.bills_extra_channels` (the subscription's quantity is its channel
+  count). `Plan::perChannel()` is the plan new owners get. Never compare
+  `plan->slug`. A legacy plan's cap (30) is its `included_channels`, changed in
+  the data at any time, never in code.
+- **The per-channel price** is one graduated Stripe price
+  (`STRIPE_CHANNELS_MONTHLY`: up to 5 flat $19, up to 100 at $3, then $1), and
+  the subscription quantity is the account's channel count
+  (`Account::billableChannelCount()`, every channel of every workspace; the
+  quantity is at least 1). A legacy subscription keeps a flat price with quantity 1. Every
+  price shown to a user comes from Stripe (`PreviewChannelCharge`, an invoice
+  preview), never computed in code; the admin's MRR and the PostHog revenue
+  of a tiered price sum its tiers (`StripePriceAmounts::itemCents()`). The
+  billing page's breakdown is the one exception: each tier line is Stripe's
+  own tier amount times the account's channels in that tier (the flat first
+  tier also shows its amount divided by its channels), every tier is shown,
+  one the account does not reach at zero, and the total under it is the
+  preview's.
+- **`Account::channelAllowance($adding)` is the one rule** for connecting
+  (`ChannelAllowance`): within the plan is `Free`; past it, `Charge` on the
+  per-channel plan, `MovePlan` on a legacy one (the 31st channel moves the
+  account to the per-channel plan, priced on all its channels), `Subscribe`
+  without a subscription (a no-card trial included); self-hosted is
+  `Unlimited`.
+- **Connecting past the plan.** On the per-channel plan a new channel is
+  charged at once without asking, for the owner and members alike (they
+  agreed to the price when they subscribed). A legacy account at its cap is
+  asked before picking a network: "Connect channel" posts to
+  `app.channels.connect-check.store` and, at the cap, opens
+  `ChannelChargeDialog` for the owner (a member is told the owner must
+  switch); confirming, after ticking the acknowledgment, posts to
+  `app.billing.channels.move.store` (`ApplyChannelCount::movePlan()`) and
+  then opens the networks. `ReserveChannels` still refuses an unconfirmed
+  move with `ChannelChargeRefused::unconfirmed()` for the paths that skip the
+  check (the connect page's `channelCharge` flash, Telegram's 409). The
+  dialog shows the Stripe preview and the price's tiers in the
+  subscription's currency (`PreviewChannelCharge`, the price's
+  `currency_options`; the per-channel price carries BRL tiers too, so every
+  Stripe environment needs them before deploy).
+- **`ApplyChannelCount` is the one writer of the quantity** (under
+  `channel_billing:{account}`): growth is invoiced at once and left pending
+  when the card fails (`ChannelChargeRefused`, nothing connected); moving a
+  legacy plan errors when the card fails instead (Stripe refuses
+  `pending_if_incomplete` on a swap that carries tax rates), so the plan
+  stays as it was; a removal is
+  credited by Stripe on the next invoice. Disconnecting queues
+  `ShrinkChannelQuantity`, and `billing:sync-channel-quantity` (daily) lowers a
+  quantity above the count, never raises one, and logs one below it once the
+  count is past the included channels.
+- **Legacy accounts above their cap** (`Account::mustReviewChannels()`) are
+  sent to `app.billing.channels.review` by `EnsureChannelsReviewed` on every
+  app page until they move (`ApplyChannelCount`), remove channels down to the
+  cap (`DisconnectChannel`) or cancel at once in the Stripe portal
+  (`STRIPE_PORTAL_CANCEL_NOW`, a portal configuration that cancels
+  immediately; the credit stays on the Stripe customer). Only the owner acts
+  there. Meanwhile the publish job holds back posts on the channels past the
+  cap (`ErrorCategory::ChannelOverPlan`, retryable; the oldest channels stay
+  covered, `Account::channelsWithinPlan()`). The review screen, its middleware
+  and this guard are temporary: ENG-77 removes them once no legacy account is
+  above its cap. Every other cancellation is unchanged.
+- **Tracking:** `billing.channels_changed` (from, to) and `billing.legacy_moved`
+  from `ApplyChannelCount`, and the review's `billing.channels_review_moved`,
+  `_reduced` and `_cancelled` (`ChannelBillingEvent`, `TrackChannelBilling`).
+- **Workspaces are unlimited on every plan**, legacy included (owner decision
+  December 2026): the channel count is the only limit. `plans.workspace_limit`,
+  the workspace upgrade dialog and its creation check were removed; do not
+  bring a workspace cap back. `WorkspacePolicy::create()` is owner-only, and a
+  workspace after the first needs a subscription
+  (`User::createsAdditionalWorkspace()`: never self-hosted), else creating one
+  sends the owner to billing.
 - Welcome's plan step (`app.welcome.plan`, after the current-tool step) shows
-  only Socials (owner decision October 2026): new owners always start on
-  Socials. The same `PlanPicker` drives upgrade/downgrade on the billing page
-  (`app.billing.change-plan`).
-  A change is a `swap()` to another price id. A swap to a yearly price drops the
-  subscription's discount (`ChangePlan`, `discounts: ''`; owner decision October
-  2026): an offer's coupon would otherwise take its percentage off a whole year.
-  A monthly swap keeps it, so an owner who upgrades mid-offer keeps what is left. `accounts.plan_id` is written by
-  `changePlan` after a successful `swap()` only when the subscription is
-  `active` or `trialing` (so create works before the webhook). Welcome checkout
-  never writes it — `StartSubscriptionCheckout` **clears** a leftover `plan_id`
-  so Processing cannot treat a stale Workspaces row as paid. The
-  `customer.subscription.created` / `updated` webhook writes on `active` /
-  `trialing`, **clears** on `unpaid` / `canceled` / `incomplete_expired`, and
-  leaves `past_due` / `incomplete` alone. `deleted` always clears.
+  only the per-channel plan and checks it out on the account's channel count
+  (the first tier charges $19 for up to 5, so nobody pays less), so an offer's
+  price is always about it. There is no plan picker anywhere: a legacy
+  subscriber switches through "Switch to per-channel pricing"
+  (`ChannelChargeDialog`, `app.billing.channels.move.store`), and the
+  per-channel plan has nothing to change to. Subscribe now on billing
+  (`ChangePlan`, under `AccountPolicy::swapPlan`) only opens a Checkout for a
+  generic trial. Welcome checkout never writes `plan_id` —
+  `StartSubscriptionCheckout` **clears** a leftover `plan_id` so Processing
+  cannot treat a stale row as paid. The `customer.subscription.created` /
+  `updated` webhook maps the price to its plan (`Plan::forStripePrices`) and
+  writes on `active` / `trialing`, **clears** on `unpaid` / `canceled` /
+  `incomplete_expired`, and leaves `past_due` / `incomplete` alone. `deleted`
+  always clears.
 - **AI usage is not recorded or metered.** There are no credits, no usage log
   (`workspace_ai_usages` was dropped in September 2026) and no ceiling.
   `AccountPolicy::useAi` checks app access and nothing else. Do not
@@ -527,7 +576,7 @@ end, no limit; `allow_promotion_codes`, `first_subscription_only` and
   the session metadata; the `customer.subscription.created` / `updated` webhook
   writes `redeemed_at` (`RedeemOffer`) only once the subscription is `active` or
   `trialing`, so an incomplete checkout never uses up a place. Offers apply at the
-  Welcome checkout (Socials monthly) and, coupons only, at Subscribe now on
+  Welcome checkout (the per-channel plan) and, coupons only, at Subscribe now on
   billing (`currentOffer(withTrial: false)`).
 - **Revenue is counted once.** `conversion_*` goes on the event of the charge: `checkout.completed` for a Checkout charged at once, `trial.converted` for a trial charged when it ends. A trial without a card that subscribes active sends both events, and its `trial.converted` carries no `conversion_*` (`TrackTrialConverted` `withRevenue: false`).
 - **Tracking.** `checkout.started` is sent by `StartSubscriptionCheckout` itself, on the owner, for every Checkout (Welcome, Subscribe now, plan change), never by a controller. The offer goes to PostHog only with the checkout, as the property
@@ -542,7 +591,9 @@ end, no limit; `allow_promotion_codes`, `first_subscription_only` and
   the `$1` first month has none, so their copy decides it, never the code), in all
   16 locales, plus an optional `terms` for the line under the button (a trial
   without a card says no card is needed; without it the line is
-  `welcome.plan_terms`, "Then :price/month"); the price is display text per locale, like
+  `welcome.plan_cancel_anytime`); the step adds "up to :count channels" to the
+  period (`welcome.plan_offer_period`) and the extra channel price under it, so
+  an offer's copy never names channels; the price is display text per locale, like
   `billing.subscribe.prices.socials.monthly`. Nothing about the discount is
   stored in the database, and the banner (`name`, `headline`) is optional: an
   offer has both or neither, while `price`, `period` and `checkout_button` are required
@@ -667,8 +718,10 @@ There is no connect popup (owner decision 2026-10-06): no `window.open`, no
   return page for "Try again".
 - "Finish connection" (`app.social.connect.finish`, `FinishSocialConnectionRequest`)
   only accepts keys the pending connection offered, re-checks `manageAccounts`,
-  stores the picks in one transaction and always redirects to the connected
-  channel's publish page (`app.channels.publish`: the new account, or the first one
+  stores the picks in one transaction and, unless the channel charge is refused
+  or needs the owner's consent (back to the page with the reason or the
+  `channelCharge` flash, see "Plans, channels and workspaces"), redirects to
+  the connected channel's publish page (`app.channels.publish`: the new account, or the first one
   when reconnecting or refreshing) with the `connectedChannel` Inertia flash that
   opens the posting goal there for a new channel (owner decision 2026-10-06). The
   return page serves only close (X), Back, cancel and the error states.
@@ -1605,7 +1658,7 @@ TryPost Cloud passes X's API cost to the customer at X's exact price, from a pre
 - **X analytics is opt-in per channel**, off by default for every X channel (`social_accounts.x_analytics_enabled_at`, `SocialAccount::isAnalyticsEnabled()`, toggled by `UpdateChannelXAnalytics`). The one authoritative check is where the money is spent: `ChargesXReads::chargedRead()` (charge, send and settle in one step) throws `AnalyticsCollectionException::skipped()` when it is off or the balance cannot cover the read, which ends the job quietly. The dispatch paths filter with `SocialAccount::scopeCollectingAnalytics()` (connected, and `analyticsEnabled()`) only to stop creating work. Turning it on the first time imports the channel's latest posts once, with one metrics read each (owner decision December 2026): the usual backfill, capped at `X_PUBLICATION_BACKFILL_LIMIT` (50), whose state (`analytics_sync_states`, per X account and workspace, kept through off/on and a reconnect) is what says it was done, so it never repeats and resumes from its cursor when the balance or the switch stopped it. `AnalyticsSyncState::isFinishedForGood()` says it is over; a refused or failed import is refunded, charges nothing and runs again (the next turn on, credit or nightly discovery). When X refuses the saved cursor it restarts below the oldest post it read (`published_before`), never from the top. Its price covers one metrics read per imported post, so those posts are not read again at the scheduled ages (`AnalyticsPublication::scopeReadMoreThanOnce()`). With the wallet on, discovery starts right after the newest post it saw, without the overlap other channels re-read, so a channel that publishes nothing pays nothing. The posts published while it was off are never read (`UpdateChannelXAnalytics::skipTimeOff()` moves discovery to now, and `AnalyticsPublication::scopeDueForFirstRead()`, the one rule for a first metrics read, takes only posts since `x_analytics_enabled_at` or inside the range the import reached). The estimate names the import's cost while `HasPendingXHistory` says it would still run (`XAnalyticsEstimateResource`), and an import the balance or the switch stopped is reported as paused, never as running (`BuildWorkspaceAnalyticsReport::isImportOnHold()`). Turning it on locks the account row, so a second request to turn it on is a no-op. Off, the follower finalizer (`FinalizeAccountDailySnapshots`) carries nothing forward for the channel. Off stops every X read of the channel (metrics, followers, discovery, poll results, deleted-on-network detection); stored numbers stay.
 - **X Insights start as soon as they are funded** (owner decision December 2026). The daily reads run at night, so two paths read a channel at once, through `QueueXReads` (the history import while it is unfinished, through `BootstrapAccountAnalytics`, which also queues the first metrics read of posts that missed theirs, and the channel's `CollectAccountDailySnapshot` for today, only while the balance covers one follower read, `Wallet::covers(Operation::XUserRead)`, and the channel has no follower snapshot for today, so it is never charged twice in a day): turning Insights on (`UpdateChannelXAnalytics`, after its transaction) and money landing in the wallet (a top-up or auto top-up in `CreditWalletTopUp`, a positive admin adjustment in `AdjustWallet`, a restored credit in `ReverseWalletTopUp::restoreUndoneCardRefund()`), which queues `QueueXReadsAfterCredit` on `analytics`, unique per account and UTC day until it runs, for every X channel of the account with Insights on. Those are the credit sites on purpose, not `RecordWalletEntry`: a refund of a failed read must never queue the read again. With Insights on and the balance short of one follower read (of the import's smallest page, five posts, while it is unfinished), the channel's Insights page and its settings toggle show `XAnalyticsBalanceNotice` (the `xReadsUnfunded` prop, decided on the server, false off X or with the wallet off; `channels.x_analytics.unfunded.*`), with Add funds for the owner, Subscribe now for an owner without a subscription and the owner's name for everyone else, read from `walletStatus` like the composer's X warning (both draw `XBalanceWarning`) and read again on window focus.
 - **The app reads the balance through the shared `walletStatus` prop** (`ShowWalletStatus::forPage()`, read on every page), never `wallet`: the billing page's own `wallet` prop would shadow it. It drives the composer's X card and the X Insights balance notice only: there is no app-wide balance banner (owner decision December 2026). The card never shows the post's cost: it only prices the post to know whether the balance covers it (`xPostCost.ts` over the `xPublishPrices` once prop, kept equal to `XPublishCost` by a parity test that hands it the server's prices) and shows an amber warning when the balance cannot cover it, naming the balance but not the cost, with "Add funds" for the owner. While it shows, the composer reads `walletStatus` again on window focus and every 10 seconds (`useXPublishBalance`, partial reloads). Stripe Checkout returns a top-up to the Balance tab with `?topped_up=1` (`WalletBilling::topUpReturnUrl()`, the `returnedFromTopUp` prop), which reads `wallet` and `walletStatus` every 3 seconds until the balance changes, for a minute at most (`useWalletTopUpReturn`). The warning only disables **Publish now**, and a collapsed card counts it as an issue only while Publish now is picked: a scheduled post may be funded, or topped up automatically, before it goes out.
-- **Retry** (`RetryPostForUser`, `app.posts.retry.store`, `PostPolicy::retry`): the one way a user sends a failed post again, the same on every network, from its card or the details dialog (`RetryPostButton`, `can_retry`), for anyone who may publish directly in the workspace. Which failures qualify is one rule, `ErrorCategory::isRetryableByUser()`; today only `InsufficientBalance`, which sent nothing to X, or only the live part of a thread, which the retry resumes from its checkpoint (the `wallet-posts-blocked` email points there), after a fresh balance check (`PriceUnpaidXPost::executeIfBilled()`, none off X or with the wallet off). The post must also pass `RetryFailedPost` (retryable, no check pending, not held by a block): `canRetry()` reads the block once, before the balance check, and the retry then runs `RetryFailedPost::executeUnblocked()`. Every other failure keeps the duplicate-only rule; a new category that a user may retry is one line in that `match`.
+- **Retry** (`RetryPostForUser`, `app.posts.retry.store`, `PostPolicy::retry`): the one way a user sends a failed post again, the same on every network, from its card or the details dialog (`RetryPostButton`, `can_retry`), for anyone who may publish directly in the workspace. Which failures qualify is one rule, `ErrorCategory::isRetryableByUser()`; today `InsufficientBalance`, which sent nothing to X, or only the live part of a thread, which the retry resumes from its checkpoint (the `wallet-posts-blocked` email points there), after a fresh balance check (`PriceUnpaidXPost::executeIfBilled()`, none off X or with the wallet off), and `ChannelOverPlan`, a post held back on a channel past a legacy plan's cap. The post must also pass `RetryFailedPost` (retryable, no check pending, not held by a block): `canRetry()` reads the block once, before the balance check, and the retry then runs `RetryFailedPost::executeUnblocked()`. Every other failure keeps the duplicate-only rule; a new category that a user may retry is one line in that `match`.
 - **Emails** (Maizzle, 16 locales, to the account owner, always sent): `wallet-topped-up`, `wallet-auto-topped-up`, `wallet-auto-top-up-failed`, `wallet-auto-top-up-limit-reached`, `wallet-low-balance` (below $5 or the auto top-up threshold, whichever is higher (`Wallet::isBelowLowBalance()`), once until a top-up, or an adjustment that adds money (an admin credit, a restored credit) and lifts the balance back over that line (`RecordWalletEntry`); a refund of a usage charge never re-arms it, never for a wallet that was never credited), `wallet-posts-at-risk` (`WarnXPostsAtRisk`, hourly, through `WarnOwnerOfXPostsAtRisk`: X posts of the next 24 hours the balance cannot cover, unless an auto top-up already in flight, or due because the balance is under its threshold, funds them within its monthly limit (`Wallet::autoTopUpWouldCover()`), at most once a day per account; the cost covers every post of the window, and the email lists only the posts not warned about yet, so each post is listed once; the queued email lists only those still scheduled when it is sent, and is dropped when none is) and `wallet-posts-blocked` (`SendWalletPostsBlockedDigest`, one per account per hour, listing the posts that failed in that hour: the digest is queued for the hour of the post's `publication_updated_at`, and an hour already sent is never sent again (`Cache::add`), even when a late post queues another digest for it). A post blocked for balance before anything went out sends `wallet-posts-blocked` instead of `post-publish-failed` (`FinalizePostPublication::notify()`, `BalanceBlock::stoppedBeforeSending()`), except on an account without an active subscription (the no-card trial, a cancelled plan): it cannot add funds, so the digest stays silent and the members get `post-publish-failed`; a thread blocked after its first post is live keeps the category for Retry (which resumes it) but emails its members as a failed post and stays out of `wallet-posts-blocked`.
 - **Admin**: the user's billing card shows the wallet, its ledger and the integrity check (`BuildWallet`). An adjustment (credit or debit with a reason, `AdjustWallet`) carries an idempotency key from the form, so a double submit records it once, and goes to the activity log.
 - **API and MCP read only:** `GET /api/balance` and `get-balance-tool`, open to whoever holds a workspace token (workspace admins). Top-up stays on the web. Publishing through the API or MCP is charged and blocked by the same publisher. Neither exposes micros (owner decision December 2026): `BalanceResource` returns `balance` (US dollars, `Micros::toDollars()`), `balance_formatted` (`Micros::format()`) and `auto_top_up` with `threshold`, `amount` and `monthly_limit` in whole dollars; the ledger stays in micros, converted only on output. With the wallet off `get-balance-tool` is not registered (`shouldRegister()`), so it is missing from `tools/list` and cannot be called.

@@ -49,6 +49,13 @@ class BuildBilling
                 'generic_trial_ends_at' => $account->trial_ends_at?->toIso8601String(),
             ],
             'plan' => $account->plan?->name,
+            'channels' => [
+                'connected' => $account->billableChannelCount(),
+                'included' => $account->includedChannels(),
+                'billed' => $subscription?->quantity,
+                'bills_extra' => (bool) $account->plan?->bills_extra_channels,
+                'must_review' => $account->mustReviewChannels(),
+            ],
             'subscription' => self::subscription($subscription),
             'offers' => OfferRedemptionResource::collection($account->offers)->resolve(),
             'stripe' => self::fromStripe($account, $subscription),

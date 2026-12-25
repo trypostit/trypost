@@ -137,7 +137,7 @@ test('static shared data is sent once', function () {
 
     expect(data_get($first, 'props'))->toHaveKeys(['mediaSources', 'mediaUploadLimits', 'languages', 'legal'])
         ->and(data_get($again, 'props'))->not->toHaveKeys(['mediaSources', 'mediaUploadLimits', 'languages', 'legal'])
-        ->and(data_get($again, 'props'))->toHaveKeys(['auth', 'channels', 'usage', 'features']);
+        ->and(data_get($again, 'props'))->toHaveKeys(['auth', 'channels', 'usage']);
 });
 
 test('the composer key changes when its data changes', function (Closure $change) {

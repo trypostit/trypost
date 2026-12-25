@@ -84,6 +84,12 @@ export const softwareArt: Record<string, WelcomeOptionArt> = {
     other: icon(IconDots),
 };
 
+export const channelsReviewArt: Record<string, WelcomeOptionArt> = {
+    move: emoji('🚀', 'violet'),
+    remove: emoji('✂️', 'amber'),
+    cancel: emoji('👋', 'slate'),
+};
+
 export const welcomeOptionArt = (
     options: Record<string, WelcomeOptionArt>,
     value: string,

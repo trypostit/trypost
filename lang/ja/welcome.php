@@ -47,7 +47,9 @@ return [
     ],
     'plan_title' => 'アカウントを有効にしましょう',
     'plan_description' => 'チャンネルを連携して、今日最初の投稿を予約しましょう。',
-    'plan_terms' => 'その後は:price/月。いつでも解約できます',
     'plan_checkout_button' => 'アカウントを有効にする',
     'plan_cancel_anytime' => 'いつでも解約できます',
+    'plan_up_to_channels' => 'チャンネル:count件まで',
+    'plan_offer_period' => ':period、:channels',
+    'plan_extra_channels' => '追加チャンネル1件ごとに +:price/月',
 ];

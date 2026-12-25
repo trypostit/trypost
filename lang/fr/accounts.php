@@ -43,6 +43,7 @@ return [
         'error_generic' => 'Impossible de démarrer la connexion. Veuillez réessayer.',
         'network_taken' => 'Cet espace de travail a déjà un canal Telegram connecté. Déconnectez-le d\'abord.',
         'wrong_chat' => 'Publiez la commande dans le canal que vous reconnectez.',
+        'not_covered' => 'Votre forfait ne couvre pas encore ce canal. Fermez cette fenêtre et reconnectez-le pour l\'ajouter.',
         'busy' => 'Une autre connexion est en cours de finalisation. Publiez à nouveau la commande dans un instant.',
         'help' => [
             'channel_admins' => 'Ajouter des administrateurs à une chaîne',

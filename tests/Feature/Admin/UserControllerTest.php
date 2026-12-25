@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Plan\Slug;
 use App\Models\Plan;
+use App\Models\SocialAccount;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -105,6 +106,29 @@ test('the plan filter keeps the users with or without a plan, inside the tab pic
     'blocked with a plan' => ['blocked', 'with_plan', ['Grace Hopper']],
     'active without a plan' => ['active', 'no_plan', ['Admin']],
 ]);
+
+test('the plan filter finds the subscribed legacy accounts with more channels than their plan covers', function () {
+    $socials = Plan::where('slug', Slug::Socials)->firstOrFail();
+    $channels = Plan::where('slug', Slug::Channels)->firstOrFail();
+    $accountWith = function (string $name, Plan $plan, int $count, bool $subscribed = true): void {
+        $user = workspaceOwner(['name' => $name]);
+        $user->account->update(['plan_id' => $plan->id]);
+        SocialAccount::factory()->count($count)->create(['workspace_id' => $user->current_workspace_id]);
+
+        if ($subscribed) {
+            subscribeAccount($user->account);
+        }
+    };
+    $accountWith('Above the cap', $socials, 31);
+    $accountWith('Above the cap without a subscription', $socials, 31, subscribed: false);
+    $accountWith('At the cap', $socials, 30);
+    $accountWith('Per channel', $channels, 40);
+
+    $this->actingAs($this->admin)
+        ->get(route('admin.users.index', ['plan' => 'must_review_channels']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('users.data', fn ($users) => collect($users)->pluck('name')->all() === ['Above the cap']));
+});
 
 test('a user who is not an admin cannot list or open users', function () {
     $user = User::factory()->create();

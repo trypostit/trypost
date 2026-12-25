@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\Account\LifecycleStage;
+use App\Enums\Billing\ChannelAllowance;
 use App\Models\Traits\BillsOwnerAsStripeCustomer;
 use App\Models\Traits\HasUsage;
 use App\Observers\AccountObserver;
@@ -21,6 +22,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
 use Laravel\Cashier\Cashier;
 
 #[ObservedBy([AccountObserver::class])]
@@ -154,6 +157,22 @@ class Account extends Model
     }
 
     /**
+     * The query twin of `mustReviewChannels()`: a valid subscription on a
+     * legacy plan with more channels than it includes. The builder cannot
+     * compare a relation count to a column of another table, hence the one
+     * raw subquery.
+     */
+    public function scopeAboveLegacyChannelCap(Builder $query): Builder
+    {
+        return $query
+            ->whereHas('plan', fn (Builder $plan): Builder => $plan->where('bills_extra_channels', false))
+            ->whereHas('subscriptions', fn (Builder $subscriptions): Builder => $subscriptions
+                ->where('type', self::SUBSCRIPTION_NAME)
+                ->active())
+            ->has('socialAccounts', '>', DB::raw('(select included_channels from plans where plans.id = accounts.plan_id)'));
+    }
+
+    /**
      * The aggregates the lifecycle stage is resolved from: whether any channel
      * exists, whatever its status, and the first and last posts TryPost published.
      */
@@ -268,32 +287,78 @@ class Account extends Model
         return $this->subscribed(self::SUBSCRIPTION_NAME) || $this->onGenericTrial();
     }
 
-    public function workspaceLimit(): ?int
+    public function billableChannelCount(): int
     {
-        if (config('trypost.self_hosted')) {
-            return null;
-        }
-
-        if ($this->plan === null) {
-            return 1;
-        }
-
-        return $this->plan->workspace_limit;
+        return $this->socialAccounts()->count();
     }
 
-    public function canCreateWorkspace(): bool
+    public function billedChannelQuantity(): int
+    {
+        return max(1, $this->billableChannelCount());
+    }
+
+    public function includedChannels(): int
+    {
+        return $this->plan?->included_channels ?? Plan::perChannel()->included_channels;
+    }
+
+    public function channelAllowance(int $adding): ChannelAllowance
     {
         if (config('trypost.self_hosted')) {
-            return true;
+            return ChannelAllowance::Unlimited;
         }
 
-        $limit = $this->workspaceLimit();
+        $channels = $this->billableChannelCount() + $adding;
 
-        if ($limit === null) {
-            return true;
+        if ($adding <= 0 || $channels <= $this->includedChannels()) {
+            return ChannelAllowance::Free;
         }
 
-        return $this->workspaces()->count() < $limit;
+        $subscription = $this->validSubscription();
+
+        if (blank($subscription)) {
+            return ChannelAllowance::Subscribe;
+        }
+
+        if (! $this->plan?->bills_extra_channels) {
+            return ChannelAllowance::MovePlan;
+        }
+
+        if ($channels <= $subscription->quantity) {
+            return ChannelAllowance::Free;
+        }
+
+        return ChannelAllowance::Charge;
+    }
+
+    /**
+     * @return Collection<int, string>
+     */
+    public function channelsWithinPlan(): Collection
+    {
+        return $this->socialAccounts()
+            ->reorder()
+            ->oldest('social_accounts.created_at')
+            ->oldest('social_accounts.id')
+            ->limit($this->includedChannels())
+            ->pluck('social_accounts.id');
+    }
+
+    public function mustReviewChannels(): bool
+    {
+        if (config('trypost.self_hosted')) {
+            return false;
+        }
+
+        if (blank($this->plan) || $this->plan->bills_extra_channels) {
+            return false;
+        }
+
+        if (blank($this->validSubscription())) {
+            return false;
+        }
+
+        return $this->billableChannelCount() > $this->includedChannels();
     }
 
     public function isPastDue(): bool

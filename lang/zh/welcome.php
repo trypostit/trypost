@@ -47,7 +47,9 @@ return [
     ],
     'plan_title' => '激活你的账户',
     'plan_description' => '连接你的账号，今天就排期第一条帖子。',
-    'plan_terms' => '之后 :price/月，随时取消',
     'plan_checkout_button' => '激活我的账户',
     'plan_cancel_anytime' => '随时取消',
+    'plan_up_to_channels' => '最多 :count 个频道',
+    'plan_offer_period' => ':period，:channels',
+    'plan_extra_channels' => '每个额外频道 +:price/月',
 ];

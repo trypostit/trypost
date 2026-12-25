@@ -9,12 +9,12 @@ import type {
     WeekStart,
 } from '@/preferences';
 import type { CropPresetValue } from '@/types/app/crop-preset';
-import type { AuthPlan, Features, PlanOption } from '@/types/app/plan';
+import type { AuthPlan } from '@/types/app/plan';
 import type { PostingStreak } from '@/types/app/posting-streak';
 import type { WalletStatus, XPublishPrices } from '@/types/app/wallet';
 import type { ScrollChangelogEntries, SharedChangelog } from '@/types/changelog';
 
-export type { AuthPlan, Features, PlanOption } from '@/types/app/plan';
+export type { AuthPlan, PlanOption } from '@/types/app/plan';
 export type { BillingInterval } from '@/types/billing';
 export type { WelcomeStep } from '@/types/app/welcome';
 
@@ -112,9 +112,7 @@ export interface SharedData {
     legal: LegalLinks;
     contentTypeMediaRules?: Record<string, ContentTypeMediaRule>;
     defaultCropPresets?: CropPresetValue[];
-    features?: Features | null;
     usage?: Usage | null;
-    plans?: PlanOption[];
     mediaSources?: { menu: MediaSourceOption[] } | null;
     referralSources?: string[] | null;
     mcpPrompt?: { mcp_url: string } | null;

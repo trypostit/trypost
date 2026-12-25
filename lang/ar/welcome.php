@@ -47,7 +47,9 @@ return [
     ],
     'plan_title' => 'فعّل حسابك',
     'plan_description' => 'اربط حساباتك وجدول أول منشور لك اليوم.',
-    'plan_terms' => 'ثم :price/شهر. ألغِ في أي وقت',
     'plan_checkout_button' => 'فعّل حسابي',
     'plan_cancel_anytime' => 'ألغِ في أي وقت',
+    'plan_up_to_channels' => 'حتى :count قنوات',
+    'plan_offer_period' => ':period، :channels',
+    'plan_extra_channels' => '+:price/شهريًا لكل قناة إضافية',
 ];

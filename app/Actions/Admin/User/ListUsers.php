@@ -49,6 +49,7 @@ class ListUsers
             UserPlanFilter::Any => $users,
             UserPlanFilter::WithPlan => $users->whereHas('account', $hasPlan),
             UserPlanFilter::NoPlan => $users->whereDoesntHave('account', $hasPlan),
+            UserPlanFilter::MustReviewChannels => $users->whereHas('account', fn (Builder $account): Builder => $account->aboveLegacyChannelCap()),
         };
     }
 }

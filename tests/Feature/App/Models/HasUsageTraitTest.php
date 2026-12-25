@@ -2,10 +2,8 @@
 
 declare(strict_types=1);
 
-use App\Enums\Plan\Slug;
 use App\Models\Account;
 use App\Models\Invite;
-use App\Models\Plan;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
@@ -41,38 +39,6 @@ test('usage returns correct counts across the account', function () {
         'pendingInviteCount' => 2,
         'postCount' => 0,
     ]);
-});
-
-test('featureLimits reports the plan workspace limit', function () {
-    config()->set('trypost.self_hosted', false);
-
-    $user = User::factory()->create();
-    $account = $user->account;
-
-    $account->update(['plan_id' => Plan::where('slug', Slug::Socials)->value('id')]);
-
-    expect($account->fresh()->featureLimits())->toBe(['workspaceLimit' => 1]);
-});
-
-test('featureLimits reports a one-workspace cap when the account has no plan', function () {
-    config()->set('trypost.self_hosted', false);
-
-    $user = User::factory()->create();
-    $account = $user->account;
-    $account->update(['plan_id' => null]);
-
-    expect($account->fresh()->featureLimits())->toBe(['workspaceLimit' => 1]);
-});
-
-test('featureLimits reports null for an unlimited plan', function () {
-    config()->set('trypost.self_hosted', false);
-
-    $user = User::factory()->create();
-    $account = $user->account;
-
-    $account->update(['plan_id' => Plan::where('slug', Slug::Workspaces)->value('id')]);
-
-    expect($account->fresh()->featureLimits())->toBe(['workspaceLimit' => null]);
 });
 
 test('pendingInviteCount excludes accepted invites', function () {

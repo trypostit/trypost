@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Auth;
 
-use App\Actions\Analytics\PurgeYouTubeData;
-use App\Actions\Post\DeleteChannelPosts;
-use App\Actions\Post\Queue\ReflowChannelQueue;
+use App\Actions\Billing\ReserveChannels;
+use App\Actions\SocialAccount\DisconnectChannel;
 use App\Enums\Repurpose\Status as RepurposeStatus;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
 use App\Enums\SocialAccount\Status;
+use App\Exceptions\Billing\ChannelChargeRefused;
 use App\Exceptions\Post\QueueBusyException;
 use App\Exceptions\SocialAccount\ConnectFlowException;
 use App\Exceptions\SocialAccount\NetworkAlreadyConnectedException;
@@ -72,13 +72,7 @@ class SocialController extends Controller
         $before = $this->repurposeStatesFor($account);
 
         try {
-            ReflowChannelQueue::withLock([$account->id], fn () => DB::transaction(function () use ($account): void {
-                PurgeYouTubeData::forChannel($account);
-                DeleteChannelPosts::forAccount($account);
-                RevokeGoogleGrant::queueFor($account);
-
-                $account->delete();
-            }));
+            app(DisconnectChannel::class)->execute($account);
         } catch (QueueBusyException $exception) {
             return back()->with('flash.error', $exception->getMessage());
         }
@@ -146,8 +140,18 @@ class SocialController extends Controller
 
         $reconnect = $this->reconnectAccount($workspace);
 
+        $identities = $request->validated('identities');
+
         try {
-            $accounts = $this->connectIdentities($workspace, $pending->selected($request->validated('identities')), $reconnect);
+            $accounts = app(ReserveChannels::class)->execute(
+                $workspace->account,
+                $request->user(),
+                fn (): int => $pending->newIdentityCount($identities),
+                $request->boolean('confirm_charge'),
+                fn (): Collection => $this->connectIdentities($workspace, $pending->selected($identities), $reconnect),
+            );
+        } catch (ChannelChargeRefused $e) {
+            return $this->askForChannelCharge($e);
         } catch (ConnectFlowException|NetworkAlreadyConnectedException $e) {
             return $this->failConnection($e->messageKey);
         } catch (Exception $e) {
@@ -181,6 +185,17 @@ class SocialController extends Controller
         ]);
 
         return redirect()->route('app.channels.publish', $channel);
+    }
+
+    private function askForChannelCharge(ChannelChargeRefused $refusal): RedirectResponse
+    {
+        if (blank($refusal->awaitingConsent)) {
+            return back()->withErrors(['confirm_charge' => $refusal->getMessage()]);
+        }
+
+        Inertia::flash('channelCharge', $refusal->awaitingConsent->toArray());
+
+        return back();
     }
 
     /**

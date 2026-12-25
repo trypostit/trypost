@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { router, usePage } from '@inertiajs/vue3';
+import { router, useHttp, usePage } from '@inertiajs/vue3';
+import { trans } from 'laravel-vue-i18n';
 import { computed, ref, watch } from 'vue';
+import { toast } from 'vue-sonner';
 
+import ChannelChargeDialog from '@/components/app/billing/ChannelChargeDialog.vue';
 import ConnectChannelFlow from '@/components/app/channels/ConnectChannelFlow.vue';
 import PostingGoalFlow from '@/components/app/channels/PostingGoalFlow.vue';
 import {
@@ -17,10 +20,15 @@ import { Button } from '@/components/ui/button';
 import { Dialog, DialogScrollContent } from '@/components/ui/dialog';
 import {
     useConnectChannelDialog,
+    type ConnectChannelState,
     type ConnectChannelStep,
 } from '@/composables/app/useConnectChannelDialog';
+import { useMoveChannelPlan } from '@/composables/app/useMoveChannelPlan';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
+import { filled } from '@/lib/helpers';
 import { settings as channelSettings } from '@/routes/app/channels';
+import { store as checkChannelConnect } from '@/routes/app/channels/connect-check';
+import type { ChannelConnectCheck } from '@/types/app/plan';
 import type { AvailablePlatform } from '@/types/app/social-account';
 import { Platform } from '@/types/platform';
 
@@ -35,7 +43,55 @@ const platforms = computed<AvailablePlatform[]>(
     () => (page.props.connectablePlatforms as AvailablePlatform[]) ?? [],
 );
 
-const { state, close, openGoal } = useConnectChannelDialog();
+const { state, close, openGoal, awaitingCheck, passCheck, dropCheck } =
+    useConnectChannelDialog();
+
+const checkHttp = useHttp<Record<string, never>, ChannelConnectCheck>({});
+
+const { pendingMove, moveHttp, askToMove, dismissMove, confirmMove } =
+    useMoveChannelPlan(passCheck);
+
+const askToMovePlan = (check: ChannelConnectCheck): void => {
+    if (!check.can_move) {
+        dropCheck();
+        toast.error(
+            trans('billing.channels.errors.owner_must_move', {
+                owner: check.owner_name,
+            }),
+        );
+
+        return;
+    }
+
+    askToMove({ channels: check.channels });
+};
+
+const checkBeforeConnecting = async (
+    next: ConnectChannelState | null,
+): Promise<void> => {
+    if (!filled(next)) {
+        return;
+    }
+
+    const check = await checkHttp
+        .post(checkChannelConnect.url())
+        .catch(() => null);
+
+    if (check?.allowed === false) {
+        askToMovePlan(check);
+
+        return;
+    }
+
+    passCheck();
+};
+
+watch(awaitingCheck, checkBeforeConnecting);
+
+const cancelMove = (): void => {
+    dismissMove();
+    dropCheck();
+};
 
 const confirmingExit = ref(false);
 
@@ -108,6 +164,7 @@ const customize = (accountId: string): void => {
 </script>
 
 <template>
+    <div class="contents">
     <Dialog
         :open="state !== null"
         @update:open="requestClose"
@@ -180,4 +237,12 @@ const customize = (accountId: string): void => {
             </AlertDialog>
         </DialogScrollContent>
     </Dialog>
+
+    <ChannelChargeDialog
+        :charge="pendingMove"
+        :processing="moveHttp.processing"
+        @confirm="confirmMove"
+        @cancel="cancelMove"
+    />
+    </div>
 </template>

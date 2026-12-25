@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Enums\Billing\Currency;
+use App\Enums\Invoice\BillingReason;
+use App\Enums\Invoice\Kind;
 use App\Models\Invoice;
 use Inertia\Testing\AssertableInertia;
 use Stripe\ApiRequestor;
@@ -49,6 +51,31 @@ test('the payments tab lists the plan and balance payments of the account a page
             ->has('payments.data', 1)
             ->where('payments.data.0.id', $first->id)
         );
+});
+
+test('each payment says what it paid for, with its invoice number', function (array $attributes, string $description) {
+    Invoice::factory()->for($this->owner->account)->create(['number' => 'TP-0042', ...$attributes]);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.billing.index', ['tab' => 'payments']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('payments.data.0.description', $description)
+            ->where('payments.data.0.number', 'TP-0042')
+            ->where('payments.data.0.refunded', false));
+})->with([
+    'first payment' => [['billing_reason' => BillingReason::SubscriptionCreate], 'started'],
+    'monthly renewal' => [['billing_reason' => BillingReason::SubscriptionCycle], 'renewal'],
+    'plan change' => [['billing_reason' => BillingReason::SubscriptionUpdate], 'plan_change'],
+    'balance top-up' => [['kind' => Kind::Wallet, 'billing_reason' => BillingReason::Manual], 'top_up'],
+    'anything else' => [['billing_reason' => BillingReason::Manual], 'subscription'],
+]);
+
+test('a refunded payment says so', function () {
+    Invoice::factory()->for($this->owner->account)->create(['refunded_at' => now()]);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.billing.index', ['tab' => 'payments']))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('payments.data.0.refunded', true));
 });
 
 test('a payment in reais shows its amount in reais', function () {

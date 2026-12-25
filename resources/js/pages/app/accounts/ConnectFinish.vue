@@ -15,6 +15,7 @@ import {
 } from '@tabler/icons-vue';
 import { computed, ref } from 'vue';
 
+import ChannelChargeDialog from '@/components/app/billing/ChannelChargeDialog.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { Avatar } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
@@ -30,8 +31,10 @@ import {
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import ConnectLayout from '@/layouts/ConnectLayout.vue';
 import { DOCS_URL, platformGuideDocsUrl } from '@/lib/app/docs';
+import { filled } from '@/lib/helpers';
 import { cn } from '@/lib/utils';
 import { finish } from '@/routes/app/social/connect';
+import type { PendingChannelCharge } from '@/types/app/plan';
 
 type ConnectState =
     | 'select'
@@ -87,9 +90,12 @@ const initialSelection = (): string[] =>
         ? selectableKeys.value
         : [];
 
-const form = useForm<{ identities: string[] }>({
+const form = useForm<{ identities: string[]; confirm_charge: boolean }>({
     identities: initialSelection(),
+    confirm_charge: false,
 });
+
+const pendingCharge = ref<PendingChannelCharge | null>(null);
 
 const isSwitchingAccount = ref(false);
 
@@ -185,8 +191,37 @@ const closeSwitchAccount = (): void => {
     isSwitchingAccount.value = false;
 };
 
+const flashedCharge = (charge: unknown): PendingChannelCharge | null => {
+    if (filled(charge)) {
+        return charge as PendingChannelCharge;
+    }
+
+    return null;
+};
+
+const submitConnection = (confirmCharge: boolean): void => {
+    form.confirm_charge = confirmCharge;
+    form.post(finish.url(props.platform), {
+        preserveScroll: true,
+        onFlash: (flash) => {
+            pendingCharge.value = flashedCharge(flash.channelCharge);
+        },
+        onError: () => {
+            pendingCharge.value = null;
+        },
+    });
+};
+
 const finishConnection = (): void => {
-    form.post(finish.url(props.platform), { preserveScroll: true });
+    submitConnection(false);
+};
+
+const confirmCharge = (): void => {
+    submitConnection(true);
+};
+
+const cancelCharge = (): void => {
+    pendingCharge.value = null;
 };
 
 const identityCardClass = (identity: ConnectIdentity): string =>
@@ -286,6 +321,13 @@ const identityCardClass = (identity: ConnectIdentity): string =>
                     data-testid="connect-all-connected"
                 >
                     {{ $t('accounts.connect.all_connected', { network: networkName }) }}
+                </p>
+                <p
+                    v-if="form.errors.confirm_charge"
+                    class="text-sm text-destructive"
+                    data-testid="connect-charge-error"
+                >
+                    {{ form.errors.confirm_charge }}
                 </p>
             </div>
 
@@ -477,5 +519,12 @@ const identityCardClass = (identity: ConnectIdentity): string =>
                 {{ $t('accounts.connect.finish') }}
             </Button>
         </template>
+
+        <ChannelChargeDialog
+            :charge="pendingCharge"
+            :processing="form.processing"
+            @confirm="confirmCharge"
+            @cancel="cancelCharge"
+        />
     </ConnectLayout>
 </template>

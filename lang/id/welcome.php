@@ -47,7 +47,9 @@ return [
     ],
     'plan_title' => 'Aktifkan akun kamu',
     'plan_description' => 'Hubungkan channel-mu dan jadwalkan postingan pertamamu hari ini.',
-    'plan_terms' => 'Lalu :price/bulan. Batalkan kapan saja',
     'plan_checkout_button' => 'Aktifkan akunku',
     'plan_cancel_anytime' => 'Batalkan kapan saja',
+    'plan_up_to_channels' => 'hingga :count kanal',
+    'plan_offer_period' => ':period, :channels',
+    'plan_extra_channels' => '+:price/bulan per kanal tambahan',
 ];

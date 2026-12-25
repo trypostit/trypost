@@ -7,20 +7,23 @@ namespace App\Http\Controllers\App;
 use App\Actions\Billing\ChangePlan;
 use App\Actions\Billing\Invoice\ListAccountPayments;
 use App\Actions\Billing\ListAccountCards;
+use App\Actions\Billing\PreviewChannelCharge;
 use App\Actions\Billing\ShowSubscriptionDiscount;
+use App\Dto\Billing\ChannelCharge;
 use App\Enums\Billing\CheckoutOrigin;
-use App\Enums\Billing\Interval;
 use App\Http\Controllers\Concerns\LoadsTabProps;
-use App\Http\Requests\App\Billing\ChangePlanRequest;
+use App\Http\Resources\App\ChannelChargeResource;
 use App\Http\Resources\App\PaymentResource;
 use App\Http\Resources\App\PlanResource;
 use App\Http\Resources\App\WalletResource;
 use App\Models\Account;
 use App\Models\Plan;
+use App\Models\Subscription;
 use App\Support\Wallet\WalletBilling;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
+use Inertia\DeferProp;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
@@ -68,7 +71,13 @@ class BillingController extends Controller
             'trialEndsAt' => $account->activeTrialEndsAt(),
             'subscription' => $subscription?->only(['stripe_status', 'ends_at']),
             'plan' => transform($account->plan, fn (Plan $plan): array => PlanResource::make($plan)->resolve()),
-            'workspaceCount' => $account->workspaces()->count(),
+            'channels' => [
+                'connected' => $account->billableChannelCount(),
+                'quantity' => $account->billedChannelQuantity(),
+                'included' => $account->includedChannels(),
+                'bills_extra' => (bool) $account->plan?->bills_extra_channels,
+            ],
+            ...$this->channelPriceProp($account, $subscription),
             'paymentMethods' => fn (): array => ListAccountCards::execute($account, $subscription),
             'discount' => fn (): ?array => ShowSubscriptionDiscount::execute($account, $subscription),
             'wallet' => fn (): ?array => $this->wallet($account),
@@ -79,22 +88,9 @@ class BillingController extends Controller
         ]);
     }
 
-    public function changePlan(ChangePlanRequest $request, ChangePlan $changePlan): SymfonyResponse
-    {
-        if (config('trypost.self_hosted')) {
-            return redirect()->route('app.calendar');
-        }
-
-        return $changePlan->execute(
-            $request->user()->account,
-            Plan::active()->findOrFail($request->validated('plan_id')),
-            Interval::from($request->validated('interval')),
-        );
-    }
-
     /**
      * Subscribe now on billing: a generic trial subscribes to its plan's
-     * monthly price.
+     * monthly price, or to the per-channel plan once its own was archived.
      */
     public function checkout(Request $request, ChangePlan $changePlan): SymfonyResponse
     {
@@ -104,13 +100,13 @@ class BillingController extends Controller
 
         $account = $request->user()->accountOrFail();
 
-        $plan = Plan::active()->find($account->plan_id);
-
-        if ($account->subscribed(Account::SUBSCRIPTION_NAME) || blank($plan)) {
+        if ($account->subscribed(Account::SUBSCRIPTION_NAME)) {
             return redirect()->route('app.billing.index');
         }
 
-        return $changePlan->execute($account, $plan, Interval::Monthly);
+        $plan = Plan::active()->find($account->plan_id) ?? Plan::perChannel();
+
+        return $changePlan->execute($account, $plan);
     }
 
     public function portal(Request $request): RedirectResponse
@@ -126,6 +122,30 @@ class BillingController extends Controller
         return $account->redirectToBillingPortal(
             route('app.billing.index')
         );
+    }
+
+    /**
+     * Without a subscription Stripe has no price to preview, and the page is
+     * told so instead of waiting on a deferred prop that never comes.
+     *
+     * @return array<string, DeferProp|null>
+     */
+    private function channelPriceProp(Account $account, ?Subscription $subscription): array
+    {
+        if (! $account->plan?->bills_extra_channels) {
+            return [];
+        }
+
+        if (blank($subscription)) {
+            return ['channelCharge' => null];
+        }
+
+        return [
+            'channelCharge' => Inertia::defer(fn (): ?array => transform(
+                app(PreviewChannelCharge::class)->execute($account, $account->billableChannelCount()),
+                fn (ChannelCharge $charge): array => ChannelChargeResource::make($charge)->resolve(),
+            )),
+        ];
     }
 
     /**

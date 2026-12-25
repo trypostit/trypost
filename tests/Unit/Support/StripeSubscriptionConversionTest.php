@@ -48,6 +48,27 @@ test('baseProperties defaults to monthly, not yearly, when neither the payload p
     expect($properties['interval'])->toBe('monthly');
 });
 
+test('propertiesFor prices a per-channel subscription on its tiers and channels', function () {
+    fakeStripeReads(['price_channels' => [null, 'month', 'tiers' => [
+        ['up_to' => 5, 'unit_amount' => 0, 'flat_amount' => 1900],
+        ['up_to' => 100, 'unit_amount' => 300],
+        ['up_to' => null, 'unit_amount' => 100],
+    ]]]);
+    $payload = ['data' => ['object' => [
+        'id' => 'sub_channels',
+        'items' => ['data' => [[
+            'quantity' => 7,
+            'price' => ['id' => 'price_channels', 'unit_amount' => null, 'billing_scheme' => 'tiered', 'currency' => 'usd'],
+        ]]],
+    ]]];
+
+    $properties = StripeSubscriptionConversion::propertiesFor($this->account, $payload);
+
+    expect($properties['conversion_value'])->toBe(25.0)
+        ->and($properties['conversion_currency'])->toBe('USD')
+        ->and($properties['conversion_transaction_id'])->toBe('sub_channels');
+});
+
 test('propertiesFor includes plan name, interval and conversion data', function () {
     $payload = [
         'data' => ['object' => [

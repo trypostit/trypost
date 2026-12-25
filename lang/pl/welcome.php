@@ -47,7 +47,9 @@ return [
     ],
     'plan_title' => 'Aktywuj swoje konto',
     'plan_description' => 'Połącz kanały i zaplanuj pierwszy post już dziś.',
-    'plan_terms' => 'Potem :price/mies. Anuluj w dowolnym momencie',
     'plan_checkout_button' => 'Aktywuj moje konto',
     'plan_cancel_anytime' => 'Anuluj w dowolnym momencie',
+    'plan_up_to_channels' => 'do :count kanałów',
+    'plan_offer_period' => ':period, :channels',
+    'plan_extra_channels' => '+:price/mies. za każdy dodatkowy kanał',
 ];

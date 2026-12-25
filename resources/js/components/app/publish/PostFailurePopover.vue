@@ -34,9 +34,13 @@ const CATEGORIES: ErrorCategory[] = [
     'job_failed',
     'refused',
     'daily_limit',
+    'channel_over_plan',
 ];
 
-const CATEGORIES_WITHOUT_NETWORK_DETAILS: ErrorCategory[] = ['daily_limit'];
+const CATEGORIES_WITHOUT_NETWORK_DETAILS: ErrorCategory[] = [
+    'daily_limit',
+    'channel_over_plan',
+];
 
 const failureCategory = (post: PostCard): ErrorCategory => {
     const category = post.failure?.category;

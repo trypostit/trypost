@@ -288,6 +288,27 @@ test('the MRR after coupons takes a fixed amount off once per invoice, however m
         ->and(round($monthly['net'], 2))->toBe(1900.0);
 });
 
+test('the MRR after coupons prices a per-channel subscription on its tiers and channels', function () {
+    fakeStripeReads(['price_channels' => [null, 'month', 'tiers' => [
+        ['up_to' => 5, 'unit_amount' => 0, 'flat_amount' => 1900],
+        ['up_to' => 100, 'unit_amount' => 300],
+        ['up_to' => null, 'unit_amount' => 100],
+    ]]]);
+    $subscription = StripeSubscription::constructFrom([
+        'id' => 'sub_1',
+        'object' => 'subscription',
+        'items' => ['object' => 'list', 'data' => [
+            ['id' => 'si_1', 'object' => 'subscription_item', 'quantity' => 7, 'price' => ['id' => 'price_channels', 'object' => 'price', 'unit_amount' => null, 'billing_scheme' => 'tiered', 'recurring' => ['interval' => 'month', 'interval_count' => 1]]],
+        ]],
+        'discounts' => [],
+    ]);
+
+    $monthly = StripeNetMrr::monthly($subscription, CarbonImmutable::now('UTC'));
+
+    expect(round($monthly['list'], 2))->toBe(2500.0)
+        ->and(round($monthly['net'], 2))->toBe(2500.0);
+});
+
 test('the MRR after coupons keeps a failed Stripe read a minute, so the page does not ask again at once', function () {
     $stripe = fakeStripeReads(down: true);
 
