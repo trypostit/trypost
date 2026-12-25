@@ -137,7 +137,7 @@ const useIdea = (): void => {
             data-testid="ideas-generate-dialog"
         >
             <DialogHeader
-                class="shrink-0 px-6 pt-6 pe-14 pb-4 text-left sm:p-0"
+                class="shrink-0 px-6 pt-6 pe-14 pb-4 text-start sm:p-0"
             >
                 <DialogTitle>{{
                     $t('create.ideas.generate.title')
