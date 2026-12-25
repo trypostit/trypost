@@ -9,6 +9,7 @@ test('the editor and publisher count YouTube tags before filtering and reject th
     $cases = [
         [[], 0, null],
         [['AI agents', 'MCP'], 15, null],
+        [["\u{200B}AI  tools🎬\u{E0020}\t"], 12, null],
         [['one two three', '四', '🌎'], 19, null],
         [[...$prefix, str_repeat('z', 96)], 500, null],
         [[...$prefix, str_repeat('z', 96)."\u{200B}"], 500, null],
