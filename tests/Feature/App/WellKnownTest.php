@@ -48,12 +48,28 @@ test('a well-known path outside the configured names is not found', function (st
 ]);
 
 test('the Muse challenge is served at the path that carries its token', function () {
-    $this->get('/.well-known/muse-challenge/cbb706488297205c60acb8134dfe5648dc6fc77308c1444f06879fdd835c8749')
+    config()->set('trypost.well_known', data_get(configWith('trypost', ['MUSE_CHALLENGE' => 'abc123']), 'well_known'));
+    Route::setRoutes(new RouteCollection);
+
+    require base_path('routes/well-known.php');
+
+    $this->get('/.well-known/muse-challenge/abc123')
         ->assertOk()
-        ->assertContent('muse-challenge=cbb706488297205c60acb8134dfe5648dc6fc77308c1444f06879fdd835c8749')
+        ->assertContent('muse-challenge=abc123')
         ->assertHeader('Content-Type', 'text/plain; charset=UTF-8');
 
     $this->get('/.well-known/muse-challenge/another-token')->assertNotFound();
+    $this->get('/.well-known/muse-challenge')->assertNotFound();
+});
+
+test('without a Muse token its challenge is not found', function () {
+    config()->set('trypost.well_known', data_get(configWith('trypost', ['MUSE_CHALLENGE' => '']), 'well_known'));
+    Route::setRoutes(new RouteCollection);
+
+    require base_path('routes/well-known.php');
+
+    $this->get('/.well-known/muse-challenge')->assertNotFound();
+    $this->get('/.well-known/muse-challenge/abc123')->assertNotFound();
 });
 
 test('a well-known file only answers GET and HEAD', function () {
