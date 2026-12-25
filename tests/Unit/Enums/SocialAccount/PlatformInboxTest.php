@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\InboxTab;
 use App\Enums\SocialAccount\Platform;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\InboxDrivers;
@@ -13,14 +14,47 @@ test('every network is off while the inbox is off', function (Platform $platform
         ->and(collect(ConversationKind::cases())->contains(fn (ConversationKind $kind): bool => $platform->inboxKindEnabled($kind)))->toBeFalse();
 })->with(Platform::cases());
 
-test('every network with an inbox driver has a switch of its own, and no other does', function () {
-    $supported = collect(Platform::cases())
+test('every network with an inbox driver has one switch per tab its driver reads, and no other does', function () {
+    $expected = collect(Platform::cases())
         ->filter(fn (Platform $platform): bool => app(InboxDrivers::class)->supports($platform))
-        ->map->value
-        ->values()
+        ->mapWithKeys(fn (Platform $platform): array => [$platform->value => collect(app(InboxDrivers::class)->for($platform)->kinds())
+            ->map(fn (ConversationKind $kind): string => InboxTab::forKind($kind)->value)
+            ->unique()
+            ->sort()
+            ->values()
+            ->all()])
+        ->sortKeys()
         ->all();
 
-    expect(array_keys(config()->array('trypost.inbox.networks')))->toEqualCanonicalizing($supported);
+    $configured = collect(config()->array('trypost.inbox.networks'))
+        ->map(fn (array $tabs): array => collect(array_keys($tabs))->sort()->values()->all())
+        ->sortKeys()
+        ->all();
+
+    expect($configured)->toBe($expected);
+});
+
+test('a tab switch turns on only the kinds of its tab', function () {
+    switchInboxOnlyOn(Platform::Instagram, InboxTab::Comments);
+
+    expect(Platform::Instagram->inboxKindEnabled(ConversationKind::Comment))->toBeTrue()
+        ->and(Platform::Instagram->inboxKindEnabled(ConversationKind::Mention))->toBeFalse()
+        ->and(Platform::Instagram->inboxKindEnabled(ConversationKind::DirectMessage))->toBeFalse()
+        ->and(Platform::Instagram->inboxConnectScopes())->toBe(['instagram_business_manage_comments']);
+});
+
+test('google reviews follow the comments switch', function () {
+    switchInboxOnlyOn(Platform::GoogleBusiness, InboxTab::Comments);
+
+    expect(Platform::GoogleBusiness->inboxKindEnabled(ConversationKind::Review))->toBeTrue();
+});
+
+test('the messages switch alone asks for the comment and message scopes, never the mention ones', function () {
+    switchInboxOnlyOn(Platform::Threads, InboxTab::Comments);
+    expect(Platform::Threads->inboxConnectScopes())->not->toContain('threads_manage_mentions');
+
+    switchInboxOnlyOn(Platform::Facebook, InboxTab::Messages);
+    expect(Platform::Facebook->inboxConnectScopes())->toBe(['pages_read_user_content', 'pages_manage_engagement', 'pages_manage_metadata', 'pages_messaging']);
 });
 
 test('a network is turned on by its own switch, alone', function (Platform $platform) {

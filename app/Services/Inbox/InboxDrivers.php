@@ -33,8 +33,9 @@ class InboxDrivers
     }
 
     /**
-     * The kinds that may sync for this account now: a mention or a direct
-     * message only once the account granted what it needs.
+     * The kinds that may sync for this account now: those whose switch is on,
+     * and a mention or a direct message only once the account granted what it
+     * needs.
      *
      * @return list<ConversationKind>
      */
@@ -42,8 +43,8 @@ class InboxDrivers
     {
         return array_values(array_filter(
             $this->for($account->platform)?->kinds() ?? [],
-            fn (ConversationKind $kind): bool => ! in_array($kind, [ConversationKind::Mention, ConversationKind::DirectMessage], true)
-                || $account->hasInboxAccessFor($kind),
+            fn (ConversationKind $kind): bool => $account->platform->inboxKindEnabled($kind)
+                && $account->hasInboxAccessFor($kind),
         ));
     }
 

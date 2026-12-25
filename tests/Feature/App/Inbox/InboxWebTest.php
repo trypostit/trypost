@@ -384,8 +384,10 @@ test('by post with a comment channel stays in by post', function () {
 });
 
 test('a review link opens the list view on its channel instead of by post', function () {
+    $location = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->conversation->workspace_id]);
     $review = InboxConversation::factory()->create([
         'workspace_id' => $this->conversation->workspace_id,
+        'social_account_id' => $location->id,
         'kind' => ConversationKind::Review,
     ]);
 

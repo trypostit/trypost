@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Enums\SocialAccount;
 
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\InboxTab;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\TikTok\PrivacyLevel;
 use App\Enums\YouTube\Category;
@@ -73,16 +74,16 @@ enum Platform: string
 
     public function inboxEnabled(): bool
     {
-        return config()->boolean("trypost.inbox.networks.{$this->value}", false) && app(InboxDrivers::class)->supports($this);
+        return in_array(true, config()->array("trypost.inbox.networks.{$this->value}", []), true)
+            && app(InboxDrivers::class)->supports($this);
     }
 
     public function inboxKindEnabled(ConversationKind $kind): bool
     {
-        return match ($kind) {
-            ConversationKind::Mention, ConversationKind::DirectMessage => $this->inboxEnabled()
-                && in_array($kind, app(InboxDrivers::class)->for($this)?->kinds() ?? [], true),
-            default => $this->inboxEnabled(),
-        };
+        $tab = InboxTab::forKind($kind);
+
+        return config()->boolean("trypost.inbox.networks.{$this->value}.{$tab->value}", false)
+            && in_array($kind, app(InboxDrivers::class)->for($this)?->kinds() ?? [], true);
     }
 
     /** @return list<string> */
@@ -115,8 +116,8 @@ enum Platform: string
     }
 
     /**
-     * Every inbox scope this platform's connect flow asks for while its inbox
-     * is on: comments, mentions and direct messages alike.
+     * Every inbox scope this platform's connect flow asks for: those of each
+     * kind whose switch is on. Every kind reads through the comment scopes.
      *
      * @return list<string>
      */
@@ -126,10 +127,21 @@ enum Platform: string
             return [];
         }
 
-        return array_values(array_unique(array_map(
-            fn (string|array $scope): string => is_array($scope) ? $scope[0] : $scope,
-            [...$this->inboxScopes(), ...$this->inboxMentionScopes(), ...$this->inboxDirectMessageScopes(), ...$this->inboxRemovalScopes()],
-        )));
+        $scopes = $this->inboxScopes();
+
+        if ($this->inboxKindEnabled(ConversationKind::Mention)) {
+            $scopes = [...$scopes, ...$this->inboxMentionScopes()];
+        }
+
+        if ($this->inboxKindEnabled(ConversationKind::DirectMessage)) {
+            $scopes = [...$scopes, ...$this->inboxDirectMessageScopes()];
+        }
+
+        return collect([...$scopes, ...$this->inboxRemovalScopes()])
+            ->map(fn (string|array $scope): string => is_array($scope) ? $scope[0] : $scope)
+            ->unique()
+            ->values()
+            ->all();
     }
 
     /**

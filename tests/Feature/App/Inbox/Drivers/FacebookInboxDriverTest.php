@@ -7,6 +7,7 @@ use App\Actions\Inbox\UpsertInboxMessages;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\FacebookPublishException;
@@ -225,6 +226,7 @@ test('a reply goes to the top-level comment', function () {
 });
 
 test('subscribing installs the app on the page for feed and mentions', function () {
+    switchInboxOnlyOn(Platform::Facebook, InboxTab::Comments, InboxTab::Mentions);
     Http::fake(["{$this->graph}/page-1/subscribed_apps*" => Http::response(['success' => true])]);
 
     expect($this->driver->subscribeWebhooks($this->account))->toBeTrue();

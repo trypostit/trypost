@@ -79,8 +79,9 @@ class DispatchInboxSync extends Command
                     $driver = $drivers->for($account->platform);
 
                     $commentState = $account->inboxSyncStates->first(fn (InboxSyncState $state): bool => $state->kind === ConversationKind::Comment);
+                    $backfilled = $account->inboxSyncStates->contains(fn (InboxSyncState $state): bool => in_array($state->kind, $kinds, true) && filled($state->backfilled_at));
 
-                    if ($driver instanceof ReceivesInboxWebhooks && filled($commentState?->backfilled_at) && blank($commentState?->webhook_subscribed_at)) {
+                    if ($driver instanceof ReceivesInboxWebhooks && $backfilled && blank($commentState?->webhook_subscribed_at)) {
                         SubscribeInboxWebhooks::dispatch($account->id);
                     }
 

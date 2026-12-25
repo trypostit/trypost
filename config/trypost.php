@@ -57,23 +57,51 @@ return [
     |--------------------------------------------------------------------------
     |
     | Comments, reviews, mentions and direct messages, read and answered from
-    | TryPost. Each network has its own switch, off by default: it also decides
-    | whether that network's connect flow asks for the inbox scopes, so turn
-    | one on only once the app was granted them. With every network off, the
-    | inbox does not exist.
+    | TryPost. Each network has one switch per inbox tab it has (comments,
+    | which hold Google reviews, mentions and messages), off by default. A
+    | switch also decides whether the network's connect flow asks for that
+    | tab's scopes, so turn one on only once the app was granted them. With
+    | every switch off, the inbox does not exist.
     |
     */
 
     'inbox' => [
         'networks' => [
-            'bluesky' => (bool) env('INBOX_BLUESKY_ENABLED', false),
-            'facebook' => (bool) env('INBOX_FACEBOOK_ENABLED', false),
-            'google_business' => (bool) env('INBOX_GOOGLE_BUSINESS_ENABLED', false),
-            'instagram' => (bool) env('INBOX_INSTAGRAM_ENABLED', false),
-            'instagram-facebook' => (bool) env('INBOX_INSTAGRAM_FACEBOOK_ENABLED', false),
-            'mastodon' => (bool) env('INBOX_MASTODON_ENABLED', false),
-            'threads' => (bool) env('INBOX_THREADS_ENABLED', false),
-            'youtube' => (bool) env('INBOX_YOUTUBE_ENABLED', false),
+            'bluesky' => [
+                'comments' => (bool) env('INBOX_BLUESKY_COMMENTS_ENABLED', false),
+                'mentions' => (bool) env('INBOX_BLUESKY_MENTIONS_ENABLED', false),
+                'messages' => (bool) env('INBOX_BLUESKY_MESSAGES_ENABLED', false),
+            ],
+            'facebook' => [
+                'comments' => (bool) env('INBOX_FACEBOOK_COMMENTS_ENABLED', false),
+                'mentions' => (bool) env('INBOX_FACEBOOK_MENTIONS_ENABLED', false),
+                'messages' => (bool) env('INBOX_FACEBOOK_MESSAGES_ENABLED', false),
+            ],
+            'google_business' => [
+                'comments' => (bool) env('INBOX_GOOGLE_BUSINESS_COMMENTS_ENABLED', false),
+            ],
+            'instagram' => [
+                'comments' => (bool) env('INBOX_INSTAGRAM_COMMENTS_ENABLED', false),
+                'mentions' => (bool) env('INBOX_INSTAGRAM_MENTIONS_ENABLED', false),
+                'messages' => (bool) env('INBOX_INSTAGRAM_MESSAGES_ENABLED', false),
+            ],
+            'instagram-facebook' => [
+                'comments' => (bool) env('INBOX_INSTAGRAM_FACEBOOK_COMMENTS_ENABLED', false),
+                'mentions' => (bool) env('INBOX_INSTAGRAM_FACEBOOK_MENTIONS_ENABLED', false),
+                'messages' => (bool) env('INBOX_INSTAGRAM_FACEBOOK_MESSAGES_ENABLED', false),
+            ],
+            'mastodon' => [
+                'comments' => (bool) env('INBOX_MASTODON_COMMENTS_ENABLED', false),
+                'mentions' => (bool) env('INBOX_MASTODON_MENTIONS_ENABLED', false),
+                'messages' => (bool) env('INBOX_MASTODON_MESSAGES_ENABLED', false),
+            ],
+            'threads' => [
+                'comments' => (bool) env('INBOX_THREADS_COMMENTS_ENABLED', false),
+                'mentions' => (bool) env('INBOX_THREADS_MENTIONS_ENABLED', false),
+            ],
+            'youtube' => [
+                'comments' => (bool) env('INBOX_YOUTUBE_COMMENTS_ENABLED', false),
+            ],
         ],
         'backfill_days' => 30,
         'retention_months' => 12,

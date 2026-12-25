@@ -12,6 +12,7 @@ use App\Dto\Inbox\MessageLimit;
 use App\Dto\Inbox\PollResult;
 use App\Dto\Inbox\SentReply;
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\Plan\Slug;
@@ -903,15 +904,18 @@ function mcpAccessToken(
 
 function switchInbox(bool $on): void
 {
-    config()->set('trypost.inbox.networks', array_map(fn (): bool => $on, config()->array('trypost.inbox.networks')));
+    config()->set('trypost.inbox.networks', array_map(
+        fn (array $tabs): array => array_map(fn (): bool => $on, $tabs),
+        config()->array('trypost.inbox.networks'),
+    ));
 }
 
-function switchInboxOnlyOn(Platform ...$platforms): void
+function switchInboxOnlyOn(Platform $platform, InboxTab ...$tabs): void
 {
     switchInbox(false);
 
-    foreach ($platforms as $platform) {
-        config()->set("trypost.inbox.networks.{$platform->value}", true);
+    foreach (array_keys(config()->array("trypost.inbox.networks.{$platform->value}")) as $tab) {
+        config()->set("trypost.inbox.networks.{$platform->value}.{$tab}", blank($tabs) || in_array(InboxTab::from($tab), $tabs, true));
     }
 }
 
