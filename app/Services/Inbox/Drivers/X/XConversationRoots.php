@@ -41,9 +41,7 @@ class XConversationRoots
                 ->where('kind', ConversationKind::Comment)
                 ->whereIn('platform_conversation_hash', $ids->map(fn (string $id): string => InboxConversation::hashOf($id))->all())
                 ->pluck('platform_conversation_id'))
-            ->map(fn (mixed $id): string => (string) $id)
-            ->flip()
-            ->map(fn (): bool => true)
+            ->mapWithKeys(fn (mixed $id): array => [(string) $id => true])
             ->all();
 
         return $ids
@@ -61,6 +59,8 @@ class XConversationRoots
 
     private function key(SocialAccount $account, string $conversationId): string
     {
-        return "inbox:x:root:{$account->id}:".InboxConversation::hashOf($conversationId);
+        $hash = InboxConversation::hashOf($conversationId);
+
+        return "inbox:x:root:{$account->id}:{$hash}";
     }
 }

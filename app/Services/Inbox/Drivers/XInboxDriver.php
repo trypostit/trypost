@@ -41,7 +41,6 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Str;
 
 class XInboxDriver implements DirectMessageDriver, InboxDriver
 {
@@ -63,6 +62,10 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
     private const int RATE_LIMIT_WINDOW_MINUTES = 15;
 
     private const string TWEET_FIELDS = 'created_at,conversation_id,in_reply_to_user_id,referenced_tweets,author_id,entities,attachments';
+
+    private const string USER_FIELDS = 'name,username,profile_image_url';
+
+    private const string MEDIA_FIELDS = 'url,preview_image_url,type';
 
     public function __construct(private XConversationRoots $roots) {}
 
@@ -156,7 +159,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
     {
         $newest = (array) $this->dmEvents($account, self::DM_PROBE_SIZE, null)->json('data.0', []);
         $newestId = data_get($newest, 'id');
-        $stopAt = $this->dmLowerBound($account, $since);
+        $stopAt = $this->readsSince($account, $since);
 
         if (blank($newestId) || (string) $newestId === $cursor) {
             return new PollResult([], $cursor);
@@ -267,7 +270,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
         return CarbonImmutable::parse((string) data_get($event, 'created_at'))->gte($stopAt);
     }
 
-    private function dmLowerBound(SocialAccount $account, CarbonImmutable $since): CarbonImmutable
+    private function readsSince(SocialAccount $account, CarbonImmutable $since): CarbonImmutable
     {
         $enabledAt = $account->billsXReads() ? $account->x_inbox_enabled_at : null;
 
@@ -299,10 +302,10 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
                     'event_types' => 'MessageCreate',
                     'dm_event.fields' => 'created_at,dm_conversation_id,sender_id,participant_ids,attachments,text',
                     'expansions' => 'sender_id,participant_ids,attachments.media_keys',
-                    'user.fields' => 'name,username,profile_image_url',
-                    'media.fields' => 'url,preview_image_url,type',
+                    'user.fields' => self::USER_FIELDS,
+                    'media.fields' => self::MEDIA_FIELDS,
                 ]),
-                fn (Response $response): array => $response->collect('data')->pluck('id')->map(fn (mixed $id): string => (string) $id)->all(),
+                self::dataIds(...),
             );
         } catch (XInboxReadFailed $exception) {
             if ($exception->isForbidden()) {
@@ -380,7 +383,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
             return $this->stoppedPoll($account, $kind, $cursor, $messages, $stopped);
         }
 
-        return new PollResult($messages, $this->nextCursor(head($responses), $cursor, $heldBack));
+        return new PollResult($messages, $this->nextCursor(Arr::first($responses), $cursor, $heldBack));
     }
 
     /**
@@ -400,10 +403,10 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
                 'pagination_token' => $paginationToken,
                 'tweet.fields' => self::TWEET_FIELDS,
                 'expansions' => 'author_id,attachments.media_keys',
-                'user.fields' => 'name,username,profile_image_url',
-                'media.fields' => 'url,preview_image_url,type',
+                'user.fields' => self::USER_FIELDS,
+                'media.fields' => self::MEDIA_FIELDS,
             ]),
-            fn (Response $response): array => $response->collect('data')->pluck('id')->map(fn (mixed $id): string => (string) $id)->all(),
+            self::dataIds(...),
         );
     }
 
@@ -414,13 +417,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
             return ['since_id' => $cursor];
         }
 
-        $enabledAt = $account->billsXReads() ? $account->x_inbox_enabled_at : null;
-
-        if (filled($enabledAt) && $enabledAt->gt($since)) {
-            return ['start_time' => $enabledAt->toImmutable()->utc()->toIso8601ZuluString()];
-        }
-
-        return ['start_time' => $since->utc()->toIso8601ZuluString()];
+        return ['start_time' => $this->readsSince($account, $since)->utc()->toIso8601ZuluString()];
     }
 
     /**
@@ -532,9 +529,9 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
             fn (): Response => $this->get($account, "/tweets/{$conversationId}", [
                 'tweet.fields' => 'created_at,author_id,attachments',
                 'expansions' => 'attachments.media_keys',
-                'media.fields' => 'url,preview_image_url,type',
+                'media.fields' => self::MEDIA_FIELDS,
             ]),
-            fn (Response $response): array => Arr::wrap(transform($response->json('data.id'), fn (mixed $id): string => (string) $id)),
+            fn (Response $response): array => Arr::wrap(self::idAt($response, 'data.id')),
         );
 
         $root = (array) $response->json('data', []);
@@ -570,14 +567,16 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
      */
     public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentReply
     {
+        $hash = sha1($text);
+
         try {
-            $response = $this->chargedInboxWrite(
+            $id = $this->chargedInboxWrite(
                 $account,
                 XPublishCost::segmentOperation($text),
                 $parent,
-                "x-inbox-reply:{$parent->id}:".sha1($text),
+                "x-inbox-reply:{$parent->id}:{$hash}",
                 fn (): Response => $this->post($account, '/tweets', ['text' => $text, 'reply' => ['in_reply_to_tweet_id' => $parent->platform_message_id]]),
-                fn (Response $response): ?string => transform($response->json('data.id'), fn (mixed $id): string => (string) $id),
+                fn (Response $response): ?string => self::idAt($response, 'data.id'),
             );
         } catch (XPublishException $exception) {
             if ($exception->platformErrorCode === ProblemType::NotAuthorizedForResource->value) {
@@ -587,12 +586,10 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
             throw $exception;
         }
 
-        $id = (string) $response->json('data.id');
-
         return new SentReply(
             platformMessageId: $id,
             platformUrl: XMentionMapper::statusUrl((string) $account->username, $id),
-            platformCreatedAt: CarbonImmutable::now(),
+            platformCreatedAt: now(),
         );
     }
 
@@ -617,35 +614,44 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
     public function sendDirectMessage(SocialAccount $account, InboxConversation $conversation, string $text): SentReply
     {
         $participantId = $this->participantId($account, $conversation);
+        $hash = sha1($text);
 
-        $response = $this->chargedInboxWrite(
+        $id = $this->chargedInboxWrite(
             $account,
             Operation::XDmCreate,
             $conversation,
-            "x-inbox-dm:{$conversation->id}:".sha1($text),
+            "x-inbox-dm:{$conversation->id}:{$hash}",
             fn (): Response => $this->post($account, "/dm_conversations/with/{$participantId}/messages", ['text' => $text]),
-            fn (Response $response): ?string => transform($response->json('data.dm_event_id'), fn (mixed $id): string => (string) $id),
+            fn (Response $response): ?string => self::idAt($response, 'data.dm_event_id'),
         );
 
         return new SentReply(
-            platformMessageId: (string) $response->json('data.dm_event_id'),
+            platformMessageId: $id,
             platformUrl: null,
-            platformCreatedAt: CarbonImmutable::now(),
+            platformCreatedAt: now(),
         );
     }
 
-    /** X names a 1:1 conversation by its two user ids joined by a dash. */
     private function participantId(SocialAccount $account, InboxConversation $conversation): string
     {
-        $participantId = Str::of((string) $conversation->platform_conversation_id)
-            ->explode('-')
-            ->first(fn (string $id): bool => filled($id) && $id !== (string) $account->platform_user_id);
+        $participantId = XDirectMessageMapper::otherParticipant((string) $conversation->platform_conversation_id, (string) $account->platform_user_id);
 
         if (blank($participantId)) {
             throw new DirectMessagesUnavailableException('The X conversation names no other participant.');
         }
 
         return $participantId;
+    }
+
+    /** @return list<string> */
+    private static function dataIds(Response $response): array
+    {
+        return $response->collect('data')->pluck('id')->map(fn (mixed $id): string => (string) $id)->all();
+    }
+
+    private static function idAt(Response $response, string $path): ?string
+    {
+        return transform($response->json($path), fn (mixed $id): string => (string) $id);
     }
 
     /** @param array<string, mixed> $body */

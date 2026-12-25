@@ -16,9 +16,8 @@ use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Jobs\Wallet\SettleWalletCharge;
 use App\Models\SocialAccount;
 use App\Models\WalletTransaction;
-use App\Services\Social\XPublisher;
+use App\Support\Http\NeverSentRequest;
 use Closure;
-use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
@@ -47,7 +46,7 @@ trait ChargesXInboxWrites
         string $idempotencyKey,
         Closure $send,
         Closure $sentId,
-    ): Response {
+    ): string {
         if (! $account->isInboxEnabled()) {
             throw new InboxOffException('The X inbox is off for this channel.');
         }
@@ -64,7 +63,7 @@ trait ChargesXInboxWrites
         try {
             $response = $send();
         } catch (ConnectionException $exception) {
-            if ($this->neverReachedX($exception)) {
+            if (NeverSentRequest::matches($exception)) {
                 $this->settleInboxWrite($charge, ChargeOutcome::Failed);
 
                 throw $exception;
@@ -97,18 +96,7 @@ trait ChargesXInboxWrites
 
         $this->settleInboxWrite($charge, ChargeOutcome::Succeeded, $id);
 
-        return $response;
-    }
-
-    private function neverReachedX(ConnectionException $exception): bool
-    {
-        $previous = $exception->getPrevious();
-
-        if (! $previous instanceof ConnectException) {
-            return false;
-        }
-
-        return collect(XPublisher::NEVER_SENT_CURL_ERRORS)->containsStrict(data_get($previous->getHandlerContext(), 'errno'));
+        return $id;
     }
 
     /**

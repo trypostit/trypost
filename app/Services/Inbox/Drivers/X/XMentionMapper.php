@@ -13,6 +13,7 @@ use App\Enums\Inbox\MessageDirection;
 use App\Models\SocialAccount;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
 final readonly class XMentionMapper
@@ -71,9 +72,20 @@ final readonly class XMentionMapper
     public function comment(array $tweet, ?DiscoveredPublication $root): IncomingMessage
     {
         $conversationId = (string) data_get($tweet, 'conversation_id');
+
+        return $this->message($tweet, ConversationKind::Comment, $this->rootSubject($conversationId, $root), $this->commentParent($tweet, $conversationId));
+    }
+
+    /** @param array<string, mixed> $tweet */
+    private function commentParent(array $tweet, string $conversationId): ?string
+    {
         $parentId = self::repliedTo($tweet);
 
-        return $this->message($tweet, ConversationKind::Comment, $this->rootSubject($conversationId, $root), $parentId === $conversationId ? null : $parentId);
+        if ($parentId === $conversationId) {
+            return null;
+        }
+
+        return $parentId;
     }
 
     /** @param array<string, mixed> $tweet */
@@ -103,10 +115,7 @@ final readonly class XMentionMapper
     public function publication(array $tweet, Collection $media): DiscoveredPublication
     {
         $id = (string) data_get($tweet, 'id');
-        $preview = collect((array) data_get($tweet, 'attachments.media_keys', []))
-            ->map(fn (mixed $key): mixed => $media->get((string) $key))
-            ->first(fn (mixed $item): bool => filled(data_get($item, 'preview_image_url')) || filled(data_get($item, 'url')));
-        $thumbnail = data_get($preview, 'preview_image_url') ?: data_get($preview, 'url');
+        $thumbnail = data_get(Arr::first(self::mediaItems($tweet, $media)), 'url');
 
         return new DiscoveredPublication(
             providerPostId: $id,
@@ -189,8 +198,18 @@ final readonly class XMentionMapper
      */
     private function mediaOf(array $tweet): array
     {
-        return collect((array) data_get($tweet, 'attachments.media_keys', []))
-            ->map(fn (mixed $key): mixed => $this->media->get((string) $key))
+        return self::mediaItems($tweet, $this->media);
+    }
+
+    /**
+     * @param  array<string, mixed>  $attached  a tweet or a direct message event
+     * @param  Collection<string, array<string, mixed>>  $media
+     * @return list<array{type: string, url: string, thumbnail_url?: string|null}>
+     */
+    public static function mediaItems(array $attached, Collection $media): array
+    {
+        return collect((array) data_get($attached, 'attachments.media_keys', []))
+            ->map(fn (mixed $key): mixed => $media->get((string) $key))
             ->filter(fn (mixed $item): bool => is_array($item))
             ->map(fn (array $item): ?array => self::mediaItem($item))
             ->filter()
@@ -202,7 +221,7 @@ final readonly class XMentionMapper
      * @param  array<string, mixed>  $item
      * @return array{type: string, url: string, thumbnail_url?: string|null}|null
      */
-    public static function mediaItem(array $item): ?array
+    private static function mediaItem(array $item): ?array
     {
         if (data_get($item, 'type') === 'photo' && filled(data_get($item, 'url'))) {
             return ['type' => 'image', 'url' => (string) data_get($item, 'url')];

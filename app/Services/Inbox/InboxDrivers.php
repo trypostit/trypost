@@ -41,11 +41,10 @@ class InboxDrivers
             return [];
         }
 
-        return array_values(array_filter(
-            $this->for($account->platform)?->kinds() ?? [],
-            fn (ConversationKind $kind): bool => $account->platform->inboxKindEnabled($kind)
-                && $account->hasInboxAccessFor($kind),
-        ));
+        return collect($this->for($account->platform)?->kinds() ?? [])
+            ->filter(fn (ConversationKind $kind): bool => $account->platform->inboxKindEnabled($kind) && $account->hasInboxAccessFor($kind))
+            ->values()
+            ->all();
     }
 
     public function supports(Platform $platform): bool

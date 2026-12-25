@@ -58,7 +58,7 @@ final readonly class XDirectMessageMapper
             return false;
         }
 
-        return count((array) data_get($event, 'participant_ids', [])) <= self::ONE_TO_ONE_PARTICIPANTS;
+        return collect(data_get($event, 'participant_ids', []))->count() <= self::ONE_TO_ONE_PARTICIPANTS;
     }
 
     /** @param array<string, mixed> $event */
@@ -99,14 +99,27 @@ final readonly class XDirectMessageMapper
     private function participantId(array $event): string
     {
         $channelId = (string) $this->account->platform_user_id;
-        $candidates = collect((array) data_get($event, 'participant_ids', []))
-            ->concat(Str::of((string) data_get($event, 'dm_conversation_id'))->explode('-'))
-            ->map(fn (mixed $id): string => (string) $id);
+        $listed = self::otherThan(collect((array) data_get($event, 'participant_ids', [])), $channelId);
 
-        return (string) $candidates->first(
-            fn (string $id): bool => filled($id) && $id !== $channelId,
-            (string) data_get($event, 'sender_id'),
-        );
+        if (filled($listed)) {
+            return $listed;
+        }
+
+        return self::otherParticipant((string) data_get($event, 'dm_conversation_id'), $channelId) ?? (string) data_get($event, 'sender_id');
+    }
+
+    /** X names a 1:1 conversation by its two user ids joined by a dash. */
+    public static function otherParticipant(string $conversationId, string $channelId): ?string
+    {
+        return self::otherThan(Str::of($conversationId)->explode('-'), $channelId);
+    }
+
+    /** @param Collection<int, mixed> $ids */
+    private static function otherThan(Collection $ids, string $channelId): ?string
+    {
+        return $ids
+            ->map(fn (mixed $id): string => (string) $id)
+            ->first(fn (string $id): bool => filled($id) && $id !== $channelId);
     }
 
     /** @return array<string, mixed> */
@@ -121,12 +134,6 @@ final readonly class XDirectMessageMapper
      */
     private function mediaOf(array $event): array
     {
-        return collect((array) data_get($event, 'attachments.media_keys', []))
-            ->map(fn (mixed $key): mixed => $this->media->get((string) $key))
-            ->filter(fn (mixed $item): bool => is_array($item))
-            ->map(fn (array $item): ?array => XMentionMapper::mediaItem($item))
-            ->filter()
-            ->values()
-            ->all();
+        return XMentionMapper::mediaItems($event, $this->media);
     }
 }

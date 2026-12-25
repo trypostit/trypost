@@ -67,7 +67,7 @@ class XInboxReadFailed extends SocialPublishException
         }
 
         return collect([$response->json(), ...(array) $response->json('errors', [])])
-            ->contains(fn (mixed $problem): bool => in_array(ProblemType::of($problem), self::RESOURCE_PROBLEMS, true));
+            ->contains(fn (mixed $problem): bool => collect(self::RESOURCE_PROBLEMS)->containsStrict(ProblemType::of($problem)));
     }
 
     private static function categoryOf(Response $response): ErrorCategory

@@ -72,32 +72,8 @@ class SendInboxReply implements ShouldQueue
             $sent = $message->conversation?->isFlat()
                 ? $this->sendDirectMessage($driver, $message)
                 : $this->sendReply($driver, $message);
-        } catch (ReplyWindowClosedException) {
-            $this->markFailed($message, null, InboxMessage::WINDOW_CLOSED);
-
-            return;
-        } catch (DirectMessagesUnavailableException) {
-            $this->markFailed($message, null, InboxMessage::MESSAGES_UNAVAILABLE);
-
-            return;
-        } catch (DeliveryUnconfirmedException) {
-            $this->markFailed($message, null, InboxMessage::UNCONFIRMED);
-
-            return;
-        } catch (ReplyNotAllowedException) {
-            $this->markFailed($message, null, InboxMessage::REPLY_NOT_ALLOWED);
-
-            return;
-        } catch (InsufficientBalanceException) {
-            $this->markFailed($message, null, InboxMessage::INSUFFICIENT_BALANCE);
-
-            return;
-        } catch (InboxOffException) {
-            $this->markFailed($message, null, InboxMessage::INBOX_OFF);
-
-            return;
         } catch (Throwable $exception) {
-            $this->markFailed($message, $exception);
+            $this->markUnsent($message, $exception);
 
             return;
         }
@@ -112,6 +88,48 @@ class SendInboxReply implements ShouldQueue
             RecountInboxConversation::execute($conversation);
             InboxUpdated::dispatch($conversation->workspace_id, $conversation->id);
         }
+    }
+
+    private function markUnsent(InboxMessage $message, Throwable $exception): void
+    {
+        $knownError = self::knownDeliveryError($exception);
+
+        if (blank($knownError)) {
+            $this->markFailed($message, $exception);
+
+            return;
+        }
+
+        $this->markFailed($message, null, $knownError);
+    }
+
+    private static function knownDeliveryError(Throwable $exception): ?string
+    {
+        if ($exception instanceof ReplyWindowClosedException) {
+            return InboxMessage::WINDOW_CLOSED;
+        }
+
+        if ($exception instanceof DirectMessagesUnavailableException) {
+            return InboxMessage::MESSAGES_UNAVAILABLE;
+        }
+
+        if ($exception instanceof DeliveryUnconfirmedException) {
+            return InboxMessage::UNCONFIRMED;
+        }
+
+        if ($exception instanceof ReplyNotAllowedException) {
+            return InboxMessage::REPLY_NOT_ALLOWED;
+        }
+
+        if ($exception instanceof InsufficientBalanceException) {
+            return InboxMessage::INSUFFICIENT_BALANCE;
+        }
+
+        if ($exception instanceof InboxOffException) {
+            return InboxMessage::INBOX_OFF;
+        }
+
+        return null;
     }
 
     private function sendDirectMessage(InboxDriver $driver, InboxMessage $message): SentReply
