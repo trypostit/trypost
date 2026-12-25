@@ -9,7 +9,8 @@ import {
     VisStackedBarSelectors,
     VisXYContainer,
 } from '@unovis/vue';
-import { computed } from 'vue';
+import { useElementSize } from '@vueuse/core';
+import { computed, useTemplateRef } from 'vue';
 
 import ChannelMetricsTooltip from '@/components/app/analytics/channel/ChannelMetricsTooltip.vue';
 import {
@@ -32,7 +33,8 @@ import {
     type ChartMode,
     type SeriesSpec,
 } from '@/lib/app/channelMetrics';
-import { axisBucketLabel } from '@/lib/bucketLabels';
+import { axisBucketLabel, compactAxisLabels } from '@/lib/bucketLabels';
+import { evenTickIndexes, tickCountFor } from '@/lib/chartTicks';
 import type {
     ChannelMetricSeries,
     MetricSeriesPoint,
@@ -207,14 +209,22 @@ const axisTickAttributes = (axis: SeriesSpec['axis']): Record<string, Record<str
 });
 
 const xTick = numericTick((tick): string => {
-    const point = props.series[shownPeriod(props.mode)][Math.round(tick)];
+    const index = Math.round(tick);
+    const point = shownPoints.value[index];
 
     if (!point) {
         return '';
     }
 
-    return axisBucketLabel(point, props.series.resolution);
+    return (
+        compactLabels.value?.get(index) ??
+        axisBucketLabel(point, props.series.resolution)
+    );
 });
+
+const xTickAttributes = {
+    [VisAxisSelectors.tick]: { 'data-testid': 'insights-metrics-x-tick' },
+};
 
 const dateLabel = (point: MetricSeriesPoint | undefined): string =>
     bucketLabel(point, props.series.resolution);
@@ -250,29 +260,68 @@ const groupedBarAttributes = {
     [VisGroupedBarSelectors.bar]: { 'data-testid': 'insights-metrics-bar' },
 };
 /** Room for an axis' tick labels, and the plain edge on the right when no metric uses that axis. */
-const MARGIN = { top: 12, bottom: 28, axis: 56, edge: 12 };
+const MARGIN = { top: 12, bottom: 28, axis: 56, minAxis: 32, edge: 12 };
 
-const rightMargin = (): number => {
-    if (domains.value.right) {
+const NARROW_CHART_WIDTH = 640;
+const TICK_CHAR_WIDTH = 7;
+const TICK_LABEL_GAP = 12;
+const TICKS_BEFORE_MEASURED = 6;
+
+const chart = useTemplateRef('chart');
+const { width } = useElementSize(chart);
+const narrow = computed(
+    () => width.value > 0 && width.value < NARROW_CHART_WIDTH,
+);
+
+const axisGutter = (axis: SeriesSpec['axis']): number => {
+    if (!narrow.value) {
         return MARGIN.axis;
     }
 
-    return MARGIN.edge;
+    const longest = Math.max(
+        0,
+        ...axisLabels.value[axis].map((label) => label.length),
+    );
+
+    return Math.min(
+        MARGIN.axis,
+        Math.max(MARGIN.minAxis, longest * TICK_CHAR_WIDTH + TICK_LABEL_GAP),
+    );
 };
 
 const margin = computed(() => ({
     top: MARGIN.top,
-    right: rightMargin(),
+    right: domains.value.right ? axisGutter('right') : MARGIN.edge,
     bottom: MARGIN.bottom,
-    left: MARGIN.axis,
+    left: axisGutter('left'),
 }));
-const numTicks = computed(() =>
-    Math.min(props.series.current.length, 6),
+
+const shownPoints = computed(
+    (): MetricSeriesPoint[] => props.series[shownPeriod(props.mode)],
+);
+
+const xTickValues = computed((): number[] => {
+    const plotWidth = width.value - margin.value.left - margin.value.right;
+    const ticks =
+        width.value > 0 ? tickCountFor(plotWidth) : TICKS_BEFORE_MEASURED;
+
+    return evenTickIndexes(shownPoints.value.length, ticks);
+});
+
+const compactLabels = computed((): Map<number, string> | null =>
+    narrow.value
+        ? compactAxisLabels(
+              shownPoints.value,
+              xTickValues.value,
+              props.series.resolution,
+          )
+        : null,
 );
 </script>
 
 <template>
     <ChartContainer
+        ref="chart"
         :config="config"
         cursor
         aria-hidden="true"
@@ -329,7 +378,8 @@ const numTicks = computed(() =>
             <VisAxis
                 type="x"
                 :tick-format="xTick"
-                :num-ticks="numTicks"
+                :tick-values="xTickValues"
+                :attributes="xTickAttributes"
                 :grid-line="false"
                 :domain-line="false"
                 :tick-line="false"
