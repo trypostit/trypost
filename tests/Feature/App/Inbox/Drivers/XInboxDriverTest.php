@@ -16,10 +16,12 @@ use App\Models\SocialAccount;
 use App\Models\WalletTransaction;
 use App\Services\Inbox\Drivers\X\XConversationRoots;
 use App\Services\Inbox\Drivers\XInboxDriver;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Sleep;
 
 beforeEach(function (): void {
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
@@ -360,6 +362,27 @@ test('a root refused for the account rather than the post holds its replies back
     'payment required' => [402, ['title' => 'Payment Required']],
     'client forbidden' => [403, ['title' => 'Client Forbidden', 'type' => 'https://api.x.com/2/problems/client-forbidden']],
     'forbidden without a problem type' => [403, ['title' => 'Forbidden']],
+]);
+
+test('a root read that fails for now holds its replies back and refunds the root read', function (Closure $root): void {
+    Sleep::fake();
+    Http::fake([
+        xMentionsUrl() => Http::response(xMentionsPage([xReply('901', '850', '850', '1'), xTweet('800')])),
+        "{$this->api}/tweets/850*" => $root(),
+    ]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '700', $this->since);
+
+    expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['800'])
+        ->and($result->cursor)->toBe('900')
+        ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100, 1])
+        ->and(xDriverRefundedMicros())->toBe(98 * 5_000 + 5_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
+        ->and(app(XConversationRoots::class)->known($this->account, ['850']))->toBe([])
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+})->with([
+    'a connection error' => [fn () => fn () => throw new ConnectionException('Connection reset')],
+    'a rate limit' => [fn () => fn () => Http::response(['title' => 'Too Many Requests'], 429, ['x-rate-limit-reset' => (string) now()->addMinutes(15)->getTimestamp()])],
 ]);
 
 test('a root that cannot be read for now holds its replies back and the next poll reads them again without charging twice', function (): void {

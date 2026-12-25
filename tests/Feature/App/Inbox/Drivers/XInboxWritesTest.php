@@ -228,6 +228,7 @@ test('an unanswered reply keeps its charge and cannot be retried for free', func
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed);
 })->with([
     'a timeout' => [fn () => fn () => throw new ConnectionException('Timed out')],
+    'a cURL timeout' => [fn () => fn () => throw xInboxNeverSent(CURLE_OPERATION_TIMEDOUT)],
     'a server error' => [fn () => fn () => Http::response(['title' => 'Service Unavailable'], 503)],
     'a request timeout' => [fn () => fn () => Http::response([], 408)],
     'an answer without an id' => [fn () => fn () => Http::response(['data' => []], 201)],
@@ -272,6 +273,24 @@ test('an unanswered direct message keeps its charge', function (): void {
         ->and(xInboxWriteRefunds())->toBeEmpty()
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a direct message that times out keeps its charge and cannot be retried for free', function (): void {
+    Http::fake([$this->dmUrl => fn () => throw xInboxNeverSent(CURLE_OPERATION_TIMEDOUT)]);
+
+    $message = SendInboxDirectMessage::execute($this->directMessages, $this->user, 'Hello there')->fresh();
+
+    $charge = xInboxWriteCharges()->sole();
+    expect($message->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($message->delivery_error)->toBe(InboxMessage::UNCONFIRMED)
+        ->and($charge->operation)->toBe(Operation::XDmCreate)
+        ->and($charge->unconfirmed_at)->not->toBeNull()
+        ->and($charge->settled_at)->toBeNull()
+        ->and(xInboxWriteRefunds())->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    expect(fn () => RetryInboxReply::execute($message))
+        ->toThrow(ValidationException::class, __('inbox.errors.unconfirmed_retry'));
 });
 
 test('without balance the reply is refused before it is queued and nothing is charged', function (): void {
