@@ -7,7 +7,7 @@ import type { WalletStatus } from '@/types/app/wallet';
 
 export const useUnfundedXReads = (
     unfunded: () => boolean,
-    analyticsEnabled: () => boolean,
+    enabled: () => boolean,
 ) => {
     const page = usePage<SharedData>();
 
@@ -16,7 +16,7 @@ export const useUnfundedXReads = (
             return null;
         }
 
-        if (!analyticsEnabled()) {
+        if (!enabled()) {
             return null;
         }
 
