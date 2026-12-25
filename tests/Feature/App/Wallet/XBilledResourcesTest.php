@@ -11,7 +11,7 @@ use App\Support\Wallet\XBilledResources;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 
-function claimXResources(Wallet $wallet, array $ids, string $type = 'post'): array
+function claimXResources(Wallet $wallet, array $ids, string $type = XBilledResources::POST): array
 {
     return WalletLock::run($wallet->id, fn (Wallet $locked): array => XBilledResources::claimUnbilled($locked, $type, $ids));
 }
@@ -31,7 +31,7 @@ test('claims only the ids not billed today', function () {
 test('keeps resource types apart', function () {
     claimXResources($this->wallet, ['1']);
 
-    expect(claimXResources($this->wallet, ['1'], 'dm_event'))->toBe(['1']);
+    expect(claimXResources($this->wallet, ['1'], XBilledResources::DM_EVENT))->toBe(['1']);
 });
 
 test('bills again on the next UTC day', function () {
@@ -51,7 +51,7 @@ test('keeps wallets apart', function () {
 test('refuses to claim outside a transaction', function () {
     DB::shouldReceive('transactionLevel')->once()->andReturn(0);
 
-    XBilledResources::claimUnbilled($this->wallet, 'post', ['1']);
+    XBilledResources::claimUnbilled($this->wallet, XBilledResources::POST, ['1']);
 })->throws(LogicException::class);
 
 test('prune removes rows older than two days', function () {

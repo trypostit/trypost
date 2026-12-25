@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Inbox\Drivers\Concerns;
 
 use App\Actions\Wallet\ChargeWallet;
+use App\Actions\Wallet\SettleWalletCharge;
 use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\Operation;
 use App\Exceptions\Inbox\XInboxReadSkipped;
 use App\Exceptions\Wallet\InsufficientBalanceException;
-use App\Jobs\Wallet\SettleWalletCharge;
 use App\Models\SocialAccount;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
@@ -77,6 +77,9 @@ trait ChargesXInboxReads
     }
 
     /**
+     * The claim and the settlement share one wallet lock, so ids are never
+     * left claimed for a read that was refunded.
+     *
      * @param  list<string>  $resourceIds
      */
     private function settleInboxRead(?WalletTransaction $charge, string $resourceType, array $resourceIds): void
@@ -85,18 +88,18 @@ trait ChargesXInboxReads
             return;
         }
 
-        $unbilledCount = WalletLock::run(
-            $charge->wallet_id,
-            fn (Wallet $wallet): int => count(XBilledResources::claimUnbilled($wallet, $resourceType, $resourceIds)),
-        );
+        WalletLock::run($charge->wallet_id, function (Wallet $wallet) use ($charge, $resourceType, $resourceIds): void {
+            $billable = collect($resourceIds)->unique()->take($charge->quantity)->values()->all();
+            $unbilledCount = count(XBilledResources::claimUnbilled($wallet, $resourceType, $billable));
 
-        if ($unbilledCount >= $charge->quantity) {
-            SettleWalletCharge::dispatch($charge, ChargeOutcome::Succeeded);
+            if ($unbilledCount >= $charge->quantity) {
+                app(SettleWalletCharge::class)->execute($charge, ChargeOutcome::Succeeded);
 
-            return;
-        }
+                return;
+            }
 
-        SettleWalletCharge::dispatch($charge, ChargeOutcome::Partial, $unbilledCount);
+            app(SettleWalletCharge::class)->execute($charge, ChargeOutcome::Partial, $unbilledCount);
+        });
     }
 
     private function refundInboxRead(?WalletTransaction $charge): void
@@ -105,6 +108,6 @@ trait ChargesXInboxReads
             return;
         }
 
-        SettleWalletCharge::dispatch($charge, ChargeOutcome::Failed);
+        rescue(fn (): bool => app(SettleWalletCharge::class)->execute($charge, ChargeOutcome::Failed));
     }
 }

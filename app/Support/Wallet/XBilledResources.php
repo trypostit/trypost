@@ -12,6 +12,10 @@ use LogicException;
 
 final class XBilledResources
 {
+    public const string POST = 'post';
+
+    public const string DM_EVENT = 'dm_event';
+
     /**
      * @param  list<string>  $ids
      * @return list<string>
