@@ -132,6 +132,7 @@ enum Platform: string
             self::YouTube => ['https://www.googleapis.com/auth/youtube.force-ssl'],
             self::GoogleBusiness => ['https://www.googleapis.com/auth/business.manage'],
             self::Mastodon => [['read:notifications', 'read']],
+            self::X => ['tweet.read', 'users.read'],
             default => [],
         };
     }
@@ -206,6 +207,7 @@ enum Platform: string
      * @see https://developers.facebook.com/docs/messenger-platform/instagram/get-started
      * @see https://developers.facebook.com/docs/messenger-platform/conversations
      * @see https://docs.joinmastodon.org/methods/conversations/
+     * @see https://docs.x.com/x-api/direct-messages/lookup/introduction
      *
      * @return list<string|list<string>>
      */
@@ -216,6 +218,7 @@ enum Platform: string
             self::InstagramFacebook => ['instagram_manage_messages', 'pages_manage_metadata'],
             self::Facebook => ['pages_messaging', 'pages_manage_metadata'],
             self::Mastodon => [['read:statuses', 'read']],
+            self::X => ['dm.read', 'dm.write'],
             default => [],
         };
     }

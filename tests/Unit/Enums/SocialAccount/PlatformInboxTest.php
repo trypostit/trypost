@@ -27,6 +27,7 @@ test('every network with an inbox driver has one switch per tab its driver reads
         ->all();
 
     $configured = collect(config()->array('trypost.inbox.networks'))
+        ->filter(fn (array $tabs, string $network): bool => app(InboxDrivers::class)->supports(Platform::from($network)))
         ->map(fn (array $tabs): array => collect(array_keys($tabs))->sort()->values()->all())
         ->sortKeys()
         ->all();
@@ -131,4 +132,36 @@ test('connect asks for the comment, mention and message scopes together', functi
     'youtube' => [Platform::YouTube, ['https://www.googleapis.com/auth/youtube.force-ssl']],
     'google business' => [Platform::GoogleBusiness, ['https://www.googleapis.com/auth/business.manage']],
     'bluesky' => [Platform::Bluesky, []],
+]);
+
+test('x asks for the message scopes only when messages are on', function () {
+    $driver = Mockery::mock(InboxDriver::class);
+    $driver->shouldReceive('kinds')->andReturn([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]);
+    app()->instance(InboxDrivers::class, new class($driver) extends InboxDrivers
+    {
+        public function __construct(private InboxDriver $driver) {}
+
+        public function for(Platform $platform): ?InboxDriver
+        {
+            return $platform === Platform::X ? $this->driver : null;
+        }
+    });
+
+    switchInboxOnlyOn(Platform::X, InboxTab::Comments, InboxTab::Mentions);
+    expect(Platform::X->inboxConnectScopes())->toBe(['tweet.read', 'users.read']);
+
+    switchInboxOnlyOn(Platform::X, InboxTab::Messages);
+    expect(Platform::X->inboxConnectScopes())->toBe(['tweet.read', 'users.read', 'dm.read', 'dm.write']);
+});
+
+test('x connect asks for the message scopes by default', function () {
+    expect(data_get(configWith('trypost', ['X_SCOPES' => '']), 'platforms.x.scopes'))->toContain('dm.read', 'dm.write');
+});
+
+test('the x inbox is polled every five minutes unless the env says otherwise', function (string $env, string $key) {
+    expect(config("trypost.{$key}"))->toBe(5)
+        ->and(data_get(configWith('trypost', [$env => '12']), $key))->toBe(12);
+})->with([
+    'comments and mentions' => ['INBOX_X_POLL_MINUTES', 'inbox.poll_minutes.x'],
+    'direct messages' => ['INBOX_X_DM_POLL_MINUTES', 'inbox.poll_minutes.direct_message.x'],
 ]);

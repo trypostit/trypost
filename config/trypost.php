@@ -99,6 +99,11 @@ return [
                 'comments' => (bool) env('INBOX_THREADS_COMMENTS_ENABLED', false),
                 'mentions' => (bool) env('INBOX_THREADS_MENTIONS_ENABLED', false),
             ],
+            'x' => [
+                'comments' => (bool) env('INBOX_X_COMMENTS_ENABLED', false),
+                'mentions' => (bool) env('INBOX_X_MENTIONS_ENABLED', false),
+                'messages' => (bool) env('INBOX_X_MESSAGES_ENABLED', false),
+            ],
             'youtube' => [
                 'comments' => (bool) env('INBOX_YOUTUBE_COMMENTS_ENABLED', false),
             ],
@@ -116,12 +121,14 @@ return [
             'youtube' => (int) env('INBOX_YOUTUBE_POLL_MINUTES', 30),
             'mastodon' => 15,
             'google_business' => 60,
+            'x' => (int) env('INBOX_X_POLL_MINUTES', 5),
             'direct_message' => [
                 'bluesky' => 5,
                 'mastodon' => 5,
                 'instagram' => 5,
                 'instagram-facebook' => 5,
                 'facebook' => 5,
+                'x' => (int) env('INBOX_X_DM_POLL_MINUTES', 5),
             ],
         ],
         'webhook_reconcile_minutes' => 360,
@@ -658,7 +665,7 @@ return [
             'enabled' => env('X_ENABLED', true),
             'daily_post_limit' => (int) env('X_DAILY_POST_LIMIT', 50),
             'daily_post_limit_verified' => (int) env('X_DAILY_POST_LIMIT_VERIFIED', 100),
-            'scopes' => ConfigEnvironment::oauthScopes('X_SCOPES', 'tweet.read,tweet.write,users.read,media.write,offline.access'),
+            'scopes' => ConfigEnvironment::oauthScopes('X_SCOPES', 'tweet.read,tweet.write,users.read,media.write,offline.access,dm.read,dm.write'),
             'required_scopes' => ['tweet.read', 'users.read', 'media.write', 'offline.access'],
             'permissions' => [
                 'publish' => ['scopes' => ['tweet.write']],
