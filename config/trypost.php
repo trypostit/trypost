@@ -674,6 +674,7 @@ return [
                 'post_history' => ['scopes' => ['tweet.read', 'users.read']],
             ],
             'api' => ConfigEnvironment::baseUrl('X_API', 'https://api.x.com/2'),
+            'web' => ConfigEnvironment::baseUrl('X_WEB', 'https://x.com'),
             'replies' => ['max' => ThreadReplies::MAX_REPLIES],
         ],
         'tiktok' => [

@@ -35,7 +35,7 @@ class BuildInboxPageProps
      *
      * @var list<Platform>
      */
-    public const array MENTIONS_COMING_SOON = [Platform::X];
+    public const array MENTIONS_COMING_SOON = [];
 
     public const string DIRECT_MESSAGES_PAGE_NAME = 'dm_page';
 

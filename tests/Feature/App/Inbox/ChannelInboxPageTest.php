@@ -57,7 +57,7 @@ test('a conversation opens under its own channel only', function () {
 test('a channel without an inbox or of another workspace has no inbox page', function (Closure $channel) {
     $this->actingAs($this->user)->get(route('app.channels.inbox', $channel($this->workspace)))->assertNotFound();
 })->with([
-    'no inbox on its network' => [fn (Workspace $workspace) => SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id])],
+    'no inbox on its network' => [fn (Workspace $workspace) => SocialAccount::factory()->tiktok()->create(['workspace_id' => $workspace->id])],
     'another workspace' => [fn () => SocialAccount::factory()->bluesky()->create()],
 ]);
 
@@ -70,10 +70,10 @@ test('a channel inbox shows only the tabs its channel has', function () {
 });
 
 test('the sidebar channels say which ones have an inbox', function () {
-    $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
+    $tiktok = SocialAccount::factory()->tiktok()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)->get(route('app.inbox.index'))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('channels', fn ($channels) => collect($channels)->firstWhere('id', $this->channel->id)['has_inbox'] === true
-                && collect($channels)->firstWhere('id', $x->id)['has_inbox'] === false));
+                && collect($channels)->firstWhere('id', $tiktok->id)['has_inbox'] === false));
 });

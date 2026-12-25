@@ -14,6 +14,7 @@ use App\Services\Inbox\Drivers\GoogleBusinessInboxDriver;
 use App\Services\Inbox\Drivers\InstagramInboxDriver;
 use App\Services\Inbox\Drivers\MastodonInboxDriver;
 use App\Services\Inbox\Drivers\ThreadsInboxDriver;
+use App\Services\Inbox\Drivers\XInboxDriver;
 use App\Services\Inbox\Drivers\YouTubeInboxDriver;
 
 class InboxDrivers
@@ -28,6 +29,7 @@ class InboxDrivers
             Platform::YouTube => app(YouTubeInboxDriver::class),
             Platform::Mastodon => app(MastodonInboxDriver::class),
             Platform::GoogleBusiness => app(GoogleBusinessInboxDriver::class),
+            Platform::X => app(XInboxDriver::class),
             default => null,
         };
     }

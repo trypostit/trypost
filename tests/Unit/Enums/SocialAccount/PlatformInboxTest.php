@@ -27,7 +27,6 @@ test('every network with an inbox driver has one switch per tab its driver reads
         ->all();
 
     $configured = collect(config()->array('trypost.inbox.networks'))
-        ->filter(fn (array $tabs, string $network): bool => app(InboxDrivers::class)->supports(Platform::from($network)))
         ->map(fn (array $tabs): array => collect(array_keys($tabs))->sort()->values()->all())
         ->sortKeys()
         ->all();
@@ -65,7 +64,7 @@ test('a network is turned on by its own switch, alone', function (Platform $plat
         ->and(Platform::inboxModuleEnabled())->toBeTrue();
 })->with([
     Platform::Bluesky, Platform::Facebook, Platform::GoogleBusiness, Platform::Instagram,
-    Platform::InstagramFacebook, Platform::Mastodon, Platform::Threads, Platform::YouTube,
+    Platform::InstagramFacebook, Platform::Mastodon, Platform::Threads, Platform::YouTube, Platform::X,
 ]);
 
 test('with every switch off the inbox does not exist', function () {
@@ -78,7 +77,7 @@ test('with every switch off the inbox does not exist', function () {
 test('the inbox switches turn on every network with an inbox driver', function () {
     switchInbox(true);
 
-    expect(Platform::inboxValues())->toBe(['youtube', 'facebook', 'instagram', 'instagram-facebook', 'threads', 'bluesky', 'mastodon', 'google_business']);
+    expect(Platform::inboxValues())->toBe(['x', 'youtube', 'facebook', 'instagram', 'instagram-facebook', 'threads', 'bluesky', 'mastodon', 'google_business']);
 });
 
 test('networks without an inbox never turn on', function (Platform $platform) {
@@ -86,7 +85,7 @@ test('networks without an inbox never turn on', function (Platform $platform) {
 
     expect($platform->inboxEnabled())->toBeFalse()
         ->and($platform->inboxConnectScopes())->toBe([]);
-})->with([Platform::X, Platform::TikTok, Platform::LinkedIn, Platform::LinkedInPage, Platform::Pinterest, Platform::Telegram, Platform::Discord]);
+})->with([Platform::TikTok, Platform::LinkedIn, Platform::LinkedInPage, Platform::Pinterest, Platform::Telegram, Platform::Discord]);
 
 test('a network without an inbox driver stays off', function () {
     switchInbox(true);
@@ -117,6 +116,7 @@ test('the inbox switch turns on mentions and direct messages on every network th
     'mastodon' => [Platform::Mastodon, true, true],
     'youtube' => [Platform::YouTube, false, false],
     'google business' => [Platform::GoogleBusiness, false, false],
+    'x' => [Platform::X, true, true],
 ]);
 
 test('connect asks for the comment, mention and message scopes together', function (Platform $platform, array $scopes) {
@@ -135,18 +135,6 @@ test('connect asks for the comment, mention and message scopes together', functi
 ]);
 
 test('x asks for the message scopes only when messages are on', function () {
-    $driver = Mockery::mock(InboxDriver::class);
-    $driver->shouldReceive('kinds')->andReturn([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]);
-    app()->instance(InboxDrivers::class, new class($driver) extends InboxDrivers
-    {
-        public function __construct(private InboxDriver $driver) {}
-
-        public function for(Platform $platform): ?InboxDriver
-        {
-            return $platform === Platform::X ? $this->driver : null;
-        }
-    });
-
     switchInboxOnlyOn(Platform::X, InboxTab::Comments, InboxTab::Mentions);
     expect(Platform::X->inboxConnectScopes())->toBe(['tweet.read', 'users.read']);
 

@@ -1,0 +1,323 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\InboxTab;
+use App\Enums\Inbox\MessageDirection;
+use App\Enums\SocialAccount\Platform;
+use App\Enums\Wallet\Operation;
+use App\Enums\Wallet\TransactionType;
+use App\Jobs\Wallet\CheckWalletBalance;
+use App\Models\InboxConversation;
+use App\Models\Post;
+use App\Models\SocialAccount;
+use App\Models\WalletTransaction;
+use App\Services\Inbox\Drivers\XInboxDriver;
+use Illuminate\Http\Client\Request;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+
+beforeEach(function (): void {
+    config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
+    switchInboxOnlyOn(Platform::X);
+    Queue::fake([CheckWalletBalance::class]);
+
+    $this->enabledAt = now()->subHour()->startOfSecond()->toImmutable();
+    $this->account = SocialAccount::factory()->x()->create([
+        'platform_user_id' => '1',
+        'username' => 'brand',
+        'x_inbox_enabled_at' => $this->enabledAt,
+    ]);
+    subscribeAccount($this->account->workspace->account);
+    $this->wallet = fundWalletThroughLedger($this->account->workspace->account->wallet, 10_000_000);
+    $this->since = now()->subDays(7)->toImmutable();
+    $this->api = config('trypost.platforms.x.api');
+});
+
+function xTweet(string $id, array $overrides = []): array
+{
+    return [
+        'id' => $id,
+        'text' => '@brand hello',
+        'author_id' => '9',
+        'created_at' => now()->subMinutes(5)->toIso8601ZuluString(),
+        'conversation_id' => $id,
+        ...$overrides,
+    ];
+}
+
+function xReply(string $id, string $conversationId, string $repliedTo, string $inReplyToUserId): array
+{
+    return xTweet($id, [
+        'conversation_id' => $conversationId,
+        'in_reply_to_user_id' => $inReplyToUserId,
+        'referenced_tweets' => [['type' => 'replied_to', 'id' => $repliedTo]],
+    ]);
+}
+
+function xMentionsPage(array $tweets, array $meta = []): array
+{
+    return [
+        'data' => $tweets,
+        'includes' => ['users' => [['id' => '9', 'name' => 'Fan', 'username' => 'fan', 'profile_image_url' => 'https://pbs.example/fan.png']]],
+        'meta' => ['result_count' => count($tweets), 'newest_id' => data_get($tweets, '0.id'), ...$meta],
+    ];
+}
+
+function xMentionsUrl(): string
+{
+    return config('trypost.platforms.x.api').'/users/1/mentions*';
+}
+
+function xDriverCharges(): Collection
+{
+    return WalletTransaction::query()->where('type', TransactionType::Charge)->orderBy('id')->get();
+}
+
+function xDriverRefundedMicros(): int
+{
+    return (int) WalletTransaction::query()->where('type', TransactionType::Refund)->sum('amount_micros');
+}
+
+function xMentionRequests(): Collection
+{
+    return Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/users/1/mentions'))
+        ->map(fn (array $pair): Request => $pair[0]);
+}
+
+test('a reply to the channel\'s post is a comment on it', function (): void {
+    Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => '500']);
+    Http::fake([xMentionsUrl() => Http::response(xMentionsPage([xReply('600', '500', '500', '1')]))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since);
+    $message = $result->messages[0];
+
+    expect($result->messages)->toHaveCount(1)
+        ->and($message->kind)->toBe(ConversationKind::Comment)
+        ->and($message->subject->platformId)->toBe('500')
+        ->and($message->platformMessageId)->toBe('600')
+        ->and($message->platformParentId)->toBeNull()
+        ->and($message->direction)->toBe(MessageDirection::Inbound)
+        ->and($message->authorPlatformId)->toBe('9')
+        ->and($message->authorName)->toBe('Fan')
+        ->and($message->authorUsername)->toBe('fan')
+        ->and($message->authorAvatarUrl)->toBe('https://pbs.example/fan.png')
+        ->and($message->body)->toBe('@brand hello')
+        ->and($message->platformUrl)->toBe('https://x.com/fan/status/600')
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000)
+        ->and(xDriverCharges()->sole()->operation)->toBe(Operation::XPostRead)
+        ->and(xDriverCharges()->sole()->quantity)->toBe(100)
+        ->and(xDriverRefundedMicros())->toBe(99 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertSentCount(1);
+});
+
+test('a reply deep in the thread of the channel\'s post is a comment on that post', function (): void {
+    InboxConversation::factory()->create([
+        'social_account_id' => $this->account->id,
+        'workspace_id' => $this->account->workspace_id,
+        'platform_conversation_id' => '500',
+        'platform_conversation_hash' => InboxConversation::hashOf('500'),
+    ]);
+    Http::fake([xMentionsUrl() => Http::response(xMentionsPage([xReply('700', '500', '650', '9')]))]);
+
+    $message = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since)->messages[0];
+
+    expect($message->kind)->toBe(ConversationKind::Comment)
+        ->and($message->subject->platformId)->toBe('500')
+        ->and($message->platformParentId)->toBe('650')
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertSentCount(1);
+});
+
+test('a post that only mentions the channel is a mention', function (): void {
+    Http::fake([xMentionsUrl() => Http::response(xMentionsPage([xTweet('800')]))]);
+
+    $message = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since)->messages[0];
+
+    expect($message->kind)->toBe(ConversationKind::Mention)
+        ->and($message->subject->platformId)->toBe('800')
+        ->and($message->subject->text)->toBe('@brand hello')
+        ->and($message->subject->url)->toBe('https://x.com/fan/status/800')
+        ->and($message->subject->participantUsername)->toBe('fan')
+        ->and($message->subject->participantName)->toBe('Fan')
+        ->and($message->platformParentId)->toBeNull()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('an unknown root is read once and charged one post', function (): void {
+    Http::fake([
+        xMentionsUrl() => Http::response(xMentionsPage([xReply('901', '850', '850', '1'), xReply('900', '850', '850', '1')])),
+        "{$this->api}/tweets/850*" => Http::response(['data' => xTweet('850', ['author_id' => '1', 'text' => 'Our launch'])]),
+    ]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since);
+
+    expect($result->messages)->toHaveCount(2)
+        ->and(collect($result->messages)->pluck('kind')->unique()->all())->toBe([ConversationKind::Comment])
+        ->and($result->messages[0]->subject->platformId)->toBe('850')
+        ->and($result->messages[0]->subject->publication?->providerPostId)->toBe('850')
+        ->and($result->messages[0]->subject->publication?->excerpt)->toBe('Our launch')
+        ->and($result->messages[0]->subject->publication?->permalink)->toBe('https://x.com/brand/status/850')
+        ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100, 1])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 3 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertSentCount(2);
+    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/tweets/850'));
+});
+
+test('an unknown root written by someone else is a mention and is not read again', function (): void {
+    Http::fake([
+        xMentionsUrl() => Http::sequence()
+            ->push(xMentionsPage([xReply('901', '850', '850', '1')]))
+            ->push(xMentionsPage([xReply('902', '850', '850', '1')])),
+        "{$this->api}/tweets/850*" => Http::response(['data' => xTweet('850', ['author_id' => '7'])]),
+    ]);
+
+    $first = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since);
+    $second = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, $first->cursor, $this->since);
+
+    expect($first->messages[0]->kind)->toBe(ConversationKind::Mention)
+        ->and($first->messages[0]->subject->platformId)->toBe('901')
+        ->and($first->messages[0]->platformParentId)->toBe('850')
+        ->and($second->messages[0]->kind)->toBe(ConversationKind::Mention)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 3 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertSentCount(3);
+});
+
+test('the cursor moves to the newest id and the next poll sends since_id', function (): void {
+    Http::fake([xMentionsUrl() => Http::sequence()
+        ->push(xMentionsPage([xTweet('1001'), xTweet('1000')]))
+        ->push(xMentionsPage([]))]);
+
+    $first = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since);
+    $second = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, $first->cursor, $this->since);
+
+    $request = xMentionRequests()->last();
+
+    expect($first->cursor)->toBe('1001')
+        ->and($second->cursor)->toBe('1001')
+        ->and($request['since_id'])->toBe('1001')
+        ->and($request->data())->not->toHaveKey('start_time')
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('the first poll after turning it on sends start_time and no since_id', function (): void {
+    Http::fake([xMentionsUrl() => Http::response(xMentionsPage([]))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since);
+
+    $request = xMentionRequests()->sole();
+
+    expect($request['start_time'])->toBe($this->enabledAt->toIso8601ZuluString())
+        ->and($request->data())->not->toHaveKey('since_id')
+        ->and($request['max_results'])->toBe(100)
+        ->and($request['exclude'])->toBe('retweets')
+        ->and($request['tweet.fields'])->toBe('created_at,conversation_id,in_reply_to_user_id,referenced_tweets,author_id,entities,attachments')
+        ->and($request['expansions'])->toBe('author_id,attachments.media_keys')
+        ->and($request['user.fields'])->toBe('name,username,profile_image_url')
+        ->and($request['media.fields'])->toBe('url,preview_image_url,type')
+        ->and($result->cursor)->toBeNull()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('the first poll reads from the backfill window when the inbox was turned on before it', function (): void {
+    $this->account->forceFill(['x_inbox_enabled_at' => now()->subDays(30)])->save();
+    Http::fake([xMentionsUrl() => Http::response(xMentionsPage([]))]);
+
+    app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since);
+
+    expect(xMentionRequests()->sole()['start_time'])->toBe($this->since->toIso8601ZuluString());
+});
+
+test('with comments off, mentions still arrive and comments are dropped', function (): void {
+    switchInboxOnlyOn(Platform::X, InboxTab::Mentions);
+    Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => '500']);
+    Http::fake([xMentionsUrl() => Http::response(xMentionsPage([xReply('600', '500', '500', '1'), xTweet('590')]))]);
+
+    $comment = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since);
+    $mention = app(XInboxDriver::class)->poll($this->account, ConversationKind::Mention, null, $this->since);
+
+    expect($comment->messages)->toBe([])
+        ->and($mention->messages)->toHaveCount(1)
+        ->and($mention->messages[0]->kind)->toBe(ConversationKind::Mention)
+        ->and($mention->messages[0]->platformMessageId)->toBe('590')
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertSentCount(1);
+});
+
+test('only one mentions read per cycle', function (): void {
+    Http::fake([xMentionsUrl() => Http::response(xMentionsPage([xTweet('800')]))]);
+
+    $comment = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since);
+    $mention = app(XInboxDriver::class)->poll($this->account, ConversationKind::Mention, '777', $this->since);
+
+    expect($comment->messages)->toHaveCount(1)
+        ->and($mention->messages)->toBe([])
+        ->and($mention->cursor)->toBe('777')
+        ->and(xDriverCharges())->toHaveCount(1)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertSentCount(1);
+});
+
+test('a second page is read and charged on its own', function (): void {
+    Http::fake([xMentionsUrl() => Http::sequence()
+        ->push(xMentionsPage([xTweet('1002'), xTweet('1001')], ['next_token' => 'page-2']))
+        ->push(xMentionsPage([xTweet('1000')], ['newest_id' => '1000']))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '900', $this->since);
+
+    expect($result->messages)->toHaveCount(3)
+        ->and($result->cursor)->toBe('1002')
+        ->and(xMentionRequests()->last()['pagination_token'])->toBe('page-2')
+        ->and(xMentionRequests()->last()['since_id'])->toBe('900')
+        ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100, 100])
+        ->and(xDriverRefundedMicros())->toBe(98 * 5_000 + 99 * 5_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 3 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a wallet that cannot cover the read skips the cycle quietly', function (): void {
+    $this->freezeTime();
+    setWalletBalanceThroughLedger($this->wallet, 1_000);
+    Http::fake();
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '900', $this->since);
+
+    expect($result->messages)->toBe([])
+        ->and($result->cursor)->toBe('900')
+        ->and($result->retryAt?->equalTo(now()->addMinutes(5)))->toBeTrue()
+        ->and(xDriverCharges())->toHaveCount(0)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertNothingSent();
+});
+
+test('with the wallet off nothing is charged and the first read starts at the backfill window', function (): void {
+    config()->set('trypost.wallet.enabled', false);
+    Http::fake([xMentionsUrl() => Http::response(xMentionsPage([xTweet('800')]))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since);
+
+    expect($result->messages)->toHaveCount(1)
+        ->and(xMentionRequests()->sole()['start_time'])->toBe($this->since->toIso8601ZuluString())
+        ->and(xDriverCharges())->toHaveCount(0)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000);
+});
+
+test('replies to x are as long as the account may post', function (): void {
+    $driver = app(XInboxDriver::class);
+
+    expect($driver->replyLength($this->account))->toBe($this->account->maxContentLength())
+        ->and($driver->prefillsMention())->toBeFalse()
+        ->and($driver->kinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]);
+});
