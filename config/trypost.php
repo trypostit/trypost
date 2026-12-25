@@ -88,15 +88,16 @@ return [
     |--------------------------------------------------------------------------
     |
     | Files served at /.well-known/{name} as plain text, keyed by name. The
-    | content always comes from the environment so no install serves another
+    | content comes from the environment so no install serves another
     | install's tokens; an empty value answers 404. Add a provider with one
-    | line here and one env variable.
+    | line here and one env variable. The Muse challenge is fixed: it is
+    | public and only verifies app.trypost.it.
     |
     */
 
     'well_known' => [
         'openai-apps-challenge' => env('OPENAI_APPS_CHALLENGE'),
-        'muse-challenge/'.env('MUSE_CHALLENGE') => transform(env('MUSE_CHALLENGE'), fn (string $token): string => "muse-challenge={$token}"),
+        'muse-challenge/cbb706488297205c60acb8134dfe5648dc6fc77308c1444f06879fdd835c8749' => 'muse-challenge=cbb706488297205c60acb8134dfe5648dc6fc77308c1444f06879fdd835c8749',
     ],
 
     /*
