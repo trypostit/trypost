@@ -107,6 +107,7 @@ return [
         ],
     ],
     'reply' => [
+        'x_link_price' => 'Una respuesta con enlace cuesta :price en X, en lugar de :plain.',
         'replying_to' => 'Respondiendo a :username',
         'placeholder' => 'Escribe una respuesta',
         'emoji' => 'Añadir emoji',
@@ -308,5 +309,12 @@ return [
             'conversing_consistently' => 'Conversando siempre',
             'community_champion' => 'Campeón de la comunidad',
         ],
+    ],
+    'x_balance' => [
+        'owner' => 'Tu saldo de :balance no cubre este envío en X. Para enviarlo, añade saldo.',
+        'member' => 'El saldo de :balance no cubre este envío en X. Para enviarlo, :owner tiene que añadir saldo.',
+        'owner_unsubscribed' => 'Tu saldo de :balance no cubre este envío en X. Para enviarlo, suscríbete y añade saldo.',
+        'add_funds' => 'Añadir saldo',
+        'subscribe' => 'Suscribirse ahora',
     ],
 ];

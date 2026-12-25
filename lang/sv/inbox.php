@@ -107,6 +107,7 @@ return [
         ],
     ],
     'reply' => [
+        'x_link_price' => 'Ett svar med en länk kostar :price på X i stället för :plain.',
         'replying_to' => 'Svarar :username',
         'placeholder' => 'Skriv ett svar',
         'emoji' => 'Lägg till emoji',
@@ -308,5 +309,12 @@ return [
             'conversing_consistently' => 'Samtalar konsekvent',
             'community_champion' => 'Communitymästare',
         ],
+    ],
+    'x_balance' => [
+        'owner' => 'Ditt saldo på :balance täcker inte att skicka det här på X. Fyll på saldo för att skicka det.',
+        'member' => 'Saldot på :balance täcker inte att skicka det här på X. :owner behöver fylla på saldo för att skicka det.',
+        'owner_unsubscribed' => 'Ditt saldo på :balance täcker inte att skicka det här på X. Prenumerera och fyll på saldo för att skicka det.',
+        'add_funds' => 'Fyll på saldo',
+        'subscribe' => 'Prenumerera nu',
     ],
 ];

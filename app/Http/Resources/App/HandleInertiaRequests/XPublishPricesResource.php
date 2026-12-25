@@ -11,7 +11,7 @@ use Illuminate\Http\Resources\Json\JsonResource;
 class XPublishPricesResource extends JsonResource
 {
     /**
-     * @return array{post_create_micros: int, post_create_with_link_micros: int, media_metadata_create_micros: int}
+     * @return array{post_create_micros: int, post_create_with_link_micros: int, media_metadata_create_micros: int, dm_create_micros: int}
      */
     public function toArray(Request $request): array
     {
@@ -19,6 +19,7 @@ class XPublishPricesResource extends JsonResource
             'post_create_micros' => Operation::XPostCreate->priceMicros(),
             'post_create_with_link_micros' => Operation::XPostCreateWithLink->priceMicros(),
             'media_metadata_create_micros' => Operation::XMediaMetadataCreate->priceMicros(),
+            'dm_create_micros' => Operation::XDmCreate->priceMicros(),
         ];
     }
 }

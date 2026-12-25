@@ -107,6 +107,7 @@ return [
         ],
     ],
     'reply' => [
+        'x_link_price' => '링크가 있는 답장은 X에서 :plain 대신 :price이(가) 듭니다.',
         'replying_to' => ':username님에게 답글',
         'placeholder' => '답글을 입력하세요',
         'emoji' => '이모지 추가',
@@ -308,5 +309,12 @@ return [
             'conversing_consistently' => '활발한 대화',
             'community_champion' => '커뮤니티 챔피언',
         ],
+    ],
+    'x_balance' => [
+        'owner' => '잔액 :balance(으)로는 X에 이 내용을 보내는 비용이 부족합니다. 보내려면 잔액을 추가하세요.',
+        'member' => '잔액 :balance(으)로는 X에 이 내용을 보내는 비용이 부족합니다. 보내려면 :owner 님이 잔액을 추가해야 합니다.',
+        'owner_unsubscribed' => '잔액 :balance(으)로는 X에 이 내용을 보내는 비용이 부족합니다. 보내려면 구독하고 잔액을 추가하세요.',
+        'add_funds' => '잔액 추가',
+        'subscribe' => '지금 구독하기',
     ],
 ];

@@ -107,6 +107,7 @@ return [
         ],
     ],
     'reply' => [
+        'x_link_price' => 'Eine Antwort mit Link kostet auf X :price statt :plain.',
         'replying_to' => 'Antwort an :username',
         'placeholder' => 'Schreibe eine Antwort',
         'emoji' => 'Emoji hinzufügen',
@@ -308,5 +309,12 @@ return [
             'conversing_consistently' => 'Stets im Gespräch',
             'community_champion' => 'Community-Champion',
         ],
+    ],
+    'x_balance' => [
+        'owner' => 'Dein Guthaben von :balance reicht nicht, um das auf X zu senden. Lade Guthaben auf, um es zu senden.',
+        'member' => 'Das Guthaben von :balance reicht nicht, um das auf X zu senden. Damit es gesendet werden kann, muss :owner Guthaben aufladen.',
+        'owner_unsubscribed' => 'Dein Guthaben von :balance reicht nicht, um das auf X zu senden. Schließe ein Abo ab und lade Guthaben auf, um es zu senden.',
+        'add_funds' => 'Guthaben aufladen',
+        'subscribe' => 'Jetzt abonnieren',
     ],
 ];

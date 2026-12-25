@@ -331,4 +331,10 @@ return [
             'subscribe' => 'Şimdi abone ol',
         ],
     ],
+    'x_inbox' => [
+        'title' => 'Gelen kutusu',
+        'description' => 'Bu kanalın yorumlarını, bahsetmelerini ve mesajlarını Gelen kutusunda okuyup yanıtlayın. Açtığınız andan itibaren dolmaya başlar ve her okuma ile yanıt bakiyenizden ödenir.',
+        'owner_only' => 'Gelen kutusunu bu kanal için yalnızca hesap sahibi açabilir.',
+        'save_failed' => 'Gelen kutusu güncellenemedi. Tekrar deneyin.',
+    ],
 ];

@@ -331,4 +331,10 @@ return [
             'subscribe' => 'Subscribe now',
         ],
     ],
+    'x_inbox' => [
+        'title' => 'Inbox',
+        'description' => 'Read and answer this channel\'s comments, mentions and messages in the Inbox. It fills from the moment you turn it on, and each read and reply is paid from your balance.',
+        'owner_only' => 'Only the account owner can turn on the Inbox for this channel.',
+        'save_failed' => 'Couldn\'t update the Inbox. Try again.',
+    ],
 ];

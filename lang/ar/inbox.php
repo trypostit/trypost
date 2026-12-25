@@ -107,6 +107,7 @@ return [
         ],
     ],
     'reply' => [
+        'x_link_price' => 'يكلّف الرد الذي يحتوي على رابط :price على X بدلًا من :plain.',
         'replying_to' => 'رد على :username',
         'placeholder' => 'اكتب ردًا',
         'emoji' => 'إضافة رمز تعبيري',
@@ -308,5 +309,12 @@ return [
             'conversing_consistently' => 'حوار مستمر',
             'community_champion' => 'بطل المجتمع',
         ],
+    ],
+    'x_balance' => [
+        'owner' => 'رصيدك :balance لا يغطي إرسال هذا على X. لإرساله، أضف رصيدًا.',
+        'member' => 'الرصيد :balance لا يغطي إرسال هذا على X. لإرساله، يجب أن يضيف :owner رصيدًا.',
+        'owner_unsubscribed' => 'رصيدك :balance لا يغطي إرسال هذا على X. لإرساله، اشترك وأضف رصيدًا.',
+        'add_funds' => 'إضافة رصيد',
+        'subscribe' => 'اشترك الآن',
     ],
 ];

@@ -91,11 +91,19 @@ const rejectedReply = computed(() =>
         : null,
 );
 
+const isRetryable = (message: InboxMessage): boolean => {
+    if (message.delivery_status !== 'failed') {
+        return false;
+    }
+
+    return message.can_retry;
+};
+
 const failedReply = computed(
     () =>
         [...props.thread.messages]
             .reverse()
-            .find((message) => message.delivery_status === 'failed') ?? null,
+            .find(isRetryable) ?? null,
 );
 
 const replyTarget = computed(

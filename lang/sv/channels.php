@@ -331,4 +331,10 @@ return [
             'subscribe' => 'Prenumerera nu',
         ],
     ],
+    'x_inbox' => [
+        'title' => 'Inkorg',
+        'description' => 'Läs och svara på kanalens kommentarer, omnämnanden och meddelanden i Inkorgen. Den fylls från det ögonblick du aktiverar den, och varje läsning och svar betalas från ditt saldo.',
+        'owner_only' => 'Endast kontoägaren kan aktivera Inkorgen för den här kanalen.',
+        'save_failed' => 'Det gick inte att uppdatera Inkorgen. Försök igen.',
+    ],
 ];

@@ -107,6 +107,7 @@ return [
         ],
     ],
     'reply' => [
+        'x_link_price' => 'Balasan dengan tautan berbiaya :price di X, bukan :plain.',
         'replying_to' => 'Membalas :username',
         'placeholder' => 'Tulis balasan',
         'emoji' => 'Tambah emoji',
@@ -308,5 +309,12 @@ return [
             'conversing_consistently' => 'Konsisten mengobrol',
             'community_champion' => 'Jagoan komunitas',
         ],
+    ],
+    'x_balance' => [
+        'owner' => 'Saldo kamu :balance tidak cukup untuk mengirim ini di X. Untuk mengirimnya, tambah saldo.',
+        'member' => 'Saldo :balance tidak cukup untuk mengirim ini di X. Untuk mengirimnya, :owner perlu menambah saldo.',
+        'owner_unsubscribed' => 'Saldo kamu :balance tidak cukup untuk mengirim ini di X. Untuk mengirimnya, berlangganan lalu tambah saldo.',
+        'add_funds' => 'Tambah saldo',
+        'subscribe' => 'Berlangganan',
     ],
 ];

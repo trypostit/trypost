@@ -46,6 +46,14 @@ const isOutbound = computed(() => props.message.direction === 'outbound');
 const isSending = computed(() => props.message.delivery_status === 'sending');
 const isFailed = computed(() => props.message.delivery_status === 'failed');
 
+const canRetry = computed((): boolean => {
+    if (!props.canReply) {
+        return false;
+    }
+
+    return props.message.can_retry;
+});
+
 const isAnonymousReviewer = computed(
     () => Boolean(props.rating) && !props.message.author.name && !props.message.author.username,
 );
@@ -254,7 +262,7 @@ const retryReply = (): void => {
                     $t('inbox.comment.failed', { network: networkLabel })
                 }}</span>
                 <Button
-                    v-if="canReply"
+                    v-if="canRetry"
                     variant="outline"
                     size="sm"
                     :loading="retrying"

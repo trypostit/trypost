@@ -331,4 +331,10 @@ return [
             'subscribe' => 'Nu abonneren',
         ],
     ],
+    'x_inbox' => [
+        'title' => 'Inbox',
+        'description' => 'Lees en beantwoord de reacties, vermeldingen en berichten van dit kanaal in de Inbox. Hij vult zich vanaf het moment dat je hem inschakelt, en elke keer lezen en elk antwoord wordt betaald met je tegoed.',
+        'owner_only' => 'Alleen de accounteigenaar kan de Inbox voor dit kanaal inschakelen.',
+        'save_failed' => 'De Inbox kon niet worden bijgewerkt. Probeer het opnieuw.',
+    ],
 ];

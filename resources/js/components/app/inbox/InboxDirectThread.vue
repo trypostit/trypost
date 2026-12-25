@@ -123,6 +123,18 @@ const windowHours = computed(() =>
         : 24,
 );
 
+const canRetryMessage = (message: InboxMessage): boolean => {
+    if (!props.canReply) {
+        return false;
+    }
+
+    if (!props.conversation.can_send_message) {
+        return false;
+    }
+
+    return message.can_retry;
+};
+
 const retryMessage = (message: InboxMessage): void => {
     retry(message.id);
 };
@@ -269,7 +281,7 @@ onMounted(scrollToBottom);
                             :message="message"
                             :platform="platform"
                             :participant-name="participantName"
-                            :can-retry="canReply && conversation.can_send_message"
+                            :can-retry="canRetryMessage(message)"
                             :retrying="isSending(message.id)"
                             :retry-error="errorFor(message.id)"
                             @retry="retryMessage"

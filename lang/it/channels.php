@@ -331,4 +331,10 @@ return [
             'subscribe' => 'Abbonati ora',
         ],
     ],
+    'x_inbox' => [
+        'title' => 'Posta in arrivo',
+        'description' => 'Leggi e rispondi a commenti, menzioni e messaggi di questo canale nella Posta in arrivo. Si riempie dal momento in cui la attivi, e ogni lettura e risposta viene pagata con il tuo saldo.',
+        'owner_only' => 'Solo il proprietario dell\'account può attivare la Posta in arrivo di questo canale.',
+        'save_failed' => 'Impossibile aggiornare la Posta in arrivo. Riprova.',
+    ],
 ];

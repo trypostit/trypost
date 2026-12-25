@@ -331,4 +331,10 @@ return [
             'subscribe' => 'Jetzt abonnieren',
         ],
     ],
+    'x_inbox' => [
+        'title' => 'Posteingang',
+        'description' => 'Lies und beantworte die Kommentare, Erwähnungen und Nachrichten dieses Kanals im Posteingang. Er füllt sich ab dem Moment, in dem du ihn aktivierst, und jedes Lesen und jede Antwort wird von deinem Guthaben bezahlt.',
+        'owner_only' => 'Nur der Kontoinhaber kann den Posteingang für diesen Kanal aktivieren.',
+        'save_failed' => 'Der Posteingang konnte nicht aktualisiert werden. Versuche es erneut.',
+    ],
 ];

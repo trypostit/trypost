@@ -107,6 +107,7 @@ return [
         ],
     ],
     'reply' => [
+        'x_link_price' => '带链接的回复在 X 上需要 :price，而不是 :plain。',
         'replying_to' => '回复 :username',
         'placeholder' => '写下回复',
         'emoji' => '添加表情',
@@ -308,5 +309,12 @@ return [
             'conversing_consistently' => '持续互动',
             'community_champion' => '社区达人',
         ],
+    ],
+    'x_balance' => [
+        'owner' => '你的余额 :balance 不足以支付在 X 上发送此内容的费用。要发送，请充值。',
+        'member' => '余额 :balance 不足以支付在 X 上发送此内容的费用。要发送，需要 :owner 充值。',
+        'owner_unsubscribed' => '你的余额 :balance 不足以支付在 X 上发送此内容的费用。要发送，请订阅并充值。',
+        'add_funds' => '充值',
+        'subscribe' => '立即订阅',
     ],
 ];

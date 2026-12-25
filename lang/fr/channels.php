@@ -331,4 +331,10 @@ return [
             'subscribe' => 'S\'abonner',
         ],
     ],
+    'x_inbox' => [
+        'title' => 'Boîte de réception',
+        'description' => 'Lisez et répondez aux commentaires, mentions et messages de ce canal dans la Boîte de réception. Elle se remplit à partir du moment où vous l\'activez, et chaque lecture et réponse est payée avec votre solde.',
+        'owner_only' => 'Seul le propriétaire du compte peut activer la Boîte de réception de ce canal.',
+        'save_failed' => 'Impossible de mettre à jour la Boîte de réception. Réessayez.',
+    ],
 ];

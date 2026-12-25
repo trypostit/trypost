@@ -107,6 +107,7 @@ return [
         ],
     ],
     'reply' => [
+        'x_link_price' => 'リンク付きの返信はXで :plain ではなく :price かかります。',
         'replying_to' => ':usernameさんへの返信',
         'placeholder' => '返信を入力',
         'emoji' => '絵文字を追加',
@@ -308,5 +309,12 @@ return [
             'conversing_consistently' => 'いつも会話中',
             'community_champion' => 'コミュニティの主役',
         ],
+    ],
+    'x_balance' => [
+        'owner' => '残高 :balance ではXへのこの送信の費用に足りません。送信するには、残高を追加してください。',
+        'member' => '残高 :balance ではXへのこの送信の費用に足りません。送信するには、:owner が残高を追加する必要があります。',
+        'owner_unsubscribed' => '残高 :balance ではXへのこの送信の費用に足りません。送信するには、プランに申し込んで残高を追加してください。',
+        'add_funds' => '残高を追加',
+        'subscribe' => '今すぐ申し込む',
     ],
 ];

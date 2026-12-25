@@ -3,11 +3,19 @@ import { computed, onMounted, useTemplateRef, watch } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import InboxComposerPill from '@/components/app/inbox/InboxComposerPill.vue';
+import XBalanceWarning from '@/components/app/XBalanceWarning.vue';
 import InputError from '@/components/InputError.vue';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { useInboxReplies } from '@/composables/app/inbox/useInboxReplies';
+import { useXSendBalance } from '@/composables/app/useXSendBalance';
 import { byteLength, characterCount, isBlankText } from '@/lib/app/characters';
+import { xReplyCostMicros } from '@/lib/app/xInboxCost';
+import { containsXLink } from '@/lib/app/xLinks';
+import { filled } from '@/lib/helpers';
+import { currencyFromMicros } from '@/lib/money';
 import type { InboxChannel, InboxMessage } from '@/types/app/inbox';
+import type { XPublishPrices } from '@/types/app/wallet';
+import { Platform } from '@/types/platform';
 
 const props = defineProps<{
     target: InboxMessage;
@@ -62,7 +70,61 @@ const error = computed(() => errorFor(props.target.id));
 const isOnlyMention = computed(
     () => !props.initialText && prefill.value !== '' && text.value.trim() === prefill.value.trim(),
 );
-const canSend = computed(() => !isBlankText(text.value) && !isOnlyMention.value && !isTooLong.value);
+
+const isX = computed((): boolean => {
+    if (!filled(props.channel)) {
+        return false;
+    }
+
+    return props.channel.platform === Platform.X;
+});
+
+const replyCostMicros = (prices: XPublishPrices, linkTlds: readonly string[]): number => {
+    if (!isX.value) {
+        return 0;
+    }
+
+    return xReplyCostMicros(text.value, linkTlds, prices);
+};
+
+const { shortWallet, prices, linkTlds } = useXSendBalance(replyCostMicros);
+
+const linkPrice = computed((): Record<string, string> | null => {
+    const current = prices.value;
+
+    if (!isX.value) {
+        return null;
+    }
+
+    if (!filled(current)) {
+        return null;
+    }
+
+    if (!containsXLink(text.value, linkTlds.value)) {
+        return null;
+    }
+
+    return {
+        price: currencyFromMicros(current.post_create_with_link_micros),
+        plain: currencyFromMicros(current.post_create_micros),
+    };
+});
+
+const canSend = computed((): boolean => {
+    if (isBlankText(text.value)) {
+        return false;
+    }
+
+    if (isOnlyMention.value) {
+        return false;
+    }
+
+    if (isTooLong.value) {
+        return false;
+    }
+
+    return !filled(shortWallet.value);
+});
 
 const focusEditor = (): void => {
     pill.value?.focusAtEnd();
@@ -167,6 +229,22 @@ const handleKeydown = (event: KeyboardEvent): void => {
         >
             {{ $t('inbox.review.replaces_reply') }}
         </p>
+        <p
+            v-if="linkPrice"
+            class="ms-10 text-xs leading-[18px] text-muted-foreground"
+            data-testid="inbox-reply-x-link-price"
+        >
+            {{ $t('inbox.reply.x_link_price', linkPrice) }}
+        </p>
+        <XBalanceWarning
+            v-if="shortWallet"
+            class="ms-10"
+            :wallet="shortWallet"
+            message-group="inbox.x_balance"
+            link-group="inbox.x_balance"
+            test-id-prefix="inbox-reply-x-balance"
+            data-testid="inbox-reply-x-balance-warning"
+        />
         <InputError :message="error" class="ms-10" />
     </div>
 </template>

@@ -3,11 +3,16 @@ import { computed } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import InboxComposerPill from '@/components/app/inbox/InboxComposerPill.vue';
+import XBalanceWarning from '@/components/app/XBalanceWarning.vue';
 import InputError from '@/components/InputError.vue';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { useInboxDirectMessages } from '@/composables/app/inbox/useInboxDirectMessages';
+import { useXSendBalance } from '@/composables/app/useXSendBalance';
 import { byteLength, characterCount, isBlankText } from '@/lib/app/characters';
+import { xMessageCostMicros } from '@/lib/app/xInboxCost';
+import { filled } from '@/lib/helpers';
 import type { InboxChannel, InboxConversation } from '@/types/app/inbox';
+import type { XPublishPrices } from '@/types/app/wallet';
 import { Platform } from '@/types/platform';
 
 const props = defineProps<{
@@ -47,7 +52,32 @@ const showsCounter = computed(
 );
 const sending = computed(() => isSending(props.conversation.id));
 const error = computed(() => errorFor(props.conversation.id));
-const canSend = computed(() => !isBlankText(text.value) && text.value.trim() !== prefill.value.trim() && !isTooLong.value);
+
+const messageCostMicros = (prices: XPublishPrices): number => {
+    if (props.conversation.channel.platform !== Platform.X) {
+        return 0;
+    }
+
+    return xMessageCostMicros(prices);
+};
+
+const { shortWallet } = useXSendBalance(messageCostMicros);
+
+const canSend = computed((): boolean => {
+    if (isBlankText(text.value)) {
+        return false;
+    }
+
+    if (text.value.trim() === prefill.value.trim()) {
+        return false;
+    }
+
+    if (isTooLong.value) {
+        return false;
+    }
+
+    return !filled(shortWallet.value);
+});
 
 const notifySent = (): void => {
     emit('sent');
@@ -96,6 +126,15 @@ const sendMessage = (): void => {
                 @send="sendMessage"
             />
         </div>
+        <XBalanceWarning
+            v-if="shortWallet"
+            class="ms-10"
+            :wallet="shortWallet"
+            message-group="inbox.x_balance"
+            link-group="inbox.x_balance"
+            test-id-prefix="inbox-dm-x-balance"
+            data-testid="inbox-dm-x-balance-warning"
+        />
         <InputError :message="error" class="ms-10" />
     </div>
 </template>

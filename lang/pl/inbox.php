@@ -107,6 +107,7 @@ return [
         ],
     ],
     'reply' => [
+        'x_link_price' => 'Odpowiedź z linkiem kosztuje na X :price zamiast :plain.',
         'replying_to' => 'Odpowiedź dla :username',
         'placeholder' => 'Napisz odpowiedź',
         'emoji' => 'Dodaj emoji',
@@ -308,5 +309,12 @@ return [
             'conversing_consistently' => 'Stały kontakt',
             'community_champion' => 'Serce społeczności',
         ],
+    ],
+    'x_balance' => [
+        'owner' => 'Saldo :balance nie pokrywa wysłania tego na X. Aby to wysłać, doładuj saldo.',
+        'member' => 'Saldo :balance nie pokrywa wysłania tego na X. Aby to wysłać, :owner musi doładować saldo.',
+        'owner_unsubscribed' => 'Saldo :balance nie pokrywa wysłania tego na X. Aby to wysłać, wykup subskrypcję i doładuj saldo.',
+        'add_funds' => 'Doładuj saldo',
+        'subscribe' => 'Subskrybuj teraz',
     ],
 ];

@@ -331,4 +331,10 @@ return [
             'subscribe' => 'Assinar agora',
         ],
     ],
+    'x_inbox' => [
+        'title' => 'Caixa de entrada',
+        'description' => 'Leia e responda os comentários, menções e mensagens deste canal na Caixa de entrada. Ela começa a encher a partir do momento em que você ativa, e cada leitura e resposta é paga com seu saldo.',
+        'owner_only' => 'Só o dono da conta pode ativar a Caixa de entrada deste canal.',
+        'save_failed' => 'Não foi possível atualizar a Caixa de entrada. Tente de novo.',
+    ],
 ];

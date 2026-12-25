@@ -107,6 +107,7 @@ return [
         ],
     ],
     'reply' => [
+        'x_link_price' => 'Een antwoord met een link kost :price op X, in plaats van :plain.',
         'replying_to' => 'Antwoord aan :username',
         'placeholder' => 'Schrijf een antwoord',
         'emoji' => 'Emoji toevoegen',
@@ -308,5 +309,12 @@ return [
             'conversing_consistently' => 'Altijd in gesprek',
             'community_champion' => 'Communitykampioen',
         ],
+    ],
+    'x_balance' => [
+        'owner' => 'Je tegoed van :balance dekt dit bericht op X niet. Waardeer op om het te versturen.',
+        'member' => 'Het tegoed van :balance dekt dit bericht op X niet. Om het te versturen, moet :owner opwaarderen.',
+        'owner_unsubscribed' => 'Je tegoed van :balance dekt dit bericht op X niet. Neem een abonnement en waardeer op om het te versturen.',
+        'add_funds' => 'Opwaarderen',
+        'subscribe' => 'Nu abonneren',
     ],
 ];

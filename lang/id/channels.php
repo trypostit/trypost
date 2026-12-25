@@ -331,4 +331,10 @@ return [
             'subscribe' => 'Berlangganan',
         ],
     ],
+    'x_inbox' => [
+        'title' => 'Inbox',
+        'description' => 'Baca dan balas komentar, mention, dan pesan kanal ini di Inbox. Inbox mulai terisi sejak kamu mengaktifkannya, dan setiap pembacaan serta balasan dibayar dari saldo kamu.',
+        'owner_only' => 'Hanya pemilik akun yang bisa mengaktifkan Inbox untuk kanal ini.',
+        'save_failed' => 'Inbox tidak bisa diperbarui. Coba lagi.',
+    ],
 ];

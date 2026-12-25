@@ -107,6 +107,7 @@ return [
         ],
     ],
     'reply' => [
+        'x_link_price' => 'Bağlantılı bir yanıt X\'te :plain yerine :price tutar.',
         'replying_to' => ':username kişisine yanıt',
         'placeholder' => 'Bir yanıt yaz',
         'emoji' => 'Emoji ekle',
@@ -308,5 +309,12 @@ return [
             'conversing_consistently' => 'Sürekli sohbet',
             'community_champion' => 'Topluluk şampiyonu',
         ],
+    ],
+    'x_balance' => [
+        'owner' => 'Bakiyeniz (:balance) bunu X\'te göndermeyi karşılamıyor. Göndermek için bakiye yükleyin.',
+        'member' => 'Bakiye (:balance) bunu X\'te göndermeyi karşılamıyor. Göndermek için :owner bakiye yüklemeli.',
+        'owner_unsubscribed' => 'Bakiyeniz (:balance) bunu X\'te göndermeyi karşılamıyor. Göndermek için abone olun ve bakiye yükleyin.',
+        'add_funds' => 'Bakiye yükle',
+        'subscribe' => 'Şimdi abone ol',
     ],
 ];

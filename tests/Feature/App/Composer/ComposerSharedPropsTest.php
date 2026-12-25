@@ -196,6 +196,7 @@ test('the tld list and the x prices are shared only with the wallet on', functio
                 'post_create_micros' => Operation::XPostCreate->priceMicros(),
                 'post_create_with_link_micros' => Operation::XPostCreateWithLink->priceMicros(),
                 'media_metadata_create_micros' => Operation::XMediaMetadataCreate->priceMicros(),
+                'dm_create_micros' => Operation::XDmCreate->priceMicros(),
             ]);
     }
 })->with(['wallet on' => [true], 'wallet off' => [false]]);
