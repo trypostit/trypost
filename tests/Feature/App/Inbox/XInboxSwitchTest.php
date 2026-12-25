@@ -133,7 +133,7 @@ test('turning it on twice keeps the first timestamp', function () {
 });
 
 test('turning it on clears the cursors of that channel only', function () {
-    $state = InboxSyncState::factory()->create(['social_account_id' => $this->channel->id, 'kind' => ConversationKind::Comment, 'cursor' => 'old']);
+    $state = InboxSyncState::factory()->create(['social_account_id' => $this->channel->id, 'kind' => ConversationKind::Comment, 'cursor' => 'old', 'next_sync_at' => now()->addDay()]);
     $other = InboxSyncState::factory()->create([
         'social_account_id' => SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id])->id,
         'kind' => ConversationKind::Comment,
@@ -143,6 +143,7 @@ test('turning it on clears the cursors of that channel only', function () {
     app(UpdateChannelXInbox::class)->execute($this->channel, true, $this->owner);
 
     expect($state->fresh()->cursor)->toBeNull()
+        ->and($state->fresh()->next_sync_at)->toBeNull()
         ->and($other->fresh()->cursor)->toBe('other');
 });
 
@@ -170,6 +171,15 @@ test('the X inbox is not available with every X switch off', function () {
 
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $this->channel))
+        ->assertInertia(fn ($page) => $page->where('channel.x_inbox_available', false));
+});
+
+test('the X inbox is not available on a channel that is not X', function () {
+    switchInbox(true);
+    $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
+
+    $this->actingAs($this->owner)
+        ->get(route('app.channels.settings', $linkedin))
         ->assertInertia(fn ($page) => $page->where('channel.x_inbox_available', false));
 });
 
