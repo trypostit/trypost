@@ -142,8 +142,8 @@ test('x asks for the message scopes only when messages are on', function () {
     expect(Platform::X->inboxConnectScopes())->toBe(['tweet.read', 'users.read', 'dm.read', 'dm.write']);
 });
 
-test('x connect asks for the message scopes by default', function () {
-    expect(data_get(configWith('trypost', ['X_SCOPES' => '']), 'platforms.x.scopes'))->toContain('dm.read', 'dm.write');
+test('x connect leaves the message scopes to the inbox messages switch', function () {
+    expect(data_get(configWith('trypost', ['X_SCOPES' => '']), 'platforms.x.scopes'))->not->toContain('dm.read')->not->toContain('dm.write');
 });
 
 test('the x inbox is polled every five minutes unless the env says otherwise', function (string $env, string $key) {

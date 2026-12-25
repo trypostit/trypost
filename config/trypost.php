@@ -665,7 +665,7 @@ return [
             'enabled' => env('X_ENABLED', true),
             'daily_post_limit' => (int) env('X_DAILY_POST_LIMIT', 50),
             'daily_post_limit_verified' => (int) env('X_DAILY_POST_LIMIT_VERIFIED', 100),
-            'scopes' => ConfigEnvironment::oauthScopes('X_SCOPES', 'tweet.read,tweet.write,users.read,media.write,offline.access,dm.read,dm.write'),
+            'scopes' => ConfigEnvironment::oauthScopes('X_SCOPES', 'tweet.read,tweet.write,users.read,media.write,offline.access'),
             'required_scopes' => ['tweet.read', 'users.read', 'media.write', 'offline.access'],
             'permissions' => [
                 'publish' => ['scopes' => ['tweet.write']],
