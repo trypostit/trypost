@@ -434,3 +434,65 @@ test('replies to x are as long as the account may post', function (): void {
         ->and($driver->prefillsMention())->toBeFalse()
         ->and($driver->kinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]);
 });
+
+test('a balance that runs out after the first page keeps the posts already paid for and the cursor where it was', function (): void {
+    $this->freezeTime();
+    setWalletBalanceThroughLedger($this->wallet, 505_000);
+    Http::fake([xMentionsUrl() => Http::response(xMentionsPage([xTweet('1002'), xTweet('1001')], ['next_token' => 'page-2']))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '900', $this->since);
+
+    expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['1002', '1001'])
+        ->and($result->cursor)->toBe('900')
+        ->and($result->unfunded)->toBeTrue()
+        ->and($result->retryAt?->equalTo(now()->addMinutes(5)))->toBeTrue()
+        ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100])
+        ->and(xDriverRefundedMicros())->toBe(98 * 5_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(505_000 - 2 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertSentCount(1);
+});
+
+test('a rate limit after the first page keeps the posts already paid for and waits for the reset', function (): void {
+    $this->freezeTime();
+    Sleep::fake();
+    $resetAt = now()->addMinutes(12)->startOfSecond();
+    $limited = ['x-rate-limit-reset' => (string) $resetAt->getTimestamp()];
+    Http::fake([xMentionsUrl() => Http::sequence()
+        ->push(xMentionsPage([xTweet('1002'), xTweet('1001')], ['next_token' => 'page-2']))
+        ->push(['title' => 'Too Many Requests'], 429, $limited)
+        ->push(['title' => 'Too Many Requests'], 429, $limited)
+        ->push(['title' => 'Too Many Requests'], 429, $limited)]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '900', $this->since);
+
+    expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['1002', '1001'])
+        ->and($result->cursor)->toBe('900')
+        ->and($result->unfunded)->toBeFalse()
+        ->and($result->retryAt?->getTimestamp())->toBe($resetAt->getTimestamp())
+        ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100, 100])
+        ->and(xDriverRefundedMicros())->toBe(98 * 5_000 + 100 * 5_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('the next poll after a short balance reads the same posts again without charging them twice', function (): void {
+    $this->freezeTime();
+    setWalletBalanceThroughLedger($this->wallet, 505_000);
+    Http::fake([xMentionsUrl() => Http::sequence()
+        ->push(xMentionsPage([xTweet('1002'), xTweet('1001')], ['next_token' => 'page-2']))
+        ->push(xMentionsPage([xTweet('1002'), xTweet('1001')], ['next_token' => 'page-2']))
+        ->push(xMentionsPage([xTweet('1000')], ['newest_id' => '1000']))]);
+
+    $first = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '900', $this->since);
+    fundWalletThroughLedger($this->wallet, 1_000_000);
+    $second = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, $first->cursor, $this->since);
+
+    expect(xMentionRequests()->get(1)['since_id'])->toBe('900')
+        ->and(collect($second->messages)->pluck('platformMessageId')->all())->toBe(['1002', '1001', '1000'])
+        ->and($second->cursor)->toBe('1002')
+        ->and($second->unfunded)->toBeFalse()
+        ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100, 100, 100])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(505_000 + 1_000_000 - 3 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});

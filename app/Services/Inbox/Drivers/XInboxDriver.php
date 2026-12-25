@@ -36,6 +36,7 @@ use App\Services\Inbox\InboxDrivers;
 use App\Support\Wallet\XBilledResources;
 use App\Support\Wallet\XPublishCost;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
@@ -92,10 +93,31 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
         $cursor = $this->sharedCursor($account, $kind, $cursor);
 
         try {
-            return $this->pollMentions($account, $cursor, $since);
+            return $this->pollMentions($account, $kind, $cursor, $since);
         } catch (XInboxReadSkipped) {
-            return new PollResult([], $cursor, retryAt: now()->addMinutes(SyncInboxAccount::pollMinutes($account, $kind)));
+            return $this->skippedPoll($account, $kind, $cursor);
         }
+    }
+
+    /**
+     * The smallest read a poll of this kind pays for before it can take in
+     * anything new: the mentions page, or the newest direct message event and
+     * the small first page behind it.
+     */
+    public static function pollReadQuantity(ConversationKind $kind): int
+    {
+        return match ($kind) {
+            ConversationKind::Comment, ConversationKind::Mention => self::PAGE_SIZE,
+            ConversationKind::DirectMessage => self::DM_PROBE_SIZE + self::DM_FIRST_PAGE_SIZE,
+        };
+    }
+
+    /**
+     * @param  list<IncomingMessage>  $messages
+     */
+    private function skippedPoll(SocialAccount $account, ConversationKind $kind, ?string $cursor, array $messages = []): PollResult
+    {
+        return new PollResult($messages, $cursor, retryAt: now()->addMinutes(SyncInboxAccount::pollMinutes($account, $kind)), unfunded: true);
     }
 
     private function pollDirectMessages(SocialAccount $account, ?string $cursor, CarbonImmutable $since): PollResult
@@ -103,14 +125,19 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
         try {
             return $this->readDirectMessages($account, $cursor, $since);
         } catch (XInboxReadSkipped) {
-            return new PollResult([], $cursor, retryAt: now()->addMinutes(SyncInboxAccount::pollMinutes($account, ConversationKind::DirectMessage)));
+            return $this->skippedPoll($account, ConversationKind::DirectMessage, $cursor);
         } catch (XInboxReadFailed $exception) {
             if (! $exception->isLimit()) {
                 throw $exception;
             }
 
-            return new PollResult([], $cursor, retryAt: $exception->retryAt ?? now()->addMinutes(self::RATE_LIMIT_WINDOW_MINUTES));
+            return new PollResult([], $cursor, retryAt: $this->limitLiftsAt($exception));
         }
+    }
+
+    private function limitLiftsAt(XInboxReadFailed $exception): CarbonInterface
+    {
+        return $exception->retryAt ?? now()->addMinutes(self::RATE_LIMIT_WINDOW_MINUTES);
     }
 
     /**
@@ -118,7 +145,9 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
      * a day (X bills an event once per UTC day); only when it is new are the
      * pages read back to the cursor, or to the lower bound on the first read.
      * X bills every event a page returns, new or not, so the first page is
-     * small and full pages follow only while every event read is new.
+     * small and full pages follow only while every event read is new. A page
+     * the balance or a limit stops keeps the events already read and the
+     * cursor where it was, so the next poll reaches the unread ones.
      *
      * @throws XInboxReadSkipped
      * @throws XInboxReadFailed
@@ -134,15 +163,23 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
         }
 
         if (! $this->isNewDirectMessage($newest, $cursor, $stopAt)) {
-            return new PollResult([], (string) $newestId);
+            return new PollResult([], $this->laterId($cursor, (string) $newestId));
         }
 
         $responses = [];
         $events = collect();
         $paginationToken = null;
+        $stopped = null;
 
         for ($page = 0; $page < self::MAX_PAGES; $page++) {
-            $response = $this->dmEvents($account, $this->dmPageSize($page), $paginationToken);
+            try {
+                $response = $this->dmEvents($account, $this->dmPageSize($page), $paginationToken);
+            } catch (XInboxReadSkipped|XInboxReadFailed $exception) {
+                $stopped = $this->stoppedAfterFirstPage($exception, $responses);
+
+                break;
+            }
+
             $responses[] = $response;
             $read = $response->collect('data');
             $fresh = $read->takeWhile(fn (array $event): bool => $this->isNewDirectMessage($event, $cursor, $stopAt));
@@ -155,15 +192,60 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
         }
 
         $mapper = XDirectMessageMapper::fromResponses($account, $responses);
+        $messages = $events
+            ->filter(fn (array $event): bool => $mapper->isOneToOne($event))
+            ->map(fn (array $event): IncomingMessage => $mapper->message($event))
+            ->values()
+            ->all();
 
-        return new PollResult(
-            $events
-                ->filter(fn (array $event): bool => $mapper->isOneToOne($event))
-                ->map(fn (array $event): IncomingMessage => $mapper->message($event))
-                ->values()
-                ->all(),
-            (string) $newestId,
-        );
+        if (filled($stopped)) {
+            return $this->stoppedPoll($account, ConversationKind::DirectMessage, $cursor, $messages, $stopped);
+        }
+
+        return new PollResult($messages, (string) $newestId);
+    }
+
+    /**
+     * A page the balance or a limit stops after pages were already read keeps
+     * those pages; on the first page it stops the poll as before.
+     *
+     * @param  list<Response>  $responses
+     *
+     * @throws XInboxReadSkipped
+     * @throws XInboxReadFailed
+     */
+    private function stoppedAfterFirstPage(XInboxReadSkipped|XInboxReadFailed $exception, array $responses): XInboxReadSkipped|XInboxReadFailed
+    {
+        if (blank($responses)) {
+            throw $exception;
+        }
+
+        if ($exception instanceof XInboxReadFailed && ! $exception->isLimit()) {
+            throw $exception;
+        }
+
+        return $exception;
+    }
+
+    /**
+     * @param  list<IncomingMessage>  $messages
+     */
+    private function stoppedPoll(SocialAccount $account, ConversationKind $kind, ?string $cursor, array $messages, XInboxReadSkipped|XInboxReadFailed $stopped): PollResult
+    {
+        if ($stopped instanceof XInboxReadSkipped) {
+            return $this->skippedPoll($account, $kind, $cursor, $messages);
+        }
+
+        return new PollResult($messages, $cursor, retryAt: $this->limitLiftsAt($stopped));
+    }
+
+    private function laterId(?string $cursor, string $id): string
+    {
+        if (filled($cursor) && (int) $cursor > (int) $id) {
+            return $cursor;
+        }
+
+        return $id;
     }
 
     private function dmPageSize(int $page): int
@@ -197,27 +279,38 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
     }
 
     /**
+     * X answers 403 to a direct message read the app or the account may not
+     * make: a known state the inbox shows, never a failure to report.
+     *
      * @throws XInboxReadSkipped
      * @throws XInboxReadFailed
      */
     private function dmEvents(SocialAccount $account, int $maxResults, ?string $paginationToken): Response
     {
-        return $this->chargedInboxRead(
-            $account,
-            Operation::XDmEventRead,
-            XBilledResources::DM_EVENT,
-            $maxResults,
-            fn (): Response => $this->get($account, '/dm_events', [
-                'max_results' => $maxResults,
-                'pagination_token' => $paginationToken,
-                'event_types' => 'MessageCreate',
-                'dm_event.fields' => 'created_at,dm_conversation_id,sender_id,participant_ids,attachments,text',
-                'expansions' => 'sender_id,participant_ids,attachments.media_keys',
-                'user.fields' => 'name,username,profile_image_url',
-                'media.fields' => 'url,preview_image_url,type',
-            ]),
-            fn (Response $response): array => $response->collect('data')->pluck('id')->map(fn (mixed $id): string => (string) $id)->all(),
-        );
+        try {
+            return $this->chargedInboxRead(
+                $account,
+                Operation::XDmEventRead,
+                XBilledResources::DM_EVENT,
+                $maxResults,
+                fn (): Response => $this->get($account, '/dm_events', [
+                    'max_results' => $maxResults,
+                    'pagination_token' => $paginationToken,
+                    'event_types' => 'MessageCreate',
+                    'dm_event.fields' => 'created_at,dm_conversation_id,sender_id,participant_ids,attachments,text',
+                    'expansions' => 'sender_id,participant_ids,attachments.media_keys',
+                    'user.fields' => 'name,username,profile_image_url',
+                    'media.fields' => 'url,preview_image_url,type',
+                ]),
+                fn (Response $response): array => $response->collect('data')->pluck('id')->map(fn (mixed $id): string => (string) $id)->all(),
+            );
+        } catch (XInboxReadFailed $exception) {
+            if ($exception->isForbidden()) {
+                throw new DirectMessagesUnavailableException('X refuses direct message reads for this channel.', previous: $exception);
+            }
+
+            throw $exception;
+        }
     }
 
     private function readsMentions(SocialAccount $account, ConversationKind $kind): bool
@@ -246,31 +339,29 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
     }
 
     /**
+     * A page the balance or a limit stops keeps the pages already read, and
+     * the cursor stays where it was: X lists mentions newest first, so the
+     * unread ones are older than every post read, and the next poll reads
+     * again from the cursor (the posts already paid for that UTC day are
+     * refunded).
+     *
      * @throws XInboxReadSkipped
+     * @throws XInboxReadFailed
      */
-    private function pollMentions(SocialAccount $account, ?string $cursor, CarbonImmutable $since): PollResult
+    private function pollMentions(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): PollResult
     {
         $responses = [];
         $paginationToken = null;
+        $stopped = null;
 
         for ($page = 0; $page < self::MAX_PAGES; $page++) {
-            $response = $this->chargedInboxRead(
-                $account,
-                Operation::XPostRead,
-                XBilledResources::POST,
-                self::PAGE_SIZE,
-                fn (): Response => $this->get($account, "/users/{$account->platform_user_id}/mentions", [
-                    ...$this->lowerBound($account, $cursor, $since),
-                    'max_results' => self::PAGE_SIZE,
-                    'pagination_token' => $paginationToken,
-                    'exclude' => 'retweets',
-                    'tweet.fields' => self::TWEET_FIELDS,
-                    'expansions' => 'author_id,attachments.media_keys',
-                    'user.fields' => 'name,username,profile_image_url',
-                    'media.fields' => 'url,preview_image_url,type',
-                ]),
-                fn (Response $response): array => $response->collect('data')->pluck('id')->map(fn (mixed $id): string => (string) $id)->all(),
-            );
+            try {
+                $response = $this->mentionsPage($account, $cursor, $since, $paginationToken);
+            } catch (XInboxReadSkipped|XInboxReadFailed $exception) {
+                $stopped = $this->stoppedAfterFirstPage($exception, $responses);
+
+                break;
+            }
 
             $responses[] = $response;
             $paginationToken = $response->json('meta.next_token');
@@ -283,10 +374,37 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
         $mapper = XMentionMapper::fromResponses($account, $responses);
         [$roots, $publications, $unread] = $this->classifyRoots($account, $mapper);
         $heldBack = $mapper->tweets->filter(fn (array $tweet): bool => $unread->contains((string) data_get($tweet, 'conversation_id')) && ! XMentionMapper::isRoot($tweet));
+        $messages = $this->messages($account, $mapper, $mapper->tweets->diffKeys($heldBack), $roots, $publications);
 
-        return new PollResult(
-            $this->messages($account, $mapper, $mapper->tweets->diffKeys($heldBack), $roots, $publications),
-            $this->nextCursor(head($responses), $cursor, $heldBack),
+        if (filled($stopped)) {
+            return $this->stoppedPoll($account, $kind, $cursor, $messages, $stopped);
+        }
+
+        return new PollResult($messages, $this->nextCursor(head($responses), $cursor, $heldBack));
+    }
+
+    /**
+     * @throws XInboxReadSkipped
+     * @throws XInboxReadFailed
+     */
+    private function mentionsPage(SocialAccount $account, ?string $cursor, CarbonImmutable $since, ?string $paginationToken): Response
+    {
+        return $this->chargedInboxRead(
+            $account,
+            Operation::XPostRead,
+            XBilledResources::POST,
+            self::PAGE_SIZE,
+            fn (): Response => $this->get($account, "/users/{$account->platform_user_id}/mentions", [
+                ...$this->lowerBound($account, $cursor, $since),
+                'max_results' => self::PAGE_SIZE,
+                'pagination_token' => $paginationToken,
+                'exclude' => 'retweets',
+                'tweet.fields' => self::TWEET_FIELDS,
+                'expansions' => 'author_id,attachments.media_keys',
+                'user.fields' => 'name,username,profile_image_url',
+                'media.fields' => 'url,preview_image_url,type',
+            ]),
+            fn (Response $response): array => $response->collect('data')->pluck('id')->map(fn (mixed $id): string => (string) $id)->all(),
         );
     }
 

@@ -12,11 +12,13 @@ final readonly class PollResult
      * @param  list<IncomingMessage>  $messages
      * @param  CarbonInterface|null  $retryAt  when a poll stopped at the network's limit, when that limit lifts
      * @param  bool  $partial  the poll stopped at its budget and the cursor resumes where it stopped
+     * @param  bool  $unfunded  the poll stopped because the wallet could not cover a read
      */
     public function __construct(
         public array $messages,
         public ?string $cursor,
         public ?CarbonInterface $retryAt = null,
         public bool $partial = false,
+        public bool $unfunded = false,
     ) {}
 }

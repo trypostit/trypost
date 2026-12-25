@@ -8,6 +8,7 @@ use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
+use App\Exceptions\Inbox\DirectMessagesUnavailableException;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\SocialAccount;
 use App\Models\WalletTransaction;
@@ -296,4 +297,71 @@ test('direct messages on x take 10,000 characters and have no reply window', fun
         ->and($limit->unit)->toBe(ReplyLengthUnit::Characters)
         ->and($driver->hasReplyWindow())->toBeFalse()
         ->and($driver->replyWindowEndsAt(now()->toImmutable()))->toBeNull();
+});
+
+test('a balance that runs out after the first page keeps the messages already paid for and the cursor where it was', function (): void {
+    $this->freezeTime();
+    setWalletBalanceThroughLedger($this->wallet, 200_000);
+    Http::fake([xDmUrl() => Http::sequence()
+        ->push(xDmPage([xDmEvent('5020')]))
+        ->push(xDmPage(collect(range(5020, 5011))->map(fn (int $id): array => xDmEvent((string) $id))->all(), ['next_token' => 'older']))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since);
+
+    expect($result->messages)->toHaveCount(10)
+        ->and($result->cursor)->toBe('5000')
+        ->and($result->unfunded)->toBeTrue()
+        ->and($result->retryAt?->equalTo(now()->addMinutes(5)))->toBeTrue()
+        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1, 10])
+        ->and(xDmRefundedMicros())->toBe(10_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(200_000 - 10 * 10_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertSentCount(2);
+});
+
+test('a rate limit after the first page keeps the messages already paid for', function (): void {
+    $this->freezeTime();
+    Sleep::fake();
+    $resetAt = now()->addMinutes(12)->startOfSecond();
+    $limited = ['x-rate-limit-reset' => (string) $resetAt->getTimestamp()];
+    Http::fake([xDmUrl() => Http::sequence()
+        ->push(xDmPage([xDmEvent('5020')]))
+        ->push(xDmPage(collect(range(5020, 5011))->map(fn (int $id): array => xDmEvent((string) $id))->all(), ['next_token' => 'older']))
+        ->push(['title' => 'Too Many Requests'], 429, $limited)
+        ->push(['title' => 'Too Many Requests'], 429, $limited)
+        ->push(['title' => 'Too Many Requests'], 429, $limited)]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since);
+
+    expect($result->messages)->toHaveCount(10)
+        ->and($result->cursor)->toBe('5000')
+        ->and($result->unfunded)->toBeFalse()
+        ->and($result->retryAt?->getTimestamp())->toBe($resetAt->getTimestamp())
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10 * 10_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('the cursor never moves back when the newest message is older than it', function (): void {
+    Http::fake([xDmUrl() => Http::response(xDmPage([xDmEvent('5003')]))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5005', $this->since);
+
+    expect($result->messages)->toBe([])
+        ->and($result->cursor)->toBe('5005')
+        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertSentCount(1);
+});
+
+test('x refusing direct messages for good says messages are unavailable and refunds the read', function (): void {
+    Http::fake([xDmUrl() => Http::response(['title' => 'Forbidden', 'detail' => 'You are not permitted to use this endpoint.'], 403)]);
+
+    expect(fn () => app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since))
+        ->toThrow(DirectMessagesUnavailableException::class);
+
+    expect(xDmCharges()->pluck('quantity')->all())->toBe([1])
+        ->and(xDmRefundedMicros())->toBe(10_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });

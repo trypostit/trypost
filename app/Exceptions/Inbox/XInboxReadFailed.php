@@ -10,6 +10,7 @@ use App\Exceptions\Social\SocialPublishException;
 use App\Exceptions\Social\XPublishException;
 use App\Exceptions\TokenExpiredException;
 use Illuminate\Http\Client\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class XInboxReadFailed extends SocialPublishException
 {
@@ -47,6 +48,11 @@ class XInboxReadFailed extends SocialPublishException
     public function refusesResource(): bool
     {
         return $this->refusesResource;
+    }
+
+    public function isForbidden(): bool
+    {
+        return $this->platformErrorCode === (string) SymfonyResponse::HTTP_FORBIDDEN;
     }
 
     public function platform(): string
