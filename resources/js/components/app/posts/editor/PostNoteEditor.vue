@@ -211,6 +211,7 @@ const editor = useEditor({
     ],
     editorProps: {
         attributes: () => ({
+            dir: 'auto',
             ...Object.fromEntries(
                 Object.entries(attrs).filter(([, value]) => isString(value)),
             ),

@@ -223,6 +223,7 @@ const showsHeader = computed(
                     <textarea
                         :id="captionId"
                         ref="caption"
+                        dir="auto"
                         :rows="threaded ? 1 : undefined"
                         :value="content"
                         :data-testid="captionTestId"
