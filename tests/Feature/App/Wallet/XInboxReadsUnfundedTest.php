@@ -7,7 +7,6 @@ use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\Operation;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\SocialAccount;
-use App\Services\Inbox\Drivers\XInboxDriver;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function (): void {
@@ -25,7 +24,7 @@ beforeEach(function (): void {
 });
 
 test('the settings tell the owner when the balance does not cover one inbox read', function () {
-    $neededMicros = Operation::XPostRead->costMicros(XInboxDriver::PAGE_SIZE);
+    $neededMicros = Operation::XPostRead->costMicros(100);
     setWalletBalanceThroughLedger($this->account->wallet, $neededMicros - 1);
 
     $this->actingAs($this->owner)
@@ -43,12 +42,11 @@ test('the settings tell the owner when the balance does not cover one inbox read
     expect(walletLedgerFailedChecks($this->account->wallet))->toBe([]);
 });
 
-test('the settings warn when the balance covers a mentions read but not a direct message read', function () {
+test('with only direct messages on, the notice follows the newest event and the small first page a poll reads', function () {
+    switchInboxOnlyOn(Platform::X, InboxTab::Messages);
     $this->channel->forceFill(['scopes' => SocialAccount::factory()->x()->withDirectMessageScopes()->make()->scopes])->save();
-    $neededMicros = Operation::XDmEventRead->costMicros(XInboxDriver::PAGE_SIZE);
+    $neededMicros = Operation::XDmEventRead->costMicros(1 + 10);
     setWalletBalanceThroughLedger($this->account->wallet, $neededMicros - 1);
-
-    expect($this->account->wallet->refresh()->covers(Operation::XPostRead, XInboxDriver::PAGE_SIZE))->toBeTrue();
 
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $this->channel))
@@ -59,18 +57,6 @@ test('the settings warn when the balance covers a mentions read but not a direct
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $this->channel))
         ->assertInertia(fn ($page) => $page->where('xInboxReadsUnfunded', false));
-
-    expect(walletLedgerFailedChecks($this->account->wallet))->toBe([]);
-});
-
-test('with only direct messages on, the notice follows the direct message read', function () {
-    switchInboxOnlyOn(Platform::X, InboxTab::Messages);
-    $this->channel->forceFill(['scopes' => SocialAccount::factory()->x()->withDirectMessageScopes()->make()->scopes])->save();
-    setWalletBalanceThroughLedger($this->account->wallet, Operation::XDmEventRead->costMicros(XInboxDriver::PAGE_SIZE) - 1);
-
-    $this->actingAs($this->owner)
-        ->get(route('app.channels.settings', $this->channel))
-        ->assertInertia(fn ($page) => $page->where('xInboxReadsUnfunded', true));
 
     expect(walletLedgerFailedChecks($this->account->wallet))->toBe([]);
 });

@@ -359,6 +359,6 @@ class ChannelController extends Controller
         $wallet = $account->workspace->account->wallet;
 
         return collect(app(InboxDrivers::class)->kindsFor($account))
-            ->contains(fn (ConversationKind $kind): bool => ! $wallet->covers(XInboxDriver::readOperation($kind), XInboxDriver::PAGE_SIZE));
+            ->contains(fn (ConversationKind $kind): bool => ! $wallet->covers(XInboxDriver::readOperation($kind), XInboxDriver::pollReadQuantity($kind)));
     }
 }
