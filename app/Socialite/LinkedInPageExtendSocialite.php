@@ -12,5 +12,6 @@ class LinkedInPageExtendSocialite
     public function handle(SocialiteWasCalled $socialiteWasCalled): void
     {
         $socialiteWasCalled->extendSocialite('linkedin-openid', Provider::class);
+        $socialiteWasCalled->extendSocialite('linkedin-page', LinkedInPageProvider::class);
     }
 }

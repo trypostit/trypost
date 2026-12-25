@@ -32,6 +32,7 @@ class SocialConnectionController extends Controller
     {
         return app(match ($platform) {
             Platform::LinkedIn => LinkedInController::class,
+            Platform::LinkedInPage => LinkedInPageController::class,
             Platform::X => XController::class,
             Platform::TikTok => TikTokController::class,
             Platform::YouTube => YouTubeController::class,
@@ -44,7 +45,7 @@ class SocialConnectionController extends Controller
             Platform::Mastodon => MastodonController::class,
             Platform::Discord => DiscordController::class,
             Platform::GoogleBusiness => GoogleBusinessController::class,
-            Platform::LinkedInPage, Platform::Telegram => abort(SymfonyResponse::HTTP_NOT_FOUND),
+            Platform::Telegram => abort(SymfonyResponse::HTTP_NOT_FOUND),
         });
     }
 }

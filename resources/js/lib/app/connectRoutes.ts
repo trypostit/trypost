@@ -11,6 +11,7 @@ import { connect as googleBusinessConnect } from '@/routes/app/social/google-bus
 import { connect as instagramConnect } from '@/routes/app/social/instagram';
 import { connect as instagramFacebookConnect } from '@/routes/app/social/instagram-facebook';
 import { connect as linkedinConnect } from '@/routes/app/social/linkedin';
+import { connect as linkedinPageConnect } from '@/routes/app/social/linkedin-page';
 import { connect as mastodonConnect } from '@/routes/app/social/mastodon';
 import { connect as pinterestConnect } from '@/routes/app/social/pinterest';
 import { connect as threadsConnect } from '@/routes/app/social/threads';
@@ -30,6 +31,7 @@ const CONNECT_ROUTES: Record<
     [Platform.Instagram]: instagramConnect,
     [Platform.InstagramFacebook]: instagramFacebookConnect,
     [Platform.LinkedIn]: linkedinConnect,
+    [Platform.LinkedInPage]: linkedinPageConnect,
     [Platform.Mastodon]: mastodonConnect,
     [Platform.Pinterest]: pinterestConnect,
     [Platform.Threads]: threadsConnect,
@@ -38,14 +40,11 @@ const CONNECT_ROUTES: Record<
     [Platform.YouTube]: youtubeConnect,
 };
 
-/** The connect flow a platform starts from: a LinkedIn Page connects through LinkedIn. */
-export const connectEntry = (platform: string): string => {
-    if (platform === Platform.LinkedInPage) {
-        return Platform.LinkedIn;
-    }
-
-    return platform;
-};
+/**
+ * The connect flow a platform starts from. A LinkedIn Page has its own route,
+ * which hands over to LinkedIn's when no LinkedIn app is set up for pages.
+ */
+export const connectEntry = (platform: string): string => platform;
 
 /**
  * The URL that starts the network's connect flow and comes back to this page,

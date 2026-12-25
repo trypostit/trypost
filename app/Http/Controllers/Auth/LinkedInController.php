@@ -160,7 +160,7 @@ class LinkedInController extends SocialController
      * @param  array<string, mixed>  $credentials
      * @return array<string, mixed>
      */
-    private function organizationIdentity(array $organization, SocialiteUser $admin, array $credentials): array
+    protected function organizationIdentity(array $organization, SocialiteUser $admin, array $credentials): array
     {
         $organizationId = data_get($organization, 'id');
         $name = data_get($organization, 'localizedName', 'Unknown');
@@ -189,7 +189,7 @@ class LinkedInController extends SocialController
     /**
      * @return Collection<int, SocialPlatform>
      */
-    private function enabledPlatforms(?SocialPlatform $reconnectPlatform = null): Collection
+    protected function enabledPlatforms(?SocialPlatform $reconnectPlatform = null): Collection
     {
         $platforms = [SocialPlatform::LinkedIn, SocialPlatform::LinkedInPage];
 
@@ -198,7 +198,8 @@ class LinkedInController extends SocialController
         }
 
         return collect($platforms)
-            ->filter(fn (SocialPlatform $platform): bool => $platform->isEnabled());
+            ->filter(fn (SocialPlatform $platform): bool => $platform->isEnabled())
+            ->reject(fn (SocialPlatform $platform): bool => $platform->hasOwnApp());
     }
 
     private function fetchVanityName(string $accessToken): ?string
@@ -228,7 +229,7 @@ class LinkedInController extends SocialController
      *
      * @return list<array<string, mixed>>
      */
-    private function fetchOrganizations(string $accessToken): array
+    protected function fetchOrganizations(string $accessToken): array
     {
         $response = Http::withToken($accessToken)
             ->get(config('trypost.platforms.linkedin.api').'/v2/organizationAcls', [
