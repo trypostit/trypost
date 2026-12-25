@@ -47,6 +47,31 @@ test('a well-known path outside the configured names is not found', function (st
     'extension' => '/.well-known/openai-apps-challenge.txt',
 ]);
 
+test('the Muse challenge is served at the path that carries its token', function () {
+    config()->set('trypost.well_known', data_get(configWith('trypost', ['MUSE_CHALLENGE' => 'abc123']), 'well_known'));
+    Route::setRoutes(new RouteCollection);
+
+    require base_path('routes/well-known.php');
+
+    $this->get('/.well-known/muse-challenge/abc123')
+        ->assertOk()
+        ->assertContent('muse-challenge=abc123')
+        ->assertHeader('Content-Type', 'text/plain; charset=UTF-8');
+
+    $this->get('/.well-known/muse-challenge/another-token')->assertNotFound();
+    $this->get('/.well-known/muse-challenge')->assertNotFound();
+});
+
+test('without a Muse token its challenge is not found', function () {
+    config()->set('trypost.well_known', data_get(configWith('trypost', ['MUSE_CHALLENGE' => '']), 'well_known'));
+    Route::setRoutes(new RouteCollection);
+
+    require base_path('routes/well-known.php');
+
+    $this->get('/.well-known/muse-challenge')->assertNotFound();
+    $this->get('/.well-known/muse-challenge/abc123')->assertNotFound();
+});
+
 test('a well-known file only answers GET and HEAD', function () {
     config()->set('trypost.well_known.openai-apps-challenge', 'challenge-token-123');
 
