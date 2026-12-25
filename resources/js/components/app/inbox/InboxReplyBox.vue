@@ -9,8 +9,8 @@ import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { useInboxReplies } from '@/composables/app/inbox/useInboxReplies';
 import { useXSendBalance } from '@/composables/app/useXSendBalance';
 import { byteLength, characterCount, isBlankText } from '@/lib/app/characters';
-import { xReplyCostMicros } from '@/lib/app/xInboxCost';
 import { containsXLink } from '@/lib/app/xLinks';
+import { xCreatePriceMicros } from '@/lib/app/xPostCost';
 import { filled } from '@/lib/helpers';
 import { currencyFromMicros } from '@/lib/money';
 import type { InboxChannel, InboxMessage } from '@/types/app/inbox';
@@ -20,7 +20,6 @@ import { Platform } from '@/types/platform';
 const props = defineProps<{
     target: InboxMessage;
     channel: InboxChannel | null;
-    platform: string;
     autofocus?: boolean;
     replacesReply?: boolean;
     initialText?: string | null;
@@ -72,20 +71,14 @@ const isOnlyMention = computed(
     () => !props.initialText && prefill.value !== '' && text.value.trim() === prefill.value.trim(),
 );
 
-const isX = computed((): boolean => {
-    if (props.platform !== Platform.X) {
-        return false;
-    }
-
-    return true;
-});
+const isX = computed((): boolean => props.channel?.platform === Platform.X);
 
 const replyCostMicros = (prices: XPublishPrices, linkTlds: readonly string[]): number => {
     if (!isX.value) {
         return 0;
     }
 
-    return xReplyCostMicros(text.value, linkTlds, prices);
+    return xCreatePriceMicros(text.value, linkTlds, prices);
 };
 
 const { shortWallet, prices, linkTlds } = useXSendBalance(replyCostMicros);
@@ -242,7 +235,6 @@ const handleKeydown = (event: KeyboardEvent): void => {
             class="ms-10"
             :wallet="shortWallet"
             message-group="inbox.x_balance"
-            link-group="inbox.x_balance"
             test-id-prefix="inbox-reply-x-balance"
             data-testid="inbox-reply-x-balance-warning"
         />

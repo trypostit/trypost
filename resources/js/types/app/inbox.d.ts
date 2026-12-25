@@ -1,4 +1,5 @@
 import type { MediaType } from '@/lib/mediaType';
+import type { PlatformValue } from '@/types/platform';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
 
 export type InboxView = 'post' | 'list' | 'messages';
@@ -142,7 +143,7 @@ export type InboxPostConversation = Omit<InboxConversation, 'id'> & { id: string
 
 export interface InboxChannel {
     id: string;
-    platform: string;
+    platform: PlatformValue;
     username: string;
     display_name: string | null;
     avatar_url: string | null;

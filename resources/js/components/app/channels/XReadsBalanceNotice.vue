@@ -24,7 +24,6 @@ useEventListener(window, 'focus', reloadBalance);
     <XBalanceWarning
         :wallet="wallet"
         :message-group="copyGroup"
-        :link-group="copyGroup"
         :test-id-prefix="testIdPrefix"
         :data-testid="testIdPrefix"
     />

@@ -9,7 +9,6 @@ import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { useInboxDirectMessages } from '@/composables/app/inbox/useInboxDirectMessages';
 import { useXSendBalance } from '@/composables/app/useXSendBalance';
 import { byteLength, characterCount, isBlankText } from '@/lib/app/characters';
-import { xMessageCostMicros } from '@/lib/app/xInboxCost';
 import { filled } from '@/lib/helpers';
 import type { InboxChannel, InboxConversation } from '@/types/app/inbox';
 import type { XPublishPrices } from '@/types/app/wallet';
@@ -58,7 +57,7 @@ const messageCostMicros = (prices: XPublishPrices): number => {
         return 0;
     }
 
-    return xMessageCostMicros(prices);
+    return prices.dm_create_micros;
 };
 
 const { shortWallet } = useXSendBalance(messageCostMicros);
@@ -131,7 +130,6 @@ const sendMessage = (): void => {
             class="ms-10"
             :wallet="shortWallet"
             message-group="inbox.x_balance"
-            link-group="inbox.x_balance"
             test-id-prefix="inbox-dm-x-balance"
             data-testid="inbox-dm-x-balance-warning"
         />

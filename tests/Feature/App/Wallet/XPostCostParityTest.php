@@ -88,7 +88,7 @@ test('the inbox prices an X reply as the server charges it', function () {
     $texts = ['plain' => '@fan thanks!', 'scheme' => '@fan read https://acme.com/post', 'bare host' => '@fan read acme.com', 'not a domain' => '@fan built with Node.js'];
 
     $prices = XPublishPricesResource::make(null)->resolve();
-    $fromTypeScript = callTypeScript('lib/app/xInboxCost', 'xReplyCostMicros', collect($texts)
+    $fromTypeScript = callTypeScript('lib/app/xPostCost', 'xCreatePriceMicros', collect($texts)
         ->map(fn (string $text): array => [$text, LinkTlds::all(), $prices])
         ->values()
         ->all());
@@ -99,12 +99,10 @@ test('the inbox prices an X reply as the server charges it', function () {
         ->and($fromPhp)->toBe(['plain' => 15_000, 'scheme' => 200_000, 'bare host' => 200_000, 'not a domain' => 15_000]);
 });
 
-test('the inbox prices an X direct message as the server charges it', function () {
+test('the inbox reads the X direct message price the server charges', function () {
     $conversation = InboxConversation::factory()->create(['kind' => ConversationKind::DirectMessage]);
 
-    $prices = XPublishPricesResource::make(null)->resolve();
-    $fromTypeScript = callTypeScript('lib/app/xInboxCost', 'xMessageCostMicros', [[$prices]]);
-
-    expect($fromTypeScript)->toBe([AssertXInboxWrite::operationFor($conversation, 'Read https://acme.com')->priceMicros()])
-        ->and($fromTypeScript)->toBe([15_000]);
+    expect(XPublishPricesResource::make(null)->resolve()['dm_create_micros'])
+        ->toBe(AssertXInboxWrite::operationFor($conversation, 'Read https://acme.com')->priceMicros())
+        ->toBe(15_000);
 });

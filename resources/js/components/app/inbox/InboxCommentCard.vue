@@ -91,19 +91,11 @@ const rejectedReply = computed(() =>
         : null,
 );
 
-const isRetryable = (message: InboxMessage): boolean => {
-    if (message.delivery_status !== 'failed') {
-        return false;
-    }
-
-    return message.can_retry;
-};
-
 const failedReply = computed(
     () =>
         [...props.thread.messages]
             .reverse()
-            .find(isRetryable) ?? null,
+            .find((message) => message.can_retry) ?? null,
 );
 
 const replyTarget = computed(
@@ -218,7 +210,6 @@ const moveReply = (direction: -1 | 1): void => {
                     v-if="canReply && replyTarget"
                     :target="replyTarget"
                     :channel="channel"
-                    :platform="platform"
                     :autofocus="autofocusReply"
                     :replaces-reply="replacesReply"
                     :initial-text="rejectedReply"

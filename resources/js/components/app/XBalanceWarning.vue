@@ -3,6 +3,7 @@ import { computed } from 'vue';
 
 import WarningLine from '@/components/app/WarningLine.vue';
 import WarningLink from '@/components/app/WarningLink.vue';
+import { filled } from '@/lib/helpers';
 import { index as billingIndex } from '@/routes/app/billing';
 import type { WalletStatus } from '@/types/app/wallet';
 
@@ -16,9 +17,17 @@ interface BalancePrompt {
 const props = defineProps<{
     wallet: WalletStatus;
     messageGroup: string;
-    linkGroup: string;
+    linkGroup?: string;
     testIdPrefix: string;
 }>();
+
+const linkKeyGroup = computed((): string => {
+    if (filled(props.linkGroup)) {
+        return props.linkGroup;
+    }
+
+    return props.messageGroup;
+});
 
 const prompt = computed((): BalancePrompt | null => {
     if (props.wallet.can_top_up) {
@@ -26,7 +35,7 @@ const prompt = computed((): BalancePrompt | null => {
             kind: 'top-up',
             href: billingIndex.url({ query: { tab: 'balance' } }),
             message: `${props.messageGroup}.owner`,
-            link: `${props.linkGroup}.add_funds`,
+            link: `${linkKeyGroup.value}.add_funds`,
         };
     }
 
@@ -35,7 +44,7 @@ const prompt = computed((): BalancePrompt | null => {
             kind: 'subscribe',
             href: billingIndex.url({ query: { tab: 'plan' } }),
             message: `${props.messageGroup}.owner_unsubscribed`,
-            link: `${props.linkGroup}.subscribe`,
+            link: `${linkKeyGroup.value}.subscribe`,
         };
     }
 
