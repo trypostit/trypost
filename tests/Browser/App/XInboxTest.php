@@ -225,3 +225,21 @@ test('an unconfirmed reply offers no retry', function () {
 
     $page->assertMissing('@inbox-comment-retry')->assertNoJavaScriptErrors();
 });
+
+test('a channel inbox shows its messages tab and asks to reconnect when the channel has not granted direct messages', function () {
+    $channel = SocialAccount::factory()->x()->withInboxScopes()->create([
+        'workspace_id' => $this->workspace->id,
+        'username' => 'nodms',
+        'token_expires_at' => null,
+        'x_inbox_enabled_at' => now()->subHour(),
+    ]);
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.inbox', $channel));
+    waitFor($page, '@inbox-tab-messages');
+
+    $page->click('@inbox-tab-messages');
+    waitFor($page, "@inbox-reconnect-messages-{$channel->id}");
+    waitFor($page, "@inbox-reconnect-button-{$channel->id}");
+    $page->assertNoJavaScriptErrors();
+});

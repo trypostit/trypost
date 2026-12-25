@@ -69,6 +69,16 @@ test('a channel inbox shows only the tabs its channel has', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->where('tabCounts.mentions', null)->where('tabCounts.messages', null));
 });
 
+test('a channel inbox keeps the messages tab of a channel that has not granted it, so it can ask for the permission', function () {
+    $x = SocialAccount::factory()->x()->withInboxScopes()->create(['workspace_id' => $this->workspace->id]);
+
+    $this->actingAs($this->user)->get(route('app.channels.inbox', $x))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->whereNot('tabCounts.messages', null)
+            ->where('inboxChannels.0.supports_direct_messages', true)
+            ->where('inboxChannels.0.has_direct_message_access', false));
+});
+
 test('the sidebar channels say which ones have an inbox', function () {
     $tiktok = SocialAccount::factory()->tiktok()->create(['workspace_id' => $this->workspace->id]);
 

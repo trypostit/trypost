@@ -162,8 +162,8 @@ class BuildInboxPageProps
     }
 
     /**
-     * Whether the page's channel syncs a kind: a channel's own inbox shows
-     * only the tabs its channel has. The workspace inbox has every tab.
+     * A channel's own inbox shows the tabs its network offers it, granted or
+     * not, so a tab still missing its permission can ask for it.
      */
     private static function scopeHas(InboxFilters $filters, ConversationKind $kind): bool
     {
@@ -173,7 +173,15 @@ class BuildInboxPageProps
 
         $account = SocialAccount::query()->find($filters->scopedChannelId);
 
-        return $account !== null && in_array($kind, app(InboxDrivers::class)->kindsFor($account), true);
+        if (blank($account)) {
+            return false;
+        }
+
+        if (! $account->isInboxEnabled()) {
+            return false;
+        }
+
+        return $account->platform->inboxKindEnabled($kind);
     }
 
     private static function mentionsOn(): bool
