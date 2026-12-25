@@ -89,11 +89,10 @@ test('group identify now sends without dispatching a second job', function () {
     Queue::fake();
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
     $client = Mockery::mock(Client::class);
-    $client->shouldReceive('capture')
+    $client->shouldReceive('groupIdentify')
         ->once()
-        ->withArgs(fn (array $payload): bool => $payload['event'] === '$groupidentify'
-            && $payload['properties']['$group_type'] === 'account'
-            && $payload['properties']['$group_key'] === 'account-123')
+        ->withArgs(fn (array $payload): bool => $payload['groupType'] === 'account'
+            && $payload['groupKey'] === 'account-123')
         ->andReturnTrue();
     $client->shouldReceive('flush')->once()->andReturnTrue();
     PostHog::init(client: $client);
@@ -108,7 +107,7 @@ test('group identify now sends without dispatching a second job', function () {
 test('group identify now throws when PostHog rejects the payload', function () {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
     $client = Mockery::mock(Client::class);
-    $client->shouldReceive('capture')->once()->andReturnFalse();
+    $client->shouldReceive('groupIdentify')->once()->andReturnFalse();
     $client->shouldNotReceive('flush');
     PostHog::init(client: $client);
 

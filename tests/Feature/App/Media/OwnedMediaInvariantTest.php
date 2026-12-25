@@ -117,10 +117,18 @@ function ownedMediaInvariantWritePaths(): array
 
             return $post;
         },
-        'duplicate' => function (object $test): Post {
+        'web create from another post' => function (object $test): Post {
             $post = ownedMediaInvariantCreate($test);
 
-            $test->actingAs($test->user)->post(route('app.posts.duplicate', $post))->assertSessionHasNoErrors();
+            $test->actingAs($test->user)->post(route('app.posts.store'), [
+                'status' => 'draft',
+                'content' => 'Copy',
+                'media' => $post->fresh()->media,
+                'destinations' => [[
+                    'social_account_id' => $test->channel->id,
+                    'content_type' => ContentType::LinkedInPost->value,
+                ]],
+            ])->assertSessionHasNoErrors();
 
             return Post::query()->whereKeyNot($post->id)->sole();
         },

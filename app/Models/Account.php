@@ -119,6 +119,15 @@ class Account extends Model
             ->first();
     }
 
+    /**
+     * Reads the account again under a row lock, which lasts until the
+     * transaction around it commits; null when the row is gone.
+     */
+    public function lock(): ?static
+    {
+        return $this->newQuery()->lockForUpdate()->find($this->getKey());
+    }
+
     public function posts(): HasManyThrough
     {
         return $this->hasManyThrough(Post::class, Workspace::class);

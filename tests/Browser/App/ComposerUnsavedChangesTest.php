@@ -443,7 +443,7 @@ function seedHeldBackMastodonThread(int $channels = 1): Post
     $post = Post::factory()->forAccount($accounts->last(), ContentType::MastodonPost)->create([
         'user_id' => $user->id,
         'content' => 'Held back',
-        'meta' => ['thread_replies' => [['text' => 'Second post', 'media' => []]]],
+        'meta' => ['visibility' => 'public', 'thread_replies' => [['text' => 'Second post', 'media' => []]]],
     ]);
     test()->actingAs($user);
 
@@ -1545,7 +1545,7 @@ test('manage posting times in the schedule menu of an edited post asks first ins
         ->assertNoJavaScriptErrors();
 });
 
-test('closing the copy of a post duplicated from the board goes back to the board, and one back reaches the page before', function () {
+test('closing the composer of a post duplicated from the board stays on the board, and one back reaches the page before', function () {
     $post = seedUnsavedChangesReel();
     $post->update(['status' => PostStatus::Draft]);
     subscribeAccount($post->user->account);
@@ -1564,10 +1564,107 @@ test('closing the copy of a post duplicated from the board goes back to the boar
         ->assertMissing('@post-composer-dialog')
         ->assertMissing('@unsaved-changes-dialog');
 
+    expect(Post::query()->count())->toBe(1);
+
     $page->back();
     waitForPath($page, (string) parse_url(route('app.settings.preferences'), PHP_URL_PATH));
 
     $page->assertPathIs((string) parse_url(route('app.settings.preferences'), PHP_URL_PATH))
+        ->assertNoJavaScriptErrors();
+});
+
+test('closing a duplicated post after editing it asks before throwing the edit away', function () {
+    $post = seedUnsavedChangesReel();
+    $post->update(['status' => PostStatus::Draft]);
+    subscribeAccount($post->user->account);
+
+    $page = visit(route('app.posts.board'));
+    waitFor($page, "@board-card-menu-{$post->id}");
+    $page->click("@board-card-menu-{$post->id}");
+    waitForOpen($page, "@post-card-menu-content-board-{$post->id}");
+    $page->click("@post-duplicate-board-{$post->id}");
+    waitForOpen($page, '@post-composer-dialog');
+
+    $page->click("@composer-caption-{$post->social_account_id}")
+        ->type("@composer-caption-{$post->social_account_id}", ' edited copy');
+    $page->click('@composer-close');
+    waitFor($page, '@unsaved-changes-dialog');
+
+    $page->assertVisible('@unsaved-changes-dialog')
+        ->assertVisible('@post-composer-dialog')
+        ->assertNoJavaScriptErrors();
+    expect(Post::query()->count())->toBe(1);
+});
+
+test('closing a shared link post after editing it asks before throwing the edit away', function () {
+    $post = seedUnsavedChangesReel();
+    $post->forceFill(['status' => PostStatus::Published, 'platform_url' => 'https://www.instagram.com/p/SHARE/', 'published_at' => now()->subHour()])->save();
+    subscribeAccount($post->user->account);
+
+    $page = visit(route('app.posts.index', ['tab' => 'sent']));
+    waitFor($page, "@post-card-menu-{$post->id}");
+    $page->click("@post-card-menu-{$post->id}");
+    waitFor($page, "@post-share-link-{$post->id}");
+    $page->click("@post-share-link-{$post->id}");
+    waitForOpen($page, '@post-composer-dialog');
+    waitFor($page, "@composer-caption-{$post->social_account_id}");
+
+    $page->click("@composer-caption-{$post->social_account_id}")
+        ->type("@composer-caption-{$post->social_account_id}", ' my take');
+    $page->click('@composer-close');
+    waitFor($page, '@unsaved-changes-dialog');
+
+    $page->assertVisible('@post-composer-dialog')
+        ->assertNoJavaScriptErrors();
+});
+
+test('saving an edited duplicate stays on the board, and one back reaches the page before', function () {
+    $post = seedUnsavedChangesReel();
+    $post->update(['status' => PostStatus::Draft]);
+    subscribeAccount($post->user->account);
+
+    $page = visit(route('app.settings.preferences'))->navigate(route('app.posts.board'));
+    waitFor($page, "@board-card-menu-{$post->id}");
+    $page->click("@board-card-menu-{$post->id}");
+    waitForOpen($page, "@post-card-menu-content-board-{$post->id}");
+    $page->click("@post-duplicate-board-{$post->id}");
+    waitForOpen($page, '@post-composer-dialog');
+
+    $page->click("@composer-caption-{$post->social_account_id}")
+        ->type("@composer-caption-{$post->social_account_id}", ' edited copy');
+    $page->click('@composer-save-draft');
+    waitForGone($page, '@post-composer-dialog');
+
+    expect(Post::query()->count())->toBe(2);
+    $page->assertPathIs((string) parse_url(route('app.posts.board'), PHP_URL_PATH))
+        ->assertMissing('@unsaved-changes-dialog');
+
+    $page->back();
+    waitForPath($page, (string) parse_url(route('app.settings.preferences'), PHP_URL_PATH));
+
+    $page->assertPathIs((string) parse_url(route('app.settings.preferences'), PHP_URL_PATH))
+        ->assertNoJavaScriptErrors();
+});
+
+test('the back button on an edited duplicate asks before leaving the board', function () {
+    $post = seedUnsavedChangesReel();
+    $post->update(['status' => PostStatus::Draft]);
+    subscribeAccount($post->user->account);
+
+    $page = visit(route('app.settings.preferences'))->navigate(route('app.posts.board'));
+    waitFor($page, "@board-card-menu-{$post->id}");
+    $page->click("@board-card-menu-{$post->id}");
+    waitForOpen($page, "@post-card-menu-content-board-{$post->id}");
+    $page->click("@post-duplicate-board-{$post->id}");
+    waitForOpen($page, '@post-composer-dialog');
+
+    $page->click("@composer-caption-{$post->social_account_id}")
+        ->type("@composer-caption-{$post->social_account_id}", ' edited copy');
+    $page->back();
+    waitFor($page, '@unsaved-changes-dialog');
+
+    $page->assertPathIs((string) parse_url(route('app.posts.board'), PHP_URL_PATH))
+        ->assertVisible('@post-composer-dialog')
         ->assertNoJavaScriptErrors();
 });
 

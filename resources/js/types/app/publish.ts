@@ -8,6 +8,7 @@ import type { MediaItem } from '@/types/app/media';
 import type { PostOriginValue, PublishStatusValue, QueuePositionValue, ScheduleModeValue } from '@/types/app/post';
 import type { VerifiedBadge } from '@/types/app/social-account';
 import type { MissingPermissions } from '@/types/channel-permission';
+import type { ErrorCategory } from '@/types/error-category';
 import type { PlatformValue } from '@/types/platform';
 import type { PostStatusValue } from '@/types/post-status';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
@@ -66,7 +67,7 @@ export type PostCardMetrics = PublicationAnalyticsDetail | UnavailablePostMetric
 export type YouTubeThumbnailWarning = 'forbidden' | 'daily_limit' | 'invalid_image' | 'failed';
 
 export interface PostCardFailure {
-    category?: string | null;
+    category?: ErrorCategory | null;
     failed_at?: string | null;
 }
 
@@ -86,6 +87,7 @@ export interface PostCard {
     youtube_thumbnail_warning: YouTubeThumbnailWarning | null;
     /** Facebook kept its own cover on this video instead of the image picked for it (`FacebookCover::hasWarning()`). */
     facebook_cover_warning: boolean;
+    facebook_ai_label_warning: boolean;
     /** Instagram returned no media id, so the first comment did not go out (`InstagramPublisher::COMMENT_SKIPPED`). */
     instagram_comment_skipped: boolean;
     retry_at?: string | null;
@@ -109,6 +111,7 @@ export interface PostCard {
     notes_count: number;
     media?: MediaItem[];
     can_delete: boolean;
+    can_edit?: boolean;
     can_retry?: boolean;
     metrics?: PostCardMetrics | null;
 }

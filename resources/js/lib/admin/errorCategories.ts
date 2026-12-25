@@ -1,4 +1,4 @@
-import type { ErrorCategory } from '@/types/admin/posts';
+import type { ErrorCategory } from '@/types/error-category';
 
 const ERROR_CATEGORY_LABELS: Record<ErrorCategory, string> = {
     unknown: 'Unknown',
@@ -13,6 +13,7 @@ const ERROR_CATEGORY_LABELS: Record<ErrorCategory, string> = {
     job_failed: 'Job failed',
     refused: 'Refused',
     insufficient_balance: 'Insufficient balance',
+    daily_limit: 'Daily limit',
 };
 
 export const errorCategoryLabel = (category: ErrorCategory): string => ERROR_CATEGORY_LABELS[category];

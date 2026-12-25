@@ -40,6 +40,7 @@ import {
     TooltipProvider,
     TooltipTrigger,
 } from '@/components/ui/tooltip';
+import { useYouTubeInsights } from '@/composables/app/insights/useYouTubeInsights';
 import date from '@/date';
 import {
     availablePresets,
@@ -51,9 +52,9 @@ import {
     isGrowthRate,
     menuMetrics,
     metricInsight,
-    monthLabel,
     POST_TOTAL_METRICS,
     type MetricDelta,
+    type MetricInsight,
     seriesDelta,
     shownPeriod,
     seriesFor,
@@ -64,8 +65,11 @@ import {
 } from '@/lib/app/channelMetrics';
 import {
     channelChartShareOption,
+    withoutChanges,
 } from '@/lib/app/insightsShare';
 import type { ShareMetricOption } from '@/lib/app/shareCard';
+import { monthLabel } from '@/lib/bucketLabels';
+import { filled } from '@/lib/helpers';
 import type {
     ChannelMetricSeries,
     DateRange,
@@ -116,11 +120,13 @@ const modes = [
 ] as const;
 const SELECTED = 'border-transparent bg-primary-selected text-primary-text hover:bg-primary-selected hover:text-primary-text';
 
+const { nameKey, showsDerivedMetrics } = useYouTubeInsights();
+
 /** Every series metric's name, kept up to date as the locale loads (see `.ai/rules/js.md`); `reactive` reads each through. */
 const seriesLabels: Record<SeriesMetric, string> = reactive({
     posts: wTrans('analytics.channel.series.posts'),
-    followers: wTrans('analytics.channel.series.followers'),
-    net_followers: wTrans('analytics.channel.series.net_followers'),
+    followers: wTrans(nameKey('analytics.channel.series.followers')),
+    net_followers: wTrans(nameKey('analytics.channel.series.net_followers')),
     reach: wTrans('analytics.channel.series.reach'),
     views: wTrans('analytics.channel.series.views'),
     impressions: wTrans('analytics.channel.series.impressions'),
@@ -192,11 +198,17 @@ const enoughHistory = computed(() =>
         ? hasEnoughHistory(chartSeries.value, specs.value, chartMode.value)
         : false,
 );
-const insight = computed(() =>
-    props.series
-        ? metricInsight(props.series, activeSelection.value, chartMode.value)
-        : null,
-);
+const insight = computed((): MetricInsight | null => {
+    if (!props.series) {
+        return null;
+    }
+
+    if (!showsDerivedMetrics.value) {
+        return null;
+    }
+
+    return metricInsight(props.series, activeSelection.value, chartMode.value);
+});
 const insightIcon = computed(() => {
     if (
         insight.value?.subject === 'audience_compared' ||
@@ -227,14 +239,40 @@ const rangeCaption = computed(() => {
 
     return date.formatDayMonthYearRange(props.series.range);
 });
-/** The period the chart shows: the previous one in the Comparison view. */
-const shownRange = (series: ChannelMetricSeries): DateRange => {
-    if (chartMode.value === 'previous') {
-        return series.previous_range;
+const comparedRanges = computed((): { range: DateRange; previous: DateRange } | null => {
+    const series = props.series;
+
+    if (!series) {
+        return null;
     }
 
-    return series.range;
+    if (!filled(series.previous_range)) {
+        return null;
+    }
+
+    return { range: series.range, previous: series.previous_range };
+});
+const showsPreviousColumn = computed((): boolean => {
+    if (growthRate.value) {
+        return false;
+    }
+
+    return filled(comparedRanges.value);
+});
+/** The period the chart shows: the previous one in the Comparison view. */
+const shownRange = (series: ChannelMetricSeries): DateRange => {
+    if (chartMode.value !== 'previous') {
+        return series.range;
+    }
+
+    if (!filled(series.previous_range)) {
+        return series.range;
+    }
+
+    return series.previous_range;
 };
+const seriesName = (metric: SeriesMetric): string =>
+    nameKey(`analytics.channel.series.${metric}`);
 
 /** The period the share card names, as the page's subtitle does: the growth rate's months, else the days shown. */
 const shareRange = (series: ChannelMetricSeries): string => {
@@ -258,15 +296,22 @@ const share = computed(
 
         return {
             range,
-            build: () =>
-                channelChartShareOption(
+            build: () => {
+                const option = channelChartShareOption(
                     series,
                     specs.value,
                     chartMode.value,
                     seriesLabels,
                     props.channel,
                     range,
-                ),
+                );
+
+                if (showsDerivedMetrics.value) {
+                    return option;
+                }
+
+                return withoutChanges(option);
+            },
         };
     },
 );
@@ -278,6 +323,10 @@ const deltaOf = (metric: SeriesMetric): MetricDelta | null => {
     const series = props.series;
 
     if (!series || chartMode.value === 'previous') {
+        return null;
+    }
+
+    if (!showsDerivedMetrics.value) {
         return null;
     }
 
@@ -346,10 +395,11 @@ const changeMode = (value: string): void => {
                 >
             </template>
             <ComparedRange
-                v-else-if="series"
-                :range="series.range"
-                :previous="series.previous_range"
+                v-else-if="comparedRanges"
+                :range="comparedRanges.range"
+                :previous="comparedRanges.previous"
             />
+            <template v-else>{{ rangeCaption }}</template>
         </template>
 
         <div data-testid="insights-metrics">
@@ -398,7 +448,9 @@ const changeMode = (value: string): void => {
                             />
                             {{
                                 $t(
-                                    `analytics.channel.metrics_card.menu.${shownPrimary}`,
+                                    nameKey(
+                                        `analytics.channel.metrics_card.menu.${shownPrimary}`,
+                                    ),
                                 )
                             }}
                         </Button>
@@ -414,7 +466,9 @@ const changeMode = (value: string): void => {
                                             'analytics.channel.metrics_card.metric_menu',
                                             {
                                                 metric: $t(
-                                                    `analytics.channel.metrics_card.menu.${shownPrimary}`,
+                                                    nameKey(
+                                                        `analytics.channel.metrics_card.menu.${shownPrimary}`,
+                                                    ),
                                                 ),
                                             },
                                         )
@@ -448,7 +502,9 @@ const changeMode = (value: string): void => {
                                     />
                                     <span class="truncate">{{
                                         $t(
-                                            `analytics.channel.metrics_card.menu.${metric}`,
+                                            nameKey(
+                                                `analytics.channel.metrics_card.menu.${metric}`,
+                                            ),
                                         )
                                     }}</span>
                                 </DropdownMenuItem>
@@ -476,7 +532,9 @@ const changeMode = (value: string): void => {
                                     />
                                     {{
                                         $t(
-                                            `analytics.channel.metrics_card.presets.${preset.key}.label`,
+                                            nameKey(
+                                                `analytics.channel.metrics_card.presets.${preset.key}.label`,
+                                            ),
                                         )
                                     }}
                                 </Button>
@@ -487,12 +545,16 @@ const changeMode = (value: string): void => {
                             >
                                 <span class="font-medium">{{
                                     $t(
-                                        `analytics.channel.metrics_card.presets.${preset.key}.title`,
+                                        nameKey(
+                                            `analytics.channel.metrics_card.presets.${preset.key}.title`,
+                                        ),
                                     )
                                 }}</span>
                                 <span class="opacity-80">{{
                                     $t(
-                                        `analytics.channel.metrics_card.presets.${preset.key}.about`,
+                                        nameKey(
+                                            `analytics.channel.metrics_card.presets.${preset.key}.about`,
+                                        ),
                                     )
                                 }}</span>
                             </TooltipContent>
@@ -535,11 +597,7 @@ const changeMode = (value: string): void => {
                                 >
                                     <span
                                         class="text-sm whitespace-nowrap text-muted-foreground"
-                                        >{{
-                                            $t(
-                                                `analytics.channel.series.${spec.metric}`,
-                                            )
-                                        }}</span
+                                        >{{ $t(seriesName(spec.metric)) }}</span
                                     >
                                     <span class="flex items-center gap-3">
                                         <span class="flex items-center gap-1.5">
@@ -623,7 +681,9 @@ const changeMode = (value: string): void => {
                         >
                             {{
                                 $t(
-                                    'analytics.channel.metrics_card.not_enough_history',
+                                    nameKey(
+                                        'analytics.channel.metrics_card.not_enough_history',
+                                    ),
                                 )
                             }}
                         </div>
@@ -664,19 +724,20 @@ const changeMode = (value: string): void => {
                                         :key="spec.metric"
                                     >
                                         <th scope="col">
-                                            {{
-                                                $t(
-                                                    `analytics.channel.series.${spec.metric}`,
-                                                )
-                                            }}
+                                            {{ $t(seriesName(spec.metric)) }}
                                         </th>
-                                        <th v-if="!growthRate" scope="col">
+                                        <th
+                                            v-if="showsPreviousColumn"
+                                            scope="col"
+                                        >
                                             {{
                                                 $t(
                                                     'analytics.channel.metrics_card.previous_value',
                                                     {
                                                         metric: $t(
-                                                            `analytics.channel.series.${spec.metric}`,
+                                                            seriesName(
+                                                                spec.metric,
+                                                            ),
                                                         ),
                                                     },
                                                 )
@@ -710,7 +771,7 @@ const changeMode = (value: string): void => {
                                                 )
                                             }}
                                         </td>
-                                        <td v-if="!growthRate">
+                                        <td v-if="showsPreviousColumn">
                                             {{
                                                 formatSeriesValue(
                                                     chartSeries.previous[index]

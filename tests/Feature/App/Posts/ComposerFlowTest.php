@@ -73,7 +73,7 @@ function composerFlowPost(Workspace $workspace, User $author, SocialAccount $acc
     ]);
 }
 
-test('a user outside the workspace cannot create, edit, duplicate or delete a post', function () {
+test('a user outside the workspace cannot create, edit or delete a post', function () {
     $outsider = workspaceOutsider($this->workspace);
     $post = composerFlowPost($this->workspace, $this->owner, $this->linkedin);
 
@@ -87,7 +87,6 @@ test('a user outside the workspace cannot create, edit, duplicate or delete a po
             'content_type' => ContentType::LinkedInPost->value,
         ])
         ->assertForbidden();
-    $this->actingAs($outsider)->post(route('app.posts.duplicate', $post))->assertForbidden();
     $this->actingAs($outsider)->delete(route('app.posts.destroy', $post))->assertForbidden();
 
     expect(Post::query()->where('workspace_id', $this->workspace->id)->count())->toBe(1)
@@ -95,7 +94,7 @@ test('a user outside the workspace cannot create, edit, duplicate or delete a po
         ->and($post->fresh()->status)->toBe(PostStatus::Scheduled);
 });
 
-test('a post of another workspace cannot be edited, duplicated or deleted from the composer', function () {
+test('a post of another workspace cannot be edited or deleted from the composer', function () {
     $foreignOwner = User::factory()->create();
     $foreignWorkspace = Workspace::factory()->create(['account_id' => $foreignOwner->account_id, 'user_id' => $foreignOwner->id]);
     $foreignAccount = SocialAccount::factory()->create(['workspace_id' => $foreignWorkspace->id, 'platform' => Platform::LinkedIn]);
@@ -108,7 +107,6 @@ test('a post of another workspace cannot be edited, duplicated or deleted from t
             'content_type' => ContentType::LinkedInPost->value,
         ])
         ->assertNotFound();
-    $this->actingAs($this->owner)->post(route('app.posts.duplicate', $post))->assertNotFound();
     $this->actingAs($this->owner)->delete(route('app.posts.destroy', $post))->assertNotFound();
 
     expect(Post::query()->where('workspace_id', $this->workspace->id)->count())->toBe(0)
@@ -270,14 +268,14 @@ test('the mastodon content warning counts against the 500 characters in the comp
 
     $this->actingAs($this->owner)
         ->post(route('app.posts.store'), composerFlowPayload(
-            [composerFlowDestination($mastodon, ContentType::MastodonPost, ['spoiler_text' => 'cw'])],
+            [composerFlowDestination($mastodon, ContentType::MastodonPost, ['visibility' => 'public', 'spoiler_text' => 'cw'])],
             ['content' => str_repeat('a', 499)],
         ))
         ->assertSessionHasErrors(['destinations.0.content']);
 
     $this->actingAs($this->owner)
         ->post(route('app.posts.store'), composerFlowPayload(
-            [composerFlowDestination($mastodon, ContentType::MastodonPost, ['spoiler_text' => 'cw'])],
+            [composerFlowDestination($mastodon, ContentType::MastodonPost, ['visibility' => 'public', 'spoiler_text' => 'cw'])],
             ['content' => str_repeat('a', 498)],
         ))
         ->assertSessionHasNoErrors();
@@ -332,35 +330,6 @@ test('editing an x thread from the composer refuses a reply over the account lim
         ->assertSessionHasErrors();
 
     expect($post->fresh()->meta['thread_replies'])->toEqual([['text' => 'Second', 'media' => []]]);
-});
-
-test('a member who needs approval duplicating a scheduled post gets a draft, never a request', function () {
-    $requester = workspaceMember($this->workspace, 'approval');
-    $post = composerFlowPost($this->workspace, $this->owner, $this->linkedin);
-
-    $this->actingAs($requester)->post(route('app.posts.duplicate', $post))->assertRedirect();
-
-    $copy = Post::query()->whereKeyNot($post->id)->sole();
-
-    expect($copy->status)->toBe(PostStatus::Draft)
-        ->and($copy->user_id)->toBe($requester->id)
-        ->and($copy->scheduled_at)->toBeNull()
-        ->and($copy->approval_requested_at)->toBeNull()
-        ->and($copy->content)->toBe('Existing caption');
-});
-
-test('a member who needs approval cannot duplicate another member pending request', function () {
-    $requester = workspaceMember($this->workspace, 'approval');
-    $otherRequester = workspaceMember($this->workspace, 'approval');
-    $pending = composerFlowPost($this->workspace, $otherRequester, $this->linkedin, [
-        'status' => PostStatus::PendingApproval,
-        'approval_requested_at' => now(),
-        'approval_requested_by' => $otherRequester->id,
-    ]);
-
-    $this->actingAs($requester)->post(route('app.posts.duplicate', $pending))->assertNotFound();
-
-    expect(Post::query()->count())->toBe(1);
 });
 
 test('a network setting a channel needs to publish is required when scheduling from the composer and optional on a draft', function (string $factoryState, ContentType $contentType, string $field) {

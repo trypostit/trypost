@@ -53,7 +53,7 @@ test('platform has correct max images', function () {
     expect(Platform::TikTok->maxImages())->toBe(0);
     expect(Platform::YouTube->maxImages())->toBe(0);
     expect(Platform::Facebook->maxImages())->toBe(10);
-    expect(Platform::Instagram->maxImages())->toBe(10);
+    expect(Platform::Instagram->maxImages())->toBe(20);
     expect(Platform::Threads->maxImages())->toBe(10);
     expect(Platform::Pinterest->maxImages())->toBe(5);
     expect(Platform::Bluesky->maxImages())->toBe(4);
@@ -374,7 +374,7 @@ test('instagram connectable option lists only enabled connect methods', function
 });
 
 test('google business has correct label and color', function () {
-    expect(Platform::GoogleBusiness->label())->toBe('Google Business Profile');
+    expect(Platform::GoogleBusiness->label())->toBe('Google Business');
     expect(Platform::GoogleBusiness->color())->toBe('#4285F4');
 });
 
@@ -495,3 +495,7 @@ test('forNetworks returns every platform of the networks', function () {
     expect(Platform::forNetworks(['linkedin', 'instagram']))
         ->toEqualCanonicalizing([Platform::LinkedIn, Platform::LinkedInPage, Platform::Instagram, Platform::InstagramFacebook]);
 });
+
+test('every network has its logo file', function (Platform $platform) {
+    expect(public_path("images/accounts/{$platform->network()}.svg"))->toBeFile();
+})->with(Platform::cases());

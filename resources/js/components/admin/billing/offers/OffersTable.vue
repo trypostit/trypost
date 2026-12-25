@@ -51,6 +51,7 @@ const GIFTS: OfferTag[] = [
 ];
 
 const RULES: OfferTag[] = [
+    { applies: (offer) => offer.is_default, label: () => 'Default' },
     { applies: (offer) => !offer.requires_card, label: () => 'No card' },
     { applies: (offer) => offer.first_subscription_only, label: () => 'First subscription' },
     { applies: (offer) => offer.show_banner, label: () => 'Banner' },

@@ -36,7 +36,7 @@ class ThreadsPublishException extends SocialPublishException
             );
         }
 
-        if ($statusCode === 429 || in_array($errorCode, GraphError::RATE_LIMIT_CODES, true)) {
+        if (GraphError::isRateLimit($response)) {
             return (new static(
                 userMessage: 'Rate limit exceeded. Please try again later.',
                 category: ErrorCategory::RateLimit,

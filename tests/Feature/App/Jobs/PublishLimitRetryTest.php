@@ -116,7 +116,7 @@ function limitRetryPublisherThrows(string $publisherClass, SocialPublishExceptio
 dataset('network limit refusals', [
     'tiktok rate_limit_exceeded' => [Platform::TikTok, TikTokPublisher::class, fn (): SocialPublishException => TikTokPublishException::fromApiResponse(limitRetryResponse(429, ['error' => ['code' => 'rate_limit_exceeded', 'message' => 'Rate limited']]))],
     'tiktok reached_active_user_cap' => [Platform::TikTok, TikTokPublisher::class, fn (): SocialPublishException => TikTokPublishException::fromApiResponse(limitRetryResponse(403, ['error' => ['code' => 'reached_active_user_cap', 'message' => 'Quota']]))],
-    'tiktok spam_risk_too_many_posts' => [Platform::TikTok, TikTokPublisher::class, fn (): SocialPublishException => TikTokPublishException::fromFailReason('spam_risk_too_many_posts')],
+    'tiktok spam_risk_too_many_pending_share' => [Platform::TikTok, TikTokPublisher::class, fn (): SocialPublishException => TikTokPublishException::fromApiResponse(limitRetryResponse(403, ['error' => ['code' => 'spam_risk_too_many_pending_share', 'message' => 'Pending']]))],
     'x usage-capped' => [Platform::X, XPublisher::class, fn (): SocialPublishException => XPublishException::fromApiResponse(limitRetryResponse(429, ['type' => 'https://api.twitter.com/2/problems/usage-capped', 'title' => 'Usage capped']))],
     'x rate-limit-exceeded' => [Platform::X, XPublisher::class, fn (): SocialPublishException => XPublishException::fromApiResponse(limitRetryResponse(429, ['type' => 'https://api.twitter.com/2/problems/rate-limit-exceeded']))],
     'x plain 429' => [Platform::X, XPublisher::class, fn (): SocialPublishException => XPublishException::fromApiResponse(limitRetryResponse(429, ['title' => 'Too Many Requests', 'type' => 'about:blank', 'status' => 429]))],
@@ -341,7 +341,7 @@ test('a thread refused for a limit midway resumes after the live segments withou
     $target = limitRetryTarget($this, Platform::Mastodon, [
         'content' => 'Root',
         'content_type' => ContentType::MastodonPost,
-        'meta' => ['thread_replies' => ['Two', 'Three']],
+        'meta' => ['visibility' => 'public', 'thread_replies' => ['Two', 'Three']],
     ]);
     $instance = data_get($target->socialAccount->meta, 'instance');
     $limited = ['error' => 'Too many requests'];
@@ -380,7 +380,7 @@ test('a refused tiktok publish_id is dropped so the retry starts a new publish',
             PublishCheckpoint::TIKTOK_STATUS => 'FAILED',
         ],
     ]);
-    limitRetryPublisherThrows(TikTokPublisher::class, TikTokPublishException::fromFailReason('spam_risk_too_many_posts'));
+    limitRetryPublisherThrows(TikTokPublisher::class, TikTokPublishException::fromApiResponse(limitRetryResponse(429, ['error' => ['code' => 'rate_limit_exceeded', 'message' => 'Rate limited']])));
 
     (new PublishToSocialPlatform($target))->handle();
 

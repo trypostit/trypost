@@ -203,7 +203,7 @@ test('publish post rejects a Discord platform without a channel', function () {
 test('publish guard enforces required meta for TikTok and Pinterest', function (string $factoryState, string $field, string $messageKey) {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
-        'platform' => $factoryState === 'tiktok' ? Platform::TikTok : Platform::Pinterest,
+        'platform' => Platform::from($factoryState),
     ]);
 
     $post = Post::factory()->forAccount($account)->create([
@@ -219,7 +219,40 @@ test('publish guard enforces required meta for TikTok and Pinterest', function (
 })->with([
     'tiktok' => ['tiktok', 'privacy_level', 'posts.form.tiktok.privacy_required'],
     'pinterest' => ['pinterest', 'board_id', 'posts.form.pinterest.board_required'],
+    'mastodon' => ['mastodon', 'visibility', 'posts.form.mastodon.visibility_required'],
 ]);
+
+test('create post refuses to schedule a Mastodon post without a visibility', function () {
+    $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
+
+    $response = TryPostServer::actingAs($this->user)
+        ->tool(CreatePostTool::class, [
+            'content' => 'Toot',
+            'social_account_id' => $mastodon->id,
+            'content_type' => ContentType::MastodonPost->value,
+            'status' => PostStatus::Scheduled->value,
+            'scheduled_at' => now()->addDay()->toIso8601String(),
+        ]);
+
+    $response->assertHasErrors([__('posts.form.mastodon.visibility_required')]);
+});
+
+test('create post stores a Mastodon visibility', function () {
+    $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
+
+    TryPostServer::actingAs($this->user)
+        ->tool(CreatePostTool::class, [
+            'content' => 'Toot',
+            'social_account_id' => $mastodon->id,
+            'content_type' => ContentType::MastodonPost->value,
+            'status' => PostStatus::Scheduled->value,
+            'scheduled_at' => now()->addDay()->toIso8601String(),
+            'meta' => ['visibility' => 'unlisted'],
+        ])
+        ->assertOk();
+
+    expect(Post::where('social_account_id', $mastodon->id)->sole()->meta)->toEqual(['visibility' => 'unlisted']);
+});
 
 test('create post rejects an unknown TikTok privacy level', function () {
     $tiktok = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::TikTok]);
@@ -803,6 +836,19 @@ test('create post persists youtube metadata in MCP', function () {
 
     expect(Post::where('social_account_id', $account->id)->sole()->meta)
         ->toEqual(['title' => 'Title', 'privacy_status' => 'unlisted', 'made_for_kids' => true, 'is_ai_generated' => true]);
+});
+
+test('create post persists the facebook AI label in MCP', function () {
+    $facebook = SocialAccount::factory()->facebook()->create(['workspace_id' => $this->workspace->id]);
+
+    TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
+        'content' => 'Made with AI',
+        'social_account_id' => $facebook->id,
+        'content_type' => ContentType::FacebookPost->value,
+        'meta' => ['is_ai_generated' => true],
+    ])->assertOk();
+
+    expect(Post::where('social_account_id', $facebook->id)->sole()->meta)->toEqual(['is_ai_generated' => true]);
 });
 
 test('create post rejects an unknown youtube privacy status in MCP', function () {

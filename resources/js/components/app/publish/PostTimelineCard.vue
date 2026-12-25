@@ -41,7 +41,7 @@ import PostRecurrenceSummary from '@/components/app/publish/PostRecurrenceSummar
 import PostStatusBadge from '@/components/app/publish/PostStatusBadge.vue';
 import PostWarningPopover from '@/components/app/publish/PostWarningPopover.vue';
 import RetryPostButton from '@/components/app/publish/RetryPostButton.vue';
-import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
+import PlatformLogo from '@/components/PlatformLogo.vue';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -65,7 +65,7 @@ import {
 import date from '@/date';
 import dayjs from '@/dayjs';
 import { postPollResults } from '@/lib/app/poll';
-import { postAttemptAt, postNoTimeKey } from '@/lib/app/postCard';
+import { postAttemptAt, postNoTimeKey, postOffersPublishNow } from '@/lib/app/postCard';
 import { isDeletedOnNetwork, postPermalink } from '@/lib/app/postNetwork';
 import { postThreadOf } from '@/lib/app/postThread';
 import { compactPublicationMetrics } from '@/lib/app/publicationMetrics';
@@ -229,12 +229,9 @@ const isPending = computed(
 
 const noTimeKey = computed(() => postNoTimeKey(props.post));
 
-const isEditable = computed(
-    () =>
-        props.post.status === PostStatus.Draft ||
-        props.post.status === PostStatus.Scheduled ||
-        isPending.value,
-);
+const isEditable = computed(() => props.post.can_edit === true);
+
+const canPublishNow = computed((): boolean => postOffersPublishNow(props.post, canPublishDirectly.value));
 
 const timePassed = computed(
     () =>
@@ -480,6 +477,16 @@ const onMenuSelect = (action: PostCardMenuAction): void => {
                 :title="$t('posts.publish.facebook_cover_warning.title')"
                 :description="
                     $t('posts.publish.facebook_cover_warning.description')
+                "
+            />
+            <PostWarningPopover
+                v-if="post.facebook_ai_label_warning"
+                test-id="post-facebook-ai-label-warning"
+                :test-key="post.id"
+                :badge="$t('posts.publish.facebook_ai_label_warning.badge')"
+                :title="$t('posts.publish.facebook_ai_label_warning.title')"
+                :description="
+                    $t('posts.publish.facebook_ai_label_warning.description')
                 "
             />
             <PostFailurePopover
@@ -755,7 +762,9 @@ const onMenuSelect = (action: PostCardMenuAction): void => {
                                         :data-testid="`post-published-via-${post.id}`"
                                     >
                                         {{ $t('posts.publish.published_via') }}
-                                        <PlatformBrandIcon
+                                        <PlatformLogo
+                                            :size="18"
+                                            :title="null"
                                             :platform="platform"
                                             :data-testid="`post-published-via-icon-${post.id}`"
                                         />
@@ -877,10 +886,7 @@ const onMenuSelect = (action: PostCardMenuAction): void => {
                             </TooltipContent>
                         </Tooltip>
                         <Button
-                            v-if="
-                                canPublishDirectly &&
-                                post.status === PostStatus.Scheduled
-                            "
+                            v-if="canPublishNow"
                             variant="outline"
                             :data-testid="`post-publish-now-${post.id}`"
                             @click="publishNow"

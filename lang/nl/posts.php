@@ -378,6 +378,7 @@ return [
                 'private_disabled_branded' => 'De zichtbaarheid van branded content kan niet op privé worden ingesteld.',
             ],
             'privacy_hint' => 'De beschikbare opties zijn afhankelijk van je TikTok-accountinstellingen.',
+            'privacy_public_unavailable' => 'Je TikTok-account is privé, dus posts kunnen niet openbaar zijn voor iedereen. Maak je account openbaar in TikTok om openbaar te posten.',
             'auto_add_music' => 'Automatisch muziek toevoegen',
             'auto_add_music_hint' => 'Deze functie is alleen beschikbaar voor foto\'s. Er wordt standaardmuziek toegevoegd die je later kunt wijzigen.',
             'disclose' => 'Video-inhoud onthullen',
@@ -535,10 +536,18 @@ return [
         'ai_generated' => [
             'label' => 'AI-gegenereerd',
             'hint' => 'Laat kijkers weten dat je content met AI is gemaakt of bewerkt.',
+            'facebook_photo_story' => 'Facebook accepteert het AI-label alleen bij Stories met een video. Voeg een video toe in plaats van een foto om het te gebruiken.',
         ],
         'mastodon' => [
             'content_warning' => 'Inhoudswaarschuwing',
             'content_warning_placeholder' => 'Voeg een waarschuwing toe aan je bericht',
+            'visibility' => [
+                'label' => 'Zichtbaarheid',
+                'public' => 'Openbaar',
+                'unlisted' => 'Minder openbaar',
+                'private' => 'Alleen volgers',
+            ],
+            'visibility_required' => 'Kies wie dit bericht op Mastodon kan zien.',
         ],
         'thread' => [
             'start' => 'Thread starten',
@@ -884,7 +893,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => 'Verticale video tot 3 minuten',
+            'description' => 'Vierkante of verticale video tot 3 minuten',
         ],
         'x_post' => [
             'label' => 'Post',
@@ -987,6 +996,11 @@ return [
         'account_token_expired' => 'Sessie van social account verlopen — koppel opnieuw',
         'platform_unavailable' => 'Het platform is tijdelijk niet beschikbaar. We proberen het zo opnieuw.',
         'platform_unavailable_exhausted' => 'Het platform bleef na meerdere pogingen niet beschikbaar. Probeer het later opnieuw.',
+        'daily_limit' => [
+            'channel' => 'Dit kanaal heeft zijn limiet van :limit berichten op :network in 24 uur bereikt. Gebruik later "Nu publiceren" of plan dit bericht opnieuw in.',
+            'facebook_reels' => 'Deze Pagina heeft zijn limiet van :limit Reels in 24 uur bereikt. Gebruik later "Nu publiceren" of plan dit bericht opnieuw in.',
+            'network_quota' => 'Volgens :network heeft dit account vandaag geen berichten meer over. Gebruik later "Nu publiceren" of plan dit bericht opnieuw in.',
+        ],
         'publishing_timed_out' => 'Publiceren is timed-out. Probeer het opnieuw.',
         'rejected_in_review' => 'Google heeft dit bericht bij de beoordeling afgewezen. Pas de inhoud of afbeelding aan en probeer het opnieuw.',
         'review_unconfirmed' => 'Google heeft dit bericht nooit bevestigd. Controleer je bedrijfsprofiel en probeer het opnieuw.',
@@ -1016,16 +1030,16 @@ return [
             'upload_unconfirmed' => 'YouTube faalde bij het afronden van de upload. Controleer je kanaal voordat je het opnieuw probeert: de video staat er misschien al.',
         ],
         'google_business' => [
-            'no_location' => 'Dit Google Business Profile-account heeft geen locatie ingesteld. Verbind het opnieuw.',
+            'no_location' => 'Dit Google Business-account heeft geen locatie ingesteld. Verbind het opnieuw.',
             'permission_denied' => 'Toegang geweigerd. Verbind opnieuw en bevestig toegang tot deze locatie.',
             'not_found' => 'Locatie niet gevonden. Die is mogelijk verwijderd — verbind opnieuw.',
             'invalid_content' => 'Ongeldige inhoud. Controleer de berichtgegevens.',
             'rate_limited' => 'Aanvraaglimiet overschreden. Probeer het later opnieuw.',
-            'server_error' => 'Serverfout bij Google Business Profile. Probeer het opnieuw.',
-            'rejected' => 'Google Business Profile heeft dit bericht geweigerd. Probeer het opnieuw.',
+            'server_error' => 'Serverfout bij Google Business. Probeer het opnieuw.',
+            'rejected' => 'Google Business heeft dit bericht geweigerd. Probeer het opnieuw.',
             'event_dates_required' => 'Dit bericht heeft een start- en einddatum nodig. Voeg ze toe en probeer het opnieuw.',
-            'token_expired' => 'Het toegangstoken van Google Business Profile is ongeldig of verlopen',
-            'no_refresh_token' => 'Geen refresh-token beschikbaar voor het Google Business Profile-account',
+            'token_expired' => 'Het toegangstoken van Google Business is ongeldig of verlopen',
+            'no_refresh_token' => 'Geen refresh-token beschikbaar voor het Google Business-account',
         ],
     ],
 
@@ -1108,6 +1122,11 @@ return [
             'title' => 'Omslag niet toegepast',
             'description' => 'Je omslagafbeelding is niet op deze video toegepast. Je kunt die instellen op Facebook.',
         ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Let op',
+            'title' => 'AI-label niet toegevoegd',
+            'description' => 'Facebook heeft het AI-label niet aan dit bericht toegevoegd. Je kunt het op Facebook toevoegen.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Let op',
             'title' => 'Omslag niet toegepast',
@@ -1131,6 +1150,7 @@ return [
                 'token_expired' => 'De verbinding van het kanaal is verlopen. Verbind het opnieuw om weer te publiceren.',
                 'job_failed' => 'Het publiceren stopte voordat het netwerk de post bevestigde.',
                 'refused' => 'Het netwerk heeft deze post bij elke poging geweigerd. Gebruik Post dupliceren en plan hem opnieuw om hem te publiceren.',
+                'daily_limit' => 'Dit kanaal heeft zijn dagelijkse limiet voor berichten bereikt.',
             ],
         ],
         'goal' => ':sent/:goal berichten deze week verzonden',

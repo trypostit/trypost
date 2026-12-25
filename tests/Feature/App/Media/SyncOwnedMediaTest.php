@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Actions\Media\SyncOwnedMedia;
 use App\Actions\Post\CreatePosts;
 use App\Actions\Post\DeletePost;
-use App\Actions\Post\DuplicatePost;
 use App\Actions\Post\UpdatePost;
 use App\Dto\MediaItem;
 use App\Enums\Post\Status;
@@ -154,13 +153,16 @@ test('updating a post releases the removed row and its file after commit and kee
     Storage::assertExists($kept->path);
 });
 
-test('a duplicate owns new rows and files that survive deleting the original', function () {
+test('a post created from another post owns new rows and files that survive deleting the original', function () {
     $original = CreatePosts::execute($this->workspace, $this->user, syncOwnedMediaComposition(
         $this->channels->take(1),
         [syncOwnedMediaStored(Media::factory()->temporaryUpload($this->workspace))],
     ))->sole();
 
-    $copy = DuplicatePost::execute($original->fresh(), $this->user);
+    $copy = CreatePosts::execute($this->workspace, $this->user, [
+        ...syncOwnedMediaComposition($this->channels->take(1), []),
+        'media' => $original->fresh()->media,
+    ])->sole();
     $copyRow = $copy->ownedMedia()->sole();
 
     expect($copyRow->id)->not->toBe($original->ownedMedia()->sole()->id)
@@ -374,21 +376,6 @@ test('copies made inside a batch are deleted when an enclosing transaction rolls
 
     expect(Storage::allFiles())->toEqualCanonicalizing($files)
         ->and($post->ownedMedia()->count())->toBe(0);
-});
-
-test('a duplicate keeps a legacy item that has no row, like an update does', function () {
-    $original = CreatePosts::execute($this->workspace, $this->user, syncOwnedMediaComposition(
-        $this->channels->take(1),
-        [syncOwnedMediaStored(Media::factory()->temporaryUpload($this->workspace))],
-    ))->sole();
-    $dangling = ['id' => (string) Str::uuid(), 'path' => 'medias/gone.jpg', 'url' => 'https://cdn.test/gone.jpg', 'type' => 'image'];
-    $original->forceFill(['media' => [...$original->media, $dangling]])->save();
-
-    $copy = DuplicatePost::execute($original->fresh(), $this->user);
-
-    expect(collect($copy->media)->pluck('id')->all())->toHaveCount(2)
-        ->and(data_get($copy->media, '1'))->toEqual($dangling)
-        ->and($copy->ownedMedia()->count())->toBe(1);
 });
 
 test('the same item twice in one list is kept once', function () {

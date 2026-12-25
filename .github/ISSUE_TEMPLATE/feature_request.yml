@@ -1,0 +1,96 @@
+name: Feature request
+description: Propose a change to TryPost. A maintainer approves it before anyone writes code.
+title: "[Feature]: "
+type: Feature
+labels: [needs-triage]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        We accept requests that solve a real problem for many people who schedule and publish with TryPost.
+
+        After `[Feature]: `, write in the title what you want to do, not how to build it: `[Feature]: Choose who can see a Mastodon post`.
+
+        Do not open a pull request for a new feature or a change to existing behavior until a maintainer adds the `approved` label to this issue. Read [What you can send](https://github.com/trypostit/trypost/blob/main/CONTRIBUTING.md#what-you-can-send) first. For questions and open ideas, use [Discussions](https://github.com/trypostit/trypost/discussions).
+
+  - type: dropdown
+    id: kind
+    attributes:
+      label: Type of request
+      options:
+        - Small improvement to an existing feature
+        - New network or post type
+        - New integration
+        - REST API or MCP
+        - New feature
+        - Change to existing behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: Which problem does this solve? Describe what you tried to do and what stopped you.
+    validations:
+      required: true
+
+  - type: textarea
+    id: audience
+    attributes:
+      label: Who has this problem?
+      description: Which users have it, and how often. Give examples or links when you have them.
+    validations:
+      required: true
+
+  - type: textarea
+    id: workaround
+    attributes:
+      label: Current workaround
+      description: What do you do now? Write "None" when there is no workaround.
+    validations:
+      required: true
+
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: The smallest useful change, and how a user works with it.
+    validations:
+      required: true
+
+  - type: textarea
+    id: network-api
+    attributes:
+      label: Network API support
+      description: For a network feature, link the network's official API documentation that allows it, and name the permission (scope) it needs. Write "n/a" when no network is involved.
+    validations:
+      required: true
+
+  - type: textarea
+    id: non-goals
+    attributes:
+      label: Out of scope
+      description: What this request does not include.
+
+  - type: dropdown
+    id: contribution
+    attributes:
+      label: Do you plan to send a pull request?
+      options:
+        - "No"
+        - Yes, after a maintainer approves this issue
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Checklist
+      options:
+        - label: I searched the existing issues and discussions, and this is not a duplicate.
+          required: true
+        - label: I read CONTRIBUTING.md.
+          required: true
+        - label: I will not open a pull request for a feature or a behavior change before a maintainer adds the `approved` label.
+          required: true

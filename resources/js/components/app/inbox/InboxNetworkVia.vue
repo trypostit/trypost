@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { Platform } from '@/types/platform';
+
+import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
 
 defineProps<{
     label: string;

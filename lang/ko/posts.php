@@ -378,6 +378,7 @@ return [
                 'private_disabled_branded' => '브랜디드 콘텐츠는 공개 범위를 나만 보기로 설정할 수 없습니다.',
             ],
             'privacy_hint' => '사용 가능한 옵션은 TikTok 계정 설정에 따라 다릅니다.',
+            'privacy_public_unavailable' => 'TikTok 계정이 비공개라서 게시물을 모두에게 공개할 수 없습니다. 모두에게 게시하려면 TikTok에서 계정을 공개로 바꾸세요.',
             'auto_add_music' => '음악 자동 추가',
             'auto_add_music_hint' => '이 기능은 사진에만 사용할 수 있습니다. 나중에 변경할 수 있는 기본 음악이 추가됩니다.',
             'disclose' => '동영상 콘텐츠 공개',
@@ -535,10 +536,18 @@ return [
         'ai_generated' => [
             'label' => 'AI 생성',
             'hint' => '콘텐츠가 AI로 생성 또는 편집되었음을 시청자에게 알립니다.',
+            'facebook_photo_story' => 'Facebook은 동영상이 있는 스토리에만 AI 라벨을 지원합니다. 라벨을 사용하려면 사진 대신 동영상을 추가하세요.',
         ],
         'mastodon' => [
             'content_warning' => '콘텐츠 경고',
             'content_warning_placeholder' => '게시물에 경고 메시지를 추가하세요',
+            'visibility' => [
+                'label' => '공개 범위',
+                'public' => '공개',
+                'unlisted' => '조용한 공개',
+                'private' => '팔로워만',
+            ],
+            'visibility_required' => 'Mastodon에서 이 게시물을 볼 수 있는 사람을 선택하세요.',
         ],
         'thread' => [
             'start' => '스레드 시작',
@@ -884,7 +893,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => '최대 3분 세로 동영상',
+            'description' => '최대 3분 정사각형 또는 세로 동영상',
         ],
         'x_post' => [
             'label' => '게시물',
@@ -987,6 +996,11 @@ return [
         'account_token_expired' => '소셜 계정 세션이 만료되었습니다 — 재연결하세요',
         'platform_unavailable' => '플랫폼을 일시적으로 사용할 수 없습니다. 곧 다시 시도합니다.',
         'platform_unavailable_exhausted' => '여러 번 재시도했지만 플랫폼을 사용할 수 없었습니다. 나중에 다시 시도하세요.',
+        'daily_limit' => [
+            'channel' => '이 채널은 24시간 동안 :network 게시물 한도(:limit개)에 도달했습니다. 나중에 \'지금 게시\'를 사용하거나 이 게시물의 일정을 변경하세요.',
+            'facebook_reels' => '이 페이지는 24시간 동안 릴스 한도(:limit개)에 도달했습니다. 나중에 \'지금 게시\'를 사용하거나 이 게시물의 일정을 변경하세요.',
+            'network_quota' => ':network에 따르면 이 계정은 오늘 더 이상 게시할 수 없습니다. 나중에 \'지금 게시\'를 사용하거나 이 게시물의 일정을 변경하세요.',
+        ],
         'publishing_timed_out' => '게시에 시간이 초과되었습니다. 다시 시도하세요.',
         'rejected_in_review' => 'Google 검토에서 이 게시물이 거부되었습니다. 내용이나 이미지를 수정한 후 다시 시도하세요.',
         'review_unconfirmed' => 'Google가 이 게시물을 확인해 주지 않았습니다. 비즈니스 프로필을 확인한 후 다시 시도하세요.',
@@ -1016,16 +1030,16 @@ return [
             'upload_unconfirmed' => 'YouTube에서 업로드를 마무리하지 못했습니다. 다시 시도하기 전에 채널을 확인하세요. 동영상이 이미 올라가 있을 수 있습니다.',
         ],
         'google_business' => [
-            'no_location' => '이 Google 비즈니스 프로필 계정에 설정된 위치가 없습니다. 다시 연결하세요.',
+            'no_location' => '이 Google Business 계정에 설정된 위치가 없습니다. 다시 연결하세요.',
             'permission_denied' => '권한이 거부되었습니다. 다시 연결하고 이 위치에 대한 액세스를 확인하세요.',
             'not_found' => '위치를 찾을 수 없습니다. 삭제되었을 수 있습니다. 다시 연결하세요.',
             'invalid_content' => '게시물 내용이 올바르지 않습니다. 세부 정보를 확인하세요.',
             'rate_limited' => '요청 한도를 초과했습니다. 나중에 다시 시도하세요.',
-            'server_error' => 'Google 비즈니스 프로필 서버 오류입니다. 다시 시도하세요.',
-            'rejected' => 'Google 비즈니스 프로필이 이 게시물을 거부했습니다. 다시 시도하세요.',
+            'server_error' => 'Google Business 서버 오류입니다. 다시 시도하세요.',
+            'rejected' => 'Google Business에서 이 게시물을 거부했습니다. 다시 시도하세요.',
             'event_dates_required' => '이 게시물에는 시작일과 종료일이 필요합니다. 추가한 후 다시 시도하세요.',
-            'token_expired' => 'Google 비즈니스 프로필 액세스 토큰이 유효하지 않거나 만료되었습니다',
-            'no_refresh_token' => 'Google 비즈니스 프로필 계정에 사용할 새로고침 토큰이 없습니다',
+            'token_expired' => 'Google Business 액세스 토큰이 유효하지 않거나 만료되었습니다',
+            'no_refresh_token' => 'Google Business 계정에 사용할 새로고침 토큰이 없습니다',
         ],
     ],
 
@@ -1108,6 +1122,11 @@ return [
             'title' => '커버가 적용되지 않음',
             'description' => '이 동영상에 커버 이미지가 적용되지 않았습니다. Facebook에서 설정할 수 있습니다.',
         ],
+        'facebook_ai_label_warning' => [
+            'badge' => '주의',
+            'title' => 'AI 라벨이 추가되지 않음',
+            'description' => 'Facebook이 이 게시물에 AI 라벨을 추가하지 않았습니다. Facebook에서 추가할 수 있습니다.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => '주의',
             'title' => '커버가 적용되지 않음',
@@ -1131,6 +1150,7 @@ return [
                 'token_expired' => '채널 연결이 만료되었습니다. 다시 연결하면 게시할 수 있습니다.',
                 'job_failed' => '네트워크가 게시물을 확인하기 전에 게시가 중단되었습니다.',
                 'refused' => '네트워크가 모든 시도에서 이 게시물을 거부했습니다. 게시하려면 게시물 복제를 사용해 다시 예약하세요.',
+                'daily_limit' => '이 채널이 일일 게시 한도에 도달했습니다.',
             ],
         ],
         'goal' => '이번 주 게시물 :sent/:goal개 전송됨',

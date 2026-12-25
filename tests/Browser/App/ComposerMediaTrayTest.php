@@ -596,6 +596,11 @@ test('dismissing suggested media hides the panel until the next removal', functi
  *
  * @return array{0: mixed, 1: SocialAccount}
  */
+function composerSubmitLooksGray(): string
+{
+    return "getComputedStyle(element).backgroundColor === (() => { const probe = document.createElement('span'); probe.style.color = getComputedStyle(document.documentElement).getPropertyValue('--border-strong').trim(); document.body.append(probe); const color = getComputedStyle(probe).color; probe.remove(); return color; })()";
+}
+
 function openComposerMediaTrayBlockedSubmit(mixed $test): array
 {
     [$page, , $account] = openComposerMediaTray($test, platform: 'instagram', select: true);
@@ -615,6 +620,32 @@ test('hovering the blocked primary button names the first issue and the channel'
 
     $page->assertSeeIn('@composer-blocked-tooltip', "Please include an image or video. ({$account->display_name})")
         ->assertNoJavaScriptErrors();
+});
+
+test('the blocked primary button looks blocked in the dark theme, hovered or not', function () {
+    [$page] = openComposerMediaTrayBlockedSubmit($this);
+    $page->script("document.documentElement.classList.add('dark')");
+
+    $looksBlocked = composerSubmitLooksGray();
+
+    waitForState($page, '@composer-submit', $looksBlocked);
+
+    $page->hover('@composer-submit');
+    waitFor($page, '@composer-blocked-tooltip');
+
+    expect(elementsMap($page, '@composer-submit', $looksBlocked))->toBe([true]);
+
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a disabled primary button looks disabled in the dark theme', function () {
+    [$page] = openComposerMediaTray($this, platform: 'instagram');
+    $page->assertDisabled('@composer-submit');
+    $page->script("document.documentElement.classList.add('dark')");
+
+    waitForState($page, '@composer-submit', "element.getAttribute('aria-disabled') === null && ".composerSubmitLooksGray());
+
+    $page->assertNoJavaScriptErrors();
 });
 
 test('an upload still running when customizing shows in every card and lands in a network added afterwards', function () {

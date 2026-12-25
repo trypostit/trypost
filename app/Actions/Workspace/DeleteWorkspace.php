@@ -34,7 +34,7 @@ class DeleteWorkspace
             // Serialize deletes per account so the last-workspace SaaS guard
             // cannot race with a concurrent delete of the sibling workspace.
             if ($account?->id) {
-                Account::query()->whereKey($account->id)->lockForUpdate()->first();
+                $account->lock();
             }
 
             $workspaceCount = Workspace::query()

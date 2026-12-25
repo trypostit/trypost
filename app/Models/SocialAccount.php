@@ -8,11 +8,10 @@ use App\Actions\Analytics\DispatchAccountAnalytics;
 use App\Actions\Analytics\MoveAnalyticsIdentity;
 use App\Actions\Inbox\DispatchInboxBackfill;
 use App\Actions\SocialAccount\ApplyChannelDefaults;
+use App\Actions\SocialAccount\RealignChannelPosts;
 use App\Casts\PostingScheduleCast;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Notification\Type;
-use App\Enums\Post\PublishStatus;
-use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
 use App\Enums\SocialAccount\Status;
@@ -22,6 +21,7 @@ use App\Mail\AccountDisconnected;
 use App\Models\Scopes\SocialAccountOrderScope;
 use App\Observers\ComposerVersionObserver;
 use App\Observers\SocialAccountObserver;
+use App\Support\Analytics\YouTubeDataLifetime;
 use App\Support\ChannelPermissions;
 use App\Support\GoogleBusinessResourceName;
 use App\Support\Social\BlueskyTokenScope;
@@ -116,6 +116,7 @@ class SocialAccount extends Model
             'disconnected_at' => 'datetime',
             'last_used_at' => 'datetime',
             'last_verified_at' => 'datetime',
+            'stored_data_expires_at' => 'datetime',
             'x_analytics_enabled_at' => 'datetime',
             'scopes' => 'array',
             'meta' => 'array',
@@ -178,6 +179,8 @@ class SocialAccount extends Model
                     $reconnect,
                 ));
 
+            YouTubeDataLifetime::connected($account);
+
             if ((! $account->wasRecentlyCreated || $reconnect?->id === $account->id)
                 && ! $account->wasChanged('status')) {
                 app(DispatchAccountAnalytics::class)->handle($account);
@@ -225,7 +228,7 @@ class SocialAccount extends Model
                 DB::transaction(function () use ($reconnect, $values, $previousPlatform, $previousPlatformUserId, $platform): void {
                     $reconnect->update($values);
 
-                    static::realignUnpublishedTargets($reconnect, $previousPlatform, $platform);
+                    RealignChannelPosts::execute($reconnect, $previousPlatform, $platform);
 
                     if ($previousPlatform !== $platform) {
                         app(MoveAnalyticsIdentity::class)->handle($reconnect, $previousPlatformUserId);
@@ -303,44 +306,6 @@ class SocialAccount extends Model
     private static function applyChannelDefaults(self $account, Workspace $workspace): void
     {
         ApplyChannelDefaults::execute($account, auth()->user()?->timezone ?? $workspace->owner?->timezone);
-    }
-
-    /**
-     * Reconnecting through the other variant of a network (Instagram directly
-     * after Facebook, a LinkedIn profile after its page) moves the card to the
-     * new platform. Post targets carry their own `platform` snapshot and that
-     * snapshot is what picks the publisher, the queue and the scopes checked
-     * before publishing, so a stale one fails the post on permissions it never
-     * needed.
-     *
-     * Only targets that still have a publish ahead of them move. Published rows
-     * record what really went out under a platform_post_id from that flavor of
-     * the API; failed ones are terminal; a publishing one has a job mid-flight
-     * that already read the snapshot it is working from.
-     */
-    private static function realignUnpublishedTargets(self $account, SocialPlatform $from, SocialPlatform $to): void
-    {
-        if ($from === $to) {
-            return;
-        }
-
-        $awaitingPublish = [PublishStatus::Pending, PublishStatus::Retrying];
-
-        $supported = array_values(array_map(
-            fn (ContentType $contentType): string => $contentType->value,
-            ContentType::forPlatform($to),
-        ));
-
-        $account->posts()
-            ->whereIn('publish_status', $awaitingPublish)
-            ->whereNotIn('content_type', $supported)
-            ->toBase()
-            ->update(['content_type' => ContentType::defaultFor($to)->value, 'publication_updated_at' => now()]);
-
-        $account->posts()
-            ->whereIn('publish_status', $awaitingPublish)
-            ->toBase()
-            ->update(['platform' => $to->value, 'publication_updated_at' => now()]);
     }
 
     public function posts(): HasMany
@@ -611,6 +576,11 @@ class SocialAccount extends Model
         return $query->where('status', Status::Connected);
     }
 
+    public function scopeYouTubeDataExpiredAt(Builder $query, CarbonInterface $moment): Builder
+    {
+        return $query->where('platform', SocialPlatform::YouTube)->where('stored_data_expires_at', '<=', $moment);
+    }
+
     public function scopeDisconnected(Builder $query): Builder
     {
         return $query->whereIn('social_accounts.status', self::DISCONNECTED_STATUSES);
@@ -671,6 +641,18 @@ class SocialAccount extends Model
     {
         return $this->hasInboxAccess()
             && ChannelPermissions::grants($this, $this->platform->inboxMentionScopes());
+    }
+
+    /**
+     * YouTube's API policy lets a token be used only for an active user.
+     */
+    public function isUsableByItsAccount(): bool
+    {
+        if ($this->platform !== SocialPlatform::YouTube) {
+            return true;
+        }
+
+        return $this->workspace->account->hasAppAccess();
     }
 
     public function scopeCollectingAnalytics(Builder $query): Builder

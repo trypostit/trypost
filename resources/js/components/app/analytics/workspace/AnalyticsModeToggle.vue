@@ -1,6 +1,10 @@
 <script setup lang="ts">
-import { trans } from 'laravel-vue-i18n';
 import type { Component } from 'vue';
+
+import InsightsMetricName from '@/components/app/analytics/InsightsMetricName.vue';
+import { useYouTubeInsights } from '@/composables/app/insights/useYouTubeInsights';
+
+const { nameKey } = useYouTubeInsights();
 
 defineProps<{
     modelValue: string;
@@ -20,7 +24,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
     <div
         class="inline-flex items-center gap-1 rounded-lg border border-border-strong p-1 max-sm:flex max-sm:w-full"
         role="group"
-        :aria-label="trans(label)"
+        :aria-label="$t(nameKey(label))"
     >
         <button
             v-for="option in options"
@@ -42,7 +46,7 @@ const emit = defineEmits<{ 'update:modelValue': [value: string] }>();
                 class="size-3.5 max-sm:hidden"
                 aria-hidden="true"
             />
-            {{ trans(option.label) }}
+            <InsightsMetricName :label="option.label" />
         </button>
     </div>
 </template>

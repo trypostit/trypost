@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Dto\MediaItem;
+use App\Enums\Media\Type as MediaType;
 use App\Enums\Post\Status;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
@@ -15,6 +16,7 @@ use App\Models\Workspace;
 use App\Services\Social\ContentSanitizer;
 use Carbon\Carbon;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
@@ -45,6 +47,24 @@ function seedChannelSettingsPost(Platform $platform, ContentType $contentType, a
     test()->actingAs($user);
 
     return $post;
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function facebookLabelMedia(MediaType $type): array
+{
+    $extension = Arr::first($type->extensions());
+
+    return [
+        'id' => (string) Str::uuid(),
+        'path' => "media/label.{$extension}",
+        'url' => "https://example.com/media/label.{$extension}",
+        'type' => $type->value,
+        'mime_type' => Arr::first($type->allowedMimeTypes()),
+        'original_filename' => "label.{$extension}",
+        'meta' => ['width' => 1080, 'height' => 1920, 'duration' => 10],
+    ];
 }
 
 function channelSettingsEventDay(int $daysAfterStart): string
@@ -429,6 +449,44 @@ test('the tiktok AI label is the last row and saves is_aigc', function () {
     $page->click('@composer-save-draft')->assertMissing('@post-composer-dialog');
 
     expect(data_get($post->fresh()->meta, 'is_aigc'))->toBeTrue();
+});
+
+test('a facebook post, reel and story take the AI label', function (ContentType $contentType, ?MediaType $mediaType) {
+    $media = Arr::whereNotNull([transform($mediaType, facebookLabelMedia(...))]);
+    $post = seedChannelSettingsPost(Platform::Facebook, $contentType, $media);
+    $post->update(['meta' => ['link_preview' => false]]);
+
+    $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
+    waitForState($page, '@facebook-ai-generated', "element.getAttribute('aria-checked') === 'false'");
+
+    $page->click('@facebook-ai-generated');
+    waitForState($page, '@facebook-ai-generated', "element.getAttribute('aria-checked') === 'true'");
+
+    $page->click('@composer-save-draft');
+    waitForGone($page, '@post-composer-dialog');
+
+    expect($post->fresh()->meta)->toEqual(['link_preview' => false, 'is_ai_generated' => true]);
+    $page->assertNoJavaScriptErrors();
+})->with([
+    'post' => [ContentType::FacebookPost, null],
+    'photo post' => [ContentType::FacebookPost, MediaType::Image],
+    'reel' => [ContentType::FacebookReel, MediaType::Video],
+    'video story' => [ContentType::FacebookStory, MediaType::Video],
+    'story without media' => [ContentType::FacebookStory, null],
+]);
+
+test('a facebook photo story turns the AI label off and says why, until its photo goes', function () {
+    $post = seedChannelSettingsPost(Platform::Facebook, ContentType::FacebookStory, [facebookLabelMedia(MediaType::Image)]);
+    $post->update(['meta' => ['is_ai_generated' => true]]);
+
+    $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
+    waitForState($page, '@facebook-ai-generated', "element.disabled && element.getAttribute('aria-checked') === 'false'");
+    $page->assertSeeIn('@facebook-ai-generated-unavailable', __('posts.form.ai_generated.facebook_photo_story'));
+
+    $page->click("@composer-{$post->social_account_id}-remove-0");
+    waitForState($page, '@facebook-ai-generated', "! element.disabled && element.getAttribute('aria-checked') === 'true'");
+
+    $page->assertMissing('@facebook-ai-generated-unavailable')->assertNoJavaScriptErrors();
 });
 
 test('google business seeds event dates in the user time zone and an offer drops the event times', function () {
@@ -892,6 +950,47 @@ test('the mastodon content warning counts against the post', function () {
     expect($post->fresh()->meta)->toEqual(['spoiler_text' => 'Spoilers']);
 });
 
+test('a duplicated followers-only mastodon post stays followers only', function () {
+    fakeChannelSettingsApis();
+    $post = seedChannelSettingsPost(Platform::Mastodon, ContentType::MastodonPost);
+    $post->update(['status' => Status::Draft, 'meta' => ['visibility' => 'private']]);
+
+    $page = visit(route('app.posts.board'))->resize(1280, 900);
+    waitFor($page, "@board-card-menu-{$post->id}");
+    $page->click("@board-card-menu-{$post->id}");
+    waitForOpen($page, "@post-card-menu-content-board-{$post->id}");
+    $page->click("@post-duplicate-board-{$post->id}");
+    waitFor($page, '@mastodon-visibility');
+
+    $page->assertSeeIn('@mastodon-visibility', __('posts.form.mastodon.visibility.private'))
+        ->click('@composer-save-draft');
+    waitForGone($page, '@post-composer-dialog');
+
+    expect(Post::query()->whereKeyNot($post->id)->sole()->meta)->toEqual(['visibility' => 'private']);
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a mastodon draft without a visibility asks for one until it is picked', function () {
+    fakeChannelSettingsApis();
+    $post = seedChannelSettingsPost(Platform::Mastodon, ContentType::MastodonPost);
+    $id = $post->social_account_id;
+
+    $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
+    waitFor($page, "@composer-meta-warning-{$id}");
+
+    $page->assertSeeIn("@composer-meta-warning-{$id}", __('posts.form.mastodon.visibility_required'))
+        ->click('@mastodon-visibility');
+    waitFor($page, '@mastodon-visibility-private');
+    $page->click('@mastodon-visibility-private');
+    waitForGone($page, "@composer-meta-warning-{$id}");
+
+    $page->click('@composer-save-draft');
+    waitForGone($page, '@post-composer-dialog');
+
+    expect($post->fresh()->meta)->toEqual(['visibility' => 'private']);
+    $page->assertNoJavaScriptErrors();
+});
+
 test('the threads card offers a topic and a ghost post drops the topic and the media tray', function () {
     fakeChannelSettingsApis();
     config(['services.unsplash.access_key' => 'test-unsplash-key']);
@@ -1181,6 +1280,24 @@ test('the mastodon preview hides the post behind its content warning on every po
     $page->assertDontSeeIn('@preview-thread', 'Channel settings')
         ->assertDontSeeIn('@preview-thread', 'Hidden reply')
         ->assertNoJavaScriptErrors();
+});
+
+test('the mastodon preview marks every post of the thread with its visibility', function () {
+    fakeChannelSettingsApis();
+    $post = seedChannelSettingsPost(Platform::Mastodon, ContentType::MastodonPost);
+    $post->update(['meta' => ['visibility' => 'private', 'thread_replies' => [['text' => 'Reply', 'media' => []]]]]);
+
+    $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
+    waitForCount($page, '@preview-thread @mastodon-preview-visibility', 2);
+
+    expect(elementsMap($page, '@preview-thread @mastodon-preview-visibility', 'element.dataset.visibility'))->toBe(['private', 'private']);
+
+    $page->click('@mastodon-visibility');
+    waitFor($page, '@mastodon-visibility-unlisted');
+    $page->click('@mastodon-visibility-unlisted');
+    waitForState($page, '@preview-thread @mastodon-preview-visibility', "element.dataset.visibility === 'unlisted'");
+
+    $page->assertNoJavaScriptErrors();
 });
 
 test('an x thread starts from the toolbar and counts each reply against the account limit', function (array $accountMeta, int $limit) {

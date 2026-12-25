@@ -1,24 +1,11 @@
 import type { MediaType } from '@/lib/mediaType';
+import type { BucketResolution, DateRange } from '@/types/analytics';
+import type { ErrorCategory } from '@/types/error-category';
 import type { PlatformValue } from '@/types/platform';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
 
 /** Mirrors `App\Enums\Post\CreatedVia`. */
 export type PostCreatedVia = 'web' | 'api' | 'mcp' | 'repurpose';
-
-/** Mirrors `App\Exceptions\Social\ErrorCategory`. */
-export type ErrorCategory =
-    | 'unknown'
-    | 'server_error'
-    | 'content_policy'
-    | 'timeout'
-    | 'rate_limit'
-    | 'media_format'
-    | 'token_expired'
-    | 'permission'
-    | 'platform_unavailable'
-    | 'job_failed'
-    | 'refused'
-    | 'insufficient_balance';
 
 /** Mirrors `App\Enums\Post\RetryCheck`. */
 export type RetryCheck = 'instagram_comment' | 'pinterest_pin' | 'x_post';
@@ -28,10 +15,14 @@ export interface ErrorCategoryCount {
     count: number;
 }
 
-export interface AdminPublishingDay {
-    date: string;
+export interface AdminPublishingPeriod extends DateRange {
     published: number;
     failed: number;
+}
+
+export interface AdminPublishingChart {
+    resolution: BucketResolution;
+    periods: AdminPublishingPeriod[];
 }
 
 export interface AdminPublishOutcomes {
@@ -41,7 +32,7 @@ export interface AdminPublishOutcomes {
 }
 
 export interface AdminPublishingStats {
-    days: AdminPublishingDay[];
+    chart: AdminPublishingChart;
     totals: AdminPublishOutcomes;
     networks: (AdminPublishOutcomes & { network: PlatformValue })[];
     top_errors: {

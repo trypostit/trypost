@@ -193,7 +193,7 @@ return [
             'no_facebook_instagram_pages' => 'Tidak ditemukan Halaman Facebook yang terhubung dengan akun Instagram.',
             'no_youtube_channels' => 'Channel YouTube tidak ditemukan. Buat channel terlebih dahulu.',
             'not_linkedin_admin' => 'Kamu bukan administrator di Halaman LinkedIn mana pun.',
-            'no_google_business_locations' => 'Lokasi Google Business Profile tidak ditemukan. Verifikasi bisnismu dulu.',
+            'no_google_business_locations' => 'Lokasi Google Business tidak ditemukan. Verifikasi bisnismu dulu.',
             'location_not_found' => 'Lokasi tidak ditemukan.',
         ],
     ],

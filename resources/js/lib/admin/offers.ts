@@ -37,6 +37,7 @@ export const blankOfferForm = (today: string): OfferFormValues => ({
     first_subscription_only: false,
     allow_promotion_codes: false,
     show_banner: false,
+    is_default: false,
 });
 
 export const offerFormValues = (offer: AdminOffer): OfferFormValues => ({
@@ -49,4 +50,5 @@ export const offerFormValues = (offer: AdminOffer): OfferFormValues => ({
     first_subscription_only: offer.first_subscription_only,
     allow_promotion_codes: offer.allow_promotion_codes,
     show_banner: offer.show_banner,
+    is_default: offer.is_default,
 });

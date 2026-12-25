@@ -1,0 +1,60 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+    'title' => 'MCP',
+    'subtitle' => 'Anslut AI-assistenter till din arbetsyta.',
+    'copy' => 'Kopiera',
+    'name_label' => 'Namn',
+    'url_label' => 'Server-URL',
+    'config_label' => 'Konfiguration',
+    'connect_app' => 'Anslut en app',
+    'connected_description' => 'Assistenter du har loggat in med. Du kan koppla bort dem du inte längre använder.',
+    'connected_empty_title' => 'Inga anslutna appar',
+    'connected_empty' => 'Anslut Claude, ChatGPT eller en annan app för att se den här.',
+    'disconnect' => 'Koppla bort',
+    'disconnect_title' => 'Koppla bort app',
+    'disconnect_confirm' => 'Det här loggar ut appen från TryPost. Den måste ansluta igen innan den kan använda MCP igen.',
+    'disconnected' => 'Appen har kopplats bort.',
+    'copied' => 'Kopierat',
+    'last_used' => 'Senast använd',
+    'never' => 'Aldrig',
+    'connector_name' => 'TryPost',
+
+    'authorize' => [
+        'page_title' => 'Godkänn applikation - TryPost',
+        'app_title' => 'Godkänn MCP',
+        'heading' => 'Godkänn :client',
+        'intro' => 'Den här applikationen kommer att kunna:',
+        'intro_capability' => 'Använda tillgänglig MCP-funktionalitet.',
+        'logged_in_as' => 'Inloggad som:',
+        'workspace' => 'Arbetsyta:',
+        'workspace_scope' => 'Den här anslutningen får bara åtkomst till den valda arbetsytan.',
+        'permissions' => 'Behörigheter:',
+        'cancel' => 'Avbryt',
+        'approve' => 'Godkänn',
+        'approving' => 'Godkänner...',
+        'select_workspace' => 'Välj en arbetsyta',
+        'search_workspace' => 'Sök arbetsytor...',
+        'no_workspace_found' => 'Ingen arbetsyta hittades',
+        'scope_mcp_use' => 'Använd MCP-server',
+        'error_page_title' => 'Godkännandet misslyckades - TryPost',
+        'error_title' => 'Det gick inte att ansluta',
+        'error_body' => 'Den här auktoriseringsbegäran är ogiltig eller har gått ut. Stäng det här fönstret och försök ansluta igen från din MCP-klient.',
+        'error_code' => 'Fel: :error',
+    ],
+
+    'dialog' => [
+        'title' => 'Anslut TryPost till :client',
+        'description' => 'Tar ungefär en minut. Den här sidan uppdateras så snart du är ansluten.',
+        'open' => 'Öppna :client',
+        'steps' => [
+            'open' => 'Öppna TryPost i :client och klicka på Anslut',
+            'login' => 'Logga in på TryPost och välj din arbetsyta',
+            'add_chatgpt' => 'Aktivera utvecklarläge i ChatGPT, skapa en anslutning och klistra in de här värdena. ChatGPT måste kunna nå din TryPost-adress via publik HTTPS.',
+            'add_claude' => 'Lägg till en anpassad anslutning i Claude och klistra in de här värdena. Claude måste kunna nå din TryPost-adress via publik HTTPS.',
+        ],
+        'waiting' => 'Väntar på att din AI ska ansluta…',
+    ],
+];

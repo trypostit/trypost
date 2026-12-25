@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 
 import PostStatusBadge from '@/components/app/publish/PostStatusBadge.vue';
-import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
+import PlatformLogo from '@/components/PlatformLogo.vue';
 import {
     Popover,
     PopoverContent,
@@ -10,8 +10,10 @@ import {
 } from '@/components/ui/popover';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
+import { filled } from '@/lib/helpers';
 import { PublishStatus } from '@/types/app/post';
 import type { PostCard } from '@/types/app/publish';
+import type { ErrorCategory } from '@/types/error-category';
 
 const props = defineProps<{
     post: PostCard;
@@ -20,7 +22,7 @@ const props = defineProps<{
     timezone: string;
 }>();
 
-const CATEGORIES = [
+const CATEGORIES: ErrorCategory[] = [
     'media_format',
     'rate_limit',
     'permission',
@@ -31,8 +33,36 @@ const CATEGORIES = [
     'token_expired',
     'job_failed',
     'refused',
+    'daily_limit',
 ];
 
+const CATEGORIES_WITHOUT_NETWORK_DETAILS: ErrorCategory[] = ['daily_limit'];
+
+const failureCategory = (post: PostCard): ErrorCategory => {
+    const category = post.failure?.category;
+
+    if (filled(category)) {
+        return category;
+    }
+
+    return 'unknown';
+};
+
+const failureReasonKey = (category: ErrorCategory): string => {
+    if (CATEGORIES.includes(category)) {
+        return `posts.publish.failure.categories.${category}`;
+    }
+
+    return 'posts.publish.failure.generic';
+};
+
+const isFromNetwork = (category: ErrorCategory): boolean => {
+    if (CATEGORIES_WITHOUT_NETWORK_DETAILS.includes(category)) {
+        return false;
+    }
+
+    return true;
+};
 
 const failure = computed(() => {
     const post = props.post;
@@ -45,15 +75,14 @@ const failure = computed(() => {
         return null;
     }
 
-    const category = post.failure?.category ?? '';
+    const category = failureCategory(post);
     const at = post.failure?.failed_at ?? props.attemptedAt;
 
     return {
         platform: post.platform,
         account: post.social_account?.display_label ?? null,
-        reasonKey: CATEGORIES.includes(category)
-            ? `posts.publish.failure.categories.${category}`
-            : 'posts.publish.failure.generic',
+        reasonKey: failureReasonKey(category),
+        fromNetwork: isFromNetwork(category),
         details: post.error_message?.trim() || null,
         at: at ? date.formatDateTimeInTimezone(at, props.timezone) : null,
     };
@@ -91,7 +120,7 @@ const failure = computed(() => {
                 <p
                     class="flex min-w-0 items-center gap-1.5 text-xs text-muted-foreground"
                 >
-                    <PlatformBrandIcon :platform="failure.platform" />
+                    <PlatformLogo :size="18" :title="null" :platform="failure.platform" />
                     <span class="truncate">
                         {{ failure.account ?? getPlatformLabel(failure.platform) }}
                     </span>
@@ -107,7 +136,11 @@ const failure = computed(() => {
                     {{ $t(failure.reasonKey) }}
                 </p>
                 <div v-if="failure.details" class="flex flex-col gap-1">
-                    <p class="text-xs text-muted-foreground">
+                    <p
+                        v-if="failure.fromNetwork"
+                        class="text-xs text-muted-foreground"
+                        :data-testid="`post-failure-details-label-${testKey}`"
+                    >
                         {{ $t('posts.publish.failure.details') }}
                     </p>
                     <p

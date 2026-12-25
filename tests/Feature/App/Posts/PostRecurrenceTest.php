@@ -12,6 +12,7 @@ use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Post\PublishPostTool;
+use App\Models\Media;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
@@ -21,6 +22,7 @@ use App\Services\Social\Discord\DiscordClient;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
 use Mockery\MockInterface;
 
 beforeEach(function () {
@@ -47,7 +49,7 @@ function recurringPost(SocialAccount $channel, User $user, array $attributes = [
         'status' => PostStatus::Scheduled,
         'schedule_mode' => ScheduleMode::Custom,
         'scheduled_at' => now()->addDays(2),
-        'meta' => ['visibility' => 'PUBLIC'],
+        'meta' => ['visibility' => 'public'],
     ], $attributes))->refresh();
 }
 
@@ -253,7 +255,7 @@ test('publishing a recurring post schedules exactly one next occurrence', functi
         ->and($next->post_group_id)->not->toBe($post->post_group_id)
         ->and($next->social_account_id)->toBe($this->channel->id)
         ->and($next->publish_status)->toBe(PublishStatus::Pending)
-        ->and($next->meta)->toEqual(['visibility' => 'PUBLIC'])
+        ->and($next->meta)->toEqual(['visibility' => 'public'])
         ->and($next->labels->pluck('id')->all())->toBe([$label->id]);
 })->with([
     'day' => [RecurrenceFrequency::Day, '2026-10-05 09:00', '2026-10-06 09:00:00'],
@@ -263,6 +265,26 @@ test('publishing a recurring post schedules exactly one next occurrence', functi
     'year' => [RecurrenceFrequency::Year, '2026-10-05 09:00', '2027-10-05 09:00:00'],
     'leap day year' => [RecurrenceFrequency::Year, '2028-02-29 09:00', '2029-02-28 09:00:00'],
 ]);
+
+test('the next occurrence keeps a media item that has no row', function () {
+    $legacy = ['id' => (string) Str::uuid(), 'path' => 'medias/gone.jpg', 'url' => 'https://cdn.test/gone.jpg', 'type' => 'image'];
+    $post = recurringPost($this->channel, $this->user, [
+        'scheduled_at' => now()->subMinutes(5),
+        'recurrence_interval' => 1,
+        'recurrence_frequency' => RecurrenceFrequency::Day,
+        'recurrence_remaining' => 2,
+    ]);
+    $media = Media::factory()->ownedByPost($post)->stored()->create();
+    $post->forceFill(['media' => [['id' => $media->id, 'path' => $media->path, 'url' => $media->url, 'type' => 'image'], $legacy]])->save();
+
+    publishRecurringPost($post);
+
+    $next = nextOccurrence($post);
+
+    expect($next->media)->toHaveCount(2)
+        ->and(data_get($next->media, '1'))->toEqual($legacy)
+        ->and($next->ownedMedia()->count())->toBe(1);
+});
 
 test('the interval multiplies the step', function () {
     $this->travelTo(CarbonImmutable::parse('2026-10-05 09:05', 'UTC'));
@@ -685,11 +707,11 @@ test('the next occurrence does not inherit the reactions of the published one', 
         'recurrence_frequency' => RecurrenceFrequency::Day,
         'recurrence_remaining' => 2,
     ]);
-    $post->forceFill(['meta' => ['visibility' => 'PUBLIC', 'reactions' => [['type' => '👍', 'count' => 3]]]])->save();
+    $post->forceFill(['meta' => ['visibility' => 'public', 'reactions' => [['type' => '👍', 'count' => 3]]]])->save();
 
     publishRecurringPost($post);
 
-    expect(nextOccurrence($post)->meta)->toEqual(['visibility' => 'PUBLIC']);
+    expect(nextOccurrence($post)->meta)->toEqual(['visibility' => 'public']);
 });
 
 test('an author who left the workspace hands the next occurrence to the workspace owner', function () {

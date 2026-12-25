@@ -13,6 +13,7 @@ import {
 } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
+import CarouselDots from '@/components/app/posts/previews/CarouselDots.vue';
 import InstagramPreviewComment from '@/components/app/posts/previews/InstagramPreviewComment.vue';
 import PostMediaPreview from '@/components/app/posts/previews/PostMediaPreview.vue';
 import PreviewAvatar from '@/components/app/posts/previews/PreviewAvatar.vue';
@@ -24,7 +25,9 @@ import {
     providePreviewSoundtrack,
     soundtrackLabel,
 } from '@/composables/app/composer/useReelSoundtrack';
+import { usePreviewCarousel } from '@/composables/app/posts/usePreviewCarousel';
 import { plainText } from '@/lib/app/plainText';
+import { truncatePreviewText } from '@/lib/app/previewText';
 import { threadRepliesOf } from '@/lib/app/threadReplies';
 import { filled, transform } from '@/lib/helpers';
 import { ContentType } from '@/types/app/content-type';
@@ -38,14 +41,34 @@ const firstComment = computed((): string => {
 });
 
 const feedAspectPadding = computed((): number => {
-    const { width = 0, height = 0 } = props.media[0]?.meta ?? {};
+    const meta = props.media[0]?.meta;
 
-    return width > 0 && height > 0 ? (height / width) * 100 : 100;
+    if (!filled(meta)) {
+        return 100;
+    }
+
+    const { width = 0, height = 0 } = meta;
+
+    if (width <= 0) {
+        return 100;
+    }
+
+    if (height <= 0) {
+        return 100;
+    }
+
+    return (height / width) * 100;
 });
 
-const selectedAudio = computed(
-    () => (props.meta?.audio as InstagramAudio | null | undefined) ?? null,
-);
+const selectedAudio = computed((): InstagramAudio | null => {
+    const audio = props.meta?.audio as InstagramAudio | null | undefined;
+
+    if (filled(audio)) {
+        return audio;
+    }
+
+    return null;
+});
 
 const audioLabel = computed(() => soundtrackLabel(selectedAudio.value));
 
@@ -55,11 +78,9 @@ providePreviewSoundtrack(() => selectedAudio.value);
 
 const CAPTION_LIMIT = 100;
 
-const caption = computed((): string =>
-    props.content.length > CAPTION_LIMIT
-        ? props.content.slice(0, CAPTION_LIMIT).trimEnd()
-        : props.content,
-);
+const caption = computed((): string => truncatePreviewText(props.content, CAPTION_LIMIT));
+
+const { currentSlide, isCarousel } = usePreviewCarousel(() => props.media);
 </script>
 
 <template>
@@ -164,31 +185,29 @@ const caption = computed((): string =>
         >
             <div class="absolute inset-0">
                 <PostMediaPreview
+                    v-model:index="currentSlide"
                     :media="media"
                     :placeholder-icon="IconBrandInstagram"
-                    :show-arrows="media.length > 1"
+                    :show-arrows="isCarousel"
                     :show-dots="false"
                     placeholder-class="flex size-full items-center justify-center bg-muted"
                 />
             </div>
         </div>
+        <CarouselDots
+            v-if="isCarousel"
+            class="pt-3"
+            :media="media"
+            :active="currentSlide"
+            active-class="bg-info"
+            inactive-class="bg-border-strong"
+            data-testid="instagram-preview-dots"
+        />
         <div class="flex items-center gap-3.5 px-3 pt-3">
             <IconHeart class="size-[22px]" stroke-width="1.75" />
             <IconMessageCircle class="size-[22px]" stroke-width="1.75" />
             <IconRepeat class="size-[22px]" stroke-width="1.75" />
             <IconSend class="size-[22px]" stroke-width="1.75" />
-            <span
-                v-if="media.length > 1"
-                class="flex flex-1 justify-center gap-1"
-                data-testid="instagram-preview-dots"
-            >
-                <span
-                    v-for="(item, index) in media"
-                    :key="item.id"
-                    class="size-1.5 rounded-full"
-                    :class="index === 0 ? 'bg-info' : 'bg-border-strong'"
-                />
-            </span>
             <IconBookmark class="ml-auto size-[22px]" stroke-width="1.75" />
         </div>
         <div class="px-3 pt-2 pb-3">

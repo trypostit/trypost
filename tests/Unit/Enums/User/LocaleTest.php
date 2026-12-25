@@ -49,6 +49,7 @@ test('englishName returns the English name of every locale', function (Locale $l
     [Locale::Russian, 'Russian'],
     [Locale::Turkish, 'Turkish'],
     [Locale::Arabic, 'Arabic'],
+    [Locale::Swedish, 'Swedish'],
 ]);
 
 test('bcp47 widens only the codes Google treats as underspecified', function (Locale $locale, string $expected) {

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Http;
 /**
  * @return array{0: User, 1: Workspace, 2: SocialAccount, 3: SocialAccount}
  */
-function composerSharedDataSetup(): array
+function composerSharedDataSetup(array $tiktokCreatorInfo = []): array
 {
     $user = User::factory()->create(['timezone' => 'UTC']);
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
@@ -48,6 +48,7 @@ function composerSharedDataSetup(): array
             'duet_disabled' => false,
             'stitch_disabled' => false,
             'max_video_post_duration_sec' => 600,
+            ...$tiktokCreatorInfo,
         ]]),
     ]);
 
@@ -199,6 +200,128 @@ test('editing a tiktok post keeps its stored interaction flags', function () {
     waitForGone($page, '@post-composer-dialog');
 
     expect(data_get($post->fresh()->meta, 'allow_comments'))->toBeTrue();
+});
+
+function saveNewTikTokDraft(mixed $page, SocialAccount $tiktok, ?Closure $beforeSave = null): void
+{
+    openComposerFromSidebar($page);
+    $page->click('@composer-add-account');
+    waitFor($page, "@composer-account-option-{$tiktok->id}");
+    $page->click("@composer-account-option-{$tiktok->id}");
+    waitFor($page, '@tiktok-allow-comments');
+
+    if ($beforeSave !== null) {
+        $beforeSave($page);
+    }
+
+    $page->click('@composer-save-draft');
+    waitForGone($page, '@post-composer-dialog');
+}
+
+function openNewMastodonPost(mixed $page, SocialAccount $mastodon): void
+{
+    openComposerFromSidebar($page);
+    $page->click('@composer-add-account');
+    waitFor($page, "@composer-account-option-{$mastodon->id}");
+    $page->click("@composer-account-option-{$mastodon->id}");
+    waitFor($page, '@mastodon-visibility');
+}
+
+test('a new mastodon post starts public', function () {
+    [$user, $workspace] = composerSharedDataSetup();
+    $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $workspace->id, 'timezone' => 'UTC']);
+    $this->actingAs($user);
+
+    $page = visit(route('app.insights'));
+    openNewMastodonPost($page, $mastodon);
+    $page->assertSeeIn('@mastodon-visibility', __('posts.form.mastodon.visibility.public'));
+
+    $page->click('@composer-save-draft');
+    waitForGone($page, '@post-composer-dialog');
+
+    $mastodonPosts = Post::query()->where('social_account_id', $mastodon->id)->get();
+    expect($mastodonPosts)->toHaveCount(1, $mastodonPosts->map->only(['id', 'origin', 'status', 'content', 'meta', 'user_id', 'created_at', 'platform_post_id'])->toJson());
+    expect(Post::query()->where('social_account_id', $mastodon->id)->sole()->meta)->toEqual(['visibility' => 'public']);
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a new mastodon post keeps the visibility picked for it', function () {
+    [$user, $workspace] = composerSharedDataSetup();
+    $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $workspace->id, 'timezone' => 'UTC']);
+    $this->actingAs($user);
+
+    $page = visit(route('app.insights'));
+    openNewMastodonPost($page, $mastodon);
+    $page->click('@mastodon-visibility');
+    waitFor($page, '@mastodon-visibility-unlisted');
+    $page->click('@mastodon-visibility-unlisted');
+    waitForText($page, '@mastodon-visibility', __('posts.form.mastodon.visibility.unlisted'));
+
+    $page->click('@composer-save-draft');
+    waitForGone($page, '@post-composer-dialog');
+
+    $mastodonPosts = Post::query()->where('social_account_id', $mastodon->id)->get();
+    expect($mastodonPosts)->toHaveCount(1, $mastodonPosts->map->only(['id', 'origin', 'status', 'content', 'meta', 'user_id', 'created_at', 'platform_post_id'])->toJson());
+    expect(Post::query()->where('social_account_id', $mastodon->id)->sole()->meta)->toEqual(['visibility' => 'unlisted']);
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a new tiktok post starts public to everyone with comments allowed', function () {
+    [$user, , , $tiktok] = composerSharedDataSetup(['privacy_level_options' => ['PUBLIC_TO_EVERYONE', 'FOLLOWER_OF_CREATOR', 'SELF_ONLY']]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.insights'));
+    saveNewTikTokDraft($page, $tiktok, function (mixed $page): void {
+        $page->assertSeeIn('@tiktok-privacy-level', __('posts.form.tiktok.privacy.public'))
+            ->assertAttribute('@tiktok-allow-comments', 'data-state', 'checked')
+            ->assertMissing('@tiktok-public-unavailable')
+            ->assertMissing('@tiktok-comments-turned-off');
+    });
+
+    $meta = Post::query()->where('social_account_id', $tiktok->id)->sole()->meta;
+    expect(data_get($meta, 'privacy_level'))->toBe('PUBLIC_TO_EVERYONE')
+        ->and(data_get($meta, 'allow_comments'))->toBeTrue();
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a new tiktok post leaves what the creator cannot use unset and says why', function () {
+    [$user, , , $tiktok] = composerSharedDataSetup(['comment_disabled' => true, 'duet_disabled' => true, 'stitch_disabled' => true]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.insights'));
+    saveNewTikTokDraft($page, $tiktok, function (mixed $page): void {
+        $page->assertSeeIn('@tiktok-public-unavailable', __('posts.form.tiktok.privacy_public_unavailable'))
+            ->assertSeeIn('@tiktok-comments-turned-off', __('posts.form.tiktok.interaction_disabled_by_creator'))
+            ->assertSeeIn('@tiktok-duet-turned-off', __('posts.form.tiktok.interaction_disabled_by_creator'))
+            ->assertSeeIn('@tiktok-stitch-turned-off', __('posts.form.tiktok.interaction_disabled_by_creator'));
+    });
+
+    $meta = Post::query()->where('social_account_id', $tiktok->id)->sole()->meta;
+    expect(data_get($meta, 'privacy_level'))->toBeNull()
+        ->and(data_get($meta, 'allow_comments'))->toBeFalse();
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a new tiktok post saved with another network gets its defaults without opening its settings', function () {
+    [$user, , $pinterest, $tiktok] = composerSharedDataSetup(['privacy_level_options' => ['PUBLIC_TO_EVERYONE', 'SELF_ONLY']]);
+    $this->actingAs($user);
+
+    $page = visit(route('app.insights'));
+    openComposerFromSidebar($page);
+
+    pickComposerAccount($page, $pinterest);
+    pickComposerAccount($page, $tiktok);
+    $page->keys('@composer-account-option-'.$tiktok->id, 'Escape');
+    waitFor($page, '@composer-next');
+    $page->click('@composer-next');
+    waitForState($page, "@composer-issues-{$tiktok->id}", "element.textContent.trim() === '1'");
+    $page->assertMissing('@tiktok-privacy-level')
+        ->click('@composer-save-draft');
+    waitForGone($page, '@post-composer-dialog');
+
+    expect(Post::query()->where('social_account_id', $tiktok->id)->sole()->meta)
+        ->toMatchArray(['privacy_level' => 'PUBLIC_TO_EVERYONE', 'allow_comments' => true]);
+    $page->assertNoJavaScriptErrors();
 });
 
 test('editing a post shows a server media error on the item it belongs to', function () {

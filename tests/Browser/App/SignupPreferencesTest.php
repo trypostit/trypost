@@ -53,7 +53,7 @@ test('the register form signs up in the browser language when the visitor picks 
     'Brazil' => ['pt-BR', 'pt-BR'],
     'Portugal, same base language' => ['pt-PT', 'pt-BR'],
     'Spain' => ['es-ES', 'es'],
-    'unsupported falls back to the default' => ['sv-SE', 'en'],
+    'unsupported falls back to the default' => ['fi-FI', 'en'],
 ]);
 
 test('the google and github buttons carry the browser language to the OAuth start', function () {
@@ -181,7 +181,7 @@ test('with several browser languages the first one TryPost supports wins', funct
         ->assertNoJavaScriptErrors();
 })->with([
     'English first, then Portuguese' => [['en-US', 'pt-BR'], 'en'],
-    'unsupported first, then Portuguese' => [['sv-SE', 'pt-BR'], 'pt-BR'],
+    'unsupported first, then Portuguese' => [['fi-FI', 'pt-BR'], 'pt-BR'],
     'Portugal first, then Spanish' => [['pt-PT', 'es-ES'], 'pt-BR'],
-    'none supported' => [['sv-SE', 'fi-FI'], 'en'],
+    'none supported' => [['nb-NO', 'fi-FI'], 'en'],
 ]);

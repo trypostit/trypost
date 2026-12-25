@@ -193,7 +193,7 @@ return [
             'no_facebook_instagram_pages' => 'Instagram アカウントが連携された Facebook ページが見つかりません。',
             'no_youtube_channels' => 'YouTube チャンネルが見つかりません。先にチャンネルを作成してください。',
             'not_linkedin_admin' => 'あなたが管理者になっている LinkedIn ページはありません。',
-            'no_google_business_locations' => 'Google ビジネス プロフィールのビジネス拠点が見つかりません。まずビジネスを確認してください。',
+            'no_google_business_locations' => 'Google Businessのビジネス拠点が見つかりません。まずビジネスを確認してください。',
             'location_not_found' => 'ビジネス拠点が見つかりません。',
         ],
     ],

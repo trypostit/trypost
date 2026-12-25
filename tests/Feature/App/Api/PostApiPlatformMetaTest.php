@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Dto\MediaItem;
 use App\Enums\GoogleBusiness\TopicType;
+use App\Enums\Mastodon\Visibility;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
@@ -1027,6 +1028,43 @@ it('persists instagram options', function () {
     expect(Post::where('social_account_id', $instagram->id)->sole()->meta)->toEqual($meta);
 });
 
+it('persists the facebook AI label', function (ContentType $contentType) {
+    $facebook = SocialAccount::factory()->facebook()->create(['workspace_id' => $this->workspace->id]);
+
+    $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
+        'content' => 'Made with AI',
+        'social_account_id' => $facebook->id,
+        'content_type' => $contentType->value,
+        'meta' => ['is_ai_generated' => true],
+    ])->assertCreated();
+
+    expect(Post::where('social_account_id', $facebook->id)->sole()->meta)->toEqual(['is_ai_generated' => true]);
+})->with([ContentType::FacebookPost, ContentType::FacebookReel, ContentType::FacebookStory]);
+
+it('stores an AI label sent as a number or text as a boolean', function (array $meta, bool $stored) {
+    $facebook = SocialAccount::factory()->facebook()->create(['workspace_id' => $this->workspace->id]);
+
+    $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
+        'content' => 'Made with AI',
+        'social_account_id' => $facebook->id,
+        'content_type' => ContentType::FacebookPost->value,
+        'meta' => $meta,
+    ])->assertCreated();
+    $post = Post::where('social_account_id', $facebook->id)->sole();
+
+    expect($post->meta)->toBe(['is_ai_generated' => $stored]);
+
+    $post->update(['meta' => []]);
+    $this->withHeaders($this->headers)->putJson(route('api.posts.update', $post), ['meta' => $meta])->assertOk();
+
+    expect($post->fresh()->meta)->toBe(['is_ai_generated' => $stored]);
+})->with([
+    '1' => [['is_ai_generated' => 1], true],
+    'text 1' => [['is_ai_generated' => '1'], true],
+    '0' => [['is_ai_generated' => 0], false],
+    'text 0' => [['is_ai_generated' => '0'], false],
+]);
+
 it('rejects a youtube title with angle brackets on a draft', function () {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
 
@@ -1193,6 +1231,51 @@ it('rejects an array mastodon content warning with 422 when scheduling', functio
         'content_type' => ContentType::MastodonPost->value,
         'meta' => ['spoiler_text' => ['x']],
     ])->assertUnprocessable();
+});
+
+it('requires a mastodon visibility to schedule but not to save a draft', function () {
+    $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
+    $destination = ['social_account_id' => $mastodon->id, 'content_type' => ContentType::MastodonPost->value];
+
+    $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
+        'content' => 'Toot',
+        'status' => 'scheduled',
+        'scheduled_at' => now()->addDay()->toIso8601String(),
+        ...$destination,
+    ])->assertUnprocessable()->assertJsonValidationErrors(['meta.visibility']);
+
+    $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
+        'content' => 'Draft toot',
+        ...$destination,
+    ])->assertCreated();
+
+    expect(Post::where('social_account_id', $mastodon->id)->sole()->meta)->toEqual([]);
+});
+
+it('stores the mastodon visibility it is sent', function (Visibility $visibility) {
+    $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
+
+    $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
+        'content' => 'Toot',
+        'status' => 'scheduled',
+        'scheduled_at' => now()->addDay()->toIso8601String(),
+        'social_account_id' => $mastodon->id,
+        'content_type' => ContentType::MastodonPost->value,
+        'meta' => ['visibility' => $visibility->value],
+    ])->assertCreated();
+
+    expect(Post::where('social_account_id', $mastodon->id)->sole()->meta)->toEqual(['visibility' => $visibility->value]);
+})->with(Visibility::cases());
+
+it('rejects a direct mastodon visibility', function () {
+    $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
+
+    $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
+        'content' => 'Toot',
+        'social_account_id' => $mastodon->id,
+        'content_type' => ContentType::MastodonPost->value,
+        'meta' => ['visibility' => 'direct'],
+    ])->assertUnprocessable()->assertJsonValidationErrors(['meta.visibility']);
 });
 
 it('rejects a numeric link preview', function (mixed $value) {

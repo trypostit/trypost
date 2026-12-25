@@ -4,7 +4,9 @@ import { computed } from 'vue';
 import {
     getPlatformLabel,
     getPlatformLogo,
+    getPlatformLogoAspect,
 } from '@/composables/usePlatformLogo';
+import { filled, isNumber } from '@/lib/helpers';
 
 type PlatformLogoRing = 'background' | 'card' | 'popover' | 'sidebar';
 
@@ -13,10 +15,9 @@ const props = withDefaults(
         platform: string;
         size?: 'xs' | 'sm' | 'md' | 'lg' | number;
         ring?: PlatformLogoRing | null;
-        plain?: boolean;
         title?: string | null;
     }>(),
-    { size: 'md', ring: null, plain: false, title: undefined },
+    { size: 'md', ring: null, title: undefined },
 );
 
 const NAMED_SIZES: Record<'xs' | 'sm' | 'md' | 'lg', number> = {
@@ -27,54 +28,66 @@ const NAMED_SIZES: Record<'xs' | 'sm' | 'md' | 'lg', number> = {
 };
 
 const RING_CLASSES: Record<PlatformLogoRing, string> = {
-    background: 'border-background bg-background',
-    card: 'border-card bg-card',
-    popover: 'border-popover bg-popover',
-    sidebar: 'border-sidebar bg-sidebar',
+    background: 'rounded-full border border-background bg-background',
+    card: 'rounded-full border border-card bg-card',
+    popover: 'rounded-full border border-popover bg-popover',
+    sidebar: 'rounded-full border border-sidebar bg-sidebar',
 };
 
-const pixels = computed(() =>
-    typeof props.size === 'number' ? props.size : NAMED_SIZES[props.size],
-);
+/** YouTube's brand rules: its logo is never shown under 12px high. */
+const MIN_LOGO_HEIGHT = 12;
 
-const radiusClass = computed(() => {
-    if (props.plain || props.ring) {
-        return 'rounded-full';
+const requestedPixels = computed((): number => {
+    if (isNumber(props.size)) {
+        return props.size;
     }
 
-    if (pixels.value >= 24) {
-        return 'rounded-lg';
-    }
-
-    return pixels.value >= 16 ? 'rounded-md' : 'rounded-sm';
+    return NAMED_SIZES[props.size];
 });
 
-const nativeTitle = computed(() =>
-    props.title === undefined
-        ? getPlatformLabel(props.platform)
-        : (props.title ?? undefined),
-);
+const pixels = computed((): number => {
+    const aspect = getPlatformLogoAspect(props.platform);
+
+    if (aspect === 1) {
+        return requestedPixels.value;
+    }
+
+    return Math.max(requestedPixels.value, Math.ceil(MIN_LOGO_HEIGHT * aspect));
+});
 
 const boxStyle = computed(() => ({
     width: `${pixels.value}px`,
-    height: `${pixels.value}px`,
+    height: `${Math.round(pixels.value / getPlatformLogoAspect(props.platform))}px`,
 }));
+
+const ringClass = computed((): string => {
+    if (!filled(props.ring)) {
+        return '';
+    }
+
+    return RING_CLASSES[props.ring];
+});
+
+const nativeTitle = computed((): string | undefined => {
+    if (props.title === undefined) {
+        return getPlatformLabel(props.platform);
+    }
+
+    return props.title ?? undefined;
+});
 </script>
 
 <template>
     <span
-        :class="[
-            'inline-flex shrink-0 overflow-hidden',
-            radiusClass,
-            ring ? ['border', RING_CLASSES[ring]] : '',
-        ]"
+        :class="['inline-flex shrink-0 overflow-hidden', ringClass]"
         :style="boxStyle"
         :title="nativeTitle"
     >
         <img
             :src="getPlatformLogo(platform)"
             :alt="getPlatformLabel(platform)"
-            :class="['size-full object-cover', radiusClass]"
+            data-testid="platform-logo"
+            class="size-full"
             loading="lazy"
         />
     </span>

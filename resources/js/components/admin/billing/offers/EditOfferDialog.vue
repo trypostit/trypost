@@ -69,6 +69,7 @@ const submit = (): void => {
                         v-model:first-subscription-only="form.first_subscription_only"
                         v-model:allow-promotion-codes="form.allow_promotion_codes"
                         v-model:show-banner="form.show_banner"
+                        v-model:is-default="form.is_default"
                         :errors="form.errors"
                     />
                 </div>

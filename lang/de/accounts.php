@@ -193,7 +193,7 @@ return [
             'no_facebook_instagram_pages' => 'Keine Facebook-Seiten mit verknüpften Instagram-Konten gefunden.',
             'no_youtube_channels' => 'Keine YouTube-Kanäle gefunden. Bitte erstelle zuerst einen Kanal.',
             'not_linkedin_admin' => 'Du bist kein Administrator einer LinkedIn-Seite.',
-            'no_google_business_locations' => 'Keine Google Unternehmensprofil-Standorte gefunden. Bestätige zuerst dein Unternehmen.',
+            'no_google_business_locations' => 'Keine Google-Business-Standorte gefunden. Bestätige zuerst dein Unternehmen.',
             'location_not_found' => 'Standort nicht gefunden.',
         ],
     ],

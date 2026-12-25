@@ -16,6 +16,13 @@ test('a third-party URL left unset keeps its default', function () {
     expect(data_get(configWith('trypost', []), 'platforms.x.api'))->toBe('https://api.x.com/2');
 });
 
+test('facebook uses graph api v27, which labels posts as AI-generated, and instagram through facebook keeps its own version', function () {
+    $config = configWith('trypost', []);
+
+    expect(data_get($config, 'platforms.facebook.graph_api'))->toBe('https://graph.facebook.com/v27.0')
+        ->and(data_get($config, 'platforms.instagram-facebook.graph_api'))->toBe('https://graph.facebook.com/v26.0');
+});
+
 test('loading the config with a variable puts the environment back as it was', function () {
     putenv('TELEGRAM_API=https://telegram.example.test');
     $_ENV['TELEGRAM_API'] = $_SERVER['TELEGRAM_API'] = 'https://telegram.example.test';

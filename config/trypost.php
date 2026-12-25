@@ -629,6 +629,7 @@ return [
     'platforms' => [
         'linkedin' => [
             'enabled' => env('LINKEDIN_ENABLED', true),
+            'daily_post_limit' => (int) env('LINKEDIN_DAILY_POST_LIMIT', 50),
             'permissions' => [
                 'publish' => ['scopes' => ['w_member_social']],
             ],
@@ -642,6 +643,7 @@ return [
         ],
         'linkedin-page' => [
             'enabled' => env('LINKEDIN_PAGE_ENABLED', true),
+            'daily_post_limit' => (int) env('LINKEDIN_PAGE_DAILY_POST_LIMIT', 50),
             'permissions' => [
                 'publish' => ['scopes' => ['w_organization_social']],
             ],
@@ -654,6 +656,8 @@ return [
         ],
         'x' => [
             'enabled' => env('X_ENABLED', true),
+            'daily_post_limit' => (int) env('X_DAILY_POST_LIMIT', 50),
+            'daily_post_limit_verified' => (int) env('X_DAILY_POST_LIMIT_VERIFIED', 100),
             'scopes' => ConfigEnvironment::oauthScopes('X_SCOPES', 'tweet.read,tweet.write,users.read,media.write,offline.access'),
             'required_scopes' => ['tweet.read', 'users.read', 'media.write', 'offline.access'],
             'permissions' => [
@@ -667,6 +671,7 @@ return [
         ],
         'tiktok' => [
             'enabled' => env('TIKTOK_ENABLED', true),
+            'daily_post_limit' => (int) env('TIKTOK_DAILY_POST_LIMIT', 15),
             'permissions' => [
                 'publish' => ['scopes' => ['video.publish']],
                 'followers' => ['scopes' => ['user.info.stats']],
@@ -682,6 +687,7 @@ return [
         ],
         'youtube' => [
             'enabled' => env('YOUTUBE_ENABLED', true),
+            'daily_post_limit' => (int) env('YOUTUBE_DAILY_POST_LIMIT', 15),
             'scopes' => ConfigEnvironment::oauthScopes('YOUTUBE_SCOPES', 'https://www.googleapis.com/auth/youtube.upload,https://www.googleapis.com/auth/youtube.readonly,https://www.googleapis.com/auth/youtube.force-ssl,https://www.googleapis.com/auth/yt-analytics.readonly'),
             'required_scopes' => [YouTubeScopes::READ],
             'permissions' => [
@@ -698,6 +704,8 @@ return [
         ],
         'facebook' => [
             'enabled' => env('FACEBOOK_ENABLED', true),
+            'daily_post_limit' => (int) env('FACEBOOK_DAILY_POST_LIMIT', 35),
+            'daily_reel_limit' => (int) env('FACEBOOK_DAILY_REEL_LIMIT', 30),
             'scopes' => ConfigEnvironment::oauthScopes('FACEBOOK_SCOPES', 'public_profile,pages_show_list,pages_read_engagement,pages_manage_posts,read_insights,business_management,pages_read_user_content,pages_manage_engagement'),
             'required_scopes' => ['pages_show_list', 'pages_read_engagement'],
             'permissions' => [
@@ -708,11 +716,12 @@ return [
                 'post_history' => ['scopes' => ['pages_read_engagement']],
                 'facebook_reel_cover' => ['scopes' => ['pages_read_user_content', 'pages_manage_engagement']],
             ],
-            'graph_api' => ConfigEnvironment::baseUrl('FACEBOOK_GRAPH_API', 'https://graph.facebook.com/v26.0'),
+            'graph_api' => ConfigEnvironment::baseUrl('FACEBOOK_GRAPH_API', 'https://graph.facebook.com/v27.0'),
             'rupload_host' => env('FACEBOOK_RUPLOAD_HOST', 'rupload.facebook.com'),
         ],
         'instagram' => [
             'enabled' => env('INSTAGRAM_ENABLED', true),
+            'daily_post_limit' => (int) env('INSTAGRAM_DAILY_POST_LIMIT', 50),
             'scopes' => ConfigEnvironment::oauthScopes('INSTAGRAM_SCOPES', 'instagram_business_basic,instagram_business_content_publish,instagram_business_manage_insights,instagram_business_manage_comments'),
             'required_scopes' => ['instagram_business_basic'],
             'permissions' => [
@@ -736,6 +745,7 @@ return [
         ],
         'instagram-facebook' => [
             'enabled' => env('INSTAGRAM_FACEBOOK_ENABLED', true),
+            'daily_post_limit' => (int) env('INSTAGRAM_FACEBOOK_DAILY_POST_LIMIT', 50),
             'scopes' => ConfigEnvironment::oauthScopes('INSTAGRAM_FACEBOOK_SCOPES', 'public_profile,pages_show_list,pages_read_engagement,business_management,instagram_basic,instagram_content_publish,instagram_manage_insights,instagram_manage_comments'),
             'required_scopes' => ['pages_show_list', 'pages_read_engagement', 'instagram_basic'],
             'permissions' => [
@@ -755,6 +765,7 @@ return [
         ],
         'threads' => [
             'enabled' => env('THREADS_ENABLED', true),
+            'daily_post_limit' => (int) env('THREADS_DAILY_POST_LIMIT', 250),
             'scopes' => ConfigEnvironment::oauthScopes('THREADS_SCOPES', 'threads_basic,threads_content_publish,threads_manage_insights,threads_manage_replies'),
             'required_scopes' => ['threads_basic'],
             'permissions' => [
@@ -777,6 +788,7 @@ return [
         ],
         'pinterest' => [
             'enabled' => env('PINTEREST_ENABLED', true),
+            'daily_post_limit' => (int) env('PINTEREST_DAILY_POST_LIMIT', 25),
             'scopes' => ConfigEnvironment::oauthScopes('PINTEREST_SCOPES', 'boards:read,boards:write,pins:read,pins:write,user_accounts:read'),
             'required_scopes' => ['boards:read', 'boards:write', 'user_accounts:read'],
             'permissions' => [
@@ -789,6 +801,7 @@ return [
         ],
         'bluesky' => [
             'enabled' => env('BLUESKY_ENABLED', true),
+            'daily_post_limit' => (int) env('BLUESKY_DAILY_POST_LIMIT', 100),
             'public_appview' => ConfigEnvironment::baseUrl('BLUESKY_PUBLIC_APPVIEW', 'https://public.api.bsky.app'),
             // Default PDS used when the account has no `meta.service` override.
             'default_service' => ConfigEnvironment::baseUrl('BLUESKY_DEFAULT_SERVICE', 'https://bsky.social'),
@@ -812,6 +825,7 @@ return [
         ],
         'mastodon' => [
             'enabled' => env('MASTODON_ENABLED', true),
+            'daily_post_limit' => (int) env('MASTODON_DAILY_POST_LIMIT', 100),
             'scopes' => ConfigEnvironment::oauthScopes('MASTODON_SCOPES', 'read:accounts,read:statuses,write:statuses,write:media'),
             'required_scopes' => [['read:accounts', 'read'], ['write:media', 'write']],
             'permissions' => [
@@ -824,6 +838,7 @@ return [
         ],
         'telegram' => [
             'enabled' => env('TELEGRAM_ENABLED', true),
+            'daily_post_limit' => (int) env('TELEGRAM_DAILY_POST_LIMIT', 100),
             // Single shared bot (BotFather). Users add it as admin to their channel.
             'bot_token' => env('TELEGRAM_BOT_TOKEN'),
             'bot_username' => env('TELEGRAM_BOT_USERNAME'),
@@ -834,6 +849,7 @@ return [
         ],
         'discord' => [
             'enabled' => env('DISCORD_ENABLED', true),
+            'daily_post_limit' => (int) env('DISCORD_DAILY_POST_LIMIT', 100),
             // Single shared bot application. OAuth (bot scope) authorizes adding the
             // bot to the user's server; channel listing, mentions and posting all
             // use this bot token, not the user's OAuth token.
@@ -849,6 +865,7 @@ return [
         ],
         'google_business' => [
             'enabled' => env('GOOGLE_BUSINESS_ENABLED', true),
+            'daily_post_limit' => (int) env('GOOGLE_BUSINESS_DAILY_POST_LIMIT', 50),
             // Google's UserInfo flow starts with openid and accepts profile or email for identity.
             'scopes' => [
                 'openid',

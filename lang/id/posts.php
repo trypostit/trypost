@@ -378,6 +378,7 @@ return [
                 'private_disabled_branded' => 'Visibilitas konten bermerek tidak bisa diatur ke privat.',
             ],
             'privacy_hint' => 'Opsi yang tersedia bergantung pada pengaturan akun TikTok kamu.',
+            'privacy_public_unavailable' => 'Akun TikTok kamu privat, jadi postingan tidak bisa publik untuk semua orang. Untuk memposting ke publik, jadikan akunmu publik di TikTok.',
             'auto_add_music' => 'Tambahkan musik otomatis',
             'auto_add_music_hint' => 'Fitur ini hanya tersedia untuk foto. Musik default akan ditambahkan dan bisa kamu ganti nanti.',
             'disclose' => 'Tandai konten video',
@@ -535,10 +536,18 @@ return [
         'ai_generated' => [
             'label' => 'Dibuat AI',
             'hint' => 'Beri tahu penonton bahwa kontenmu dibuat atau diedit dengan AI.',
+            'facebook_photo_story' => 'Facebook hanya menerima label AI di Story dengan video. Untuk memakainya, tambahkan video sebagai ganti foto.',
         ],
         'mastodon' => [
             'content_warning' => 'Peringatan konten',
             'content_warning_placeholder' => 'Tambahkan pesan peringatan ke postinganmu',
+            'visibility' => [
+                'label' => 'Visibilitas',
+                'public' => 'Publik',
+                'unlisted' => 'Publik senyap',
+                'private' => 'Hanya pengikut',
+            ],
+            'visibility_required' => 'Pilih siapa yang bisa melihat postingan ini di Mastodon.',
         ],
         'thread' => [
             'start' => 'Mulai thread',
@@ -884,7 +893,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => 'Video vertikal hingga 3 menit',
+            'description' => 'Video persegi atau vertikal hingga 3 menit',
         ],
         'x_post' => [
             'label' => 'Postingan',
@@ -987,6 +996,11 @@ return [
         'account_token_expired' => 'Sesi akun media sosial berakhir — hubungkan kembali',
         'platform_unavailable' => 'Platform sedang tidak tersedia. Kami akan segera mencoba lagi.',
         'platform_unavailable_exhausted' => 'Platform tetap tidak tersedia setelah beberapa percobaan. Coba lagi nanti.',
+        'daily_limit' => [
+            'channel' => 'Channel ini sudah mencapai batas :limit postingan di :network dalam 24 jam. Gunakan "Terbitkan sekarang" nanti atau jadwalkan ulang postingan ini.',
+            'facebook_reels' => 'Halaman ini sudah mencapai batas :limit Reels dalam 24 jam. Gunakan "Terbitkan sekarang" nanti atau jadwalkan ulang postingan ini.',
+            'network_quota' => ':network menyatakan akun ini tidak punya sisa postingan untuk hari ini. Gunakan "Terbitkan sekarang" nanti atau jadwalkan ulang postingan ini.',
+        ],
         'publishing_timed_out' => 'Waktu penerbitan habis. Coba lagi.',
         'rejected_in_review' => 'Google menolak postingan ini saat peninjauan. Edit konten atau gambarnya dan coba lagi.',
         'review_unconfirmed' => 'Google tidak pernah mengonfirmasi postingan ini. Periksa Business Profile kamu dan coba lagi.',
@@ -1016,16 +1030,16 @@ return [
             'upload_unconfirmed' => 'YouTube gagal saat menyelesaikan unggahan. Periksa channel kamu sebelum mencoba lagi: videonya mungkin sudah ada di sana.',
         ],
         'google_business' => [
-            'no_location' => 'Akun Google Business Profile ini belum punya lokasi. Hubungkan kembali.',
+            'no_location' => 'Akun Google Business ini belum punya lokasi. Hubungkan kembali.',
             'permission_denied' => 'Izin ditolak. Hubungkan kembali dan konfirmasi akses ke lokasi bisnis ini.',
             'not_found' => 'Lokasi bisnis tidak ditemukan. Mungkin sudah dihapus — hubungkan kembali.',
             'invalid_content' => 'Konten postingan tidak valid. Periksa detail postinganmu.',
             'rate_limited' => 'Batas permintaan terlampaui. Coba lagi nanti.',
-            'server_error' => 'Error server Google Business Profile. Coba lagi.',
-            'rejected' => 'Google Business Profile menolak postingan ini. Coba lagi.',
+            'server_error' => 'Error server Google Business. Coba lagi.',
+            'rejected' => 'Google Business menolak postingan ini. Coba lagi.',
             'event_dates_required' => 'Postingan ini butuh tanggal mulai dan selesai. Tambahkan dan coba lagi.',
-            'token_expired' => 'Token akses Google Business Profile tidak valid atau sudah kedaluwarsa',
-            'no_refresh_token' => 'Tidak ada refresh token untuk akun Google Business Profile',
+            'token_expired' => 'Token akses Google Business tidak valid atau sudah kedaluwarsa',
+            'no_refresh_token' => 'Tidak ada refresh token untuk akun Google Business',
         ],
     ],
 
@@ -1108,6 +1122,11 @@ return [
             'title' => 'Sampul tidak diterapkan',
             'description' => 'Gambar sampulmu tidak diterapkan ke video ini. Kamu bisa mengaturnya di Facebook.',
         ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Perhatian',
+            'title' => 'Label AI tidak ditambahkan',
+            'description' => 'Facebook tidak menambahkan label AI ke postingan ini. Kamu bisa menambahkannya di Facebook.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Perhatian',
             'title' => 'Sampul tidak diterapkan',
@@ -1131,6 +1150,7 @@ return [
                 'token_expired' => 'Koneksi channel ini kedaluwarsa. Hubungkan kembali untuk menerbitkan lagi.',
                 'job_failed' => 'Penerbitan berhenti sebelum platform mengonfirmasi postingan.',
                 'refused' => 'Platform menolak postingan ini di setiap percobaan. Untuk menerbitkannya, gunakan Duplikat postingan dan jadwalkan lagi.',
+                'daily_limit' => 'Channel ini sudah mencapai batas posting harian.',
             ],
         ],
         'goal' => ':sent/:goal postingan terkirim minggu ini',

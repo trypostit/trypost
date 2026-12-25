@@ -378,6 +378,7 @@ return [
                 'private_disabled_branded' => '品牌内容的可见性不能设为私密。',
             ],
             'privacy_hint' => '可用选项取决于你的 TikTok 账号设置。',
+            'privacy_public_unavailable' => '你的 TikTok 账号是私密账号，因此帖子无法对所有人公开。如需公开发布，请在 TikTok 中将账号设为公开。',
             'auto_add_music' => '自动添加音乐',
             'auto_add_music_hint' => '此功能仅对照片可用。它会添加一段默认音乐，你之后可以更换。',
             'disclose' => '披露视频内容',
@@ -535,10 +536,18 @@ return [
         'ai_generated' => [
             'label' => 'AI 生成',
             'hint' => '告诉观众内容是由 AI 生成或编辑的。',
+            'facebook_photo_story' => 'Facebook 仅支持为包含视频的快拍添加 AI 标签。如需使用，请添加视频来代替照片。',
         ],
         'mastodon' => [
             'content_warning' => '内容警告',
             'content_warning_placeholder' => '为你的帖子添加警告信息',
+            'visibility' => [
+                'label' => '可见范围',
+                'public' => '公开',
+                'unlisted' => '悄悄公开',
+                'private' => '仅关注者',
+            ],
+            'visibility_required' => '选择谁可以在 Mastodon 上看到这条帖子。',
         ],
         'thread' => [
             'start' => '开始帖子串',
@@ -884,7 +893,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => '最长 3 分钟的竖版视频',
+            'description' => '最长 3 分钟的方形或竖版视频',
         ],
         'x_post' => [
             'label' => '帖子',
@@ -987,6 +996,11 @@ return [
         'account_token_expired' => '社交账号会话已过期——请重新连接',
         'platform_unavailable' => '平台暂时不可用。我们稍后会重试。',
         'platform_unavailable_exhausted' => '多次重试后平台仍不可用。请稍后再试。',
+        'daily_limit' => [
+            'channel' => '此频道在 24 小时内已达到 :network 的 :limit 条帖子上限。请稍后使用“立即发布”，或将此帖子改期。',
+            'facebook_reels' => '此主页在 24 小时内已达到 :limit 条 Reels 上限。请稍后使用“立即发布”，或将此帖子改期。',
+            'network_quota' => ':network 表示此账号今天已没有剩余的发帖额度。请稍后使用“立即发布”，或将此帖子改期。',
+        ],
         'publishing_timed_out' => '发布超时。请重试。',
         'rejected_in_review' => 'Google 在审核中拒绝了这篇帖子。请修改内容或图片后重试。',
         'review_unconfirmed' => 'Google 始终未确认这篇帖子。请检查你的商家资料后重试。',
@@ -1016,16 +1030,16 @@ return [
             'upload_unconfirmed' => 'YouTube 在完成上传时失败。重试前请先检查你的频道：视频可能已经在那里了。',
         ],
         'google_business' => [
-            'no_location' => '此 Google 商家资料账号尚未配置地点。请重新连接。',
+            'no_location' => '此 Google Business 账号尚未配置地点。请重新连接。',
             'permission_denied' => '权限被拒绝。请重新连接并确认对此地点的访问权限。',
             'not_found' => '找不到该地点。可能已被删除 — 请重新连接。',
             'invalid_content' => '帖子内容无效。请检查帖子详情。',
             'rate_limited' => '已超出请求限额。请稍后再试。',
-            'server_error' => 'Google 商家资料服务器错误。请重试。',
-            'rejected' => 'Google 商家资料拒绝了这篇帖子。请重试。',
+            'server_error' => 'Google Business 服务器错误。请重试。',
+            'rejected' => 'Google Business 拒绝了这篇帖子。请重试。',
             'event_dates_required' => '这篇帖子需要开始日期和结束日期。请添加后重试。',
-            'token_expired' => 'Google 商家资料访问令牌无效或已过期',
-            'no_refresh_token' => '此 Google 商家资料账号没有可用的刷新令牌',
+            'token_expired' => 'Google Business 访问令牌无效或已过期',
+            'no_refresh_token' => '此 Google Business 账号没有可用的刷新令牌',
         ],
     ],
 
@@ -1108,6 +1122,11 @@ return [
             'title' => '封面未应用',
             'description' => '封面图片未应用到此视频。你可以在 Facebook 上设置。',
         ],
+        'facebook_ai_label_warning' => [
+            'badge' => '注意',
+            'title' => '未添加 AI 标签',
+            'description' => 'Facebook 未给此帖子添加 AI 标签。你可以在 Facebook 上添加。',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => '注意',
             'title' => '封面未应用',
@@ -1131,6 +1150,7 @@ return [
                 'token_expired' => '频道连接已过期，重新连接后即可再次发布。',
                 'job_failed' => '发布在平台确认帖子之前中止了。',
                 'refused' => '平台每次都拒绝了这条帖子。如需发布，请使用“复制帖子”并重新安排。',
+                'daily_limit' => '此频道已达到每日发布上限。',
             ],
         ],
         'goal' => '本周已发送 :sent/:goal 篇帖子',

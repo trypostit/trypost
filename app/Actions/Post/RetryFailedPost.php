@@ -21,6 +21,8 @@ use Illuminate\Support\Facades\DB;
 
 class RetryFailedPost
 {
+    private const array KEEPS_X_MEDIA = [ErrorCategory::InsufficientBalance, ErrorCategory::DailyLimit];
+
     public function __construct(
         private readonly TikTokPhotoDerivativeCleaner $tiktokPhotoDerivativeCleaner,
         private readonly ChargeWallet $chargeWallet,
@@ -212,36 +214,40 @@ class RetryFailedPost
     }
 
     /**
-     * A post refused for balance keeps the media X already holds, with its
-     * alt text, so publishing it again neither uploads nor pays for them twice.
+     * A post refused for balance or for the daily limit keeps the media X already
+     * holds, with its alt text, so publishing it again neither uploads nor pays for
+     * them twice: the limit stops a post before any X request of that attempt.
      *
      * @param  array<string, mixed>|null  $context
      * @return array<string, mixed>
      */
     private function xMediaCheckpoints(?array $context): array
     {
-        if (ErrorCategory::tryFromContext($context) !== ErrorCategory::InsufficientBalance) {
+        if (! collect(self::KEEPS_X_MEDIA)->containsStrict(ErrorCategory::tryFromContext($context))) {
             return [];
         }
 
-        $media = PublishCheckpoint::xMedia($context);
-        $altText = PublishCheckpoint::xAltTextMediaIds($context);
-
-        return [
-            PublishCheckpoint::X_MEDIA => filled($media) ? $media : null,
-            PublishCheckpoint::X_ALT_TEXT => filled($altText) ? $altText : null,
-        ];
+        return PublishCheckpoint::xMediaHeld($context);
     }
 
     /**
      * A Pin checked missing on Pinterest reuses the video Pinterest already
-     * processed, whatever lost its answer.
+     * processed, whatever lost its answer. A container whose publish may have
+     * gone out is resumed whatever the failure, so a retry never posts it twice.
      *
      * @param  array<string, mixed>|null  $context
      */
     private function canResume(?array $context): bool
     {
         if (PublishCheckpoint::pinterestPinIsUnconfirmed($context)) {
+            return true;
+        }
+
+        if (PublishCheckpoint::containerMayBeLive(PublishCheckpoint::instagramWorkflow($context))) {
+            return true;
+        }
+
+        if (PublishCheckpoint::containerMayBeLive(PublishCheckpoint::threadsWorkflow($context))) {
             return true;
         }
 

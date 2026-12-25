@@ -3,11 +3,13 @@ import {
     IconArrowBackUp,
     IconBookmark,
     IconDots,
+    IconLock,
+    IconMoon,
     IconRepeat,
     IconStar,
     IconWorld,
 } from '@tabler/icons-vue';
-import { computed } from 'vue';
+import { type Component, computed } from 'vue';
 
 import MastodonPreviewPoll from '@/components/app/posts/previews/MastodonPreviewPoll.vue';
 import PreviewTextPost from '@/components/app/posts/previews/PreviewTextPost.vue';
@@ -15,9 +17,32 @@ import type { PreviewProps } from '@/components/app/posts/previews/types';
 import date from '@/date';
 import { type PreviewPoll, previewPollOf } from '@/lib/app/poll';
 import { blank, filled } from '@/lib/helpers';
+import {
+    isMastodonVisibility,
+    MastodonVisibility,
+    type MastodonVisibilityValue,
+} from '@/types/app/mastodon-visibility';
 
 
 const props = defineProps<PreviewProps>();
+
+const VISIBILITY_ICONS: Record<MastodonVisibilityValue, Component> = {
+    [MastodonVisibility.Public]: IconWorld,
+    [MastodonVisibility.Unlisted]: IconMoon,
+    [MastodonVisibility.Private]: IconLock,
+};
+
+const visibility = computed((): MastodonVisibilityValue => {
+    const picked = props.meta?.visibility;
+
+    if (isMastodonVisibility(picked)) {
+        return picked;
+    }
+
+    return MastodonVisibility.Public;
+});
+
+const visibilityIcon = computed((): Component => VISIBILITY_ICONS[visibility.value]);
 
 const contentWarning = computed((): string =>
     String(props.meta?.spoiler_text ?? '').trim(),
@@ -86,7 +111,12 @@ const shownPoll = computed((): PreviewPoll | null => {
             <span
                 class="flex shrink-0 items-center gap-1 self-start pt-1 text-muted-foreground"
             >
-                <IconWorld class="size-3.5" />
+                <component
+                    :is="visibilityIcon"
+                    class="size-3.5"
+                    data-testid="mastodon-preview-visibility"
+                    :data-visibility="visibility"
+                />
                 {{ date.formatPreviewPostedAt(postedAt, $t('common.just_now')) }}
             </span>
         </template>

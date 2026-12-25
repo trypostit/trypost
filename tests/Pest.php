@@ -20,6 +20,9 @@ use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
+use App\Enums\User\Goal;
+use App\Enums\User\Persona;
+use App\Enums\User\PreviousSoftware;
 use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\TransactionType;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
@@ -45,6 +48,7 @@ use App\Services\Http\HostResolver;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\InboxDrivers;
+use App\Services\Social\Meta\PublishingQuota;
 use App\Support\ChannelPermissions;
 use App\Support\Social\PendingConnection;
 use App\Support\Social\Poll;
@@ -96,6 +100,7 @@ pest()->extend(TestCase::class)
         ApiRequestor::setHttpClient(null);
         fakePwnedPasswords();
         fakeChatGptEgressRanges();
+        withoutPublishingQuota();
         Queue::fake([BootstrapAccountAnalytics::class, StoreInboxMediaJob::class]);
     })
     ->in('Feature', 'Unit');
@@ -228,6 +233,33 @@ function fakeChatGptEgressRanges(?array $ranges = []): void
             : Http::response([
                 'prefixes' => collect(config('testing.chatgpt_egress_ranges'))->map(fn (mixed $range): array => ['ipv4Prefix' => $range])->all(),
             ]),
+    ]);
+}
+
+function withoutPublishingQuota(): void
+{
+    app()->instance(PublishingQuota::class, new class extends PublishingQuota
+    {
+        public function remaining(SocialAccount $account): ?int
+        {
+            return null;
+        }
+    });
+}
+
+function fakePublishingQuota(?callable $response = null): void
+{
+    app()->forgetInstance(PublishingQuota::class);
+
+    $response ??= fn () => Http::response([
+        'data' => [['quota_usage' => 0, 'config' => ['quota_total' => 100, 'quota_duration' => 86400]]],
+    ]);
+
+    $answer = fn (HttpClientRequest $request): mixed => $response($request);
+
+    Http::fake([
+        '*/content_publishing_limit*' => $answer,
+        '*/threads_publishing_limit*' => $answer,
     ]);
 }
 
@@ -1095,8 +1127,20 @@ function pollParityPost(ContentType $type, array $meta = [], array $accountMeta 
         'content' => 'Tabs or spaces?',
         'status' => PostStatus::Draft,
         'media' => [],
-        'meta' => $meta,
+        'meta' => [...requiredPublishMeta($type->platform()), ...$meta],
     ]);
+}
+
+/**
+ * @return array<string, string>
+ */
+function requiredPublishMeta(Platform $platform): array
+{
+    if ($platform === Platform::Mastodon) {
+        return ['visibility' => 'public'];
+    }
+
+    return [];
 }
 
 /**
@@ -1904,4 +1948,43 @@ function inboxMentionThread(InboxConversation $comments): InboxMessage
     RecountInboxConversation::execute($conversation);
 
     return $mention;
+}
+
+function offerTestOwner(): User
+{
+    $account = Account::factory()->create();
+    $user = User::factory()->create(['account_id' => $account->id]);
+    $account->update(['owner_id' => $user->id]);
+    $workspace = Workspace::factory()->create(['account_id' => $account->id, 'user_id' => $user->id]);
+    $workspace->members()->attach($user->id, membershipPivot('member'));
+    $user->update(['current_workspace_id' => $workspace->id]);
+
+    return $user->refresh();
+}
+
+function offerTestSubscribe(Account $account, string $status = 'active'): void
+{
+    $uuid = fake()->uuid();
+
+    $account->subscriptions()->create([
+        'type' => Account::SUBSCRIPTION_NAME,
+        'stripe_id' => "sub_test_{$uuid}",
+        'stripe_status' => $status,
+        'stripe_price' => 'price_123',
+        'ends_at' => $status === 'canceled' ? now()->subDay() : null,
+    ]);
+}
+
+function completeWelcomeThroughGoals(User $user): void
+{
+    $user->update([
+        'persona' => Persona::Agency->value,
+        'goals' => [Goal::SaveTime->value],
+    ]);
+}
+
+function completeWelcomeThroughSoftware(User $user): void
+{
+    completeWelcomeThroughGoals($user);
+    $user->update(['previous_software' => PreviousSoftware::Buffer->value]);
 }

@@ -282,3 +282,9 @@ test('a queued post on a channel without the publish scope is not moved to a slo
 
     expect($this->a->fresh()->scheduled_at->equalTo($before))->toBeTrue();
 });
+
+test('a post without a channel is not accepted for a queue slot', function () {
+    $post = Post::factory()->make()->forceFill(['social_account_id' => null]);
+
+    expect(MoveChannelPostToQueueSlot::accepts($post))->toBeFalse();
+});

@@ -121,6 +121,12 @@ class GraphError
         return $body === null || in_array(data_get($body, 'error.code'), self::TRANSIENT_CODES, true);
     }
 
+    public static function isRateLimit(Response $response): bool
+    {
+        return $response->tooManyRequests()
+            || collect(self::RATE_LIMIT_CODES)->containsStrict($response->json('error.code'));
+    }
+
     /**
      * Whether a failed Meta Graph API response — status and body together —
      * represents a transient problem that must not disconnect a still-valid

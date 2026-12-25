@@ -8,6 +8,7 @@ use App\Actions\Analytics\UpsertAnalyticsPublication;
 use App\Actions\Inbox\LinkInboxConversationPost;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\Analytics\PublicationOrigin;
+use App\Enums\Mastodon\Visibility;
 use App\Enums\Post\Origin;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\Status as PostStatus;
@@ -483,7 +484,52 @@ class ImportExternalPosts
             'publish_status' => PublishStatus::Published,
             'platform_post_id' => $publication->remote_id,
             'platform_url' => $publication->permalink,
-            'meta' => transform($contentType?->poll(), fn (string $poll): array => ['poll' => $poll::fromPublication($publication)], []),
+            'meta' => self::importedMeta($account, $publication, $contentType),
         ]);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function importedMeta(SocialAccount $account, AnalyticsPublication $publication, ?ContentType $contentType): array
+    {
+        return [
+            ...self::pollMeta($publication, $contentType),
+            ...self::networkMeta($account, $publication),
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function pollMeta(AnalyticsPublication $publication, ?ContentType $contentType): array
+    {
+        return transform($contentType?->poll(), fn (string $poll): array => ['poll' => $poll::fromPublication($publication)], []);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function networkMeta(SocialAccount $account, AnalyticsPublication $publication): array
+    {
+        if ($account->platform === Platform::Mastodon) {
+            return self::mastodonMeta($publication);
+        }
+
+        return [];
+    }
+
+    /**
+     * @return array{visibility?: string}
+     */
+    private static function mastodonMeta(AnalyticsPublication $publication): array
+    {
+        $visibility = Visibility::tryFrom((string) data_get($publication->provider_metadata, 'visibility'));
+
+        if (blank($visibility)) {
+            return [];
+        }
+
+        return ['visibility' => $visibility->value];
     }
 }

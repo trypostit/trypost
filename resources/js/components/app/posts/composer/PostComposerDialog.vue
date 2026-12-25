@@ -125,6 +125,7 @@ import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDial
 import { trackPostComposerOpen } from '@/composables/app/useGlobalPostComposer';
 import { useLinkCard } from '@/composables/app/useLinkCard';
 import {
+    getInstagramImageAspectIssues,
     getMediaValidationWarning,
     mediaWarningParams,
     type MediaValidationWarning,
@@ -166,8 +167,8 @@ import {
     resolveGoogleBusinessTopicType,
 } from '@/lib/app/googleBusiness';
 import { countHashtags } from '@/lib/app/hashtags';
-import { getInstagramImageAspectIssues } from '@/lib/app/instagramImageAspect';
 import { linkPreviewDroppable, linkPreviewUrl } from '@/lib/app/linkPreview';
+import { mastodonDefaultMeta } from '@/lib/app/mastodonDefaults';
 import {
     editorTabsFor,
     rulesFor,
@@ -191,6 +192,7 @@ import {
     threadUnavailableKey,
     threadUnsupportedKey,
 } from '@/lib/app/threadReplies';
+import { tiktokDefaultMeta } from '@/lib/app/tiktokDefaults';
 import { blank, filled, isNumber, transform } from '@/lib/helpers';
 import { acceptAttribute, mediaKey } from '@/lib/mediaType';
 import { htmlToPlainText } from '@/lib/utils';
@@ -289,10 +291,23 @@ const emit = defineEmits<{
 
 trackPostComposerOpen(() => props.open);
 
+const defaultMetaFor = (account: ComposerAccount): Record<string, unknown> => {
+    if (account.platform === Platform.TikTok) {
+        return tiktokDefaultMeta(props.tiktokCreatorInfos[account.id]);
+    }
+
+    if (account.platform === Platform.Mastodon) {
+        return mastodonDefaultMeta();
+    }
+
+    return {};
+};
+
 const composition = usePostComposition(
     () => props.socialAccounts,
     props.initialPost,
     props.initialDraft,
+    defaultMetaFor,
 );
 if (!props.initialPost && props.initialDate) {
     if (/^\d{4}-\d{2}-\d{2}$/.test(props.initialDate)) {
@@ -2098,6 +2113,10 @@ const submit: SubmitPostComposition = (
         () => {
             unsavedChanges.markSaved();
 
+            if (autosaveEnabled) {
+                autosave.clear();
+            }
+
             if (leavesApp) {
                 unsavedChanges.leave(() => onSaved?.());
 
@@ -2286,7 +2305,7 @@ const discardUnfinishedPost = (): void => {
 const closeComposer = (): void => emit('update:open', false);
 
 const unsavedChanges = useComposerUnsavedChanges({
-    editingSavedPost: Boolean(props.initialPost || props.postId),
+    guardsChanges: !autosaveEnabled,
     isOpen: () => props.open,
     close: closeComposer,
     composition,
@@ -3568,7 +3587,6 @@ const onDialogOpenChange = (value: boolean): void => {
                                             :platform="group.platform"
                                             :size="18"
                                             :title="null"
-                                            class="opacity-80 grayscale"
                                         />
                                         {{ getPlatformLabel(group.platform) }}
                                     </h4>
@@ -3735,7 +3753,7 @@ const onDialogOpenChange = (value: boolean): void => {
                                     <Button
                                         type="button"
                                         size="lg"
-                                        class="rounded-l-none rounded-r-xl max-sm:min-w-0 max-sm:flex-1 aria-disabled:cursor-not-allowed aria-disabled:bg-border-strong aria-disabled:text-subtle-foreground aria-disabled:hover:bg-border-strong aria-disabled:active:translate-y-0"
+                                        class="rounded-l-none rounded-r-xl max-sm:min-w-0 max-sm:flex-1 aria-disabled:cursor-not-allowed aria-disabled:bg-border-strong aria-disabled:text-subtle-foreground aria-disabled:hover:bg-border-strong aria-disabled:active:translate-y-0 dark:aria-disabled:bg-border-strong dark:aria-disabled:text-subtle-foreground dark:aria-disabled:hover:bg-border-strong"
                                         data-testid="composer-submit"
                                         :data-schedule-mode="scheduleMode"
                                         :disabled="

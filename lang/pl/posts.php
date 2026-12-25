@@ -378,6 +378,7 @@ return [
                 'private_disabled_branded' => 'Widoczności treści sponsorowanych nie można ustawić jako prywatnej.',
             ],
             'privacy_hint' => 'Dostępne opcje zależą od ustawień Twojego konta TikTok.',
+            'privacy_public_unavailable' => 'To konto TikTok jest prywatne, więc posty nie mogą być publiczne dla wszystkich. Aby publikować dla wszystkich, ustaw konto jako publiczne w TikToku.',
             'auto_add_music' => 'Automatycznie dodaj muzykę',
             'auto_add_music_hint' => 'Ta funkcja jest dostępna tylko dla zdjęć. Doda domyślną muzykę, którą możesz później zmienić.',
             'disclose' => 'Ujawnij treść filmu',
@@ -535,10 +536,18 @@ return [
         'ai_generated' => [
             'label' => 'Treść AI',
             'hint' => 'Poinformuj widzów, że treść została wygenerowana lub edytowana przez AI.',
+            'facebook_photo_story' => 'Facebook przyjmuje etykietę AI tylko w relacjach z filmem. Aby jej użyć, dodaj film zamiast zdjęcia.',
         ],
         'mastodon' => [
             'content_warning' => 'Ostrzeżenie',
             'content_warning_placeholder' => 'Dodaj ostrzeżenie do posta',
+            'visibility' => [
+                'label' => 'Widoczność',
+                'public' => 'Publiczny',
+                'unlisted' => 'Cichy publiczny',
+                'private' => 'Tylko obserwujący',
+            ],
+            'visibility_required' => 'Wybierz, kto może zobaczyć ten post na Mastodonie.',
         ],
         'thread' => [
             'start' => 'Rozpocznij wątek',
@@ -884,7 +893,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => 'Pionowy film do 3 minut',
+            'description' => 'Kwadratowy lub pionowy film do 3 minut',
         ],
         'x_post' => [
             'label' => 'Post',
@@ -987,6 +996,11 @@ return [
         'account_token_expired' => 'Sesja konta społecznościowego wygasła — połącz ponownie',
         'platform_unavailable' => 'Platforma jest tymczasowo niedostępna. Spróbujemy ponownie wkrótce.',
         'platform_unavailable_exhausted' => 'Platforma pozostała niedostępna po kilku próbach. Spróbuj ponownie później.',
+        'daily_limit' => [
+            'channel' => 'Ten kanał osiągnął limit :limit postów w :network w ciągu 24 godzin. Użyj później opcji „Opublikuj teraz” lub zaplanuj ten post na inny termin.',
+            'facebook_reels' => 'Ta strona osiągnęła limit :limit rolek w ciągu 24 godzin. Użyj później opcji „Opublikuj teraz” lub zaplanuj ten post na inny termin.',
+            'network_quota' => ':network informuje, że to konto nie ma już dziś dostępnych postów. Użyj później opcji „Opublikuj teraz” lub zaplanuj ten post na inny termin.',
+        ],
         'publishing_timed_out' => 'Publikowanie przekroczyło limit czasu. Spróbuj ponownie.',
         'rejected_in_review' => 'Google odrzuciło ten post podczas weryfikacji. Zmień treść lub obraz i spróbuj ponownie.',
         'review_unconfirmed' => 'Google nie potwierdziło tego posta. Sprawdź swój profil firmy i spróbuj ponownie.',
@@ -1016,16 +1030,16 @@ return [
             'upload_unconfirmed' => 'YouTube nie zdołał dokończyć przesyłania. Sprawdź swój kanał, zanim spróbujesz ponownie: film może już tam być.',
         ],
         'google_business' => [
-            'no_location' => 'To konto Google Business Profile nie ma skonfigurowanej lokalizacji. Połącz je ponownie.',
+            'no_location' => 'To konto Google Business nie ma skonfigurowanej lokalizacji. Połącz je ponownie.',
             'permission_denied' => 'Brak uprawnień. Połącz ponownie i potwierdź dostęp do tej lokalizacji.',
             'not_found' => 'Nie znaleziono lokalizacji. Mogła zostać usunięta — połącz konto ponownie.',
             'invalid_content' => 'Nieprawidłowa treść. Sprawdź szczegóły posta.',
             'rate_limited' => 'Przekroczono limit zapytań. Spróbuj ponownie później.',
-            'server_error' => 'Błąd serwera Google Business Profile. Spróbuj ponownie.',
-            'rejected' => 'Google Business Profile odrzuciło ten post. Spróbuj ponownie.',
+            'server_error' => 'Błąd serwera Google Business. Spróbuj ponownie.',
+            'rejected' => 'Google Business odrzuciło ten post. Spróbuj ponownie.',
             'event_dates_required' => 'Ten post wymaga daty rozpoczęcia i zakończenia. Dodaj je i spróbuj ponownie.',
-            'token_expired' => 'Token dostępu Google Business Profile jest nieprawidłowy lub wygasł',
-            'no_refresh_token' => 'Brak refresh tokena dla konta Google Business Profile',
+            'token_expired' => 'Token dostępu Google Business jest nieprawidłowy lub wygasł',
+            'no_refresh_token' => 'Brak refresh tokena dla konta Google Business',
         ],
     ],
 
@@ -1108,6 +1122,11 @@ return [
             'title' => 'Nie zastosowano okładki',
             'description' => 'Okładka nie została zastosowana do tego filmu. Możesz ustawić ją na Facebooku.',
         ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Uwaga',
+            'title' => 'Nie dodano etykiety AI',
+            'description' => 'Facebook nie dodał etykiety AI do tego posta. Możesz dodać ją na Facebooku.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Uwaga',
             'title' => 'Nie zastosowano okładki',
@@ -1131,6 +1150,7 @@ return [
                 'token_expired' => 'Połączenie kanału wygasło. Połącz go ponownie, aby znów publikować.',
                 'job_failed' => 'Publikacja zatrzymała się, zanim serwis potwierdził post.',
                 'refused' => 'Serwis odrzucał ten post przy każdej próbie. Aby go opublikować, użyj opcji Duplikuj post i zaplanuj go ponownie.',
+                'daily_limit' => 'Ten kanał osiągnął dzienny limit postów.',
             ],
         ],
         'goal' => ':sent/:goal postów wysłanych w tym tygodniu',

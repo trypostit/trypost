@@ -23,7 +23,7 @@ import { countOrZero } from '@/lib/admin/format';
 import { filled, isNumber, transform } from '@/lib/helpers';
 import { currencyFromCents, currencyFromMicros } from '@/lib/money';
 import { formatFullNumber } from '@/lib/utils';
-import type { AdminChartSeries, MoneyUnit } from '@/types/admin/shared';
+import type { AdminChartLabel, AdminChartSeries, MoneyUnit } from '@/types/admin/shared';
 
 type ChartPoint = {
     index: number;
@@ -32,6 +32,7 @@ type ChartPoint = {
 
 const props = defineProps<{
     days: string[];
+    labels?: AdminChartLabel[];
     series: AdminChartSeries[];
     testId?: string;
     /** The values are amounts of a US dollar in this unit: the axis and the tooltip total show them as money. */
@@ -39,7 +40,7 @@ const props = defineProps<{
     showTotal?: boolean;
 }>();
 
-const { ticks, formatDay } = useDayAxis(() => props.days);
+const { ticks, formatAxisLabel, formatTooltipLabel } = useDayAxis(() => props.days, () => props.labels);
 
 const formatsAsMoney = computed((): boolean => filled(props.moneyUnit));
 
@@ -151,7 +152,7 @@ const tooltipTemplate = computed(() =>
         chartConfig.value,
         ChartTooltipContent,
         {
-            labelFormatter: formatDay,
+            labelFormatter: formatTooltipLabel,
             totalFormatter: formatDayTotal,
             valueFormatter: formatSeriesValue,
             detailFormatter: seriesDetails,
@@ -187,7 +188,7 @@ const tooltipTriggers = computed(() => ({
             />
             <VisAxis
                 type="x"
-                :tick-format="formatDay"
+                :tick-format="formatAxisLabel"
                 :tick-values="ticks"
                 :grid-line="false"
                 :domain-line="false"

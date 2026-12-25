@@ -31,6 +31,7 @@ class UpdateOfferRequest extends FormRequest
             'first_subscription_only' => ['required', 'boolean'],
             'show_banner' => ['required', 'boolean'],
             'requires_card' => ['required', 'boolean'],
+            'is_default' => ['required', 'boolean'],
         ];
     }
 
@@ -71,7 +72,7 @@ class UpdateOfferRequest extends FormRequest
     }
 
     /**
-     * @return array{stripe_coupon_id: ?string, trial_days: ?int, starts_at: string, ends_at: ?string, max_redemptions: ?int, allow_promotion_codes: bool, first_subscription_only: bool, show_banner: bool, requires_card: bool}
+     * @return array{stripe_coupon_id: ?string, trial_days: ?int, starts_at: string, ends_at: ?string, max_redemptions: ?int, allow_promotion_codes: bool, first_subscription_only: bool, show_banner: bool, requires_card: bool, is_default: bool}
      */
     public function offer(): array
     {
@@ -85,6 +86,7 @@ class UpdateOfferRequest extends FormRequest
             'first_subscription_only' => $this->boolean('first_subscription_only'),
             'show_banner' => $this->boolean('show_banner'),
             'requires_card' => $this->boolean('requires_card'),
+            'is_default' => $this->boolean('is_default'),
         ];
     }
 

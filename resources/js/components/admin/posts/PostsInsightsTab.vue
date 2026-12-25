@@ -5,7 +5,7 @@ import { computed } from 'vue';
 import PublishOutcomesTable from '@/components/admin/posts/PublishOutcomesTable.vue';
 import BarListSection from '@/components/admin/shared/BarListSection.vue';
 import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
-import PostsPerDayChart from '@/components/admin/shared/PostsPerDayChart.vue';
+import PostsOverTimeChart from '@/components/admin/shared/PostsOverTimeChart.vue';
 import StatGrid from '@/components/admin/shared/StatGrid.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
@@ -18,8 +18,10 @@ import { createdViaLabel, publishingStats, failureRateClass } from '@/lib/admin/
 import { filled } from '@/lib/helpers';
 import { formatFullNumber, formatPercent } from '@/lib/utils';
 import { index as postsIndex } from '@/routes/admin/posts';
-import type { AdminPublishingStats, ErrorCategory } from '@/types/admin/posts';
+import type { AdminPublishingStats } from '@/types/admin/posts';
 import type { AdminStat, BarListRow } from '@/types/admin/shared';
+import type { BucketResolution } from '@/types/analytics';
+import type { ErrorCategory } from '@/types/error-category';
 import type { PlatformValue } from '@/types/platform';
 import type { TableColumn } from '@/types/table';
 
@@ -29,6 +31,14 @@ const props = defineProps<{
     networks: PlatformValue[];
     subtitle: string;
 }>();
+
+const CHART_TITLES: Record<BucketResolution, string> = {
+    daily: 'Posts per day',
+    weekly: 'Posts per week',
+    monthly: 'Posts per month',
+};
+
+const chartTitle = computed((): string => CHART_TITLES[props.stats.chart.resolution]);
 
 const summary = computed((): AdminStat[] => publishingStats(props.stats.totals));
 
@@ -114,8 +124,8 @@ const hasErrors = computed(() => filled(props.stats.top_errors));
             <StatGrid :stats="summary" />
         </AnalyticsSection>
 
-        <AnalyticsSection title="Posts per day" :subtitle="subtitle">
-            <PostsPerDayChart v-if="hasNetworks" :days="stats.days" />
+        <AnalyticsSection :title="chartTitle" :subtitle="subtitle">
+            <PostsOverTimeChart v-if="hasNetworks" :chart="stats.chart" />
             <EmptyMessage
                 v-else
                 variant="chart"

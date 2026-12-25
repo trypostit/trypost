@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Actions\Post\AppendPostMedia;
 use App\Actions\Post\CreatePosts;
 use App\Actions\Post\DeletePost;
-use App\Actions\Post\DuplicatePost;
 use App\Actions\Post\UpdatePost;
 use App\Dto\MediaItem;
 use App\Enums\Post\Status as PostStatus;
@@ -149,11 +148,11 @@ test('removing a reply media deletes its row and appending to the root keeps the
         ->and(Media::query()->whereKey($rootImage->id)->exists())->toBeTrue();
 });
 
-test('a duplicate copies the reply media and deleting the post deletes it', function () {
+test('a post created from another post copies its reply media and deleting the original deletes only its own', function () {
     $replyImage = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
     $post = threadReplyMediaPost($this, [['text' => 'Two', 'media' => [MediaItem::fromMedia($replyImage)->toArray()]]]);
 
-    $copy = DuplicatePost::execute($post->fresh(), $this->user);
+    $copy = threadReplyMediaPost($this, $post->fresh()->meta['thread_replies']);
     $copiedId = $copy->fresh()->meta['thread_replies'][0]['media'][0]['id'];
 
     expect($copiedId)->not->toBe($replyImage->id)

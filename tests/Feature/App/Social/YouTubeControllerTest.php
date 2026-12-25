@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
+use App\Jobs\RevokeGoogleGrant;
+use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Support\Social\GoogleGrantUsage;
 use App\Support\Social\PendingConnection;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Facades\Storage;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
@@ -100,6 +105,7 @@ test('youtube oauth callback creates account with single channel', function () {
         'display_name' => 'My YouTube Channel',
         'status' => Status::Connected->value,
     ]);
+    expect(data_get($this->workspace->socialAccounts()->sole()->meta, 'google_user_id'))->toBe('google_user_123');
 });
 
 test('youtube offers every channel google returns and connects the one picked', function () {
@@ -181,6 +187,30 @@ test('youtube callback fails when no channels found', function () {
     expect(socialConnectFailure())->toBe('no_youtube_channels');
 });
 
+test('the youtube callback marks the google user as connecting before reading its channels', function () {
+    startSocialConnect($this->workspace->id, Platform::YouTube);
+
+    $socialiteUser = Mockery::mock(SocialiteUser::class);
+    $socialiteUser->shouldReceive('getId')->andReturn('google_user_123');
+    $socialiteUser->token = 'test-access-token';
+    $socialiteUser->refreshToken = 'test-refresh-token';
+    $socialiteUser->expiresIn = 3600;
+
+    Socialite::shouldReceive('driver')
+        ->with('google')
+        ->andReturn(Mockery::mock([
+            'user' => $socialiteUser,
+        ]));
+
+    Http::fake([
+        config('trypost.platforms.youtube.data_api').'/channels*' => Http::response([], 500),
+    ]);
+
+    $this->actingAs($this->user)->get(route('app.social.youtube.callback'));
+
+    expect(GoogleGrantUsage::isPending('google_user_123'))->toBeTrue();
+});
+
 test('youtube callback fails with expired session', function () {
     // No session data - simulating expired session
 
@@ -253,12 +283,97 @@ test('youtube callback handles oauth errors gracefully', function () {
     expect(socialConnectFailure())->toBe('error_connecting');
 });
 
+function reconnectYouTubeChannel(User $user, Workspace $workspace, SocialAccount $reconnect): void
+{
+    startSocialConnect($workspace->id, Platform::YouTube, $reconnect->id);
+
+    $socialiteUser = Mockery::mock(SocialiteUser::class);
+    $socialiteUser->shouldReceive('getId')->andReturn('google_user_123');
+    $socialiteUser->token = 'fresh-access-token';
+    $socialiteUser->refreshToken = 'fresh-refresh-token';
+    $socialiteUser->expiresIn = 3600;
+
+    Socialite::shouldReceive('driver')->with('google')->andReturn(Mockery::mock(['user' => $socialiteUser]));
+
+    Http::fake([
+        config('trypost.platforms.youtube.data_api').'/channels*' => Http::response(['items' => [[
+            'id' => 'UC_channel_123',
+            'snippet' => ['title' => 'My YouTube Channel', 'customUrl' => '@mychannel', 'thumbnails' => ['default' => ['url' => null]]],
+            'statistics' => ['subscriberCount' => 1000],
+        ]]], 200),
+    ]);
+
+    test()->actingAs($user)->get(route('app.social.youtube.callback'));
+    finishSocialConnect(Platform::YouTube)->assertRedirect();
+}
+
+test('reconnecting a youtube channel with another google account queues the revoke of the account it leaves', function () {
+    Queue::fake([RevokeGoogleGrant::class]);
+    $account = SocialAccount::factory()->youtube()->create([
+        'workspace_id' => $this->workspace->id,
+        'platform_user_id' => 'UC_channel_123',
+        'refresh_token' => 'old-refresh',
+        'meta' => ['google_user_id' => 'old-google-user'],
+    ]);
+
+    reconnectYouTubeChannel($this->user, $this->workspace, $account);
+
+    Queue::assertPushed(RevokeGoogleGrant::class, fn (RevokeGoogleGrant $job): bool => $job->googleUserId === 'old-google-user'
+        && $job->token === 'old-refresh');
+});
+
+test('reconnecting a youtube channel with the same google account revokes nothing', function () {
+    Queue::fake([RevokeGoogleGrant::class]);
+    $account = SocialAccount::factory()->youtube()->create([
+        'workspace_id' => $this->workspace->id,
+        'platform_user_id' => 'UC_channel_123',
+        'meta' => ['google_user_id' => 'google_user_123'],
+    ]);
+
+    reconnectYouTubeChannel($this->user, $this->workspace, $account);
+
+    Queue::assertNotPushed(RevokeGoogleGrant::class);
+});
+
+test('reconnecting a youtube channel deletes the photo it replaces', function () {
+    Storage::fake();
+    Storage::put('avatars/old.jpg', 'image');
+    $account = SocialAccount::factory()->youtube()->create([
+        'workspace_id' => $this->workspace->id,
+        'platform_user_id' => 'UC_channel_123',
+        'avatar_url' => 'avatars/old.jpg',
+        'meta' => [],
+    ]);
+
+    reconnectYouTubeChannel($this->user, $this->workspace, $account);
+
+    Storage::assertMissing('avatars/old.jpg');
+    expect($account->fresh()->getRawOriginal('avatar_url'))->toBeNull();
+});
+
+test('reconnecting a youtube channel keeps the old photo while a post still shows it', function () {
+    Storage::fake();
+    Storage::put('avatars/old.jpg', 'image');
+    $account = SocialAccount::factory()->youtube()->create([
+        'workspace_id' => $this->workspace->id,
+        'platform_user_id' => 'UC_channel_123',
+        'avatar_url' => 'avatars/old.jpg',
+        'meta' => [],
+    ]);
+    Post::factory()->forAccount($account)->published()->create(['platform_avatar' => 'avatars/old.jpg']);
+
+    reconnectYouTubeChannel($this->user, $this->workspace, $account);
+
+    Storage::assertExists('avatars/old.jpg');
+});
+
 test('youtube reconnect keeps the original card for a single channel', function () {
     $account = SocialAccount::factory()->youtube()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => 'UC_channel_123',
         'username' => 'old',
         'access_token' => 'expired-token',
+        'meta' => [],
     ]);
 
     startSocialConnect($this->workspace->id, Platform::YouTube, $account->id);
@@ -297,7 +412,8 @@ test('youtube reconnect keeps the original card for a single channel', function 
 
     expect($this->workspace->socialAccounts()->where('platform', Platform::YouTube)->count())->toBe(1)
         ->and($account->fresh()->access_token)->toBe('fresh-access-token')
-        ->and($account->fresh()->username)->toBe('mychannel');
+        ->and($account->fresh()->username)->toBe('mychannel')
+        ->and(data_get($account->fresh()->meta, 'google_user_id'))->toBe('google_user_123');
 });
 
 test('youtube reconnect shows channel_not_found when the channel is missing', function () {

@@ -13,7 +13,7 @@ import EmptyMessage from '@/components/admin/shared/EmptyMessage.vue';
 import AnalyticsRangePresets from '@/components/analytics/AnalyticsRangePresets.vue';
 import AnalyticsSection from '@/components/analytics/workspace/AnalyticsSection.vue';
 import PageTabs from '@/components/PageTabs.vue';
-import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
+import PlatformLogo from '@/components/PlatformLogo.vue';
 import { Skeleton } from '@/components/ui/skeleton';
 import { TabsContent } from '@/components/ui/tabs';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
@@ -97,7 +97,7 @@ const chargeDays = computed((): AdminXChargeDay[] => {
                 loads-tab-props
             >
                 <template #label="{ tab: value }">
-                    <PlatformBrandIcon :platform="value" colored class="size-4" />
+                    <PlatformLogo :title="null" :platform="value" :size="16" />
                     {{ getPlatformLabel(value) }}
                 </template>
 

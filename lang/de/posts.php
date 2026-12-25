@@ -378,6 +378,7 @@ return [
                 'private_disabled_branded' => 'Die Sichtbarkeit von Branded Content kann nicht auf privat gesetzt werden.',
             ],
             'privacy_hint' => 'Die verfügbaren Optionen hängen von deinen TikTok-Kontoeinstellungen ab.',
+            'privacy_public_unavailable' => 'Dein TikTok-Konto ist privat, daher können Beiträge nicht für alle öffentlich sein. Um öffentlich zu posten, stelle dein Konto in TikTok auf öffentlich.',
             'auto_add_music' => 'Musik automatisch hinzufügen',
             'auto_add_music_hint' => 'Diese Funktion ist nur für Fotos verfügbar. Sie fügt eine Standardmusik hinzu, die du später ändern kannst.',
             'disclose' => 'Videoinhalt offenlegen',
@@ -535,10 +536,18 @@ return [
         'ai_generated' => [
             'label' => 'KI-generiert',
             'hint' => 'Zeige deinen Zuschauern, dass dein Inhalt mit KI erstellt oder bearbeitet wurde.',
+            'facebook_photo_story' => 'Facebook kennzeichnet nur Stories mit Video. Füge ein Video statt eines Fotos hinzu, um das KI-Label zu nutzen.',
         ],
         'mastodon' => [
             'content_warning' => 'Inhaltswarnung',
             'content_warning_placeholder' => 'Füge deinem Beitrag eine Warnung hinzu',
+            'visibility' => [
+                'label' => 'Sichtbarkeit',
+                'public' => 'Öffentlich',
+                'unlisted' => 'Still öffentlich',
+                'private' => 'Nur Follower',
+            ],
+            'visibility_required' => 'Wähle aus, wer diesen Beitrag auf Mastodon sehen kann.',
         ],
         'thread' => [
             'start' => 'Thread starten',
@@ -884,7 +893,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => 'Vertikales Video bis zu 3 Minuten',
+            'description' => 'Quadratisches oder vertikales Video bis zu 3 Minuten',
         ],
         'x_post' => [
             'label' => 'Beitrag',
@@ -987,6 +996,11 @@ return [
         'account_token_expired' => 'Sitzung des Social-Media-Kontos abgelaufen – bitte erneut verbinden',
         'platform_unavailable' => 'Die Plattform ist vorübergehend nicht verfügbar. Wir versuchen es in Kürze erneut.',
         'platform_unavailable_exhausted' => 'Die Plattform blieb nach mehreren Versuchen nicht verfügbar. Bitte später erneut versuchen.',
+        'daily_limit' => [
+            'channel' => 'Dieser Kanal hat sein Limit von :limit Beiträgen auf :network in 24 Stunden erreicht. Nutze später „Jetzt veröffentlichen“ oder plane diesen Beitrag neu.',
+            'facebook_reels' => 'Diese Seite hat ihr Limit von :limit Reels in 24 Stunden erreicht. Nutze später „Jetzt veröffentlichen“ oder plane diesen Beitrag neu.',
+            'network_quota' => ':network meldet, dass dieses Konto heute keine Beiträge mehr übrig hat. Nutze später „Jetzt veröffentlichen“ oder plane diesen Beitrag neu.',
+        ],
         'publishing_timed_out' => 'Die Veröffentlichung ist abgelaufen. Bitte erneut versuchen.',
         'rejected_in_review' => 'Google hat diesen Beitrag bei der Prüfung abgelehnt. Bearbeite den Inhalt oder das Bild und versuche es erneut.',
         'review_unconfirmed' => 'Google hat den Status dieses Beitrags nicht bestätigt. Prüfe dein Unternehmensprofil und versuche es erneut.',
@@ -1016,16 +1030,16 @@ return [
             'upload_unconfirmed' => 'YouTube ist beim Abschließen des Uploads fehlgeschlagen. Prüfe deinen Kanal, bevor du es erneut versuchst: Das Video ist dort vielleicht schon.',
         ],
         'google_business' => [
-            'no_location' => 'Dieses Google-Business-Profile-Konto hat keinen Standort konfiguriert. Bitte erneut verbinden.',
+            'no_location' => 'Dieses Google-Business-Konto hat keinen Standort konfiguriert. Bitte erneut verbinden.',
             'permission_denied' => 'Zugriff verweigert. Verbinde erneut und bestätige den Zugriff auf diesen Standort.',
             'not_found' => 'Standort nicht gefunden. Er wurde möglicherweise gelöscht — bitte erneut verbinden.',
             'invalid_content' => 'Ungültiger Inhalt. Prüfe die Beitragsdetails.',
             'rate_limited' => 'Anfragelimit überschritten. Bitte später erneut versuchen.',
-            'server_error' => 'Serverfehler bei Google Business Profile. Bitte erneut versuchen.',
-            'rejected' => 'Google Business Profile hat diesen Beitrag abgelehnt. Bitte erneut versuchen.',
+            'server_error' => 'Serverfehler bei Google Business. Bitte erneut versuchen.',
+            'rejected' => 'Google Business hat diesen Beitrag abgelehnt. Bitte erneut versuchen.',
             'event_dates_required' => 'Dieser Beitrag braucht ein Start- und Enddatum. Füge sie hinzu und versuche es erneut.',
-            'token_expired' => 'Das Google-Business-Profile-Zugriffstoken ist ungültig oder abgelaufen',
-            'no_refresh_token' => 'Kein Refresh-Token für das Google-Business-Profile-Konto verfügbar',
+            'token_expired' => 'Das Google-Business-Zugriffstoken ist ungültig oder abgelaufen',
+            'no_refresh_token' => 'Kein Refresh-Token für das Google-Business-Konto verfügbar',
         ],
     ],
 
@@ -1108,6 +1122,11 @@ return [
             'title' => 'Vorschaubild nicht übernommen',
             'description' => 'Dein Vorschaubild wurde für dieses Video nicht übernommen. Du kannst es auf Facebook festlegen.',
         ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Hinweis',
+            'title' => 'KI-Label nicht hinzugefügt',
+            'description' => 'Facebook hat das KI-Label nicht zu diesem Beitrag hinzugefügt. Du kannst es auf Facebook hinzufügen.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Hinweis',
             'title' => 'Vorschaubild nicht übernommen',
@@ -1131,6 +1150,7 @@ return [
                 'token_expired' => 'Die Verbindung des Kanals ist abgelaufen. Verbinde ihn neu, um wieder zu veröffentlichen.',
                 'job_failed' => 'Die Veröffentlichung wurde abgebrochen, bevor das Netzwerk den Beitrag bestätigt hat.',
                 'refused' => 'Das Netzwerk hat diesen Beitrag bei jedem Versuch abgelehnt. Nutze Beitrag duplizieren und plane ihn neu, um ihn zu veröffentlichen.',
+                'daily_limit' => 'Dieser Kanal hat sein tägliches Beitragslimit erreicht.',
             ],
         ],
         'goal' => ':sent/:goal Beiträge diese Woche gesendet',

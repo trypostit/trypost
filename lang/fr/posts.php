@@ -378,6 +378,7 @@ return [
                 'private_disabled_branded' => 'La visibilité d\'un contenu de marque ne peut pas être définie sur privé.',
             ],
             'privacy_hint' => 'Les options disponibles dépendent des paramètres de votre compte TikTok.',
+            'privacy_public_unavailable' => 'Votre compte TikTok est privé : vos publications ne peuvent pas être publiques pour tous. Pour publier pour tous, rendez votre compte public dans TikTok.',
             'auto_add_music' => 'Ajouter automatiquement de la musique',
             'auto_add_music_hint' => 'Cette fonctionnalité est disponible uniquement pour les photos. Elle ajoutera une musique par défaut que vous pourrez changer plus tard.',
             'disclose' => 'Divulguer le contenu de la vidéo',
@@ -535,10 +536,18 @@ return [
         'ai_generated' => [
             'label' => 'Généré par IA',
             'hint' => 'Indiquez aux spectateurs que le contenu a été généré ou modifié par IA.',
+            'facebook_photo_story' => 'Facebook n\'accepte l\'étiquette IA que sur les stories avec une vidéo. Pour l\'utiliser, ajoutez une vidéo à la place de la photo.',
         ],
         'mastodon' => [
             'content_warning' => 'Avertissement',
             'content_warning_placeholder' => 'Ajoutez un avertissement à votre post',
+            'visibility' => [
+                'label' => 'Visibilité',
+                'public' => 'Public',
+                'unlisted' => 'Public discret',
+                'private' => 'Abonnés seulement',
+            ],
+            'visibility_required' => 'Choisissez qui peut voir ce post sur Mastodon.',
         ],
         'thread' => [
             'start' => 'Lancer un fil',
@@ -884,7 +893,7 @@ return [
         ],
         'youtube_short' => [
             'label' => 'Short',
-            'description' => 'Vidéo verticale jusqu\'à 3 minutes',
+            'description' => 'Vidéo carrée ou verticale jusqu\'à 3 minutes',
         ],
         'x_post' => [
             'label' => 'Publication',
@@ -987,6 +996,11 @@ return [
         'account_token_expired' => 'La session du compte social a expiré — veuillez reconnecter',
         'platform_unavailable' => 'La plateforme est temporairement indisponible. Nouvelle tentative sous peu.',
         'platform_unavailable_exhausted' => 'La plateforme est restée indisponible après plusieurs tentatives. Réessayez plus tard.',
+        'daily_limit' => [
+            'channel' => 'Ce canal a atteint sa limite de :limit posts sur :network en 24 heures. Utilisez « Publier maintenant » plus tard ou reprogrammez ce post.',
+            'facebook_reels' => 'Cette Page a atteint sa limite de :limit Reels en 24 heures. Utilisez « Publier maintenant » plus tard ou reprogrammez ce post.',
+            'network_quota' => ':network indique que ce compte n\'a plus de posts disponibles aujourd\'hui. Utilisez « Publier maintenant » plus tard ou reprogrammez ce post.',
+        ],
         'publishing_timed_out' => 'La publication a expiré. Veuillez réessayer.',
         'rejected_in_review' => 'Google a refusé ce post lors de l\'examen. Modifie le contenu ou l\'image et réessaie.',
         'review_unconfirmed' => 'Google n\'a jamais confirmé ce post. Vérifie ta fiche d\'établissement et réessaie.',
@@ -1016,16 +1030,16 @@ return [
             'upload_unconfirmed' => 'YouTube a échoué en finalisant l\'envoi. Vérifie ta chaîne avant de réessayer : la vidéo y est peut-être déjà.',
         ],
         'google_business' => [
-            'no_location' => 'Ce compte Google Business Profile n\'a aucun établissement configuré. Reconnecte-le.',
+            'no_location' => 'Ce compte Google Business n\'a aucun établissement configuré. Reconnecte-le.',
             'permission_denied' => 'Autorisation refusée. Reconnecte le compte et confirme l\'accès à cet établissement.',
             'not_found' => 'Établissement introuvable. Il a peut-être été supprimé — reconnecte le compte.',
             'invalid_content' => 'Contenu invalide. Vérifie les détails du post.',
             'rate_limited' => 'Limite de requêtes dépassée. Réessaie plus tard.',
-            'server_error' => 'Erreur serveur Google Business Profile. Réessaie.',
-            'rejected' => 'Google Business Profile a refusé ce post. Réessaie.',
+            'server_error' => 'Erreur serveur Google Business. Réessaie.',
+            'rejected' => 'Google Business a refusé ce post. Réessaie.',
             'event_dates_required' => 'Ce post a besoin d\'une date de début et de fin. Ajoute-les et réessaie.',
-            'token_expired' => 'Le jeton d\'accès Google Business Profile est invalide ou a expiré',
-            'no_refresh_token' => 'Aucun jeton de rafraîchissement disponible pour le compte Google Business Profile',
+            'token_expired' => 'Le jeton d\'accès Google Business est invalide ou a expiré',
+            'no_refresh_token' => 'Aucun jeton de rafraîchissement disponible pour le compte Google Business',
         ],
     ],
 
@@ -1108,6 +1122,11 @@ return [
             'title' => 'Couverture non appliquée',
             'description' => 'Votre image de couverture n\'a pas été appliquée à cette vidéo. Vous pouvez la définir sur Facebook.',
         ],
+        'facebook_ai_label_warning' => [
+            'badge' => 'Attention',
+            'title' => 'Étiquette IA non ajoutée',
+            'description' => 'Facebook n\'a pas ajouté l\'étiquette IA à cette publication. Vous pouvez l\'ajouter sur Facebook.',
+        ],
         'youtube_thumbnail_warning' => [
             'badge' => 'Attention',
             'title' => 'Couverture non appliquée',
@@ -1131,6 +1150,7 @@ return [
                 'token_expired' => 'La connexion du canal a expiré. Reconnectez-le pour publier à nouveau.',
                 'job_failed' => 'La publication s\'est arrêtée avant que le réseau ne confirme le post.',
                 'refused' => 'Le réseau a refusé ce post à chaque tentative. Pour le publier, utilisez Dupliquer la publication et programmez-le à nouveau.',
+                'daily_limit' => 'Ce canal a atteint sa limite quotidienne de publications.',
             ],
         ],
         'goal' => ':sent/:goal posts envoyés cette semaine',

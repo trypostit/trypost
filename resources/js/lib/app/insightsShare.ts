@@ -9,8 +9,6 @@ import date from '@/date';
 import { activeLocale } from '@/language';
 import { accountLabel } from '@/lib/app/analyticsAccounts';
 import {
-    axisBucketLabel,
-    bucketRangeLabel,
     type ChartMode,
     formatSeriesValue,
     type SeriesSpec,
@@ -30,6 +28,8 @@ import {
     type ShareShape,
     type ShareTile,
 } from '@/lib/app/shareCard';
+import { axisBucketLabel, bucketRangeLabel } from '@/lib/bucketLabels';
+import { filled } from '@/lib/helpers';
 import { formatCountChange, formatFullNumber, formatNumberCompact } from '@/lib/utils';
 import type {
     AccountIdentityData,
@@ -267,12 +267,12 @@ const followersChange = (followers: Followers): MetricDelta | null => {
 
 /** The workspace's followers the way the page's Followers card draws them in `mode`. */
 export const followersShareOption = (
+    label: string,
     followers: Followers,
     range: string,
     mode: FollowersChartMode,
     colors: Record<string, string>,
 ): ShareMetricOption => {
-    const label = trans('analytics.dashboard.followers');
     const figure = formatSeriesValue(followers.total, 'followers');
 
     return shareOption({
@@ -338,6 +338,25 @@ export const channelChartShareOption = (
         chartMode: mode,
         caption: summaryCaption(channel, numbers, range),
     });
+};
+
+export const withoutChanges = (option: ShareMetricOption): ShareMetricOption => ({
+    ...option,
+    change: null,
+    tiles: option.tiles.map((tile) => ({ ...tile, change: null })),
+    series: option.series.map((metric) => ({ ...metric, change: null })),
+});
+
+export const showsChanges = (option: ShareMetricOption): boolean => {
+    if (filled(option.change)) {
+        return true;
+    }
+
+    if (option.tiles.some((tile) => filled(tile.change))) {
+        return true;
+    }
+
+    return option.series.some((metric) => filled(metric.change));
 };
 
 /** Every number of the Summary in one card, as the cards print them. */

@@ -82,6 +82,16 @@ test('the preview prices a post that failed for its balance, which can be sent a
     expect(previewXCost($this->user, $post))->toBe(Micros::toDollars(Operation::XPostCreate->priceMicros()));
 });
 
+test('the preview prices a post that failed for the daily limit, which can be sent again', function () {
+    $post = Post::factory()->forAccount($this->x, ContentType::XPost)->failed()->create([
+        'user_id' => $this->user->id,
+        'content' => 'Hello from X',
+        'error_context' => ['category' => ErrorCategory::DailyLimit->value],
+    ]);
+
+    expect(previewXCost($this->user, $post))->toBe(Micros::toDollars(Operation::XPostCreate->priceMicros()));
+});
+
 test('the preview has no x cost for a post that can no longer go out', function (string $state, array $attributes) {
     $post = Post::factory()->forAccount($this->x, ContentType::XPost)->{$state}()->create(['user_id' => $this->user->id, 'content' => 'Hello from X', ...$attributes]);
 
