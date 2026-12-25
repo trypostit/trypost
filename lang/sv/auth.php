@@ -61,6 +61,12 @@ return [
     'google_signup' => 'Registrera dig med Google',
     'github_login' => 'Logga in med GitHub',
     'github_signup' => 'Registrera dig med GitHub',
+    'oidc_login' => 'Logga in med :provider',
+    'oidc_signup' => 'Registrera dig med :provider',
+    'oidc_group_denied' => 'Ditt konto ingår inte i någon grupp som får använda den här appen.',
+    'oidc_email_missing' => 'Din identitetsleverantör skickade ingen e-postadress.',
+    'oidc_email_unverified' => 'Din e-postadress är inte verifierad hos din identitetsleverantör.',
+    'oidc_failed' => 'Inloggningen misslyckades. Försök igen.',
     'github_email_unavailable' => 'Det gick inte att hämta din e-postadress från GitHub. Gör din e-postadress publik på GitHub eller ge behörighet för e-post, och försök igen.',
 
     'login' => [
