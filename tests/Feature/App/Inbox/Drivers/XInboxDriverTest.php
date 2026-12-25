@@ -512,3 +512,89 @@ test('the mentions read sends only options x takes and leaves retweets out while
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
+
+test('a mentions read stops after eight pages, each charged on its own', function (): void {
+    Http::fake([xMentionsUrl() => Http::sequence()
+        ->push(xMentionsPage([xTweet('1008')], ['next_token' => 'page-2']))
+        ->push(xMentionsPage([xTweet('1007')], ['next_token' => 'page-3']))
+        ->push(xMentionsPage([xTweet('1006')], ['next_token' => 'page-4']))
+        ->push(xMentionsPage([xTweet('1005')], ['next_token' => 'page-5']))
+        ->push(xMentionsPage([xTweet('1004')], ['next_token' => 'page-6']))
+        ->push(xMentionsPage([xTweet('1003')], ['next_token' => 'page-7']))
+        ->push(xMentionsPage([xTweet('1002')], ['next_token' => 'page-8']))
+        ->push(xMentionsPage([xTweet('1001')], ['next_token' => 'page-9']))
+        ->push(xMentionsPage([xTweet('1000')]))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '900', $this->since);
+
+    expect($result->messages)->toHaveCount(8)
+        ->and($result->cursor)->toBe('1008')
+        ->and(xMentionRequests())->toHaveCount(8)
+        ->and(xDriverCharges()->pluck('quantity')->all())->toBe(array_fill(0, 8, 100))
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 8 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a root the balance cannot cover holds its reply back below the cursor and is not charged', function (): void {
+    $this->freezeTime();
+    setWalletBalanceThroughLedger($this->wallet, 504_999);
+    $tweets = collect(range(1099, 1000))
+        ->map(fn (int $id): array => $id === 1050 ? xReply('1050', '850', '850', '1') : xTweet((string) $id))
+        ->all();
+    Http::fake([xMentionsUrl() => Http::response(xMentionsPage($tweets))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '900', $this->since);
+
+    expect($result->messages)->toHaveCount(99)
+        ->and(collect($result->messages)->pluck('platformMessageId')->contains('1050'))->toBeFalse()
+        ->and($result->cursor)->toBe('1049')
+        ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100])
+        ->and(app(XConversationRoots::class)->known($this->account, ['850']))->toBe([])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(4_999)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/tweets/850'));
+});
+
+test('photos show their url, videos and gifs their preview, and media with neither is left out', function (): void {
+    Http::fake([xMentionsUrl() => Http::response([
+        ...xMentionsPage([xTweet('1001', ['attachments' => ['media_keys' => ['3_photo', '7_video', '16_gif', '3_empty']]])]),
+        'includes' => [
+            'users' => [['id' => '9', 'name' => 'Fan', 'username' => 'fan']],
+            'media' => [
+                ['media_key' => '3_photo', 'type' => 'photo', 'url' => 'https://pbs.example/photo.jpg'],
+                ['media_key' => '7_video', 'type' => 'video', 'preview_image_url' => 'https://pbs.example/video.jpg'],
+                ['media_key' => '16_gif', 'type' => 'animated_gif', 'preview_image_url' => 'https://pbs.example/gif.jpg'],
+                ['media_key' => '3_empty', 'type' => 'photo'],
+            ],
+        ],
+    ])]);
+
+    $message = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '900', $this->since)->messages[0];
+
+    expect($message->media)->toBe([
+        ['type' => 'image', 'url' => 'https://pbs.example/photo.jpg'],
+        ['type' => 'image', 'url' => 'https://pbs.example/video.jpg'],
+        ['type' => 'image', 'url' => 'https://pbs.example/gif.jpg'],
+    ])->and($message->subject->media)->toBe($message->media)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a comment shows its root post\'s first media as the thumbnail', function (): void {
+    Http::fake([
+        xMentionsUrl() => Http::response(xMentionsPage([xReply('901', '850', '850', '1')])),
+        "{$this->api}/tweets/850*" => Http::response([
+            'data' => xTweet('850', ['author_id' => '1', 'attachments' => ['media_keys' => ['3_empty', '7_video']]]),
+            'includes' => ['media' => [
+                ['media_key' => '3_empty', 'type' => 'photo'],
+                ['media_key' => '7_video', 'type' => 'video', 'preview_image_url' => 'https://pbs.example/launch.jpg'],
+            ]],
+        ]),
+    ]);
+
+    $message = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '900', $this->since)->messages[0];
+
+    expect($message->kind)->toBe(ConversationKind::Comment)
+        ->and($message->subject->media)->toBe([['type' => 'image', 'url' => 'https://pbs.example/launch.jpg']])
+        ->and($message->subject->publication?->previewMetadata)->toBe(['thumbnail_url' => 'https://pbs.example/launch.jpg'])
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});

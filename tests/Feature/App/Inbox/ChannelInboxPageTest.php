@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\SocialAccount\Platform;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
@@ -86,4 +87,30 @@ test('the sidebar channels say which ones have an inbox', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('channels', fn ($channels) => collect($channels)->firstWhere('id', $this->channel->id)['has_inbox'] === true
                 && collect($channels)->firstWhere('id', $tiktok->id)['has_inbox'] === false));
+});
+
+test('an x channel whose inbox switch is off opens its inbox page with nothing syncing', function () {
+    config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
+    switchInboxOnlyOn(Platform::X);
+    subscribeAccount($this->workspace->account);
+    $channel = SocialAccount::factory()->x()->withDirectMessageScopes()->create(['workspace_id' => $this->workspace->id]);
+
+    $this->actingAs($this->user)->get(route('app.channels.inbox.messages', $channel))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->component('app/inbox/Index', false)
+            ->where('filters.channel', $channel->id)
+            ->where('inboxChannels.0.id', $channel->id)
+            ->where('inboxChannels.0.kinds', [])
+            ->where('inboxChannels.0.sync_states', [])
+            ->where('tabCounts.mentions', null)
+            ->where('tabCounts.messages', null)
+            ->has('messages.data', 0));
+
+    $channel->forceFill(['x_inbox_enabled_at' => now()])->save();
+
+    $this->actingAs($this->user)->get(route('app.channels.inbox.messages', $channel))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('inboxChannels.0.kinds', ['comment', 'mention', 'direct_message'])
+            ->where('tabCounts.mentions', 0)
+            ->where('tabCounts.messages', 0));
 });

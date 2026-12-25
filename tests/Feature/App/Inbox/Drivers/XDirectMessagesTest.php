@@ -365,3 +365,42 @@ test('x refusing direct messages for good says messages are unavailable and refu
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
+
+test('a direct message read stops after the newest event and eight pages, each charged on its own', function (): void {
+    $page = fn (int $from, int $count, ?string $next): array => xDmPage(
+        collect(range($from, $from - $count + 1))->map(fn (int $id): array => xDmEvent((string) $id))->all(),
+        filled($next) ? ['next_token' => $next] : [],
+    );
+    $sequence = Http::sequence()->push(xDmPage([xDmEvent('9000')]))->push($page(9000, 10, 'p1'));
+    collect(range(1, 8))->each(fn (int $index) => $sequence->push($page(8990 - ($index - 1) * 100, 100, "p{$index}1")));
+    Http::fake([xDmUrl() => $sequence]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '1000', $this->since);
+
+    expect(xDmRequests())->toHaveCount(9)
+        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1, 10, 100, 100, 100, 100, 100, 100, 100])
+        ->and($result->messages)->toHaveCount(710)
+        ->and($result->cursor)->toBe('9000')
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 710 * 10_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('direct message media shows the photo url or the video preview, and media with neither is left out', function (): void {
+    $event = xDmEvent('5001', ['attachments' => ['media_keys' => ['3_photo', '7_video', '3_empty']]]);
+    $page = [...xDmPage([$event]), 'includes' => [
+        'users' => xDmPage([])['includes']['users'],
+        'media' => [
+            ['media_key' => '3_photo', 'type' => 'photo', 'url' => 'https://pbs.example/photo.jpg'],
+            ['media_key' => '7_video', 'type' => 'video', 'preview_image_url' => 'https://pbs.example/video.jpg'],
+            ['media_key' => '3_empty', 'type' => 'video'],
+        ],
+    ]];
+    Http::fake([xDmUrl() => Http::sequence()->push(xDmPage([$event]))->push($page)]);
+
+    $message = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since)->messages[0];
+
+    expect($message->media)->toBe([
+        ['type' => 'image', 'url' => 'https://pbs.example/photo.jpg'],
+        ['type' => 'image', 'url' => 'https://pbs.example/video.jpg'],
+    ])->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
