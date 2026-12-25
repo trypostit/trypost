@@ -33,14 +33,18 @@ class InboxDrivers
     }
 
     /**
-     * The kinds that may sync for this account now: those whose switch is on,
-     * and a mention or a direct message only once the account granted what it
+     * The kinds that may sync for this account now: those whose switch is on
+     * (none while an X channel's own Inbox switch is off), and a mention or a direct message only once the account granted what it
      * needs.
      *
      * @return list<ConversationKind>
      */
     public function kindsFor(SocialAccount $account): array
     {
+        if (! $account->isInboxEnabled()) {
+            return [];
+        }
+
         return array_values(array_filter(
             $this->for($account->platform)?->kinds() ?? [],
             fn (ConversationKind $kind): bool => $account->platform->inboxKindEnabled($kind)

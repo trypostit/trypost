@@ -13,6 +13,7 @@ use App\Http\Controllers\App\ChannelController;
 use App\Http\Controllers\App\ChannelPostingScheduleController;
 use App\Http\Controllers\App\ChannelQueueController;
 use App\Http\Controllers\App\ChannelXAnalyticsController;
+use App\Http\Controllers\App\ChannelXInboxController;
 use App\Http\Controllers\App\ComposerAccountDataController;
 use App\Http\Controllers\App\ComposerLiveDataController;
 use App\Http\Controllers\App\DiscordController as AppDiscordController;
@@ -283,6 +284,7 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::put('channels/{account}/queue/order', [ChannelQueueController::class, 'reorder'])->name('app.channels.queue.order');
     Route::put('channels/{account}/queue/slot', [ChannelQueueController::class, 'moveToSlot'])->name('app.channels.queue.slot');
     Route::put('channels/{account}/x-analytics', [ChannelXAnalyticsController::class, 'update'])->middleware(EnsureWalletEnabled::class)->name('app.channels.x-analytics.update');
+    Route::put('channels/{account}/x-inbox', [ChannelXInboxController::class, 'update'])->middleware(EnsureWalletEnabled::class)->name('app.channels.x-inbox.update');
 
     Route::get('insights', [InsightsController::class, 'index'])->name('app.insights');
     Route::get('insights/download/{format}', [InsightsController::class, 'download'])

@@ -118,6 +118,7 @@ class SocialAccount extends Model
             'last_verified_at' => 'datetime',
             'stored_data_expires_at' => 'datetime',
             'x_analytics_enabled_at' => 'datetime',
+            'x_inbox_enabled_at' => 'datetime',
             'scopes' => 'array',
             'meta' => 'array',
             'position' => 'integer',
@@ -617,7 +618,7 @@ class SocialAccount extends Model
             SocialPlatform::Bluesky => true,
             SocialPlatform::Instagram, SocialPlatform::InstagramFacebook, SocialPlatform::Facebook,
             SocialPlatform::Threads, SocialPlatform::YouTube,
-            SocialPlatform::GoogleBusiness, SocialPlatform::Mastodon => filled($this->scopes)
+            SocialPlatform::GoogleBusiness, SocialPlatform::Mastodon, SocialPlatform::X => filled($this->scopes)
                 && ChannelPermissions::grants($this, $this->platform->inboxScopes()),
             default => false,
         };
@@ -630,7 +631,7 @@ class SocialAccount extends Model
             ConversationKind::DirectMessage => $this->hasInboxAccess() && match ($this->platform) {
                 SocialPlatform::Bluesky => BlueskyTokenScope::allowsDirectMessages($this->access_token),
                 SocialPlatform::Instagram, SocialPlatform::InstagramFacebook, SocialPlatform::Facebook,
-                SocialPlatform::Mastodon => ChannelPermissions::grants($this, $this->platform->inboxDirectMessageScopes()),
+                SocialPlatform::Mastodon, SocialPlatform::X => ChannelPermissions::grants($this, $this->platform->inboxDirectMessageScopes()),
                 default => false,
             },
             default => $this->hasInboxAccess(),
@@ -676,6 +677,15 @@ class SocialAccount extends Model
         }
 
         return filled($this->x_analytics_enabled_at);
+    }
+
+    public function isInboxEnabled(): bool
+    {
+        if (! $this->billsXReads()) {
+            return true;
+        }
+
+        return filled($this->x_inbox_enabled_at);
     }
 
     public function firstAnalyticsReadSince(): ?CarbonInterface

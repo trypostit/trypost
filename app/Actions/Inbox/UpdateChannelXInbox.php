@@ -1,0 +1,42 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Inbox;
+
+use App\Jobs\PostHog\TrackXInboxToggled;
+use App\Models\SocialAccount;
+use App\Models\User;
+use App\Services\PostHogService;
+use Illuminate\Support\Facades\DB;
+
+class UpdateChannelXInbox
+{
+    public function execute(SocialAccount $account, bool $enabled, User $actor): void
+    {
+        $changed = DB::transaction(function () use ($account, $enabled): bool {
+            SocialAccount::query()->whereKey($account->id)->lockForUpdate()->first();
+            $account->refresh();
+
+            if (filled($account->x_inbox_enabled_at) === $enabled) {
+                return false;
+            }
+
+            $account->forceFill(['x_inbox_enabled_at' => $enabled ? now() : null])->save();
+
+            if ($enabled) {
+                $account->inboxSyncStates()->update(['cursor' => null]);
+            }
+
+            return true;
+        });
+
+        if (! $changed) {
+            return;
+        }
+
+        rescue(function () use ($account, $enabled, $actor): void {
+            TrackXInboxToggled::dispatchIf(PostHogService::isEnabled(), $actor->id, $account->id, $enabled);
+        });
+    }
+}
