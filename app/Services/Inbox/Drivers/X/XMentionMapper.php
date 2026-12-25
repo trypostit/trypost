@@ -181,7 +181,7 @@ final readonly class XMentionMapper
         return collect((array) data_get($tweet, 'attachments.media_keys', []))
             ->map(fn (mixed $key): mixed => $this->media->get((string) $key))
             ->filter(fn (mixed $item): bool => is_array($item))
-            ->map(fn (array $item): ?array => $this->mediaItem($item))
+            ->map(fn (array $item): ?array => self::mediaItem($item))
             ->filter()
             ->values()
             ->all();
@@ -191,7 +191,7 @@ final readonly class XMentionMapper
      * @param  array<string, mixed>  $item
      * @return array{type: string, url: string, thumbnail_url?: string|null}|null
      */
-    private function mediaItem(array $item): ?array
+    public static function mediaItem(array $item): ?array
     {
         if (data_get($item, 'type') === 'photo' && filled(data_get($item, 'url'))) {
             return ['type' => 'image', 'url' => (string) data_get($item, 'url')];

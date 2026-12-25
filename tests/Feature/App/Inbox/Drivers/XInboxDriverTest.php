@@ -14,6 +14,7 @@ use App\Models\InboxSyncState;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\WalletTransaction;
+use App\Services\Inbox\Drivers\X\XConversationRoots;
 use App\Services\Inbox\Drivers\XInboxDriver;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Collection;
@@ -319,10 +320,10 @@ test('with the wallet off nothing is charged and the first read starts at the ba
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
-test('a root x refuses does not block the other mentions and its replies are filed as mentions', function (): void {
+test('a root x refuses does not block the other mentions and its replies are filed as mentions', function (int $status, array $body): void {
     Http::fake([
         xMentionsUrl() => Http::response(xMentionsPage([xReply('901', '850', '850', '1'), xTweet('800')])),
-        "{$this->api}/tweets/850*" => Http::response(['title' => 'Forbidden'], 403),
+        "{$this->api}/tweets/850*" => Http::response($body, $status),
     ]);
 
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '700', $this->since);
@@ -334,7 +335,32 @@ test('a root x refuses does not block the other mentions and its replies are fil
         ->and(xDriverRefundedMicros())->toBe(98 * 5_000 + 5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
-});
+})->with([
+    'not found' => [404, ['title' => 'Not Found Error']],
+    'not authorized for the post' => [403, ['title' => 'Forbidden', 'type' => 'https://api.x.com/2/problems/not-authorized-for-resource']],
+    'not found in errors' => [400, ['errors' => [['type' => 'https://api.twitter.com/2/problems/resource-not-found']]]],
+]);
+
+test('a root refused for the account rather than the post holds its replies back', function (int $status, array $body): void {
+    Http::fake([
+        xMentionsUrl() => Http::response(xMentionsPage([xReply('901', '850', '850', '1'), xTweet('800')])),
+        "{$this->api}/tweets/850*" => Http::response($body, $status),
+    ]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '700', $this->since);
+
+    expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['800'])
+        ->and($result->cursor)->toBe('900')
+        ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100, 1])
+        ->and(xDriverRefundedMicros())->toBe(98 * 5_000 + 5_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
+        ->and(app(XConversationRoots::class)->known($this->account, ['850']))->toBe([])
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+})->with([
+    'payment required' => [402, ['title' => 'Payment Required']],
+    'client forbidden' => [403, ['title' => 'Client Forbidden', 'type' => 'https://api.x.com/2/problems/client-forbidden']],
+    'forbidden without a problem type' => [403, ['title' => 'Forbidden']],
+]);
 
 test('a root that cannot be read for now holds its replies back and the next poll reads them again without charging twice', function (): void {
     Http::fake([
