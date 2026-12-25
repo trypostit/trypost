@@ -48,6 +48,7 @@ use App\Models\Workspace;
 use App\Models\WorkspaceLabel;
 use App\Models\WorkspaceSavedReply;
 use App\Models\WorkspaceSignature;
+use App\Models\XBilledResource;
 use App\Services\Inbox\PollBudget;
 use App\Services\PostHogService;
 use App\Socialite\DiscordProvider;
@@ -179,6 +180,7 @@ class AppServiceProvider extends ServiceProvider
             'workspaceLabel' => WorkspaceLabel::class,
             'workspaceSavedReply' => WorkspaceSavedReply::class,
             'workspaceSignature' => WorkspaceSignature::class,
+            'xBilledResource' => XBilledResource::class,
         ]);
     }
 

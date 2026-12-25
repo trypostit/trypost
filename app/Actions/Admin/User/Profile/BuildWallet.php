@@ -138,6 +138,8 @@ class BuildWallet
             Operation::XPostRead => 'X post metrics read',
             Operation::XUserRead => 'X followers read',
             Operation::XMediaMetadataCreate => 'X image alt text',
+            Operation::XDmEventRead => 'X direct message read',
+            Operation::XDmCreate => 'X direct message sent',
         };
     }
 }

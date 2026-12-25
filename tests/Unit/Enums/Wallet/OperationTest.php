@@ -16,6 +16,8 @@ test('every operation keeps its stored value, price and kind', function (Operati
     [Operation::XPostRead, 'x.post.read', 5_000, false, false],
     [Operation::XUserRead, 'x.user.read', 10_000, false, false],
     [Operation::XMediaMetadataCreate, 'x.media_metadata.create', 5_000, true, false],
+    [Operation::XDmEventRead, 'x.dm_event.read', 10_000, false, false],
+    [Operation::XDmCreate, 'x.dm.create', 15_000, true, false],
 ]);
 
 test('every operation value reads provider.resource.action', function () {
