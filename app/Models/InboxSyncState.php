@@ -18,6 +18,8 @@ class InboxSyncState extends Model
     /** @use HasFactory<InboxSyncStateFactory> */
     use HasFactory, HasUuids;
 
+    public const string UNFUNDED = 'unfunded';
+
     protected $fillable = [
         'social_account_id', 'kind', 'cursor', 'backfilled_at', 'last_synced_at', 'next_sync_at',
         'webhook_subscribed_at', 'last_webhook_at', 'last_error', 'error_category', 'consecutive_failures',

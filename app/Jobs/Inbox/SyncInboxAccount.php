@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs\Inbox;
 
 use App\Actions\Inbox\UpsertInboxMessages;
+use App\Dto\Inbox\PollResult;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\SyncError;
 use App\Enums\SocialAccount\Platform;
@@ -113,7 +114,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
             'cursor' => $result->cursor,
             'last_synced_at' => now(),
             'next_sync_at' => $result->retryAt ?? ($result->partial ? now() : now()->addMinutes(self::pollMinutes($account, $this->kind, $state))),
-            'last_error' => null,
+            'last_error' => self::lastErrorOf($result),
             'error_category' => null,
             'consecutive_failures' => 0,
             'backfilled_at' => $this->backfill && ! $result->partial ? now() : $state->backfilled_at,
@@ -124,6 +125,15 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         if ($this->backfill && ! $result->partial && $driver instanceof ReceivesInboxWebhooks) {
             SubscribeInboxWebhooks::dispatch($account->id);
         }
+    }
+
+    private static function lastErrorOf(PollResult $result): ?string
+    {
+        if ($result->unfunded) {
+            return InboxSyncState::UNFUNDED;
+        }
+
+        return null;
     }
 
     /**
