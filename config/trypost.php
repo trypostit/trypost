@@ -96,6 +96,7 @@ return [
 
     'well_known' => [
         'openai-apps-challenge' => env('OPENAI_APPS_CHALLENGE'),
+        'muse-challenge/cbb706488297205c60acb8134dfe5648dc6fc77308c1444f06879fdd835c8749' => env('MUSE_CHALLENGE'),
     ],
 
     /*
