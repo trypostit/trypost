@@ -234,7 +234,6 @@ return [
         'open_count' => '{1} :count omnämnande att besvara|[0,*] :count omnämnanden att besvara',
         'availability_title' => 'Dina kanaler kan inte visa omnämnanden än',
         'availability_description' => 'Anslut någon av de här kanalerna för att se inläggen som nämner dig.',
-        'coming_soon' => 'Kommer snart',
         'connect' => 'Anslut :network',
         'unsupported_channel' => 'Omnämnanden är inte tillgängliga för :network än',
         'reconnect_channel' => 'Återanslut kanalen för att se dess omnämnanden',

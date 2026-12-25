@@ -234,7 +234,6 @@ return [
         'open_count' => '{1} Wzmianki bez odpowiedzi: :count|[0,*] Wzmianki bez odpowiedzi: :count',
         'availability_title' => 'Twoje kanały nie mogą jeszcze pokazywać wzmianek',
         'availability_description' => 'Aby zobaczyć posty, które o Tobie wspominają, połącz jeden z tych kanałów.',
-        'coming_soon' => 'Wkrótce',
         'connect' => 'Połącz: :network',
         'unsupported_channel' => 'Wzmianki nie są jeszcze dostępne dla :network',
         'reconnect_channel' => 'Połącz ten kanał ponownie, aby zobaczyć jego wzmianki',

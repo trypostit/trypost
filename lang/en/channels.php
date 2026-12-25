@@ -336,5 +336,12 @@ return [
         'description' => 'Read and answer this channel\'s comments, mentions and messages in the Inbox. It fills from the moment you turn it on, and each read and reply is paid from your balance.',
         'owner_only' => 'Only the account owner can turn on the Inbox for this channel.',
         'save_failed' => 'Couldn\'t update the Inbox. Try again.',
+        'unfunded' => [
+            'owner' => 'Your balance of :balance doesn\'t cover this channel\'s Inbox, so it isn\'t updating. To update it, add funds.',
+            'member' => 'The balance of :balance doesn\'t cover this channel\'s Inbox, so it isn\'t updating. To update it, :owner needs to add funds.',
+            'owner_unsubscribed' => 'Your balance of :balance doesn\'t cover this channel\'s Inbox, so it isn\'t updating. To update it, subscribe and add funds.',
+            'add_funds' => 'Add funds',
+            'subscribe' => 'Subscribe now',
+        ],
     ],
 ];

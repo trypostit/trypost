@@ -336,5 +336,12 @@ return [
         'description' => 'Leggi e rispondi a commenti, menzioni e messaggi di questo canale nella Posta in arrivo. Si riempie dal momento in cui la attivi, e ogni lettura e risposta viene pagata con il tuo saldo.',
         'owner_only' => 'Solo il proprietario dell\'account può attivare la Posta in arrivo di questo canale.',
         'save_failed' => 'Impossibile aggiornare la Posta in arrivo. Riprova.',
+        'unfunded' => [
+            'owner' => 'Il tuo saldo di :balance non copre la Posta in arrivo di questo canale, quindi non si aggiorna. Per aggiornarla, aggiungi credito.',
+            'member' => 'Il saldo di :balance non copre la Posta in arrivo di questo canale, quindi non si aggiorna. Per aggiornarla, :owner deve aggiungere credito.',
+            'owner_unsubscribed' => 'Il tuo saldo di :balance non copre la Posta in arrivo di questo canale, quindi non si aggiorna. Per aggiornarla, abbonati e aggiungi credito.',
+            'add_funds' => 'Aggiungi credito',
+            'subscribe' => 'Abbonati ora',
+        ],
     ],
 ];

@@ -218,6 +218,7 @@ const moveReply = (direction: -1 | 1): void => {
                     v-if="canReply && replyTarget"
                     :target="replyTarget"
                     :channel="channel"
+                    :platform="platform"
                     :autofocus="autofocusReply"
                     :replaces-reply="replacesReply"
                     :initial-text="rejectedReply"

@@ -1,7 +1,6 @@
 import { containsXLink } from '@/lib/app/xLinks';
 import type { XPublishPrices } from '@/types/app/wallet';
 
-/** What sending this reply costs on X, as `AssertXInboxWrite::operationFor()` prices a reply. */
 export const xReplyCostMicros = (
     text: string,
     tlds: readonly string[],

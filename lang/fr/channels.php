@@ -336,5 +336,12 @@ return [
         'description' => 'Lisez et répondez aux commentaires, mentions et messages de ce canal dans la Boîte de réception. Elle se remplit à partir du moment où vous l\'activez, et chaque lecture et réponse est payée avec votre solde.',
         'owner_only' => 'Seul le propriétaire du compte peut activer la Boîte de réception de ce canal.',
         'save_failed' => 'Impossible de mettre à jour la Boîte de réception. Réessayez.',
+        'unfunded' => [
+            'owner' => 'Votre solde de :balance ne couvre pas la Boîte de réception de ce canal : elle n\'est pas mise à jour. Pour la mettre à jour, ajoutez des fonds.',
+            'member' => 'Le solde de :balance ne couvre pas la Boîte de réception de ce canal : elle n\'est pas mise à jour. Pour la mettre à jour, :owner doit ajouter des fonds.',
+            'owner_unsubscribed' => 'Votre solde de :balance ne couvre pas la Boîte de réception de ce canal : elle n\'est pas mise à jour. Pour la mettre à jour, abonnez-vous et ajoutez des fonds.',
+            'add_funds' => 'Ajouter des fonds',
+            'subscribe' => 'S\'abonner',
+        ],
     ],
 ];

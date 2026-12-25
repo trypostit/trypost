@@ -42,6 +42,7 @@ const props = defineProps<{
     otherChannels: OtherChannel[];
     xAnalyticsEstimate: XAnalyticsEstimate | null;
     xReadsUnfunded: boolean;
+    xInboxReadsUnfunded: boolean;
 }>();
 
 const state = ref<ChannelScheduleState>({ ...props.schedule });
@@ -229,7 +230,10 @@ const clearAll = (): void => {
                     <template v-if="channel.x_inbox_available">
                         <hr class="border-border" />
 
-                        <XInboxToggle :channel="channel" />
+                        <XInboxToggle
+                            :channel="channel"
+                            :unfunded="xInboxReadsUnfunded"
+                        />
                     </template>
 
                     <hr class="border-border" />

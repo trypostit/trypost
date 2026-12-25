@@ -234,7 +234,6 @@ return [
         'open_count' => '{1} إشارات بلا رد: :count|[0,*] إشارات بلا رد: :count',
         'availability_title' => 'لا يمكن لقنواتك عرض الإشارات بعد',
         'availability_description' => 'لرؤية المنشورات التي تشير إليك، اربط إحدى هذه القنوات.',
-        'coming_soon' => 'قريبًا',
         'connect' => 'ربط :network',
         'unsupported_channel' => 'الإشارات غير متاحة بعد في :network',
         'reconnect_channel' => 'أعد ربط هذه القناة لرؤية إشاراتها',

@@ -234,7 +234,6 @@ return [
         'open_count' => '{1} :count menção para responder|[0,*] :count menções para responder',
         'availability_title' => 'Seus canais ainda não mostram menções',
         'availability_description' => 'Para ver os posts que mencionam você, conecte um destes canais.',
-        'coming_soon' => 'Em breve',
         'connect' => 'Conectar :network',
         'unsupported_channel' => 'Menções ainda não estão disponíveis para :network',
         'reconnect_channel' => 'Reconecte este canal para ver as menções dele',

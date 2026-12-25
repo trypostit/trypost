@@ -234,7 +234,6 @@ return [
         'open_count' => '{1} :count vermelding te beantwoorden|[0,*] :count vermeldingen te beantwoorden',
         'availability_title' => 'Je kanalen kunnen nog geen vermeldingen tonen',
         'availability_description' => 'Koppel een van deze kanalen om de berichten te zien waarin je wordt vermeld.',
-        'coming_soon' => 'Binnenkort',
         'connect' => ':network koppelen',
         'unsupported_channel' => 'Vermeldingen zijn nog niet beschikbaar voor :network',
         'reconnect_channel' => 'Koppel dit kanaal opnieuw om de vermeldingen te zien',

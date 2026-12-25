@@ -336,5 +336,12 @@ return [
         'description' => 'Czytaj komentarze, wzmianki i wiadomości tego kanału w Skrzynce i odpowiadaj na nie. Zapełnia się od chwili włączenia, a każdy odczyt i odpowiedź są opłacane z salda.',
         'owner_only' => 'Tylko właściciel konta może włączyć Skrzynkę dla tego kanału.',
         'save_failed' => 'Nie udało się zaktualizować Skrzynki. Spróbuj ponownie.',
+        'unfunded' => [
+            'owner' => 'Saldo :balance nie pokrywa kosztu Skrzynki tego kanału, więc nie jest aktualizowana. Aby ją zaktualizować, doładuj saldo.',
+            'member' => 'Saldo :balance nie pokrywa kosztu Skrzynki tego kanału, więc nie jest aktualizowana. Aby ją zaktualizować, :owner musi doładować saldo.',
+            'owner_unsubscribed' => 'Saldo :balance nie pokrywa kosztu Skrzynki tego kanału, więc nie jest aktualizowana. Aby ją zaktualizować, wykup subskrypcję i doładuj saldo.',
+            'add_funds' => 'Doładuj saldo',
+            'subscribe' => 'Subskrybuj teraz',
+        ],
     ],
 ];

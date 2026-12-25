@@ -234,7 +234,6 @@ return [
         'open_count' => '{1} :count mention to answer|[0,*] :count mentions to answer',
         'availability_title' => 'Your channels can\'t show mentions yet',
         'availability_description' => 'To see the posts that mention you, connect one of these channels.',
-        'coming_soon' => 'Coming soon',
         'connect' => 'Connect :network',
         'unsupported_channel' => 'Mentions aren\'t available for :network yet',
         'reconnect_channel' => 'Reconnect this channel to see its mentions',

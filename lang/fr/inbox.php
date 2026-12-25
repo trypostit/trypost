@@ -234,7 +234,6 @@ return [
         'open_count' => '{1} :count mention à traiter|[0,*] :count mentions à traiter',
         'availability_title' => 'Tes canaux n\'affichent pas encore de mentions',
         'availability_description' => 'Pour voir les publications qui te mentionnent, connecte un de ces canaux.',
-        'coming_soon' => 'Bientôt',
         'connect' => 'Connecter :network',
         'unsupported_channel' => 'Les mentions ne sont pas encore disponibles pour :network',
         'reconnect_channel' => 'Reconnecte ce canal pour voir ses mentions',

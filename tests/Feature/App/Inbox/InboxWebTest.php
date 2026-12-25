@@ -419,12 +419,12 @@ test('the mentions tab renders the feed with its own count', function () {
             ->where('inboxChannels.0.supports_mentions', true)
             ->where('inboxChannels.0.has_mention_access', true)
             ->where('mentionsAvailability', [
-                ['platform' => 'x', 'state' => 'available'],
-                ['platform' => 'facebook', 'state' => 'available'],
-                ['platform' => 'instagram', 'state' => 'available'],
-                ['platform' => 'threads', 'state' => 'available'],
-                ['platform' => 'bluesky', 'state' => 'available'],
-                ['platform' => 'mastodon', 'state' => 'available'],
+                ['platform' => 'x'],
+                ['platform' => 'facebook'],
+                ['platform' => 'instagram'],
+                ['platform' => 'threads'],
+                ['platform' => 'bluesky'],
+                ['platform' => 'mastodon'],
             ])
             ->has('messages.data', 1)
             ->where('messages.data.0.conversation_id', $conversation->id)
@@ -467,12 +467,12 @@ test('the inbox filter visit asks for every prop of the page except the once pro
 test('the mentions availability lists each network once', function () {
     $this->actingAs($this->user)->get(route('app.inbox.messages.index', ['tab' => 'mentions']))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('mentionsAvailability', [
-            ['platform' => 'x', 'state' => 'available'],
-            ['platform' => 'facebook', 'state' => 'available'],
-            ['platform' => 'instagram', 'state' => 'available'],
-            ['platform' => 'threads', 'state' => 'available'],
-            ['platform' => 'bluesky', 'state' => 'available'],
-            ['platform' => 'mastodon', 'state' => 'available'],
+            ['platform' => 'x'],
+            ['platform' => 'facebook'],
+            ['platform' => 'instagram'],
+            ['platform' => 'threads'],
+            ['platform' => 'bluesky'],
+            ['platform' => 'mastodon'],
         ]));
 });
 

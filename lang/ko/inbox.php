@@ -234,7 +234,6 @@ return [
         'open_count' => '{1} 답변할 멘션 :count개|[0,*] 답변할 멘션 :count개',
         'availability_title' => '아직 내 채널에서 멘션을 볼 수 없어요',
         'availability_description' => '나를 멘션한 게시물을 보려면 다음 채널 중 하나를 연결하세요.',
-        'coming_soon' => '곧 제공',
         'connect' => ':network 연결',
         'unsupported_channel' => ':network의 멘션은 아직 지원되지 않아요',
         'reconnect_channel' => '멘션을 보려면 이 채널을 다시 연결하세요',

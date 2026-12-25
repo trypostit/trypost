@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { IconExternalLink } from '@tabler/icons-vue';
 
-import XAnalyticsBalanceNotice from '@/components/app/channels/XAnalyticsBalanceNotice.vue';
+import XReadsBalanceNotice from '@/components/app/channels/XReadsBalanceNotice.vue';
 import { Switch } from '@/components/ui/switch';
 import { useUnfundedXReads } from '@/composables/app/channels/useUnfundedXReads';
 import { useXAnalytics } from '@/composables/app/channels/useXAnalytics';
@@ -59,8 +59,11 @@ const toggleXAnalytics = (value: boolean): void => {
             >
                 {{ $t('channels.x_analytics.owner_only') }}
             </p>
-            <XAnalyticsBalanceNotice
+            <XReadsBalanceNotice
                 v-if="unfundedXWallet"
+                copy-group="channels.x_analytics.unfunded"
+                test-id-prefix="x-analytics-unfunded"
+                unfunded-prop="xReadsUnfunded"
                 class="mt-2"
                 :wallet="unfundedXWallet"
             />

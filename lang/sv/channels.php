@@ -336,5 +336,12 @@ return [
         'description' => 'Läs och svara på kanalens kommentarer, omnämnanden och meddelanden i Inkorgen. Den fylls från det ögonblick du aktiverar den, och varje läsning och svar betalas från ditt saldo.',
         'owner_only' => 'Endast kontoägaren kan aktivera Inkorgen för den här kanalen.',
         'save_failed' => 'Det gick inte att uppdatera Inkorgen. Försök igen.',
+        'unfunded' => [
+            'owner' => 'Ditt saldo på :balance täcker inte Inkorgen för den här kanalen, så den uppdateras inte. Fyll på saldo för att uppdatera den.',
+            'member' => 'Saldot på :balance täcker inte Inkorgen för den här kanalen, så den uppdateras inte. :owner behöver fylla på saldo för att uppdatera den.',
+            'owner_unsubscribed' => 'Ditt saldo på :balance täcker inte Inkorgen för den här kanalen, så den uppdateras inte. Prenumerera och fyll på saldo för att uppdatera den.',
+            'add_funds' => 'Fyll på saldo',
+            'subscribe' => 'Prenumerera nu',
+        ],
     ],
 ];

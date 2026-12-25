@@ -234,7 +234,6 @@ return [
         'open_count' => '{1} Без відповіді: :count|[0,*] Без відповіді: :count',
         'availability_title' => 'Ваші канали поки не можуть показувати згадки',
         'availability_description' => 'Щоб бачити дописи, де вас згадують, підключіть один із цих каналів.',
-        'coming_soon' => 'Незабаром',
         'connect' => 'Підключити :network',
         'unsupported_channel' => 'Згадки для :network поки недоступні',
         'reconnect_channel' => 'Перепідключіть канал, щоб бачити його згадки',

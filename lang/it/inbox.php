@@ -234,7 +234,6 @@ return [
         'open_count' => '{1} :count menzione da gestire|[0,*] :count menzioni da gestire',
         'availability_title' => 'I tuoi canali non possono ancora mostrare menzioni',
         'availability_description' => 'Per vedere i post che ti menzionano, collega uno di questi canali.',
-        'coming_soon' => 'In arrivo',
         'connect' => 'Collega :network',
         'unsupported_channel' => 'Le menzioni non sono ancora disponibili per :network',
         'reconnect_channel' => 'Ricollega questo canale per vederne le menzioni',

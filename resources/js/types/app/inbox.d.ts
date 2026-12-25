@@ -227,7 +227,6 @@ export interface InboxCommentScore {
 
 export interface InboxMentionNetwork {
     platform: string;
-    state: 'available' | 'coming_soon';
 }
 
 export interface InboxCounts {

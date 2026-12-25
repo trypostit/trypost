@@ -234,7 +234,6 @@ return [
         'open_count' => '{1} Yanıt bekleyen :count bahsetme|[0,*] Yanıt bekleyen :count bahsetme',
         'availability_title' => 'Kanalların henüz bahsetmeleri gösteremiyor',
         'availability_description' => 'Senden bahseden gönderileri görmek için bu kanallardan birini bağla.',
-        'coming_soon' => 'Yakında',
         'connect' => ':network bağla',
         'unsupported_channel' => 'Bahsetmeler :network için henüz kullanılamıyor',
         'reconnect_channel' => 'Bahsetmelerini görmek için bu kanalı yeniden bağla',

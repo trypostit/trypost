@@ -234,7 +234,6 @@ return [
         'open_count' => '{1} Без ответа: :count|[0,*] Без ответа: :count',
         'availability_title' => 'Ваши каналы пока не могут показывать упоминания',
         'availability_description' => 'Чтобы видеть посты, где вас упоминают, подключите один из этих каналов.',
-        'coming_soon' => 'Скоро',
         'connect' => 'Подключить :network',
         'unsupported_channel' => 'Упоминания для :network пока недоступны',
         'reconnect_channel' => 'Переподключите канал, чтобы видеть его упоминания',

@@ -39,6 +39,7 @@ use App\Http\Resources\App\SocialAccountResource;
 use App\Http\Resources\App\XAnalyticsEstimateResource;
 use App\Models\SocialAccount;
 use App\Services\Analytics\Collectors\Publications\XPublicationCollector;
+use App\Services\Inbox\Drivers\XInboxDriver;
 use App\Support\Analytics\ChannelMetrics;
 use App\Support\Analytics\InsightsExportWriter;
 use App\Support\Analytics\SyncCadence;
@@ -300,6 +301,7 @@ class ChannelController extends Controller
             'channel' => SocialAccountResource::make($account)->resolve(),
             'xAnalyticsEstimate' => fn (): ?array => $this->xAnalyticsEstimate($account, $hasPendingXHistory),
             'xReadsUnfunded' => fn (): bool => $this->xReadsUnfunded($account, $hasPendingXHistory),
+            'xInboxReadsUnfunded' => fn (): bool => $this->xInboxReadsUnfunded($account),
             'schedule' => ChannelPostingScheduleResource::make($account)->resolve(),
             'timezones' => Timezone::options(),
             'otherChannels' => $workspace->socialAccounts()
@@ -344,5 +346,18 @@ class ChannelController extends Controller
         }
 
         return ! $wallet->covers(Operation::XUserRead);
+    }
+
+    private function xInboxReadsUnfunded(SocialAccount $account): bool
+    {
+        if (! $account->billsXReads()) {
+            return false;
+        }
+
+        if (! $account->isInboxEnabled()) {
+            return false;
+        }
+
+        return ! $account->workspace->account->wallet->covers(Operation::XPostRead, XInboxDriver::PAGE_SIZE);
     }
 }

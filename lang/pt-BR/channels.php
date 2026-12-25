@@ -336,5 +336,12 @@ return [
         'description' => 'Leia e responda os comentários, menções e mensagens deste canal na Caixa de entrada. Ela começa a encher a partir do momento em que você ativa, e cada leitura e resposta é paga com seu saldo.',
         'owner_only' => 'Só o dono da conta pode ativar a Caixa de entrada deste canal.',
         'save_failed' => 'Não foi possível atualizar a Caixa de entrada. Tente de novo.',
+        'unfunded' => [
+            'owner' => 'Seu saldo de :balance não cobre a Caixa de entrada deste canal, então ela não está sendo atualizada. Para atualizá-la, adicione saldo.',
+            'member' => 'O saldo de :balance não cobre a Caixa de entrada deste canal, então ela não está sendo atualizada. Para atualizá-la, :owner precisa adicionar saldo.',
+            'owner_unsubscribed' => 'Seu saldo de :balance não cobre a Caixa de entrada deste canal, então ela não está sendo atualizada. Para atualizá-la, assine e adicione saldo.',
+            'add_funds' => 'Adicionar saldo',
+            'subscribe' => 'Assinar agora',
+        ],
     ],
 ];

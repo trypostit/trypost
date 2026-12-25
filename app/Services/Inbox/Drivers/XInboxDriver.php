@@ -46,7 +46,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
 {
     use ChargesXInboxReads, ChargesXInboxWrites, InboxHttpClient;
 
-    private const int PAGE_SIZE = 100;
+    public const int PAGE_SIZE = 100;
 
     /** X serves at most the 800 latest mentions; a DM read stops there too. */
     private const int MAX_PAGES = 8;

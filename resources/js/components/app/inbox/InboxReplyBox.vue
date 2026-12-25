@@ -20,6 +20,7 @@ import { Platform } from '@/types/platform';
 const props = defineProps<{
     target: InboxMessage;
     channel: InboxChannel | null;
+    platform: string;
     autofocus?: boolean;
     replacesReply?: boolean;
     initialText?: string | null;
@@ -72,11 +73,11 @@ const isOnlyMention = computed(
 );
 
 const isX = computed((): boolean => {
-    if (!filled(props.channel)) {
+    if (props.platform !== Platform.X) {
         return false;
     }
 
-    return props.channel.platform === Platform.X;
+    return true;
 });
 
 const replyCostMicros = (prices: XPublishPrices, linkTlds: readonly string[]): number => {

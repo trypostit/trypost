@@ -234,7 +234,6 @@ return [
         'open_count' => '{1} :count 条提及待回复|[0,*] :count 条提及待回复',
         'availability_title' => '你的频道暂时还不能显示提及',
         'availability_description' => '要查看提及你的帖子，请连接以下任一频道。',
-        'coming_soon' => '即将推出',
         'connect' => '连接 :network',
         'unsupported_channel' => ':network 暂不支持提及',
         'reconnect_channel' => '重新连接此频道以查看它的提及',

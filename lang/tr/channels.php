@@ -336,5 +336,12 @@ return [
         'description' => 'Bu kanalın yorumlarını, bahsetmelerini ve mesajlarını Gelen kutusunda okuyup yanıtlayın. Açtığınız andan itibaren dolmaya başlar ve her okuma ile yanıt bakiyenizden ödenir.',
         'owner_only' => 'Gelen kutusunu bu kanal için yalnızca hesap sahibi açabilir.',
         'save_failed' => 'Gelen kutusu güncellenemedi. Tekrar deneyin.',
+        'unfunded' => [
+            'owner' => 'Bakiyeniz (:balance) bu kanalın Gelen kutusunu karşılamıyor, bu yüzden güncellenmiyor. Güncellemek için bakiye yükleyin.',
+            'member' => 'Bakiye (:balance) bu kanalın Gelen kutusunu karşılamıyor, bu yüzden güncellenmiyor. Güncellemek için :owner bakiye yüklemeli.',
+            'owner_unsubscribed' => 'Bakiyeniz (:balance) bu kanalın Gelen kutusunu karşılamıyor, bu yüzden güncellenmiyor. Güncellemek için abone olun ve bakiye yükleyin.',
+            'add_funds' => 'Bakiye yükle',
+            'subscribe' => 'Şimdi abone ol',
+        ],
     ],
 ];

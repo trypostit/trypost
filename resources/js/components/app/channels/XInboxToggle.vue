@@ -1,16 +1,24 @@
 <script setup lang="ts">
 import { IconExternalLink } from '@tabler/icons-vue';
 
+import XReadsBalanceNotice from '@/components/app/channels/XReadsBalanceNotice.vue';
 import { Switch } from '@/components/ui/switch';
+import { useUnfundedXReads } from '@/composables/app/channels/useUnfundedXReads';
 import { useXInbox } from '@/composables/app/channels/useXInbox';
 import { BALANCE_DOCS_URL } from '@/lib/app/docs';
 import type { XInboxChannel } from '@/types/app/x-inbox';
 
 const props = defineProps<{
     channel: XInboxChannel;
+    unfunded: boolean;
 }>();
 
 const { enabled, isSaving, setEnabled } = useXInbox(() => props.channel);
+
+const unfundedXWallet = useUnfundedXReads(
+    () => props.unfunded,
+    () => enabled.value,
+);
 </script>
 
 <template>
@@ -45,6 +53,14 @@ const { enabled, isSaving, setEnabled } = useXInbox(() => props.channel);
             >
                 {{ $t('channels.x_inbox.owner_only') }}
             </p>
+            <XReadsBalanceNotice
+                v-if="unfundedXWallet"
+                copy-group="channels.x_inbox.unfunded"
+                test-id-prefix="x-inbox-unfunded"
+                unfunded-prop="xInboxReadsUnfunded"
+                class="mt-2"
+                :wallet="unfundedXWallet"
+            />
         </div>
 
         <Switch

@@ -234,7 +234,6 @@ return [
         'open_count' => '{1} :count sebutan perlu dibalas|[0,*] :count sebutan perlu dibalas',
         'availability_title' => 'Channel-mu belum bisa menampilkan sebutan',
         'availability_description' => 'Untuk melihat postingan yang menyebutmu, hubungkan salah satu channel ini.',
-        'coming_soon' => 'Segera hadir',
         'connect' => 'Hubungkan :network',
         'unsupported_channel' => 'Sebutan belum tersedia untuk :network',
         'reconnect_channel' => 'Hubungkan ulang channel ini untuk melihat sebutannya',

@@ -336,5 +336,12 @@ return [
         'description' => 'Lees en beantwoord de reacties, vermeldingen en berichten van dit kanaal in de Inbox. Hij vult zich vanaf het moment dat je hem inschakelt, en elke keer lezen en elk antwoord wordt betaald met je tegoed.',
         'owner_only' => 'Alleen de accounteigenaar kan de Inbox voor dit kanaal inschakelen.',
         'save_failed' => 'De Inbox kon niet worden bijgewerkt. Probeer het opnieuw.',
+        'unfunded' => [
+            'owner' => 'Je tegoed van :balance dekt de Inbox van dit kanaal niet, dus hij wordt niet bijgewerkt. Waardeer op om hem bij te werken.',
+            'member' => 'Het tegoed van :balance dekt de Inbox van dit kanaal niet, dus hij wordt niet bijgewerkt. Om hem bij te werken, moet :owner opwaarderen.',
+            'owner_unsubscribed' => 'Je tegoed van :balance dekt de Inbox van dit kanaal niet, dus hij wordt niet bijgewerkt. Neem een abonnement en waardeer op om hem bij te werken.',
+            'add_funds' => 'Opwaarderen',
+            'subscribe' => 'Nu abonneren',
+        ],
     ],
 ];

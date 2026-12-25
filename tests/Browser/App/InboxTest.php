@@ -589,7 +589,9 @@ test('the mentions tab explains which networks have mentions when no channel has
     $page = visit(route('app.inbox.messages.index', ['tab' => 'mentions']));
     waitForState($page, '@inbox-mentions-availability', inViewport());
     waitForState($page, '@inbox-mentions-network-x', inViewport());
-    $page->assertSeeIn('@inbox-mentions-network-x', 'Coming soon')
+    $page->assertSeeIn('@inbox-mentions-network-x', 'X')
+        ->assertDontSeeIn('@inbox-mentions-network-x', 'Coming soon')
+        ->assertVisible('@inbox-mentions-connect-x')
         ->assertMissing('@inbox-channel-filter')
         ->assertMissing('@inbox-view-list')
         ->assertNoJavaScriptErrors();

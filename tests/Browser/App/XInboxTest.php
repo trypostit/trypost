@@ -76,6 +76,33 @@ test('the owner turns the X inbox off from the channel settings', function () {
     $page->assertNoJavaScriptErrors();
 });
 
+test('turning the X inbox on with an empty balance tells the owner the reads need funds', function () {
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.settings', $this->channel));
+    waitFor($page, '@x-inbox-toggle-switch');
+    $page->assertMissing('@x-inbox-unfunded');
+
+    $page->click('@x-inbox-toggle-switch');
+    waitFor($page, '@x-inbox-unfunded');
+
+    $page->assertVisible('@x-inbox-unfunded-top-up')->assertNoJavaScriptErrors();
+});
+
+test('the X inbox balance notice goes away once funds land and the owner comes back', function () {
+    $this->channel->forceFill(['x_inbox_enabled_at' => now()])->save();
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.settings', $this->channel));
+    waitFor($page, '@x-inbox-unfunded');
+
+    setSignedInWalletBalance(5_000_000);
+    $page->script("window.dispatchEvent(new Event('focus'))");
+
+    waitForGone($page, '@x-inbox-unfunded');
+    $page->assertNoJavaScriptErrors();
+});
+
 test('a member sees who can turn it on', function () {
     $admin = workspaceMember($this->workspace, 'admin');
     connectAiTo($admin);

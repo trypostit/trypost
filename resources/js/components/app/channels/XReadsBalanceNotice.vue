@@ -5,11 +5,16 @@ import { useEventListener } from '@vueuse/core';
 import XBalanceWarning from '@/components/app/XBalanceWarning.vue';
 import type { WalletStatus } from '@/types/app/wallet';
 
-defineProps<{ wallet: WalletStatus }>();
+const props = defineProps<{
+    wallet: WalletStatus;
+    copyGroup: string;
+    testIdPrefix: string;
+    unfundedProp: string;
+}>();
 
 /** Funds are added in another tab (the link opens billing there), so coming back reads the balance again. */
 const reloadBalance = (): void => {
-    router.reload({ only: ['xReadsUnfunded', 'walletStatus'] });
+    router.reload({ only: [props.unfundedProp, 'walletStatus'] });
 };
 
 useEventListener(window, 'focus', reloadBalance);
@@ -18,9 +23,9 @@ useEventListener(window, 'focus', reloadBalance);
 <template>
     <XBalanceWarning
         :wallet="wallet"
-        message-group="channels.x_analytics.unfunded"
-        link-group="channels.x_analytics.unfunded"
-        test-id-prefix="x-analytics-unfunded"
-        data-testid="x-analytics-unfunded"
+        :message-group="copyGroup"
+        :link-group="copyGroup"
+        :test-id-prefix="testIdPrefix"
+        :data-testid="testIdPrefix"
     />
 </template>

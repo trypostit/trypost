@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { usePage } from '@inertiajs/vue3';
 import { IconAt } from '@tabler/icons-vue';
+import { computed } from 'vue';
 
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { useNetworkConnect } from '@/composables/app/useNetworkConnect';
@@ -19,10 +20,20 @@ const { startConnect } = useNetworkConnect(
     () => (page.props.connectablePlatforms as AvailablePlatform[]) ?? [],
 );
 
-const connectNetwork = (network: InboxMentionNetwork): void => {
-    if (network.state === 'available' && canManageAccounts.value) {
-        startConnect(network.platform);
+const tileClass = computed((): string => {
+    if (canManageAccounts.value) {
+        return 'border-border-strong text-foreground hover:bg-accent';
     }
+
+    return 'cursor-default border-border';
+});
+
+const connectNetwork = (network: InboxMentionNetwork): void => {
+    if (!canManageAccounts.value) {
+        return;
+    }
+
+    startConnect(network.platform);
 };
 </script>
 
@@ -57,37 +68,21 @@ const connectNetwork = (network: InboxMentionNetwork): void => {
                     :key="network.platform"
                     class="flex w-[130px] flex-col items-center gap-2 px-2"
                     :data-testid="`inbox-mentions-network-${network.platform}`"
-                    :data-state="network.state"
                 >
                     <button
                         type="button"
                         class="flex size-12 items-center justify-center rounded-full border border-dashed transition-control focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-                        :class="
-                            network.state === 'available' && canManageAccounts
-                                ? 'border-border-strong text-foreground hover:bg-accent'
-                                : 'cursor-default border-border'
-                        "
-                        :disabled="network.state !== 'available' || !canManageAccounts"
-                        :aria-label="
-                            network.state === 'available'
-                                ? $t('inbox.mentions.connect', { network: getPlatformLabel(network.platform) })
-                                : `${getPlatformLabel(network.platform)} · ${$t('inbox.mentions.coming_soon')}`
-                        "
+                        :class="tileClass"
+                        :disabled="!canManageAccounts"
+                        :aria-label="$t('inbox.mentions.connect', { network: getPlatformLabel(network.platform) })"
                         :data-testid="`inbox-mentions-connect-${network.platform}`"
                         @click="connectNetwork(network)"
                     >
                         <PlatformLogo :platform="network.platform" :size="24" plain />
                     </button>
-                    <span
-                        class="text-base leading-6 font-medium"
-                        :class="network.state === 'available' ? 'text-foreground' : 'text-muted-foreground'"
-                        >{{ getPlatformLabel(network.platform) }}</span
-                    >
-                    <span
-                        v-if="network.state === 'coming_soon'"
-                        class="rounded-full bg-secondary px-1 text-sm leading-[18px] font-medium text-foreground"
-                        >{{ $t('inbox.mentions.coming_soon') }}</span
-                    >
+                    <span class="text-base leading-6 font-medium text-foreground">{{
+                        getPlatformLabel(network.platform)
+                    }}</span>
                 </li>
             </ul>
         </div>

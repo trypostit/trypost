@@ -336,5 +336,12 @@ return [
         'description' => 'Lies und beantworte die Kommentare, Erwähnungen und Nachrichten dieses Kanals im Posteingang. Er füllt sich ab dem Moment, in dem du ihn aktivierst, und jedes Lesen und jede Antwort wird von deinem Guthaben bezahlt.',
         'owner_only' => 'Nur der Kontoinhaber kann den Posteingang für diesen Kanal aktivieren.',
         'save_failed' => 'Der Posteingang konnte nicht aktualisiert werden. Versuche es erneut.',
+        'unfunded' => [
+            'owner' => 'Dein Guthaben von :balance reicht nicht für den Posteingang dieses Kanals, deshalb wird er nicht aktualisiert. Lade Guthaben auf, um ihn zu aktualisieren.',
+            'member' => 'Das Guthaben von :balance reicht nicht für den Posteingang dieses Kanals, deshalb wird er nicht aktualisiert. Damit er aktualisiert wird, muss :owner Guthaben aufladen.',
+            'owner_unsubscribed' => 'Dein Guthaben von :balance reicht nicht für den Posteingang dieses Kanals, deshalb wird er nicht aktualisiert. Schließe ein Abo ab und lade Guthaben auf, um ihn zu aktualisieren.',
+            'add_funds' => 'Guthaben aufladen',
+            'subscribe' => 'Jetzt abonnieren',
+        ],
     ],
 ];

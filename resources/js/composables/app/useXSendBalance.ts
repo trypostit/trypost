@@ -10,7 +10,6 @@ const NO_TLDS: readonly string[] = [];
 
 const SHORT_BALANCE_POLL_MS = 10_000;
 
-/** Prices what is about to be sent to X (zero when nothing is) and gives the wallet back while its balance falls short of it. */
 export const useXSendBalance = (
     costMicros: (prices: XPublishPrices, linkTlds: readonly string[]) => number,
 ) => {

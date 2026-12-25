@@ -30,13 +30,6 @@ use Inertia\Inertia;
 
 class BuildInboxPageProps
 {
-    /**
-     * Networks shown as "Coming soon" on the Mentions tab.
-     *
-     * @var list<Platform>
-     */
-    public const array MENTIONS_COMING_SOON = [];
-
     public const string DIRECT_MESSAGES_PAGE_NAME = 'dm_page';
 
     /**
@@ -189,7 +182,7 @@ class BuildInboxPageProps
     }
 
     /**
-     * @return list<array{platform: string, state: string}>
+     * @return list<array{platform: string}>
      */
     private static function mentionsAvailability(): array
     {
@@ -201,8 +194,7 @@ class BuildInboxPageProps
             ->filter(fn (Platform $platform): bool => $platform->inboxKindEnabled(ConversationKind::Mention))
             ->map(fn (Platform $platform): string => $platform->network())
             ->unique()
-            ->map(fn (string $network): array => ['platform' => $network, 'state' => 'available'])
-            ->concat(collect(self::MENTIONS_COMING_SOON)->map(fn (Platform $platform): array => ['platform' => $platform->value, 'state' => 'coming_soon']))
+            ->map(fn (string $network): array => ['platform' => $network])
             ->values()
             ->all();
     }

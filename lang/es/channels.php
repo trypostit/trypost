@@ -336,5 +336,12 @@ return [
         'description' => 'Lee y responde los comentarios, menciones y mensajes de este canal en la Bandeja de entrada. Se llena desde el momento en que la activas, y cada lectura y respuesta se paga con tu saldo.',
         'owner_only' => 'Solo el propietario de la cuenta puede activar la Bandeja de entrada de este canal.',
         'save_failed' => 'No se pudo actualizar la Bandeja de entrada. Inténtalo de nuevo.',
+        'unfunded' => [
+            'owner' => 'Tu saldo de :balance no cubre la Bandeja de entrada de este canal, así que no se está actualizando. Para actualizarla, añade saldo.',
+            'member' => 'El saldo de :balance no cubre la Bandeja de entrada de este canal, así que no se está actualizando. Para actualizarla, :owner tiene que añadir saldo.',
+            'owner_unsubscribed' => 'Tu saldo de :balance no cubre la Bandeja de entrada de este canal, así que no se está actualizando. Para actualizarla, suscríbete y añade saldo.',
+            'add_funds' => 'Añadir saldo',
+            'subscribe' => 'Suscribirse ahora',
+        ],
     ],
 ];

@@ -234,7 +234,6 @@ return [
         'open_count' => '{1} 未返信のメンション :count件|[0,*] 未返信のメンション :count件',
         'availability_title' => 'お使いのチャンネルではまだメンションを表示できません',
         'availability_description' => 'あなたをメンションした投稿を見るには、次のいずれかのチャンネルを接続してください。',
-        'coming_soon' => '近日公開',
         'connect' => ':networkを接続',
         'unsupported_channel' => ':networkのメンションはまだ利用できません',
         'reconnect_channel' => 'メンションを表示するには、このチャンネルを再接続してください',

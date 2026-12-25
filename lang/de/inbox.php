@@ -234,7 +234,6 @@ return [
         'open_count' => '{1} :count Erwähnung offen|[0,*] :count Erwähnungen offen',
         'availability_title' => 'Deine Kanäle können noch keine Erwähnungen anzeigen',
         'availability_description' => 'Verbinde einen dieser Kanäle, um die Beiträge zu sehen, die dich erwähnen.',
-        'coming_soon' => 'Bald verfügbar',
         'connect' => ':network verbinden',
         'unsupported_channel' => 'Erwähnungen gibt es für :network noch nicht',
         'reconnect_channel' => 'Verbinde diesen Kanal neu, um seine Erwähnungen zu sehen',
