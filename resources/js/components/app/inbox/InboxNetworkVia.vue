@@ -1,8 +1,7 @@
 <script setup lang="ts">
+import PlatformLogo from '@/components/PlatformLogo.vue';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { Platform } from '@/types/platform';
-
-import PlatformBrandIcon from '@/components/PlatformBrandIcon.vue';
 
 defineProps<{
     label: string;
@@ -13,7 +12,7 @@ defineProps<{
 <template>
     <span class="inline-flex min-w-0 items-center gap-1" data-testid="inbox-card-via">
         <span class="truncate">{{ label }}</span>
-        <PlatformBrandIcon :platform="platform" class="shrink-0" />
+        <PlatformLogo :size="14" :title="null" :platform="platform" class="shrink-0" />
         <span v-if="platform !== Platform.X" class="truncate">{{ getPlatformLabel(platform) }}</span>
     </span>
 </template>
