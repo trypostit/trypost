@@ -71,3 +71,11 @@ test('google business asks for its configured scopes and the identity and publis
     'email without profile' => ['email', ['openid', 'email', 'https://www.googleapis.com/auth/business.manage']],
     'email URL without profile' => ['https://www.googleapis.com/auth/userinfo.email', ['openid', 'https://www.googleapis.com/auth/userinfo.email', 'https://www.googleapis.com/auth/business.manage']],
 ]);
+
+test('connecting x asks for direct messages by default, whatever the inbox switches say', function (bool $inboxOn) {
+    switchInbox($inboxOn);
+
+    $scopes = connectRedirectScopes($this->actingAs($this->user)->get(route('app.social.x.connect'))->headers->get('Location'));
+
+    expect($scopes)->toContain('tweet.read', 'tweet.write', 'users.read', 'media.write', 'offline.access', 'dm.read', 'dm.write');
+})->with(['inbox off' => false, 'inbox on' => true]);
