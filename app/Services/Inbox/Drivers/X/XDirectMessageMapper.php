@@ -40,9 +40,24 @@ final readonly class XDirectMessageMapper
         );
     }
 
-    /** @param array<string, mixed> $event */
-    public static function isOneToOne(array $event): bool
+    /**
+     * X names a 1:1 conversation by its two user ids joined by a dash and a
+     * group by a plain id, and lists participants on some events only.
+     *
+     * @param  array<string, mixed>  $event
+     */
+    public function isOneToOne(array $event): bool
     {
+        $pair = Str::of((string) data_get($event, 'dm_conversation_id'))->explode('-');
+
+        if ($pair->count() !== self::ONE_TO_ONE_PARTICIPANTS || $pair->contains(fn (string $id): bool => blank($id))) {
+            return false;
+        }
+
+        if (! $pair->contains((string) $this->account->platform_user_id)) {
+            return false;
+        }
+
         return count((array) data_get($event, 'participant_ids', [])) <= self::ONE_TO_ONE_PARTICIPANTS;
     }
 
@@ -80,12 +95,7 @@ final readonly class XDirectMessageMapper
         );
     }
 
-    /**
-     * A 1:1 conversation id is the two user ids joined by a dash, which names
-     * the other person when the event lists no participants.
-     *
-     * @param  array<string, mixed>  $event
-     */
+    /** @param array<string, mixed> $event */
     private function participantId(array $event): string
     {
         $channelId = (string) $this->account->platform_user_id;

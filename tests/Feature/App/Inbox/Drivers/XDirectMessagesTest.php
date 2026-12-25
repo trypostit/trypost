@@ -180,6 +180,23 @@ test('group conversations are left out', function (): void {
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
+test('a group conversation is left out when x lists no participants', function (): void {
+    $group = xDmEvent('5002', ['dm_conversation_id' => '1580000000000000000']);
+    unset($group['participant_ids']);
+    Http::fake([xDmUrl() => Http::sequence()
+        ->push(xDmPage([$group]))
+        ->push(xDmPage([$group, xDmEvent('5001'), xDmEvent('5000')]))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since);
+
+    expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['5001'])
+        ->and($result->cursor)->toBe('5002')
+        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1, 100])
+        ->and(xDmRefundedMicros())->toBe(98 * 10_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 3 * 10_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
 test('a 429 is refunded and retried at the reset time', function (): void {
     $this->freezeTime();
     Sleep::fake();

@@ -41,7 +41,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
 
     private const int PAGE_SIZE = 100;
 
-    /** X serves at most the 800 latest mentions. */
+    /** X serves at most the 800 latest mentions; a DM read stops there too. */
     private const int MAX_PAGES = 8;
 
     private const array MENTION_KINDS = [ConversationKind::Comment, ConversationKind::Mention];
@@ -49,8 +49,6 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
     private const int DM_PROBE_SIZE = 1;
 
     private const int DM_MAX_LENGTH = 10_000;
-
-    private const int DM_MAX_PAGES = 8;
 
     private const int RATE_LIMIT_WINDOW_MINUTES = 15;
 
@@ -119,7 +117,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
         $events = collect();
         $paginationToken = null;
 
-        for ($page = 0; $page < self::DM_MAX_PAGES; $page++) {
+        for ($page = 0; $page < self::MAX_PAGES; $page++) {
             $response = $this->dmEvents($account, self::PAGE_SIZE, $paginationToken);
             $responses[] = $response;
             $read = $response->collect('data');
@@ -136,7 +134,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver
 
         return new PollResult(
             $events
-                ->filter(fn (array $event): bool => XDirectMessageMapper::isOneToOne($event))
+                ->filter(fn (array $event): bool => $mapper->isOneToOne($event))
                 ->map(fn (array $event): IncomingMessage => $mapper->message($event))
                 ->values()
                 ->all(),
