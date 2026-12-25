@@ -116,7 +116,7 @@ test('turning Insights on for the first time imports and measures the latest pos
     expect(AnalyticsPublication::query()->count())->toBe(10)
         ->and(AnalyticsPublicationDailySnapshot::query()->count())->toBe(10)
         ->and(xHistoryImport($this->channel)->status)->toBe(SyncStatus::Partial)
-        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(20));
+        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(10));
 });
 
 test('turning Insights off and on again never imports or charges twice', function () {
@@ -156,10 +156,10 @@ test('an import the balance stopped goes on from where it was, and measures the 
     ($this->credit)(Micros::fromDollars(10));
 
     expect($importedBefore)->toBe(5)
-        ->and($measuredBefore)->toBe(2)
+        ->and($measuredBefore)->toBe(5)
         ->and(AnalyticsPublication::query()->count())->toBe(10)
         ->and(AnalyticsPublicationDailySnapshot::query()->count())->toBe(10)
-        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(20));
+        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(10));
 });
 
 test('an import turned off midway goes on when Insights are back on', function () {
@@ -175,7 +175,7 @@ test('an import turned off midway goes on when Insights are back on', function (
     ($this->toggle)(true);
 
     expect(AnalyticsPublicationDailySnapshot::query()->count())->toBe(10)
-        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(20));
+        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(10));
 });
 
 test('a reconnected channel does not import its history again', function () {
@@ -229,7 +229,7 @@ test('an import whose cursor expired while Insights were off goes on below what 
     expect(AnalyticsPublication::query()->count())->toBe(10)
         ->and(AnalyticsPublicationDailySnapshot::query()->count())->toBe(10)
         ->and(AnalyticsPublication::query()->max('provider_published_at') < $publishedWhileOff->toDateTimeString())->toBeTrue()
-        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(20));
+        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(15));
 });
 
 test('an import X refused is refunded, and goes on when Insights are turned on again', function (int $status) {
@@ -246,7 +246,7 @@ test('an import X refused is refunded, and goes on when Insights are turned on a
     ($this->toggle)(true);
 
     expect(AnalyticsPublicationDailySnapshot::query()->count())->toBe(10)
-        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(20));
+        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(10));
 })->with([402, 403, 503]);
 
 test('the nightly discovery retries an import X refused', function () {
@@ -271,7 +271,7 @@ test('a timeout gives the import its reads back', function () {
     ($this->toggle)(true);
 
     expect(AnalyticsPublicationDailySnapshot::query()->count())->toBe(10)
-        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(20));
+        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(10));
 });
 
 test('a refunded read queues no further X reads', function () {
@@ -298,7 +298,7 @@ test('the imported posts are read once, and a post published afterwards at every
 
     expect(AnalyticsPublicationDailySnapshot::query()->whereNot('publication_id', $publishedAfter->id)->count())->toBe(10)
         ->and($publishedAfter->dailySnapshots()->count())->toBe(6)
-        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(26));
+        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(16));
 });
 
 test('a channel that publishes nothing new pays nothing for the nightly discovery', function () {
@@ -317,7 +317,7 @@ test('a channel that publishes nothing new pays nothing for the nightly discover
     $this->artisan('analytics:dispatch-publication-discovery')->assertSuccessful();
 
     expect(AnalyticsPublication::query()->count())->toBe(11)
-        ->and(xHistorySpentMicros())->toBe($spent + Operation::XPostRead->costMicros(2));
+        ->and(xHistorySpentMicros())->toBe($spent + Operation::XPostRead->costMicros(1));
 });
 
 test('the nightly runs finish the import and measure the posts the balance left', function () {
@@ -333,7 +333,7 @@ test('the nightly runs finish the import and measure the posts the balance left'
     $this->artisan('analytics:dispatch-publication-discovery')->assertSuccessful();
 
     expect(AnalyticsPublicationDailySnapshot::query()->count())->toBe(10)
-        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(20));
+        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(10));
 });
 
 test('the posts a disconnected channel left unmeasured are read when it comes back', function () {
@@ -351,10 +351,10 @@ test('the posts a disconnected channel left unmeasured are read when it comes ba
     ($this->toggle)(true);
 
     expect(AnalyticsPublicationDailySnapshot::query()->count())->toBe(10)
-        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(20));
+        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(10));
 });
 
-test('the same X account in two workspaces imports once in each', function () {
+test('the same X account in two workspaces of one account imports once in each and pays for each post once a day', function () {
     ($this->credit)(Micros::fromDollars(10));
     $otherWorkspace = Workspace::factory()->create(['account_id' => $this->account->id, 'user_id' => $this->owner->id]);
     $otherChannel = SocialAccount::factory()->x()->create([
@@ -370,7 +370,7 @@ test('the same X account in two workspaces imports once in each', function () {
     app(UpdateChannelXAnalytics::class)->execute($otherChannel, true, $this->owner);
 
     expect(AnalyticsPublication::query()->where('social_account_id', $otherChannel->id)->count())->toBe(10)
-        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(40));
+        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(10));
 });
 
 test('an account with fewer posts than the limit pays only for those it has, once', function (int $count) {
@@ -384,7 +384,7 @@ test('an account with fewer posts than the limit pays only for those it has, onc
 
     expect(AnalyticsPublicationDailySnapshot::query()->count())->toBe($count)
         ->and(xHistoryImport($this->channel)->status)->toBe(SyncStatus::Complete)
-        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(2 * $count));
+        ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros($count));
 })->with([0, 3]);
 
 test('a limit too small for one page imports and charges nothing', function (int $limit) {

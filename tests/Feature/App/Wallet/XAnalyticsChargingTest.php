@@ -5,8 +5,10 @@ declare(strict_types=1);
 use App\Enums\Analytics\PublicationAvailability;
 use App\Enums\Analytics\SyncCollector;
 use App\Enums\Analytics\SyncStatus;
+use App\Enums\Inbox\ConversationKind;
 use App\Enums\Post\PublishStatus;
 use App\Enums\PostPlatform\ContentType;
+use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
@@ -22,6 +24,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\WalletTransaction;
 use App\Services\Analytics\Collectors\Publications\XPublicationCollector;
+use App\Services\Inbox\Drivers\XInboxDriver;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -360,5 +363,44 @@ test('a balance of exactly one read pays it down to zero, and the next read is s
     expect(xReadCharge()->refundedMicros())->toBe(0)
         ->and($this->wallet->fresh()->balance_micros)->toBe(0)
         ->and(Http::recorded())->toHaveCount(1)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a post the inbox already paid for today is not charged again by its metrics read', function (): void {
+    switchInboxOnlyOn(Platform::X);
+    $this->channel->forceFill(['x_inbox_enabled_at' => now()->subHour()])->save();
+    $tweet = ['id' => '2117330256323379666', 'text' => '@example hi', 'author_id' => '9', 'conversation_id' => '2117330256323379666', 'created_at' => now()->subMinutes(5)->toIso8601ZuluString()];
+    Http::fake([
+        config('trypost.platforms.x.api')."/users/{$this->channel->platform_user_id}/mentions*" => Http::response(['data' => [$tweet], 'meta' => ['result_count' => 1, 'newest_id' => $tweet['id']]]),
+        config('trypost.platforms.x.api').'/tweets/2117330256323379666*' => Http::response(['data' => ['id' => '2117330256323379666', 'public_metrics' => ['impression_count' => 200]]]),
+    ]);
+    $publication = analyticsPublicationFor($this->channel, ['remote_id' => '2117330256323379666']);
+
+    app(XInboxDriver::class)->poll($this->channel, ConversationKind::Comment, '1', now()->subDays(7)->toImmutable());
+    CollectPublicationMetrics::dispatchSync($publication->id, now('UTC')->toDateString());
+
+    $metricsCharge = WalletTransaction::query()->where('type', TransactionType::Charge)->where('chargeable_type', 'analyticsPublication')->sole();
+    expect($metricsCharge->fresh()->settled_at)->not->toBeNull()
+        ->and($metricsCharge->refundableMicrosFromLedger())->toBe(0)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a post its metrics read already paid for today is not charged again by the inbox', function (): void {
+    switchInboxOnlyOn(Platform::X);
+    $this->channel->forceFill(['x_inbox_enabled_at' => now()->subHour()])->save();
+    $tweet = ['id' => '2117330256323379666', 'text' => '@example hi', 'author_id' => '9', 'conversation_id' => '2117330256323379666', 'created_at' => now()->subMinutes(5)->toIso8601ZuluString()];
+    Http::fake([
+        config('trypost.platforms.x.api')."/users/{$this->channel->platform_user_id}/mentions*" => Http::response(['data' => [$tweet], 'meta' => ['result_count' => 1, 'newest_id' => $tweet['id']]]),
+        config('trypost.platforms.x.api').'/tweets/2117330256323379666*' => Http::response(['data' => ['id' => '2117330256323379666', 'public_metrics' => ['impression_count' => 200]]]),
+    ]);
+    $publication = analyticsPublicationFor($this->channel, ['remote_id' => '2117330256323379666']);
+
+    CollectPublicationMetrics::dispatchSync($publication->id, now('UTC')->toDateString());
+    app(XInboxDriver::class)->poll($this->channel, ConversationKind::Comment, '1', now()->subDays(7)->toImmutable());
+
+    expect(WalletTransaction::query()->where('type', TransactionType::Charge)->count())->toBe(2)
+        ->and(xRefundedMicros())->toBe(100 * 5_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
