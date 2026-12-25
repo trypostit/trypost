@@ -96,7 +96,7 @@ return [
 
     'well_known' => [
         'openai-apps-challenge' => env('OPENAI_APPS_CHALLENGE'),
-        'muse-challenge/'.env('MUSE_CHALLENGE') => transform(env('MUSE_CHALLENGE'), fn (string $token): string => "muse-challenge={$token}"),
+        env('MUSE_CHALLENGE_FILE', 'muse-challenge') => env('MUSE_CHALLENGE'),
     ],
 
     /*
