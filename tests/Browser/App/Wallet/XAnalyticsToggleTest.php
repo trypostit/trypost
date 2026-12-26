@@ -40,7 +40,7 @@ test('the owner turns X analytics on from the channel settings', function () {
 
     $page->assertSeeIn('@x-analytics-description', '$0.03')
         ->assertSeeIn('@x-analytics-description', '$0.30')
-        ->assertSeeIn('@x-analytics-description', '$0.50');
+        ->assertSeeIn('@x-analytics-description', '$0.25');
 
     $page->click('@x-analytics-toggle');
     waitForState($page, '@x-analytics-toggle', "element.getAttribute('aria-checked') === 'true'");
@@ -65,7 +65,7 @@ test('insights of an X channel that never had a read offers to turn analytics on
 
     $page = visit(route('app.channels.insights', $this->channel));
     waitFor($page, '@x-analytics-empty');
-    $page->assertSeeIn('@x-analytics-empty', '$0.50');
+    $page->assertSeeIn('@x-analytics-empty', '$0.25');
 
     $page->click('@x-analytics-enable');
     waitForGone($page, '@x-analytics-empty');
@@ -82,7 +82,7 @@ test('insights of an X channel with stored numbers keeps them and offers to turn
     waitFor($page, '@x-analytics-notice');
 
     $page->assertMissing('@x-analytics-empty')
-        ->assertSeeIn('@x-analytics-notice', '$0.50')
+        ->assertSeeIn('@x-analytics-notice', '$0.25')
         ->assertNoJavaScriptErrors();
 });
 
@@ -246,7 +246,7 @@ test('the description names no import once the history is imported', function ()
     waitFor($page, '@x-analytics-description');
 
     $page->assertSeeIn('@x-analytics-description', '$0.30')
-        ->assertDontSeeIn('@x-analytics-description', '$0.50')
+        ->assertDontSeeIn('@x-analytics-description', '$0.25')
         ->assertNoJavaScriptErrors();
 });
 
