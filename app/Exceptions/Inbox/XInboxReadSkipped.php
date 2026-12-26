@@ -8,7 +8,10 @@ use RuntimeException;
 
 class XInboxReadSkipped extends RuntimeException
 {
-    private bool $forBalance = false;
+    public function __construct(string $message, public readonly bool $forBalance = false)
+    {
+        parent::__construct($message);
+    }
 
     public static function inboxOff(): self
     {
@@ -17,14 +20,6 @@ class XInboxReadSkipped extends RuntimeException
 
     public static function insufficientBalance(): self
     {
-        $exception = new self('The wallet cannot cover this X inbox read.');
-        $exception->forBalance = true;
-
-        return $exception;
-    }
-
-    public function isForBalance(): bool
-    {
-        return $this->forBalance;
+        return new self('The wallet cannot cover this X inbox read.', forBalance: true);
     }
 }

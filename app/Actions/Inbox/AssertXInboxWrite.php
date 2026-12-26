@@ -23,8 +23,6 @@ class AssertXInboxWrite
      */
     public static function execute(SocialAccount $account, ?InboxConversation $conversation, string $text, string $field = 'text'): void
     {
-        $operation = self::operationFor($conversation, $text);
-
         if (! $account->billsXReads()) {
             return;
         }
@@ -34,7 +32,7 @@ class AssertXInboxWrite
         }
 
         try {
-            app(ChargeWallet::class)->assertCovers($account->workspace->account, $operation->priceMicros(), $operation);
+            app(ChargeWallet::class)->assertCoversOne($account->workspace->account, self::operationFor($conversation, $text));
         } catch (InsufficientBalanceException) {
             throw ValidationException::withMessages([$field => __('inbox.errors.insufficient_balance')]);
         }

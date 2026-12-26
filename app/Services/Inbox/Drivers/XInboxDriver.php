@@ -217,7 +217,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
      */
     private function skippedPoll(SocialAccount $account, ConversationKind $kind, ?string $cursor, array $messages, XInboxReadSkipped $skipped): PollResult
     {
-        if (! $skipped->isForBalance()) {
+        if (! $skipped->forBalance) {
             return new PollResult($messages, $cursor);
         }
 
@@ -252,10 +252,10 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
      * read and paid for with what stopped it.
      *
      * @param  Closure(int, ?string): Response  $readPage
-     * @param  Closure(Response): bool  $readsNext
+     * @param  (Closure(Response): bool)|null  $readsNext
      * @return array{0: list<Response>, 1: Throwable|null}
      */
-    private function readPages(Closure $readPage, Closure $readsNext): array
+    private function readPages(Closure $readPage, ?Closure $readsNext = null): array
     {
         $responses = [];
         $paginationToken = null;
@@ -274,7 +274,11 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
             $responses[] = $response;
             $paginationToken = $response->json('meta.next_token');
 
-            if (blank($paginationToken) || ! $readsNext($response)) {
+            if (blank($paginationToken)) {
+                break;
+            }
+
+            if (filled($readsNext) && ! $readsNext($response)) {
                 break;
             }
         }
@@ -488,7 +492,6 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
     {
         [$responses, $stopped] = $this->readPages(
             fn (int $page, ?string $paginationToken): Response => $this->mentionsPage($account, $cursor, $since, $paginationToken),
-            fn (Response $response): bool => true,
         );
 
         $mapper = XMentionMapper::fromResponses($account, $responses);
@@ -605,7 +608,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
             } catch (XInboxReadSkipped $skipped) {
                 $roots['unread']->push($conversationId);
 
-                if ($skipped->isForBalance()) {
+                if ($skipped->forBalance) {
                     $roots['unfunded'] = true;
                 }
 
