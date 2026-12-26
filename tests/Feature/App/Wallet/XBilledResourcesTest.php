@@ -9,8 +9,10 @@ use App\Models\Wallet;
 use App\Models\XBilledResource;
 use App\Support\Wallet\WalletLock;
 use App\Support\Wallet\XBilledResources;
+use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 function claimXResources(Wallet $wallet, array $ids, XBilledResourceType $type = XBilledResourceType::Post): array
 {
@@ -70,7 +72,7 @@ test('prune removes rows older than two days', function () {
 
 test('the prune runs daily only while the wallet is on', function () {
     $event = collect(app(Schedule::class)->events())
-        ->first(fn ($event): bool => str_contains((string) $event->command, 'wallets:prune-x-billed-resources'));
+        ->first(fn (Event $event): bool => Str::contains((string) $event->command, 'wallets:prune-x-billed-resources'));
 
     expect($event->expression)->toBe('0 0 * * *');
 

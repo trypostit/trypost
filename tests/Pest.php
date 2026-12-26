@@ -555,18 +555,20 @@ function failNextPut(mixed $page): void
     JS);
 }
 
-function holdGets(mixed $page): void
+function holdRequests(mixed $page, string $method): void
 {
-    $page->script(<<<'JS'
+    $page->script(<<<JS
         (() => {
             const open = XMLHttpRequest.prototype.open;
             const send = XMLHttpRequest.prototype.send;
+            window.__heldRequests = [];
             XMLHttpRequest.prototype.open = function (method, url, ...rest) {
                 this.__method = method.toUpperCase();
                 return open.call(this, method, url, ...rest);
             };
             XMLHttpRequest.prototype.send = function (...args) {
-                if (this.__method === 'GET') {
+                if (this.__method === '{$method}') {
+                    window.__heldRequests.push(() => send.apply(this, args));
                     return;
                 }
                 return send.apply(this, args);
@@ -575,33 +577,11 @@ function holdGets(mixed $page): void
     JS);
 }
 
-function holdPuts(mixed $page): void
+function releaseHeldRequests(mixed $page): void
 {
-    $page->script(<<<'JS'
-        (() => {
-            const open = XMLHttpRequest.prototype.open;
-            const send = XMLHttpRequest.prototype.send;
-            window.__heldPuts = [];
-            XMLHttpRequest.prototype.open = function (method, url, ...rest) {
-                this.__method = method.toUpperCase();
-                return open.call(this, method, url, ...rest);
-            };
-            XMLHttpRequest.prototype.send = function (...args) {
-                if (this.__method === 'PUT') {
-                    window.__heldPuts.push(() => send.apply(this, args));
-                    return;
-                }
-                return send.apply(this, args);
-            };
-        })()
-    JS);
-}
+    waitForCondition($page, 'window.__heldRequests.length > 0');
 
-function releaseHeldPuts(mixed $page): void
-{
-    waitForCondition($page, 'window.__heldPuts.length > 0');
-
-    $page->script('window.__heldPuts.splice(0).forEach((send) => send())');
+    $page->script('window.__heldRequests.splice(0).forEach((send) => send())');
 }
 
 /**

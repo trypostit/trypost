@@ -38,7 +38,7 @@ final readonly class XMentionMapper
             collect($responses)
                 ->flatMap(fn (Response $response): array => (array) $response->json('data', []))
                 ->reject(self::isRetweet(...))
-                ->reject(fn (array $tweet): bool => self::isOlderThan($tweet, $floor))
+                ->reject(fn (array $tweet): bool => XReadFloor::isOlderThan($tweet, $floor))
                 ->values(),
             XIncludes::users($responses),
             XIncludes::media($responses),
@@ -54,12 +54,6 @@ final readonly class XMentionMapper
     private static function isRetweet(array $tweet): bool
     {
         return collect((array) data_get($tweet, 'referenced_tweets', []))->contains('type', 'retweeted');
-    }
-
-    /** @param array<string, mixed> $tweet */
-    public static function isOlderThan(array $tweet, CarbonImmutable $floor): bool
-    {
-        return CarbonImmutable::parse((string) data_get($tweet, 'created_at'))->lt($floor);
     }
 
     /** @param array<string, mixed> $tweet */

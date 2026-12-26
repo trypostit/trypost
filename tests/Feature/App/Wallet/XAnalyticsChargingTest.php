@@ -457,7 +457,7 @@ test('a post discovery returned today is not charged again when the inbox reads 
         ->and(walletRefundedMicros())->toBe(99 * 5_000 + 99 * 5_000 + 5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
-    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), "/tweets/{$root['id']}"));
+    expect(recordedRequests("/tweets/{$root['id']}"))->not->toBeEmpty();
 });
 
 /**

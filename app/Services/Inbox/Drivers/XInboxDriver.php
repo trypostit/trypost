@@ -36,6 +36,7 @@ use App\Services\Inbox\Drivers\X\XConversationRoots;
 use App\Services\Inbox\Drivers\X\XDirectMessageMapper;
 use App\Services\Inbox\Drivers\X\XIncludes;
 use App\Services\Inbox\Drivers\X\XMentionMapper;
+use App\Services\Inbox\Drivers\X\XReadFloor;
 use App\Services\Inbox\InboxDrivers;
 use App\Support\Social\XResponseIds;
 use App\Support\Wallet\XPublishCost;
@@ -377,7 +378,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
      */
     private function isNewDirectMessage(array $event, ?string $cursor, CarbonImmutable $stopAt): bool
     {
-        if (CarbonImmutable::parse((string) data_get($event, 'created_at'))->lt($stopAt)) {
+        if (XReadFloor::isOlderThan($event, $stopAt)) {
             return false;
         }
 
@@ -484,7 +485,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
 
         [$responses, $stopped] = $this->readPages(
             fn (int $page, ?string $paginationToken): Response => $this->mentionsPage($account, $cursor, $stopAt, $paginationToken),
-            fn (Response $response): bool => $response->collect('data')->every(fn (array $tweet): bool => ! XMentionMapper::isOlderThan($tweet, $stopAt)),
+            fn (Response $response): bool => $response->collect('data')->doesntContain(fn (array $tweet): bool => XReadFloor::isOlderThan($tweet, $stopAt)),
         );
 
         $mapper = XMentionMapper::fromResponses($account, $responses, $stopAt);
@@ -597,16 +598,12 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
                 $roots['failure'] = $expired;
 
                 continue;
-            } catch (XInboxReadSkipped $skipped) {
+            } catch (XInboxReadSkipped|ConnectionException $unread) {
                 $roots['unread']->push($conversationId);
 
-                if ($skipped->forBalance) {
+                if ($unread instanceof XInboxReadSkipped && $unread->forBalance) {
                     $roots['unfunded'] = true;
                 }
-
-                continue;
-            } catch (ConnectionException) {
-                $roots['unread']->push($conversationId);
 
                 continue;
             } catch (XInboxReadFailed $exception) {

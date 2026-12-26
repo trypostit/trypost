@@ -109,7 +109,7 @@ test('the X inbox balance notice goes away as soon as the owner turns the inbox 
 
     $page = visit(route('app.channels.settings', $this->channel));
     waitFor($page, '@x-inbox-unfunded');
-    holdGets($page);
+    holdRequests($page, 'GET');
 
     $page->click('@x-inbox-toggle-switch');
     waitForState($page, '@x-inbox-toggle-switch', "element.getAttribute('aria-checked') === 'false' && !element.disabled");
@@ -133,7 +133,7 @@ test('a server value that arrives while a save runs does not move the switch', f
 
     $page = visit(route('app.channels.settings', $this->channel));
     waitForState($page, '@x-inbox-toggle-switch', "element.getAttribute('aria-checked') === 'false'");
-    holdPuts($page);
+    holdRequests($page, 'PUT');
 
     $page->click('@x-inbox-toggle-switch');
     waitForState($page, '@x-inbox-toggle-switch', "element.getAttribute('aria-checked') === 'true' && element.disabled");
@@ -144,11 +144,11 @@ test('a server value that arrives while a save runs does not move the switch', f
 
     $page->assertAttribute('@x-inbox-toggle-switch', 'aria-checked', 'true');
 
-    releaseHeldPuts($page);
+    releaseHeldRequests($page);
     waitForState($page, '@x-inbox-toggle-switch', "element.getAttribute('aria-checked') === 'true' && !element.disabled");
     waitForDatabase($page, fn (): bool => filled($this->channel->fresh()->x_inbox_enabled_at));
 
-    $page->assertAttribute('@x-inbox-toggle-switch', 'aria-checked', 'true')->assertNoJavaScriptErrors();
+    $page->assertNoJavaScriptErrors();
 });
 
 test('a save the server refuses puts the switch back and says so', function () {
