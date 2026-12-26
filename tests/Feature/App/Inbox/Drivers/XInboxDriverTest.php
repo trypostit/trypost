@@ -7,6 +7,7 @@ use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\Operation;
+use App\Exceptions\Inbox\XInboxReadFailed;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\InboxConversation;
 use App\Models\InboxSyncState;
@@ -16,6 +17,7 @@ use App\Services\Inbox\Drivers\X\XConversationRoots;
 use App\Services\Inbox\Drivers\XInboxDriver;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\Client\ResponseSequence;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
@@ -516,7 +518,7 @@ test('a mentions read stops after eight pages, each charged on its own', functio
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
-test('a root the balance cannot cover holds its reply back below the cursor and is not charged', function (): void {
+test('a root the balance cannot cover holds its reply back below the cursor, is not charged and waits for funds', function (): void {
     $this->freezeTime();
     setWalletBalanceThroughLedger($this->wallet, 504_999);
     $tweets = collect(range(1099, 1000))
@@ -529,6 +531,7 @@ test('a root the balance cannot cover holds its reply back below the cursor and 
     expect($result->messages)->toHaveCount(99)
         ->and(collect($result->messages)->pluck('platformMessageId')->contains('1050'))->toBeFalse()
         ->and($result->cursor)->toBe('1049')
+        ->and($result->unfunded)->toBeTrue()
         ->and(walletCharges()->pluck('quantity')->all())->toBe([100])
         ->and(app(XConversationRoots::class)->known($this->account, ['850']))->toBe([])
         ->and($this->wallet->fresh()->balance_micros)->toBe(4_999)
@@ -579,3 +582,73 @@ test('a comment shows its root post\'s first media as the thumbnail', function (
         ->and($message->subject->publication?->previewMetadata)->toBe(['thumbnail_url' => 'https://pbs.example/launch.jpg'])
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
+
+test('turning the inbox off during a poll keeps the pages read and does not wait for funds', function (): void {
+    Http::fake([xMentionsUrl() => function () {
+        $this->account->x_inbox_enabled_at = null;
+
+        return Http::response(xMentionsPage([xTweet('1002'), xTweet('1001')], ['next_token' => 'page-2']));
+    }]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '900', $this->since);
+
+    expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['1002', '1001'])
+        ->and($result->cursor)->toBe('900')
+        ->and($result->unfunded)->toBeFalse()
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertSentCount(1);
+});
+
+test('with comments off an unknown root is not read and its reply does not hold the cursor back', function (): void {
+    switchInboxOnlyOn(Platform::X, InboxTab::Mentions);
+    Http::fake([xMentionsUrl() => Http::response(xMentionsPage([xReply('901', '850', '850', '1'), xTweet('800')]))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Mention, '700', $this->since);
+
+    expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['901', '800'])
+        ->and(collect($result->messages)->pluck('kind')->unique()->all())->toBe([ConversationKind::Mention])
+        ->and($result->cursor)->toBe('901')
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/tweets/850'));
+});
+
+test('a root known only from analytics makes its reply a comment without reading the root', function (): void {
+    analyticsPublicationFor($this->account, ['remote_id' => '850']);
+    Http::fake([xMentionsUrl() => Http::response(xMentionsPage([xReply('901', '850', '850', '1')]))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '700', $this->since);
+
+    expect($result->messages)->toHaveCount(1)
+        ->and($result->messages[0]->kind)->toBe(ConversationKind::Comment)
+        ->and($result->messages[0]->subject->platformId)->toBe('850')
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertSentCount(1);
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/tweets/850'));
+});
+
+test('a later mentions page that fails keeps the posts already paid for, refunds the failed page and hands the failure back', function (Closure $fail, string $failure): void {
+    Http::fake([xMentionsUrl() => $fail(Http::sequence()
+        ->push(xMentionsPage([xTweet('1002'), xTweet('1001')], ['next_token' => 'page-2'])))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '900', $this->since);
+
+    expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['1002', '1001'])
+        ->and($result->cursor)->toBe('900')
+        ->and($result->unfunded)->toBeFalse()
+        ->and($result->retryAt)->toBeNull()
+        ->and($result->failure)->toBeInstanceOf($failure)
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100, 100])
+        ->and(walletRefundedMicros())->toBe(98 * 5_000 + 100 * 5_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+})->with([
+    'a server error' => [fn (ResponseSequence $pages): ResponseSequence => $pages->push(['title' => 'Service Unavailable'], 503), XInboxReadFailed::class],
+    'a refusal' => [fn (ResponseSequence $pages): ResponseSequence => $pages->push(['title' => 'Bad Request'], 400), XInboxReadFailed::class],
+    'a lost connection' => [fn (ResponseSequence $pages): ResponseSequence => $pages->pushFailedConnection(), ConnectionException::class],
+]);

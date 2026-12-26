@@ -31,13 +31,7 @@ final readonly class XDirectMessageMapper
     /** @param list<Response> $responses */
     public static function fromResponses(SocialAccount $account, array $responses): self
     {
-        $responses = collect($responses);
-
-        return new self(
-            $account,
-            $responses->flatMap(fn (Response $response): array => (array) $response->json('includes.users', []))->keyBy('id'),
-            $responses->flatMap(fn (Response $response): array => (array) $response->json('includes.media', []))->keyBy('media_key'),
-        );
+        return new self($account, XIncludes::users($responses), XIncludes::media($responses));
     }
 
     /**
@@ -48,13 +42,7 @@ final readonly class XDirectMessageMapper
      */
     public function isOneToOne(array $event): bool
     {
-        $pair = Str::of((string) data_get($event, 'dm_conversation_id'))->explode('-');
-
-        if ($pair->count() !== self::ONE_TO_ONE_PARTICIPANTS || $pair->contains(fn (string $id): bool => blank($id))) {
-            return false;
-        }
-
-        if (! $pair->contains((string) $this->account->platform_user_id)) {
+        if (blank(self::otherParticipant((string) data_get($event, 'dm_conversation_id'), (string) $this->account->platform_user_id))) {
             return false;
         }
 
@@ -89,7 +77,7 @@ final readonly class XDirectMessageMapper
             authorUsername: data_get($sender, 'username'),
             authorAvatarUrl: data_get($sender, 'profile_image_url'),
             body: (string) data_get($event, 'text'),
-            media: $this->mediaOf($event),
+            media: XMedia::items($event, $this->media),
             platformUrl: null,
             platformCreatedAt: CarbonImmutable::parse((string) data_get($event, 'created_at')),
         );
@@ -105,13 +93,28 @@ final readonly class XDirectMessageMapper
             return $listed;
         }
 
-        return self::otherParticipant((string) data_get($event, 'dm_conversation_id'), $channelId) ?? (string) data_get($event, 'sender_id');
+        $named = self::otherParticipant((string) data_get($event, 'dm_conversation_id'), $channelId);
+
+        if (filled($named)) {
+            return $named;
+        }
+
+        return (string) data_get($event, 'sender_id');
     }
 
-    /** X names a 1:1 conversation by its two user ids joined by a dash. */
+    /**
+     * The other user of a 1:1 conversation, read from its two ids joined by a
+     * dash; null for a group or a pair that does not include the channel.
+     */
     public static function otherParticipant(string $conversationId, string $channelId): ?string
     {
-        return self::otherThan(Str::of($conversationId)->explode('-'), $channelId);
+        $pair = Str::of($conversationId)->explode('-');
+
+        if ($pair->count() !== self::ONE_TO_ONE_PARTICIPANTS || ! $pair->contains($channelId)) {
+            return null;
+        }
+
+        return self::otherThan($pair, $channelId);
     }
 
     /** @param Collection<int, mixed> $ids */
@@ -126,14 +129,5 @@ final readonly class XDirectMessageMapper
     private function user(string $id): array
     {
         return (array) $this->users->get($id, []);
-    }
-
-    /**
-     * @param  array<string, mixed>  $event
-     * @return list<array{type: string, url: string, thumbnail_url?: string|null}>
-     */
-    private function mediaOf(array $event): array
-    {
-        return XMentionMapper::mediaItems($event, $this->media);
     }
 }

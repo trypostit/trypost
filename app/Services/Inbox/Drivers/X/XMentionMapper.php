@@ -33,13 +33,11 @@ final readonly class XMentionMapper
     /** @param list<Response> $responses */
     public static function fromResponses(SocialAccount $account, array $responses): self
     {
-        $responses = collect($responses);
-
         return new self(
             $account,
-            $responses->flatMap(fn (Response $response): array => (array) $response->json('data', []))->reject(self::isRetweet(...))->values(),
-            $responses->flatMap(fn (Response $response): array => (array) $response->json('includes.users', []))->keyBy('id'),
-            $responses->flatMap(fn (Response $response): array => (array) $response->json('includes.media', []))->keyBy('media_key'),
+            collect($responses)->flatMap(fn (Response $response): array => (array) $response->json('data', []))->reject(self::isRetweet(...))->values(),
+            XIncludes::users($responses),
+            XIncludes::media($responses),
         );
     }
 
@@ -57,7 +55,13 @@ final readonly class XMentionMapper
     /** @param array<string, mixed> $tweet */
     public static function isRoot(array $tweet): bool
     {
-        return (string) data_get($tweet, 'conversation_id') === (string) data_get($tweet, 'id');
+        return self::conversationId($tweet) === (string) data_get($tweet, 'id');
+    }
+
+    /** @param array<string, mixed> $tweet */
+    public static function conversationId(array $tweet): string
+    {
+        return (string) data_get($tweet, 'conversation_id');
     }
 
     /** @param array<string, mixed> $tweet */
@@ -71,7 +75,7 @@ final readonly class XMentionMapper
     /** @param array<string, mixed> $tweet */
     public function comment(array $tweet, ?DiscoveredPublication $root): IncomingMessage
     {
-        $conversationId = (string) data_get($tweet, 'conversation_id');
+        $conversationId = self::conversationId($tweet);
 
         return $this->message($tweet, ConversationKind::Comment, $this->rootSubject($conversationId, $root), $this->commentParent($tweet, $conversationId));
     }
@@ -96,7 +100,7 @@ final readonly class XMentionMapper
         $subject = new IncomingSubject(
             platformId: (string) data_get($tweet, 'id'),
             text: (string) data_get($tweet, 'text'),
-            media: $this->mediaOf($tweet),
+            media: XMedia::items($tweet, $this->media),
             url: $this->url($tweet),
             publishedAt: CarbonImmutable::parse((string) data_get($tweet, 'created_at')),
             remoteId: null,
@@ -115,7 +119,6 @@ final readonly class XMentionMapper
     public function publication(array $tweet, Collection $media): DiscoveredPublication
     {
         $id = (string) data_get($tweet, 'id');
-        $thumbnail = data_get(Arr::first(self::mediaItems($tweet, $media)), 'url');
 
         return new DiscoveredPublication(
             providerPostId: $id,
@@ -123,24 +126,44 @@ final readonly class XMentionMapper
             contentType: PublicationContentType::Unknown,
             permalink: self::statusUrl((string) $this->account->username, $id),
             excerpt: data_get($tweet, 'text'),
-            previewMetadata: filled($thumbnail) ? ['thumbnail_url' => (string) $thumbnail] : null,
+            previewMetadata: self::previewMetadata(data_get(Arr::first(XMedia::items($tweet, $media)), 'url')),
             contentTypeReported: false,
         );
     }
 
+    /** @return array{thumbnail_url: string}|null */
+    private static function previewMetadata(?string $thumbnail): ?array
+    {
+        if (blank($thumbnail)) {
+            return null;
+        }
+
+        return ['thumbnail_url' => $thumbnail];
+    }
+
     private function rootSubject(string $conversationId, ?DiscoveredPublication $root): IncomingSubject
     {
-        $thumbnail = data_get($root?->previewMetadata, 'thumbnail_url');
-
         return new IncomingSubject(
             platformId: $conversationId,
             text: $root?->excerpt,
-            media: filled($thumbnail) ? [['type' => 'image', 'url' => (string) $thumbnail]] : [],
+            media: self::rootMedia($root),
             url: $root?->permalink,
             publishedAt: $root?->publishedAt,
             remoteId: $conversationId,
             publication: $root,
         );
+    }
+
+    /** @return list<array{type: string, url: string}> */
+    private static function rootMedia(?DiscoveredPublication $root): array
+    {
+        $thumbnail = data_get($root?->previewMetadata, 'thumbnail_url');
+
+        if (blank($thumbnail)) {
+            return [];
+        }
+
+        return [['type' => 'image', 'url' => (string) $thumbnail]];
     }
 
     /** @param array<string, mixed> $tweet */
@@ -160,7 +183,7 @@ final readonly class XMentionMapper
             authorUsername: data_get($author, 'username'),
             authorAvatarUrl: data_get($author, 'profile_image_url'),
             body: (string) data_get($tweet, 'text'),
-            media: $this->mediaOf($tweet),
+            media: XMedia::items($tweet, $this->media),
             platformUrl: $this->url($tweet),
             platformCreatedAt: CarbonImmutable::parse((string) data_get($tweet, 'created_at')),
         );
@@ -190,49 +213,5 @@ final readonly class XMentionMapper
     public static function statusUrl(string $username, string $id): string
     {
         return config('trypost.platforms.x.web')."/{$username}/status/{$id}";
-    }
-
-    /**
-     * @param  array<string, mixed>  $tweet
-     * @return list<array{type: string, url: string, thumbnail_url?: string|null}>
-     */
-    private function mediaOf(array $tweet): array
-    {
-        return self::mediaItems($tweet, $this->media);
-    }
-
-    /**
-     * @param  array<string, mixed>  $attached  a tweet or a direct message event
-     * @param  Collection<string, array<string, mixed>>  $media
-     * @return list<array{type: string, url: string, thumbnail_url?: string|null}>
-     */
-    public static function mediaItems(array $attached, Collection $media): array
-    {
-        return collect((array) data_get($attached, 'attachments.media_keys', []))
-            ->map(fn (mixed $key): mixed => $media->get((string) $key))
-            ->filter(fn (mixed $item): bool => is_array($item))
-            ->map(fn (array $item): ?array => self::mediaItem($item))
-            ->filter()
-            ->values()
-            ->all();
-    }
-
-    /**
-     * @param  array<string, mixed>  $item
-     * @return array{type: string, url: string, thumbnail_url?: string|null}|null
-     */
-    private static function mediaItem(array $item): ?array
-    {
-        if (data_get($item, 'type') === 'photo' && filled(data_get($item, 'url'))) {
-            return ['type' => 'image', 'url' => (string) data_get($item, 'url')];
-        }
-
-        $preview = data_get($item, 'preview_image_url');
-
-        if (blank($preview)) {
-            return null;
-        }
-
-        return ['type' => 'image', 'url' => (string) $preview];
     }
 }

@@ -8,10 +8,13 @@ use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\Operation;
 use App\Exceptions\Inbox\DirectMessagesUnavailableException;
+use App\Exceptions\Inbox\XInboxReadFailed;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\XInboxDriver;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\Client\ResponseSequence;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
@@ -383,4 +386,55 @@ test('direct message media shows the photo url or the video preview, and media w
         ['type' => 'image', 'url' => 'https://pbs.example/photo.jpg'],
         ['type' => 'image', 'url' => 'https://pbs.example/video.jpg'],
     ])->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a later page that fails keeps the messages already paid for, refunds the failed page and hands the failure back', function (Closure $fail, string $failure): void {
+    Http::fake([xDmUrl() => $fail(Http::sequence()
+        ->push(xDmPage([xDmEvent('5020')]))
+        ->push(xDmPage(collect(range(5020, 5011))->map(fn (int $id): array => xDmEvent((string) $id))->all(), ['next_token' => 'older'])))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since);
+
+    expect($result->messages)->toHaveCount(10)
+        ->and($result->cursor)->toBe('5000')
+        ->and($result->unfunded)->toBeFalse()
+        ->and($result->retryAt)->toBeNull()
+        ->and($result->failure)->toBeInstanceOf($failure)
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([1, 10, 100])
+        ->and(walletRefundedMicros())->toBe(10_000 + 100 * 10_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10 * 10_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+})->with([
+    'a server error' => [fn (ResponseSequence $pages): ResponseSequence => $pages->push(['title' => 'Service Unavailable'], 503), XInboxReadFailed::class],
+    'a refusal' => [fn (ResponseSequence $pages): ResponseSequence => $pages->push(['title' => 'Bad Request'], 400), XInboxReadFailed::class],
+    'a lost connection' => [fn (ResponseSequence $pages): ResponseSequence => $pages->pushFailedConnection(), ConnectionException::class],
+    'direct messages refused' => [fn (ResponseSequence $pages): ResponseSequence => $pages->push(['title' => 'Forbidden'], 403), DirectMessagesUnavailableException::class],
+]);
+
+test('a one to one event without participants takes the participant from the conversation id', function (): void {
+    $event = xDmEvent('5001', ['participant_ids' => null, 'sender_id' => '1']);
+    unset($event['participant_ids']);
+    Http::fake([xDmUrl() => Http::sequence()
+        ->push(xDmPage([$event]))
+        ->push(xDmPage([$event]))]);
+
+    $message = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since)->messages[0];
+
+    expect($message->subject->participantUsername)->toBe('fan')
+        ->and($message->subject->participantName)->toBe('Fan')
+        ->and($message->direction)->toBe(MessageDirection::Outbound)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a two person conversation that does not include the channel is left out', function (): void {
+    $events = [xDmEvent('5002', ['dm_conversation_id' => '8-9', 'participant_ids' => ['8', '9']]), xDmEvent('5001')];
+    Http::fake([xDmUrl() => Http::sequence()
+        ->push(xDmPage([$events[0]]))
+        ->push(xDmPage($events))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since);
+
+    expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['5001'])
+        ->and($result->cursor)->toBe('5002')
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
