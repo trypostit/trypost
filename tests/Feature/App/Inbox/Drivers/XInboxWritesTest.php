@@ -26,6 +26,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
@@ -546,4 +547,94 @@ test('a failed direct message with a link is retried at the direct message price
         ->and(walletCharges()->last()->amount_micros)->toBe(-15_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(0)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a send that went out but could not be stored is unconfirmed and cannot be retried', function (Closure $sending, string $path, array $answer): void {
+    Exceptions::fake();
+    Http::fake([config('trypost.platforms.x.api').$path => Http::response($answer, 201)]);
+    $message = $sending($this);
+    InboxMessage::saving(function (InboxMessage $saving): void {
+        if ($saving->delivery_status === DeliveryStatus::Sent) {
+            throw new RuntimeException('The database went away.');
+        }
+    });
+
+    SendInboxReply::dispatchSync($message->id);
+
+    $message->refresh();
+    expect($message->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($message->delivery_error)->toBe(InboxMessage::UNCONFIRMED)
+        ->and($message->canRetry())->toBeFalse()
+        ->and(walletCharges()->sole()->amount_micros)->toBe(-15_000)
+        ->and(xInboxWriteRefunds())->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Exceptions::assertReported(RuntimeException::class);
+})->with([
+    'a reply' => [fn (object $test): InboxMessage => xInboxSending($test->parent, 'Thanks!'), '/tweets', ['data' => ['id' => '777']]],
+    'a direct message' => [fn (object $test): InboxMessage => xInboxDirectMessageSending($test->directMessages, 'Hello there'), '/dm_conversations/with/9/messages', ['data' => ['dm_event_id' => '888']]],
+]);
+
+test('a send is marked as attempted before it goes out', function (): void {
+    $message = xInboxSending($this->parent, 'Thanks!');
+    $attemptedWhenSent = null;
+    Http::fake([$this->tweetsUrl => function () use ($message, &$attemptedWhenSent) {
+        $attemptedWhenSent = $message->fresh()->delivery_attempted_at;
+
+        return Http::response(['data' => ['id' => '777']], 201);
+    }]);
+
+    SendInboxReply::dispatchSync($message->id);
+
+    expect($attemptedWhenSent)->not->toBeNull()
+        ->and($message->fresh()->delivery_status)->toBe(DeliveryStatus::Sent)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a send whose worker died after it went out is unconfirmed and cannot be retried', function (Closure $sending): void {
+    $message = $sending($this);
+    $message->forceFill(['delivery_attempted_at' => now()])->save();
+
+    (new SendInboxReply($message->id))->failed(new RuntimeException('The worker was killed.'));
+
+    $message->refresh();
+    expect($message->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($message->delivery_error)->toBe(InboxMessage::UNCONFIRMED)
+        ->and($message->canRetry())->toBeFalse()
+        ->and(fn () => RetryInboxReply::execute($message))->toThrow(ValidationException::class)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+})->with([
+    'a reply' => [fn (object $test): InboxMessage => xInboxSending($test->parent, 'Thanks!')],
+    'a direct message' => [fn (object $test): InboxMessage => xInboxDirectMessageSending($test->directMessages, 'Hello there')],
+]);
+
+test('a send whose worker died before it went out can be retried', function (): void {
+    $message = xInboxSending($this->parent, 'Thanks!');
+
+    (new SendInboxReply($message->id))->failed(new RuntimeException('The worker was killed.'));
+
+    expect($message->fresh()->delivery_error)->toBe(InboxMessage::REPLY_FAILED)
+        ->and($message->fresh()->canRetry())->toBeTrue()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a direct message to a conversation that names no other participant fails before anything is charged', function (): void {
+    $this->directMessages->forceFill([
+        'platform_conversation_id' => '500',
+        'platform_conversation_hash' => InboxConversation::hashOf('500'),
+    ])->save();
+    Http::fake();
+    $message = xInboxDirectMessageSending($this->directMessages, 'Hello there');
+
+    SendInboxReply::dispatchSync($message->id);
+
+    expect($message->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($message->fresh()->delivery_error)->toBe(InboxMessage::MESSAGES_UNAVAILABLE)
+        ->and(walletCharges())->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertNothingSent();
 });

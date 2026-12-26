@@ -30,6 +30,7 @@ class RetryInboxReply
             $message->forceFill([
                 'delivery_status' => DeliveryStatus::Sending,
                 'delivery_error' => null,
+                'delivery_attempted_at' => null,
             ])->save();
 
             return $message;

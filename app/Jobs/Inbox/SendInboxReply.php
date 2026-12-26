@@ -26,6 +26,7 @@ use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
+use App\Services\Inbox\Contracts\NeverResendsUnconfirmed;
 use App\Services\Inbox\InboxDrivers;
 use App\Support\Inbox\RedactedError;
 use Illuminate\Bus\Queueable;
@@ -69,16 +70,20 @@ class SendInboxReply implements ShouldQueue
                 throw new PlatformUnavailableException('No inbox driver available for this reply.');
             }
 
-            $sent = $message->conversation?->isFlat()
-                ? $this->sendDirectMessage($driver, $message)
-                : $this->sendReply($driver, $message);
+            $sent = $this->send($driver, $message);
         } catch (Throwable $exception) {
             $this->markUnsent($message, $exception);
 
             return;
         }
 
-        $outbound = $this->store($message, $sent);
+        try {
+            $outbound = $this->store($message, $sent);
+        } catch (Throwable $exception) {
+            $this->markFailed($message, $exception, $this->failureAfterSending($message));
+
+            return;
+        }
 
         MarkInboxTreeAnswered::execute($outbound);
 
@@ -88,6 +93,32 @@ class SendInboxReply implements ShouldQueue
             RecountInboxConversation::execute($conversation);
             InboxUpdated::dispatch($conversation->workspace_id, $conversation->id);
         }
+    }
+
+    private function send(InboxDriver $driver, InboxMessage $message): SentReply
+    {
+        if ($driver instanceof NeverResendsUnconfirmed) {
+            $message->forceFill(['delivery_attempted_at' => now()])->save();
+        }
+
+        if ($message->conversation?->isFlat()) {
+            return $this->sendDirectMessage($driver, $message);
+        }
+
+        return $this->sendReply($driver, $message);
+    }
+
+    /**
+     * A send that may have gone out is never offered again, so a failure
+     * after it (storing it, or the worker dying) leaves it unconfirmed.
+     */
+    private function failureAfterSending(InboxMessage $message): string
+    {
+        if (filled($message->delivery_attempted_at)) {
+            return InboxMessage::UNCONFIRMED;
+        }
+
+        return InboxMessage::REPLY_FAILED;
     }
 
     private function markUnsent(InboxMessage $message, Throwable $exception): void
@@ -231,7 +262,7 @@ class SendInboxReply implements ShouldQueue
 
         $message->forceFill([
             'delivery_status' => DeliveryStatus::Failed,
-            'delivery_error' => InboxMessage::REPLY_FAILED,
+            'delivery_error' => $this->failureAfterSending($message),
         ])->save();
 
         $conversation = InboxConversation::query()->find($message->inbox_conversation_id);

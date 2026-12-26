@@ -29,6 +29,7 @@ use App\Services\Inbox\Concerns\InboxHttpClient;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\KeepsCursorOnBackfill;
+use App\Services\Inbox\Contracts\NeverResendsUnconfirmed;
 use App\Services\Inbox\Drivers\Concerns\ChargesXInboxReads;
 use App\Services\Inbox\Drivers\Concerns\ChargesXInboxWrites;
 use App\Services\Inbox\Drivers\X\XConversationRoots;
@@ -47,7 +48,7 @@ use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Throwable;
 
-class XInboxDriver implements DirectMessageDriver, InboxDriver, KeepsCursorOnBackfill
+class XInboxDriver implements DirectMessageDriver, InboxDriver, KeepsCursorOnBackfill, NeverResendsUnconfirmed
 {
     use ChargesXInboxReads, ChargesXInboxWrites, InboxHttpClient;
 

@@ -72,6 +72,7 @@ class InboxMessage extends Model
             'meta' => 'array',
             'platform_created_at' => 'datetime',
             'observed_at' => 'datetime',
+            'delivery_attempted_at' => 'datetime',
             'answered_at' => 'datetime',
             'resolved_at' => 'datetime',
             'removed_at' => 'datetime',
