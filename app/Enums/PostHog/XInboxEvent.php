@@ -8,4 +8,13 @@ enum XInboxEvent: string
 {
     case Enabled = 'x_inbox.enabled';
     case Disabled = 'x_inbox.disabled';
+
+    public static function toggled(bool $enabled): self
+    {
+        if ($enabled) {
+            return self::Enabled;
+        }
+
+        return self::Disabled;
+    }
 }

@@ -4,16 +4,16 @@ declare(strict_types=1);
 
 namespace App\Jobs\PostHog;
 
-use App\Enums\PostHog\XAnalyticsEvent;
 use App\Models\SocialAccount;
 use App\Services\PostHogService;
+use BackedEnum;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 
-class TrackXAnalyticsToggled implements ShouldQueue
+class TrackChannelSwitchToggled implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable, SerializesModels;
 
@@ -24,18 +24,9 @@ class TrackXAnalyticsToggled implements ShouldQueue
     public function __construct(
         public string $userId,
         public string $socialAccountId,
-        public bool $enabled,
+        public BackedEnum $event,
     ) {
         $this->onQueue('posthog');
-    }
-
-    public function event(): XAnalyticsEvent
-    {
-        if ($this->enabled) {
-            return XAnalyticsEvent::Enabled;
-        }
-
-        return XAnalyticsEvent::Disabled;
     }
 
     public function handle(PostHogService $postHog): void
@@ -52,7 +43,7 @@ class TrackXAnalyticsToggled implements ShouldQueue
 
         $postHog->capture(
             $this->userId,
-            $this->event()->value,
+            (string) $this->event->value,
             [
                 'social_account_id' => $channel->id,
                 'workspace_id' => $channel->workspace_id,

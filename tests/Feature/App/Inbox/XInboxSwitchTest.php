@@ -6,7 +6,7 @@ use App\Actions\Inbox\UpdateChannelXInbox;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\PostHog\XInboxEvent;
 use App\Enums\SocialAccount\Platform;
-use App\Jobs\PostHog\TrackXInboxToggled;
+use App\Jobs\PostHog\TrackChannelSwitchToggled;
 use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
 use App\Models\User;
@@ -39,14 +39,14 @@ function fakeXInboxDriver(): void
 
 test('the owner turns the X inbox on and off', function () {
     enablePostHog();
-    Bus::fake([TrackXInboxToggled::class]);
+    Bus::fake([TrackChannelSwitchToggled::class]);
 
     $this->actingAs($this->owner)
         ->put(route('app.channels.x-inbox.update', $this->channel), ['enabled' => true])
         ->assertNoContent();
 
     expect($this->channel->fresh()->x_inbox_enabled_at)->not->toBeNull();
-    Bus::assertDispatched(TrackXInboxToggled::class, fn (TrackXInboxToggled $job): bool => $job->enabled
+    Bus::assertDispatched(TrackChannelSwitchToggled::class, fn (TrackChannelSwitchToggled $job): bool => $job->event === XInboxEvent::Enabled
         && $job->socialAccountId === $this->channel->id
         && $job->userId === $this->owner->id);
 
@@ -55,20 +55,20 @@ test('the owner turns the X inbox on and off', function () {
         ->assertNoContent();
 
     expect($this->channel->fresh()->x_inbox_enabled_at)->toBeNull();
-    Bus::assertDispatched(TrackXInboxToggled::class, fn (TrackXInboxToggled $job): bool => ! $job->enabled);
+    Bus::assertDispatched(TrackChannelSwitchToggled::class, fn (TrackChannelSwitchToggled $job): bool => $job->event === XInboxEvent::Disabled);
 });
 
-test('turning the inbox on or off is captured as its own event with the channel and the workspace', function (bool $enabled, XInboxEvent $event) {
+test('turning the inbox on or off is captured as its own event with the channel and the workspace', function (XInboxEvent $event) {
     enablePostHog();
     $postHog = $this->mock(PostHogService::class);
     $postHog->shouldReceive('capture')->once()->withArgs(fn (string $userId, string $captured, array $properties): bool => $userId === $this->owner->id
         && $captured === $event->value
         && $properties === ['social_account_id' => $this->channel->id, 'workspace_id' => $this->workspace->id]);
 
-    (new TrackXInboxToggled($this->owner->id, $this->channel->id, $enabled))->handle($postHog);
+    (new TrackChannelSwitchToggled($this->owner->id, $this->channel->id, $event))->handle($postHog);
 })->with([
-    'on' => [true, XInboxEvent::Enabled],
-    'off' => [false, XInboxEvent::Disabled],
+    'on' => [XInboxEvent::Enabled],
+    'off' => [XInboxEvent::Disabled],
 ]);
 
 test('a member cannot', function () {

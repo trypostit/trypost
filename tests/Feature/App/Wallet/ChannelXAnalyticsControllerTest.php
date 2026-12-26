@@ -8,7 +8,7 @@ use App\Enums\Analytics\SyncStatus;
 use App\Enums\PostHog\XAnalyticsEvent;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
-use App\Jobs\PostHog\TrackXAnalyticsToggled;
+use App\Jobs\PostHog\TrackChannelSwitchToggled;
 use App\Models\AnalyticsAccountDailySnapshot;
 use App\Models\AnalyticsPublicationDailySnapshot;
 use App\Models\AnalyticsSyncState;
@@ -34,7 +34,7 @@ beforeEach(function (): void {
 
 test('the owner turns X analytics on and the import of its history starts', function () {
     enablePostHog();
-    Bus::fake([TrackXAnalyticsToggled::class]);
+    Bus::fake([TrackChannelSwitchToggled::class]);
 
     $this->actingAs($this->owner)
         ->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => true])
@@ -44,15 +44,14 @@ test('the owner turns X analytics on and the import of its history starts', func
 
     Queue::assertPushedTimes(BootstrapAccountAnalytics::class, 1);
     Queue::assertPushed(BootstrapAccountAnalytics::class, fn (BootstrapAccountAnalytics $job): bool => $job->socialAccountId === $this->channel->id);
-    Bus::assertDispatched(TrackXAnalyticsToggled::class, fn (TrackXAnalyticsToggled $job): bool => $job->enabled
+    Bus::assertDispatched(TrackChannelSwitchToggled::class, fn (TrackChannelSwitchToggled $job): bool => $job->event === XAnalyticsEvent::Enabled
         && $job->socialAccountId === $this->channel->id
-        && $job->userId === $this->owner->id
-        && $job->event() === XAnalyticsEvent::Enabled);
+        && $job->userId === $this->owner->id);
 });
 
 test('a second request to turn it on that started before the first one ended changes nothing', function () {
     enablePostHog();
-    Bus::fake([TrackXAnalyticsToggled::class]);
+    Bus::fake([TrackChannelSwitchToggled::class]);
     $first = $this->channel->fresh();
     $second = $this->channel->fresh();
     $channelLocks = lockingSelectsOn('social_accounts');
@@ -65,7 +64,7 @@ test('a second request to turn it on that started before the first one ended cha
     expect($this->channel->fresh()->x_analytics_enabled_at->equalTo($enabledAt))->toBeTrue()
         ->and($channelLocks)->toHaveCount(2);
     Queue::assertPushedTimes(BootstrapAccountAnalytics::class, 1);
-    Bus::assertDispatchedTimes(TrackXAnalyticsToggled::class, 1);
+    Bus::assertDispatchedTimes(TrackChannelSwitchToggled::class, 1);
 });
 
 test('turning it on again runs no second import for a channel that finished one before the wallet', function () {
@@ -113,7 +112,7 @@ test('turning it on moves discovery past the time it was off and keeps the impor
 
 test('the owner turns it off', function () {
     enablePostHog();
-    Bus::fake([TrackXAnalyticsToggled::class]);
+    Bus::fake([TrackChannelSwitchToggled::class]);
     $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
 
     $this->actingAs($this->owner)
@@ -121,16 +120,16 @@ test('the owner turns it off', function () {
         ->assertNoContent();
 
     expect($this->channel->fresh()->x_analytics_enabled_at)->toBeNull();
-    Bus::assertDispatched(TrackXAnalyticsToggled::class, fn (TrackXAnalyticsToggled $job): bool => $job->event() === XAnalyticsEvent::Disabled);
+    Bus::assertDispatched(TrackChannelSwitchToggled::class, fn (TrackChannelSwitchToggled $job): bool => $job->event === XAnalyticsEvent::Disabled);
 });
 
 test('tracking is skipped when PostHog is off', function () {
     config(['services.posthog.enabled' => false]);
-    Bus::fake([TrackXAnalyticsToggled::class]);
+    Bus::fake([TrackChannelSwitchToggled::class]);
 
     $this->actingAs($this->owner)->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => true])->assertNoContent();
 
-    Bus::assertNotDispatched(TrackXAnalyticsToggled::class);
+    Bus::assertNotDispatched(TrackChannelSwitchToggled::class);
 });
 
 test('a workspace admin who is not the owner cannot change it', function () {
@@ -300,7 +299,7 @@ test('setting the state it already has changes nothing and tracks nothing', func
         'collector' => SyncCollector::PublicationDiscovery,
         'high_watermark_at' => now()->subDays(30),
     ]);
-    Bus::fake([TrackXAnalyticsToggled::class]);
+    Bus::fake([TrackChannelSwitchToggled::class]);
 
     $this->actingAs($this->owner)->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => true])->assertNoContent();
     $enabledAt = $this->channel->fresh()->x_analytics_enabled_at;
@@ -311,12 +310,12 @@ test('setting the state it already has changes nothing and tracks nothing', func
 
     expect($this->channel->fresh()->x_analytics_enabled_at->equalTo($enabledAt))->toBeTrue()
         ->and(AnalyticsSyncState::query()->where('social_account_id', $this->channel->id)->forCollector(SyncCollector::PublicationDiscovery)->value('high_watermark_at'))->toEqual($watermark);
-    Bus::assertDispatchedTimes(TrackXAnalyticsToggled::class, 1);
+    Bus::assertDispatchedTimes(TrackChannelSwitchToggled::class, 1);
 
     $this->actingAs($this->owner)->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => false])->assertNoContent();
     $this->actingAs($this->owner)->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => false])->assertNoContent();
 
-    Bus::assertDispatchedTimes(TrackXAnalyticsToggled::class, 2);
+    Bus::assertDispatchedTimes(TrackChannelSwitchToggled::class, 2);
 });
 
 test('listing channels runs no extra query per X channel', function () {
