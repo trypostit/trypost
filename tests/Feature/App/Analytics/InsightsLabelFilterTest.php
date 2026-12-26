@@ -16,7 +16,7 @@ use App\Models\WorkspaceLabel;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
@@ -56,7 +56,7 @@ beforeEach(function () {
     }
 });
 
-test('the workspace insights page offers the labels and counts only the posts of the picked ones', function (Closure $query, int $posts, int $reactions) {
+test('the workspace insights page offers the labels and counts only the posts of the picked ones', function (Closure $query, int $posts, int $reactions): void {
     $filters = $query($this->label);
 
     $this->actingAs($this->user)
@@ -79,7 +79,7 @@ test('the workspace insights page offers the labels and counts only the posts of
     'the label or untagged' => [fn (WorkspaceLabel $label): array => ['labels' => [$label->id], 'untagged' => 1], 2, 14],
 ]);
 
-test('a label of another workspace or a deleted one matches no post instead of failing, and a malformed id is refused', function () {
+test('a label of another workspace or a deleted one matches no post instead of failing, and a malformed id is refused', function (): void {
     $foreign = WorkspaceLabel::factory()->create();
     $deleted = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $this->account->posts()->first()->labels()->attach($deleted);
@@ -102,7 +102,7 @@ test('a label of another workspace or a deleted one matches no post instead of f
         ->assertJsonValidationErrors('labels.0');
 });
 
-test('the insights export counts only the posts of the picked labels', function () {
+test('the insights export counts only the posts of the picked labels', function (): void {
     $content = $this->actingAs($this->user)
         ->get(route('app.insights.download', ['format' => 'csv', ...$this->range, 'labels' => [$this->label->id]]))
         ->assertOk()
@@ -115,7 +115,7 @@ test('the insights export counts only the posts of the picked labels', function 
         ->and($rows)->toContain(['Reactions', '10', '', '']);
 });
 
-test('the label filter combines with the channel filter', function () {
+test('the label filter combines with the channel filter', function (): void {
     $facebook = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Facebook]);
     $post = Post::factory()->forAccount($facebook)->published()->create(['user_id' => $this->user->id]);
     $post->labels()->attach($this->label);

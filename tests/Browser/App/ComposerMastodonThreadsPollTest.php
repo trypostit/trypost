@@ -11,7 +11,7 @@ use App\Models\SocialAccount;
 use App\Support\Social\MastodonPoll;
 use Illuminate\Support\Str;
 
-test('a mastodon poll schedules with its length, multiple choice and hidden votes', function () {
+test('a mastodon poll schedules with its length, multiple choice and hidden votes', function (): void {
     $post = seedPollComposerPost(ContentType::MastodonPost, ['status' => Status::Scheduled, 'scheduled_at' => now()->addDay(), 'meta' => ['visibility' => 'public']]);
     $id = $post->social_account_id;
     $page = openPollComposer($post);
@@ -44,7 +44,7 @@ test('a mastodon poll schedules with its length, multiple choice and hidden vote
     $page->assertNoJavaScriptErrors();
 });
 
-test('removing a mastodon poll returns to a mastodon post', function () {
+test('removing a mastodon poll returns to a mastodon post', function (): void {
     $post = seedPollComposerPost(ContentType::MastodonPoll, ['meta' => ['poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60]]]);
     $id = $post->social_account_id;
     $page = openPollComposer($post);
@@ -61,7 +61,7 @@ test('removing a mastodon poll returns to a mastodon post', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a mastodon thread reply turns into a poll and saves it on the reply', function () {
+test('a mastodon thread reply turns into a poll and saves it on the reply', function (): void {
     $post = seedPollComposerPost(ContentType::MastodonPost);
     $id = $post->social_account_id;
     $page = openPollComposer($post);
@@ -86,7 +86,7 @@ test('a mastodon thread reply turns into a poll and saves it on the reply', func
     $page->assertNoJavaScriptErrors();
 });
 
-test('a threads poll has choices only, no length, and schedules', function () {
+test('a threads poll has choices only, no length, and schedules', function (): void {
     $post = seedPollComposerPost(ContentType::ThreadsPost, ['status' => Status::Scheduled, 'scheduled_at' => now()->addDay()]);
     $id = $post->social_account_id;
     $page = openPollComposer($post);
@@ -111,7 +111,7 @@ test('a threads poll has choices only, no length, and schedules', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a threads post starts a thread whose reply turns into a poll, shown under the post', function () {
+test('a threads post starts a thread whose reply turns into a poll, shown under the post', function (): void {
     $post = seedPollComposerPost(ContentType::ThreadsPost);
     $id = $post->social_account_id;
     $page = openPollComposer($post);
@@ -137,7 +137,7 @@ test('a threads post starts a thread whose reply turns into a poll, shown under 
     $page->assertNoJavaScriptErrors();
 });
 
-test('removing the poll from a threads post keeps its replies and switches to a plain post', function () {
+test('removing the poll from a threads post keeps its replies and switches to a plain post', function (): void {
     $replies = [['text' => 'Second post', 'media' => []]];
     $post = seedPollComposerPost(ContentType::ThreadsPoll, [
         'meta' => ['poll' => ['options' => ['Tabs', 'Spaces']], 'thread_replies' => $replies],
@@ -159,7 +159,7 @@ test('removing the poll from a threads post keeps its replies and switches to a 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a mastodon poll stays behind the content warning in the preview', function () {
+test('a mastodon poll stays behind the content warning in the preview', function (): void {
     $post = seedPollComposerPost(ContentType::MastodonPoll, ['meta' => ['poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60]]]);
     $page = openPollComposer($post);
     waitForText($page, '@mastodon-preview-poll', 'Spaces');
@@ -172,7 +172,7 @@ test('a mastodon poll stays behind the content warning in the preview', function
         ->assertNoJavaScriptErrors();
 });
 
-test('a reopened poll closes without an unsaved change', function (ContentType $type, array $poll, string $choice) {
+test('a reopened poll closes without an unsaved change', function (ContentType $type, array $poll, string $choice): void {
     $post = seedPollComposerPost($type, ['meta' => ['poll' => $poll]]);
     $page = openPollComposer($post);
     waitFor($page, "@{$choice}");
@@ -188,7 +188,7 @@ test('a reopened poll closes without an unsaved change', function (ContentType $
     'threads' => [ContentType::ThreadsPoll, ['options' => ['Tabs', 'Spaces']], 'threads-poll-choice-1'],
 ]);
 
-test('a stored poll edited back to what it was closes without an unsaved change', function (array $poll) {
+test('a stored poll edited back to what it was closes without an unsaved change', function (array $poll): void {
     $post = seedPollComposerPost(ContentType::MastodonPoll, ['meta' => ['poll' => $poll]]);
     $page = openPollComposer($post);
     waitFor($page, '@mastodon-poll-choice-1');
@@ -210,7 +210,7 @@ test('a stored poll edited back to what it was closes without an unsaved change'
     'keys in the order MySQL returns them' => [['options' => ['Tabs', 'Spaces'], 'multiple' => true, 'hide_totals' => false, 'duration_minutes' => 60]],
 ]);
 
-test('a saved mastodon poll switched to post and back brings the poll back with no unsaved change', function () {
+test('a saved mastodon poll switched to post and back brings the poll back with no unsaved change', function (): void {
     $post = seedPollComposerPost(ContentType::MastodonPoll, ['meta' => ['poll' => ['options' => ['Tabs', 'Spaces', 'Both'], 'duration_minutes' => 4320, 'multiple' => true, 'hide_totals' => true]]]);
     $id = $post->social_account_id;
     $page = openPollComposer($post);
@@ -233,7 +233,7 @@ test('a saved mastodon poll switched to post and back brings the poll back with 
         ->assertNoJavaScriptErrors();
 });
 
-test('a saved threads poll switched to a ghost post and back brings the poll back with no unsaved change', function () {
+test('a saved threads poll switched to a ghost post and back brings the poll back with no unsaved change', function (): void {
     $post = seedPollComposerPost(ContentType::ThreadsPoll, ['meta' => ['poll' => ['options' => ['Tabs', 'Spaces', 'Both']]]]);
     $id = $post->social_account_id;
     $page = openPollComposer($post);
@@ -253,7 +253,7 @@ test('a saved threads poll switched to a ghost post and back brings the poll bac
         ->assertNoJavaScriptErrors();
 });
 
-test('a saved draft with a poll on a mastodon thread reply closes without an unsaved change', function () {
+test('a saved draft with a poll on a mastodon thread reply closes without an unsaved change', function (): void {
     $post = seedPollComposerPost(ContentType::MastodonPost, ['meta' => ['thread_replies' => [
         ['text' => 'Tabs or spaces?', 'media' => [], 'poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60, 'multiple' => true, 'hide_totals' => false]],
     ]]]);
@@ -268,7 +268,7 @@ test('a saved draft with a poll on a mastodon thread reply closes without an uns
         ->assertNoJavaScriptErrors();
 });
 
-test('a poll picked while its network was the only one turns back into its post when another network joins, so shared media saves', function (ContentType $postType, ContentType $pollType) {
+test('a poll picked while its network was the only one turns back into its post when another network joins, so shared media saves', function (ContentType $postType, ContentType $pollType): void {
     $post = seedPollComposerPost($postType);
     $account = $post->socialAccount;
     $linkedIn = SocialAccount::factory()->linkedin()->create(['workspace_id' => $post->workspace_id]);
@@ -320,7 +320,7 @@ test('a poll picked while its network was the only one turns back into its post 
     'threads' => [ContentType::ThreadsPost, ContentType::ThreadsPoll],
 ]);
 
-test('thirty days locks the hours and minutes of a mastodon poll', function () {
+test('thirty days locks the hours and minutes of a mastodon poll', function (): void {
     $post = seedPollComposerPost(ContentType::MastodonPoll, ['meta' => ['poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 1520]]]);
     $page = openPollComposer($post);
     waitFor($page, '@mastodon-poll-days');
@@ -343,7 +343,7 @@ test('thirty days locks the hours and minutes of a mastodon poll', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the mastodon preview shows a multiple choice poll with its choices and length', function () {
+test('the mastodon preview shows a multiple choice poll with its choices and length', function (): void {
     $post = seedPollComposerPost(ContentType::MastodonPoll, ['meta' => ['poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 43200, 'multiple' => true]]]);
     $page = openPollComposer($post);
     waitForText($page, '@mastodon-preview-poll', '30 days left');
@@ -353,7 +353,7 @@ test('the mastodon preview shows a multiple choice poll with its choices and len
         ->assertNoJavaScriptErrors();
 });
 
-test('a mastodon thread reply with media cannot turn into a poll and says why', function () {
+test('a mastodon thread reply with media cannot turn into a poll and says why', function (): void {
     $post = seedPollComposerPost(ContentType::MastodonPost);
     $id = $post->social_account_id;
     $image = Media::factory()->ownedByPost($post)->create(['mime_type' => 'image/png']);
@@ -369,7 +369,7 @@ test('a mastodon thread reply with media cannot turn into a poll and says why', 
         ->assertNoJavaScriptErrors();
 });
 
-test('removing a mastodon thread reply poll gives the reply its media back', function () {
+test('removing a mastodon thread reply poll gives the reply its media back', function (): void {
     $post = seedPollComposerPost(ContentType::MastodonPost);
     $id = $post->social_account_id;
     $page = openPollComposer($post);
@@ -388,7 +388,7 @@ test('removing a mastodon thread reply poll gives the reply its media back', fun
         ->assertNoJavaScriptErrors();
 });
 
-test('a server error on the poll shows on the mastodon card when mastodon is not the first channel', function () {
+test('a server error on the poll shows on the mastodon card when mastodon is not the first channel', function (): void {
     $post = seedPollComposerPost(ContentType::MastodonPost);
     $mastodon = $post->socialAccount;
     $linkedIn = SocialAccount::factory()->linkedin()->create(['workspace_id' => $post->workspace_id]);
@@ -420,7 +420,7 @@ test('a server error on the poll shows on the mastodon card when mastodon is not
     expect(Post::query()->where('workspace_id', $post->workspace_id)->count())->toBe(1);
 });
 
-test('a mastodon poll choice the server refuses as too long is marked on that choice only', function () {
+test('a mastodon poll choice the server refuses as too long is marked on that choice only', function (): void {
     $post = seedPollComposerPost(ContentType::MastodonPoll, ['meta' => ['poll' => ['options' => [Str::repeat('a', MastodonPoll::OPTION_MAX_LENGTH + 1), 'Spaces'], 'duration_minutes' => 60]]]);
     $page = openPollComposer($post);
     waitFor($page, '@mastodon-poll-choice-1');
@@ -437,7 +437,7 @@ test('a mastodon poll choice the server refuses as too long is marked on that ch
     expect(data_get($post->fresh()->meta, 'poll.options.0'))->toBe(Str::repeat('a', MastodonPoll::OPTION_MAX_LENGTH + 1));
 });
 
-test('a mastodon poll length the server refuses shows the range under the length', function () {
+test('a mastodon poll length the server refuses shows the range under the length', function (): void {
     $post = seedPollComposerPost(ContentType::MastodonPoll, ['meta' => ['poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 50000]]]);
     $page = openPollComposer($post);
     waitFor($page, '@mastodon-poll-days');
@@ -450,7 +450,7 @@ test('a mastodon poll length the server refuses shows the range under the length
     expect(data_get($post->fresh()->meta, 'poll.duration_minutes'))->toBe(50000);
 });
 
-test('a thread reply on a network without polls has no poll button', function (ContentType $type) {
+test('a thread reply on a network without polls has no poll button', function (ContentType $type): void {
     $post = seedPollComposerPost($type);
     $id = $post->social_account_id;
 

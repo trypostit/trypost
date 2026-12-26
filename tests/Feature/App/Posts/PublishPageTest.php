@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $this->travelTo(CarbonImmutable::parse('2026-10-05 10:00:00', 'UTC'));
 
@@ -112,7 +112,7 @@ function publishPageQueryCount(object $test, string $tab, int $postsPerStatus): 
     return ['shell' => $shell, 'list' => $list];
 }
 
-test('the all-channels page defaults to the queue in the user time zone with channel slots', function () {
+test('the all-channels page defaults to the queue in the user time zone with channel slots', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.posts.index'))
         ->assertOk()
@@ -134,7 +134,7 @@ test('the all-channels page defaults to the queue in the user time zone with cha
                 ->has('posts.data', 0)));
 });
 
-test('the channel page renders the channel scope with its goal and weekly count', function () {
+test('the channel page renders the channel scope with its goal and weekly count', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.channels.publish', $this->channel))
         ->assertOk()
@@ -149,7 +149,7 @@ test('the channel page renders the channel scope with its goal and weekly count'
                 ->where('queue.days.0.items.0.channel_id', $this->channel->id)));
 });
 
-test('the drafts tab returns only drafts and no queue', function () {
+test('the drafts tab returns only drafts and no queue', function (): void {
     $undated = publishPagePost($this->channel, PostStatus::Draft, ['scheduled_at' => null]);
     $dated = publishPagePost($this->channel, PostStatus::Draft, ['scheduled_at' => now()->addDay()]);
     publishPagePost($this->channel, PostStatus::Scheduled, ['scheduled_at' => now()->addDay()]);
@@ -170,7 +170,7 @@ test('the drafts tab returns only drafts and no queue', function () {
                 ->where('posts.data.0.social_account.has_posting_schedule', true)));
 });
 
-test('the sent tab returns settled posts newest first with metrics', function () {
+test('the sent tab returns settled posts newest first with metrics', function (): void {
     $older = publishPagePost($this->channel, PostStatus::Published, ['published_at' => now()->subDays(3)], [
         'publish_status' => PlatformStatus::Published,
         'published_at' => now()->subDays(3),
@@ -199,7 +199,7 @@ test('the sent tab returns settled posts newest first with metrics', function ()
                 ->where('posts.data.2.metrics.reason', MetricsUnavailableReason::NotPublished->value)));
 });
 
-test('the sent tab lets a post deleted on the network be deleted, and keeps other published posts', function () {
+test('the sent tab lets a post deleted on the network be deleted, and keeps other published posts', function (): void {
     $live = publishPagePost($this->channel, PostStatus::Published, ['published_at' => now()->subDays(2)], ['publish_status' => PlatformStatus::Published]);
     $deleted = publishPagePost($this->channel, PostStatus::Published, ['published_at' => now()->subDay()], ['publish_status' => PlatformStatus::Deleted]);
 
@@ -216,7 +216,7 @@ test('the sent tab lets a post deleted on the network be deleted, and keeps othe
                 ->where('posts.data.1.can_delete', false)));
 });
 
-test('the sent tab lets a post failed for the daily limit be edited, and keeps other failed posts locked', function () {
+test('the sent tab lets a post failed for the daily limit be edited, and keeps other failed posts locked', function (): void {
     $limited = publishPagePost($this->channel, PostStatus::Failed, ['published_at' => null, 'scheduled_at' => now()->subDay()], [
         'publish_status' => PlatformStatus::Failed,
         'error_context' => ['category' => ErrorCategory::DailyLimit->value],
@@ -239,7 +239,7 @@ test('the sent tab lets a post failed for the daily limit be edited, and keeps o
                 ->where('posts.data.1.can_delete', false)));
 });
 
-test('a member who needs approval may edit their own and another member\'s post failed for the daily limit', function () {
+test('a member who needs approval may edit their own and another member\'s post failed for the daily limit', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
     $limitFailure = ['publish_status' => PlatformStatus::Failed, 'error_context' => ['category' => ErrorCategory::DailyLimit->value]];
     $own = publishPagePost($this->channel, PostStatus::Failed, ['user_id' => $member->id, 'published_at' => null, 'scheduled_at' => now()->subDay()], $limitFailure);
@@ -256,7 +256,7 @@ test('a member who needs approval may edit their own and another member\'s post 
                 ->where('posts.data.1.can_edit', true)));
 });
 
-test('the sent tab places a failed post at the time it was attempted, not when its row was last touched', function () {
+test('the sent tab places a failed post at the time it was attempted, not when its row was last touched', function (): void {
     $older = publishPagePost($this->channel, PostStatus::Published, ['published_at' => now()->subDays(3), 'updated_at' => now()->subDays(3)]);
     $newer = publishPagePost($this->channel, PostStatus::Published, ['published_at' => now()->subDay(), 'updated_at' => now()]);
     $failed = publishPagePost($this->channel, PostStatus::Failed, ['published_at' => null, 'scheduled_at' => now()->subDays(2), 'updated_at' => now()]);
@@ -273,7 +273,7 @@ test('the sent tab places a failed post at the time it was attempted, not when i
                 ->where('posts.data.3.id', $unscheduledFailed->id)));
 });
 
-test('the sent tab lists failed posts with the published ones, never a publishing one', function () {
+test('the sent tab lists failed posts with the published ones, never a publishing one', function (): void {
     $older = publishPagePost($this->channel, PostStatus::Published, ['published_at' => now()->subDays(4)]);
     $published = publishPagePost($this->channel, PostStatus::Published, ['published_at' => now()->subDays(3)]);
     $failed = publishPagePost($this->channel, PostStatus::Failed, ['scheduled_at' => now()->subDays(2)]);
@@ -296,7 +296,7 @@ test('the sent tab lists failed posts with the published ones, never a publishin
                 ->has('posts.data', 3)));
 });
 
-test('a focused failed post opens the sent tab', function () {
+test('a focused failed post opens the sent tab', function (): void {
     $post = publishPagePost($this->channel, PostStatus::Failed, ['scheduled_at' => now()->subDay()]);
 
     $this->actingAs($this->user)
@@ -308,7 +308,7 @@ test('a focused failed post opens the sent tab', function () {
                 ->where('posts.data.0.id', $post->id)));
 });
 
-test('a focused publishing post opens the queue tab in its publishing group', function () {
+test('a focused publishing post opens the queue tab in its publishing group', function (): void {
     $post = publishPagePost($this->channel, PostStatus::Publishing, ['scheduled_at' => now()->subMinute()]);
 
     $this->actingAs($this->user)
@@ -321,7 +321,7 @@ test('a focused publishing post opens the queue tab in its publishing group', fu
                 ->where('queue.publishing.0.id', $post->id)));
 });
 
-test('a publishing post waiting for a network limit carries its retry time to the card', function () {
+test('a publishing post waiting for a network limit carries its retry time to the card', function (): void {
     $retryAt = now()->addHour();
     $post = publishPagePost($this->channel, PostStatus::Publishing, ['scheduled_at' => now()->subMinute()], [
         'publish_status' => PlatformStatus::Retrying,
@@ -339,12 +339,12 @@ test('a publishing post waiting for a network limit carries its retry time to th
                 ->where('queue.publishing.0.retry_at', $retryAt->toJSON())));
 });
 
-test('a partial reload resolves only the props it asks for', function () {
+test('a partial reload resolves only the props it asks for', function (): void {
     DB::enableQueryLog();
 
     $this->actingAs($this->user)
         ->get(route('app.posts.index'))
-        ->assertInertia(function (AssertableInertia $page) {
+        ->assertInertia(function (AssertableInertia $page): void {
             DB::flushQueryLog();
 
             $page->reloadOnly(['queue', 'counts'], fn (AssertableInertia $reload) => $reload
@@ -363,7 +363,7 @@ test('a partial reload resolves only the props it asks for', function () {
         ->and($queries->filter(fn (string $query): bool => str_contains($query, 'signatures')))->toBeEmpty();
 });
 
-test('tab values resolve to a known tab', function (string $requested, string $expected) {
+test('tab values resolve to a known tab', function (string $requested, string $expected): void {
     $this->actingAs($this->user)
         ->get(route('app.posts.index', ['tab' => $requested]))
         ->assertOk()
@@ -376,7 +376,7 @@ test('tab values resolve to a known tab', function (string $requested, string $e
     'unknown' => ['everything', 'queue'],
 ]);
 
-test('counts follow the page scope', function () {
+test('counts follow the page scope', function (): void {
     $other = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
     publishPagePost($this->channel, PostStatus::Scheduled, ['scheduled_at' => now()->addDay()]);
@@ -402,7 +402,7 @@ test('counts follow the page scope', function () {
             ->where('filters.channels', [$other->id]));
 });
 
-test('the queue no longer carries failed posts and lists publishing ones apart from the timeline', function () {
+test('the queue no longer carries failed posts and lists publishing ones apart from the timeline', function (): void {
     publishPagePost($this->channel, PostStatus::Failed, ['scheduled_at' => now()->subDay()]);
     $publishing = publishPagePost($this->channel, PostStatus::Publishing, ['scheduled_at' => now()->subMinute()]);
     publishPagePost($this->channel, PostStatus::Published, ['published_at' => now()->subDay()]);
@@ -426,7 +426,7 @@ test('the queue no longer carries failed posts and lists publishing ones apart f
                 ->where('queue.publishing.0.id', $publishing->id)));
 });
 
-test('publishing posts follow the queue scope and filters, oldest first', function () {
+test('publishing posts follow the queue scope and filters, oldest first', function (): void {
     $other = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
 
@@ -459,7 +459,7 @@ test('publishing posts follow the queue scope and filters, oldest first', functi
         ->and($this->get(route('app.channels.publish', $this->channel))->viewData('page')['props']['counts']['queue'])->toBe(2);
 });
 
-test('scheduled posts in the queue are sent as paginated cards', function () {
+test('scheduled posts in the queue are sent as paginated cards', function (): void {
     $post = publishPagePost($this->channel, PostStatus::Scheduled, [
         'schedule_mode' => ScheduleMode::Queue,
         'scheduled_at' => CarbonImmutable::parse('2026-10-06 12:00:00', 'UTC'),
@@ -475,7 +475,7 @@ test('scheduled posts in the queue are sent as paginated cards', function () {
                 ->where('posts.data.0.social_account.has_posting_schedule', true)));
 });
 
-test('an invalid time zone and an oversized queue window fall back safely', function () {
+test('an invalid time zone and an oversized queue window fall back safely', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.posts.index', ['tz' => 'Not/AZone', 'queue_days' => 999]))
         ->assertOk()
@@ -492,7 +492,7 @@ test('an invalid time zone and an oversized queue window fall back safely', func
                 ->where('queue.queueDays', 14)));
 });
 
-test('a legacy tz alias and a user stored with one show the canonical zone', function () {
+test('a legacy tz alias and a user stored with one show the canonical zone', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.posts.index', ['tz' => 'Canada/East-Saskatchewan']))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('displayTimezone', 'America/Regina'));
@@ -503,7 +503,7 @@ test('a legacy tz alias and a user stored with one show the canonical zone', fun
         ->assertInertia(fn (AssertableInertia $page) => $page->where('displayTimezone', 'America/Regina'));
 });
 
-test('the weekly counts of a channel stored with a legacy alias follow its canonical zone', function () {
+test('the weekly counts of a channel stored with a legacy alias follow its canonical zone', function (): void {
     $mondayNight = CarbonImmutable::now('UTC')->next(CarbonImmutable::MONDAY)->setTime(3, 0);
     $this->travelTo($mondayNight);
     $this->channel->update(['timezone' => 'Canada/East-Saskatchewan']);
@@ -523,7 +523,7 @@ test('the weekly counts of a channel stored with a legacy alias follow its canon
             ->where('channel.scheduled_this_week', 1));
 });
 
-test('sent this week still counts a post the network deleted afterwards', function () {
+test('sent this week still counts a post the network deleted afterwards', function (): void {
     foreach ([PlatformStatus::Published, PlatformStatus::Deleted] as $publishStatus) {
         publishPagePost($this->channel, PostStatus::Published, [], [
             'publish_status' => $publishStatus,
@@ -536,7 +536,7 @@ test('sent this week still counts a post the network deleted afterwards', functi
         ->assertInertia(fn (AssertableInertia $page) => $page->where('channel.sent_this_week', 2));
 });
 
-test("sent this week starts on the viewer's week start in the channel time zone", function (WeekStart $weekStart, int $expected) {
+test("sent this week starts on the viewer's week start in the channel time zone", function (WeekStart $weekStart, int $expected): void {
     $this->travelTo(CarbonImmutable::parse('2026-09-30 12:00:00', 'America/Sao_Paulo'));
     $this->channel->update(['timezone' => 'America/Sao_Paulo']);
     $this->user->update(['week_starts_on' => $weekStart]);
@@ -558,7 +558,7 @@ test("sent this week starts on the viewer's week start in the channel time zone"
     'sunday' => [WeekStart::Sunday, 2],
 ]);
 
-test('scheduled this week counts the posts still to go out before the week ends in the channel time zone', function () {
+test('scheduled this week counts the posts still to go out before the week ends in the channel time zone', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-09-30 12:00:00', 'America/Sao_Paulo'));
     $this->channel->update(['timezone' => 'America/Sao_Paulo']);
     $this->user->update(['week_starts_on' => WeekStart::Monday]);
@@ -579,7 +579,7 @@ test('scheduled this week counts the posts still to go out before the week ends 
         ->assertInertia(fn (AssertableInertia $page) => $page->where('channel.scheduled_this_week', 2));
 });
 
-test('the publish page of another workspace channel is not found', function () {
+test('the publish page of another workspace channel is not found', function (): void {
     $foreign = SocialAccount::factory()->linkedin()->create();
 
     $this->actingAs($this->user)
@@ -587,14 +587,14 @@ test('the publish page of another workspace channel is not found', function () {
         ->assertNotFound();
 });
 
-test('compose on the channel page reopens it with the composer', function () {
+test('compose on the channel page reopens it with the composer', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.channels.publish', [$this->channel, 'compose' => 1, 'tab' => 'drafts']))
         ->assertRedirect(route('app.channels.publish', [$this->channel, 'tab' => 'drafts']))
         ->assertSessionHas('flash.openPostComposer.assistant', false);
 });
 
-test('the page runs no n+1 queries as posts grow', function (string $tab) {
+test('the page runs no n+1 queries as posts grow', function (string $tab): void {
     $this->queryCountBatch = 0;
     $this->queryCountChannels = collect([
         $this->channel,
@@ -611,7 +611,7 @@ test('the page runs no n+1 queries as posts grow', function (string $tab) {
         ->and($large['list'])->toBe($small['list']);
 })->with(['queue', 'drafts', 'sent', 'approvals']);
 
-test('the label filter narrows lists, queue cards and needs attention', function () {
+test('the label filter narrows lists, queue cards and needs attention', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $tagged = publishPagePost($this->channel, PostStatus::Draft);
     $tagged->labels()->attach($label);
@@ -652,7 +652,7 @@ test('the label filter narrows lists, queue cards and needs attention', function
                 ->where('posts.data.0.id', $taggedFailed->id)));
 });
 
-test('untagged narrows to posts without labels and unions with selected labels', function () {
+test('untagged narrows to posts without labels and unions with selected labels', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $other = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $tagged = publishPagePost($this->channel, PostStatus::Draft);
@@ -697,7 +697,7 @@ test('untagged narrows to posts without labels and unions with selected labels',
                 ->has('posts.data', 3)));
 });
 
-test('a channel filter from another workspace yields no posts and zero counts', function () {
+test('a channel filter from another workspace yields no posts and zero counts', function (): void {
     $foreign = SocialAccount::factory()->linkedin()->create(['posting_schedule' => publishPageSchedule()]);
     publishPagePost($this->channel, PostStatus::Draft);
     publishPagePost($this->channel, PostStatus::Failed);
@@ -720,7 +720,7 @@ test('a channel filter from another workspace yields no posts and zero counts', 
         ->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps(fn ($reload) => $reload->has('posts.data', 0)));
 });
 
-test('drafts with the same schedule are ordered newest created first', function () {
+test('drafts with the same schedule are ordered newest created first', function (): void {
     $older = publishPagePost($this->channel, PostStatus::Draft, ['scheduled_at' => null, 'created_at' => now()->subHour()]);
     $newer = publishPagePost($this->channel, PostStatus::Draft, ['scheduled_at' => null, 'created_at' => now()]);
     $datedOlder = publishPagePost($this->channel, PostStatus::Draft, ['scheduled_at' => now()->addDay(), 'created_at' => now()->subHour()]);
@@ -736,7 +736,7 @@ test('drafts with the same schedule are ordered newest created first', function 
                 ->where('posts.data.3.id', $datedOlder->id)));
 });
 
-test('malformed ids in the query string are ignored', function () {
+test('malformed ids in the query string are ignored', function (): void {
     publishPagePost($this->channel, PostStatus::Draft);
 
     $this->actingAs($this->user)
@@ -753,7 +753,7 @@ test('malformed ids in the query string are ignored', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->loadDeferredProps(fn ($reload) => $reload->has('posts.data', 1)));
 });
 
-test('an empty tab still follows the notes deep link', function () {
+test('an empty tab still follows the notes deep link', function (): void {
     $post = publishPagePost($this->channel, PostStatus::Published, ['published_at' => now()->subDay()]);
 
     $this->actingAs($this->user)
@@ -764,7 +764,7 @@ test('an empty tab still follows the notes deep link', function () {
                 ->has('posts.data', 1)));
 });
 
-test('a queue with scheduled posts lists every one of them and no slots', function () {
+test('a queue with scheduled posts lists every one of them and no slots', function (): void {
     $other = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id, 'posting_schedule' => publishPageSchedule()]);
     $tomorrow = publishPagePost($this->channel, PostStatus::Scheduled, [
         'schedule_mode' => ScheduleMode::Queue,
@@ -798,7 +798,7 @@ test('a queue with scheduled posts lists every one of them and no slots', functi
                 ->where('posts.data', fn ($posts) => collect($posts)->pluck('id')->all() === [$tomorrow->id, $farAway->id])));
 });
 
-test('a channel queue always interleaves its free posting times with its scheduled posts', function () {
+test('a channel queue always interleaves its free posting times with its scheduled posts', function (): void {
     $queued = publishPagePost($this->channel, PostStatus::Scheduled, [
         'schedule_mode' => ScheduleMode::Queue,
         'scheduled_at' => CarbonImmutable::parse('2026-10-06 12:00:00', 'UTC'),
@@ -825,7 +825,7 @@ test('a channel queue always interleaves its free posting times with its schedul
                 ->where('queue.days.3.items.0.type', 'slot')));
 });
 
-test('the scheduled queue paginates with the default page size', function () {
+test('the scheduled queue paginates with the default page size', function (): void {
     config()->set('app.pagination.default', 2);
 
     $posts = collect(range(1, 3))->map(fn (int $day): Post => publishPagePost($this->channel, PostStatus::Scheduled, [
@@ -846,7 +846,7 @@ test('the scheduled queue paginates with the default page size', function () {
                 ->where('posts.data', fn ($data) => collect($data)->pluck('id')->all() === [$posts[2]->id])));
 });
 
-test('an empty queue shows the posting slots only inside the window', function () {
+test('an empty queue shows the posting slots only inside the window', function (): void {
     publishPagePost($this->channel, PostStatus::Draft, ['scheduled_at' => now()->addDay()]);
 
     $this->actingAs($this->user)
@@ -872,7 +872,7 @@ test('an empty queue shows the posting slots only inside the window', function (
                     ->contains(fn (array $item): bool => CarbonImmutable::parse($item['at'])->greaterThan(now()->addDays(20))))));
 });
 
-test('the channel filter decides between posts and slots per selection', function () {
+test('the channel filter decides between posts and slots per selection', function (): void {
     $other = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id, 'posting_schedule' => publishPageSchedule()]);
     $scheduled = publishPagePost($other, PostStatus::Scheduled, [
         'schedule_mode' => ScheduleMode::Custom,
@@ -897,7 +897,7 @@ test('the channel filter decides between posts and slots per selection', functio
                     ->every(fn (array $item): bool => $item['type'] === 'slot' && $item['channel_id'] === $this->channel->id))));
 });
 
-test('a label filter without matching scheduled posts shows neither posts nor slots', function () {
+test('a label filter without matching scheduled posts shows neither posts nor slots', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     publishPagePost($this->channel, PostStatus::Scheduled, [
         'schedule_mode' => ScheduleMode::Custom,
@@ -912,7 +912,7 @@ test('a label filter without matching scheduled posts shows neither posts nor sl
                 ->where('queue.days', [])));
 });
 
-test('the sent tab lists imported posts by publish time and counts them', function () {
+test('the sent tab lists imported posts by publish time and counts them', function (): void {
     $tryPost = publishPagePost($this->channel, PostStatus::Published, ['published_at' => now()->subHours(2)], [
         'publish_status' => PlatformStatus::Published,
         'published_at' => now()->subHours(2),
@@ -938,7 +938,7 @@ test('the sent tab lists imported posts by publish time and counts them', functi
                 ->where('posts.data.1.origin', Origin::TryPost->value)));
 });
 
-test('imported posts count toward the weekly posting goal', function () {
+test('imported posts count toward the weekly posting goal', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-09-30 12:00:00', 'UTC'));
 
     publishPagePost($this->channel, PostStatus::Published, ['origin' => Origin::Network, 'user_id' => null], [
@@ -951,7 +951,7 @@ test('imported posts count toward the weekly posting goal', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->where('channel.sent_this_week', 1));
 });
 
-test('the queue carries the pending queue requests holding a slot, and the slot is no free posting time', function () {
+test('the queue carries the pending queue requests holding a slot, and the slot is no free posting time', function (): void {
     $requester = workspaceMember($this->workspace, 'approval');
     $slot = CarbonImmutable::parse('2026-10-06 12:00:00', 'UTC');
 
@@ -999,7 +999,7 @@ test('the queue carries the pending queue requests holding a slot, and the slot 
                 ->where('queue.pending.0.id', $holder->id)));
 });
 
-test('a requester sees only their own pending slot holders in the queue', function () {
+test('a requester sees only their own pending slot holders in the queue', function (): void {
     $requester = workspaceMember($this->workspace, 'approval');
     $colleague = workspaceMember($this->workspace, 'approval');
 
@@ -1033,7 +1033,7 @@ test('a requester sees only their own pending slot holders in the queue', functi
                 ->where('queue.pending.1.id', $colleagues->id)));
 });
 
-test('pending slot holders follow the label filter', function () {
+test('pending slot holders follow the label filter', function (): void {
     $requester = workspaceMember($this->workspace, 'approval');
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
 
@@ -1058,7 +1058,7 @@ test('pending slot holders follow the label filter', function () {
                 ->where('queue.pending.0.id', $holder->id)));
 });
 
-test('the first visit to a tab defers its list and a partial reload returns it with scroll metadata', function (string $tab, PostStatus $status, array $deferred) {
+test('the first visit to a tab defers its list and a partial reload returns it with scroll metadata', function (string $tab, PostStatus $status, array $deferred): void {
     $post = publishPagePost($this->channel, $status, $status === PostStatus::PendingApproval
         ? ['approval_requested_by' => $this->user->id, 'approval_requested_at' => now()]
         : []);
@@ -1091,7 +1091,7 @@ test('the first visit to a tab defers its list and a partial reload returns it w
     'sent' => ['sent', PostStatus::Published, ['posts']],
 ]);
 
-test('a visit back to the same tab sends the list inline, a tab switch defers it', function () {
+test('a visit back to the same tab sends the list inline, a tab switch defers it', function (): void {
     publishPagePost($this->channel, PostStatus::Draft);
 
     $this->actingAs($this->user)
@@ -1113,7 +1113,7 @@ test('a visit back to the same tab sends the list inline, a tab switch defers it
     expect($channelPage['deferredProps']['default'])->toEqualCanonicalizing(['posts', 'queue']);
 });
 
-test('hasData tells a first-use tab from a filtered one without results', function () {
+test('hasData tells a first-use tab from a filtered one without results', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $other = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
@@ -1131,7 +1131,7 @@ test('hasData tells a first-use tab from a filtered one without results', functi
         ->and($hasData(route('app.posts.index', ['tab' => 'approvals'])))->toBeFalse();
 });
 
-test('posting times count as queue data only through hasQueueSlots', function () {
+test('posting times count as queue data only through hasQueueSlots', function (): void {
     $other = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
     $props = fn (string $url): array => $this->actingAs($this->user)->get($url)->viewData('page')['props'];
@@ -1150,7 +1150,7 @@ test('posting times count as queue data only through hasQueueSlots', function ()
         ->and($drafts['hasQueueSlots'])->toBeFalse();
 });
 
-test('a partial reload never computes hasData unless asked for it', function () {
+test('a partial reload never computes hasData unless asked for it', function (): void {
     publishPagePost($this->channel, PostStatus::Draft);
     $url = route('app.posts.index', ['tab' => 'drafts']);
     $page = $this->actingAs($this->user)->get($url)->viewData('page');
@@ -1166,7 +1166,7 @@ test('a partial reload never computes hasData unless asked for it', function () 
         ->and($reload->json('props.posts.data'))->toHaveCount(1);
 });
 
-test('a focused post url resolves the referer tab like the request does', function () {
+test('a focused post url resolves the referer tab like the request does', function (): void {
     $draft = publishPagePost($this->channel, PostStatus::Draft);
 
     $this->actingAs($this->user)
@@ -1181,7 +1181,7 @@ test('a focused post url resolves the referer tab like the request does', functi
     expect($page['deferredProps']['default'])->toBe(['posts']);
 });
 
-test('a tab without data sends its empty list inline instead of deferring it', function (string $tab) {
+test('a tab without data sends its empty list inline instead of deferring it', function (string $tab): void {
     $this->channel->update(['posting_schedule' => PostingSchedule::empty()]);
 
     $page = $this->actingAs($this->user)->get(route('app.posts.index', ['tab' => $tab]))->viewData('page');
@@ -1191,7 +1191,7 @@ test('a tab without data sends its empty list inline instead of deferring it', f
         ->and($page['props']['posts']['data'])->toBe([]);
 })->with(['queue', 'approvals', 'drafts', 'sent']);
 
-test('a member who needs approval sees delete only on the posts they wrote or requested', function () {
+test('a member who needs approval sees delete only on the posts they wrote or requested', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
     $own = publishPagePost($this->channel, PostStatus::Draft, ['user_id' => $member->id, 'created_at' => now()->subMinutes(2)]);
     $others = publishPagePost($this->channel, PostStatus::Draft, ['created_at' => now()->subMinute()]);
@@ -1213,7 +1213,7 @@ test('a member who needs approval sees delete only on the posts they wrote or re
     $this->actingAs($member)->delete(route('app.posts.destroy', $others))->assertForbidden();
 });
 
-test('a requester cannot delete the other member post once approved', function () {
+test('a requester cannot delete the other member post once approved', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
     $approved = publishPagePost($this->channel, PostStatus::Draft, ['approval_requested_by' => $member->id]);
     $approved->update(['status' => PostStatus::Scheduled, 'scheduled_at' => now()->addDay()]);

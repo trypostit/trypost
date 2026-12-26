@@ -21,7 +21,7 @@ function channelsSettingsAdmin(): User
     return $user->fresh();
 }
 
-test('channels are listed one per row with settings and actions', function () {
+test('channels are listed one per row with settings and actions', function (): void {
     $user = channelsSettingsAdmin();
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $this->actingAs($user);
@@ -39,7 +39,7 @@ test('channels are listed one per row with settings and actions', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('disconnecting a channel asks for the translated disconnect keyword, not the handle', function () {
+test('disconnecting a channel asks for the translated disconnect keyword, not the handle', function (): void {
     $user = channelsSettingsAdmin();
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $this->actingAs($user);
@@ -70,7 +70,7 @@ test('disconnecting a channel asks for the translated disconnect keyword, not th
     expect(SocialAccount::find($channel->id))->toBeNull();
 });
 
-test('an empty workspace shows only the centered illustration with a connect button', function () {
+test('an empty workspace shows only the centered illustration with a connect button', function (): void {
     $this->actingAs(channelsSettingsAdmin());
 
     $page = visit(route('app.workspace.channels'));
@@ -96,7 +96,7 @@ test('an empty workspace shows only the centered illustration with a connect but
     $page->assertVisible('@connect-channel-dialog')->assertNoJavaScriptErrors();
 });
 
-test('a channel with a lost connection shows the disconnected dot in the list and the channel header', function () {
+test('a channel with a lost connection shows the disconnected dot in the list and the channel header', function (): void {
     $user = channelsSettingsAdmin();
     $lost = SocialAccount::factory()->linkedin()->tokenExpired()->create(['workspace_id' => $user->current_workspace_id]);
     $healthy = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
@@ -121,7 +121,7 @@ test('a channel with a lost connection shows the disconnected dot in the list an
     $page->assertVisible("@channel-avatar-disconnected-{$lost->id}")->assertNoJavaScriptErrors();
 });
 
-test('refresh connection in the disconnect dialog closes it instead of disconnecting', function () {
+test('refresh connection in the disconnect dialog closes it instead of disconnecting', function (): void {
     $user = channelsSettingsAdmin();
     $channel = SocialAccount::factory()->mastodon()->create(['workspace_id' => $user->current_workspace_id]);
     $this->actingAs($user);
@@ -142,7 +142,7 @@ test('refresh connection in the disconnect dialog closes it instead of disconnec
     expect(SocialAccount::find($channel->id))->not->toBeNull();
 });
 
-test('the disconnect dialog shows the keyword with a copy button, like the other confirmations', function () {
+test('the disconnect dialog shows the keyword with a copy button, like the other confirmations', function (): void {
     $user = channelsSettingsAdmin();
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $this->actingAs($user);
@@ -170,7 +170,7 @@ test('the disconnect dialog shows the keyword with a copy button, like the other
     $page->assertNoJavaScriptErrors();
 });
 
-test('copying the disconnect keyword keeps the focus in the confirmation field, which safari needs to allow the copy', function () {
+test('copying the disconnect keyword keeps the focus in the confirmation field, which safari needs to allow the copy', function (): void {
     $user = channelsSettingsAdmin();
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $this->actingAs($user);
@@ -196,7 +196,7 @@ test('copying the disconnect keyword keeps the focus in the confirmation field, 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a refused copy of the disconnect keyword says it failed and shows nothing as copied', function () {
+test('a refused copy of the disconnect keyword says it failed and shows nothing as copied', function (): void {
     $user = channelsSettingsAdmin();
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $this->actingAs($user);
@@ -217,7 +217,7 @@ test('a refused copy of the disconnect keyword says it failed and shows nothing 
     $page->assertNoJavaScriptErrors();
 });
 
-test('an instagram login channel offers to link a facebook page, which reconnects that card through facebook', function () {
+test('an instagram login channel offers to link a facebook page, which reconnects that card through facebook', function (): void {
     $user = channelsSettingsAdmin();
     $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $user->current_workspace_id]);
     $viaFacebook = SocialAccount::factory()->create(['workspace_id' => $user->current_workspace_id, 'platform' => Platform::InstagramFacebook]);
@@ -250,7 +250,7 @@ test('an instagram login channel offers to link a facebook page, which reconnect
     $page->assertNoJavaScriptErrors();
 });
 
-test('each channel row shows its weekly posting goal without a popover, or a link to set one', function () {
+test('each channel row shows its weekly posting goal without a popover, or a link to set one', function (): void {
     $user = channelsSettingsAdmin();
     connectAiTo($user);
     $withGoal = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id, 'posting_goal' => 5]);
@@ -272,7 +272,7 @@ test('each channel row shows its weekly posting goal without a popover, or a lin
     $page->assertNoJavaScriptErrors();
 });
 
-test('each channel row shows its time zone and posting times, and the list is searched and filtered by network', function () {
+test('each channel row shows its time zone and posting times, and the list is searched and filtered by network', function (): void {
     $user = channelsSettingsAdmin();
     connectAiTo($user);
     $linkedin = SocialAccount::factory()->linkedin()->create([
@@ -324,7 +324,7 @@ test('each channel row shows its time zone and posting times, and the list is se
         ->assertNoJavaScriptErrors();
 });
 
-test('the channels list loads its next page without repeating a channel', function () {
+test('the channels list loads its next page without repeating a channel', function (): void {
     config(['app.pagination.default' => 2]);
     $user = channelsSettingsAdmin();
     connectAiTo($user);
@@ -343,7 +343,7 @@ test('the channels list loads its next page without repeating a channel', functi
         ->assertNoJavaScriptErrors();
 });
 
-test('the settings cog and the actions menu of a channel row show a tooltip, and the menu still opens', function () {
+test('the settings cog and the actions menu of a channel row show a tooltip, and the menu still opens', function (): void {
     $user = channelsSettingsAdmin();
     connectAiTo($user);
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
@@ -367,7 +367,7 @@ test('the settings cog and the actions menu of a channel row show a tooltip, and
     $page->assertNoJavaScriptErrors();
 });
 
-test('a channel that lacks a permission a feature needs says so and offers to reconnect', function () {
+test('a channel that lacks a permission a feature needs says so and offers to reconnect', function (): void {
     $user = channelsSettingsAdmin();
     $lacking = SocialAccount::factory()->instagram()->create([
         'workspace_id' => $user->current_workspace_id,
@@ -389,7 +389,7 @@ test('a channel that lacks a permission a feature needs says so and offers to re
         ->assertNoJavaScriptErrors();
 });
 
-test('a channel that lost its connection says so instead of asking for new permissions', function () {
+test('a channel that lost its connection says so instead of asking for new permissions', function (): void {
     $user = channelsSettingsAdmin();
     $lost = SocialAccount::factory()->instagram()->tokenExpired()->create([
         'workspace_id' => $user->current_workspace_id,
@@ -406,7 +406,7 @@ test('a channel that lost its connection says so instead of asking for new permi
         ->assertNoJavaScriptErrors();
 });
 
-test('on a phone a channel that needs new permissions offers its reconnect button under the row', function () {
+test('on a phone a channel that needs new permissions offers its reconnect button under the row', function (): void {
     $user = channelsSettingsAdmin();
     $lacking = SocialAccount::factory()->instagram()->create([
         'workspace_id' => $user->current_workspace_id,
@@ -421,7 +421,7 @@ test('on a phone a channel that needs new permissions offers its reconnect butto
         ->assertNoJavaScriptErrors();
 });
 
-test('disconnecting a youtube channel says its stored youtube data and google access go too, and another network does not', function (Platform $platform, bool $mentionsYouTube) {
+test('disconnecting a youtube channel says its stored youtube data and google access go too, and another network does not', function (Platform $platform, bool $mentionsYouTube): void {
     $user = channelsSettingsAdmin();
     $channel = SocialAccount::factory()->create(['workspace_id' => $user->current_workspace_id, 'platform' => $platform]);
     $this->actingAs($user);

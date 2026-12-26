@@ -26,7 +26,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 });
 
@@ -41,7 +41,7 @@ function analyticsAccount(bool $subscribed): SocialAccount
     return $account;
 }
 
-test('follower collection skips accounts without app access', function () {
+test('follower collection skips accounts without app access', function (): void {
     $paying = analyticsAccount(true);
     analyticsAccount(false);
     Bus::fake([CollectAccountDailySnapshot::class]);
@@ -52,7 +52,7 @@ test('follower collection skips accounts without app access', function () {
     Bus::assertDispatched(CollectAccountDailySnapshot::class, fn (CollectAccountDailySnapshot $job): bool => $job->socialAccountId === $paying->id);
 });
 
-test('publication metrics skip accounts without app access', function () {
+test('publication metrics skip accounts without app access', function (): void {
     CarbonImmutable::setTestNow('2026-10-10 03:00:00 UTC');
     $paying = analyticsAccount(true);
     $lapsed = analyticsAccount(false);
@@ -75,7 +75,7 @@ test('publication metrics skip accounts without app access', function () {
     Bus::assertDispatchedTimes(CollectPublicationMetrics::class, 1);
 });
 
-test('publication discovery skips accounts without app access', function () {
+test('publication discovery skips accounts without app access', function (): void {
     foreach ([analyticsAccount(true), analyticsAccount(false)] as $account) {
         foreach ([SyncCollector::PublicationBackfill, SyncCollector::PublicationDiscovery] as $collector) {
             AnalyticsSyncState::factory()->create([
@@ -92,7 +92,7 @@ test('publication discovery skips accounts without app access', function () {
     Bus::assertDispatchedTimes(DiscoverAccountPublications::class, 1);
 });
 
-test('a canceled subscription still in its paid period keeps analytics', function () {
+test('a canceled subscription still in its paid period keeps analytics', function (): void {
     $account = analyticsAccount(false);
     $account->workspace->account->subscriptions()->create([
         'type' => Account::SUBSCRIPTION_NAME,
@@ -108,7 +108,7 @@ test('a canceled subscription still in its paid period keeps analytics', functio
     Bus::assertDispatched(CollectAccountDailySnapshot::class, fn (CollectAccountDailySnapshot $job): bool => $job->socialAccountId === $account->id);
 });
 
-test('self-hosted installs collect analytics without a subscription', function () {
+test('self-hosted installs collect analytics without a subscription', function (): void {
     config(['trypost.self_hosted' => true]);
     $account = analyticsAccount(false);
     Bus::fake([CollectAccountDailySnapshot::class]);
@@ -118,7 +118,7 @@ test('self-hosted installs collect analytics without a subscription', function (
     Bus::assertDispatched(CollectAccountDailySnapshot::class, fn (CollectAccountDailySnapshot $job): bool => $job->socialAccountId === $account->id);
 });
 
-test('discovery bootstraps a paying channel that was never bootstrapped', function (bool $subscribed, int $bootstraps) {
+test('discovery bootstraps a paying channel that was never bootstrapped', function (bool $subscribed, int $bootstraps): void {
     $account = analyticsAccount($subscribed);
     AnalyticsSyncState::query()->where('social_account_id', $account->id)->delete();
     Bus::fake([BootstrapAccountAnalytics::class, DiscoverAccountPublications::class]);
@@ -131,7 +131,7 @@ test('discovery bootstraps a paying channel that was never bootstrapped', functi
     'without app access' => [false, 0],
 ]);
 
-test('a published post is linked to insights but measured only with app access', function (bool $subscribed, int $reads) {
+test('a published post is linked to insights but measured only with app access', function (bool $subscribed, int $reads): void {
     $account = analyticsAccount($subscribed);
     Bus::fake([SyncTryPostPublication::class, CollectPublicationMetrics::class]);
     $post = Post::factory()
@@ -151,7 +151,7 @@ test('a published post is linked to insights but measured only with app access',
     'without app access' => [false, 0],
 ]);
 
-test('a reconnected channel is collected only with app access', function (bool $subscribed, int $jobs) {
+test('a reconnected channel is collected only with app access', function (bool $subscribed, int $jobs): void {
     $account = analyticsAccount($subscribed);
     Bus::fake([CollectAccountDailySnapshot::class, BootstrapAccountAnalytics::class]);
 
@@ -164,7 +164,7 @@ test('a reconnected channel is collected only with app access', function (bool $
     'without app access' => [false, 0],
 ]);
 
-test('queued analytics work stops calling the network once the account loses access', function () {
+test('queued analytics work stops calling the network once the account loses access', function (): void {
     CarbonImmutable::setTestNow('2026-10-10 12:00:00 UTC');
     $account = analyticsAccount(false);
     $publication = AnalyticsPublication::factory()->create([
@@ -193,7 +193,7 @@ test('queued analytics work stops calling the network once the account loses acc
     expect($publication->dailySnapshots()->exists())->toBeFalse();
 });
 
-test('follower history is not carried forward for an account without access', function () {
+test('follower history is not carried forward for an account without access', function (): void {
     $account = analyticsAccount(false);
     AnalyticsAccountDailySnapshot::factory()->create([
         'workspace_id' => $account->workspace_id,

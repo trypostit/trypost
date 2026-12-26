@@ -26,7 +26,7 @@ function createShellUser(): User
     return $user->fresh();
 }
 
-test('the new menu lists its items in order for an admin and each one opens its target', function () {
+test('the new menu lists its items in order for an admin and each one opens its target', function (): void {
     $this->actingAs(createShellUser());
 
     $page = visit(route('app.create.ideas.index'));
@@ -66,7 +66,7 @@ test('the new menu lists its items in order for an admin and each one opens its 
         ->assertNoJavaScriptErrors();
 });
 
-test('the new menu opens the post composer', function () {
+test('the new menu opens the post composer', function (): void {
     $this->actingAs(createShellUser());
 
     $page = visit(route('app.create.ideas.index'));
@@ -79,7 +79,7 @@ test('the new menu opens the post composer', function () {
     $page->assertVisible('@post-composer-dialog')->assertNoJavaScriptErrors();
 });
 
-test('the create nav item links to ideas and the ideas tab is current', function () {
+test('the create nav item links to ideas and the ideas tab is current', function (): void {
     $this->actingAs(createShellUser());
 
     $page = visit(route('app.create.ideas.index'));
@@ -95,7 +95,7 @@ test('the create nav item links to ideas and the ideas tab is current', function
         ->assertNoJavaScriptErrors();
 });
 
-test('the new menu hides connect channel and invite member from a member', function () {
+test('the new menu hides connect channel and invite member from a member', function (): void {
     $owner = createShellUser();
     $member = User::factory()->create(['account_id' => $owner->account_id]);
     $owner->currentWorkspace->members()->attach($member->id, membershipPivot('member'));
@@ -113,7 +113,7 @@ test('the new menu hides connect channel and invite member from a member', funct
         ->assertNoJavaScriptErrors();
 });
 
-test('the create tabs border keeps the same padding as the publish page', function () {
+test('the create tabs border keeps the same padding as the publish page', function (): void {
     $this->actingAs(createShellUser());
 
     $page = visit(route('app.create.ideas.index'))->resize(1440, 900);

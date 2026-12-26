@@ -29,7 +29,7 @@ class WorkspaceFactory extends Factory
 
     public function configure(): static
     {
-        return $this->afterMaking(function (Workspace $workspace) {
+        return $this->afterMaking(function (Workspace $workspace): void {
             if (! $workspace->account_id) {
                 if ($workspace->user_id) {
                     $user = User::find($workspace->user_id);

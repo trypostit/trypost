@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Models\SocialAccount;
 
-test('a channel server is read from the account, else from the config when it is missing or null', function (string $factoryState, string $metaKey, string $attribute, string $configKey) {
+test('a channel server is read from the account, else from the config when it is missing or null', function (string $factoryState, string $metaKey, string $attribute, string $configKey): void {
     $account = SocialAccount::factory()->{$factoryState}()->make();
 
     $account->meta = [...$account->meta, $metaKey => 'https://server.example.test'];

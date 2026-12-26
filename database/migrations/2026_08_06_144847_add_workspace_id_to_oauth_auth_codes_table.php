@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('oauth_auth_codes', function (Blueprint $table) {
+        Schema::table('oauth_auth_codes', function (Blueprint $table): void {
             $table->foreignUuid('workspace_id')
                 ->nullable()
                 ->after('client_id')
@@ -21,7 +21,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('oauth_auth_codes', function (Blueprint $table) {
+        Schema::table('oauth_auth_codes', function (Blueprint $table): void {
             $table->dropConstrainedForeignId('workspace_id');
         });
     }

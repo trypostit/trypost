@@ -15,7 +15,7 @@ use Laravel\Cashier\Exceptions\IncompletePayment;
 use Laravel\Cashier\Payment;
 use Stripe\PaymentIntent as StripePaymentIntent;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->socials = Plan::where('slug', Slug::Socials)->firstOrFail();
@@ -31,7 +31,7 @@ beforeEach(function () {
     ]);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     RecordingSwapSubscription::$swappedPrices = [];
     RecordingSwapSubscription::$swapOptions = [];
     Cashier::useSubscriptionModel(Subscription::class);
@@ -48,7 +48,7 @@ $withWorkspace = function (User $user): Workspace {
     return $workspace;
 };
 
-test('a non-owner cannot change the plan', function () use ($withWorkspace) {
+test('a non-owner cannot change the plan', function () use ($withWorkspace): void {
     $owner = User::factory()->create();
     $workspace = $withWorkspace($owner);
     subscribeAccount($owner->account);
@@ -65,7 +65,7 @@ test('a non-owner cannot change the plan', function () use ($withWorkspace) {
         ->assertForbidden();
 });
 
-test('an archived plan is rejected', function () use ($withWorkspace) {
+test('an archived plan is rejected', function () use ($withWorkspace): void {
     $user = User::factory()->create();
     $withWorkspace($user);
     subscribeAccount($user->account);
@@ -79,7 +79,7 @@ test('an archived plan is rejected', function () use ($withWorkspace) {
         ->assertSessionHasErrors('plan_id');
 });
 
-test('downgrading is denied while the account holds more workspaces than the target allows', function () {
+test('downgrading is denied while the account holds more workspaces than the target allows', function (): void {
     $user = User::factory()->create();
     $account = $user->account;
     $account->update(['plan_id' => $this->workspaces->id]);
@@ -100,7 +100,7 @@ test('downgrading is denied while the account holds more workspaces than the tar
         ]));
 });
 
-test('change-plan flashes when the account holds more workspaces than the target allows', function () use ($withWorkspace) {
+test('change-plan flashes when the account holds more workspaces than the target allows', function () use ($withWorkspace): void {
     $user = User::factory()->create();
     $account = $user->account;
     $account->update(['plan_id' => $this->workspaces->id]);
@@ -128,7 +128,7 @@ test('change-plan flashes when the account holds more workspaces than the target
     expect($account->fresh()->plan_id)->toBe($this->workspaces->id);
 });
 
-test('downgrading is allowed once the account is inside the target limit', function () {
+test('downgrading is allowed once the account is inside the target limit', function (): void {
     $user = User::factory()->create();
     $account = $user->account;
     $account->update(['plan_id' => $this->workspaces->id]);
@@ -140,7 +140,7 @@ test('downgrading is allowed once the account is inside the target limit', funct
     expect($response->allowed())->toBeTrue();
 });
 
-test('billing lists socials as denied when the account has too many workspaces', function () use ($withWorkspace) {
+test('billing lists socials as denied when the account has too many workspaces', function () use ($withWorkspace): void {
     $user = User::factory()->create();
     $account = $user->account;
     $account->update(['plan_id' => $this->workspaces->id]);
@@ -165,7 +165,7 @@ test('billing lists socials as denied when the account has too many workspaces',
         );
 });
 
-test('plan change actions exist in every locale', function (string $locale) {
+test('plan change actions exist in every locale', function (string $locale): void {
     expect(__('billing.plans.upgrade', ['plan' => 'Workspaces'], $locale))
         ->not->toBe('billing.plans.upgrade')
         ->toContain('Workspaces')
@@ -174,7 +174,7 @@ test('plan change actions exist in every locale', function (string $locale) {
         ->toContain('Socials');
 })->with(Locale::values());
 
-test('english plan change actions say upgrade and downgrade instead of choose', function () {
+test('english plan change actions say upgrade and downgrade instead of choose', function (): void {
     expect(__('billing.plans.upgrade', ['plan' => 'Workspaces']))
         ->toBe('Upgrade to Workspaces')
         ->and(__('billing.plans.downgrade', ['plan' => 'Socials']))
@@ -183,7 +183,7 @@ test('english plan change actions say upgrade and downgrade instead of choose', 
         ->toBe('Choose Workspaces');
 });
 
-test('cloud requests share plans for the workspace upgrade paywall', function () use ($withWorkspace) {
+test('cloud requests share plans for the workspace upgrade paywall', function () use ($withWorkspace): void {
     $user = User::factory()->create();
     $account = $user->account;
     $account->update(['plan_id' => $this->socials->id]);
@@ -201,7 +201,7 @@ test('cloud requests share plans for the workspace upgrade paywall', function ()
         );
 });
 
-test('change-plan swaps the price and writes plan_id', function () use ($withWorkspace) {
+test('change-plan swaps the price and writes plan_id', function () use ($withWorkspace): void {
     Cashier::useSubscriptionModel(RecordingSwapSubscription::class);
 
     $user = User::factory()->create();
@@ -230,7 +230,7 @@ test('change-plan swaps the price and writes plan_id', function () use ($withWor
         ->and(RecordingSwapSubscription::$swappedPrices)->toBe(['price_workspaces_monthly']);
 });
 
-test('change-plan swaps to the yearly price', function () use ($withWorkspace) {
+test('change-plan swaps to the yearly price', function () use ($withWorkspace): void {
     Cashier::useSubscriptionModel(RecordingSwapSubscription::class);
 
     $user = User::factory()->create();
@@ -259,7 +259,7 @@ test('change-plan swaps to the yearly price', function () use ($withWorkspace) {
         ->and(RecordingSwapSubscription::$swappedPrices)->toBe(['price_workspaces_yearly']);
 });
 
-test('a swap to a yearly price removes the discount, so an offer never discounts a whole year', function () use ($withWorkspace) {
+test('a swap to a yearly price removes the discount, so an offer never discounts a whole year', function () use ($withWorkspace): void {
     Cashier::useSubscriptionModel(RecordingSwapSubscription::class);
 
     $user = User::factory()->create();
@@ -285,7 +285,7 @@ test('a swap to a yearly price removes the discount, so an offer never discounts
         ->and(RecordingSwapSubscription::$swapOptions)->toBe([['discounts' => '']]);
 });
 
-test('a swap to a monthly price keeps the discount the owner still has', function () use ($withWorkspace) {
+test('a swap to a monthly price keeps the discount the owner still has', function () use ($withWorkspace): void {
     Cashier::useSubscriptionModel(RecordingSwapSubscription::class);
 
     $user = User::factory()->create();
@@ -311,7 +311,7 @@ test('a swap to a monthly price keeps the discount the owner still has', functio
         ->and(RecordingSwapSubscription::$swapOptions)->toBe([[]]);
 });
 
-test('change-plan downgrades workspaces to socials', function () use ($withWorkspace) {
+test('change-plan downgrades workspaces to socials', function () use ($withWorkspace): void {
     Cashier::useSubscriptionModel(RecordingSwapSubscription::class);
 
     $user = User::factory()->create();
@@ -340,7 +340,7 @@ test('change-plan downgrades workspaces to socials', function () use ($withWorks
         ->and(RecordingSwapSubscription::$swappedPrices)->toBe(['price_socials_monthly']);
 });
 
-test('change-plan writes plan_id when the subscription is already on that price', function () use ($withWorkspace) {
+test('change-plan writes plan_id when the subscription is already on that price', function () use ($withWorkspace): void {
     $user = User::factory()->create();
     $account = $user->account;
     $account->update(['plan_id' => $this->socials->id]);
@@ -366,7 +366,7 @@ test('change-plan writes plan_id when the subscription is already on that price'
     expect($account->fresh()->plan_id)->toBe($this->workspaces->id);
 });
 
-test('change-plan writes plan_id while the subscription is still trialing', function () use ($withWorkspace) {
+test('change-plan writes plan_id while the subscription is still trialing', function () use ($withWorkspace): void {
     $user = User::factory()->create();
     $account = $user->account;
     $account->update(['plan_id' => $this->socials->id]);
@@ -393,7 +393,7 @@ test('change-plan writes plan_id while the subscription is still trialing', func
     expect($account->fresh()->plan_id)->toBe($this->workspaces->id);
 });
 
-test('change-plan does not write plan_id when the matching price is still past due', function () use ($withWorkspace) {
+test('change-plan does not write plan_id when the matching price is still past due', function () use ($withWorkspace): void {
     $user = User::factory()->create();
     $account = $user->account;
     $account->update(['plan_id' => $this->socials->id]);
@@ -417,7 +417,7 @@ test('change-plan does not write plan_id when the matching price is still past d
     expect($account->fresh()->plan_id)->toBe($this->socials->id);
 });
 
-test('change-plan sends incomplete payments to cashier without writing plan_id', function () use ($withWorkspace) {
+test('change-plan sends incomplete payments to cashier without writing plan_id', function () use ($withWorkspace): void {
     Cashier::useSubscriptionModel(IncompleteSwapSubscription::class);
 
     $user = User::factory()->create();
@@ -446,7 +446,7 @@ test('change-plan sends incomplete payments to cashier without writing plan_id',
         ->and($account->subscription(Account::SUBSCRIPTION_NAME)?->stripe_price)->toBe('price_workspaces_monthly');
 });
 
-test('change-plan does not write plan_id when swap fails before stripe saves the price', function () use ($withWorkspace) {
+test('change-plan does not write plan_id when swap fails before stripe saves the price', function () use ($withWorkspace): void {
     Cashier::useSubscriptionModel(FailingSwapSubscription::class);
 
     $user = User::factory()->create();

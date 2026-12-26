@@ -16,7 +16,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Exceptions;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-05 07:00:00', 'UTC'));
 
     $this->user = User::factory()->create();
@@ -70,7 +70,7 @@ function moveToSlotCustomPost(SocialAccount $channel, User $user, array $attribu
     ]);
 }
 
-test('a custom post dropped on a free slot becomes a queue post at that slot', function () {
+test('a custom post dropped on a free slot becomes a queue post at that slot', function (): void {
     $custom = moveToSlotCustomPost($this->channel, $this->user);
 
     $this->actingAs($this->user)
@@ -87,7 +87,7 @@ test('a custom post dropped on a free slot becomes a queue post at that slot', f
         ->and($this->b->fresh()->scheduled_at->toIso8601String())->toBe('2026-10-05T12:00:00+00:00');
 });
 
-test('moving to a slot leaves a post in drafts when another request took it off the schedule', function () {
+test('moving to a slot leaves a post in drafts when another request took it off the schedule', function (): void {
     $post = moveToSlotCustomPost($this->channel, $this->user);
 
     Post::retrieved(function (Post $loaded) use ($post): void {
@@ -103,7 +103,7 @@ test('moving to a slot leaves a post in drafts when another request took it off 
     expect($post->fresh())->status->toBe(PostStatus::Draft)->scheduled_at->toBeNull();
 });
 
-test('a queued post dropped on a later free slot moves there and leaves the others in place', function () {
+test('a queued post dropped on a later free slot moves there and leaves the others in place', function (): void {
     $this->actingAs($this->user)
         ->put(route('app.channels.queue.slot', $this->channel), ['post_id' => $this->a->id, 'slot_at' => '2026-10-05T18:00:00Z'])
         ->assertSessionHasNoErrors();
@@ -113,7 +113,7 @@ test('a queued post dropped on a later free slot moves there and leaves the othe
         ->and($this->b->fresh()->scheduled_at->toIso8601String())->toBe('2026-10-05T12:00:00+00:00');
 });
 
-test('a target that is not a free future slot of the channel is rejected', function (string $slotAt) {
+test('a target that is not a free future slot of the channel is rejected', function (string $slotAt): void {
     $custom = moveToSlotCustomPost($this->channel, $this->user);
 
     $this->actingAs($this->user)
@@ -129,7 +129,7 @@ test('a target that is not a free future slot of the channel is rejected', funct
     'beyond the queue horizon' => '2027-03-01T09:00:00+00:00',
 ]);
 
-test('a post that does not belong to the channel or is not scheduled is rejected', function (string $kind) {
+test('a post that does not belong to the channel or is not scheduled is rejected', function (string $kind): void {
     $post = match ($kind) {
         'other channel' => moveToSlotCustomPost(
             SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]),
@@ -151,7 +151,7 @@ test('a post that does not belong to the channel or is not scheduled is rejected
     expect($post->fresh()->only(['status', 'scheduled_at', 'schedule_mode']))->toEqual($before);
 })->with(['other channel', 'draft', 'other workspace', 'pending approval', 'published', 'failed', 'due within a minute']);
 
-test('a member who needs approval cannot move a post to a slot', function () {
+test('a member who needs approval cannot move a post to a slot', function (): void {
     $requester = User::factory()->create([
         'account_id' => $this->user->account_id,
         'current_workspace_id' => $this->workspace->id,
@@ -166,7 +166,7 @@ test('a member who needs approval cannot move a post to a slot', function () {
     expect($custom->fresh()->schedule_mode)->toBe(ScheduleMode::Custom);
 });
 
-test('a channel of another workspace is not found', function () {
+test('a channel of another workspace is not found', function (): void {
     $other = User::factory()->create();
     $otherWorkspace = Workspace::factory()->create(['account_id' => $other->account_id, 'user_id' => $other->id]);
     $channel = SocialAccount::factory()->create(['workspace_id' => $otherWorkspace->id]);
@@ -176,7 +176,7 @@ test('a channel of another workspace is not found', function () {
         ->assertNotFound();
 });
 
-test('a busy queue lock returns a conflict and moves nothing', function () {
+test('a busy queue lock returns a conflict and moves nothing', function (): void {
     $this->travelBack();
     $custom = moveToSlotCustomPost($this->channel, $this->user, ['scheduled_at' => now()->addDays(10)->setTime(15, 30)]);
     $lock = Cache::lock("queue:{$this->channel->id}", 10);
@@ -193,14 +193,14 @@ test('a busy queue lock returns a conflict and moves nothing', function () {
     expect($custom->fresh()->schedule_mode)->toBe(ScheduleMode::Custom);
 });
 
-test('the request requires a post id and a slot instant', function () {
+test('the request requires a post id and a slot instant', function (): void {
     $this->actingAs($this->user)
         ->putJson(route('app.channels.queue.slot', $this->channel), [])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['post_id', 'slot_at']);
 });
 
-test('the move still goes through the approval gate of the acting user', function () {
+test('the move still goes through the approval gate of the acting user', function (): void {
     $requester = User::factory()->create([
         'account_id' => $this->user->account_id,
         'current_workspace_id' => $this->workspace->id,
@@ -215,7 +215,7 @@ test('the move still goes through the approval gate of the acting user', functio
         ->and($custom->fresh()->scheduled_at->toIso8601String())->toBe('2026-10-06T12:00:00+00:00');
 });
 
-test('a dropped post keeps its slot when another post is added to the queue', function () {
+test('a dropped post keeps its slot when another post is added to the queue', function (): void {
     $custom = moveToSlotCustomPost($this->channel, $this->user);
 
     $this->actingAs($this->user)
@@ -229,7 +229,7 @@ test('a dropped post keeps its slot when another post is added to the queue', fu
         ->and($added->scheduled_at->toIso8601String())->toBe('2026-10-05T18:00:00+00:00');
 });
 
-test('a slot taken by a custom post is not free', function () {
+test('a slot taken by a custom post is not free', function (): void {
     moveToSlotCustomPost($this->channel, $this->user, ['scheduled_at' => CarbonImmutable::parse('2026-10-06 09:00:00', 'UTC')]);
     $custom = moveToSlotCustomPost($this->channel, $this->user);
 
@@ -240,7 +240,7 @@ test('a slot taken by a custom post is not free', function () {
     expect($custom->fresh()->schedule_mode)->toBe(ScheduleMode::Custom);
 });
 
-test('slots are validated in the channel time zone across a daylight saving change', function () {
+test('slots are validated in the channel time zone across a daylight saving change', function (): void {
     $this->channel->update(['timezone' => 'America/New_York']);
     $custom = moveToSlotCustomPost($this->channel, $this->user);
 
@@ -256,7 +256,7 @@ test('slots are validated in the channel time zone across a daylight saving chan
         ->and($custom->fresh()->schedule_mode)->toBe(ScheduleMode::Queue);
 });
 
-test('a queued post moved by a member who needs approval goes to approval without a queue lock clash', function () {
+test('a queued post moved by a member who needs approval goes to approval without a queue lock clash', function (): void {
     Exceptions::fake();
     $requester = User::factory()->create([
         'account_id' => $this->user->account_id,
@@ -272,7 +272,7 @@ test('a queued post moved by a member who needs approval goes to approval withou
         ->and($this->b->fresh()->scheduled_at->toIso8601String())->toBe('2026-10-05T12:00:00+00:00');
 });
 
-test('a queued post on a channel without the publish scope is not moved to a slot and the refusal names the network', function () {
+test('a queued post on a channel without the publish scope is not moved to a slot and the refusal names the network', function (): void {
     $this->channel->update(['scopes' => ['an.unrelated.scope']]);
     $before = $this->a->scheduled_at;
 
@@ -283,7 +283,7 @@ test('a queued post on a channel without the publish scope is not moved to a slo
     expect($this->a->fresh()->scheduled_at->equalTo($before))->toBeTrue();
 });
 
-test('a post without a channel is not accepted for a queue slot', function () {
+test('a post without a channel is not accepted for a queue slot', function (): void {
     $post = Post::factory()->make()->forceFill(['social_account_id' => null]);
 
     expect(MoveChannelPostToQueueSlot::accepts($post))->toBeFalse();

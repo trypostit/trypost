@@ -47,7 +47,7 @@ function xPostFailedOnTimeout(SocialAccount $channel, User $author): Post
     return Post::factory()->forAccount($channel)->scheduled()->failed()->create(['user_id' => $author->id, 'error_context' => ['category' => ErrorCategory::Timeout->value]]);
 }
 
-test('a post blocked for balance is queued again once the wallet covers it', function () {
+test('a post blocked for balance is queued again once the wallet covers it', function (): void {
     $this->actingAs($this->owner)
         ->post(route('app.posts.retry.store', $this->post))
         ->assertRedirect();
@@ -62,7 +62,7 @@ test('a post blocked for balance is queued again once the wallet covers it', fun
     Queue::assertPushed(PublishToSocialPlatform::class, 1);
 });
 
-test('retrying a post of another workspace is not found', function () {
+test('retrying a post of another workspace is not found', function (): void {
     $stranger = workspaceOwner();
     subscribeAccount($stranger->account);
 
@@ -74,7 +74,7 @@ test('retrying a post of another workspace is not found', function () {
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
-test('retrying a post of another workspace of the same account is not found for a member outside it', function () {
+test('retrying a post of another workspace of the same account is not found for a member outside it', function (): void {
     $otherWorkspace = Workspace::factory()->create(['account_id' => $this->workspace->account_id, 'user_id' => $this->owner->id]);
     $post = blockedXPostBy(SocialAccount::factory()->x()->create(['workspace_id' => $otherWorkspace->id]), $this->owner);
     $member = workspaceMember($this->workspace, 'member');
@@ -87,7 +87,7 @@ test('retrying a post of another workspace of the same account is not found for 
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
-test('the live segments of a thread survive a retry', function () {
+test('the live segments of a thread survive a retry', function (): void {
     $progress = [ThreadProgress::KEY => [['id' => 'tweet-1', 'hash' => 'abc']]];
     $post = blockedXPostBy($this->channel, $this->owner, ['error_context' => ['category' => ErrorCategory::InsufficientBalance->value, ...$progress]]);
 
@@ -96,7 +96,7 @@ test('the live segments of a thread survive a retry', function () {
     expect(data_get($post->fresh()->error_context, ThreadProgress::KEY))->toBe($progress[ThreadProgress::KEY]);
 });
 
-test('a wallet that still cannot cover the post refuses with the balance message and queues nothing', function () {
+test('a wallet that still cannot cover the post refuses with the balance message and queues nothing', function (): void {
     $this->wallet->forceFill(['balance_micros' => 1_000])->save();
 
     $this->actingAs($this->owner)
@@ -110,7 +110,7 @@ test('a wallet that still cannot cover the post refuses with the balance message
     Queue::assertPushed(CheckWalletBalance::class);
 });
 
-test('a post that failed for another reason cannot be retried here', function () {
+test('a post that failed for another reason cannot be retried here', function (): void {
     $post = xPostFailedOnTimeout($this->channel, $this->owner);
 
     $this->actingAs($this->owner)
@@ -121,7 +121,7 @@ test('a post that failed for another reason cannot be retried here', function ()
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
-test('retrying a post that is no longer failed explains why', function () {
+test('retrying a post that is no longer failed explains why', function (): void {
     $this->post->forceFill(['status' => PostStatus::Publishing, 'publish_status' => PublishStatus::Pending])->save();
 
     $this->actingAs($this->owner)
@@ -132,7 +132,7 @@ test('retrying a post that is no longer failed explains why', function () {
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
-test('a member who needs approval cannot retry', function () {
+test('a member who needs approval cannot retry', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
 
     $this->actingAs($member)->post(route('app.posts.retry.store', $this->post))->assertForbidden();
@@ -140,7 +140,7 @@ test('a member who needs approval cannot retry', function () {
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
-test('a member who publishes directly can retry', function () {
+test('a member who publishes directly can retry', function (): void {
     $member = workspaceMember($this->workspace, 'member');
 
     $this->actingAs($member)->post(route('app.posts.retry.store', $this->post))->assertRedirect();
@@ -148,7 +148,7 @@ test('a member who publishes directly can retry', function () {
     Queue::assertPushed(PublishToSocialPlatform::class, 1);
 });
 
-test('with the wallet off a post failed for balance is retried without checking the wallet', function () {
+test('with the wallet off a post failed for balance is retried without checking the wallet', function (): void {
     config()->set('trypost.wallet.enabled', false);
     $this->wallet->forceFill(['balance_micros' => 0])->save();
 
@@ -157,7 +157,7 @@ test('with the wallet off a post failed for balance is retried without checking 
     Queue::assertPushed(PublishToSocialPlatform::class, 1);
 });
 
-test('a post off X failed for balance is retried without checking the wallet', function () {
+test('a post off X failed for balance is retried without checking the wallet', function (): void {
     $this->wallet->forceFill(['balance_micros' => 0])->save();
     $post = blockedXPostBy(SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]), $this->owner);
 
@@ -167,7 +167,7 @@ test('a post off X failed for balance is retried without checking the wallet', f
     Queue::assertNotPushed(CheckWalletBalance::class);
 });
 
-test('two clicks queue the publish once', function () {
+test('two clicks queue the publish once', function (): void {
     $this->actingAs($this->owner)->post(route('app.posts.retry.store', $this->post))->assertRedirect();
     $this->actingAs($this->owner)
         ->postJson(route('app.posts.retry.store', $this->post))
@@ -177,7 +177,7 @@ test('two clicks queue the publish once', function () {
     Queue::assertPushed(PublishToSocialPlatform::class, 1);
 });
 
-test('the cards say who can retry', function () {
+test('the cards say who can retry', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
     $other = xPostFailedOnTimeout($this->channel, $this->owner);
 
@@ -193,7 +193,7 @@ test('the cards say who can retry', function () {
                 ->where('posts.data', fn ($posts) => collect($posts)->every(fn (array $post): bool => $post['can_retry'] === false))));
 });
 
-test('the cards check the authors for a block without a query per post', function () {
+test('the cards check the authors for a block without a query per post', function (): void {
     $countBlockedAuthorQueries = function (): int {
         $queries = collect();
         DB::listen(function (QueryExecuted $query) use ($queries): void {
@@ -214,7 +214,7 @@ test('the cards check the authors for a block without a query per post', functio
     expect($countBlockedAuthorQueries())->toBe($queriesWithOnePost);
 });
 
-test('a card blocked for balance carries no workspace, account or owner data', function () {
+test('a card blocked for balance carries no workspace, account or owner data', function (): void {
     $member = workspaceMember($this->workspace, 'member');
 
     $this->actingAs($member)->get(route('app.posts.index', ['tab' => 'sent']))
@@ -229,7 +229,7 @@ test('a card blocked for balance carries no workspace, account or owner data', f
                 })));
 });
 
-test('a post held by a blocked author or with an unconfirmed X create is not offered Retry', function () {
+test('a post held by a blocked author or with an unconfirmed X create is not offered Retry', function (): void {
     $held = blockedXPostBy($this->channel, $this->owner);
     $held->user->forceFill(['blocked_at' => now()])->save();
     $unconfirmed = blockedXPostBy($this->channel, workspaceMember($this->workspace, 'member'), [
@@ -246,7 +246,7 @@ test('a post held by a blocked author or with an unconfirmed X create is not off
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
-test('a retry the post changed under after the balance check refuses with a translated message', function () {
+test('a retry the post changed under after the balance check refuses with a translated message', function (): void {
     $retry = Mockery::mock(RetryFailedPost::class);
     $retry->shouldReceive('isRetryable')->andReturn(true);
     $retry->shouldReceive('check')->andReturn(null);
@@ -260,7 +260,7 @@ test('a retry the post changed under after the balance check refuses with a tran
     }
 });
 
-test('a refused retry queues no balance check', function () {
+test('a refused retry queues no balance check', function (): void {
     $this->wallet->forceFill(['balance_micros' => 1_000])->save();
     $this->owner->forceFill(['blocked_at' => now()])->save();
 

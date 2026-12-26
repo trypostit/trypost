@@ -89,7 +89,7 @@ function youtubeNamesPreviousPeriod(SocialAccount $account): void
     ]);
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $user = User::factory()->create();
@@ -100,7 +100,7 @@ beforeEach(function () {
     $this->user = $user->fresh();
 });
 
-test('workspace insights of a youtube channel call followers subscribers and reactions likes, with the like icon', function () {
+test('workspace insights of a youtube channel call followers subscribers and reactions likes, with the like icon', function (): void {
     youtubeNamesBrowserChannel($this->user, Platform::YouTube);
 
     $this->actingAs($this->user);
@@ -128,7 +128,7 @@ test('workspace insights of a youtube channel call followers subscribers and rea
     $page->assertNoJavaScriptErrors();
 });
 
-test('workspace insights of other networks keep followers and reactions', function () {
+test('workspace insights of other networks keep followers and reactions', function (): void {
     youtubeNamesBrowserChannel($this->user, Platform::Instagram);
 
     $this->actingAs($this->user);
@@ -143,7 +143,7 @@ test('workspace insights of other networks keep followers and reactions', functi
         ->assertNoJavaScriptErrors();
 });
 
-test('a youtube channel insights page calls followers subscribers and reactions likes', function () {
+test('a youtube channel insights page calls followers subscribers and reactions likes', function (): void {
     $channel = youtubeNamesBrowserChannel($this->user, Platform::YouTube);
 
     $this->actingAs($this->user);
@@ -157,7 +157,7 @@ test('a youtube channel insights page calls followers subscribers and reactions 
         ->assertNoJavaScriptErrors();
 });
 
-test('workspace insights filtered to a youtube channel call followers subscribers', function () {
+test('workspace insights filtered to a youtube channel call followers subscribers', function (): void {
     $youtube = youtubeNamesBrowserChannel($this->user, Platform::YouTube);
     youtubeNamesBrowserChannel($this->user, Platform::Instagram);
 
@@ -171,7 +171,7 @@ test('workspace insights filtered to a youtube channel call followers subscriber
         ->assertNoJavaScriptErrors();
 });
 
-test('workspace insights of youtube and another network keep followers and reactions', function () {
+test('workspace insights of youtube and another network keep followers and reactions', function (): void {
     youtubeNamesBrowserChannel($this->user, Platform::YouTube);
     youtubeNamesBrowserChannel($this->user, Platform::Instagram);
 
@@ -185,7 +185,7 @@ test('workspace insights of youtube and another network keep followers and react
         ->assertNoJavaScriptErrors();
 });
 
-test('a youtube channel insights page turns export off and says why', function () {
+test('a youtube channel insights page turns export off and says why', function (): void {
     $channel = youtubeNamesBrowserChannel($this->user, Platform::YouTube);
 
     $this->actingAs($this->user);
@@ -199,7 +199,7 @@ test('a youtube channel insights page turns export off and says why', function (
     $page->assertNoJavaScriptErrors();
 });
 
-test('another network channel insights page keeps export on', function () {
+test('another network channel insights page keeps export on', function (): void {
     $channel = youtubeNamesBrowserChannel($this->user, Platform::Instagram);
 
     $this->actingAs($this->user);
@@ -211,7 +211,7 @@ test('another network channel insights page keeps export on', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('workspace insights filtered to youtube channels only turn export off', function () {
+test('workspace insights filtered to youtube channels only turn export off', function (): void {
     $first = youtubeNamesBrowserChannel($this->user, Platform::YouTube);
     $second = youtubeNamesBrowserChannel($this->user, Platform::YouTube);
     youtubeNamesBrowserChannel($this->user, Platform::Instagram);
@@ -227,7 +227,7 @@ test('workspace insights filtered to youtube channels only turn export off', fun
     $page->assertNoJavaScriptErrors();
 });
 
-test('workspace insights with youtube and another network keep export on and say youtube is left out of it', function () {
+test('workspace insights with youtube and another network keep export on and say youtube is left out of it', function (): void {
     youtubeNamesBrowserChannel($this->user, Platform::YouTube);
     youtubeNamesBrowserChannel($this->user, Platform::Instagram);
 
@@ -243,7 +243,7 @@ test('workspace insights with youtube and another network keep export on and say
         ->assertNoJavaScriptErrors();
 });
 
-test('a youtube channel insights page shows no engagement rate, change or rank', function () {
+test('a youtube channel insights page shows no engagement rate, change or rank', function (): void {
     $channel = youtubeNamesBrowserChannel($this->user, Platform::YouTube);
     youtubeNamesPreviousPeriod($channel);
 
@@ -263,7 +263,7 @@ test('a youtube channel insights page shows no engagement rate, change or rank',
         ->assertNoJavaScriptErrors();
 });
 
-test('a youtube channel insights page has no previous period, even when asked for one, and calls its metrics subscribers', function () {
+test('a youtube channel insights page has no previous period, even when asked for one, and calls its metrics subscribers', function (): void {
     $channel = youtubeNamesBrowserChannel($this->user, Platform::YouTube);
     youtubeNamesPreviousPeriod($channel);
 
@@ -299,7 +299,7 @@ test('a youtube channel insights page has no previous period, even when asked fo
         ->assertNoJavaScriptErrors();
 });
 
-test('another network channel insights page keeps its previous period and followers', function () {
+test('another network channel insights page keeps its previous period and followers', function (): void {
     $channel = youtubeNamesBrowserChannel($this->user, Platform::Instagram);
     youtubeNamesPreviousPeriod($channel);
 
@@ -317,7 +317,7 @@ test('another network channel insights page keeps its previous period and follow
         ->assertNoJavaScriptErrors();
 });
 
-test('workspace insights of youtube alone compare with no previous period, while a mix with another network still does', function () {
+test('workspace insights of youtube alone compare with no previous period, while a mix with another network still does', function (): void {
     $youtube = youtubeNamesBrowserChannel($this->user, Platform::YouTube);
     youtubeNamesPreviousPeriod($youtube);
     youtubeNamesBrowserChannel($this->user, Platform::Instagram);
@@ -332,7 +332,7 @@ test('workspace insights of youtube alone compare with no previous period, while
     $page->assertPresent('@analytics-range-previous')->assertNoJavaScriptErrors();
 });
 
-test('workspace insights filtered to youtube show no engagement rate, change or rank', function () {
+test('workspace insights filtered to youtube show no engagement rate, change or rank', function (): void {
     $youtube = youtubeNamesBrowserChannel($this->user, Platform::YouTube);
     youtubeNamesPreviousPeriod($youtube);
     youtubeNamesBrowserChannel($this->user, Platform::Instagram);
@@ -350,7 +350,7 @@ test('workspace insights filtered to youtube show no engagement rate, change or 
         ->assertNoJavaScriptErrors();
 });
 
-test('workspace insights of youtube and another network keep engagement rate, changes and ranks for the other network only', function () {
+test('workspace insights of youtube and another network keep engagement rate, changes and ranks for the other network only', function (): void {
     $youtube = youtubeNamesBrowserChannel($this->user, Platform::YouTube);
     youtubeNamesPreviousPeriod($youtube);
     $instagram = youtubeNamesBrowserChannel($this->user, Platform::Instagram);
@@ -370,7 +370,7 @@ test('workspace insights of youtube and another network keep engagement rate, ch
         ->assertNoJavaScriptErrors();
 });
 
-test('a youtube sent card shows likes but no engagement rate', function () {
+test('a youtube sent card shows likes but no engagement rate', function (): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->user->current_workspace_id]);
     $post = Post::factory()->forAccount($account, ContentType::YouTubeShort)->published()->create([
         'user_id' => $this->user->id,
@@ -405,7 +405,7 @@ test('a youtube sent card shows likes but no engagement rate', function () {
     $page->assertSeeIn("@post-metrics-{$post->id}", 'Likes')->assertNoJavaScriptErrors();
 });
 
-test('a youtube sent card says published via youtube with the official logo, red and at least 12px high', function () {
+test('a youtube sent card says published via youtube with the official logo, red and at least 12px high', function (): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->user->current_workspace_id]);
     $post = Post::factory()->forAccount($account, ContentType::YouTubeShort)->imported()->create([
         'scheduled_at' => now()->subHour(),
@@ -420,7 +420,7 @@ test('a youtube sent card says published via youtube with the official logo, red
     $page->assertNoJavaScriptErrors();
 });
 
-test('a youtube channel shows the official youtube logo in place of its photo, while other channels keep theirs', function () {
+test('a youtube channel shows the official youtube logo in place of its photo, while other channels keep theirs', function (): void {
     $youtube = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->user->current_workspace_id]);
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->user->current_workspace_id]);
 
@@ -439,7 +439,7 @@ test('a youtube channel shows the official youtube logo in place of its photo, w
     $page->assertNoJavaScriptErrors();
 });
 
-test('insights of youtube alone show watch time but not the average watch time insights works out across videos', function (string $page) {
+test('insights of youtube alone show watch time but not the average watch time insights works out across videos', function (string $page): void {
     $youtube = youtubeNamesBrowserChannel($this->user, Platform::YouTube);
     AnalyticsPublicationDailySnapshot::query()->update(['watch_time_milliseconds' => 600000, 'average_watch_time_milliseconds' => 25000]);
 
@@ -452,7 +452,7 @@ test('insights of youtube alone show watch time but not the average watch time i
         ->assertNoJavaScriptErrors();
 })->with(['channel', 'workspace']);
 
-test('insights of another network keep the average watch time', function () {
+test('insights of another network keep the average watch time', function (): void {
     $instagram = youtubeNamesBrowserChannel($this->user, Platform::Instagram);
     AnalyticsPublicationDailySnapshot::query()->update(['watch_time_milliseconds' => 600000, 'average_watch_time_milliseconds' => 25000]);
 

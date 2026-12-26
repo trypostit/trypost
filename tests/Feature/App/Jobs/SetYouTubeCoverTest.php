@@ -26,7 +26,7 @@ const YOUTUBE_VIDEOS_URL = 'https://youtube.googleapis.com/youtube/v3/videos*';
 const YOUTUBE_THUMBNAILS_URL = 'https://youtube.googleapis.com/upload/youtube/v3/thumbnails/set*';
 const YOUTUBE_COVER_URL = 'https://cdn.test/medias/cover.jpg';
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
 
     $this->account = SocialAccount::factory()->youtube()->create(['token_expires_at' => now()->addDay()]);
@@ -90,8 +90,8 @@ function youTubeThumbnailWasSet(): bool
     return Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/thumbnails/set'))->isNotEmpty();
 }
 
-describe('waiting for the video', function () {
-    test('a processed video hands its cover to the job that sets it', function () {
+describe('waiting for the video', function (): void {
+    test('a processed video hands its cover to the job that sets it', function (): void {
         Http::fake([YOUTUBE_VIDEOS_URL => Http::response(youTubeProcessing('succeeded'))]);
 
         runSetYouTubeCover($this->post)->assertNotReleased();
@@ -100,7 +100,7 @@ describe('waiting for the video', function () {
         expect(youTubeThumbnailWasSet())->toBeFalse();
     });
 
-    test('a video still processing is checked again a minute later', function () {
+    test('a video still processing is checked again a minute later', function (): void {
         Http::fake([YOUTUBE_VIDEOS_URL => Http::response(youTubeProcessing('processing'))]);
 
         runSetYouTubeCover($this->post)->assertReleased(delay: SetYouTubeCover::CHECK_EVERY_SECONDS);
@@ -108,7 +108,7 @@ describe('waiting for the video', function () {
         Queue::assertNotPushed(ApplyYouTubeCover::class);
     });
 
-    test('a status read youtube fails for now is checked again a minute later', function () {
+    test('a status read youtube fails for now is checked again a minute later', function (): void {
         Http::fake([YOUTUBE_VIDEOS_URL => Http::response(['error' => ['code' => 503, 'message' => 'backend']], 503)]);
 
         runSetYouTubeCover($this->post)->assertReleased(delay: SetYouTubeCover::CHECK_EVERY_SECONDS);
@@ -116,7 +116,7 @@ describe('waiting for the video', function () {
         expect(YouTubeCover::warning($this->post->fresh()->error_context))->toBeNull();
     });
 
-    test('a video youtube could not process leaves the failed warning', function (string $status) {
+    test('a video youtube could not process leaves the failed warning', function (string $status): void {
         Http::fake([YOUTUBE_VIDEOS_URL => Http::response(youTubeProcessing($status))]);
 
         runSetYouTubeCover($this->post)->assertNotReleased();
@@ -125,7 +125,7 @@ describe('waiting for the video', function () {
         Queue::assertNotPushed(ApplyYouTubeCover::class);
     })->with(['failed', 'terminated']);
 
-    test('a video youtube no longer lists leaves no warning', function () {
+    test('a video youtube no longer lists leaves no warning', function (): void {
         Http::fake([YOUTUBE_VIDEOS_URL => Http::response(['items' => []])]);
 
         runSetYouTubeCover($this->post)->assertNotReleased();
@@ -134,7 +134,7 @@ describe('waiting for the video', function () {
         Queue::assertNotPushed(ApplyYouTubeCover::class);
     });
 
-    test('a revoked token leaves the failed warning at once instead of checking again', function () {
+    test('a revoked token leaves the failed warning at once instead of checking again', function (): void {
         $this->account->update(['token_expires_at' => now()->subMinute()]);
         $verifier = Mockery::mock(ConnectionVerifier::class);
         $verifier->shouldReceive('refreshToken')->once()->andThrow(new TokenExpiredException('revoked'));
@@ -146,7 +146,7 @@ describe('waiting for the video', function () {
         expect(YouTubeCover::warning($this->post->fresh()->error_context))->toBe(ThumbnailWarning::Failed);
     });
 
-    test('a post without a cover image asks youtube nothing', function () {
+    test('a post without a cover image asks youtube nothing', function (): void {
         $this->post->update(['media' => [[...$this->post->media[0], 'meta' => []]]]);
         Http::fake();
 
@@ -156,7 +156,7 @@ describe('waiting for the video', function () {
         Queue::assertNotPushed(ApplyYouTubeCover::class);
     });
 
-    test('a channel no longer connected leaves the failed warning', function () {
+    test('a channel no longer connected leaves the failed warning', function (): void {
         $this->account->update(['status' => AccountStatus::TokenExpired]);
         Http::fake();
 
@@ -166,13 +166,13 @@ describe('waiting for the video', function () {
         Http::assertNothingSent();
     });
 
-    test('a video still processing after thirty minutes of checks leaves the failed warning', function () {
+    test('a video still processing after thirty minutes of checks leaves the failed warning', function (): void {
         (new SetYouTubeCover($this->post))->failed(null);
 
         expect(YouTubeCover::warning($this->post->fresh()->error_context))->toBe(ThumbnailWarning::Failed);
     });
 
-    test('a post deleted while its video was checked lets the job fail quietly', function () {
+    test('a post deleted while its video was checked lets the job fail quietly', function (): void {
         Post::query()->whereKey($this->post->id)->delete();
 
         (new SetYouTubeCover($this->post))->failed(null);
@@ -180,7 +180,7 @@ describe('waiting for the video', function () {
         expect(Post::find($this->post->id))->toBeNull();
     });
 
-    test('a check outlasts its two slow requests and stays under the queue retry window', function () {
+    test('a check outlasts its two slow requests and stays under the queue retry window', function (): void {
         $timeout = (new SetYouTubeCover($this->post))->timeout;
 
         expect($timeout)->toBeGreaterThan(2 * 120)
@@ -188,8 +188,8 @@ describe('waiting for the video', function () {
     });
 });
 
-describe('setting the cover', function () {
-    test('the cover image becomes the thumbnail of the video', function () {
+describe('setting the cover', function (): void {
+    test('the cover image becomes the thumbnail of the video', function (): void {
         Http::fake([
             YOUTUBE_COVER_URL => Http::response('jpeg bytes', 200, ['Content-Type' => 'image/jpeg']),
             YOUTUBE_THUMBNAILS_URL => Http::response(['kind' => 'youtube#thumbnailSetResponse', 'items' => []]),
@@ -203,7 +203,7 @@ describe('setting the cover', function () {
         expect(YouTubeCover::warning($this->post->fresh()->error_context))->toBeNull();
     });
 
-    test('a cover YouTube refuses leaves a warning and the post published', function (int $status, ThumbnailWarning $warning) {
+    test('a cover YouTube refuses leaves a warning and the post published', function (int $status, ThumbnailWarning $warning): void {
         Http::fake([
             YOUTUBE_COVER_URL => Http::response('jpeg bytes', 200, ['Content-Type' => 'image/jpeg']),
             YOUTUBE_THUMBNAILS_URL => Http::response(['error' => ['code' => $status, 'message' => 'refused', 'errors' => [['reason' => 'refused']]]], $status),
@@ -219,7 +219,7 @@ describe('setting the cover', function () {
         'invalid image' => [400, ThumbnailWarning::InvalidImage],
     ]);
 
-    test('a failure youtube may get over is tried again a minute later without a warning', function (array $fakes, bool $asksYouTube) {
+    test('a failure youtube may get over is tried again a minute later without a warning', function (array $fakes, bool $asksYouTube): void {
         Http::fake([
             YOUTUBE_COVER_URL => Http::response('jpeg bytes', 200, ['Content-Type' => 'image/jpeg']),
             ...$fakes,
@@ -234,7 +234,7 @@ describe('setting the cover', function () {
         'the cover not downloading' => fn (): array => [[YOUTUBE_COVER_URL => Http::response('', 404)], false],
     ]);
 
-    test('each try that fails for now waits longer before the next one', function (int $attempt, int $delaySeconds) {
+    test('each try that fails for now waits longer before the next one', function (int $attempt, int $delaySeconds): void {
         Http::fake([
             YOUTUBE_COVER_URL => Http::response('jpeg bytes', 200, ['Content-Type' => 'image/jpeg']),
             YOUTUBE_THUMBNAILS_URL => Http::response(['error' => ['code' => 503, 'message' => 'backend']], 503),
@@ -248,7 +248,7 @@ describe('setting the cover', function () {
         'after the fourth, ten minutes' => [4, 600],
     ]);
 
-    test('the last try that fails for now leaves the failed warning at once', function () {
+    test('the last try that fails for now leaves the failed warning at once', function (): void {
         Http::fake([
             YOUTUBE_COVER_URL => Http::response('jpeg bytes', 200, ['Content-Type' => 'image/jpeg']),
             YOUTUBE_THUMBNAILS_URL => Http::response(['error' => ['code' => 503, 'message' => 'backend']], 503),
@@ -259,7 +259,7 @@ describe('setting the cover', function () {
         expect(YouTubeCover::warning($this->post->fresh()->error_context))->toBe(ThumbnailWarning::Failed);
     });
 
-    test('the last check of a video still processing leaves the failed warning at once', function () {
+    test('the last check of a video still processing leaves the failed warning at once', function (): void {
         Http::fake([YOUTUBE_VIDEOS_URL => Http::response(youTubeProcessing('processing'))]);
         fakeYouTubeClient();
 
@@ -271,7 +271,7 @@ describe('setting the cover', function () {
         expect(YouTubeCover::warning($this->post->fresh()->error_context))->toBe(ThumbnailWarning::Failed);
     });
 
-    test('the last try failing for now leaves the failed warning', function () {
+    test('the last try failing for now leaves the failed warning', function (): void {
         expect((new ApplyYouTubeCover($this->post))->tries)->toBe(count(CoverRetry::BACKOFF_SECONDS) + 1);
 
         (new ApplyYouTubeCover($this->post))->failed(null);
@@ -279,7 +279,7 @@ describe('setting the cover', function () {
         expect(YouTubeCover::warning($this->post->fresh()->error_context))->toBe(ThumbnailWarning::Failed);
     });
 
-    test('a cover that is not a jpeg or a png reaches youtube as a jpeg', function () {
+    test('a cover that is not a jpeg or a png reaches youtube as a jpeg', function (): void {
         $this->post->update(['media' => [[...$this->post->media[0], 'meta' => ['cover' => [
             ...data_get($this->post->media, '0.meta.cover'),
             'mime_type' => 'image/webp',
@@ -297,7 +297,7 @@ describe('setting the cover', function () {
             && str_starts_with($request->body(), "\xFF\xD8"));
     });
 
-    test('a cover that cannot be made a jpeg leaves the invalid image warning at once', function () {
+    test('a cover that cannot be made a jpeg leaves the invalid image warning at once', function (): void {
         $this->post->update(['media' => [[...$this->post->media[0], 'meta' => ['cover' => [
             ...data_get($this->post->media, '0.meta.cover'),
             'mime_type' => 'image/webp',
@@ -310,7 +310,7 @@ describe('setting the cover', function () {
             ->and(youTubeThumbnailWasSet())->toBeFalse();
     });
 
-    test('a video removed before its thumbnail was set leaves no warning', function () {
+    test('a video removed before its thumbnail was set leaves no warning', function (): void {
         Http::fake([
             YOUTUBE_COVER_URL => Http::response('jpeg bytes', 200, ['Content-Type' => 'image/jpeg']),
             YOUTUBE_THUMBNAILS_URL => Http::response(['error' => ['code' => 404, 'message' => 'not found', 'errors' => [['reason' => 'videoNotFound']]]], 404),
@@ -321,7 +321,7 @@ describe('setting the cover', function () {
         expect(YouTubeCover::warning($this->post->fresh()->error_context))->toBeNull();
     });
 
-    test('a revoked token leaves the failed warning at once instead of trying again', function () {
+    test('a revoked token leaves the failed warning at once instead of trying again', function (): void {
         $this->account->update(['token_expires_at' => now()->subMinute()]);
         $verifier = Mockery::mock(ConnectionVerifier::class);
         $verifier->shouldReceive('refreshToken')->once()->andThrow(new TokenExpiredException('revoked'));
@@ -333,7 +333,7 @@ describe('setting the cover', function () {
         expect(YouTubeCover::warning($this->post->fresh()->error_context))->toBe(ThumbnailWarning::Failed);
     });
 
-    test('a channel no longer connected leaves the failed warning without asking youtube', function () {
+    test('a channel no longer connected leaves the failed warning without asking youtube', function (): void {
         $this->account->update(['status' => AccountStatus::TokenExpired]);
         Http::fake();
 
@@ -343,7 +343,7 @@ describe('setting the cover', function () {
         Http::assertNothingSent();
     });
 
-    test('a post deleted while its cover was tried again lets the job fail quietly', function () {
+    test('a post deleted while its cover was tried again lets the job fail quietly', function (): void {
         Post::query()->whereKey($this->post->id)->delete();
 
         (new ApplyYouTubeCover($this->post))->failed(null);
@@ -351,7 +351,7 @@ describe('setting the cover', function () {
         expect(Post::find($this->post->id))->toBeNull();
     });
 
-    test('a try outlasts its three slow requests and stays under the queue retry window', function () {
+    test('a try outlasts its three slow requests and stays under the queue retry window', function (): void {
         $timeout = (new ApplyYouTubeCover($this->post))->timeout;
 
         expect($timeout)->toBeGreaterThan(3 * 120)
@@ -359,7 +359,7 @@ describe('setting the cover', function () {
     });
 });
 
-test('the post card shows the cover warning without a failure', function () {
+test('the post card shows the cover warning without a failure', function (): void {
     YouTubeCover::recordWarning($this->post, ThumbnailWarning::Forbidden);
 
     $card = PostCardResource::make($this->post->fresh())->resolve();

@@ -15,7 +15,7 @@ function postAtRiskRecipient(array $attributes = []): User
     return User::factory()->create(['timezone' => 'UTC', 'time_format' => TimeFormat::TwentyFourHour, ...$attributes]);
 }
 
-test('renders subject and body listing the at-risk account and its post times', function () {
+test('renders subject and body listing the at-risk account and its post times', function (): void {
     $workspace = Workspace::factory()->create(['name' => 'Acme Co']);
     $account = SocialAccount::factory()->threads()->create(['workspace_id' => $workspace->id]);
     $post = Post::factory()->forAccount($account)->scheduled()->create([
@@ -30,7 +30,7 @@ test('renders subject and body listing the at-risk account and its post times', 
     $mailable->assertSeeInHtml('1 post scheduled: 14:30 (UTC)');
 });
 
-test('renders plural subject and postsLabel when multiple posts are at risk', function () {
+test('renders plural subject and postsLabel when multiple posts are at risk', function (): void {
     $workspace = Workspace::factory()->create(['name' => 'Acme Co']);
     $account = SocialAccount::factory()->threads()->create(['workspace_id' => $workspace->id]);
 
@@ -49,7 +49,7 @@ test('renders plural subject and postsLabel when multiple posts are at risk', fu
     $mailable->assertSeeInHtml('2 posts scheduled: 14:30, 15:00 (UTC)');
 });
 
-test('groups posts by account when rehydrating for send', function () {
+test('groups posts by account when rehydrating for send', function (): void {
     $workspace = Workspace::factory()->create(['name' => 'Acme Co']);
     $threadsAccount = SocialAccount::factory()->threads()->create(['workspace_id' => $workspace->id]);
     $facebookAccount = SocialAccount::factory()->facebook()->create(['workspace_id' => $workspace->id]);
@@ -69,7 +69,7 @@ test('groups posts by account when rehydrating for send', function () {
     $mailable->assertSeeInHtml('1 post scheduled: 10:00 (UTC)');
 });
 
-test('only carries the workspace, post IDs, and count on the queue payload, not full model graphs', function () {
+test('only carries the workspace, post IDs, and count on the queue payload, not full model graphs', function (): void {
     $workspace = Workspace::factory()->create(['name' => 'Acme Co']);
     $account = SocialAccount::factory()->threads()->create([
         'workspace_id' => $workspace->id,
@@ -89,7 +89,7 @@ test('only carries the workspace, post IDs, and count on the queue payload, not 
         ->and(strlen($serialized))->toBeLessThan(2000);
 });
 
-test('footer links to notification preferences instead of an unsubscribe link', function () {
+test('footer links to notification preferences instead of an unsubscribe link', function (): void {
     $workspace = Workspace::factory()->create(['name' => 'Acme Co']);
     $account = SocialAccount::factory()->threads()->create(['workspace_id' => $workspace->id]);
     $post = Post::factory()->forAccount($account)->scheduled()->create([
@@ -103,7 +103,7 @@ test('footer links to notification preferences instead of an unsubscribe link', 
     $mailable->assertDontSeeInHtml('Unsubscribe');
 });
 
-test('subject and previewText stay locked to the dispatch-time count even if a row disappears before send', function () {
+test('subject and previewText stay locked to the dispatch-time count even if a row disappears before send', function (): void {
     $workspace = Workspace::factory()->create(['name' => 'Acme Co']);
     $account = SocialAccount::factory()->threads()->create(['workspace_id' => $workspace->id]);
     $post = Post::factory()->forAccount($account)->scheduled()->create([
@@ -123,7 +123,7 @@ test('subject and previewText stay locked to the dispatch-time count even if a r
     expect($content->with['previewText'])->toBe('1 post is at risk in Acme Co');
 });
 
-test('renders without crashing when none of the post ids resolve', function () {
+test('renders without crashing when none of the post ids resolve', function (): void {
     $workspace = Workspace::factory()->create(['name' => 'Acme Co']);
 
     $mailable = new PostAtRisk($workspace, ['00000000-0000-0000-0000-000000000000'], 0, postAtRiskRecipient());
@@ -131,7 +131,7 @@ test('renders without crashing when none of the post ids resolve', function () {
     $mailable->assertHasSubject('0 posts are at risk in Acme Co');
 });
 
-test('renders without crashing when the account is deleted before send', function () {
+test('renders without crashing when the account is deleted before send', function (): void {
     $workspace = Workspace::factory()->create(['name' => 'Acme Co']);
     $account = SocialAccount::factory()->threads()->create(['workspace_id' => $workspace->id]);
     $post = Post::factory()->forAccount($account)->scheduled()->create([
@@ -151,7 +151,7 @@ test('renders without crashing when the account is deleted before send', functio
     $mailable->assertDontSeeInHtml('scheduled: 14:30 (UTC)');
 });
 
-test('lists the times in the recipient zone and clock and names the zone', function () {
+test('lists the times in the recipient zone and clock and names the zone', function (): void {
     $workspace = Workspace::factory()->create(['name' => 'Acme Co']);
     $account = SocialAccount::factory()->threads()->create(['workspace_id' => $workspace->id]);
     $post = Post::factory()->forAccount($account)->scheduled()->create([
@@ -162,7 +162,7 @@ test('lists the times in the recipient zone and clock and names the zone', funct
     (new PostAtRisk($workspace, [$post->id], 1, $owner))->assertSeeInHtml('1 post scheduled: 2:30 PM (Asia/Tokyo)');
 });
 
-test('a payload queued without a recipient renders for the workspace owner', function () {
+test('a payload queued without a recipient renders for the workspace owner', function (): void {
     $owner = postAtRiskRecipient(['timezone' => 'Asia/Tokyo', 'time_format' => TimeFormat::TwelveHour]);
     $workspace = Workspace::factory()->create(['user_id' => $owner->id]);
     $account = SocialAccount::factory()->threads()->create(['workspace_id' => $workspace->id]);

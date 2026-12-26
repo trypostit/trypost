@@ -8,7 +8,7 @@ use App\Exceptions\Social\FacebookPublishException;
 use App\Exceptions\TokenExpiredException;
 use Illuminate\Support\Facades\Http;
 
-test('code 1363031 maps to MediaFormat category', function () {
+test('code 1363031 maps to MediaFormat category', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'Unsupported file format.',
@@ -27,7 +27,7 @@ test('code 1363031 maps to MediaFormat category', function () {
         ->and($exception->category)->toBe(ErrorCategory::MediaFormat);
 });
 
-test('code 190 throws TokenExpiredException', function () {
+test('code 190 throws TokenExpiredException', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'Invalid OAuth access token.',
@@ -41,7 +41,7 @@ test('code 190 throws TokenExpiredException', function () {
     FacebookPublishException::fromApiResponse($fakeResponse);
 })->throws(TokenExpiredException::class);
 
-test('OAuthException with non-190 code does not throw TokenExpiredException', function () {
+test('OAuthException with non-190 code does not throw TokenExpiredException', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'There was a problem uploading your video file.',
@@ -58,7 +58,7 @@ test('OAuthException with non-190 code does not throw TokenExpiredException', fu
     expect($exception->category)->toBe(ErrorCategory::MediaFormat);
 });
 
-test('code 4 maps to RateLimit category', function () {
+test('code 4 maps to RateLimit category', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'Too many API calls.',
@@ -75,7 +75,7 @@ test('code 4 maps to RateLimit category', function () {
         ->and($exception->userMessage)->toBe('Too many API calls. Please try again later.');
 });
 
-test('code 1363042 maps to Permission category', function () {
+test('code 1363042 maps to Permission category', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'No permission to upload video here.',
@@ -92,7 +92,7 @@ test('code 1363042 maps to Permission category', function () {
         ->and($exception->userMessage)->toBe('No permission to upload video here.');
 });
 
-test('code 506 maps to ContentPolicy category', function () {
+test('code 506 maps to ContentPolicy category', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'Duplicate post.',
@@ -109,7 +109,7 @@ test('code 506 maps to ContentPolicy category', function () {
         ->and($exception->userMessage)->toBe('Duplicate post detected. Please modify content.');
 });
 
-test('unknown code maps to Unknown category with error message', function () {
+test('unknown code maps to Unknown category with error message', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'An unexpected error occurred.',
@@ -126,7 +126,7 @@ test('unknown code maps to Unknown category with error message', function () {
         ->and($exception->userMessage)->toBe('An unexpected error occurred.');
 });
 
-test('code 200 keeps the facebook-url subcode', function () {
+test('code 200 keeps the facebook-url subcode', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'Permissions error',
@@ -145,7 +145,7 @@ test('code 200 keeps the facebook-url subcode', function () {
         ->and($exception->userMessage)->toBe('Permissions error');
 });
 
-test('a link rejection is told apart from a failed post', function (array $error, bool $rejectsLink) {
+test('a link rejection is told apart from a failed post', function (array $error, bool $rejectsLink): void {
     $fakeResponse = Http::fake(['*' => Http::response(['error' => $error], 400)])
         ->post('https://graph.facebook.com/test');
 
@@ -158,7 +158,7 @@ test('a link rejection is told apart from a failed post', function (array $error
     'duplicate post' => [['message' => 'Duplicate post', 'code' => 506], false],
 ]);
 
-test('subcode 463 throws TokenExpiredException', function () {
+test('subcode 463 throws TokenExpiredException', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'Session expired.',
@@ -173,7 +173,7 @@ test('subcode 463 throws TokenExpiredException', function () {
     FacebookPublishException::fromApiResponse($fakeResponse);
 })->throws(TokenExpiredException::class);
 
-test('only a Graph code caused by the Page is marked as a network rejection', function (int $code, bool $marked) {
+test('only a Graph code caused by the Page is marked as a network rejection', function (int $code, bool $marked): void {
     $fakeResponse = Http::fake(['*' => Http::response([
         'error' => ['code' => $code, 'message' => 'Rejected'],
     ], 400)])->post(config('trypost.platforms.facebook.graph_api').'/123/feed');
@@ -201,7 +201,7 @@ test('only a Graph code caused by the Page is marked as a network rejection', fu
     'undocumented rate limit' => [1349125, false],
 ]);
 
-test('no rupload failure is marked as a network rejection', function (string $type) {
+test('no rupload failure is marked as a network rejection', function (string $type): void {
     $fakeResponse = Http::fake(['*' => Http::response(['debug_info' => ['type' => $type, 'message' => 'Failed']], 400)])
         ->post('https://'.config('trypost.platforms.facebook.rupload_host').'/video-upload/v25.0/1');
 
@@ -212,7 +212,7 @@ test('no rupload failure is marked as a network rejection', function (string $ty
     'invalid upload offset' => ['OffsetInvalidError'],
 ]);
 
-test('a rupload failure without a usable type has no platform error code', function (mixed $type) {
+test('a rupload failure without a usable type has no platform error code', function (mixed $type): void {
     $fakeResponse = Http::fake(['*' => Http::response(['debug_info' => ['type' => $type, 'message' => 'Failed']], 400)])
         ->post('https://'.config('trypost.platforms.facebook.rupload_host').'/video-upload/v25.0/1');
 

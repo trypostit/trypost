@@ -20,7 +20,7 @@ function openSidebarSubmenu(mixed $page, string $trigger, string $content): void
     waitFor($page, $content);
 }
 
-test('switching language in the sidebar translates the page in place', function () {
+test('switching language in the sidebar translates the page in place', function (): void {
     $user = User::factory()->create(['locale' => Locale::English]);
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -53,7 +53,7 @@ test('switching language in the sidebar translates the page in place', function 
     expect($user->refresh()->locale)->toBe(Locale::Japanese);
 });
 
-test('the sidebar language list scrolls and finds a language by search', function () {
+test('the sidebar language list scrolls and finds a language by search', function (): void {
     $user = User::factory()->create(['locale' => Locale::English]);
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -88,7 +88,7 @@ test('the sidebar language list scrolls and finds a language by search', functio
     $page->assertNoJavaScriptErrors();
 });
 
-test('the calendar header follows the language, not the previous one', function () {
+test('the calendar header follows the language, not the previous one', function (): void {
     $user = User::factory()->create(['locale' => Locale::English]);
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -118,7 +118,7 @@ test('the calendar header follows the language, not the previous one', function 
     $page->assertNoJavaScriptErrors();
 });
 
-test('switching theme in the sidebar applies it in place and saves it', function () {
+test('switching theme in the sidebar applies it in place and saves it', function (): void {
     $user = User::factory()->create(['theme' => Theme::Light]);
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -162,7 +162,7 @@ test('switching theme in the sidebar applies it in place and saves it', function
         ->assertNoJavaScriptErrors();
 });
 
-test('the user menu has a help and support submenu with the support links', function (bool $selfHosted) {
+test('the user menu has a help and support submenu with the support links', function (bool $selfHosted): void {
     config(['trypost.self_hosted' => $selfHosted]);
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([

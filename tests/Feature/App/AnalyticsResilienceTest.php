@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Http;
 
-test('workspace analytics remains available when a provider is unavailable', function () {
+test('workspace analytics remains available when a provider is unavailable', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $user->update(['current_workspace_id' => $workspace->id]);
@@ -24,7 +24,7 @@ test('workspace analytics remains available when a provider is unavailable', fun
     Http::assertNothingSent();
 });
 
-test('a read-model defect is not hidden behind empty numbers', function () {
+test('a read-model defect is not hidden behind empty numbers', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $user->update(['current_workspace_id' => $workspace->id]);

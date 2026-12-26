@@ -9,7 +9,7 @@ use App\Enums\User\WeekStart;
 use App\Models\User;
 use Illuminate\Support\Facades\Schema;
 
-test('users table carries the preference columns with their defaults', function () {
+test('users table carries the preference columns with their defaults', function (): void {
     expect(Schema::hasColumns('users', ['timezone', 'theme', 'time_format', 'week_starts_on', 'default_post_action']))->toBeTrue();
 
     $user = User::factory()->create()->fresh();

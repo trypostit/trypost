@@ -7,11 +7,11 @@ use App\Mcp\Tools\Workspace\GetWorkspaceTool;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Response;
 
-beforeEach(function () {
+beforeEach(function (): void {
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
 });
 
-test('showing the workspace returns the same fields on the api and mcp, without logo or members', function () {
+test('showing the workspace returns the same fields on the api and mcp, without logo or members', function (): void {
     $api = $this->withHeaders(parityApi($this->token))->getJson(route('api.workspace.show'))->assertOk()->json();
     auth()->forgetGuards();
 
@@ -22,7 +22,7 @@ test('showing the workspace returns the same fields on the api and mcp, without 
         ->and($api['name'])->toBe($this->workspace->name);
 });
 
-test('a member who is not an admin reads the workspace through mcp but the whole api refuses them', function () {
+test('a member who is not an admin reads the workspace through mcp but the whole api refuses them', function (): void {
     $member = workspaceMember($this->workspace, 'member');
     $token = passportToken($member, $this->workspace);
 
@@ -34,13 +34,13 @@ test('a member who is not an admin reads the workspace through mcp but the whole
     );
 });
 
-test('the web settings page refuses a member who is not an admin', function () {
+test('the web settings page refuses a member who is not an admin', function (): void {
     $member = workspaceMember($this->workspace, 'member');
 
     $this->actingAs($member)->get(route('app.workspace.settings'))->assertForbidden();
 });
 
-test('workspace settings, members and invitations have no api route', function () {
+test('workspace settings, members and invitations have no api route', function (): void {
     $apiRoutes = collect(Route::getRoutes()->getRoutesByName())
         ->keys()
         ->filter(fn (string $name): bool => str_starts_with($name, 'api.workspace') || str_starts_with($name, 'api.members') || str_starts_with($name, 'api.invites'))
@@ -54,7 +54,7 @@ test('workspace settings, members and invitations have no api route', function (
     }
 });
 
-test('the web updates the workspace name while the api rejects the write', function () {
+test('the web updates the workspace name while the api rejects the write', function (): void {
     $this->actingAs($this->user)->put(route('app.workspace.settings.update'), ['name' => 'Renamed'])->assertRedirect();
     expect($this->workspace->fresh()->name)->toBe('Renamed');
 

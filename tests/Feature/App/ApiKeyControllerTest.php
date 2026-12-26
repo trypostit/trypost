@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Queue;
 use Inertia\Support\SessionKey;
 use Laravel\Passport\ClientRepository;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create([
         'account_id' => $this->user->account_id,
@@ -33,7 +33,7 @@ function makeWorkspaceToken(User $user, Workspace $workspace): AccessToken
     return $token->refresh();
 }
 
-it('shows api keys page', function () {
+it('shows api keys page', function (): void {
     makeWorkspaceToken($this->user, $this->workspace);
 
     $this->actingAs($this->user)
@@ -45,7 +45,7 @@ it('shows api keys page', function () {
         );
 });
 
-it('excludes workspace-bound mcp oauth grants from the api keys page', function () {
+it('excludes workspace-bound mcp oauth grants from the api keys page', function (): void {
     makeWorkspaceToken($this->user, $this->workspace);
     $oauth = mcpAccessToken($this->user, mcpOauthClient('Claude'), $this->workspace);
 
@@ -59,7 +59,7 @@ it('excludes workspace-bound mcp oauth grants from the api keys page', function 
             )));
 });
 
-it('cannot delete a workspace-bound mcp oauth grant through api keys', function () {
+it('cannot delete a workspace-bound mcp oauth grant through api keys', function (): void {
     $oauth = mcpAccessToken($this->user, mcpOauthClient('Claude'), $this->workspace);
 
     $this->actingAs($this->user)
@@ -69,7 +69,7 @@ it('cannot delete a workspace-bound mcp oauth grant through api keys', function 
     expect($oauth->fresh()->revoked)->toBeFalse();
 });
 
-it('creates an api key', function () {
+it('creates an api key', function (): void {
     $this->actingAs($this->user)
         ->post(route('app.api-keys.store'), ['name' => 'My API Key'])
         ->assertRedirect()
@@ -86,7 +86,7 @@ it('creates an api key', function () {
     expect($tokens->first()->expires_at)->toBeNull();
 });
 
-it('hands over a key that works', function () {
+it('hands over a key that works', function (): void {
     $this->actingAs($this->user)->post(route('app.api-keys.store'), ['name' => 'My API Key']);
 
     $this->withToken(data_get(session(SessionKey::FLASH_DATA), 'plainToken'))
@@ -94,7 +94,7 @@ it('hands over a key that works', function () {
         ->assertOk();
 });
 
-it('hands over a key that works when it is regenerated', function () {
+it('hands over a key that works when it is regenerated', function (): void {
     $token = makeWorkspaceToken($this->user, $this->workspace);
     $this->actingAs($this->user)->post(route('app.api-keys.regenerate', $token->id));
 
@@ -103,7 +103,7 @@ it('hands over a key that works when it is regenerated', function () {
         ->assertOk();
 });
 
-it('bootstraps the personal access client idempotently', function () {
+it('bootstraps the personal access client idempotently', function (): void {
     DB::table('oauth_clients')
         ->whereJsonContains('grant_types', 'personal_access')
         ->delete();
@@ -121,7 +121,7 @@ it('bootstraps the personal access client idempotently', function () {
     expect($this->user->createToken('Self-hosted API Key')->accessToken)->toBeString();
 });
 
-it('creates an api key with expiration', function () {
+it('creates an api key with expiration', function (): void {
     $expiresAt = now()->addDays(30)->startOfDay();
 
     $this->actingAs($this->user)
@@ -140,13 +140,13 @@ it('creates an api key with expiration', function () {
         ->and($token->expires_at->format('H:i:s'))->toBe('23:59:59');
 });
 
-it('validates name is required', function () {
+it('validates name is required', function (): void {
     $this->actingAs($this->user)
         ->post(route('app.api-keys.store'), [])
         ->assertSessionHasErrors('name');
 });
 
-it('rejects an expiration in the past', function () {
+it('rejects an expiration in the past', function (): void {
     $this->actingAs($this->user)
         ->post(route('app.api-keys.store'), [
             'name' => 'Past Key',
@@ -155,7 +155,7 @@ it('rejects an expiration in the past', function () {
         ->assertSessionHasErrors('expires_at');
 });
 
-it('allows an expiration of today', function () {
+it('allows an expiration of today', function (): void {
     $today = now()->toDateString();
 
     $this->actingAs($this->user)
@@ -174,7 +174,7 @@ it('allows an expiration of today', function () {
         ->and($token->expires_at->format('H:i:s'))->toBe('23:59:59');
 });
 
-it('revokes an api key', function () {
+it('revokes an api key', function (): void {
     $token = makeWorkspaceToken($this->user, $this->workspace);
 
     $this->actingAs($this->user)
@@ -184,7 +184,7 @@ it('revokes an api key', function () {
     expect($token->refresh()->revoked)->toBeTrue();
 });
 
-it('regenerates an api key with the same name and expiry', function () {
+it('regenerates an api key with the same name and expiry', function (): void {
     $token = makeWorkspaceToken($this->user, $this->workspace);
     $expiresAt = now()->addMonth()->endOfDay();
     $token->forceFill(['expires_at' => $expiresAt])->saveQuietly();
@@ -206,7 +206,7 @@ it('regenerates an api key with the same name and expiry', function () {
         ->and($replacement->expires_at->toDateTimeString())->toBe($expiresAt->toDateTimeString());
 });
 
-it('regenerating an expired api key issues a key that never expires', function () {
+it('regenerating an expired api key issues a key that never expires', function (): void {
     $token = makeWorkspaceToken($this->user, $this->workspace);
     $token->forceFill(['expires_at' => now()->subDay()])->saveQuietly();
 
@@ -221,7 +221,7 @@ it('regenerating an expired api key issues a key that never expires', function (
     expect($replacement->expires_at)->toBeNull();
 });
 
-it('cannot regenerate a revoked api key', function () {
+it('cannot regenerate a revoked api key', function (): void {
     $token = makeWorkspaceToken($this->user, $this->workspace);
     $token->forceFill(['revoked' => true])->saveQuietly();
 
@@ -230,7 +230,7 @@ it('cannot regenerate a revoked api key', function () {
         ->assertNotFound();
 });
 
-it('cannot regenerate an api key from another workspace', function () {
+it('cannot regenerate an api key from another workspace', function (): void {
     $otherUser = User::factory()->create();
     $otherWorkspace = Workspace::factory()->create([
         'account_id' => $otherUser->account_id,
@@ -245,7 +245,7 @@ it('cannot regenerate an api key from another workspace', function () {
     expect($token->refresh()->revoked)->toBeFalse();
 });
 
-it('cannot regenerate a workspace-bound mcp oauth grant through api keys', function () {
+it('cannot regenerate a workspace-bound mcp oauth grant through api keys', function (): void {
     $oauth = mcpAccessToken($this->user, mcpOauthClient('Claude'), $this->workspace);
 
     $this->actingAs($this->user)
@@ -255,7 +255,7 @@ it('cannot regenerate a workspace-bound mcp oauth grant through api keys', funct
     expect($oauth->fresh()->revoked)->toBeFalse();
 });
 
-it('member cannot regenerate api key', function () {
+it('member cannot regenerate api key', function (): void {
     $member = User::factory()->create(['account_id' => $this->user->account_id]);
     $this->workspace->members()->attach($member->id, membershipPivot('member'));
     $member->update(['current_workspace_id' => $this->workspace->id]);
@@ -269,7 +269,7 @@ it('member cannot regenerate api key', function () {
     expect($token->refresh()->revoked)->toBeFalse();
 });
 
-it('cannot delete api key from another workspace', function () {
+it('cannot delete api key from another workspace', function (): void {
     $otherUser = User::factory()->create();
     $otherWorkspace = Workspace::factory()->create([
         'account_id' => $otherUser->account_id,
@@ -282,7 +282,7 @@ it('cannot delete api key from another workspace', function () {
         ->assertNotFound();
 });
 
-it('member cannot create api key', function () {
+it('member cannot create api key', function (): void {
     $member = User::factory()->create(['account_id' => $this->user->account_id]);
     $this->workspace->members()->attach($member->id, membershipPivot('member'));
     $member->update(['current_workspace_id' => $this->workspace->id]);
@@ -292,7 +292,7 @@ it('member cannot create api key', function () {
         ->assertForbidden();
 });
 
-it('member cannot delete api key', function () {
+it('member cannot delete api key', function (): void {
     $member = User::factory()->create(['account_id' => $this->user->account_id]);
     $this->workspace->members()->attach($member->id, membershipPivot('member'));
     $member->update(['current_workspace_id' => $this->workspace->id]);
@@ -304,11 +304,11 @@ it('member cannot delete api key', function () {
         ->assertForbidden();
 });
 
-it('api keys page requires authentication', function () {
+it('api keys page requires authentication', function (): void {
     $this->get(route('app.api-keys.index'))->assertRedirect(route('login'));
 });
 
-it('marks each api key as active, expiring soon or expired', function () {
+it('marks each api key as active, expiring soon or expired', function (): void {
     $this->travelTo(now()->startOfDay()->addHours(12));
 
     $never = makeWorkspaceToken($this->user, $this->workspace);
@@ -331,7 +331,7 @@ it('marks each api key as active, expiring soon or expired', function () {
         ->and($tokens[$expired->id])->toBe('expired');
 });
 
-it('creating an api key tracks api_key.created', function () {
+it('creating an api key tracks api_key.created', function (): void {
     enablePostHog();
     Queue::fake([CaptureAccountEvent::class]);
 
@@ -345,7 +345,7 @@ it('creating an api key tracks api_key.created', function () {
         && $job->properties === ['workspace_id' => (string) $this->workspace->id]);
 });
 
-it('regenerating an api key does not track api_key.created', function () {
+it('regenerating an api key does not track api_key.created', function (): void {
     enablePostHog();
     Queue::fake([CaptureAccountEvent::class]);
     $token = makeWorkspaceToken($this->user, $this->workspace);
@@ -357,7 +357,7 @@ it('regenerating an api key does not track api_key.created', function () {
     Queue::assertNotPushed(CaptureAccountEvent::class);
 });
 
-it('creating an api key does not track when posthog is disabled', function () {
+it('creating an api key does not track when posthog is disabled', function (): void {
     config(['services.posthog.enabled' => false]);
     Queue::fake([CaptureAccountEvent::class]);
 
@@ -368,7 +368,7 @@ it('creating an api key does not track when posthog is disabled', function () {
     Queue::assertNotPushed(CaptureAccountEvent::class);
 });
 
-it('creating an api key still returns the plain token when tracking it fails', function () {
+it('creating an api key still returns the plain token when tracking it fails', function (): void {
     enablePostHog();
     failDispatchOf(CaptureAccountEvent::class);
 

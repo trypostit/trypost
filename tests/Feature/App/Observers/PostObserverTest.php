@@ -8,7 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Event;
 
-test('creating a post dispatches PostCreated via the observer', function () {
+test('creating a post dispatches PostCreated via the observer', function (): void {
     Event::fake([PostCreated::class]);
 
     $user = User::factory()->create();
@@ -25,7 +25,7 @@ test('creating a post dispatches PostCreated via the observer', function () {
     );
 });
 
-test('creating a post quietly does not dispatch PostCreated', function () {
+test('creating a post quietly does not dispatch PostCreated', function (): void {
     Event::fake([PostCreated::class]);
 
     $user = User::factory()->create();

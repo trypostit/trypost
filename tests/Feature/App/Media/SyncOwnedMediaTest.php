@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 
     $this->user = User::factory()->create();
@@ -72,7 +72,7 @@ function syncOwnedMediaComposition(Collection $channels, array $media, array $de
     ];
 }
 
-test('one composition to three channels gives every post its own rows and files', function () {
+test('one composition to three channels gives every post its own rows and files', function (): void {
     $uploads = [
         syncOwnedMediaStored(Media::factory()->temporaryUpload($this->workspace)),
         syncOwnedMediaStored(Media::factory()->temporaryUpload($this->workspace)),
@@ -97,7 +97,7 @@ test('one composition to three channels gives every post its own rows and files'
     });
 });
 
-test('reordering a post keeps the submitted order in its media and in its rows', function () {
+test('reordering a post keeps the submitted order in its media and in its rows', function (): void {
     $post = CreatePosts::execute($this->workspace, $this->user, syncOwnedMediaComposition($this->channels->take(1), [
         syncOwnedMediaStored(Media::factory()->temporaryUpload($this->workspace)),
         syncOwnedMediaStored(Media::factory()->temporaryUpload($this->workspace)),
@@ -121,7 +121,7 @@ test('reordering a post keeps the submitted order in its media and in its rows',
         ->and($post->ownedMedia->pluck('order')->all())->toBe([0, 1, 2, 3]);
 });
 
-test('syncing a post with the items it already owns changes nothing', function () {
+test('syncing a post with the items it already owns changes nothing', function (): void {
     $post = CreatePosts::execute($this->workspace, $this->user, syncOwnedMediaComposition(
         $this->channels->take(1),
         [syncOwnedMediaStored(Media::factory()->temporaryUpload($this->workspace))],
@@ -135,7 +135,7 @@ test('syncing a post with the items it already owns changes nothing', function (
         ->and(Storage::allFiles())->toEqualCanonicalizing($files);
 });
 
-test('updating a post releases the removed row and its file after commit and keeps the alt text edit', function () {
+test('updating a post releases the removed row and its file after commit and keeps the alt text edit', function (): void {
     $post = CreatePosts::execute($this->workspace, $this->user, syncOwnedMediaComposition($this->channels->take(1), [
         syncOwnedMediaStored(Media::factory()->temporaryUpload($this->workspace)),
         syncOwnedMediaStored(Media::factory()->temporaryUpload($this->workspace)),
@@ -153,7 +153,7 @@ test('updating a post releases the removed row and its file after commit and kee
     Storage::assertExists($kept->path);
 });
 
-test('a post created from another post owns new rows and files that survive deleting the original', function () {
+test('a post created from another post owns new rows and files that survive deleting the original', function (): void {
     $original = CreatePosts::execute($this->workspace, $this->user, syncOwnedMediaComposition(
         $this->channels->take(1),
         [syncOwnedMediaStored(Media::factory()->temporaryUpload($this->workspace))],
@@ -174,7 +174,7 @@ test('a post created from another post owns new rows and files that survive dele
     Storage::assertExists($copyRow->path);
 });
 
-test('a failed composition rolls back its rows, keeps the uploads temporary and deletes every copy', function () {
+test('a failed composition rolls back its rows, keeps the uploads temporary and deletes every copy', function (): void {
     $uploads = [
         syncOwnedMediaStored(Media::factory()->temporaryUpload($this->workspace)),
         syncOwnedMediaStored(Media::factory()->temporaryUpload($this->workspace)),
@@ -196,7 +196,7 @@ test('a failed composition rolls back its rows, keeps the uploads temporary and 
         ->and(Storage::allFiles())->toEqualCanonicalizing($files);
 });
 
-test('a channel with its own media owns only its override rows', function () {
+test('a channel with its own media owns only its override rows', function (): void {
     $shared = syncOwnedMediaStored(Media::factory()->temporaryUpload($this->workspace));
     $override = syncOwnedMediaStored(Media::factory()->temporaryUpload($this->workspace));
     [$channelA, $channelB] = $this->channels->take(2)->all();
@@ -211,7 +211,7 @@ test('a channel with its own media owns only its override rows', function () {
         ->and($postB->ownedMedia->pluck('id')->all())->toBe([$override->id]);
 });
 
-test('an expired upload token and a foreign id are rejected on their item', function () {
+test('an expired upload token and a foreign id are rejected on their item', function (): void {
     $post = Post::factory()->create(['workspace_id' => $this->workspace->id]);
     $foreign = Media::factory()->temporaryUpload(Workspace::factory()->create())->create();
 
@@ -226,7 +226,7 @@ test('an expired upload token and a foreign id are rejected on their item', func
         });
 });
 
-test('a temporary upload is adopted by upload token', function () {
+test('a temporary upload is adopted by upload token', function (): void {
     $post = Post::factory()->create(['workspace_id' => $this->workspace->id]);
     $upload = syncOwnedMediaStored(Media::factory()->temporaryUpload($this->workspace));
 
@@ -237,7 +237,7 @@ test('a temporary upload is adopted by upload token', function () {
         ->and($upload->fresh()->upload_token)->toBeNull();
 });
 
-test('the composition validator accepts owned rows and uploads of the workspace and rejects a mismatched path', function () {
+test('the composition validator accepts owned rows and uploads of the workspace and rejects a mismatched path', function (): void {
     $otherPost = Post::factory()->create(['workspace_id' => $this->workspace->id]);
     $owned = Media::factory()->ownedByPost($otherPost)->create();
     $upload = Media::factory()->temporaryUpload($this->workspace)->create();
@@ -259,7 +259,7 @@ test('the composition validator accepts owned rows and uploads of the workspace 
     ])))->toThrow(ValidationException::class);
 });
 
-test('a library row submitted by id is no longer a source', function () {
+test('a library row submitted by id is no longer a source', function (): void {
     $post = Post::factory()->create(['workspace_id' => $this->workspace->id]);
     $library = syncOwnedMediaStored(Media::factory()->libraryAsset($this->workspace));
 
@@ -273,7 +273,7 @@ test('a library row submitted by id is no longer a source', function () {
     Storage::assertExists($library->path);
 });
 
-test('attaching from urls ends with rows owned by the post', function () {
+test('attaching from urls ends with rows owned by the post', function (): void {
     Http::fake(['https://93.184.216.34/photo.png' => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')), 200, ['Content-Type' => 'image/png'])]);
     $post = CreatePosts::execute($this->workspace, $this->user, syncOwnedMediaComposition($this->channels->take(1), []))->sole();
 
@@ -285,7 +285,7 @@ test('attaching from urls ends with rows owned by the post', function () {
     Storage::assertExists($post->ownedMedia()->sole()->path);
 });
 
-test('recovering an empty legacy draft moves its media to the first post, copies it to the rest and releases the rest', function () {
+test('recovering an empty legacy draft moves its media to the first post, copies it to the rest and releases the rest', function (): void {
     $legacy = Post::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'status' => Status::Draft]);
     $owned = syncOwnedMediaStored(Media::factory()->ownedByPost($legacy));
     $unused = syncOwnedMediaStored(Media::factory()->ownedByPost($legacy));
@@ -314,7 +314,7 @@ test('recovering an empty legacy draft moves its media to the first post, copies
     Storage::assertMissing($unused->path);
 });
 
-test('a failed recovery leaves the legacy draft owning its media', function () {
+test('a failed recovery leaves the legacy draft owning its media', function (): void {
     $legacy = Post::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'status' => Status::Draft]);
     $owned = syncOwnedMediaStored(Media::factory()->ownedByPost($legacy));
     $legacy->update(['media' => [MediaItem::fromMedia($owned)->toArray()]]);
@@ -334,7 +334,7 @@ test('a failed recovery leaves the legacy draft owning its media', function () {
     Storage::assertExists($owned->path);
 });
 
-test('a source whose file is gone fails its item and creates no row', function (bool $throws) {
+test('a source whose file is gone fails its item and creates no row', function (bool $throws): void {
     Storage::fake(null, ['throw' => $throws]);
     $sourcePost = Post::factory()->create(['workspace_id' => $this->workspace->id]);
     $source = Media::factory()->ownedByPost($sourcePost)->create();
@@ -348,7 +348,7 @@ test('a source whose file is gone fails its item and creates no row', function (
         ->and(Media::query()->pluck('id')->all())->toBe([$source->id]);
 })->with(['disk returns false' => false, 'disk throws' => true]);
 
-test('an error on a channel\'s own media list names that channel', function () {
+test('an error on a channel\'s own media list names that channel', function (): void {
     $missing = Media::factory()->ownedByPost(Post::factory()->create(['workspace_id' => $this->workspace->id]))->create();
     $shared = syncOwnedMediaStored(Media::factory()->temporaryUpload($this->workspace));
     [$channelA, $channelB] = $this->channels->take(2)->all();
@@ -361,7 +361,7 @@ test('an error on a channel\'s own media list names that channel', function () {
     });
 });
 
-test('copies made inside a batch are deleted when an enclosing transaction rolls back', function () {
+test('copies made inside a batch are deleted when an enclosing transaction rolls back', function (): void {
     $post = Post::factory()->create(['workspace_id' => $this->workspace->id]);
     $source = syncOwnedMediaStored(Media::factory()->ownedByPost(Post::factory()->create(['workspace_id' => $this->workspace->id])));
     $files = Storage::allFiles();
@@ -378,7 +378,7 @@ test('copies made inside a batch are deleted when an enclosing transaction rolls
         ->and($post->ownedMedia()->count())->toBe(0);
 });
 
-test('the same item twice in one list is kept once', function () {
+test('the same item twice in one list is kept once', function (): void {
     $post = Post::factory()->create(['workspace_id' => $this->workspace->id]);
     $upload = syncOwnedMediaStored(Media::factory()->temporaryUpload($this->workspace));
     $second = syncOwnedMediaStored(Media::factory()->temporaryUpload($this->workspace));
@@ -394,7 +394,7 @@ test('the same item twice in one list is kept once', function () {
         ->and($post->ownedMedia()->pluck('order', 'id')->all())->toEqual([$upload->id => 0, $second->id => 1]);
 });
 
-test('an edit swaps the owned item for its temporary upload at the same index and releases the original after commit', function () {
+test('an edit swaps the owned item for its temporary upload at the same index and releases the original after commit', function (): void {
     $composition = syncOwnedMediaComposition($this->channels->take(1), [
         syncOwnedMediaStored(Media::factory()->temporaryUpload($this->workspace)),
         syncOwnedMediaStored(Media::factory()->temporaryUpload($this->workspace)),

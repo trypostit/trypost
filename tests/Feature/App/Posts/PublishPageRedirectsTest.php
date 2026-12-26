@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\URL;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $this->user = User::factory()->create();
@@ -60,7 +60,7 @@ function publishRedirectUpdatePayload(Post $post, string $status): array
     ];
 }
 
-test('scheduling an edit from the channel page returns to that page queue tab without the edit param', function () {
+test('scheduling an edit from the channel page returns to that page queue tab without the edit param', function (): void {
     $post = publishRedirectPost($this->channel);
 
     $this->actingAs($this->user)
@@ -72,7 +72,7 @@ test('scheduling an edit from the channel page returns to that page queue tab wi
     expect($post->fresh()->status)->toBe(PostStatus::Scheduled);
 });
 
-test('saving a draft from the all channels page keeps the tab and filters but drops the edit param', function () {
+test('saving a draft from the all channels page keeps the tab and filters but drops the edit param', function (): void {
     $post = publishRedirectPost($this->channel);
 
     $this->actingAs($this->user)
@@ -81,7 +81,7 @@ test('saving a draft from the all channels page keeps the tab and filters but dr
         ->assertRedirect(route('app.posts.index', ['tab' => 'drafts', 'channels' => [$this->channel->id]]));
 });
 
-test('a reconnect save that lost the edit opens the current post on its channel with the original filters', function () {
+test('a reconnect save that lost the edit opens the current post on its channel with the original filters', function (): void {
     $post = publishRedirectPost($this->channel, PostStatus::Publishing);
     $filters = ['tz' => 'UTC', 'untagged' => 1];
 
@@ -92,7 +92,7 @@ test('a reconnect save that lost the edit opens the current post on its channel 
         ->assertSessionHasErrors(['post' => __('posts.flash.cannot_edit_finalized')]);
 });
 
-test('saving an edit from another page of the app returns to that page as it was', function (string $status, string $origin) {
+test('saving an edit from another page of the app returns to that page as it was', function (string $status, string $origin): void {
     $post = publishRedirectPost($this->channel);
     $from = publishRedirectOrigin($origin, $this->channel);
 
@@ -103,7 +103,7 @@ test('saving an edit from another page of the app returns to that page as it was
         ->assertRedirect($from);
 })->with(['draft', 'scheduled'])->with(['calendar week', 'insights']);
 
-test('returning to the publish page drops the post details deep link', function () {
+test('returning to the publish page drops the post details deep link', function (): void {
     $post = publishRedirectPost($this->channel);
 
     $this->actingAs($this->user)
@@ -112,7 +112,7 @@ test('returning to the publish page drops the post details deep link', function 
         ->assertRedirect(route('app.posts.index', ['tab' => 'drafts']));
 });
 
-test('creating from the channel page returns to that page', function () {
+test('creating from the channel page returns to that page', function (): void {
     $this->actingAs($this->user)
         ->from(route('app.channels.publish', [$this->channel, 'tab' => 'drafts']))
         ->post(route('app.posts.store'), [
@@ -129,7 +129,7 @@ test('creating from the channel page returns to that page', function () {
         ->assertSessionHas('created_post_ids');
 });
 
-test('a post created from another page of the app returns to that page as it was', function (array $schedule, string $origin) {
+test('a post created from another page of the app returns to that page as it was', function (array $schedule, string $origin): void {
     $this->channel->update(['posting_schedule' => PostingSchedule::empty()->withTime(1, '10:00')]);
     $from = publishRedirectOrigin($origin, $this->channel);
 
@@ -153,7 +153,7 @@ test('a post created from another page of the app returns to that page as it was
     'a queued post' => [['status' => 'scheduled', 'queue' => 'next']],
 ])->with(['calendar week', 'calendar month', 'channel calendar', 'channel grid', 'insights', 'ideas']);
 
-test('a page named by a referer on another host is returned to on this app', function () {
+test('a page named by a referer on another host is returned to on this app', function (): void {
     $this->actingAs($this->user)
         ->withHeader('referer', 'https://evil.example/schedule/calendar/week?week=2026-10-25')
         ->post(route('app.posts.store'), [
@@ -164,7 +164,7 @@ test('a page named by a referer on another host is returned to on this app', fun
         ->assertRedirect(route('app.calendar', ['view' => 'week', 'week' => '2026-10-25']));
 });
 
-test('a page with a dotted query key is returned to with that key as it was', function () {
+test('a page with a dotted query key is returned to with that key as it was', function (): void {
     $post = publishRedirectPost($this->channel);
     $from = route('app.create.ideas.index', ['columns.unassigned_page' => 2]);
 
@@ -175,7 +175,7 @@ test('a page with a dotted query key is returned to with that key as it was', fu
         ->assertRedirect($from);
 });
 
-test('on an app served from a subfolder a page is returned to without doubling the base path', function (string $origin, array $originQuery, array $expectedQuery) {
+test('on an app served from a subfolder a page is returned to without doubling the base path', function (string $origin, array $originQuery, array $expectedQuery): void {
     $post = publishRedirectPost($this->channel);
     $update = route('app.posts.update', $post);
     $root = rtrim(config('app.url'), '/').'/trypost';
@@ -196,7 +196,7 @@ test('on an app served from a subfolder a page is returned to without doubling t
     'all channels' => ['all channels', ['tab' => 'drafts', 'edit' => 'x'], ['tab' => 'drafts']],
 ]);
 
-test('deleting from the channel page returns to that page', function () {
+test('deleting from the channel page returns to that page', function (): void {
     $post = publishRedirectPost($this->channel);
 
     $this->actingAs($this->user)
@@ -208,7 +208,7 @@ test('deleting from the channel page returns to that page', function () {
     expect(Post::find($post->id))->toBeNull();
 });
 
-test('deleting from another page of the app returns to that page', function () {
+test('deleting from another page of the app returns to that page', function (): void {
     $post = publishRedirectPost($this->channel);
 
     $this->actingAs($this->user)
@@ -217,7 +217,7 @@ test('deleting from another page of the app returns to that page', function () {
         ->assertRedirect(route('app.settings.preferences'));
 });
 
-test('deleting from a calendar returns to that calendar as it was', function (string $route) {
+test('deleting from a calendar returns to that calendar as it was', function (string $route): void {
     $post = publishRedirectPost($this->channel);
     $calendar = $route === 'app.calendar'
         ? route($route, ['view' => 'month', 'month' => '2026-11-01', 'status' => 'scheduled'])
@@ -231,7 +231,7 @@ test('deleting from a calendar returns to that calendar as it was', function (st
     expect(Post::find($post->id))->toBeNull();
 })->with(['app.calendar', 'app.channels.calendar']);
 
-test('a referer on another host never becomes the redirect target', function () {
+test('a referer on another host never becomes the redirect target', function (): void {
     $post = publishRedirectPost($this->channel);
 
     $this->actingAs($this->user)
@@ -240,7 +240,7 @@ test('a referer on another host never becomes the redirect target', function () 
         ->assertRedirect(route('app.posts.index', ['tab' => 'drafts']));
 });
 
-test('a malformed edit id is ignored instead of failing the page', function () {
+test('a malformed edit id is ignored instead of failing the page', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.posts.index', ['edit' => 'abc']))
         ->assertOk()

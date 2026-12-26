@@ -8,7 +8,7 @@ use App\Models\SocialAccount;
 use App\Models\Workspace;
 use Illuminate\Contracts\Queue\ShouldQueue;
 
-test('account disconnected mail has correct subject', function () {
+test('account disconnected mail has correct subject', function (): void {
     $workspace = Workspace::factory()->create(['name' => 'My Workspace']);
     $account = SocialAccount::factory()->create([
         'workspace_id' => $workspace->id,
@@ -20,7 +20,7 @@ test('account disconnected mail has correct subject', function () {
     expect($mail->envelope()->subject)->toBe('Your Instagram account in My Workspace needs to be reconnected');
 });
 
-test('account disconnected mail has correct content', function () {
+test('account disconnected mail has correct content', function (): void {
     $workspace = Workspace::factory()->create(['name' => 'Test Team']);
     $account = SocialAccount::factory()->create([
         'workspace_id' => $workspace->id,
@@ -42,7 +42,7 @@ test('account disconnected mail has correct content', function () {
     expect($content->with['url'])->toBe(route('app.workspace.channels'));
 });
 
-test('account disconnected mail uses username when display name is null', function () {
+test('account disconnected mail uses username when display name is null', function (): void {
     $account = SocialAccount::factory()->create([
         'display_name' => null,
         'username' => 'testuser',
@@ -54,7 +54,7 @@ test('account disconnected mail uses username when display name is null', functi
     expect($content->with['accountName'])->toBe('testuser');
 });
 
-test('account disconnected mail has no attachments', function () {
+test('account disconnected mail has no attachments', function (): void {
     $account = SocialAccount::factory()->create();
 
     $mail = new AccountDisconnected($account);
@@ -62,7 +62,7 @@ test('account disconnected mail has no attachments', function () {
     expect($mail->attachments())->toBeEmpty();
 });
 
-test('account disconnected mail is queueable', function () {
+test('account disconnected mail is queueable', function (): void {
     $account = SocialAccount::factory()->create();
 
     $mail = new AccountDisconnected($account);
@@ -70,7 +70,7 @@ test('account disconnected mail is queueable', function () {
     expect($mail)->toBeInstanceOf(ShouldQueue::class);
 });
 
-test('footer links to notification preferences instead of an unsubscribe link', function () {
+test('footer links to notification preferences instead of an unsubscribe link', function (): void {
     $account = SocialAccount::factory()->create();
 
     $mail = new AccountDisconnected($account);

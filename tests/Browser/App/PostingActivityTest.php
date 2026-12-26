@@ -35,7 +35,7 @@ function postingActivityBrowserPublication(SocialAccount $account, CarbonImmutab
     ]);
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $user = User::factory()->create(['timezone' => 'UTC']);
@@ -52,7 +52,7 @@ beforeEach(function () {
     $this->actingAs($this->user);
 });
 
-test('the workspace insights page shows the posting activity card', function () {
+test('the workspace insights page shows the posting activity card', function (): void {
     foreach ([1, 2, 3] as $daysAgo) {
         postingActivityBrowserPublication($this->instagram, $this->today->subDays($daysAgo)->setTime(10, 0));
     }
@@ -67,7 +67,7 @@ test('the workspace insights page shows the posting activity card', function () 
         ->assertNoJavaScriptErrors();
 });
 
-test('the channel insights page shows its posting activity and follows the post type filter', function () {
+test('the channel insights page shows its posting activity and follows the post type filter', function (): void {
     postingActivityBrowserPublication($this->instagram, $this->today->subDays(1)->setTime(10, 0), PublicationContentType::Story);
     postingActivityBrowserPublication($this->instagram, $this->today->subDays(2)->setTime(10, 0));
 
@@ -83,7 +83,7 @@ test('the channel insights page shows its posting activity and follows the post 
         ->assertNoJavaScriptErrors();
 });
 
-test('the workspace card fills in when the first posts arrive after opening the page', function () {
+test('the workspace card fills in when the first posts arrive after opening the page', function (): void {
     $page = visit(route('app.insights'));
     waitFor($page, '@analytics-empty-state');
     letPageRun($page, 2000);
@@ -95,7 +95,7 @@ test('the workspace card fills in when the first posts arrive after opening the 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a year without posts has nothing to share', function () {
+test('a year without posts has nothing to share', function (): void {
     postingActivityBrowserPublication($this->instagram, $this->today->subYears(2)->setTime(10, 0));
 
     $page = visit(route('app.insights'));
@@ -105,7 +105,7 @@ test('a year without posts has nothing to share', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('on a phone the grid opens on the latest weeks', function () {
+test('on a phone the grid opens on the latest weeks', function (): void {
     postingActivityBrowserPublication($this->instagram, $this->today->subDays(1)->setTime(10, 0));
 
     $page = visit(route('app.insights'))->on()->mobile();
@@ -115,7 +115,7 @@ test('on a phone the grid opens on the latest weeks', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('on a phone the grid stays on older weeks the user scrolled back to when it resizes', function (Locale $locale) {
+test('on a phone the grid stays on older weeks the user scrolled back to when it resizes', function (Locale $locale): void {
     $this->user->update(['locale' => $locale]);
     postingActivityBrowserPublication($this->instagram, $this->today->subDays(1)->setTime(10, 0));
 
@@ -134,7 +134,7 @@ test('on a phone the grid stays on older weeks the user scrolled back to when it
     'right to left' => [Locale::Arabic],
 ]);
 
-test('hovering a day shows its posts and the day', function () {
+test('hovering a day shows its posts and the day', function (): void {
     postingActivityBrowserPublication($this->instagram, $this->today->subDays(1)->setTime(10, 0));
     postingActivityBrowserPublication($this->instagram, $this->today->subDays(1)->setTime(12, 0));
 
@@ -147,7 +147,7 @@ test('hovering a day shows its posts and the day', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the workspace posting activity shares as a card that turns into a post', function () {
+test('the workspace posting activity shares as a card that turns into a post', function (): void {
     Storage::fake();
     postingActivityBrowserPublication($this->instagram, $this->today->subDays(1)->setTime(10, 0));
 
@@ -163,7 +163,7 @@ test('the workspace posting activity shares as a card that turns into a post', f
     $page->assertNoJavaScriptErrors();
 });
 
-test('a channel under its record shares a post that names the record', function () {
+test('a channel under its record shares a post that names the record', function (): void {
     Storage::fake();
 
     foreach ([1, 2, 5, 6, 7] as $daysAgo) {
@@ -180,7 +180,7 @@ test('a channel under its record shares a post that names the record', function 
     $page->assertNoJavaScriptErrors();
 });
 
-test('without a streak today the post leads with the year', function () {
+test('without a streak today the post leads with the year', function (): void {
     Storage::fake();
 
     foreach ([3, 4] as $daysAgo) {
@@ -197,7 +197,7 @@ test('without a streak today the post leads with the year', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('today lands on its weekday row in the week the user starts on', function (WeekStart $weekStart, int $firstWeekday) {
+test('today lands on its weekday row in the week the user starts on', function (WeekStart $weekStart, int $firstWeekday): void {
     $this->user->update(['week_starts_on' => $weekStart]);
     postingActivityBrowserPublication($this->instagram, $this->today->setTime(10, 0));
 
@@ -214,7 +214,7 @@ test('today lands on its weekday row in the week the user starts on', function (
     'monday' => [WeekStart::Monday, 1],
 ]);
 
-test('the channel card fills in when the first posts arrive after opening the page', function () {
+test('the channel card fills in when the first posts arrive after opening the page', function (): void {
     $page = visit(route('app.channels.insights', $this->instagram));
     waitFor($page, '@insights-no-data');
     letPageRun($page, 2000);

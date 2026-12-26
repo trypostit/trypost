@@ -8,12 +8,12 @@ use App\Jobs\PostHog\TrackChangelogEntryEvent;
 use App\Models\ChangelogEntryView;
 use Illuminate\Support\Facades\Bus;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
     Bus::fake();
 });
 
-test('creating a view queues the viewed event and changing the reaction queues the reacted event', function () {
+test('creating a view queues the viewed event and changing the reaction queues the reacted event', function (): void {
     $view = ChangelogEntryView::factory()->create();
     $view->update(['reaction' => Reaction::Like]);
 
@@ -21,7 +21,7 @@ test('creating a view queues the viewed event and changing the reaction queues t
         ->toBe([[ChangelogEvent::EntryViewed, null], [ChangelogEvent::EntryReacted, Reaction::Like]]);
 });
 
-test('a change to anything but the reaction queues nothing', function () {
+test('a change to anything but the reaction queues nothing', function (): void {
     $view = ChangelogEntryView::factory()->create();
     Bus::fake();
 
@@ -31,7 +31,7 @@ test('a change to anything but the reaction queues nothing', function () {
     Bus::assertNotDispatched(TrackChangelogEntryEvent::class);
 });
 
-test('nothing is queued while PostHog is off', function () {
+test('nothing is queued while PostHog is off', function (): void {
     config(['services.posthog.enabled' => false]);
 
     ChangelogEntryView::factory()->create()->update(['reaction' => Reaction::Like]);

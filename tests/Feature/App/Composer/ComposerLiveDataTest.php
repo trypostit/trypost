@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
 
     $this->user = User::factory()->create();
@@ -71,7 +71,7 @@ function pinterestBoardReads(mixed $test): int
         && str_starts_with($request->url(), "{$test->pinterestApi}/boards"))->count();
 }
 
-test('each pinterest and tiktok channel reads its own boards or creator info', function () {
+test('each pinterest and tiktok channel reads its own boards or creator info', function (): void {
     fakeComposerNetworks($this);
     $this->actingAs($this->user);
 
@@ -96,7 +96,7 @@ test('each pinterest and tiktok channel reads its own boards or creator info', f
         ]]);
 });
 
-test('the composer open itself never waits on pinterest or tiktok', function () {
+test('the composer open itself never waits on pinterest or tiktok', function (): void {
     fakeComposerNetworks($this);
 
     $this->actingAs($this->user)
@@ -107,7 +107,7 @@ test('the composer open itself never waits on pinterest or tiktok', function () 
     Http::assertNothingSent();
 });
 
-test('a channel timing out answers empty without holding the other channels', function () {
+test('a channel timing out answers empty without holding the other channels', function (): void {
     Http::fake([
         "{$this->pinterestApi}/boards*" => Http::response(['items' => [['id' => '42', 'name' => 'Recipes']], 'bookmark' => null]),
         "{$this->tiktokApi}/post/publish/creator_info/query/" => fn () => throw new ConnectionException('cURL error 28: Operation timed out'),
@@ -123,7 +123,7 @@ test('a channel timing out answers empty without holding the other channels', fu
         ->assertJsonPath('pinterestBoards.boards.0.id', '42');
 });
 
-test('a rate-limited network is asked once, not retried', function () {
+test('a rate-limited network is asked once, not retried', function (): void {
     fakeComposerNetworks($this, [Http::response(['message' => 'slow down'], 429)], [Http::response(['error' => ['code' => 'rate_limit_exceeded']], 429)]);
     $this->actingAs($this->user);
 
@@ -134,7 +134,7 @@ test('a rate-limited network is asked once, not retried', function () {
         ->and(Http::recorded(fn (Request $request): bool => str_starts_with($request->url(), "{$this->tiktokApi}/post/publish/creator_info"))->count())->toBe(1);
 });
 
-test('interactive reads give up after a few seconds while publishing keeps its patience', function () {
+test('interactive reads give up after a few seconds while publishing keeps its patience', function (): void {
     $client = new class
     {
         use HasSocialHttpClient;
@@ -149,7 +149,7 @@ test('interactive reads give up after a few seconds while publishing keeps its p
         ->and($client->client()->getOptions()['timeout'])->toBe(120);
 });
 
-test('only pinterest and tiktok channels of the current workspace have account data', function () {
+test('only pinterest and tiktok channels of the current workspace have account data', function (): void {
     $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
     $foreign = SocialAccount::factory()->pinterest()->create();
     $this->actingAs($this->user);
@@ -159,7 +159,7 @@ test('only pinterest and tiktok channels of the current workspace have account d
     $this->getJson(route('app.posts.composer.taken-slots', ['account' => $foreign, 'from' => now()->toIso8601String(), 'to' => now()->addDay()->toIso8601String()]))->assertForbidden();
 });
 
-test('taken slots cover only the asked day and never the past', function () {
+test('taken slots cover only the asked day and never the past', function (): void {
     $from = now()->addDays(3)->startOfDay();
     $at = fn (CarbonInterface $instant): Post => Post::factory()->forAccount($this->pinterest)->scheduled()->create(['user_id' => $this->user->id, 'scheduled_at' => $instant]);
     $at($from->copy()->subMinute());
@@ -177,18 +177,18 @@ test('taken slots cover only the asked day and never the past', function () {
         ->assertExactJson(['takenSlots' => []]);
 });
 
-test('taken slots are asked for one day at a time', function () {
+test('taken slots are asked for one day at a time', function (): void {
     $this->actingAs($this->user)
         ->getJson(route('app.posts.composer.taken-slots', ['account' => $this->pinterest, 'from' => now()->toIso8601String(), 'to' => now()->addDays(3)->toIso8601String()]))
         ->assertUnprocessable()
         ->assertJsonValidationErrors('to');
 });
 
-test('guests cannot read the live data', function () {
+test('guests cannot read the live data', function (): void {
     $this->getJson(route('app.posts.composer.live'))->assertUnauthorized();
 });
 
-test('pinterest boards are read once per five minutes', function () {
+test('pinterest boards are read once per five minutes', function (): void {
     fakeComposerNetworks($this);
     $this->actingAs($this->user);
 
@@ -203,7 +203,7 @@ test('pinterest boards are read once per five minutes', function () {
     expect(pinterestBoardReads($this))->toBe(2);
 });
 
-test('the board picker refresh bypasses the cache and refreshes it', function () {
+test('the board picker refresh bypasses the cache and refreshes it', function (): void {
     fakeComposerNetworks($this);
     $this->actingAs($this->user);
 
@@ -214,7 +214,7 @@ test('the board picker refresh bypasses the cache and refreshes it', function ()
     expect(pinterestBoardReads($this))->toBe(2);
 });
 
-test('creating a board, reconnecting or disconnecting forgets the cached boards', function (Closure $change) {
+test('creating a board, reconnecting or disconnecting forgets the cached boards', function (Closure $change): void {
     Http::fake(["{$this->pinterestApi}/boards" => Http::response(['id' => '7', 'name' => 'New', 'media' => ['image_cover_url' => null]], 201)]);
     fakeComposerNetworks($this);
     $this->actingAs($this->user);
@@ -227,7 +227,7 @@ test('creating a board, reconnecting or disconnecting forgets the cached boards'
 })->with([
     'board created' => [fn (mixed $test) => $test->postJson(route('app.pinterest.boards.store', $test->pinterest), ['name' => 'New'])->assertCreated()],
     'reconnected' => [fn (mixed $test) => $test->pinterest->update(['access_token' => 'new-token'])],
-    'disconnected and connected again' => [function (mixed $test) {
+    'disconnected and connected again' => [function (mixed $test): void {
         $id = $test->pinterest->id;
         $test->pinterest->delete();
         $test->pinterest = SocialAccount::factory()->pinterest()->create([
@@ -238,7 +238,7 @@ test('creating a board, reconnecting or disconnecting forgets the cached boards'
     }],
 ]);
 
-test('failed reads are not cached', function () {
+test('failed reads are not cached', function (): void {
     fakeComposerNetworks($this, [
         Http::response(['message' => 'down'], 500),
         Http::response(['items' => [['id' => '42', 'name' => 'Recipes']], 'bookmark' => null]),
@@ -255,7 +255,7 @@ test('failed reads are not cached', function () {
     $this->getJson(route('app.posts.composer.account', $this->tiktok))->assertOk()->assertJsonPath('tiktokCreatorInfo.creator_nickname', 'Paulo');
 });
 
-test('taken slots are read in one query whatever the number of channels', function () {
+test('taken slots are read in one query whatever the number of channels', function (): void {
     $queries = 0;
     DB::listen(function () use (&$queries): void {
         $queries++;
@@ -280,7 +280,7 @@ test('taken slots are read in one query whatever the number of channels', functi
     expect($count(6))->toBe(1);
 });
 
-test('the live data leaves the composer bundle out while the client key is current', function () {
+test('the live data leaves the composer bundle out while the client key is current', function (): void {
     fakeComposerNetworks($this);
 
     $this->actingAs($this->user)
@@ -289,7 +289,7 @@ test('the live data leaves the composer bundle out while the client key is curre
         ->assertJsonMissingPath('composer');
 });
 
-test('the live data carries the fresh bundle when the user changed it without a page visit', function (Closure $change) {
+test('the live data carries the fresh bundle when the user changed it without a page visit', function (Closure $change): void {
     fakeComposerNetworks($this);
     $staleKey = ComposerResource::key($this->workspace);
 
@@ -309,7 +309,7 @@ test('the live data carries the fresh bundle when the user changed it without a 
     'signature created in the composer' => [fn (mixed $test) => $test->actingAs($test->user)->postJson(route('app.signatures.store'), ['name' => 'Thanks', 'content' => 'Thanks!'])->assertCreated()],
 ]);
 
-test('a fresh bundle reflects the new channel time zone', function () {
+test('a fresh bundle reflects the new channel time zone', function (): void {
     fakeComposerNetworks($this);
     $staleKey = ComposerResource::key($this->workspace);
     $this->pinterest->update(['timezone' => 'Asia/Tokyo']);
@@ -321,7 +321,7 @@ test('a fresh bundle reflects the new channel time zone', function () {
         ->assertJsonPath('composerKey', ComposerResource::key($this->workspace));
 });
 
-test('the live composer refreshes its permissions when the configured scopes change', function () {
+test('the live composer refreshes its permissions when the configured scopes change', function (): void {
     $staleKey = ComposerResource::key($this->workspace);
     config(['trypost.platforms.tiktok.scopes' => ['user.info.basic', 'video.publish', 'video.upload']]);
 

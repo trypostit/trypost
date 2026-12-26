@@ -32,7 +32,7 @@ beforeEach(function (): void {
     connectAiTo($this->owner->fresh());
 });
 
-test('the owner turns X analytics on from the channel settings', function () {
+test('the owner turns X analytics on from the channel settings', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.channels.settings', $this->channel));
@@ -49,7 +49,7 @@ test('the owner turns X analytics on from the channel settings', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a workspace admin who is not the owner is told who can turn it on', function () {
+test('a workspace admin who is not the owner is told who can turn it on', function (): void {
     $admin = workspaceMember($this->workspace, 'admin');
     connectAiTo($admin);
     $this->actingAs($admin);
@@ -60,7 +60,7 @@ test('a workspace admin who is not the owner is told who can turn it on', functi
     $page->assertMissing('@x-analytics-toggle')->assertNoJavaScriptErrors();
 });
 
-test('insights of an X channel that never had a read offers to turn analytics on', function () {
+test('insights of an X channel that never had a read offers to turn analytics on', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.channels.insights', $this->channel));
@@ -74,7 +74,7 @@ test('insights of an X channel that never had a read offers to turn analytics on
     $page->assertNoJavaScriptErrors();
 });
 
-test('insights of an X channel with stored numbers keeps them and offers to turn analytics on', function () {
+test('insights of an X channel with stored numbers keeps them and offers to turn analytics on', function (): void {
     xChannelSnapshot($this->channel);
     $this->actingAs($this->owner->fresh());
 
@@ -86,7 +86,7 @@ test('insights of an X channel with stored numbers keeps them and offers to turn
         ->assertNoJavaScriptErrors();
 });
 
-test('a workspace admin sees who can turn analytics on in insights', function () {
+test('a workspace admin sees who can turn analytics on in insights', function (): void {
     $admin = workspaceMember($this->workspace, 'admin');
     connectAiTo($admin);
     $this->actingAs($admin);
@@ -97,7 +97,7 @@ test('a workspace admin sees who can turn analytics on in insights', function ()
     $page->assertMissing('@x-analytics-enable')->assertNoJavaScriptErrors();
 });
 
-test('a save the server refuses puts the toggle back and says so', function () {
+test('a save the server refuses puts the toggle back and says so', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.channels.settings', $this->channel));
@@ -112,7 +112,7 @@ test('a save the server refuses puts the toggle back and says so', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the toggle is disabled while a save is in flight', function () {
+test('the toggle is disabled while a save is in flight', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.channels.settings', $this->channel));
@@ -126,7 +126,7 @@ test('the toggle is disabled while a save is in flight', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the owner turns X analytics off from the channel settings', function () {
+test('the owner turns X analytics off from the channel settings', function (): void {
     $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
     $this->actingAs($this->owner->fresh());
 
@@ -140,7 +140,7 @@ test('the owner turns X analytics off from the channel settings', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the insights notice turns X analytics on and goes away', function () {
+test('the insights notice turns X analytics on and goes away', function (): void {
     xChannelSnapshot($this->channel);
     $this->actingAs($this->owner->fresh());
 
@@ -154,7 +154,7 @@ test('the insights notice turns X analytics on and goes away', function () {
     $page->assertMissing('@x-analytics-empty')->assertNoJavaScriptErrors();
 });
 
-test('insights of an X channel with analytics on shows neither the empty state nor the notice', function () {
+test('insights of an X channel with analytics on shows neither the empty state nor the notice', function (): void {
     $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
     $this->actingAs($this->owner->fresh());
 
@@ -166,7 +166,7 @@ test('insights of an X channel with analytics on shows neither the empty state n
         ->assertNoJavaScriptErrors();
 });
 
-test('with the wallet off there is no X analytics empty state or setting', function () {
+test('with the wallet off there is no X analytics empty state or setting', function (): void {
     config()->set('trypost.wallet.enabled', false);
     $this->actingAs($this->owner->fresh());
 
@@ -181,7 +181,7 @@ test('with the wallet off there is no X analytics empty state or setting', funct
     $settings->assertMissing('@x-analytics-setting')->assertNoJavaScriptErrors();
 });
 
-test('an enable the server refuses from the empty state says so and keeps it', function () {
+test('an enable the server refuses from the empty state says so and keeps it', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.channels.insights', $this->channel));
@@ -195,7 +195,7 @@ test('an enable the server refuses from the empty state says so and keeps it', f
     $page->assertVisible('@x-analytics-empty')->assertNoJavaScriptErrors();
 });
 
-test('insights of an X channel with Insights on and an empty balance asks the owner to add funds', function () {
+test('insights of an X channel with Insights on and an empty balance asks the owner to add funds', function (): void {
     $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
     $this->actingAs($this->owner->fresh());
 
@@ -207,7 +207,7 @@ test('insights of an X channel with Insights on and an empty balance asks the ow
         ->assertNoJavaScriptErrors();
 });
 
-test('turning Insights on with an empty balance tells the owner the reads need funds', function () {
+test('turning Insights on with an empty balance tells the owner the reads need funds', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.channels.settings', $this->channel));
@@ -220,7 +220,7 @@ test('turning Insights on with an empty balance tells the owner the reads need f
     $page->assertVisible('@x-analytics-unfunded-top-up')->assertNoJavaScriptErrors();
 });
 
-test('the description names no import once the history is imported', function () {
+test('the description names no import once the history is imported', function (): void {
     AnalyticsSyncState::factory()->forAccount($this->channel)->create([
         'collector' => SyncCollector::PublicationBackfill,
         'status' => SyncStatus::Complete,
@@ -235,7 +235,7 @@ test('the description names no import once the history is imported', function ()
         ->assertNoJavaScriptErrors();
 });
 
-test('the balance notice goes away once funds land and the owner comes back', function () {
+test('the balance notice goes away once funds land and the owner comes back', function (): void {
     $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
     $this->actingAs($this->owner->fresh());
 
@@ -250,7 +250,7 @@ test('the balance notice goes away once funds land and the owner comes back', fu
     $page->assertNoJavaScriptErrors();
 });
 
-test('a workspace admin reads who can add the funds, with no link', function () {
+test('a workspace admin reads who can add the funds, with no link', function (): void {
     $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
     $admin = workspaceMember($this->workspace, 'admin');
     connectAiTo($admin);
@@ -264,7 +264,7 @@ test('a workspace admin reads who can add the funds, with no link', function () 
         ->assertNoJavaScriptErrors();
 });
 
-test('an owner without a subscription is asked to subscribe for the Insights', function () {
+test('an owner without a subscription is asked to subscribe for the Insights', function (): void {
     putOnGenericTrial($this->workspace->account);
     $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
     $this->actingAs($this->owner->fresh());
@@ -275,7 +275,7 @@ test('an owner without a subscription is asked to subscribe for the Insights', f
     $page->assertMissing('@x-analytics-unfunded-top-up')->assertNoJavaScriptErrors();
 });
 
-test('insights of an X channel with Insights off says nothing about the balance', function () {
+test('insights of an X channel with Insights off says nothing about the balance', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.channels.insights', $this->channel));

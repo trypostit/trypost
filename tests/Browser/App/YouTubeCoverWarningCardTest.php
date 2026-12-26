@@ -13,7 +13,7 @@ use App\Models\Workspace;
 use App\Support\Social\YouTubeCover;
 use Illuminate\Support\Facades\Queue;
 
-test('a Short whose cover YouTube refused shows it under its time, with the reason in a popover', function () {
+test('a Short whose cover YouTube refused shows it under its time, with the reason in a popover', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $user = User::factory()->create(['timezone' => 'UTC']);

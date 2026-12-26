@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Models\Webhook;
 use App\Models\WebhookLog;
 
-test('deletes webhook logs older than 7 days', function () {
+test('deletes webhook logs older than 7 days', function (): void {
     $webhook = Webhook::factory()->create();
 
     $old = WebhookLog::factory()->create([
@@ -25,7 +25,7 @@ test('deletes webhook logs older than 7 days', function () {
     expect(WebhookLog::find($recent->id))->not->toBeNull();
 });
 
-test('keeps logs exactly 7 days old', function () {
+test('keeps logs exactly 7 days old', function (): void {
     $webhook = Webhook::factory()->create();
 
     $borderline = WebhookLog::factory()->create([
@@ -39,7 +39,7 @@ test('keeps logs exactly 7 days old', function () {
     expect(WebhookLog::find($borderline->id))->not->toBeNull();
 });
 
-test('handles empty table gracefully', function () {
+test('handles empty table gracefully', function (): void {
     $this->artisan('app:prune-webhook-logs')
         ->assertSuccessful();
 

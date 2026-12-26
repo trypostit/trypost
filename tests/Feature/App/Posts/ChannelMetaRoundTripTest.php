@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     Storage::fake();
     Http::fake();
@@ -97,7 +97,7 @@ function channelMetaRoundTrip(SocialAccount $account, ContentType $contentType, 
     return $edited;
 }
 
-test('a post keeps every setting of its network through create, edit and reopen', function (Closure $account, ContentType $contentType, array $meta) {
+test('a post keeps every setting of its network through create, edit and reopen', function (Closure $account, ContentType $contentType, array $meta): void {
     $post = channelMetaRoundTrip($account($this->workspace), $contentType, $meta);
 
     foreach ($meta as $key => $value) {
@@ -153,7 +153,7 @@ test('a post keeps every setting of its network through create, edit and reopen'
     ]],
 ]);
 
-test('editing a telegram post keeps the reactions it already has', function () {
+test('editing a telegram post keeps the reactions it already has', function (): void {
     $telegram = SocialAccount::factory()->telegram()->create(['workspace_id' => $this->workspace->id]);
     $reactions = ['enabled' => true, 'emojis' => ['👍', '🔥']];
 
@@ -163,7 +163,7 @@ test('editing a telegram post keeps the reactions it already has', function () {
         ->and($post->platform)->toBe(Platform::Telegram);
 });
 
-test('an x thread keeps the media of its reply through create, edit and reopen', function () {
+test('an x thread keeps the media of its reply through create, edit and reopen', function (): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $image = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
 

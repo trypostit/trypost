@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Support\Social\TikTokPhotoDerivativeCleaner;
 use Illuminate\Support\Facades\Storage;
 
-test('it deletes only managed TikTok photo derivatives', function () {
+test('it deletes only managed TikTok photo derivatives', function (): void {
     Storage::fake();
 
     $managedPaths = [
@@ -31,7 +31,7 @@ test('it deletes only managed TikTok photo derivatives', function () {
     Storage::assertExists($unmanagedPaths);
 });
 
-test('it keeps derivatives while a publish_id is still in flight', function () {
+test('it keeps derivatives while a publish_id is still in flight', function (): void {
     Storage::fake();
 
     $path = 'social-tiktok-photos/123e4567-e89b-12d3-a456-426614174000.jpg';
@@ -45,7 +45,7 @@ test('it keeps derivatives while a publish_id is still in flight', function () {
     Storage::assertExists($path);
 });
 
-test('it prunes derivatives when there is no publish_id to resume', function () {
+test('it prunes derivatives when there is no publish_id to resume', function (): void {
     Storage::fake();
 
     $path = 'social-tiktok-photos/123e4567-e89b-12d3-a456-426614174000.jpg';
@@ -58,7 +58,7 @@ test('it prunes derivatives when there is no publish_id to resume', function () 
     Storage::assertMissing($path);
 });
 
-test('it prunes derivatives when the publish_id is an empty string', function () {
+test('it prunes derivatives when the publish_id is an empty string', function (): void {
     Storage::fake();
 
     $path = 'social-tiktok-photos/123e4567-e89b-12d3-a456-426614174000.jpg';
@@ -72,7 +72,7 @@ test('it prunes derivatives when the publish_id is an empty string', function ()
     Storage::assertMissing($path);
 });
 
-test('it ignores invalid retry context', function () {
+test('it ignores invalid retry context', function (): void {
     Storage::fake();
 
     $cleaner = app(TikTokPhotoDerivativeCleaner::class);

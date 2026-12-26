@@ -14,7 +14,7 @@ function adminBrowserPublishedPost(Platform $platform = Platform::X, array $attr
     return Post::factory()->forAccount($channel)->published()->create(['user_id' => $owner->id, ...$attributes]);
 }
 
-test('an admin reads a published post in its dialog', function () {
+test('an admin reads a published post in its dialog', function (): void {
     $this->actingAs(admin());
     $post = adminBrowserPublishedPost(attributes: ['content' => '<p>Launch day</p>']);
 
@@ -28,7 +28,7 @@ test('an admin reads a published post in its dialog', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('opening a list tab again shows each post once', function () {
+test('opening a list tab again shows each post once', function (): void {
     $this->actingAs(admin());
     adminBrowserPublishedPost();
     adminBrowserPublishedPost();
@@ -46,7 +46,7 @@ test('opening a list tab again shows each post once', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the published list loads its next page on scroll and filters by network', function () {
+test('the published list loads its next page on scroll and filters by network', function (): void {
     config(['app.pagination.default' => 2]);
     $this->actingAs(admin());
     $older = adminBrowserPublishedPost(attributes: ['published_at' => now()->subDays(3)]);

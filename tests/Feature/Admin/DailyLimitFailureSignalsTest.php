@@ -18,7 +18,7 @@ function dailyLimitFailureAt(SocialAccount $channel, CarbonImmutable $at): Post
     return channelPostAt($channel, $at, 'failed', ['error_context' => ['category' => ErrorCategory::DailyLimit->value]]);
 }
 
-test('network health ignores a daily limit failure', function () {
+test('network health ignores a daily limit failure', function (): void {
     $now = CarbonImmutable::now('UTC');
     $x = SocialAccount::factory()->create(['platform' => Platform::X]);
 
@@ -33,7 +33,7 @@ test('network health ignores a daily limit failure', function () {
         ->and($health['last_failure_at'])->toBe($now->subHours(2)->toIso8601String());
 });
 
-test('network health has no last failure when only the daily limit failed', function () {
+test('network health has no last failure when only the daily limit failed', function (): void {
     $now = CarbonImmutable::now('UTC');
     $x = SocialAccount::factory()->create(['platform' => Platform::X]);
     dailyLimitFailureAt($x, $now->subHour());
@@ -44,7 +44,7 @@ test('network health has no last failure when only the daily limit failed', func
         ->and($health['last_24h']['failed'])->toBe(0);
 });
 
-test('publishing stats leave out a daily limit failure', function () {
+test('publishing stats leave out a daily limit failure', function (): void {
     $now = CarbonImmutable::now('UTC');
     $x = SocialAccount::factory()->create(['platform' => Platform::X]);
 
@@ -59,7 +59,7 @@ test('publishing stats leave out a daily limit failure', function () {
         ->and(collect($stats['chart']['periods'])->sum('failed'))->toBe(1);
 });
 
-test('the dashboard last 24 hours ignore a daily limit failure', function () {
+test('the dashboard last 24 hours ignore a daily limit failure', function (): void {
     $now = CarbonImmutable::now('UTC');
     $x = SocialAccount::factory()->create(['platform' => Platform::X]);
 
@@ -74,7 +74,7 @@ test('the dashboard last 24 hours ignore a daily limit failure', function () {
         ->and($dashboard['attention']['networks'])->toBe([]);
 });
 
-test('the account failed count behind the churn risk ignores a daily limit failure', function () {
+test('the account failed count behind the churn risk ignores a daily limit failure', function (): void {
     $now = CarbonImmutable::now('UTC');
     $channel = SocialAccount::factory()->create(['platform' => Platform::X]);
     $accountId = $channel->workspace->account_id;

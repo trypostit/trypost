@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => true]);
     Bus::fake([CollectPublicationMetrics::class, VerifyYouTubeChannel::class, ImportExternalPostMedia::class]);
     Storage::fake();
@@ -126,7 +126,7 @@ function verifyChannel(SocialAccount $channel): void
     app()->call([new VerifyYouTubeChannel($channel->id), 'handle']);
 }
 
-test('a youtube channel never verified, or whose stored data expires within 9 days, is queued for verification', function () {
+test('a youtube channel never verified, or whose stored data expires within 9 days, is queued for verification', function (): void {
     $this->freezeTime();
     $never = verifiedYouTubeChannel();
     $due = verifiedYouTubeChannel(['stored_data_expires_at' => now()->addDays(VerifyYouTubeChannel::VERIFY_DAYS_BEFORE_EXPIRY)]);
@@ -137,7 +137,7 @@ test('a youtube channel never verified, or whose stored data expires within 9 da
     Bus::assertDispatched(VerifyYouTubeChannel::class, fn (VerifyYouTubeChannel $job): bool => $job->socialAccountId === $due->id);
 });
 
-test('a youtube channel whose stored data expires in 10 days, disconnected, or of an account without app access is not queued', function () {
+test('a youtube channel whose stored data expires in 10 days, disconnected, or of an account without app access is not queued', function (): void {
     $recent = verifiedYouTubeChannel(['stored_data_expires_at' => now()->addDays(10)]);
     $disconnected = verifiedYouTubeChannel(['status' => Status::Disconnected]);
     $instagram = SocialAccount::factory()->create(['platform' => Platform::Instagram]);
@@ -153,7 +153,7 @@ test('a youtube channel whose stored data expires in 10 days, disconnected, or o
     }
 });
 
-test('a verification queued before its channel was disconnected or its account lost app access reads nothing', function (string $change) {
+test('a verification queued before its channel was disconnected or its account lost app access reads nothing', function (string $change): void {
     Http::fake();
     $channel = verifiedYouTubeChannel(['workspace_id' => Workspace::factory()->create()->id]);
     storedVideo($channel, 'video-1');
@@ -168,7 +168,7 @@ test('a verification queued before its channel was disconnected or its account l
     expect($channel->fresh()->stored_data_expires_at)->toBeNull();
 })->with(['disconnected', 'lost app access']);
 
-test('a youtube channel is verified once at a time, however many times it is queued', function () {
+test('a youtube channel is verified once at a time, however many times it is queued', function (): void {
     $channel = verifiedYouTubeChannel();
 
     VerifyYouTubeChannel::dispatch($channel->id);
@@ -178,7 +178,7 @@ test('a youtube channel is verified once at a time, however many times it is que
     Bus::assertDispatched(VerifyYouTubeChannel::class, fn (VerifyYouTubeChannel $job): bool => $job->queue === 'analytics');
 });
 
-test('a full verification renews the deadline without moving the channel updated at', function () {
+test('a full verification renews the deadline without moving the channel updated at', function (): void {
     fakeYouTubeVideos();
     $channel = verifiedYouTubeChannel();
     storedVideo($channel, 'video-1');
@@ -192,7 +192,7 @@ test('a full verification renews the deadline without moving the channel updated
         ->and($channel->updated_at->equalTo($updatedAt))->toBeTrue();
 });
 
-test('verification refreshes the title, description and thumbnail of an old video and the text of its imported post', function () {
+test('verification refreshes the title, description and thumbnail of an old video and the text of its imported post', function (): void {
     fakeYouTubeVideos();
     $channel = verifiedYouTubeChannel();
     $imported = Post::factory()->forAccount($channel)->imported()->create(['content' => 'Old description', 'platform_post_id' => 'video-1']);
@@ -209,7 +209,7 @@ test('verification refreshes the title, description and thumbnail of an old vide
         ->and($imported->fresh()->updated_at->equalTo($updatedAt))->toBeTrue();
 });
 
-test('verification drops the copied cover of an imported post and imports the current one', function () {
+test('verification drops the copied cover of an imported post and imports the current one', function (): void {
     fakeYouTubeVideos();
     $channel = verifiedYouTubeChannel();
     $imported = Post::factory()->forAccount($channel)->imported()->create(['platform_post_id' => 'video-1']);
@@ -224,7 +224,7 @@ test('verification drops the copied cover of an imported post and imports the cu
     Bus::assertDispatched(ImportExternalPostMedia::class, fn (ImportExternalPostMedia $job): bool => $job->postId === $imported->id);
 });
 
-test('verification never rewrites the text of a post written in TryPost', function () {
+test('verification never rewrites the text of a post written in TryPost', function (): void {
     fakeYouTubeVideos();
     $channel = verifiedYouTubeChannel();
     $written = Post::factory()->forAccount($channel)->published()->create(['content' => 'Written in TryPost', 'platform_post_id' => 'video-1']);
@@ -235,7 +235,7 @@ test('verification never rewrites the text of a post written in TryPost', functi
     expect($written->fresh()->content)->toBe('Written in TryPost');
 });
 
-test('verification reads 120 videos in 3 requests without queueing metrics reads', function () {
+test('verification reads 120 videos in 3 requests without queueing metrics reads', function (): void {
     fakeYouTubeVideos();
     $channel = verifiedYouTubeChannel();
     collect(range(1, 120))->each(fn (int $number) => storedVideo($channel, "video-{$number}"));
@@ -247,7 +247,7 @@ test('verification reads 120 videos in 3 requests without queueing metrics reads
     Bus::assertNotDispatched(CollectPublicationMetrics::class);
 });
 
-test('a video marked deleted that youtube returns again is restored with its post', function () {
+test('a video marked deleted that youtube returns again is restored with its post', function (): void {
     fakeYouTubeVideos();
     $channel = verifiedYouTubeChannel();
     $written = Post::factory()->forAccount($channel)->published()->create(['platform_post_id' => 'video-1']);
@@ -260,7 +260,7 @@ test('a video marked deleted that youtube returns again is restored with its pos
         ->and($written->fresh()->publish_status)->toBe(PublishStatus::Published);
 });
 
-test('a channel without the post history permission is left to expire', function () {
+test('a channel without the post history permission is left to expire', function (): void {
     gateFeature(Platform::YouTube, GatedFeature::PostHistory, ['https://www.googleapis.com/auth/youtube.readonly-test']);
     Http::fake();
     $channel = verifiedYouTubeChannel(['scopes' => ['https://www.googleapis.com/auth/youtube.upload']]);
@@ -272,7 +272,7 @@ test('a channel without the post history permission is left to expire', function
     expect($channel->fresh()->stored_data_expires_at)->toBeNull();
 });
 
-test('a video youtube no longer returns, read again alone, loses its stored data', function () {
+test('a video youtube no longer returns, read again alone, loses its stored data', function (): void {
     fakeYouTubeVideos(missing: ['video-gone']);
     $channel = verifiedYouTubeChannel();
     storedVideo($channel, 'video-kept');
@@ -287,7 +287,7 @@ test('a video youtube no longer returns, read again alone, loses its stored data
         ->and(Http::recorded(fn (Request $request): bool => Str::contains($request->url(), '/youtube/v3/channels?part=snippet')))->toHaveCount(1);
 });
 
-test('verifying a channel leaves the same youtube channel connected in another workspace untouched', function () {
+test('verifying a channel leaves the same youtube channel connected in another workspace untouched', function (): void {
     fakeYouTubeVideos(missing: ['video-gone']);
     $channel = verifiedYouTubeChannel();
     storedVideo($channel, 'video-gone');
@@ -303,7 +303,7 @@ test('verifying a channel leaves the same youtube channel connected in another w
     expect($other->fresh()->stored_data_expires_at->equalTo($expiresAt))->toBeTrue();
 });
 
-test('a missing video of a post written in TryPost marks the post deleted on the network, and an imported one is deleted', function () {
+test('a missing video of a post written in TryPost marks the post deleted on the network, and an imported one is deleted', function (): void {
     fakeYouTubeVideos(missing: ['video-written', 'video-imported']);
     $channel = verifiedYouTubeChannel();
     $written = Post::factory()->forAccount($channel)->published()->create(['platform_post_id' => 'video-written']);
@@ -317,7 +317,7 @@ test('a missing video of a post written in TryPost marks the post deleted on the
     $this->assertDatabaseMissing('posts', ['id' => $imported->id]);
 });
 
-test('a video left out of a batch but returned when read alone is kept', function () {
+test('a video left out of a batch but returned when read alone is kept', function (): void {
     fakeYouTubeVideos(missingFromBatchOnly: ['video-flaky']);
     $channel = verifiedYouTubeChannel();
     storedVideo($channel, 'video-other');
@@ -328,7 +328,7 @@ test('a video left out of a batch but returned when read alone is kept', functio
     $this->assertDatabaseHas('analytics_publications', ['id' => $flaky->id]);
 });
 
-test('a video a sync saw after the read started is kept', function () {
+test('a video a sync saw after the read started is kept', function (): void {
     Http::fake([...fakeYouTubeChannel(), config('trypost.platforms.youtube.data_api').'/videos*' => function () {
         AnalyticsPublication::query()->where('remote_id', 'video-seen')->update(['last_seen_at' => now()->addSecond()]);
 
@@ -342,7 +342,7 @@ test('a video a sync saw after the read started is kept', function () {
     $this->assertDatabaseHas('analytics_publications', ['id' => $seen->id]);
 });
 
-test('verification gives the channel the full data lifetime again when every request succeeded', function () {
+test('verification gives the channel the full data lifetime again when every request succeeded', function (): void {
     fakeYouTubeVideos();
     $channel = verifiedYouTubeChannel(['stored_data_expires_at' => now()->addDays(4)]);
     storedVideo($channel, 'video-1');
@@ -352,7 +352,7 @@ test('verification gives the channel the full data lifetime again when every req
     expect($channel->fresh()->stored_data_expires_at->isSameDay(now()->addDays(YouTubeDataLifetime::DAYS)))->toBeTrue();
 });
 
-test('verification refreshes the name, handle and avatar of the channel and of its posts', function () {
+test('verification refreshes the name, handle and avatar of the channel and of its posts', function (): void {
     fakeYouTubeVideos();
     Storage::put('social-accounts/old.jpg', 'old-image');
     Storage::put('social-accounts/older.jpg', 'older-image');
@@ -371,7 +371,7 @@ test('verification refreshes the name, handle and avatar of the channel and of i
     Storage::assertMissing('social-accounts/older.jpg');
 });
 
-test('the downloaded avatar is deleted when the identity refresh fails because the channel was disconnected meanwhile', function () {
+test('the downloaded avatar is deleted when the identity refresh fails because the channel was disconnected meanwhile', function (): void {
     Http::fake(fakeYouTubeChannel());
     $channel = verifiedYouTubeChannel();
     SocialAccount::query()->whereKey($channel->id)->delete();
@@ -381,7 +381,7 @@ test('the downloaded avatar is deleted when the identity refresh fails because t
     expect(Storage::allFiles())->toBe([]);
 });
 
-test('a channel read or an avatar download that fails keeps the deadline and the stored identity', function (string $failure) {
+test('a channel read or an avatar download that fails keeps the deadline and the stored identity', function (string $failure): void {
     $channelUrl = config('trypost.platforms.youtube.data_api').'/channels*';
     Http::fake([
         $channelUrl => match ($failure) {
@@ -403,7 +403,7 @@ test('a channel read or an avatar download that fails keeps the deadline and the
         ->and($channel->display_name)->toBe('Old name');
 })->with(['channel read', 'no channel', 'avatar download']);
 
-test('a failed youtube answer moves nothing and deletes nothing', function (int $status) {
+test('a failed youtube answer moves nothing and deletes nothing', function (int $status): void {
     Http::fake([...fakeYouTubeChannel(), config('trypost.platforms.youtube.data_api').'/videos*' => Http::response(['error' => ['code' => $status]], $status)]);
     $expiresAt = now()->addDays(4)->startOfSecond();
     $channel = verifiedYouTubeChannel(['stored_data_expires_at' => $expiresAt]);
@@ -416,7 +416,7 @@ test('a failed youtube answer moves nothing and deletes nothing', function (int 
     $this->assertDatabaseHas('analytics_publications', ['id' => $video->id, 'excerpt' => 'Old description']);
 })->with([403, 429, 500]);
 
-test('an answer without a video list, a timeout, a second batch or a single read that fails moves nothing and deletes nothing', function (string $failure) {
+test('an answer without a video list, a timeout, a second batch or a single read that fails moves nothing and deletes nothing', function (string $failure): void {
     $url = config('trypost.platforms.youtube.data_api').'/videos*';
     $expiresAt = now()->addDays(4)->startOfSecond();
     $channel = verifiedYouTubeChannel(['stored_data_expires_at' => $expiresAt]);
@@ -437,7 +437,7 @@ test('an answer without a video list, a timeout, a second batch or a single read
         ->and(AnalyticsPublication::query()->whereBelongsTo($channel, 'socialAccount')->count())->toBe(51);
 })->with(['no video list', 'timeout', 'second batch', 'single read']);
 
-test('a verification youtube refuses for good fails at once, without another try', function (int $status) {
+test('a verification youtube refuses for good fails at once, without another try', function (int $status): void {
     Http::fake([...fakeYouTubeChannel(), config('trypost.platforms.youtube.data_api').'/videos*' => Http::response(['error' => ['code' => $status]], $status)]);
     $channel = verifiedYouTubeChannel(['stored_data_expires_at' => now()->addDays(4)]);
     storedVideo($channel, 'video-1');
@@ -448,7 +448,7 @@ test('a verification youtube refuses for good fails at once, without another try
     $job->assertFailed();
 })->with([401, 403, 404]);
 
-test('a verification that fails for now is tried again 5 and then 30 minutes later', function (string $failure) {
+test('a verification that fails for now is tried again 5 and then 30 minutes later', function (string $failure): void {
     Http::fake([...fakeYouTubeChannel(), config('trypost.platforms.youtube.data_api').'/videos*' => match ($failure) {
         'server error' => Http::response(['error' => ['code' => 500]], 500),
         'rate limit' => Http::response(['error' => ['code' => 429]], 429),
@@ -466,7 +466,7 @@ test('a verification that fails for now is tried again 5 and then 30 minutes lat
         ->and($job->backoff())->toBe([300, 1800]);
 })->with(['server error', 'rate limit', 'quota', 'timeout']);
 
-test('the youtube verification runs daily at 04:30 UTC without overlapping', function () {
+test('the youtube verification runs daily at 04:30 UTC without overlapping', function (): void {
     $event = collect(app(Schedule::class)->events())
         ->first(fn ($event): bool => str_contains((string) $event->command, 'analytics:verify-youtube-data'));
 

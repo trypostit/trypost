@@ -13,11 +13,11 @@ use App\Models\SocialAccount;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::now('UTC')->startOfDay()->addHours(12));
 });
 
-test('counts published and failed posts per day and network', function () {
+test('counts published and failed posts per day and network', function (): void {
     $x = SocialAccount::factory()->create(['platform' => Platform::X]);
     $linkedin = SocialAccount::factory()->create(['platform' => Platform::LinkedIn]);
     $today = CarbonImmutable::now('UTC');
@@ -41,7 +41,7 @@ test('counts published and failed posts per day and network', function () {
         ->and(collect($stats['networks'])->firstWhere('network', 'linkedin'))->toMatchArray(['published' => 2, 'failed' => 0]);
 });
 
-test('ignores posts outside the range, imported posts and posts that did not finish', function () {
+test('ignores posts outside the range, imported posts and posts that did not finish', function (): void {
     $x = SocialAccount::factory()->create(['platform' => Platform::X]);
 
     channelPostAt($x, CarbonImmutable::now('UTC')->subDays(8));
@@ -55,7 +55,7 @@ test('ignores posts outside the range, imported posts and posts that did not fin
     expect(BuildPublishingStats::execute(new DateRange(CarbonImmutable::parse($today->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($today->toDateString(), 'UTC'), timezone: 'UTC'))['totals'])->toMatchArray(['published' => 0, 'failed' => 0]);
 });
 
-test('filters by one or more platforms', function () {
+test('filters by one or more platforms', function (): void {
     $today = CarbonImmutable::now('UTC')->toDateString();
     channelPostAt(SocialAccount::factory()->create(['platform' => Platform::X]), CarbonImmutable::now('UTC'));
     channelPostAt(SocialAccount::factory()->create(['platform' => Platform::LinkedIn]), CarbonImmutable::now('UTC'));
@@ -66,7 +66,7 @@ test('filters by one or more platforms', function () {
         ->and(BuildPublishingStats::execute(new DateRange(CarbonImmutable::parse($today, 'UTC'), CarbonImmutable::parse($today, 'UTC'), timezone: 'UTC'), [Platform::X, Platform::LinkedIn, Platform::LinkedInPage])['totals'])->toMatchArray(['published' => 3]);
 });
 
-test('groups the most frequent errors per network', function () {
+test('groups the most frequent errors per network', function (): void {
     $x = SocialAccount::factory()->create(['platform' => Platform::X]);
     $now = CarbonImmutable::now('UTC');
 
@@ -80,7 +80,7 @@ test('groups the most frequent errors per network', function () {
     ]);
 });
 
-test('the admin posts page reads the range and networks like Insights', function () {
+test('the admin posts page reads the range and networks like Insights', function (): void {
     $admin = admin();
     $today = CarbonImmutable::now('UTC');
     channelPostAt(SocialAccount::factory()->create(['platform' => Platform::LinkedInPage]), $today);
@@ -111,7 +111,7 @@ test('the admin posts page reads the range and networks like Insights', function
         ->assertSessionHasErrors('networks.0');
 });
 
-test('the by-network table puts every way of connecting a network together', function () {
+test('the by-network table puts every way of connecting a network together', function (): void {
     $now = CarbonImmutable::now('UTC');
     channelPostAt(SocialAccount::factory()->create(['platform' => Platform::Instagram]), $now);
     channelPostAt(SocialAccount::factory()->create(['platform' => Platform::InstagramFacebook]), $now);
@@ -122,7 +122,7 @@ test('the by-network table puts every way of connecting a network together', fun
         ->and($networks->sole())->toMatchArray(['network' => 'instagram', 'published' => 2]);
 });
 
-test('breaks failures down by cause, posts by origin and by post type', function () {
+test('breaks failures down by cause, posts by origin and by post type', function (): void {
     $x = SocialAccount::factory()->create(['platform' => Platform::X]);
     $today = CarbonImmutable::now('UTC');
 
@@ -140,7 +140,7 @@ test('breaks failures down by cause, posts by origin and by post type', function
         ->and($stats['content_types'][0])->toMatchArray(['platform' => 'x', 'platform_label' => 'X', 'published' => 1, 'failed' => 2]);
 });
 
-test('counts each post on the day it went out in the viewer\'s zone', function () {
+test('counts each post on the day it went out in the viewer\'s zone', function (): void {
     $x = SocialAccount::factory()->create(['platform' => Platform::X]);
     $today = CarbonImmutable::now('UTC')->startOfDay();
     channelPostAt($x, $today->addHour());
@@ -152,7 +152,7 @@ test('counts each post on the day it went out in the viewer\'s zone', function (
         ->and(collect($utc['chart']['periods'])->pluck('published')->all())->toBe([0, 1]);
 });
 
-test('a post counts as sent when it was published, never when a later write moved its publication; a failure by when it failed', function () {
+test('a post counts as sent when it was published, never when a later write moved its publication; a failure by when it failed', function (): void {
     $owner = workspaceOwner();
     $x = SocialAccount::factory()->create(['workspace_id' => $owner->current_workspace_id, 'platform' => Platform::X]);
     $now = CarbonImmutable::now('UTC');
@@ -170,7 +170,7 @@ test('a post counts as sent when it was published, never when a later write move
         ->and(BuildDashboard::execute('UTC')['last_24h'])->toMatchArray(['published' => 0, 'failed' => 1]);
 });
 
-test('picks the grouping by the length of the range and covers every day once', function (int $days, string $resolution) {
+test('picks the grouping by the length of the range and covers every day once', function (int $days, string $resolution): void {
     $today = CarbonImmutable::parse(now('UTC')->toDateString(), 'UTC');
 
     $chart = BuildPublishingStats::execute(new DateRange($today->subDays($days - 1), $today, timezone: 'UTC'))['chart'];
@@ -185,7 +185,7 @@ test('picks the grouping by the length of the range and covers every day once', 
     '185 days' => [185, 'monthly'],
 ]);
 
-test('counts each post in the month it went out, the first month starting with the range', function () {
+test('counts each post in the month it went out, the first month starting with the range', function (): void {
     $x = SocialAccount::factory()->create(['platform' => Platform::X]);
     $thisMonth = CarbonImmutable::now('UTC')->startOfMonth();
     $start = $thisMonth->subMonths(10)->addDays(14);
@@ -209,7 +209,7 @@ test('counts each post in the month it went out, the first month starting with t
         ->and(collect($stats['chart']['periods'])->sum('failed'))->toBe($stats['totals']['failed']);
 });
 
-test('counts each post in the week it went out, on the weeks of the start of week given', function () {
+test('counts each post in the week it went out, on the weeks of the start of week given', function (): void {
     $x = SocialAccount::factory()->create(['platform' => Platform::X]);
     $saturday = CarbonImmutable::parse(now('UTC')->toDateString(), 'UTC')->previous(CarbonImmutable::SATURDAY);
     channelPostAt($x, $saturday->subWeek()->addHours(12));
@@ -227,7 +227,7 @@ test('counts each post in the week it went out, on the weeks of the start of wee
         ->and(collect($stats['chart']['periods'])->sum('published'))->toBe(2);
 });
 
-test('cuts the first and last weeks at the range and still counts their posts', function () {
+test('cuts the first and last weeks at the range and still counts their posts', function (): void {
     $x = SocialAccount::factory()->create(['platform' => Platform::X]);
     $saturday = CarbonImmutable::parse(now('UTC')->toDateString(), 'UTC')->previous(CarbonImmutable::SATURDAY);
     $sunday = $saturday->subWeeks(15)->addDay();
@@ -244,7 +244,7 @@ test('cuts the first and last weeks at the range and still counts their posts', 
         ->and(collect($periods)->sum('failed'))->toBe($stats['totals']['failed']);
 });
 
-test('the chart counts only the networks filtered', function () {
+test('the chart counts only the networks filtered', function (): void {
     $today = CarbonImmutable::now('UTC');
     channelPostAt(SocialAccount::factory()->create(['platform' => Platform::X]), $today);
     channelPostAt(SocialAccount::factory()->create(['platform' => Platform::LinkedIn]), $today);
@@ -254,7 +254,7 @@ test('the chart counts only the networks filtered', function () {
         ->and(collect(BuildPublishingStats::execute($range)['chart']['periods'])->sum('published'))->toBe(2);
 });
 
-test('counts a post in the month of the viewer\'s zone', function () {
+test('counts a post in the month of the viewer\'s zone', function (): void {
     $x = SocialAccount::factory()->create(['platform' => Platform::X]);
     $thisMonth = CarbonImmutable::now('UTC')->startOfMonth();
     channelPostAt($x, $thisMonth->addHour());
@@ -268,7 +268,7 @@ test('counts a post in the month of the viewer\'s zone', function () {
         ->and($utc[$thisMonth->toDateString()]['published'])->toBe(1);
 });
 
-test('the admin posts page groups weeks by the admin\'s start of week', function (WeekStart $weekStart) {
+test('the admin posts page groups weeks by the admin\'s start of week', function (WeekStart $weekStart): void {
     $today = CarbonImmutable::now('UTC');
 
     $this->actingAs(admin(['week_starts_on' => $weekStart, 'timezone' => 'UTC']))

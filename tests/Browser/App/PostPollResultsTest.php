@@ -76,7 +76,7 @@ function refundPoll(string $status = 'open'): array
     ];
 }
 
-test('the sent card shows each choice with its votes and percentage', function () {
+test('the sent card shows each choice with its votes and percentage', function (): void {
     [$user, $account, $post] = pollResultsSetup(refundPoll());
     $this->actingAs($user);
 
@@ -94,7 +94,7 @@ test('the sent card shows each choice with its votes and percentage', function (
         ->assertNoJavaScriptErrors();
 });
 
-test('the summary says where voting stands', function (Closure $overrides, string $shown, array $hidden) {
+test('the summary says where voting stands', function (Closure $overrides, string $shown, array $hidden): void {
     [$user, $account, $post] = pollResultsSetup([...refundPoll(), ...$overrides()]);
     $this->actingAs($user);
 
@@ -115,7 +115,7 @@ test('the summary says where voting stands', function (Closure $overrides, strin
     'unknown state, end passed: never final' => [fn (): array => ['voting_status' => null, 'end_datetime' => now()->subHours(2)->toIso8601String()], 'Voting ended', ['Final results']],
 ]);
 
-test('where voting stands is read from the instant, whatever zone the browser is in', function (string $browserZone, Closure $endsAt, string $shown, string $hidden) {
+test('where voting stands is read from the instant, whatever zone the browser is in', function (string $browserZone, Closure $endsAt, string $shown, string $hidden): void {
     [$user, $account, $post] = pollResultsSetup([...refundPoll(), 'end_datetime' => $endsAt()]);
     $user->update(['timezone' => 'UTC']);
     $this->actingAs($user);
@@ -131,7 +131,7 @@ test('where voting stands is read from the instant, whatever zone the browser is
     'just ended, browser ahead of the user' => ['Asia/Tokyo', fn (): string => now()->subMinutes(30)->toIso8601String(), 'Voting ended', 'Ends'],
 ]);
 
-test('a poll whose publication x has not read yet shows its choices with no votes and when it ends', function () {
+test('a poll whose publication x has not read yet shows its choices with no votes and when it ends', function (): void {
     [$user, $account] = pollResultsAccount('x');
     $post = Post::factory()->forAccount($account, ContentType::XPoll)->published()->create([
         'user_id' => $user->id,
@@ -170,7 +170,7 @@ test('a poll whose publication x has not read yet shows its choices with no vote
         ->assertNoJavaScriptErrors();
 });
 
-test('a poll still in the queue shows its choices with no votes and no end yet', function () {
+test('a poll still in the queue shows its choices with no votes and no end yet', function (): void {
     [$user, $account] = pollResultsAccount('x');
     $post = Post::factory()->forAccount($account, ContentType::XPoll)->create([
         'user_id' => $user->id,
@@ -190,7 +190,7 @@ test('a poll still in the queue shows its choices with no votes and no end yet',
         ->assertNoJavaScriptErrors();
 });
 
-test('a post without a poll shows no results', function () {
+test('a post without a poll shows no results', function (): void {
     [$user, $account, $post] = pollResultsSetup(null);
     $this->actingAs($user);
 
@@ -200,7 +200,7 @@ test('a post without a poll shows no results', function () {
     $page->assertMissing("@post-poll-{$post->id}")->assertNoJavaScriptErrors();
 });
 
-test('the post details show the poll too', function () {
+test('the post details show the poll too', function (): void {
     [$user, $account, $post] = pollResultsSetup(refundPoll());
     $this->actingAs($user);
 
@@ -214,7 +214,7 @@ test('the post details show the poll too', function () {
     $page->assertSeeIn('@post-details-poll', '66.7%')->assertNoJavaScriptErrors();
 });
 
-test('a poll with no votes shows 0% and no leader', function () {
+test('a poll with no votes shows 0% and no leader', function (): void {
     [$user, $account, $post] = pollResultsSetup([
         ...refundPoll(),
         'options' => [['label' => 'Yes', 'votes' => 0], ['label' => 'No', 'votes' => 0]],
@@ -232,7 +232,7 @@ test('a poll with no votes shows 0% and no leader', function () {
     expect($page->script("document.querySelectorAll('[data-testid^=\"post-poll-{$post->id}-option-\"][data-leading=\"true\"]').length"))->toBe(0);
 });
 
-test('tied choices are both marked as leading', function () {
+test('tied choices are both marked as leading', function (): void {
     [$user, $account, $post] = pollResultsSetup([
         ...refundPoll(),
         'options' => [['label' => 'Yes', 'votes' => 2], ['label' => 'No', 'votes' => 2], ['label' => 'Maybe', 'votes' => 1]],
@@ -248,7 +248,7 @@ test('tied choices are both marked as leading', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the post details show the poll of a post without other metrics', function () {
+test('the post details show the poll of a post without other metrics', function (): void {
     [$user, $account, $post] = pollResultsSetup(refundPoll(), withMetrics: false);
     $this->actingAs($user);
 
@@ -264,7 +264,7 @@ test('the post details show the poll of a post without other metrics', function 
         ->assertNoJavaScriptErrors();
 });
 
-test('a poll without a known state or end shows only the votes', function () {
+test('a poll without a known state or end shows only the votes', function (): void {
     [$user, $account, $post] = pollResultsSetup([...refundPoll(), 'voting_status' => null, 'end_datetime' => null]);
     $this->actingAs($user);
 
@@ -275,7 +275,7 @@ test('a poll without a known state or end shows only the votes', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the leading choice stays readable in both themes', function (string $theme) {
+test('the leading choice stays readable in both themes', function (string $theme): void {
     [$user, $account, $post] = pollResultsSetup([
         ...refundPoll(),
         'options' => [['label' => 'Yes', 'votes' => 9], ['label' => 'No', 'votes' => 1]],
@@ -321,7 +321,7 @@ test('the leading choice stays readable in both themes', function (string $theme
     $page->assertNoJavaScriptErrors();
 })->with(['light', 'dark']);
 
-test('the polls of thread replies show under the post on the sent card and in the details, each naming its post', function () {
+test('the polls of thread replies show under the post on the sent card and in the details, each naming its post', function (): void {
     [$user, $account, $post] = pollResultsSetup(refundPoll());
     $publication = AnalyticsPublication::query()->where('post_id', $post->id)->sole();
     $publication->forceFill(['provider_metadata' => [...$publication->provider_metadata, 'thread_polls' => [
@@ -348,7 +348,7 @@ test('the polls of thread replies show under the post on the sent card and in th
         ->assertNoJavaScriptErrors();
 });
 
-test('a mastodon or threads poll still in the queue shows its choices with no votes, like an x poll', function (string $network, ContentType $type, array $poll) {
+test('a mastodon or threads poll still in the queue shows its choices with no votes, like an x poll', function (string $network, ContentType $type, array $poll): void {
     [$user, $account] = pollResultsAccount($network);
     $post = Post::factory()->forAccount($account, $type)->create([
         'user_id' => $user->id,
@@ -371,7 +371,7 @@ test('a mastodon or threads poll still in the queue shows its choices with no vo
     'threads' => ['threads', ContentType::ThreadsPoll, ['options' => ['Mac', 'Linux']]],
 ]);
 
-test('a sent mastodon or threads poll shows the votes its network returned, like an x poll', function (ContentType $type) {
+test('a sent mastodon or threads poll shows the votes its network returned, like an x poll', function (ContentType $type): void {
     [$user, $account, $post] = pollResultsSetup(refundPoll(), type: $type);
     $this->actingAs($user);
 
@@ -387,7 +387,7 @@ test('a sent mastodon or threads poll shows the votes its network returned, like
     'threads' => [ContentType::ThreadsPoll],
 ]);
 
-test('a sent mastodon multiple choice poll shows each share of the people who voted', function () {
+test('a sent mastodon multiple choice poll shows each share of the people who voted', function (): void {
     [$user, $account, $post] = pollResultsSetup([
         'options' => [['label' => 'Mac', 'votes' => 8], ['label' => 'Linux', 'votes' => 6], ['label' => 'Windows', 'votes' => 6]],
         'voting_status' => 'closed',
@@ -410,7 +410,7 @@ test('a sent mastodon multiple choice poll shows each share of the people who vo
         ->assertNoJavaScriptErrors();
 });
 
-test('a sent mastodon poll that hides its votes says so and shows no votes per choice', function () {
+test('a sent mastodon poll that hides its votes says so and shows no votes per choice', function (): void {
     [$user, $account, $post] = pollResultsSetup([
         'options' => [['label' => 'Mac', 'votes' => 0], ['label' => 'Linux', 'votes' => 0]],
         'voting_status' => 'open',
@@ -432,7 +432,7 @@ test('a sent mastodon poll that hides its votes says so and shows no votes per c
         ->assertNoJavaScriptErrors();
 });
 
-test('a sent mastodon poll that hides its votes still says where voting stands', function (Closure $overrides, string $shown, array $hidden) {
+test('a sent mastodon poll that hides its votes still says where voting stands', function (Closure $overrides, string $shown, array $hidden): void {
     [$user, $account, $post] = pollResultsSetup([
         'options' => [['label' => 'Mac', 'votes' => 0], ['label' => 'Linux', 'votes' => 0]],
         'duration_minutes' => null,
@@ -460,7 +460,7 @@ test('a sent mastodon poll that hides its votes still says where voting stands',
     'open, end ahead: when it ends' => [fn (): array => ['voting_status' => 'open', 'end_datetime' => now()->addHours(5)->toIso8601String()], 'Ends ', ['Final results', 'Voting ended']],
 ]);
 
-test('a published threads poll threads has not read yet shows its choices with no votes and no end', function () {
+test('a published threads poll threads has not read yet shows its choices with no votes and no end', function (): void {
     [$user, $account] = pollResultsAccount('threads');
     $post = Post::factory()->forAccount($account, ContentType::ThreadsPoll)->published()->create([
         'user_id' => $user->id,
@@ -481,7 +481,7 @@ test('a published threads poll threads has not read yet shows its choices with n
         ->assertNoJavaScriptErrors();
 });
 
-test('a published mastodon poll that hides its votes says so before its first read', function () {
+test('a published mastodon poll that hides its votes says so before its first read', function (): void {
     [$user, $account] = pollResultsAccount('mastodon');
     $post = Post::factory()->forAccount($account, ContentType::MastodonPoll)->published()->create([
         'user_id' => $user->id,
@@ -500,7 +500,7 @@ test('a published mastodon poll that hides its votes says so before its first re
         ->assertNoJavaScriptErrors();
 });
 
-test('a mastodon reply poll the last read did not return shows its choices with no votes next to the one it did', function () {
+test('a mastodon reply poll the last read did not return shows its choices with no votes next to the one it did', function (): void {
     [$user, $account, $post] = pollResultsSetup(null, type: ContentType::MastodonPost);
     $post->update(['meta' => ['thread_replies' => [
         ['text' => 'Which one?', 'media' => [], 'poll' => ['options' => ['Mac', 'Linux'], 'duration_minutes' => 1440]],
@@ -524,7 +524,7 @@ test('a mastodon reply poll the last read did not return shows its choices with 
         ->assertNoJavaScriptErrors();
 });
 
-test('a multiple choice poll that counts no voters but has votes shows 0% for every choice', function () {
+test('a multiple choice poll that counts no voters but has votes shows 0% for every choice', function (): void {
     [$user, $account, $post] = pollResultsSetup([
         'options' => [['label' => 'Mac', 'votes' => 2], ['label' => 'Linux', 'votes' => 1]],
         'voting_status' => 'open',

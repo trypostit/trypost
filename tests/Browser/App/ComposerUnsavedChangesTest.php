@@ -39,7 +39,7 @@ function seedUnsavedChangesReel(): Post
     return $post;
 }
 
-test('closing an edited post without changes asks nothing', function () {
+test('closing an edited post without changes asks nothing', function (): void {
     $post = seedUnsavedChangesReel();
 
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
@@ -52,7 +52,7 @@ test('closing an edited post without changes asks nothing', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('closing an edited post with unsaved changes asks first, keeps it open on cancel and drops the changes on discard', function () {
+test('closing an edited post with unsaved changes asks first, keeps it open on cancel and drops the changes on discard', function (): void {
     $post = seedUnsavedChangesReel();
 
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
@@ -73,7 +73,7 @@ test('closing an edited post with unsaved changes asks first, keeps it open on c
     expect($post->fresh()->meta)->toBe([]);
 });
 
-test('saving an edited post closes it without asking', function () {
+test('saving an edited post closes it without asking', function (): void {
     $post = seedUnsavedChangesReel();
 
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
@@ -86,7 +86,7 @@ test('saving an edited post closes it without asking', function () {
     expect(data_get($post->fresh()->meta, 'share_to_feed'))->toBeFalse();
 });
 
-test('after saving an edited post the list shows the saved post and one back leaves it for the page before', function () {
+test('after saving an edited post the list shows the saved post and one back leaves it for the page before', function (): void {
     $post = seedUnsavedChangesReel();
     $page = openUnsavedChangesFromList($post, route('app.settings.preferences'));
 
@@ -106,7 +106,7 @@ test('after saving an edited post the list shows the saved post and one back lea
     expect($post->fresh()->content)->toContain('Saved from the composer');
 });
 
-test('a query parameter added to the edit entry after it opened still lets one back after saving reach the page before', function () {
+test('a query parameter added to the edit entry after it opened still lets one back after saving reach the page before', function (): void {
     $post = seedUnsavedChangesReel();
     $page = openUnsavedChangesFromList($post, route('app.settings.preferences'));
     $page->script("window.history.replaceState(window.history.state, '', window.location.href + '&queue_days=14')");
@@ -123,7 +123,7 @@ test('a query parameter added to the edit entry after it opened still lets one b
         ->assertNoJavaScriptErrors();
 });
 
-test('closing an untouched post with X then one back leaves the list for the page before', function () {
+test('closing an untouched post with X then one back leaves the list for the page before', function (): void {
     $post = seedUnsavedChangesReel();
     $page = openUnsavedChangesFromList($post, route('app.settings.preferences'));
 
@@ -139,7 +139,7 @@ test('closing an untouched post with X then one back leaves the list for the pag
         ->assertNoJavaScriptErrors();
 });
 
-test('a post opened by its edit link saves and closes onto the list without stepping back', function (string $leave) {
+test('a post opened by its edit link saves and closes onto the list without stepping back', function (string $leave): void {
     $post = seedUnsavedChangesReel();
 
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
@@ -165,7 +165,7 @@ test('a post opened by its edit link saves and closes onto the list without step
         ->and($page->script('history.length === window.__entries'))->toBeTrue();
 })->with(['save', 'close']);
 
-test('after saving a post edited from the calendar, a channel drafts tab or the approvals tab, it lands back there and one back reaches the page before', function (string $from, bool $aiConnected) {
+test('after saving a post edited from the calendar, a channel drafts tab or the approvals tab, it lands back there and one back reaches the page before', function (string $from, bool $aiConnected): void {
     $post = seedUnsavedChangesReel();
     if ($aiConnected) {
         connectAiTo($post->user);
@@ -221,7 +221,7 @@ test('after saving a post edited from the calendar, a channel drafts tab or the 
     'with an AI connected' => true,
 ]);
 
-test('saving an edited post never moves through history before the saved page lands', function () {
+test('saving an edited post never moves through history before the saved page lands', function (): void {
     $post = seedUnsavedChangesReel();
     $page = openUnsavedChangesFromList($post);
     $page->script(<<<'JS'
@@ -253,7 +253,7 @@ test('saving an edited post never moves through history before the saved page la
     expect(data_get($post->fresh()->meta, 'share_to_feed'))->toBeFalse();
 });
 
-test('closing an untouched post of any network asks nothing, even when its settings fill in on their own', function (Platform $platform, ContentType $contentType, array $meta, bool $clickTextFirst) {
+test('closing an untouched post of any network asks nothing, even when its settings fill in on their own', function (Platform $platform, ContentType $contentType, array $meta, bool $clickTextFirst): void {
     Http::fake([
         config('trypost.platforms.pinterest.api').'/boards*' => Http::response(['items' => [['id' => 'board_1', 'name' => 'Ideas']]]),
         '*' => Http::response([], 200),
@@ -311,7 +311,7 @@ test('closing an untouched post of any network asks nothing, even when its setti
     'text clicked right away' => [true],
 ]);
 
-test('closing an untouched post with media, a time or a queue slot asks nothing', function (ContentType $contentType, array $media, array $schedule) {
+test('closing an untouched post with media, a time or a queue slot asks nothing', function (ContentType $contentType, array $media, array $schedule): void {
     $post = seedUnsavedChangesReel();
     $post->forceFill(['content_type' => $contentType, 'media' => $media, ...$schedule])->save();
 
@@ -333,7 +333,7 @@ test('closing an untouched post with media, a time or a queue slot asks nothing'
     ], []],
 ]);
 
-test('switching only the schedule of an edited post asks before closing', function () {
+test('switching only the schedule of an edited post asks before closing', function (): void {
     $post = seedUnsavedChangesReel();
     $post->forceFill(['status' => PostStatus::Scheduled, 'scheduled_at' => now()->addDay()])->save();
 
@@ -352,7 +352,7 @@ test('switching only the schedule of an edited post asks before closing', functi
     $page->assertVisible('@unsaved-changes-dialog')->assertNoJavaScriptErrors();
 });
 
-test('picking a discord channel stores its name for the preview', function () {
+test('picking a discord channel stores its name for the preview', function (): void {
     Http::fake(['*' => Http::response([], 200)]);
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
@@ -384,7 +384,7 @@ test('picking a discord channel stores its name for the preview', function () {
     expect($post->fresh()->meta)->toMatchArray(['channel_id' => '111', 'channel_name' => 'general']);
 });
 
-test('following an app link away from an edited post asks first and leaves only on discard', function () {
+test('following an app link away from an edited post asks first and leaves only on discard', function (): void {
     $post = seedUnsavedChangesReel();
 
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
@@ -450,7 +450,7 @@ function seedHeldBackMastodonThread(int $channels = 1): Post
     return $post;
 }
 
-test('saving a held-back thread to reconnect its channel leaves for the connect page instead of stepping back', function (bool $fromList, bool $edited) {
+test('saving a held-back thread to reconnect its channel leaves for the connect page instead of stepping back', function (bool $fromList, bool $edited): void {
     $post = seedHeldBackMastodonThread();
     $post->update(['status' => PostStatus::Scheduled, 'scheduled_at' => now()->addDay()->startOfHour()]);
     $page = $fromList
@@ -474,7 +474,7 @@ test('saving a held-back thread to reconnect its channel leaves for the connect 
 })->with(['opened from the list' => true, 'opened by its edit link' => false])
     ->with(['untouched' => false, 'with unsaved edits' => true]);
 
-test('save and reconnect leaves for the connect page with no page load still waiting for the server', function () {
+test('save and reconnect leaves for the connect page with no page load still waiting for the server', function (): void {
     $post = seedHeldBackMastodonThread();
     $post->update(['status' => PostStatus::Scheduled, 'scheduled_at' => now()->addDay()->startOfHour()]);
     $reconnect = "@channel-permission-warning-{$post->social_account_id}-reconnect";
@@ -508,7 +508,7 @@ test('save and reconnect leaves for the connect page with no page load still wai
     $page->assertNoJavaScriptErrors();
 });
 
-test('saving only the caption keeps replies changed in another session', function (bool $hadReplies) {
+test('saving only the caption keeps replies changed in another session', function (bool $hadReplies): void {
     $post = seedHeldBackMastodonThread();
 
     if (! $hadReplies) {
@@ -529,7 +529,7 @@ test('saving only the caption keeps replies changed in another session', functio
     $page->assertNoJavaScriptErrors();
 })->with(['thread added' => false, 'thread edited' => true]);
 
-test('reconnecting a finalized post or saving it from a direct link shows its read-only details and warning', function (bool $fromDrafts, bool $reconnect) {
+test('reconnecting a finalized post or saving it from a direct link shows its read-only details and warning', function (bool $fromDrafts, bool $reconnect): void {
     $post = seedHeldBackMastodonThread();
     $link = "@channel-permission-warning-{$post->social_account_id}-reconnect";
     $page = $fromDrafts
@@ -577,7 +577,7 @@ test('reconnecting a finalized post or saving it from a direct link shows its re
     'save draft from an edit link' => [false, false],
 ]);
 
-test('reconnecting a finalized post opens its details even outside the visible list', function (bool $filtered) {
+test('reconnecting a finalized post opens its details even outside the visible list', function (bool $filtered): void {
     $post = seedHeldBackMastodonThread();
     $link = "@channel-permission-warning-{$post->social_account_id}-reconnect";
     $query = ['tab' => 'drafts'];
@@ -616,7 +616,7 @@ test('reconnecting a finalized post opens its details even outside the visible l
     }
 })->with(['another admin adds a label' => true, 'outside the publishing page size' => false]);
 
-test('save and reconnect leaves a new approval request intact when the editor is stale', function () {
+test('save and reconnect leaves a new approval request intact when the editor is stale', function (): void {
     $post = seedHeldBackMastodonThread();
     $link = "@channel-permission-warning-{$post->social_account_id}-reconnect";
     $other = Post::factory()->forAccount($post->socialAccount)->draft()->create([
@@ -654,7 +654,7 @@ test('save and reconnect leaves a new approval request intact when the editor is
         ->assertNoJavaScriptErrors();
 });
 
-test('a member who cannot manage channels is told an admin needs to reconnect, with no link', function () {
+test('a member who cannot manage channels is told an admin needs to reconnect, with no link', function (): void {
     $post = seedHeldBackMastodonThread();
     $member = workspaceMember($post->workspace);
     $post->update(['user_id' => $member->id]);
@@ -668,7 +668,7 @@ test('a member who cannot manage channels is told an admin needs to reconnect, w
         ->assertNoJavaScriptErrors();
 });
 
-test('a channel lacking the publish scope names its network in the warning and the blocked schedule button', function () {
+test('a channel lacking the publish scope names its network in the warning and the blocked schedule button', function (): void {
     $post = seedHeldBackMastodonThread();
     $post->socialAccount->update(['scopes' => ['write:replies']]);
     $message = __('channels.permissions.publish.message', ['network' => Platform::Mastodon->label()]);
@@ -684,7 +684,7 @@ test('a channel lacking the publish scope names its network in the warning and t
     $page->assertNoJavaScriptErrors();
 });
 
-test('a network whose connect does not ask for the replies scope offers no thread in the composer', function (bool $requested) {
+test('a network whose connect does not ask for the replies scope offers no thread in the composer', function (bool $requested): void {
     $post = seedHeldBackMastodonThread();
     $post->update(['meta' => []]);
     $post->socialAccount->update(['scopes' => ['write:statuses', 'write:replies']]);
@@ -706,7 +706,7 @@ test('a network whose connect does not ask for the replies scope offers no threa
     $page->assertNoJavaScriptErrors();
 })->with(['asked for' => true, 'left out' => false]);
 
-test('a stored thread on a network whose connect does not ask for the replies scope is held back with a warning, and the preview drops its replies', function () {
+test('a stored thread on a network whose connect does not ask for the replies scope is held back with a warning, and the preview drops its replies', function (): void {
     $post = seedHeldBackMastodonThread();
     $post->socialAccount->update(['scopes' => ['write:statuses', 'write:replies']]);
     config(['trypost.platforms.mastodon.scopes' => ['read:accounts', 'read:statuses', 'write:statuses', 'write:media']]);
@@ -731,7 +731,7 @@ test('a stored thread on a network whose connect does not ask for the replies sc
     waitForState($page, '@composer-submit', "element.getAttribute('aria-disabled') !== 'true'");
 });
 
-test('a card of two channels warns about the one that lacks the reply scope and reconnects that one', function () {
+test('a card of two channels warns about the one that lacks the reply scope and reconnects that one', function (): void {
     $post = seedHeldBackMastodonThread(channels: 2);
     $blockedChannel = $post->socialAccount;
     $other = $post->workspace->socialAccounts()->whereKeyNot($blockedChannel->id)->value('id');
@@ -780,7 +780,7 @@ test('a card of two channels warns about the one that lacks the reply scope and 
         ->meta->thread_replies->toEqual([['text' => 'Second post', 'media' => []]]);
 });
 
-test('a post waiting for approval never offers save-and-reconnect, so saving cannot take it out of review', function () {
+test('a post waiting for approval never offers save-and-reconnect, so saving cannot take it out of review', function (): void {
     $post = seedHeldBackMastodonThread();
     $post->update(['status' => PostStatus::PendingApproval, 'approval_requested_by' => $post->user_id]);
 
@@ -793,7 +793,7 @@ test('a post waiting for approval never offers save-and-reconnect, so saving can
     expect($post->fresh()->status)->toBe(PostStatus::PendingApproval);
 });
 
-test('the browser back button on an edited post asks first, keeps the edit on cancel and goes back on discard', function () {
+test('the browser back button on an edited post asks first, keeps the edit on cancel and goes back on discard', function (): void {
     $post = seedUnsavedChangesReel();
     $page = openUnsavedChangesFromList($post);
 
@@ -819,7 +819,7 @@ test('the browser back button on an edited post asks first, keeps the edit on ca
     expect($post->fresh()->meta)->toBe([]);
 });
 
-test('the browser back button on an untouched post closes it without asking', function () {
+test('the browser back button on an untouched post closes it without asking', function (): void {
     $post = seedUnsavedChangesReel();
     $page = openUnsavedChangesFromList($post);
 
@@ -833,7 +833,7 @@ test('the browser back button on an untouched post closes it without asking', fu
     expect($page->script("location.search.includes('edit=')"))->toBeFalse();
 });
 
-test('after saving an edited post the browser back button does not reopen it or ask', function () {
+test('after saving an edited post the browser back button does not reopen it or ask', function (): void {
     $post = seedUnsavedChangesReel();
     $page = openUnsavedChangesFromList($post, route('app.settings.preferences'));
 
@@ -851,7 +851,7 @@ test('after saving an edited post the browser back button does not reopen it or 
     expect(data_get($post->fresh()->meta, 'share_to_feed'))->toBeFalse();
 });
 
-test('after discarding an edited post the browser back button does not reopen it or ask', function () {
+test('after discarding an edited post the browser back button does not reopen it or ask', function (): void {
     $post = seedUnsavedChangesReel();
     $page = openUnsavedChangesFromList($post);
 
@@ -869,7 +869,7 @@ test('after discarding an edited post the browser back button does not reopen it
     expect($post->fresh()->meta)->toBe([]);
 });
 
-test('closing an untouched tiktok post asks nothing when the creator settings turn interactions off', function (Platform $platform, ContentType $contentType, array $meta, string $settledSelector, string $settledState) {
+test('closing an untouched tiktok post asks nothing when the creator settings turn interactions off', function (Platform $platform, ContentType $contentType, array $meta, string $settledSelector, string $settledState): void {
     Http::fake([
         config('trypost.platforms.tiktok.api').'/post/publish/creator_info/query/' => Http::response(['data' => [
             'creator_nickname' => 'Tik',
@@ -912,7 +912,7 @@ test('closing an untouched tiktok post asks nothing when the creator settings tu
     'tiktok creator turns interactions off' => [Platform::TikTok, ContentType::TikTokVideo, ['allow_comments' => true, 'allow_duet' => true, 'allow_stitch' => true], '@tiktok-allow-comments', 'element.disabled'],
 ]);
 
-test('a music cover renewed after the post opened does not count as an unsaved change', function () {
+test('a music cover renewed after the post opened does not count as an unsaved change', function (): void {
     $pixel = 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==';
     Http::fake([
         config('trypost.platforms.instagram-facebook.graph_api').'/846373660299207*' => Http::response([
@@ -974,7 +974,7 @@ function seedUnsavedChangesReelWithBareTrack(): Post
     return $post;
 }
 
-test('a reel whose track was saved with only its id shows the track name and cover', function () {
+test('a reel whose track was saved with only its id shows the track name and cover', function (): void {
     $post = seedUnsavedChangesReelWithBareTrack();
 
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
@@ -987,7 +987,7 @@ test('a reel whose track was saved with only its id shows the track name and cov
         ->assertNoJavaScriptErrors();
 });
 
-test('track details that arrive after the first click do not count as an unsaved change', function () {
+test('track details that arrive after the first click do not count as an unsaved change', function (): void {
     $post = seedUnsavedChangesReelWithBareTrack();
 
     $page = visit(route('app.posts.index', ['tab' => 'drafts']))->resize(1280, 900);
@@ -1030,7 +1030,7 @@ test('track details that arrive after the first click do not count as an unsaved
         ->assertNoJavaScriptErrors();
 });
 
-test('after leaving an edited post through an app link the browser back button returns to the post once', function () {
+test('after leaving an edited post through an app link the browser back button returns to the post once', function (): void {
     $post = seedUnsavedChangesReel();
     $page = openUnsavedChangesFromList($post);
 
@@ -1053,7 +1053,7 @@ test('after leaving an edited post through an app link the browser back button r
         ->assertNoJavaScriptErrors();
 });
 
-test('after keeping an edited post on back and then leaving through an app link the browser back button returns to the post once', function () {
+test('after keeping an edited post on back and then leaving through an app link the browser back button returns to the post once', function (): void {
     $post = seedUnsavedChangesReel();
     $page = openUnsavedChangesFromList($post);
 
@@ -1082,7 +1082,7 @@ test('after keeping an edited post on back and then leaving through an app link 
         ->assertNoJavaScriptErrors();
 });
 
-test('saving an edited post after keeping it on back leaves the list page restorable from history', function () {
+test('saving an edited post after keeping it on back leaves the list page restorable from history', function (): void {
     $post = seedUnsavedChangesReel();
     $page = openUnsavedChangesFromList($post);
     $listPath = unsavedChangesListPath();
@@ -1108,7 +1108,7 @@ test('saving an edited post after keeping it on back leaves the list page restor
     $page->assertNoJavaScriptErrors();
 });
 
-test('pressing escape on an edited post asks first', function () {
+test('pressing escape on an edited post asks first', function (): void {
     $post = seedUnsavedChangesReel();
 
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
@@ -1122,7 +1122,7 @@ test('pressing escape on an edited post asks first', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('closing a new post with text never asks, since it is kept as an autosaved draft', function () {
+test('closing a new post with text never asks, since it is kept as an autosaved draft', function (): void {
     $post = seedUnsavedChangesReel();
     $account = $post->socialAccount;
 
@@ -1141,7 +1141,7 @@ test('closing a new post with text never asks, since it is kept as an autosaved 
         ->assertNoJavaScriptErrors();
 });
 
-test('a discord channel missing from the list shows its stored name and keeps only its id on save', function () {
+test('a discord channel missing from the list shows its stored name and keeps only its id on save', function (): void {
     Http::fake(['*' => Http::response([], 200)]);
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
@@ -1171,7 +1171,7 @@ test('a discord channel missing from the list shows its stored name and keeps on
         ->not->toHaveKey('channel_name');
 });
 
-test('pressing back again while the unsaved changes question is open keeps the edit and still asks', function () {
+test('pressing back again while the unsaved changes question is open keeps the edit and still asks', function (): void {
     $post = seedUnsavedChangesReel();
     $page = openUnsavedChangesFromList($post);
 
@@ -1191,7 +1191,7 @@ test('pressing back again while the unsaved changes question is open keeps the e
         ->assertNoJavaScriptErrors();
 });
 
-test('discarding after back closes a post opened straight from a link, with no page to go back to', function () {
+test('discarding after back closes a post opened straight from a link, with no page to go back to', function (): void {
     $post = seedUnsavedChangesReel();
 
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
@@ -1211,7 +1211,7 @@ test('discarding after back closes a post opened straight from a link, with no p
     expect($post->fresh()->meta)->toBe([]);
 });
 
-test('the command palette shortcut and the workspace switcher cannot leave an edited post without asking', function () {
+test('the command palette shortcut and the workspace switcher cannot leave an edited post without asking', function (): void {
     $post = seedUnsavedChangesReel();
 
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
@@ -1236,7 +1236,7 @@ test('the command palette shortcut and the workspace switcher cannot leave an ed
         ->assertNoJavaScriptErrors();
 });
 
-test('clicking outside an edited post asks first', function () {
+test('clicking outside an edited post asks first', function (): void {
     $post = seedUnsavedChangesReel();
 
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
@@ -1258,7 +1258,7 @@ test('clicking outside an edited post asks first', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the list behind an edited post keeps what a reload brought in after backs, leaving and coming back', function () {
+test('the list behind an edited post keeps what a reload brought in after backs, leaving and coming back', function (): void {
     $post = seedUnsavedChangesReel();
     $page = openUnsavedChangesFromList($post);
 
@@ -1290,7 +1290,7 @@ test('the list behind an edited post keeps what a reload brought in after backs,
     $page->assertNoJavaScriptErrors();
 });
 
-test('jumping further back in history from an edited post leaves without asking or rewriting history', function () {
+test('jumping further back in history from an edited post leaves without asking or rewriting history', function (): void {
     $post = seedUnsavedChangesReel();
     $page = openUnsavedChangesFromList($post, route('app.settings.preferences'));
 
@@ -1314,7 +1314,7 @@ test('jumping further back in history from an edited post leaves without asking 
         ->assertNoJavaScriptErrors();
 });
 
-test('a save that fails validation keeps the edited post open and still asks before closing, then saves once fixed', function () {
+test('a save that fails validation keeps the edited post open and still asks before closing, then saves once fixed', function (): void {
     $post = seedUnsavedChangesReel();
     $page = openUnsavedChangesFromList($post);
 
@@ -1348,7 +1348,7 @@ test('a save that fails validation keeps the edited post open and still asks bef
     expect(data_get($post->fresh()->meta, 'collaborators'))->toBe(['alice']);
 });
 
-test('undoing the edit after keeping it on back closes without asking and back leaves the post', function () {
+test('undoing the edit after keeping it on back closes without asking and back leaves the post', function (): void {
     $post = seedUnsavedChangesReel();
     $post->update(['meta' => ['share_to_feed' => true]]);
     $page = openUnsavedChangesFromList($post, route('app.settings.preferences'));
@@ -1377,7 +1377,7 @@ test('undoing the edit after keeping it on back closes without asking and back l
     expect($post->fresh()->meta)->toBe(['share_to_feed' => true]);
 });
 
-test('saving an edited post that was published meanwhile closes it and back does not reopen it', function () {
+test('saving an edited post that was published meanwhile closes it and back does not reopen it', function (): void {
     $post = seedUnsavedChangesReel();
     $page = openUnsavedChangesFromList($post, route('app.settings.preferences'));
 
@@ -1397,7 +1397,7 @@ test('saving an edited post that was published meanwhile closes it and back does
     expect($post->fresh()->meta)->toBe([]);
 });
 
-test('a tiktok post clicked before its creator settings load asks nothing on close', function () {
+test('a tiktok post clicked before its creator settings load asks nothing on close', function (): void {
     Http::fake([
         config('trypost.platforms.tiktok.api').'/post/publish/creator_info/query/' => Http::response(['data' => [
             'creator_nickname' => 'Tik',
@@ -1466,7 +1466,7 @@ test('a tiktok post clicked before its creator settings load asks nothing on clo
         ->assertNoJavaScriptErrors();
 });
 
-test('closing an edited post while a file is still uploading asks first', function () {
+test('closing an edited post while a file is still uploading asks first', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('member'));
@@ -1519,7 +1519,7 @@ test('closing an edited post while a file is still uploading asks first', functi
         ->assertNoJavaScriptErrors();
 });
 
-test('manage posting times in the schedule menu of an edited post asks first instead of the browser prompt', function () {
+test('manage posting times in the schedule menu of an edited post asks first instead of the browser prompt', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -1545,7 +1545,7 @@ test('manage posting times in the schedule menu of an edited post asks first ins
         ->assertNoJavaScriptErrors();
 });
 
-test('closing the composer of a post duplicated from the board stays on the board, and one back reaches the page before', function () {
+test('closing the composer of a post duplicated from the board stays on the board, and one back reaches the page before', function (): void {
     $post = seedUnsavedChangesReel();
     $post->update(['status' => PostStatus::Draft]);
     subscribeAccount($post->user->account);
@@ -1573,7 +1573,7 @@ test('closing the composer of a post duplicated from the board stays on the boar
         ->assertNoJavaScriptErrors();
 });
 
-test('closing a duplicated post after editing it asks before throwing the edit away', function () {
+test('closing a duplicated post after editing it asks before throwing the edit away', function (): void {
     $post = seedUnsavedChangesReel();
     $post->update(['status' => PostStatus::Draft]);
     subscribeAccount($post->user->account);
@@ -1596,7 +1596,7 @@ test('closing a duplicated post after editing it asks before throwing the edit a
     expect(Post::query()->count())->toBe(1);
 });
 
-test('closing a shared link post after editing it asks before throwing the edit away', function () {
+test('closing a shared link post after editing it asks before throwing the edit away', function (): void {
     $post = seedUnsavedChangesReel();
     $post->forceFill(['status' => PostStatus::Published, 'platform_url' => 'https://www.instagram.com/p/SHARE/', 'published_at' => now()->subHour()])->save();
     subscribeAccount($post->user->account);
@@ -1618,7 +1618,7 @@ test('closing a shared link post after editing it asks before throwing the edit 
         ->assertNoJavaScriptErrors();
 });
 
-test('saving an edited duplicate stays on the board, and one back reaches the page before', function () {
+test('saving an edited duplicate stays on the board, and one back reaches the page before', function (): void {
     $post = seedUnsavedChangesReel();
     $post->update(['status' => PostStatus::Draft]);
     subscribeAccount($post->user->account);
@@ -1646,7 +1646,7 @@ test('saving an edited duplicate stays on the board, and one back reaches the pa
         ->assertNoJavaScriptErrors();
 });
 
-test('the back button on an edited duplicate asks before leaving the board', function () {
+test('the back button on an edited duplicate asks before leaving the board', function (): void {
     $post = seedUnsavedChangesReel();
     $post->update(['status' => PostStatus::Draft]);
     subscribeAccount($post->user->account);
@@ -1683,7 +1683,7 @@ function seedUnsavedChangesFeedImage(): Post
     return $post;
 }
 
-test('an edit applied in the media editor of an edited post asks before closing', function () {
+test('an edit applied in the media editor of an edited post asks before closing', function (): void {
     $post = seedUnsavedChangesFeedImage();
 
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
@@ -1701,7 +1701,7 @@ test('an edit applied in the media editor of an edited post asks before closing'
     $page->assertVisible('@post-composer-dialog')->assertNoJavaScriptErrors();
 });
 
-test('opening the media editor of an edited post and cancelling it closes without asking', function () {
+test('opening the media editor of an edited post and cancelling it closes without asking', function (): void {
     $post = seedUnsavedChangesFeedImage();
 
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
@@ -1717,7 +1717,7 @@ test('opening the media editor of an edited post and cancelling it closes withou
     $page->assertMissing('@unsaved-changes-dialog')->assertNoJavaScriptErrors();
 });
 
-test('an edit undone in the media editor of an edited post closes without asking', function () {
+test('an edit undone in the media editor of an edited post closes without asking', function (): void {
     $post = seedUnsavedChangesFeedImage();
     $alt = "@composer-{$post->social_account_id}-alt-0";
 

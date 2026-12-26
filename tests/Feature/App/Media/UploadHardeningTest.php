@@ -21,7 +21,7 @@ use Illuminate\Validation\ValidationException;
 
 const UPLOAD_HARDENING_SVG = '<svg xmlns="http://www.w3.org/2000/svg"><script>alert(document.cookie)</script></svg>';
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     Cache::flush();
 
@@ -80,7 +80,7 @@ function uploadHardeningChunkPath(User $user, string $fileName, int $totalSize, 
     return ChunkedAssetReceiver::chunkDirectory().'/'.md5("{$user->id}{$fileName}{$totalSize}{$uploadId}");
 }
 
-test('a chunked file whose bytes are outside the allow-list is rejected whatever its name says', function (string $content, string $fileName) {
+test('a chunked file whose bytes are outside the allow-list is rejected whatever its name says', function (string $content, string $fileName): void {
     $uploadId = Str::uuid()->toString();
 
     uploadHardeningChunk($this->user, $content, $fileName, $uploadId)
@@ -97,7 +97,7 @@ test('a chunked file whose bytes are outside the allow-list is rejected whatever
     'text named pdf' => ['just some plain text, not a document', 'deck.pdf'],
 ]);
 
-test('a multipart chunked upload whose detected type is outside the allow-list is rejected and its object deleted', function () {
+test('a multipart chunked upload whose detected type is outside the allow-list is rejected and its object deleted', function (): void {
     config(['filesystems.default' => 's3', 'filesystems.disks.s3.driver' => 's3']);
     Storage::fake('s3');
     Storage::put('medias/clip.mp4', 'webm-bytes');
@@ -117,7 +117,7 @@ test('a multipart chunked upload whose detected type is outside the allow-list i
     Storage::assertMissing('medias/clip.mp4');
 });
 
-test('an svg with a script named jpg is refused by the api and the signed upload', function () {
+test('an svg with a script named jpg is refused by the api and the signed upload', function (): void {
     $headers = ['Authorization' => 'Bearer '.createApiTestToken()['plain_token'], 'Accept' => 'application/json'];
 
     $this->withHeaders($headers)
@@ -137,7 +137,7 @@ test('an svg with a script named jpg is refused by the api and the signed upload
     expect(Media::query()->count())->toBe(0);
 });
 
-test('storing media refuses a file outside the allow-list whichever entry point calls it', function () {
+test('storing media refuses a file outside the allow-list whichever entry point calls it', function (): void {
     $path = tempnam(sys_get_temp_dir(), 'hardening_');
     file_put_contents($path, UPLOAD_HARDENING_SVG);
 
@@ -155,7 +155,7 @@ test('storing media refuses a file outside the allow-list whichever entry point 
     expect(Media::query()->count())->toBe(0);
 });
 
-test('an image whose header declares too many pixels is rejected before it is decoded', function () {
+test('an image whose header declares too many pixels is rejected before it is decoded', function (): void {
     uploadHardeningChunk($this->user, uploadHardeningHugePng(60000, 60000), 'bomb.png', Str::uuid()->toString())
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['media' => __('posts.composer.upload_errors.image_too_large')]);
@@ -164,13 +164,13 @@ test('an image whose header declares too many pixels is rejected before it is de
         ->and(Storage::allFiles())->toBe([]);
 });
 
-test('an image within the pixel limit is still stored', function () {
+test('an image within the pixel limit is still stored', function (): void {
     uploadHardeningChunk($this->user, file_get_contents(base_path('tests/fixtures/1x1.png')), 'photo.png', Str::uuid()->toString())
         ->assertOk()
         ->assertJson(['done' => true, 'type' => MediaType::Image->value]);
 });
 
-test('a chunk whose length does not match its content-range is rejected', function () {
+test('a chunk whose length does not match its content-range is rejected', function (): void {
     $uploadId = Str::uuid()->toString();
 
     uploadHardeningChunk($this->user, str_repeat('a', 500), 'clip.mp4', $uploadId, rangeStart: 0, totalSize: 1000, rangeEnd: 9)
@@ -180,7 +180,7 @@ test('a chunk whose length does not match its content-range is rejected', functi
     expect(File::exists(uploadHardeningChunkPath($this->user, 'clip.mp4', 1000, $uploadId)))->toBeFalse();
 });
 
-test('a chunk at an unexpected offset is rejected and a replayed chunk is not appended twice', function () {
+test('a chunk at an unexpected offset is rejected and a replayed chunk is not appended twice', function (): void {
     $uploadId = Str::uuid()->toString();
 
     uploadHardeningChunk($this->user, str_repeat('a', 100), 'clip.mp4', $uploadId, rangeStart: 0, totalSize: 300)
@@ -198,7 +198,7 @@ test('a chunk at an unexpected offset is rejected and a replayed chunk is not ap
     File::delete($chunkPath);
 });
 
-test('a chunk that would grow the file past the declared total is rejected', function () {
+test('a chunk that would grow the file past the declared total is rejected', function (): void {
     $uploadId = Str::uuid()->toString();
 
     uploadHardeningChunk($this->user, str_repeat('a', 100), 'clip.mp4', $uploadId, rangeStart: 0, totalSize: 150)
@@ -210,7 +210,7 @@ test('a chunk that would grow the file past the declared total is rejected', fun
     File::delete(uploadHardeningChunkPath($this->user, 'clip.mp4', 150, $uploadId));
 });
 
-test('abandoned chunk files past the upload retention are pruned and fresh ones are kept', function () {
+test('abandoned chunk files past the upload retention are pruned and fresh ones are kept', function (): void {
     File::ensureDirectoryExists(ChunkedAssetReceiver::chunkDirectory());
     $stale = ChunkedAssetReceiver::chunkDirectory().'/'.Str::uuid();
     $fresh = ChunkedAssetReceiver::chunkDirectory().'/'.Str::uuid();
@@ -233,7 +233,7 @@ test('abandoned chunk files past the upload retention are pruned and fresh ones 
     }
 });
 
-test('the media file endpoint serves allowed images with headers that keep them passive', function () {
+test('the media file endpoint serves allowed images with headers that keep them passive', function (): void {
     $media = Media::factory()->temporaryUpload($this->workspace)->create(['path' => 'medias/photo.png', 'mime_type' => 'image/png']);
     Storage::put('medias/photo.png', 'png-bytes');
 
@@ -244,7 +244,7 @@ test('the media file endpoint serves allowed images with headers that keep them 
         ->assertHeader('Content-Security-Policy', "default-src 'none'; sandbox");
 });
 
-test('the media file endpoint never serves an svg, a video or a pdf', function (string $path, string $mimeType, string $type) {
+test('the media file endpoint never serves an svg, a video or a pdf', function (string $path, string $mimeType, string $type): void {
     $media = Media::factory()->temporaryUpload($this->workspace)->create(['path' => $path, 'mime_type' => $mimeType, 'type' => $type]);
     Storage::put($path, UPLOAD_HARDENING_SVG);
 

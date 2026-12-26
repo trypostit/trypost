@@ -24,7 +24,7 @@ use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     $this->travelTo(CarbonImmutable::parse('2026-10-05 08:00', 'America/Sao_Paulo'));
 
@@ -66,7 +66,7 @@ function approvalActionsSlot(Post $post): ?string
     return $post->refresh()->scheduled_at?->setTimezone('America/Sao_Paulo')->format('D H:i');
 }
 
-test('approving a queue request adds it to the queue where the author asked', function () {
+test('approving a queue request adds it to the queue where the author asked', function (): void {
     $queued = approvalActionsPost($this, $this->owner);
     $request = approvalActionsPost($this, $this->requester, ['queue' => 'top']);
 
@@ -85,7 +85,7 @@ test('approving a queue request adds it to the queue where the author asked', fu
         ->and($request->approval_queue_position)->toBeNull();
 });
 
-test('approving a custom request schedules it at the requested time', function () {
+test('approving a custom request schedules it at the requested time', function (): void {
     $at = CarbonImmutable::parse('2026-10-08 18:30', 'America/Sao_Paulo');
     $request = approvalActionsPost($this, $this->requester, ['queue' => null, 'scheduled_at' => $at->toIso8601String()]);
 
@@ -100,7 +100,7 @@ test('approving a custom request schedules it at the requested time', function (
         ->and($request->scheduled_at->equalTo($at))->toBeTrue();
 });
 
-test('approving after the requested time asks for a new time', function () {
+test('approving after the requested time asks for a new time', function (): void {
     $request = approvalActionsPost($this, $this->requester, ['queue' => null, 'scheduled_at' => now()->addHour()->toIso8601String()]);
     $this->travel(2)->hours();
 
@@ -121,7 +121,7 @@ test('approving after the requested time asks for a new time', function () {
         ->and($request->fresh()->scheduled_at->equalTo($newTime))->toBeTrue();
 });
 
-test('approving after the requested time can publish now', function () {
+test('approving after the requested time can publish now', function (): void {
     $request = approvalActionsPost($this, $this->requester, ['queue' => null, 'scheduled_at' => now()->addHour()->toIso8601String()]);
     $this->travel(2)->hours();
 
@@ -135,7 +135,7 @@ test('approving after the requested time can publish now', function () {
     Queue::assertPushed(PublishPost::class);
 });
 
-test('approving a request without a time asks for one or publishes now', function () {
+test('approving a request without a time asks for one or publishes now', function (): void {
     $request = approvalActionsPost($this, $this->requester, ['status' => 'publishing', 'queue' => null]);
 
     $this->actingAs($this->owner)
@@ -151,7 +151,7 @@ test('approving a request without a time asks for one or publishes now', functio
     Queue::assertPushed(PublishPost::class);
 });
 
-test('approving a queue request on a channel without posting times keeps it pending', function () {
+test('approving a queue request on a channel without posting times keeps it pending', function (): void {
     $request = approvalActionsPost($this, $this->requester);
     $this->channel->update(['posting_schedule' => null]);
 
@@ -163,7 +163,7 @@ test('approving a queue request on a channel without posting times keeps it pend
         ->and($request->fresh()->approved_by)->toBeNull();
 });
 
-test('a second approval is rejected', function () {
+test('a second approval is rejected', function (): void {
     $request = approvalActionsPost($this, $this->requester);
 
     $this->actingAs($this->owner)->put(route('app.posts.approve', $request))->assertSessionHasNoErrors();
@@ -172,7 +172,7 @@ test('a second approval is rejected', function () {
     expect(Post::query()->scheduled()->count())->toBe(1);
 });
 
-test('rejecting moves the post back to drafts and keeps its time', function () {
+test('rejecting moves the post back to drafts and keeps its time', function (): void {
     $at = CarbonImmutable::parse('2026-10-08 18:30', 'America/Sao_Paulo');
     $request = approvalActionsPost($this, $this->requester, ['queue' => null, 'scheduled_at' => $at->toIso8601String()]);
 
@@ -188,7 +188,7 @@ test('rejecting moves the post back to drafts and keeps its time', function () {
         ->and($request->scheduled_at->equalTo($at))->toBeTrue();
 });
 
-test('a direct publisher who is not an admin can approve', function () {
+test('a direct publisher who is not an admin can approve', function (): void {
     $request = approvalActionsPost($this, $this->requester);
 
     $this->actingAs(workspaceMember($this->workspace, 'member'))
@@ -198,7 +198,7 @@ test('a direct publisher who is not an admin can approve', function () {
     expect($request->fresh()->status)->toBe(PostStatus::Scheduled);
 });
 
-test('members who need approval cannot approve or reject', function () {
+test('members who need approval cannot approve or reject', function (): void {
     $request = approvalActionsPost($this, $this->requester);
 
     $this->actingAs(workspaceMember($this->workspace, 'approval'))
@@ -212,14 +212,14 @@ test('members who need approval cannot approve or reject', function () {
     expect($request->fresh()->status)->toBe(PostStatus::PendingApproval);
 });
 
-test('a post of another workspace is not found', function () {
+test('a post of another workspace is not found', function (): void {
     $foreign = Post::factory()->pendingApproval()->create();
 
     $this->actingAs($this->owner)->put(route('app.posts.approve', $foreign))->assertNotFound();
     $this->actingAs($this->owner)->put(route('app.posts.reject', $foreign))->assertNotFound();
 });
 
-test('approving notifies post scheduled webhooks', function () {
+test('approving notifies post scheduled webhooks', function (): void {
     Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
         'events' => [EventType::PostScheduled->value],
@@ -234,7 +234,7 @@ test('approving notifies post scheduled webhooks', function () {
         && data_get($job->payload, 'id') === $request->id);
 });
 
-test('approving while another approval holds the post reports the queue as busy', function () {
+test('approving while another approval holds the post reports the queue as busy', function (): void {
     $request = approvalActionsPost($this, $this->requester);
     $lock = Mockery::mock(Lock::class);
     $lock->shouldReceive('block')->andThrow(new LockTimeoutException);
@@ -247,7 +247,7 @@ test('approving while another approval holds the post reports the queue as busy'
     expect($request->fresh()->status)->toBe(PostStatus::PendingApproval);
 });
 
-test('approving a request that misses required meta keeps it pending', function () {
+test('approving a request that misses required meta keeps it pending', function (): void {
     $request = Post::factory()
         ->forAccount(SocialAccount::factory()->discord()->create(['workspace_id' => $this->workspace->id]), ContentType::DiscordMessage)
         ->pendingApproval()
@@ -262,7 +262,7 @@ test('approving a request that misses required meta keeps it pending', function 
         ->and($request->fresh()->approved_by)->toBeNull();
 });
 
-test('rejecting while another approval holds the post reports the queue as busy', function () {
+test('rejecting while another approval holds the post reports the queue as busy', function (): void {
     $request = approvalActionsPost($this, $this->requester);
     $lock = Mockery::mock(Lock::class);
     $lock->shouldReceive('block')->andThrow(new LockTimeoutException);
@@ -275,7 +275,7 @@ test('rejecting while another approval holds the post reports the queue as busy'
     expect($request->fresh()->status)->toBe(PostStatus::PendingApproval);
 });
 
-test('approving from the composer waits for the same approval lock', function () {
+test('approving from the composer waits for the same approval lock', function (): void {
     $request = approvalActionsPost($this, $this->requester);
     $lock = Mockery::mock(Lock::class);
     $lock->shouldReceive('block')->andThrow(new LockTimeoutException);
@@ -295,7 +295,7 @@ function approvalActionsEditQueued(object $test, Post $post): void
         ->assertSessionHasNoErrors();
 }
 
-test('a queued post edited by a member who needs approval keeps reserving its slot until approved', function () {
+test('a queued post edited by a member who needs approval keeps reserving its slot until approved', function (): void {
     $edited = approvalActionsPost($this, $this->owner);
     approvalActionsEditQueued($this, $edited);
     $edited->refresh();
@@ -326,7 +326,7 @@ test('a queued post edited by a member who needs approval keeps reserving its sl
         ->and(approvalActionsSlot($top))->toBe('Wed 09:00');
 });
 
-test('rejecting a pending edit of a queued post frees its slot', function () {
+test('rejecting a pending edit of a queued post frees its slot', function (): void {
     $edited = approvalActionsPost($this, $this->owner);
     approvalActionsEditQueued($this, $edited);
 
@@ -337,7 +337,7 @@ test('rejecting a pending edit of a queued post frees its slot', function () {
     expect(approvalActionsSlot(approvalActionsPost($this, $this->owner)))->toBe('Mon 09:00');
 });
 
-test('approving a pending edit whose slot vanished places it in the first free slot', function () {
+test('approving a pending edit whose slot vanished places it in the first free slot', function (): void {
     $edited = approvalActionsPost($this, $this->owner);
     approvalActionsEditQueued($this, $edited);
 
@@ -357,7 +357,7 @@ test('approving a pending edit whose slot vanished places it in the first free s
         ->and($edited->schedule_mode)->toBe(ScheduleMode::Queue);
 });
 
-test('approving a poll request schedules it as a poll with its choices', function (string $platform, ContentType $type, array $poll, array $timing) {
+test('approving a poll request schedules it as a poll with its choices', function (string $platform, ContentType $type, array $poll, array $timing): void {
     $account = SocialAccount::factory()->{$platform}()->create([
         'workspace_id' => $this->workspace->id,
         'timezone' => 'America/Sao_Paulo',
@@ -397,7 +397,7 @@ test('approving a poll request schedules it as a poll with its choices', functio
     'queue' => [['queue' => 'next']],
 ]);
 
-test('approving a request on a channel that lost the publish scope is refused and the request stays pending', function () {
+test('approving a request on a channel that lost the publish scope is refused and the request stays pending', function (): void {
     $request = approvalActionsPost($this, $this->requester, ['queue' => 'top']);
     $this->channel->update(['scopes' => ['openid', 'profile']]);
 
@@ -408,7 +408,7 @@ test('approving a request on a channel that lost the publish scope is refused an
     expect($request->refresh()->status)->toBe(PostStatus::PendingApproval);
 });
 
-test('an approver who cannot manage channels is told an admin needs to reconnect the channel', function () {
+test('an approver who cannot manage channels is told an admin needs to reconnect the channel', function (): void {
     $approver = workspaceMember($this->workspace, 'member');
     $request = approvalActionsPost($this, $this->requester, ['queue' => 'top']);
     $this->channel->update(['scopes' => ['openid', 'profile']]);

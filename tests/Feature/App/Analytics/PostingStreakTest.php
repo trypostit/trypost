@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Bus::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $wednesday = now('UTC')->startOfWeek(CarbonImmutable::MONDAY)->addWeek()->addDays(2)->setTime(12, 0);
     $this->travelTo($wednesday);
@@ -63,7 +63,7 @@ function postingStreak(Workspace $workspace, string $timezone = 'UTC', WeekStart
     return app(BuildPostingStreak::class)->execute($workspace, $timezone, $weekStart);
 }
 
-test('it counts the weeks in a row with a post, this week included', function () {
+test('it counts the weeks in a row with a post, this week included', function (): void {
     foreach ([0, 1, 2] as $weeksAgo) {
         postingStreakPublication($this->instagram, $this->thisWeek->subWeeks($weeksAgo)->addDay());
     }
@@ -71,7 +71,7 @@ test('it counts the weeks in a row with a post, this week included', function ()
     expect(postingStreak($this->workspace))->toBe(['weeks' => 3, 'posted_this_week' => true]);
 });
 
-test('a week without a post yet keeps the streak of the weeks before it', function () {
+test('a week without a post yet keeps the streak of the weeks before it', function (): void {
     foreach ([1, 2] as $weeksAgo) {
         postingStreakPublication($this->instagram, $this->thisWeek->subWeeks($weeksAgo)->addDay());
     }
@@ -79,26 +79,26 @@ test('a week without a post yet keeps the streak of the weeks before it', functi
     expect(postingStreak($this->workspace))->toBe(['weeks' => 2, 'posted_this_week' => false]);
 });
 
-test('a week without posts before last week ends the streak', function () {
+test('a week without posts before last week ends the streak', function (): void {
     postingStreakPublication($this->instagram, $this->thisWeek->subWeeks(2)->addDay());
 
     expect(postingStreak($this->workspace))->toBe(['weeks' => 0, 'posted_this_week' => false]);
 });
 
-test('posts from networks outside insights count through trypost', function () {
+test('posts from networks outside insights count through trypost', function (): void {
     postingStreakPost($this->linkedin, $this->thisWeek->addDay());
     postingStreakPublication($this->instagram, $this->thisWeek->subWeek()->addDay());
 
     expect(postingStreak($this->workspace)['weeks'])->toBe(2);
 });
 
-test('a linkedin post that did not go out does not count', function () {
+test('a linkedin post that did not go out does not count', function (): void {
     postingStreakPost($this->linkedin, $this->thisWeek->addDay(), PublishStatus::Failed);
 
     expect(postingStreak($this->workspace)['weeks'])->toBe(0);
 });
 
-test('weeks follow the user week start and zone', function () {
+test('weeks follow the user week start and zone', function (): void {
     $sunday = $this->thisWeek->subDay()->setTime(12, 0);
     postingStreakPublication($this->instagram, $sunday);
 
@@ -106,14 +106,14 @@ test('weeks follow the user week start and zone', function () {
         ->and(postingStreak($this->workspace, 'UTC', WeekStart::Sunday))->toBe(['weeks' => 1, 'posted_this_week' => true]);
 });
 
-test('another workspace does not count', function () {
+test('another workspace does not count', function (): void {
     $other = SocialAccount::factory()->create(['platform' => Platform::Instagram]);
     postingStreakPublication($other, $this->thisWeek->addDay());
 
     expect(postingStreak($this->workspace)['weeks'])->toBe(0);
 });
 
-test('the ranking places a streak among the workspaces with app access', function () {
+test('the ranking places a streak among the workspaces with app access', function (): void {
     foreach (range(0, 3) as $weeksAgo) {
         postingStreakPublication($this->instagram, $this->thisWeek->subWeeks($weeksAgo)->addDay());
     }
@@ -132,7 +132,7 @@ test('the ranking places a streak among the workspaces with app access', functio
         ->and(RankPostingStreaks::topPercent(1))->toBeNull();
 });
 
-test('the sidebar gets nothing without a streak and the streak with its rank otherwise', function () {
+test('the sidebar gets nothing without a streak and the streak with its rank otherwise', function (): void {
     $user = User::factory()->create(['current_workspace_id' => $this->workspace->id, 'timezone' => 'UTC', 'week_starts_on' => WeekStart::Monday]);
 
     expect(ShowPostingStreak::cached($user, $this->workspace))->toBeNull();
@@ -143,7 +143,7 @@ test('the sidebar gets nothing without a streak and the streak with its rank oth
     expect(ShowPostingStreak::cached($user, $this->workspace))->toBe(['weeks' => 1, 'posted_this_week' => true, 'top_percent' => null]);
 });
 
-test('every app page shares the streak of the current workspace', function () {
+test('every app page shares the streak of the current workspace', function (): void {
     $user = User::factory()->create(['timezone' => 'UTC', 'week_starts_on' => WeekStart::Monday]);
     $this->workspace->update(['user_id' => $user->id, 'account_id' => $user->account_id]);
     $this->workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -156,7 +156,7 @@ test('every app page shares the streak of the current workspace', function () {
         ->assertInertia(fn ($page) => $page->where('postingStreak.weeks', 1)->etc());
 });
 
-test('the sidebar streak names its rank once the workspaces are ranked', function () {
+test('the sidebar streak names its rank once the workspaces are ranked', function (): void {
     $user = User::factory()->create(['current_workspace_id' => $this->workspace->id, 'timezone' => 'UTC', 'week_starts_on' => WeekStart::Monday]);
     subscribeAccount($this->workspace->account);
     postingStreakPublication($this->instagram, $this->thisWeek->addDay());
@@ -170,7 +170,7 @@ test('the sidebar streak names its rank once the workspaces are ranked', functio
     expect(ShowPostingStreak::cached($user, $this->workspace))->toBe(['weeks' => 1, 'posted_this_week' => true, 'top_percent' => 10]);
 });
 
-test('a member sees the workspace streak once the account has app access', function () {
+test('a member sees the workspace streak once the account has app access', function (): void {
     config(['trypost.self_hosted' => false]);
     $owner = User::factory()->create();
     $this->workspace->update(['user_id' => $owner->id, 'account_id' => $owner->account_id]);
@@ -183,7 +183,7 @@ test('a member sees the workspace streak once the account has app access', funct
         ->assertInertia(fn ($page) => $page->where('postingStreak.weeks', 1)->etc());
 });
 
-test('the ranking leaves out workspaces without app access', function () {
+test('the ranking leaves out workspaces without app access', function (): void {
     config(['trypost.self_hosted' => false]);
     subscribeAccount($this->workspace->account);
     postingStreakPublication($this->instagram, $this->thisWeek->addDay());
@@ -203,7 +203,7 @@ test('the ranking leaves out workspaces without app access', function () {
     expect(RankPostingStreaks::topPercent(1))->toBe(10);
 });
 
-test('workspaces tied at the top share the same rank', function () {
+test('workspaces tied at the top share the same rank', function (): void {
     foreach (range(1, 2) as $_) {
         $workspace = Workspace::factory()->create();
         subscribeAccount($workspace->account);
@@ -223,7 +223,7 @@ test('workspaces tied at the top share the same rank', function () {
     expect(RankPostingStreaks::topPercent(3))->toBe(25);
 });
 
-test('a streak longer than the window reads as the window', function () {
+test('a streak longer than the window reads as the window', function (): void {
     foreach (range(0, BuildPostingStreak::WEEKS + 5) as $weeksAgo) {
         postingStreakPublication($this->instagram, $this->thisWeek->subWeeks($weeksAgo)->addDay());
     }
@@ -231,14 +231,14 @@ test('a streak longer than the window reads as the window', function () {
     expect(postingStreak($this->workspace)['weeks'])->toBe(BuildPostingStreak::WEEKS);
 });
 
-test('the ranking runs every day', function () {
+test('the ranking runs every day', function (): void {
     $ranking = collect(app(Schedule::class)->events())
         ->first(fn (Event $event): bool => str_contains((string) $event->command, 'analytics:rank-posting-streaks'));
 
     expect($ranking?->expression)->toBe('0 0 * * *');
 });
 
-test('the sidebar reads the streak from the cache on the next page, with or without a streak', function (bool $posted) {
+test('the sidebar reads the streak from the cache on the next page, with or without a streak', function (bool $posted): void {
     $user = User::factory()->create(['current_workspace_id' => $this->workspace->id, 'timezone' => 'UTC', 'week_starts_on' => WeekStart::Monday]);
 
     if ($posted) {
@@ -252,7 +252,7 @@ test('the sidebar reads the streak from the cache on the next page, with or with
     expect(DB::getQueryLog())->toBeEmpty();
 })->with(['without a streak' => false, 'with a streak' => true]);
 
-test('the sidebar streak counts a post as soon as it goes out on a network outside insights', function () {
+test('the sidebar streak counts a post as soon as it goes out on a network outside insights', function (): void {
     $user = User::factory()->create(['current_workspace_id' => $this->workspace->id, 'timezone' => 'UTC', 'week_starts_on' => WeekStart::Monday]);
     $post = Post::factory()->forAccount($this->linkedin)->create();
 
@@ -263,7 +263,7 @@ test('the sidebar streak counts a post as soon as it goes out on a network outsi
     expect(data_get(ShowPostingStreak::cached($user, $this->workspace), 'weeks'))->toBe(1);
 });
 
-test('the sidebar streak counts a publication as soon as insights finds it', function () {
+test('the sidebar streak counts a publication as soon as insights finds it', function (): void {
     $user = User::factory()->create(['current_workspace_id' => $this->workspace->id, 'timezone' => 'UTC', 'week_starts_on' => WeekStart::Monday]);
 
     expect(ShowPostingStreak::cached($user, $this->workspace))->toBeNull();
@@ -273,7 +273,7 @@ test('the sidebar streak counts a publication as soon as insights finds it', fun
     expect(data_get(ShowPostingStreak::cached($user, $this->workspace), 'weeks'))->toBe(1);
 });
 
-test('a post going out in another workspace leaves this streak cached', function () {
+test('a post going out in another workspace leaves this streak cached', function (): void {
     $user = User::factory()->create(['current_workspace_id' => $this->workspace->id, 'timezone' => 'UTC', 'week_starts_on' => WeekStart::Monday]);
     ShowPostingStreak::cached($user, $this->workspace);
 
@@ -284,7 +284,7 @@ test('a post going out in another workspace leaves this streak cached', function
     expect(DB::getQueryLog())->toBeEmpty();
 });
 
-test('a handful of workspaces ranks nothing, so a small install never ranks itself', function () {
+test('a handful of workspaces ranks nothing, so a small install never ranks itself', function (): void {
     subscribeAccount($this->workspace->account);
     postingStreakPublication($this->instagram, $this->thisWeek->addDay());
 
@@ -298,7 +298,7 @@ test('a handful of workspaces ranks nothing, so a small install never ranks itse
         ->and(RankPostingStreaks::topPercent(50))->toBeNull();
 });
 
-test('a post moving between steps that do not count keeps the streak cached', function () {
+test('a post moving between steps that do not count keeps the streak cached', function (): void {
     $user = User::factory()->create(['current_workspace_id' => $this->workspace->id, 'timezone' => 'UTC', 'week_starts_on' => WeekStart::Monday]);
     $post = Post::factory()->forAccount($this->linkedin)->create();
     ShowPostingStreak::cached($user, $this->workspace);
@@ -310,7 +310,7 @@ test('a post moving between steps that do not count keeps the streak cached', fu
     expect(DB::getQueryLog())->toBeEmpty();
 });
 
-test('the sidebar streak follows a publication insights re-dates or drops', function () {
+test('the sidebar streak follows a publication insights re-dates or drops', function (): void {
     $user = User::factory()->create(['current_workspace_id' => $this->workspace->id, 'timezone' => 'UTC', 'week_starts_on' => WeekStart::Monday]);
     $publication = postingStreakPublication($this->instagram, $this->thisWeek->addDay());
 
@@ -327,13 +327,13 @@ test('the sidebar streak follows a publication insights re-dates or drops', func
     expect(ShowPostingStreak::cached($user, $this->workspace))->toBeNull();
 });
 
-test('a post on a network insights reads counts through its publication only', function () {
+test('a post on a network insights reads counts through its publication only', function (): void {
     postingStreakPost($this->instagram, $this->thisWeek->addDay());
 
     expect(postingStreak($this->workspace)['weeks'])->toBe(0);
 });
 
-test('the sidebar gets no streak without a current workspace or without app access', function () {
+test('the sidebar gets no streak without a current workspace or without app access', function (): void {
     config(['trypost.self_hosted' => false]);
     postingStreakPublication($this->instagram, $this->thisWeek->addDay());
     $user = User::factory()->create(['current_workspace_id' => $this->workspace->id, 'timezone' => 'UTC', 'week_starts_on' => WeekStart::Monday]);
@@ -347,7 +347,7 @@ test('the sidebar gets no streak without a current workspace or without app acce
     expect(data_get(ShowPostingStreak::forSidebar($user->fresh()), 'weeks'))->toBe(1);
 });
 
-test('a new ranking reaches a badge already cached at once', function () {
+test('a new ranking reaches a badge already cached at once', function (): void {
     $user = User::factory()->create(['current_workspace_id' => $this->workspace->id, 'timezone' => 'UTC', 'week_starts_on' => WeekStart::Monday]);
     subscribeAccount($this->workspace->account);
     postingStreakPublication($this->instagram, $this->thisWeek->addDay());

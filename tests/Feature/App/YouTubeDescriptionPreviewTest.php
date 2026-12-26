@@ -9,7 +9,7 @@ use App\Models\SocialAccount;
 use App\Services\Post\PostPreviewer;
 use Illuminate\Testing\Fluent\AssertableJson;
 
-test('youtube description preview includes effective bytes and the description length limit', function (mixed $description, string $expected) {
+test('youtube description preview includes effective bytes and the description length limit', function (mixed $description, string $expected): void {
     $post = Post::factory()->youtube()->create([
         'content' => 'Title',
         'meta' => ['description' => $description],
@@ -30,7 +30,7 @@ test('youtube description preview includes effective bytes and the description l
     'invalid metadata type' => [['invalid'], 'Title'],
 ]);
 
-test('other networks do not gain youtube description preview fields', function () {
+test('other networks do not gain youtube description preview fields', function (): void {
     $post = Post::factory()->linkedin()->create(['content' => 'Title']);
 
     $preview = app(PostPreviewer::class)->forPost($post->fresh());
@@ -38,7 +38,7 @@ test('other networks do not gain youtube description preview fields', function (
     expect($preview)->not->toHaveKeys(['description', 'description_length_bytes']);
 });
 
-test('API and MCP previews expose the YouTube description', function () {
+test('API and MCP previews expose the YouTube description', function (): void {
     $token = createApiTestToken();
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $token['workspace']->id]);
     $post = Post::factory()->forAccount($account)->create([
@@ -57,7 +57,7 @@ test('API and MCP previews expose the YouTube description', function () {
 
     TryPostServer::actingAs($token['user'])->tool(PreviewPostTool::class, ['post_id' => $post->id])
         ->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->etc();
             $preview = $json->toArray();
 
@@ -67,7 +67,7 @@ test('API and MCP previews expose the YouTube description', function () {
         });
 });
 
-test('youtube preview shows the explicit title or the derived one', function (array $meta, string $expected) {
+test('youtube preview shows the explicit title or the derived one', function (array $meta, string $expected): void {
     $post = Post::factory()->youtube()->create([
         'content' => 'First sentence. Second',
         'meta' => $meta,

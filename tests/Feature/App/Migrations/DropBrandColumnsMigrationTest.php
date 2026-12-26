@@ -13,7 +13,7 @@ const DROPPED_BRAND_COLUMNS = [
     'brand_font', 'image_style', 'content_language',
 ];
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->migration = require database_path('migrations/2026_09_30_141929_drop_brand_columns_from_workspaces_table.php');
     $this->seededWorkspaceIds = [];
 
@@ -22,7 +22,7 @@ beforeEach(function () {
     }
 });
 
-afterEach(function () {
+afterEach(function (): void {
     if (Schema::hasColumn('workspaces', 'brand_description')) {
         $this->migration->up();
     }
@@ -55,7 +55,7 @@ function seedBrandedWorkspace(object $test, array $attributes = []): string
     return $id;
 }
 
-test('drops every brand column and keeps the workspace row', function () {
+test('drops every brand column and keeps the workspace row', function (): void {
     $id = seedBrandedWorkspace($this, [
         'brand_description' => 'We sell coffee',
         'content_language' => 'fr',
@@ -70,7 +70,7 @@ test('drops every brand column and keeps the workspace row', function () {
     expect(DB::table('workspaces')->where('id', $id)->value('name'))->toBe('Branded');
 });
 
-test('down restores all nine columns with the content language default', function () {
+test('down restores all nine columns with the content language default', function (): void {
     $this->migration->up();
     $this->migration->down();
 

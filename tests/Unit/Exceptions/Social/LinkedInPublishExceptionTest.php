@@ -8,7 +8,7 @@ use App\Exceptions\Social\LinkedInPublishException;
 use App\Exceptions\TokenExpiredException;
 use Illuminate\Support\Facades\Http;
 
-test('HTTP 401 throws TokenExpiredException', function () {
+test('HTTP 401 throws TokenExpiredException', function (): void {
     $response = Http::response(['message' => 'Unauthorized'], 401);
 
     $fakeResponse = Http::fake(['*' => $response])->post('https://api.linkedin.com/test');
@@ -16,7 +16,7 @@ test('HTTP 401 throws TokenExpiredException', function () {
     LinkedInPublishException::fromApiResponse($fakeResponse);
 })->throws(TokenExpiredException::class);
 
-test('HTTP 403 maps to Permission category', function () {
+test('HTTP 403 maps to Permission category', function (): void {
     $response = Http::response(['message' => 'Forbidden'], 403);
 
     $fakeResponse = Http::fake(['*' => $response])->post('https://api.linkedin.com/test');
@@ -29,7 +29,7 @@ test('HTTP 403 maps to Permission category', function () {
         ->and($exception->userMessage)->toBe('Not authorized to post to this account.');
 });
 
-test('a 400 saying "Unable to obtain activity" is not a server error', function () {
+test('a 400 saying "Unable to obtain activity" is not a server error', function (): void {
     $response = Http::response(['message' => 'Unable to obtain activity for URN'], 400);
 
     $fakeResponse = Http::fake(['*' => $response])->post('https://api.linkedin.com/test');
@@ -40,7 +40,7 @@ test('a 400 saying "Unable to obtain activity" is not a server error', function 
         ->and($exception->userMessage)->toBe('Unable to obtain activity for URN');
 });
 
-test('an unmapped error shows the message LinkedIn sent', function () {
+test('an unmapped error shows the message LinkedIn sent', function (): void {
     $response = Http::response(['message' => 'Something went wrong.'], 400);
 
     $fakeResponse = Http::fake(['*' => $response])->post('https://api.linkedin.com/test');
@@ -51,7 +51,7 @@ test('an unmapped error shows the message LinkedIn sent', function () {
         ->and($exception->userMessage)->toBe('Something went wrong.');
 });
 
-test('HTTP 422 maps to ContentPolicy category', function () {
+test('HTTP 422 maps to ContentPolicy category', function (): void {
     $response = Http::response(['message' => 'Validation error'], 422);
 
     $fakeResponse = Http::fake(['*' => $response])->post('https://api.linkedin.com/test');
@@ -62,7 +62,7 @@ test('HTTP 422 maps to ContentPolicy category', function () {
         ->and($exception->userMessage)->toBe('Invalid post data. Please check your content.');
 });
 
-test('a 403 maps to Permission by its status, whatever the message', function () {
+test('a 403 maps to Permission by its status, whatever the message', function (): void {
     $response = Http::response(['message' => 'Something else entirely'], 403);
 
     $fakeResponse = Http::fake(['*' => $response])->post('https://api.linkedin.com/test');
@@ -73,7 +73,7 @@ test('a 403 maps to Permission by its status, whatever the message', function ()
         ->and($exception->userMessage)->toBe('Not authorized to post to this account.');
 });
 
-test('a LinkedIn 5xx maps to ServerError without the raw RestException dump', function () {
+test('a LinkedIn 5xx maps to ServerError without the raw RestException dump', function (): void {
     $body = ['message' => 'RestException{_response=RestResponse[headers={content-length=17616, content-type=application/json, x-restli-error-response=true},cookies=[],status=500,entityLength=17616]}', 'status' => 500];
 
     $fakeResponse = Http::fake(['*' => Http::response($body, 500)])
@@ -87,7 +87,7 @@ test('a LinkedIn 5xx maps to ServerError without the raw RestException dump', fu
         ->and($exception->rawResponse)->toContain('RestException');
 });
 
-test('platform returns linkedin', function () {
+test('platform returns linkedin', function (): void {
     $response = Http::response(['message' => 'Some error'], 400);
 
     $fakeResponse = Http::fake(['*' => $response])->post('https://api.linkedin.com/test');
@@ -97,7 +97,7 @@ test('platform returns linkedin', function () {
     expect($exception->platform())->toBe('linkedin');
 });
 
-test('only a status LinkedIn documents as caused by the member is marked as a network rejection', function (int $status, bool $marked) {
+test('only a status LinkedIn documents as caused by the member is marked as a network rejection', function (int $status, bool $marked): void {
     $fakeResponse = Http::fake(['*' => Http::response(['message' => 'Rejected'], $status)])
         ->post(config('trypost.platforms.linkedin.api').'/rest/posts');
 
@@ -110,13 +110,13 @@ test('only a status LinkedIn documents as caused by the member is marked as a ne
     'unknown' => [400, false],
 ]);
 
-test('an exception we raise ourselves is never a network rejection', function () {
+test('an exception we raise ourselves is never a network rejection', function (): void {
     $exception = new LinkedInPublishException(userMessage: 'LinkedIn organization ID not configured.', category: ErrorCategory::Permission);
 
     expect($exception->isNetworkRejection())->toBeFalse();
 });
 
-test('an unmapped error without a message shows the generic message', function (array $body) {
+test('an unmapped error without a message shows the generic message', function (array $body): void {
     $fakeResponse = Http::fake(['*' => Http::response($body, 400)])
         ->post(config('trypost.platforms.linkedin.api').'/rest/posts');
 

@@ -8,12 +8,12 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
 });
 
-test('post belongs to workspace', function () {
+test('post belongs to workspace', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -22,7 +22,7 @@ test('post belongs to workspace', function () {
     expect($post->workspace->id)->toBe($this->workspace->id);
 });
 
-test('post belongs to user', function () {
+test('post belongs to user', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -31,7 +31,7 @@ test('post belongs to user', function () {
     expect($post->user->id)->toBe($this->user->id);
 });
 
-test('post belongs to its channel', function () {
+test('post belongs to its channel', function (): void {
     $socialAccount = SocialAccount::factory()->linkedin()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -45,7 +45,7 @@ test('post belongs to its channel', function () {
         ->and($post->hasDestination())->toBeTrue();
 });
 
-test('a draft without a channel has no destination', function () {
+test('a draft without a channel has no destination', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -55,7 +55,7 @@ test('a draft without a channel has no destination', function () {
         ->and($post->hasDestination())->toBeFalse();
 });
 
-test('post can be marked as publishing', function () {
+test('post can be marked as publishing', function (): void {
     $post = Post::factory()->scheduled()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -66,7 +66,7 @@ test('post can be marked as publishing', function () {
     expect($post->fresh()->status)->toBe(PostStatus::Publishing);
 });
 
-test('post can be marked as published', function () {
+test('post can be marked as published', function (): void {
     $post = Post::factory()->scheduled()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -78,7 +78,7 @@ test('post can be marked as published', function () {
     expect($post->fresh()->published_at)->not->toBeNull();
 });
 
-test('post can be marked as failed', function () {
+test('post can be marked as failed', function (): void {
     $post = Post::factory()->scheduled()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -89,7 +89,7 @@ test('post can be marked as failed', function () {
     expect($post->fresh()->status)->toBe(PostStatus::Failed);
 });
 
-test('post scope scheduled returns only scheduled posts', function () {
+test('post scope scheduled returns only scheduled posts', function (): void {
     Post::factory()->draft()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -106,7 +106,7 @@ test('post scope scheduled returns only scheduled posts', function () {
     expect($posts->first()->id)->toBe($scheduled->id);
 });
 
-test('post scope due returns scheduled posts that are due', function () {
+test('post scope due returns scheduled posts that are due', function (): void {
     Post::factory()->scheduled()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -125,7 +125,7 @@ test('post scope due returns scheduled posts that are due', function () {
     expect($posts->first()->id)->toBe($due->id);
 });
 
-test('post scope draft returns only draft posts', function () {
+test('post scope draft returns only draft posts', function (): void {
     $draft = Post::factory()->draft()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -142,7 +142,7 @@ test('post scope draft returns only draft posts', function () {
     expect($posts->first()->id)->toBe($draft->id);
 });
 
-test('post scope published returns only published posts', function () {
+test('post scope published returns only published posts', function (): void {
     Post::factory()->draft()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -159,7 +159,7 @@ test('post scope published returns only published posts', function () {
     expect($posts->first()->id)->toBe($published->id);
 });
 
-test('post scope failed returns only failed posts', function () {
+test('post scope failed returns only failed posts', function (): void {
     Post::factory()->draft()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -176,7 +176,7 @@ test('post scope failed returns only failed posts', function () {
     expect($posts->first()->id)->toBe($failed->id);
 });
 
-test('the cover media is the first image or video, skipping documents', function (array $media, ?string $expected) {
+test('the cover media is the first image or video, skipping documents', function (array $media, ?string $expected): void {
     expect((new Post(['media' => $media]))->coverMedia()?->id)->toBe($expected);
 })->with([
     'video after a document' => [[

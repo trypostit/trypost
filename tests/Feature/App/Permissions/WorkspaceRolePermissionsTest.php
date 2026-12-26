@@ -9,7 +9,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->owner = User::factory()->create();
     $this->workspace = Workspace::factory()->create([
         'account_id' => $this->owner->account_id,
@@ -38,7 +38,7 @@ beforeEach(function () {
     $this->post = Post::factory()->create(['workspace_id' => $this->workspace->id]);
 });
 
-test('a user outside the workspace cannot delete a post', function () {
+test('a user outside the workspace cannot delete a post', function (): void {
     $outsider = workspaceOutsider($this->workspace);
 
     $this->actingAs($outsider)
@@ -48,7 +48,7 @@ test('a user outside the workspace cannot delete a post', function () {
     $this->assertDatabaseHas('posts', ['id' => $this->post->id]);
 });
 
-test('a member who needs approval can comment on a post', function () {
+test('a member who needs approval can comment on a post', function (): void {
     $this->actingAs($this->requester)
         ->postJson(route('app.posts.notes.store', $this->post), ['body' => 'Looks good!'])
         ->assertSuccessful();
@@ -59,7 +59,7 @@ test('a member who needs approval can comment on a post', function () {
     ]);
 });
 
-test('every workspace member can open the details of a draft post', function (string $actor) {
+test('every workspace member can open the details of a draft post', function (string $actor): void {
     $this->actingAs($this->{$actor})
         ->get(route('app.posts.index', ['post' => $this->post->id]))
         ->assertOk()
@@ -71,13 +71,13 @@ test('every workspace member can open the details of a draft post', function (st
         );
 })->with(['admin', 'member', 'requester']);
 
-test('a member who needs approval can open the draft dialog route to review the post', function () {
+test('a member who needs approval can open the draft dialog route to review the post', function (): void {
     $this->actingAs($this->requester)
         ->get(route('app.posts.edit', $this->post))
         ->assertRedirect(route('app.posts.index', ['edit' => $this->post->id]));
 });
 
-test('a user outside the workspace cannot save changes to a post', function () {
+test('a user outside the workspace cannot save changes to a post', function (): void {
     $outsider = workspaceOutsider($this->workspace);
 
     $this->actingAs($outsider)
@@ -85,7 +85,7 @@ test('a user outside the workspace cannot save changes to a post', function () {
         ->assertForbidden();
 });
 
-test('only admins and above can open the connections screen', function (string $actor, bool $allowed) {
+test('only admins and above can open the connections screen', function (string $actor, bool $allowed): void {
     $response = $this->actingAs($this->{$actor})->get(route('app.workspace.channels'));
 
     $allowed ? $response->assertOk() : $response->assertForbidden();
@@ -95,7 +95,7 @@ test('only admins and above can open the connections screen', function (string $
     'requester' => ['requester', false],
 ]);
 
-test('opening the dialog does not assign a channel for a member who needs approval', function () {
+test('opening the dialog does not assign a channel for a member who needs approval', function (): void {
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -107,7 +107,7 @@ test('opening the dialog does not assign a channel for a member who needs approv
     expect($this->post->fresh()->social_account_id)->toBeNull();
 });
 
-test('opening the dialog does not assign a channel for a member', function () {
+test('opening the dialog does not assign a channel for a member', function (): void {
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -119,7 +119,7 @@ test('opening the dialog does not assign a channel for a member', function () {
     expect($this->post->fresh()->social_account_id)->toBeNull();
 });
 
-test('a member without connected accounts is redirected away from the admin-only accounts screen when creating a post', function () {
+test('a member without connected accounts is redirected away from the admin-only accounts screen when creating a post', function (): void {
     $this->actingAs($this->member)
         ->post(route('app.posts.store'), [
             'status' => 'draft',
@@ -128,7 +128,7 @@ test('a member without connected accounts is redirected away from the admin-only
         ->assertRedirect(route('app.calendar'));
 });
 
-test('an admin without connected accounts is sent to the accounts screen when creating a post', function () {
+test('an admin without connected accounts is sent to the accounts screen when creating a post', function (): void {
     $this->actingAs($this->admin)
         ->post(route('app.posts.store'), [
             'status' => 'draft',
@@ -137,13 +137,13 @@ test('an admin without connected accounts is sent to the accounts screen when cr
         ->assertRedirect(route('app.workspace.channels'));
 });
 
-test('a member cannot open the create workspace form', function () {
+test('a member cannot open the create workspace form', function (): void {
     $this->actingAs($this->member)
         ->get(route('app.workspaces.create'))
         ->assertForbidden();
 });
 
-test('a member cannot store a workspace on the shared account', function () {
+test('a member cannot store a workspace on the shared account', function (): void {
     $this->actingAs($this->member)
         ->post(route('app.workspaces.store'), [
             'name' => 'Sneaky Workspace',
@@ -153,7 +153,7 @@ test('a member cannot store a workspace on the shared account', function () {
     expect(Workspace::where('name', 'Sneaky Workspace')->exists())->toBeFalse();
 });
 
-test('a workspace admin cannot store a workspace on the shared account', function () {
+test('a workspace admin cannot store a workspace on the shared account', function (): void {
     $this->actingAs($this->admin)
         ->post(route('app.workspaces.store'), [
             'name' => 'Admin Workspace',
@@ -163,7 +163,7 @@ test('a workspace admin cannot store a workspace on the shared account', functio
     expect(Workspace::where('name', 'Admin Workspace')->exists())->toBeFalse();
 });
 
-test('a member who needs approval can save a draft and delete their own post but not another member post', function () {
+test('a member who needs approval can save a draft and delete their own post but not another member post', function (): void {
     $own = Post::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->requester->id]);
 
     $this->actingAs($this->requester)
@@ -182,7 +182,7 @@ test('a member who needs approval can save a draft and delete their own post but
         ->and(Post::query()->find($this->post->id))->not->toBeNull();
 });
 
-test('a requester cannot delete the other member post once approved', function () {
+test('a requester cannot delete the other member post once approved', function (): void {
     $this->post->update(['status' => Status::Scheduled, 'scheduled_at' => now()->addDay(), 'approval_requested_by' => $this->requester->id]);
 
     $this->actingAs($this->requester)

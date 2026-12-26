@@ -24,13 +24,13 @@ function threadPublisher(): object
     };
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->post = Post::factory()->mastodon()->create([
         'meta' => ['thread_replies' => ['two', 'three']],
     ]);
 });
 
-test('a thread posts root then replies in order, each replying to the previous', function () {
+test('a thread posts root then replies in order, each replying to the previous', function (): void {
     $calls = [];
 
     $result = threadPublisher()->run(
@@ -54,7 +54,7 @@ test('a thread posts root then replies in order, each replying to the previous',
         ->and($result)->toBe(['id' => 'r', 'url' => 'https://mastodon.social/@a/r', 'thread_reply_ids' => ['id-two', 'id-three']]);
 });
 
-test('a failed reply keeps the progress and the retry resumes after it', function () {
+test('a failed reply keeps the progress and the retry resumes after it', function (): void {
     $attempt = 0;
     $failure = new MastodonPublishException(userMessage: 'Rate limited', category: ErrorCategory::RateLimit, platformErrorCode: '429');
     $reply = function (ThreadSegmentToPublish $reply) use (&$attempt, $failure): array {
@@ -89,7 +89,7 @@ test('a failed reply keeps the progress and the retry resumes after it', functio
         ->and($result['thread_reply_ids'])->toBe(['id-two', 'id-three']);
 });
 
-test('a partial thread counts only the published segments before the first incomplete checkpoint', function () {
+test('a partial thread counts only the published segments before the first incomplete checkpoint', function (): void {
     $root = ['hash' => 'root', 'id' => 'r'];
     $context = [ThreadProgress::KEY => [$root, ['hash' => 'two'], ['hash' => 'three', 'id' => '3']]];
 
@@ -98,7 +98,7 @@ test('a partial thread counts only the published segments before the first incom
         ->and(ThreadProgress::resumable($context, ['two', 'three']))->toBe([$root]);
 });
 
-test('a changed reply is posted again from the first change', function () {
+test('a changed reply is posted again from the first change', function (): void {
     ThreadProgress::remember($this->post, [
         ['hash' => ThreadProgress::hash('root'), 'id' => 'r'],
         ['hash' => ThreadProgress::hash('old two'), 'id' => 'old'],
@@ -115,7 +115,7 @@ test('a changed reply is posted again from the first change', function () {
         ->and($result['id'])->toBe('r');
 });
 
-test('a stored root is trusted on resume even when its text no longer hashes the same', function () {
+test('a stored root is trusted on resume even when its text no longer hashes the same', function (): void {
     ThreadProgress::remember($this->post, [
         ['hash' => ThreadProgress::hash('root before a sanitizer change'), 'id' => 'r', 'url' => 'https://mastodon.social/@a/r'],
         ['hash' => ThreadProgress::hash('two'), 'id' => 'id-two'],
@@ -136,7 +136,7 @@ test('a stored root is trusted on resume even when its text no longer hashes the
         ->and($result)->toBe(['id' => 'r', 'url' => 'https://mastodon.social/@a/r', 'thread_reply_ids' => ['id-two', 'id-three']]);
 });
 
-test('a post without replies writes no checkpoint', function () {
+test('a post without replies writes no checkpoint', function (): void {
     $this->post->update(['meta' => []]);
 
     $result = threadPublisher()->run($this->post, fn (): array => ['id' => 'r', 'url' => null], fn (): array => ['id' => 'never']);
@@ -145,7 +145,7 @@ test('a post without replies writes no checkpoint', function () {
         ->and($this->post->fresh()->error_context)->toBeNull();
 });
 
-test('replies on a network without threads are never posted', function () {
+test('replies on a network without threads are never posted', function (): void {
     $this->post->update(['platform' => Platform::Telegram, 'content_type' => ContentType::TelegramPost]);
 
     $result = threadPublisher()->run($this->post->fresh(), fn (): array => ['id' => 'r'], fn (): array => ['id' => 'never']);
@@ -153,7 +153,7 @@ test('replies on a network without threads are never posted', function () {
     expect($result)->toBe(['id' => 'r', 'url' => null]);
 });
 
-test('each reply gets only its own media, and a changed reply media is posted again', function () {
+test('each reply gets only its own media, and a changed reply media is posted again', function (): void {
     $image = ['id' => 'media-1', 'path' => 'medias/one.jpg', 'url' => 'https://cdn.test/one.jpg', 'type' => 'image', 'mime_type' => 'image/jpeg'];
     $this->post->update(['meta' => ['thread_replies' => [['text' => 'two', 'media' => [$image]], ['text' => 'three', 'media' => []]]]]);
     ThreadProgress::remember($this->post, [

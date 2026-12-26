@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Validator;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
-test('every emoji the picker offers is a valid reaction', function () {
+test('every emoji the picker offers is a valid reaction', function (): void {
     $node = (new ExecutableFinder)->find('node');
 
     if ($node === null) {

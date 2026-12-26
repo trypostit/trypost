@@ -5,7 +5,7 @@ declare(strict_types=1);
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\Relation;
 
-test('every Eloquent model is registered in the morph map', function () {
+test('every Eloquent model is registered in the morph map', function (): void {
     $mapped = array_values(Relation::morphMap());
 
     $missing = collect(glob(app_path('Models/*.php')))

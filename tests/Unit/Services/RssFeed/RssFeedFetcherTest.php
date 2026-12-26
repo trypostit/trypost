@@ -24,7 +24,7 @@ function rssFeedFetcherTestErrorKey(string $url, bool $allowDiscovery = false): 
     return null;
 }
 
-test('refuses private and metadata hosts before any request', function (string $url) {
+test('refuses private and metadata hosts before any request', function (string $url): void {
     Http::fake();
 
     expect(rssFeedFetcherTestErrorKey($url))->toBe('create.feeds.errors.blocked_url');
@@ -36,7 +36,7 @@ test('refuses private and metadata hosts before any request', function (string $
     'http://169.254.169.254/latest',
 ]);
 
-test('a redirect to a private host is unreachable and never followed', function () {
+test('a redirect to a private host is unreachable and never followed', function (): void {
     Http::fake([
         'http://93.184.216.34/feed.xml' => Http::response('', 302, ['Location' => 'http://127.0.0.1/']),
         'http://127.0.0.1/*' => Http::response(rssFeedFetcherTestFixture('announcekit_rss.xml')),
@@ -47,7 +47,7 @@ test('a redirect to a private host is unreachable and never followed', function 
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '127.0.0.1'));
 });
 
-test('a body over the size cap is unreachable', function () {
+test('a body over the size cap is unreachable', function (): void {
     config()->set('trypost.rss_feeds.max_response_bytes', 1024);
 
     Http::fake([
@@ -57,7 +57,7 @@ test('a body over the size cap is unreachable', function () {
     expect(rssFeedFetcherTestErrorKey('http://93.184.216.34/feed.xml'))->toBe('create.feeds.errors.unreachable');
 });
 
-test('a failing response is unreachable', function () {
+test('a failing response is unreachable', function (): void {
     Http::fake([
         'http://93.184.216.34/feed.xml' => Http::response('', 500),
     ]);
@@ -65,7 +65,7 @@ test('a failing response is unreachable', function () {
     expect(rssFeedFetcherTestErrorKey('http://93.184.216.34/feed.xml'))->toBe('create.feeds.errors.unreachable');
 });
 
-test('returns the final url after a redirect', function () {
+test('returns the final url after a redirect', function (): void {
     Http::fake([
         'http://93.184.216.34/feed.xml' => Http::response('', 301, ['Location' => 'https://1.1.1.1/rss.xml']),
         'https://1.1.1.1/rss.xml' => Http::response(rssFeedFetcherTestFixture('announcekit_rss.xml'), 200, ['Content-Type' => 'application/rss+xml']),
@@ -78,7 +78,7 @@ test('returns the final url after a redirect', function () {
         ->and($fetched->feed->items)->toHaveCount(3);
 });
 
-test('parses a JSON Feed served as html', function () {
+test('parses a JSON Feed served as html', function (): void {
     Http::fake([
         'http://93.184.216.34/feed.json' => Http::response(rssFeedFetcherTestFixture('announcekit_jsonfeed.json'), 200, ['Content-Type' => 'text/html']),
     ]);
@@ -86,7 +86,7 @@ test('parses a JSON Feed served as html', function () {
     expect(app(RssFeedFetcher::class)->fetch('http://93.184.216.34/feed.json')->feed->format)->toBe(Format::JsonFeed);
 });
 
-test('discovers the feed of an html page when allowed', function () {
+test('discovers the feed of an html page when allowed', function (): void {
     Http::fake([
         'http://93.184.216.34/' => Http::response(rssFeedFetcherTestFixture('html_with_alternate.html'), 200, ['Content-Type' => 'text/html']),
         'http://93.184.216.34/feed.xml' => Http::response('', 301, ['Location' => 'https://93.184.216.34/feed.xml']),
@@ -99,7 +99,7 @@ test('discovers the feed of an html page when allowed', function () {
         ->and($fetched->feed->title)->toBe('AnnounceKit Product Updates');
 });
 
-test('an html page is not a feed without discovery', function () {
+test('an html page is not a feed without discovery', function (): void {
     Http::fake([
         'http://93.184.216.34/' => Http::response(rssFeedFetcherTestFixture('html_with_alternate.html')),
     ]);
@@ -109,7 +109,7 @@ test('an html page is not a feed without discovery', function () {
     Http::assertSentCount(1);
 });
 
-test('an html page without a feed link is not a feed even with discovery', function () {
+test('an html page without a feed link is not a feed even with discovery', function (): void {
     Http::fake([
         'http://93.184.216.34/' => Http::response(rssFeedFetcherTestFixture('not_a_feed.html')),
     ]);
@@ -117,7 +117,7 @@ test('an html page without a feed link is not a feed even with discovery', funct
     expect(rssFeedFetcherTestErrorKey('http://93.184.216.34/', allowDiscovery: true))->toBe('create.feeds.errors.not_a_feed');
 });
 
-test('a discovered link that is not a feed either stops after one hop', function () {
+test('a discovered link that is not a feed either stops after one hop', function (): void {
     Http::fake([
         'http://93.184.216.34/' => Http::response(rssFeedFetcherTestFixture('html_with_alternate.html')),
         'http://93.184.216.34/feed.xml' => Http::response(rssFeedFetcherTestFixture('html_with_alternate.html')),
@@ -128,7 +128,7 @@ test('a discovered link that is not a feed either stops after one hop', function
     Http::assertSentCount(2);
 });
 
-test('a discovered feed on a private host is blocked and never requested', function () {
+test('a discovered feed on a private host is blocked and never requested', function (): void {
     Http::fake([
         'http://93.184.216.34/' => Http::response('<html><head><link rel="alternate" type="application/rss+xml" href="http://127.0.0.1/feed.xml"></head></html>'),
         'http://127.0.0.1/*' => Http::response(rssFeedFetcherTestFixture('announcekit_rss.xml')),
@@ -139,7 +139,7 @@ test('a discovered feed on a private host is blocked and never requested', funct
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '127.0.0.1'));
 });
 
-test('discovery is skipped once the time budget is spent', function () {
+test('discovery is skipped once the time budget is spent', function (): void {
     config()->set('trypost.rss_feeds.fetch_budget_seconds', 10);
 
     Http::fake([
@@ -156,7 +156,7 @@ test('discovery is skipped once the time budget is spent', function () {
     Http::assertSentCount(1);
 });
 
-test('a redirect after the time budget is spent is not followed', function () {
+test('a redirect after the time budget is spent is not followed', function (): void {
     config()->set('trypost.rss_feeds.fetch_budget_seconds', 10);
 
     Http::fake([

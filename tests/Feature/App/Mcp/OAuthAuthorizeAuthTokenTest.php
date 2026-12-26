@@ -9,7 +9,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 use Symfony\Component\HttpFoundation\Response;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     $account = Account::factory()->create();
@@ -32,7 +32,7 @@ beforeEach(function () {
     ]);
 });
 
-test('account owner can approve oauth consent with the auth token from the consent page', function () {
+test('account owner can approve oauth consent with the auth token from the consent page', function (): void {
     $this->actingAs($this->user)
         ->get(route('passport.authorizations.authorize', oauthAuthorizeQuery($this->clientId)))
         ->assertOk()
@@ -57,7 +57,7 @@ test('account owner can approve oauth consent with the auth token from the conse
     expect(session()->has('authToken'))->toBeFalse();
 });
 
-test('workspace member can approve oauth consent with the auth token from the consent page', function () {
+test('workspace member can approve oauth consent with the auth token from the consent page', function (): void {
     $member = User::factory()->create(['account_id' => $this->user->account_id]);
     $this->workspace->members()->attach($member->id, membershipPivot('member'));
     $member->update(['current_workspace_id' => $this->workspace->id]);
@@ -82,7 +82,7 @@ test('workspace member can approve oauth consent with the auth token from the co
         ->assertRedirect();
 });
 
-test('owner cannot approve oauth consent without a workspace', function () {
+test('owner cannot approve oauth consent without a workspace', function (): void {
     $this->actingAs($this->user)
         ->get(route('passport.authorizations.authorize', oauthAuthorizeQuery($this->clientId)))
         ->assertOk();
@@ -108,7 +108,7 @@ test('owner cannot approve oauth consent without a workspace', function () {
  * do for owners) rotates authToken. Approving with the token still rendered on the
  * page then fails with InvalidAuthTokenException.
  */
-test('a deferred-style second authorize visit rotates auth token and rejects the stale one', function () {
+test('a deferred-style second authorize visit rotates auth token and rejects the stale one', function (): void {
     $query = oauthAuthorizeQuery($this->clientId);
 
     $this->actingAs($this->user)

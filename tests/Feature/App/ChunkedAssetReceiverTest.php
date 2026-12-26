@@ -12,7 +12,7 @@ use App\Services\Media\ChunkReceipt;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 
     $this->account = Account::factory()->create();
@@ -26,7 +26,7 @@ beforeEach(function () {
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
 });
 
-test('chunk receipt in-progress response only exposes progress', function () {
+test('chunk receipt in-progress response only exposes progress', function (): void {
     $response = ChunkReceipt::inProgress(42)->toResponse();
 
     expect($response->getData(true))->toBe([
@@ -35,7 +35,7 @@ test('chunk receipt in-progress response only exposes progress', function () {
     ]);
 });
 
-test('chunk receipt completed response merges media resource fields', function () {
+test('chunk receipt completed response merges media resource fields', function (): void {
     $media = Media::factory()->create([
         'mediable_type' => $this->workspace->getMorphClass(),
         'mediable_id' => $this->workspace->id,
@@ -57,7 +57,7 @@ test('chunk receipt completed response merges media resource fields', function (
     expect($payload)->toHaveKeys(['url', 'mime_type', 'size', 'meta', 'created_at']);
 });
 
-test('receiver assembles locally when multipart is not used', function () {
+test('receiver assembles locally when multipart is not used', function (): void {
     $cloud = Mockery::mock(ChunkedCloudUploader::class);
     $cloud->shouldReceive('shouldUseMultipart')->with('clip.mp4')->andReturn(false);
     $cloud->shouldNotReceive('receiveChunk');
@@ -82,7 +82,7 @@ test('receiver assembles locally when multipart is not used', function () {
     Storage::assertExists($receipt->media->path);
 });
 
-test('receiver reports progress for intermediate local chunks', function () {
+test('receiver reports progress for intermediate local chunks', function (): void {
     $cloud = Mockery::mock(ChunkedCloudUploader::class);
     $cloud->shouldReceive('shouldUseMultipart')->andReturn(false);
 
@@ -106,7 +106,7 @@ test('receiver reports progress for intermediate local chunks', function () {
     expect($this->workspace->getMedia(Media::COLLECTION_UPLOADS)->count())->toBe(0);
 });
 
-test('receiver completes multipart uploads through the cloud uploader', function () {
+test('receiver completes multipart uploads through the cloud uploader', function (): void {
     $cloud = Mockery::mock(ChunkedCloudUploader::class);
     $cloud->shouldReceive('shouldUseMultipart')->with('clip.mp4')->andReturn(true);
     $cloud->shouldReceive('receiveChunk')
@@ -137,7 +137,7 @@ test('receiver completes multipart uploads through the cloud uploader', function
     expect($receipt->media->size)->toBe(12);
 });
 
-test('receiver returns in-progress when multipart chunk is not final', function () {
+test('receiver returns in-progress when multipart chunk is not final', function (): void {
     $cloud = Mockery::mock(ChunkedCloudUploader::class);
     $cloud->shouldReceive('shouldUseMultipart')->andReturn(true);
     $cloud->shouldReceive('receiveChunk')
@@ -162,7 +162,7 @@ test('receiver returns in-progress when multipart chunk is not final', function 
     expect($this->workspace->getMedia(Media::COLLECTION_UPLOADS)->count())->toBe(0);
 });
 
-test('receiver deletes the cloud object when media registration fails after multipart', function () {
+test('receiver deletes the cloud object when media registration fails after multipart', function (): void {
     Storage::put('medias/orphan.mp4', 'uploaded-bytes');
 
     $cloud = Mockery::mock(ChunkedCloudUploader::class);
@@ -194,7 +194,7 @@ test('receiver deletes the cloud object when media registration fails after mult
     expect($this->workspace->getMedia(Media::COLLECTION_UPLOADS)->count())->toBe(0);
 });
 
-test('receiver stores the completed file in the requested collection on both paths', function (bool $multipart) {
+test('receiver stores the completed file in the requested collection on both paths', function (bool $multipart): void {
     $bytes = "\0\0\0\x18ftypmp42\0\0\0\0mp42isom".str_repeat("\0", 64);
     Storage::put('medias/from-cloud.mp4', $bytes);
 
@@ -224,7 +224,7 @@ test('receiver stores the completed file in the requested collection on both pat
         ->and($receipt->media->workspace_id)->toBe($this->workspace->id);
 })->with(['multipart' => true, 'local assemble' => false]);
 
-test('receiver rejects and deletes a multipart object over the cap of its detected type', function () {
+test('receiver rejects and deletes a multipart object over the cap of its detected type', function (): void {
     config()->set('trypost.media.max_size_mb.image', 1);
     Storage::put('medias/too-big.png', 'bytes');
 

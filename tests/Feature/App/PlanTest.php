@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Enums\Plan\Slug;
 use App\Models\Plan;
 
-test('plan can be created with factory', function () {
+test('plan can be created with factory', function (): void {
     Plan::where('slug', Slug::Workspace)->delete();
 
     $plan = Plan::factory()->create([
@@ -19,7 +19,7 @@ test('plan can be created with factory', function () {
         ->and($plan->is_archived)->toBeFalse();
 });
 
-test('plan slug is cast to enum', function () {
+test('plan slug is cast to enum', function (): void {
     $plan = Plan::where('slug', Slug::Workspace)->first();
 
     expect($plan->slug)->toBeInstanceOf(Slug::class)
@@ -27,7 +27,7 @@ test('plan slug is cast to enum', function () {
         ->and($plan->slug->label())->toBe('Workspace');
 });
 
-test('active scope excludes archived plans', function () {
+test('active scope excludes archived plans', function (): void {
     $activeBefore = Plan::active()->count();
 
     $plan = Plan::where('slug', Slug::Socials)->first();
@@ -36,14 +36,14 @@ test('active scope excludes archived plans', function () {
     expect(Plan::active()->count())->toBe($activeBefore - 1);
 });
 
-test('integer fields are cast correctly', function () {
+test('integer fields are cast correctly', function (): void {
     $plan = Plan::where('slug', Slug::Socials)->first();
 
     expect($plan->workspace_limit)->toBeInt()
         ->and($plan->sort)->toBeInt();
 });
 
-test('an unlimited plan stores a null workspace limit', function () {
+test('an unlimited plan stores a null workspace limit', function (): void {
     $plan = Plan::where('slug', Slug::Workspaces)->first();
 
     expect($plan->workspace_limit)->toBeNull();

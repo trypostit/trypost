@@ -339,7 +339,7 @@ function mcpAuthParityBalanceArguments(): array
     return [];
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     Http::fake();
     $webhookService = Mockery::mock(WebhookService::class, [app(SafeHttpFetcher::class)])->makePartial();
@@ -350,7 +350,7 @@ beforeEach(function () {
     $this->unauthorized = (new AuthorizationException)->getMessage();
 });
 
-test('every mcp tool allows and refuses each role exactly like its web route', function (string $tool, array $refused, Closure $web, Closure $arguments, string $role) {
+test('every mcp tool allows and refuses each role exactly like its web route', function (string $tool, array $refused, Closure $web, Closure $arguments, string $role): void {
     $actor = mcpAuthParityActor($this->workspace, $this->owner, $role);
 
     /** @var TestResponse $webResponse */
@@ -369,14 +369,14 @@ test('every mcp tool allows and refuses each role exactly like its web route', f
     }
 })->with(mcpAuthParityTools())->with(['owner', 'admin', 'member', 'approval', 'outsider']);
 
-test('the mcp tool list in the parity dataset covers every registered tool', function () {
+test('the mcp tool list in the parity dataset covers every registered tool', function (): void {
     $registered = collect((new ReflectionProperty(TryPostServer::class, 'tools'))->getDefaultValue())->sort()->values()->all();
     $covered = collect(mcpAuthParityTools())->pluck(0)->sort()->values()->all();
 
     expect($covered)->toBe($registered);
 });
 
-test('a member who needs approval ends pending when scheduling through create-post-tool and update-post-tool, like the web', function () {
+test('a member who needs approval ends pending when scheduling through create-post-tool and update-post-tool, like the web', function (): void {
     $requester = workspaceMember($this->workspace, 'approval');
     $fixture = mcpAuthParityFixture($this->workspace, $this->owner);
     $at = now()->addDays(2)->startOfHour()->toIso8601String();
@@ -442,7 +442,7 @@ function mcpAuthParityNamesARecord(array $arguments): bool
     return collect(Arr::flatten($arguments))->contains(fn (mixed $value): bool => is_string($value) && Str::isUuid($value));
 }
 
-test('every mcp tool that names a record answers not found for one of another workspace and changes nothing, a body reference is a validation error and the bulk idea delete skips it like the web', function () {
+test('every mcp tool that names a record answers not found for one of another workspace and changes nothing, a body reference is a validation error and the bulk idea delete skips it like the web', function (): void {
     $foreignWorkspace = Workspace::factory()->create();
     $foreignOwner = User::factory()->create(['account_id' => $foreignWorkspace->account_id]);
     $foreignWorkspace->members()->attach($foreignOwner->id, membershipPivot('admin'));
@@ -479,7 +479,7 @@ test('every mcp tool that names a record answers not found for one of another wo
     expect($failures)->toBe([]);
 });
 
-test('every mcp tool that names a record refuses an id that is not a uuid with a validation error', function () {
+test('every mcp tool that names a record refuses an id that is not a uuid with a validation error', function (): void {
     $fixture = mcpAuthParityFixture($this->workspace, $this->owner);
     $failures = [];
 
@@ -504,7 +504,7 @@ test('every mcp tool that names a record refuses an id that is not a uuid with a
     expect($failures)->toBe([]);
 });
 
-test('every mcp tool that names a record answers not found for one of another workspace even with nothing else sent, never a validation error', function () {
+test('every mcp tool that names a record answers not found for one of another workspace even with nothing else sent, never a validation error', function (): void {
     $foreignWorkspace = Workspace::factory()->create();
     $foreignOwner = User::factory()->create(['account_id' => $foreignWorkspace->account_id]);
     $foreignWorkspace->members()->attach($foreignOwner->id, membershipPivot('admin'));

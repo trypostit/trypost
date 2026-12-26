@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     Bus::fake([
         BackfillAccountPublications::class,
@@ -100,7 +100,7 @@ function runStoryDiscovery(SocialAccount $account, AnalyticsSyncState $state): v
     app()->call([new DiscoverAccountPublications($account->id, $state->id), 'handle']);
 }
 
-test('backfill on connect imports live stories as story posts next to feed posts and reels', function (Platform $platform) {
+test('backfill on connect imports live stories as story posts next to feed posts and reels', function (Platform $platform): void {
     Storage::fake();
     fakePublicDns();
     $account = SocialAccount::factory()->create(['platform' => $platform]);
@@ -134,7 +134,7 @@ test('backfill on connect imports live stories as story posts next to feed posts
     'facebook login' => Platform::InstagramFacebook,
 ]);
 
-test('stories are listed once per run, on the first page only', function () {
+test('stories are listed once per run, on the first page only', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     fakeInstagramHistory($account, [], [liveStory('story-1', now()->subHour())]);
     $state = storyBackfillState($account);
@@ -146,7 +146,7 @@ test('stories are listed once per run, on the first page only', function () {
     expect(AnalyticsPublication::query()->count())->toBe(0);
 });
 
-test('discovery picks up a new story even when it is older than the watermark overlap', function () {
+test('discovery picks up a new story even when it is older than the watermark overlap', function (): void {
     config()->set('trypost.analytics.discovery_overlap_hours', 6);
     $account = SocialAccount::factory()->instagram()->create();
     fakeInstagramHistory($account, [], [liveStory('story-1', now()->subHours(20))]);
@@ -159,7 +159,7 @@ test('discovery picks up a new story even when it is older than the watermark ov
         ->content_type->toBe(ContentType::InstagramStory);
 });
 
-test('a story seen on every discovery run is imported once', function () {
+test('a story seen on every discovery run is imported once', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     fakeInstagramHistory($account, [], [liveStory('story-1', now()->subHours(2))]);
     $state = storyDiscoveryState($account, now()->subHours(3)->toImmutable());
@@ -171,7 +171,7 @@ test('a story seen on every discovery run is imported once', function () {
         ->and(AnalyticsPublication::query()->count())->toBe(1);
 });
 
-test('a story trypost published is linked instead of imported again', function () {
+test('a story trypost published is linked instead of imported again', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $post = Post::factory()->forAccount($account, ContentType::InstagramStory)->published()->create([
         'origin' => Origin::TryPost,
@@ -187,7 +187,7 @@ test('a story trypost published is linked instead of imported again', function (
         ->and(AnalyticsPublication::query()->sole()->post_id)->toBe($post->id);
 });
 
-test('story metrics are scheduled once however many runs see the story', function () {
+test('story metrics are scheduled once however many runs see the story', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     fakeInstagramHistory($account, [], [liveStory('story-1', now()->subHours(2))]);
     $state = storyDiscoveryState($account, now()->subHours(3)->toImmutable());
@@ -201,7 +201,7 @@ test('story metrics are scheduled once however many runs see the story', functio
     Bus::assertDispatchedTimes(CollectPublicationMetrics::class, 3);
 });
 
-test('a stories permission error does not stop the feed page', function () {
+test('a stories permission error does not stop the feed page', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $graph = $account->platform->graphApiUrl();
     Http::fake([

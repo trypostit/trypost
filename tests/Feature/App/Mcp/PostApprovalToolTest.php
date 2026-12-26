@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\Fluent\AssertableJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     $this->owner = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['account_id' => $this->owner->account_id, 'user_id' => $this->owner->id]);
@@ -50,7 +50,7 @@ function approvalToolRequest(object $test): Post
     ])->sole();
 }
 
-test('an approver approves and rejects with the mcp tools', function () {
+test('an approver approves and rejects with the mcp tools', function (): void {
     $approved = approvalToolRequest($this);
     $rejected = approvalToolRequest($this);
 
@@ -62,7 +62,7 @@ test('an approver approves and rejects with the mcp tools', function () {
         ->and($rejected->fresh()->status)->toBe(PostStatus::Draft);
 });
 
-test('members who need approval cannot use the approval tools', function () {
+test('members who need approval cannot use the approval tools', function (): void {
     $request = approvalToolRequest($this);
 
     TryPostServer::actingAs($this->requester)
@@ -76,7 +76,7 @@ test('members who need approval cannot use the approval tools', function () {
     expect($request->fresh()->status)->toBe(PostStatus::PendingApproval);
 });
 
-test('list posts filters posts waiting for approval', function () {
+test('list posts filters posts waiting for approval', function (): void {
     approvalToolRequest($this);
     Post::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->owner->id]);
 
@@ -87,7 +87,7 @@ test('list posts filters posts waiting for approval', function () {
             ->has('posts', 1, fn (AssertableJson $post) => $post->where('status', PostStatus::PendingApproval->value)->etc())->etc());
 });
 
-test('approving a post that is no longer pending returns an error', function () {
+test('approving a post that is no longer pending returns an error', function (): void {
     $request = approvalToolRequest($this);
     TryPostServer::actingAs($this->owner)->tool(RejectPostTool::class, ['post_id' => $request->id])->assertOk();
 
@@ -96,7 +96,7 @@ test('approving a post that is no longer pending returns an error', function () 
         ->assertHasErrors([__('posts.approvals.errors.not_pending')]);
 });
 
-test('the approval tools do not reach posts of another workspace', function () {
+test('the approval tools do not reach posts of another workspace', function (): void {
     $foreign = Post::factory()->pendingApproval()->create();
 
     TryPostServer::actingAs($this->owner)
@@ -110,7 +110,7 @@ test('the approval tools do not reach posts of another workspace', function () {
     expect($foreign->fresh()->status)->toBe(PostStatus::PendingApproval);
 });
 
-test('the approval tools report a busy queue while another approval holds the post', function (string $tool) {
+test('the approval tools report a busy queue while another approval holds the post', function (string $tool): void {
     $request = approvalToolRequest($this);
     $lock = Mockery::mock(Lock::class);
     $lock->shouldReceive('block')->andThrow(new LockTimeoutException);

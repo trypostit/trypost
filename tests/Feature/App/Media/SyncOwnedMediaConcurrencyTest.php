@@ -19,7 +19,7 @@ use Illuminate\Validation\ValidationException;
  * data, so the test runs on its own throwaway database (created, migrated and
  * dropped per test) and leaves the shared test database untouched.
  */
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 
     $this->originalConnection = config('database.default');
@@ -48,7 +48,7 @@ beforeEach(function () {
     Artisan::call('migrate', ['--database' => 'concurrency', '--force' => true]);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     config()->set(['database.default' => $this->originalConnection, ...$this->pinnedConnections]);
     DB::setDefaultConnection($this->originalConnection);
     DB::purge('concurrency');
@@ -86,7 +86,7 @@ function concurrencySave(Post $loser, array $item, Media $upload, Post $winner):
     });
 }
 
-test('a token adopted by another connection after this save read its snapshot is expired, not stolen', function () {
+test('a token adopted by another connection after this save read its snapshot is expired, not stolen', function (): void {
     [, $upload, $winner, $loser] = concurrencyFixture();
 
     expect(fn () => concurrencySave($loser, ['id' => $upload->id, 'upload_token' => $upload->upload_token], $upload, $winner))
@@ -97,7 +97,7 @@ test('a token adopted by another connection after this save read its snapshot is
     Storage::assertExists($upload->path);
 });
 
-test('an id adopted by another connection after this save read its snapshot is copied, not stolen', function () {
+test('an id adopted by another connection after this save read its snapshot is copied, not stolen', function (): void {
     [, $upload, $winner, $loser] = concurrencyFixture();
 
     concurrencySave($loser, ['id' => $upload->id], $upload, $winner);

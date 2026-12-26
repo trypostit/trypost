@@ -16,7 +16,7 @@ function backfillMcpOAuthTokenWorkspacesMigration(): object
     return require database_path('migrations/2026_08_06_144848_backfill_mcp_oauth_token_workspaces.php');
 }
 
-test('backfill revokes mcp oauth tokens when the user has multiple workspaces', function () {
+test('backfill revokes mcp oauth tokens when the user has multiple workspaces', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -38,7 +38,7 @@ test('backfill revokes mcp oauth tokens when the user has multiple workspaces', 
         ->and($token->refresh()->workspace_id)->toBeNull();
 });
 
-test('backfill binds the sole account workspace when current is missing', function () {
+test('backfill binds the sole account workspace when current is missing', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -54,7 +54,7 @@ test('backfill binds the sole account workspace when current is missing', functi
     expect($token->refresh()->workspace_id)->toBe($workspace->id);
 });
 
-test('backfill revokes tokens that cannot be mapped to a workspace', function () {
+test('backfill revokes tokens that cannot be mapped to a workspace', function (): void {
     $user = User::factory()->create();
     $user->update(['current_workspace_id' => null]);
 
@@ -66,7 +66,7 @@ test('backfill revokes tokens that cannot be mapped to a workspace', function ()
         ->and($token->refresh()->workspace_id)->toBeNull();
 });
 
-test('backfill ignores personal access tokens with null workspace', function () {
+test('backfill ignores personal access tokens with null workspace', function (): void {
     $user = User::factory()->create();
     $result = $user->createToken('PAT');
     $token = $result->token;
@@ -78,7 +78,7 @@ test('backfill ignores personal access tokens with null workspace', function () 
         ->and($token->fresh()->workspace_id)->toBeNull();
 });
 
-test('backfill ignores oauth tokens without the mcp use scope', function () {
+test('backfill ignores oauth tokens without the mcp use scope', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -95,7 +95,7 @@ test('backfill ignores oauth tokens without the mcp use scope', function () {
         ->and($token->fresh()->revoked)->toBeFalse();
 });
 
-test('backfill revokes when multiple workspaces exist without a valid current', function () {
+test('backfill revokes when multiple workspaces exist without a valid current', function (): void {
     $user = User::factory()->create();
     $alpha = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -117,7 +117,7 @@ test('backfill revokes when multiple workspaces exist without a valid current', 
         ->and($token->refresh()->workspace_id)->toBeNull();
 });
 
-test('backfill binds the remaining membership when current workspace was left', function () {
+test('backfill binds the remaining membership when current workspace was left', function (): void {
     $user = User::factory()->create();
     $current = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -138,7 +138,7 @@ test('backfill binds the remaining membership when current workspace was left', 
         ->and($token->refresh()->revoked)->toBeFalse();
 });
 
-test('backfill leaves dead expired mcp grants untouched', function () {
+test('backfill leaves dead expired mcp grants untouched', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -156,7 +156,7 @@ test('backfill leaves dead expired mcp grants untouched', function () {
         ->and($token->fresh()->revoked)->toBeFalse();
 });
 
-test('backfill binds expired access tokens that still have a live refresh token', function () {
+test('backfill binds expired access tokens that still have a live refresh token', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -181,7 +181,7 @@ test('backfill binds expired access tokens that still have a live refresh token'
         ->and($token->refresh()->revoked)->toBeFalse();
 });
 
-test('backfill rolls back binds when the migration fails before commit', function () {
+test('backfill rolls back binds when the migration fails before commit', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,

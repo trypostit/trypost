@@ -15,11 +15,11 @@ use App\Support\Social\XPoll;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
 });
 
-test('a valid x poll is stored normalized on the web, api and mcp', function (string $surface) {
+test('a valid x poll is stored normalized on the web, api and mcp', function (string $surface): void {
     $post = pollParityPost(ContentType::XPoll);
 
     $response = pollParityUpdate($surface, $post, ['meta' => ['poll' => ['options' => [' Yes ', '', 'No'], 'duration_minutes' => 60]]]);
@@ -28,7 +28,7 @@ test('a valid x poll is stored normalized on the web, api and mcp', function (st
     expect($post->fresh()->meta['poll'])->toEqual(['options' => ['Yes', 'No'], 'duration_minutes' => 60]);
 })->with(['web', 'api', 'mcp']);
 
-test('x poll choices that repeat or number five are refused on the web, api and mcp', function (string $surface, array $options) {
+test('x poll choices that repeat or number five are refused on the web, api and mcp', function (string $surface, array $options): void {
     $post = pollParityPost(ContentType::XPoll);
 
     $response = pollParityUpdate($surface, $post, ['meta' => ['poll' => ['options' => $options, 'duration_minutes' => 60]]]);
@@ -42,7 +42,7 @@ test('x poll choices that repeat or number five are refused on the web, api and 
     'five options' => [['a', 'b', 'c', 'd', 'e']],
 ]);
 
-test('scheduling an x poll without options is refused on the web, api and mcp', function (string $surface) {
+test('scheduling an x poll without options is refused on the web, api and mcp', function (string $surface): void {
     $post = pollParityPost(ContentType::XPoll);
 
     $response = pollParityUpdate($surface, $post, [
@@ -56,7 +56,7 @@ test('scheduling an x poll without options is refused on the web, api and mcp', 
     expect($post->fresh()->status)->toBe(Status::Draft);
 })->with(['web', 'api', 'mcp']);
 
-test('switching an x poll to an x post drops the poll on the web, api and mcp', function (string $surface) {
+test('switching an x poll to an x post drops the poll on the web, api and mcp', function (string $surface): void {
     $post = pollParityPost(ContentType::XPoll, meta: ['poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60]]);
 
     $response = pollParityUpdate($surface, $post, ['content_type' => ContentType::XPost->value, 'meta' => []]);
@@ -65,7 +65,7 @@ test('switching an x poll to an x post drops the poll on the web, api and mcp', 
     expect($post->fresh()->meta)->not->toHaveKey('poll');
 })->with(['web', 'api', 'mcp']);
 
-test('an x poll update keeps the parts it does not send on the web, api and mcp', function (string $surface, array $poll, array $expected) {
+test('an x poll update keeps the parts it does not send on the web, api and mcp', function (string $surface, array $poll, array $expected): void {
     $post = pollParityPost(ContentType::XPoll, meta: ['poll' => ['options' => ['Yes', 'No', 'Maybe'], 'duration_minutes' => 4320]]);
 
     $response = pollParityUpdate($surface, $post, ['meta' => ['poll' => $poll]]);
@@ -79,7 +79,7 @@ test('an x poll update keeps the parts it does not send on the web, api and mcp'
     'choices that only look alike as numbers' => [['options' => ['1', '01']], ['options' => ['1', '01'], 'duration_minutes' => 4320]],
 ]);
 
-test('scheduling an x poll that sends only part of its poll keeps the rest on the web, api and mcp', function (string $surface, array $poll, array $expected) {
+test('scheduling an x poll that sends only part of its poll keeps the rest on the web, api and mcp', function (string $surface, array $poll, array $expected): void {
     $post = pollParityPost(ContentType::XPoll, meta: ['poll' => ['options' => ['Yes', 'No', 'Maybe'], 'duration_minutes' => 4320]]);
 
     $response = pollParityUpdate($surface, $post, [
@@ -97,7 +97,7 @@ test('scheduling an x poll that sends only part of its poll keeps the rest on th
     'options only' => [['options' => ['Tabs', 'Spaces']], ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 4320]],
 ]);
 
-test('scheduling an x poll with media is refused on the web, api and mcp', function (string $surface) {
+test('scheduling an x poll with media is refused on the web, api and mcp', function (string $surface): void {
     $post = pollParityPost(ContentType::XPoll, meta: ['poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60]]);
     $upload = Media::factory()->temporaryUpload(test()->workspace)->stored()->create();
     Http::fake();
@@ -114,7 +114,7 @@ test('scheduling an x poll with media is refused on the web, api and mcp', funct
     expect($post->fresh())->status->toBe(Status::Draft)->media->toBeEmpty();
 })->with(['web', 'api', 'mcp']);
 
-test('an x poll draft with media is refused on the web, api and mcp', function (string $surface) {
+test('an x poll draft with media is refused on the web, api and mcp', function (string $surface): void {
     $post = pollParityPost(ContentType::XPoll, meta: ['poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60]]);
     $upload = Media::factory()->temporaryUpload(test()->workspace)->stored()->create();
     Http::fake();
@@ -130,7 +130,7 @@ test('an x poll draft with media is refused on the web, api and mcp', function (
     expect($post->fresh()->media)->toBeEmpty();
 })->with(['web', 'api', 'mcp']);
 
-test('scheduling an x poll without a question asks only for the question on the web, api and mcp', function (string $surface, string $content) {
+test('scheduling an x poll without a question asks only for the question on the web, api and mcp', function (string $surface, string $content): void {
     $post = pollParityPost(ContentType::XPoll, meta: ['poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60]]);
 
     $response = pollParityUpdate($surface, $post, [
@@ -153,7 +153,7 @@ test('scheduling an x poll without a question asks only for the question on the 
     'editor markup without words' => ['<p> </p>'],
 ]);
 
-test('a poll on a thread reply is stored normalized on the web, api and mcp', function (string $surface) {
+test('a poll on a thread reply is stored normalized on the web, api and mcp', function (string $surface): void {
     $post = pollParityPost(ContentType::XPost);
 
     $response = pollParityUpdate($surface, $post, ['meta' => ['thread_replies' => [
@@ -166,7 +166,7 @@ test('a poll on a thread reply is stored normalized on the web, api and mcp', fu
     ]);
 })->with(['web', 'api', 'mcp']);
 
-test('repeated choices on a thread reply poll are refused on the web, api and mcp', function (string $surface) {
+test('repeated choices on a thread reply poll are refused on the web, api and mcp', function (string $surface): void {
     $post = pollParityPost(ContentType::XPost);
 
     $response = pollParityUpdate($surface, $post, ['meta' => ['thread_replies' => [
@@ -179,7 +179,7 @@ test('repeated choices on a thread reply poll are refused on the web, api and mc
     expect($post->fresh()->meta)->toBe([]);
 })->with(['web', 'api', 'mcp']);
 
-test('scheduling a thread reply poll without its question or with one choice is refused on the web, api and mcp', function (string $surface, array $reply, string $field, string $message) {
+test('scheduling a thread reply poll without its question or with one choice is refused on the web, api and mcp', function (string $surface, array $reply, string $field, string $message): void {
     $post = pollParityPost(ContentType::XPost);
 
     $response = pollParityUpdate($surface, $post, [
@@ -199,7 +199,7 @@ test('scheduling a thread reply poll without its question or with one choice is 
     'one choice' => [['text' => 'Tabs or spaces?', 'poll' => ['options' => ['Yes'], 'duration_minutes' => 60]], 'meta.thread_replies.0.poll.options', fn (): string => XPoll::optionsRequiredMessage()],
 ]);
 
-test('a thread reply poll with media is refused even as a draft on the web, api and mcp', function (string $surface) {
+test('a thread reply poll with media is refused even as a draft on the web, api and mcp', function (string $surface): void {
     $post = pollParityPost(ContentType::XPost);
     $upload = Media::factory()->temporaryUpload(test()->workspace)->stored()->create();
     Http::fake();
@@ -218,7 +218,7 @@ test('a thread reply poll with media is refused even as a draft on the web, api 
     expect($post->fresh()->meta)->toBe([]);
 })->with(['web', 'api', 'mcp']);
 
-test('a thread with polls on the post and on its replies is scheduled on the web, api and mcp', function (string $surface) {
+test('a thread with polls on the post and on its replies is scheduled on the web, api and mcp', function (string $surface): void {
     $post = pollParityPost(ContentType::XPoll, meta: ['poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60]]);
 
     $response = pollParityUpdate($surface, $post, [
@@ -236,7 +236,7 @@ test('a thread with polls on the post and on its replies is scheduled on the web
         ->and($post->fresh()->meta['thread_replies'][0]['poll'])->toEqual(['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 120]);
 })->with(['web', 'api', 'mcp']);
 
-test('a thread reply poll off x is dropped, never checked, on the web, api and mcp', function (string $surface) {
+test('a thread reply poll off x is dropped, never checked, on the web, api and mcp', function (string $surface): void {
     $account = SocialAccount::factory()->create(['workspace_id' => test()->workspace->id, 'platform' => Platform::Bluesky]);
     $post = Post::factory()->forAccount($account, ContentType::BlueskyPost)->create([
         'user_id' => test()->user->id,
@@ -259,7 +259,7 @@ test('a thread reply poll off x is dropped, never checked, on the web, api and m
         ->and($post->fresh()->meta['thread_replies'][0]['media'])->toHaveCount(1);
 })->with(['web', 'api', 'mcp']);
 
-test('an empty poll on a thread reply is no poll on the web, api and mcp', function (string $surface) {
+test('an empty poll on a thread reply is no poll on the web, api and mcp', function (string $surface): void {
     $post = pollParityPost(ContentType::XPost);
     $upload = Media::factory()->temporaryUpload(test()->workspace)->stored()->create();
     Http::fake();
@@ -275,7 +275,7 @@ test('an empty poll on a thread reply is no poll on the web, api and mcp', funct
         ->and($post->fresh()->meta['thread_replies'][0]['media'])->toHaveCount(1);
 })->with(['web', 'api', 'mcp']);
 
-test('publishing a stored x poll without a question is refused before it reaches x on mcp', function () {
+test('publishing a stored x poll without a question is refused before it reaches x on mcp', function (): void {
     $post = pollParityPost(ContentType::XPoll, meta: ['poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60]]);
     $post->update(['content' => '<p></p>']);
 
@@ -286,7 +286,7 @@ test('publishing a stored x poll without a question is refused before it reaches
     expect($post->fresh()->status)->toBe(Status::Draft);
 });
 
-test('a poll question over 280 characters is refused on a long post account on the web, api and mcp, while the same text as a post passes', function (string $surface) {
+test('a poll question over 280 characters is refused on a long post account on the web, api and mcp, while the same text as a post passes', function (string $surface): void {
     $poll = pollParityPost(ContentType::XPoll, meta: ['poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60]], accountMeta: ['x_subscription_type' => 'Premium']);
     $schedule = ['content' => Str::repeat('a', XPoll::QUESTION_MAX_LENGTH + 1), 'status' => Status::Scheduled->value, 'scheduled_at' => now()->addDay()->toIso8601String()];
     $message = __('posts.form.content_exceeds_platform', ['platform' => Platform::X->label(), 'limit' => XPoll::QUESTION_MAX_LENGTH, 'over' => 1]);
@@ -305,7 +305,7 @@ test('a poll question over 280 characters is refused on a long post account on t
     expect($post->fresh()->status)->toBe(Status::Scheduled);
 })->with(['web', 'api', 'mcp']);
 
-test('an api update that sends only the text measures it against the stored poll type', function () {
+test('an api update that sends only the text measures it against the stored poll type', function (): void {
     $post = pollParityPost(ContentType::XPoll, meta: ['poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60]], accountMeta: ['x_subscription_type' => 'Premium']);
 
     test()->withHeaders(parityApi(test()->token))->putJson(route('api.posts.update', $post), [
@@ -317,7 +317,7 @@ test('an api update that sends only the text measures it against the stored poll
     expect($post->fresh()->status)->toBe(Status::Draft);
 });
 
-test('a thread reply poll question over 280 characters is refused on a long post account on the web, api and mcp, while the same reply without a poll passes', function (string $surface) {
+test('a thread reply poll question over 280 characters is refused on a long post account on the web, api and mcp, while the same reply without a poll passes', function (string $surface): void {
     $post = pollParityPost(ContentType::XPost, accountMeta: ['x_subscription_type' => 'Premium']);
     $question = Str::repeat('a', XPoll::QUESTION_MAX_LENGTH + 1);
     $schedule = fn (array $reply): array => ['status' => Status::Scheduled->value, 'scheduled_at' => now()->addDay()->toIso8601String(), 'meta' => ['thread_replies' => [$reply]]];
@@ -336,7 +336,7 @@ test('a thread reply poll question over 280 characters is refused on a long post
     expect($post->fresh()->status)->toBe(Status::Scheduled);
 })->with(['web', 'api', 'mcp']);
 
-test('a choice is measured as x counts it, an emoji like a penguin counting two, on the web, api and mcp', function (string $surface) {
+test('a choice is measured as x counts it, an emoji like a penguin counting two, on the web, api and mcp', function (string $surface): void {
     $post = pollParityPost(ContentType::XPoll);
     $tooLong = '🐧 '.Str::repeat('a', 23);
     $fits = '🐧 '.Str::repeat('a', 22);
@@ -354,7 +354,7 @@ test('a choice is measured as x counts it, an emoji like a penguin counting two,
     expect($post->fresh()->meta['poll']['options'])->toBe([$fits, 'No']);
 })->with(['web', 'api', 'mcp']);
 
-test('an x reply poll drops the switches only mastodon has on the web, api and mcp', function (string $surface) {
+test('an x reply poll drops the switches only mastodon has on the web, api and mcp', function (string $surface): void {
     $post = pollParityPost(ContentType::XPost);
 
     $response = pollParityUpdate($surface, $post, ['meta' => ['thread_replies' => [

@@ -158,7 +158,7 @@ function runMainQueuedPayload(object $command, array $renames): FakeJob
     return $job;
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Mail::fake();
 
     $this->user = User::factory()->create();
@@ -166,7 +166,7 @@ beforeEach(function () {
     $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
 });
 
-test('a SendNotification queued by main still sends its email', function (Type $type, Closure $makeMailable) {
+test('a SendNotification queued by main still sends its email', function (Type $type, Closure $makeMailable): void {
     $mailable = $makeMailable($this->user, $this->workspace);
 
     $job = runMainQueuedPayload(new LegacyMainSendNotification(
@@ -199,7 +199,7 @@ test('a SendNotification queued by main still sends its email', function (Type $
     'post at risk' => [Type::PostAtRisk, fn (User $user, Workspace $workspace): Mailable => new PostAtRisk($workspace, [], 1)],
 ]);
 
-test('a SendNotification queued by main still honours the email preference', function () {
+test('a SendNotification queued by main still honours the email preference', function (): void {
     $this->user->notificationPreference()->create(['post_published' => false]);
 
     $job = runMainQueuedPayload(new LegacyMainSendNotification(
@@ -217,7 +217,7 @@ test('a SendNotification queued by main still honours the email preference', fun
     Mail::assertNothingSent();
 });
 
-test('in-app only and mention notifications queued by main finish without sending anything', function (Type $type, Channel $channel, bool $withMention) {
+test('in-app only and mention notifications queued by main finish without sending anything', function (Type $type, Channel $channel, bool $withMention): void {
     $post = Post::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
     $mailable = $withMention
         ? new LegacyMainMentionedInComment(PostNote::factory()->create(['post_id' => $post->id, 'user_id' => $this->user->id]), $this->user, 'Hey')
@@ -248,7 +248,7 @@ test('in-app only and mention notifications queued by main finish without sendin
     'post published, in-app' => [Type::PostPublished, Channel::InApp, false],
 ]);
 
-test('a mention email queued by main is dropped without failing', function () {
+test('a mention email queued by main is dropped without failing', function (): void {
     $post = Post::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
     $note = PostNote::factory()->create(['post_id' => $post->id, 'user_id' => $this->user->id]);
 
@@ -261,7 +261,7 @@ test('a mention email queued by main is dropped without failing', function () {
     Mail::assertNothingSent();
 });
 
-test('broadcasts of removed events queued by main finish without broadcasting', function (Closure $makeEvent, array $renames) {
+test('broadcasts of removed events queued by main finish without broadcasting', function (Closure $makeEvent, array $renames): void {
     $event = new BroadcastEvent($makeEvent($this->user, $this->workspace));
     $broadcaster = Mockery::mock(BroadcastingFactory::class);
     $broadcaster->shouldNotReceive('connection');
@@ -292,7 +292,7 @@ test('broadcasts of removed events queued by main finish without broadcasting', 
     ],
 ]);
 
-test('a telegram connected broadcast queued by main still broadcasts its nonce', function () {
+test('a telegram connected broadcast queued by main still broadcasts its nonce', function (): void {
     $broadcasts = [];
     $connection = Mockery::mock();
     $connection->shouldReceive('broadcast')->once()->andReturnUsing(function (array $channels, string $name, array $payload) use (&$broadcasts): void {
@@ -312,7 +312,7 @@ test('a telegram connected broadcast queued by main still broadcasts its nonce',
         ->and($broadcasts[0]['payload'])->toMatchArray(['nonce' => 'nonce-1', 'account_id' => null, 'created' => false]);
 });
 
-test('no application code iterates the notification types', function () {
+test('no application code iterates the notification types', function (): void {
     $offenders = collect(File::allFiles(app_path()))
         ->filter(fn (SplFileInfo $file) => $file->getExtension() === 'php')
         ->map(fn (SplFileInfo $file) => [$file->getPathname(), File::get($file->getPathname())])

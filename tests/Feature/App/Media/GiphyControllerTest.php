@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     fakePublicDns();
     Cache::flush();
@@ -83,7 +83,7 @@ function giphyApi(string $path): string
     return config('trypost.media_sources.giphy.api').$path;
 }
 
-test('trending gifs come back in the picker shape, with a next page while giphy has more', function () {
+test('trending gifs come back in the picker shape, with a next page while giphy has more', function (): void {
     Http::fake([giphyApi('/gifs/trending*') => Http::response(giphyApiPage([giphyApiGif('one'), giphyApiGif('two')], 100))]);
 
     $this->actingAs($this->user)
@@ -106,7 +106,7 @@ test('trending gifs come back in the picker shape, with a next page while giphy 
         && (int) $request['offset'] === 0);
 });
 
-test('a search asks giphy for the page offset and stops when there is no more', function () {
+test('a search asks giphy for the page offset and stops when there is no more', function (): void {
     $perPage = (int) config('app.pagination.default');
     Http::fake([giphyApi('/gifs/search*') => Http::response(giphyApiPage([giphyApiGif('last')], $perPage + 1, $perPage))]);
 
@@ -119,7 +119,7 @@ test('a search asks giphy for the page offset and stops when there is no more', 
     Http::assertSent(fn ($request) => $request['q'] === 'happy dance' && (int) $request['offset'] === $perPage);
 });
 
-test('a gif without a rendition to import is left out', function () {
+test('a gif without a rendition to import is left out', function (): void {
     Http::fake([giphyApi('/*') => Http::response(giphyApiPage([
         giphyApiGif('kept'),
         giphyApiGif('dropped', ['images' => ['fixed_width' => ['url' => 'https://media1.giphy.com/x/200w.gif']]]),
@@ -132,7 +132,7 @@ test('a gif without a rendition to import is left out', function () {
         ->assertJsonPath('results.0.id', 'kept');
 });
 
-test('giphy being down answers 503 with a message, and is not cached', function () {
+test('giphy being down answers 503 with a message, and is not cached', function (): void {
     Http::fake([giphyApi('/*') => Http::sequence()
         ->push(['message' => 'Too many requests'], 429)
         ->push(giphyApiPage([giphyApiGif('back')], 1))]);
@@ -148,7 +148,7 @@ test('giphy being down answers 503 with a message, and is not cached', function 
         ->assertJsonPath('results.0.id', 'back');
 });
 
-test('a page giphy answered is cached for the next user', function () {
+test('a page giphy answered is cached for the next user', function (): void {
     Http::fake([giphyApi('/*') => Http::response(giphyApiPage([giphyApiGif('one')], 1))]);
 
     $this->actingAs($this->user)->getJson(route('app.media.giphy.trending'))->assertOk();
@@ -157,7 +157,7 @@ test('a page giphy answered is cached for the next user', function () {
     Http::assertSentCount(1);
 });
 
-test('while giphy is off or has no key the picker gets nothing and giphy is never called', function (array $config) {
+test('while giphy is off or has no key the picker gets nothing and giphy is never called', function (array $config): void {
     config()->set($config);
     Http::fake();
 
@@ -172,7 +172,7 @@ test('while giphy is off or has no key the picker gets nothing and giphy is neve
     'turned off' => [['trypost.media_sources.giphy.enabled' => false]],
 ]);
 
-test('a picked gif imports through the queue as a temporary upload with its giphy attribution', function () {
+test('a picked gif imports through the queue as a temporary upload with its giphy attribution', function (): void {
     $gif = file_get_contents(base_path('tests/fixtures/1x1.gif'));
     Http::fake(['media1.giphy.com/*' => Http::response($gif, 200, ['Content-Type' => 'image/gif'])]);
 
@@ -201,7 +201,7 @@ test('a picked gif imports through the queue as a temporary upload with its giph
         ->and(Storage::get($media->path))->toBe($gif);
 });
 
-test('a gif off the giphy hosts is refused before any request', function (array $overrides, string $field) {
+test('a gif off the giphy hosts is refused before any request', function (array $overrides, string $field): void {
     Http::fake();
 
     $this->actingAs($this->user)
@@ -219,7 +219,7 @@ test('a gif off the giphy hosts is refused before any request', function (array 
     'an id that is not one' => [['gif_id' => '../../etc'], 'gif_id'],
 ]);
 
-test('gif picks are refused while giphy is off or has no key', function (array $config) {
+test('gif picks are refused while giphy is off or has no key', function (array $config): void {
     config()->set($config);
     Http::fake();
 
@@ -234,7 +234,7 @@ test('gif picks are refused while giphy is off or has no key', function (array $
     'turned off' => [['trypost.media_sources.giphy.enabled' => false]],
 ]);
 
-test('a file giphy serves that is not an image is refused and leaves nothing', function () {
+test('a file giphy serves that is not an image is refused and leaves nothing', function (): void {
     Http::fake(['media1.giphy.com/*' => Http::response('<html>not a gif</html>', 200, ['Content-Type' => 'text/html'])]);
 
     $importId = $this->actingAs($this->user)
@@ -249,7 +249,7 @@ test('a file giphy serves that is not an image is refused and leaves nothing', f
     $this->assertDatabaseEmpty(Media::class);
 });
 
-test('a video giphy serves is refused, since a pick is a gif', function () {
+test('a video giphy serves is refused, since a pick is a gif', function (): void {
     Http::fake(['media1.giphy.com/*' => Http::response(file_get_contents(base_path('tests/fixtures/sample.mp4')), 200, ['Content-Type' => 'video/mp4'])]);
 
     $importId = $this->actingAs($this->user)
@@ -265,7 +265,7 @@ test('a video giphy serves is refused, since a pick is a gif', function () {
     $this->assertDatabaseEmpty(Media::class);
 });
 
-test('searching giphy is throttled per user, while another user keeps searching', function () {
+test('searching giphy is throttled per user, while another user keeps searching', function (): void {
     config()->set('trypost.media_sources.giphy.requests_per_user_per_minute', 2);
     Http::fake([giphyApi('/*') => Http::response(giphyApiPage([giphyApiGif('one')], 1))]);
 
@@ -284,7 +284,7 @@ test('searching giphy is throttled per user, while another user keeps searching'
     $this->actingAs($other)->getJson(route('app.media.giphy.trending'))->assertOk();
 });
 
-test('the last page giphy can serve has no next one, whatever its total says', function () {
+test('the last page giphy can serve has no next one, whatever its total says', function (): void {
     config()->set('app.pagination.default', 100);
     $perPage = 100;
     $lastPage = intdiv(4999, $perPage) + 1;
@@ -301,7 +301,7 @@ test('the last page giphy can serve has no next one, whatever its total says', f
         ->assertJsonPath('has_more', true);
 });
 
-test('an empty page ends the list, even when giphy counts more results', function () {
+test('an empty page ends the list, even when giphy counts more results', function (): void {
     Http::fake([giphyApi('/*') => Http::response(giphyApiPage([], 5000, 25))]);
 
     $this->actingAs($this->user)

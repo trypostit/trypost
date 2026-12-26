@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
 
-test('every operation keeps its stored value, price and kind', function (Operation $operation, string $value, int $priceMicros, bool $isWrite, bool $isXPostCreate) {
+test('every operation keeps its stored value, price and kind', function (Operation $operation, string $value, int $priceMicros, bool $isWrite, bool $isXPostCreate): void {
     expect($operation->value)->toBe($value)
         ->and($operation->priceMicros())->toBe($priceMicros)
         ->and($operation->isWrite())->toBe($isWrite)
@@ -18,17 +18,17 @@ test('every operation keeps its stored value, price and kind', function (Operati
     [Operation::XMediaMetadataCreate, 'x.media_metadata.create', 5_000, true, false],
 ]);
 
-test('every operation value reads provider.resource.action', function () {
+test('every operation value reads provider.resource.action', function (): void {
     foreach (Operation::cases() as $operation) {
         expect($operation->value)->toMatch('/^[a-z0-9_]+\.[a-z0-9_]+\.[a-z0-9_]+$/');
     }
 });
 
-test('the cost of a quantity is the price times the quantity', function () {
+test('the cost of a quantity is the price times the quantity', function (): void {
     expect(Operation::XPostRead->costMicros(3))->toBe(15_000);
 });
 
-test('the transaction types keep their stored values', function () {
+test('the transaction types keep their stored values', function (): void {
     expect(collect(TransactionType::cases())->map->value->all())
         ->toBe(['top_up', 'auto_top_up', 'charge', 'refund', 'adjustment']);
 });

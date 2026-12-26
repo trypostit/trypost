@@ -18,11 +18,11 @@ class CheckSocialConnections extends Command
     public function handle(): void
     {
         Workspace::query()
-            ->whereHas('socialAccounts', function ($query) {
+            ->whereHas('socialAccounts', function ($query): void {
                 $query->whereIn('status', [Status::Connected, Status::TokenExpired]);
             })
             ->with('owner')
-            ->chunk(100, function ($workspaces) {
+            ->chunk(100, function ($workspaces): void {
                 foreach ($workspaces as $workspace) {
                     VerifyWorkspaceConnections::dispatch($workspace);
                 }

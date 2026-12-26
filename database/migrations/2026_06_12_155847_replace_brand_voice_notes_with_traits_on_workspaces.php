@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('workspaces', function (Blueprint $table) {
+        Schema::table('workspaces', function (Blueprint $table): void {
             // Structured brand voice — a JSON array of BrandVoiceTrait values
             // (e.g. ["third_person", "balanced", "no_hype"]), replacing BOTH the
             // free-text `brand_voice_notes` and the single `brand_tone` column.
@@ -21,7 +21,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('workspaces', function (Blueprint $table) {
+        Schema::table('workspaces', function (Blueprint $table): void {
             $table->dropColumn('brand_voice_traits');
             $table->string('brand_tone')->default('professional')->after('brand_description');
             $table->text('brand_voice_notes')->nullable()->after('brand_tone');

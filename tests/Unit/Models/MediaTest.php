@@ -9,11 +9,11 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 });
 
-test('media belongs to mediable', function () {
+test('media belongs to mediable', function (): void {
     $workspace = Workspace::factory()->create();
     $file = UploadedFile::fake()->image('logo.jpg', 100, 100);
     $media = $workspace->addMedia($file, 'logo');
@@ -21,7 +21,7 @@ test('media belongs to mediable', function () {
     expect($media->mediable->id)->toBe($workspace->id);
 });
 
-test('media has url attribute', function () {
+test('media has url attribute', function (): void {
     $workspace = Workspace::factory()->create();
     $file = UploadedFile::fake()->image('logo.jpg', 100, 100);
     $media = $workspace->addMedia($file, 'logo');
@@ -29,7 +29,7 @@ test('media has url attribute', function () {
     expect($media->url)->not->toBeEmpty();
 });
 
-test('media casts type to enum', function () {
+test('media casts type to enum', function (): void {
     $workspace = Workspace::factory()->create();
     $file = UploadedFile::fake()->image('logo.jpg', 100, 100);
     $media = $workspace->addMedia($file, 'logo');
@@ -37,7 +37,7 @@ test('media casts type to enum', function () {
     expect($media->type)->toBeInstanceOf(MediaType::class);
 });
 
-test('media casts size to integer', function () {
+test('media casts size to integer', function (): void {
     $workspace = Workspace::factory()->create();
     $file = UploadedFile::fake()->image('logo.jpg', 100, 100);
     $media = $workspace->addMedia($file, 'logo');
@@ -45,7 +45,7 @@ test('media casts size to integer', function () {
     expect($media->size)->toBeInt();
 });
 
-test('media casts meta to array', function () {
+test('media casts meta to array', function (): void {
     $workspace = Workspace::factory()->create();
     $file = UploadedFile::fake()->image('logo.jpg', 100, 100);
     $media = $workspace->addMedia($file, 'logo', ['key' => 'value']);
@@ -54,7 +54,7 @@ test('media casts meta to array', function () {
     expect($media->meta['key'])->toBe('value');
 });
 
-test('media deletes file from storage when deleted', function () {
+test('media deletes file from storage when deleted', function (): void {
     $workspace = Workspace::factory()->create();
     $file = UploadedFile::fake()->image('logo.jpg', 100, 100);
     $media = $workspace->addMedia($file, 'logo');
@@ -67,7 +67,7 @@ test('media deletes file from storage when deleted', function () {
     Storage::assertMissing($path);
 });
 
-test('a media delete rolled back with its transaction keeps the file', function () {
+test('a media delete rolled back with its transaction keeps the file', function (): void {
     $workspace = Workspace::factory()->create();
     $media = $workspace->addMedia(UploadedFile::fake()->image('logo.jpg', 100, 100), 'logo');
 
@@ -84,7 +84,7 @@ test('a media delete rolled back with its transaction keeps the file', function 
     Storage::assertExists($media->path);
 });
 
-test('a media file another row still uses is kept when one row is deleted', function () {
+test('a media file another row still uses is kept when one row is deleted', function (): void {
     $workspace = Workspace::factory()->create();
     $media = $workspace->addMedia(UploadedFile::fake()->image('logo.jpg', 100, 100), 'logo');
     $twin = $media->replicate();
@@ -97,7 +97,7 @@ test('a media file another row still uses is kept when one row is deleted', func
     Storage::assertExists($media->path);
 });
 
-test('media can get temporary url', function () {
+test('media can get temporary url', function (): void {
     // Use a driver that supports temporary URLs
     Storage::fake('s3');
     config(['filesystems.default' => 's3']);

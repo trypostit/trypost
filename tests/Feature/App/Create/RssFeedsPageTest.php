@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use Inertia\Testing\AssertableInertia as Assert;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->user = User::factory()->create();
@@ -28,7 +28,7 @@ beforeEach(function () {
     $this->travelTo(CarbonImmutable::parse('2026-10-01 12:00:00', 'UTC'));
 });
 
-test('all feeds lists every item newest first, one page at a time', function () {
+test('all feeds lists every item newest first, one page at a time', function (): void {
     $size = (int) config('app.pagination.default');
     $first = RssFeed::factory()->create(['workspace_id' => $this->workspace->id, 'title' => 'Source', 'custom_title' => 'Mine', 'icon_url' => 'https://a.example.com/favicon.ico']);
     $second = RssFeed::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -58,7 +58,7 @@ test('all feeds lists every item newest first, one page at a time', function () 
             ->where('items.meta.last_page', 2));
 });
 
-test('another workspace feeds, collections and items never reach the lists', function () {
+test('another workspace feeds, collections and items never reach the lists', function (): void {
     $collection = RssFeedCollection::factory()->create(['workspace_id' => $this->workspace->id]);
     $empty = RssFeedCollection::factory()->create(['workspace_id' => $this->workspace->id]);
     $mine = RssFeed::factory()->count(2)->inCollection($collection)->create();
@@ -81,7 +81,7 @@ test('another workspace feeds, collections and items never reach the lists', fun
             ->has('items.data', 1));
 });
 
-test('the items list runs the same number of queries however many items there are', function () {
+test('the items list runs the same number of queries however many items there are', function (): void {
     $countQueries = function (): int {
         DB::flushQueryLog();
         DB::enableQueryLog();
@@ -105,7 +105,7 @@ test('the items list runs the same number of queries however many items there ar
     expect($many)->toBe($few);
 });
 
-test('a feed page and a collection page narrow the items', function () {
+test('a feed page and a collection page narrow the items', function (): void {
     $collection = RssFeedCollection::factory()->create(['workspace_id' => $this->workspace->id]);
     $collected = RssFeed::factory()->inCollection($collection)->create();
     $loose = RssFeed::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -131,7 +131,7 @@ test('a feed page and a collection page narrow the items', function () {
             ->where('collections.0.feeds_count', 1));
 });
 
-test('last refreshed and refreshing follow the scope', function () {
+test('last refreshed and refreshing follow the scope', function (): void {
     $idle = RssFeed::factory()->create([
         'workspace_id' => $this->workspace->id,
         'last_succeeded_at' => now()->subHours(3),
@@ -161,7 +161,7 @@ test('last refreshed and refreshing follow the scope', function () {
         ->assertInertia(fn (Assert $page) => $page->where('refreshing', true));
 });
 
-test('a workspace without refreshed feeds has no last refreshed time', function () {
+test('a workspace without refreshed feeds has no last refreshed time', function (): void {
     $this->actingAs($this->user)->get(route('app.create.feeds.index'))
         ->assertInertia(fn (Assert $page) => $page
             ->where('last_refreshed_at', null)
@@ -169,7 +169,7 @@ test('a workspace without refreshed feeds has no last refreshed time', function 
             ->has('items.data', 0));
 });
 
-test('the directory reload runs the same number of queries however many feeds are subscribed', function () {
+test('the directory reload runs the same number of queries however many feeds are subscribed', function (): void {
     $this->actingAs($this->user)->get(route('app.create.feeds.index'))->assertOk();
 
     $countQueries = function (): int {
@@ -199,7 +199,7 @@ test('the directory reload runs the same number of queries however many feeds ar
     expect($countQueries())->toBe($few);
 });
 
-test('the directory is only sent on a partial reload and marks feeds already added', function () {
+test('the directory is only sent on a partial reload and marks feeds already added', function (): void {
     $verge = RssFeed::factory()->create(['workspace_id' => $this->workspace->id, 'url' => 'http://www.theverge.com/rss/index.xml/']);
 
     $this->actingAs($this->user)->get(route('app.create.feeds.index'))
@@ -224,7 +224,7 @@ test('the directory is only sent on a partial reload and marks feeds already add
                 ->where('directory.1.entries.0.feed_id', null)));
 });
 
-test('the page reports the feed limit', function () {
+test('the page reports the feed limit', function (): void {
     RssFeed::factory()->count(2)->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)->get(route('app.create.feeds.index'))
@@ -235,12 +235,12 @@ test('the page reports the feed limit', function () {
             ->where('limits', ['max_feeds' => 50, 'feeds_count' => 2]));
 });
 
-test('another workspace feed or collection is forbidden', function () {
+test('another workspace feed or collection is forbidden', function (): void {
     $this->actingAs($this->user)->get(route('app.create.feeds.show', RssFeed::factory()->create()))->assertForbidden();
     $this->actingAs($this->user)->get(route('app.create.feeds.collections.show', RssFeedCollection::factory()->create()))->assertForbidden();
 });
 
-test('a user outside the workspace cannot open feeds', function () {
+test('a user outside the workspace cannot open feeds', function (): void {
     $outsider = workspaceOutsider($this->workspace);
     $outsider = $outsider->fresh();
     $feed = RssFeed::factory()->create(['workspace_id' => $this->workspace->id]);

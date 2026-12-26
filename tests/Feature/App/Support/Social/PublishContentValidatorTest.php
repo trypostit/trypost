@@ -14,7 +14,7 @@ use App\Models\Workspace;
 use App\Support\ChannelPermissions;
 use App\Support\Social\PublishContentValidator;
 
-test('a caption within the publishing limit passes', function () {
+test('a caption within the publishing limit passes', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $socialAccount = SocialAccount::factory()->linkedin()->create(['workspace_id' => $workspace->id]);
@@ -27,7 +27,7 @@ test('a caption within the publishing limit passes', function () {
     expect(fn () => PublishContentValidator::validate($post))->not->toThrow(Exception::class);
 });
 
-test('a caption exceeding the publishing limit is refused', function () {
+test('a caption exceeding the publishing limit is refused', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $socialAccount = SocialAccount::factory()->linkedin()->create(['workspace_id' => $workspace->id]);
@@ -45,7 +45,7 @@ test('a caption exceeding the publishing limit is refused', function () {
         ]));
 });
 
-test('an instagram story with a comment is blocked by its format when publishing with an old grant', function (Platform $platform, array $publishScopes) {
+test('an instagram story with a comment is blocked by its format when publishing with an old grant', function (Platform $platform, array $publishScopes): void {
     config(["trypost.platforms.{$platform->value}.scopes" => ChannelPermissions::missingFrom([], $platform, GatedFeature::ThreadReplies)]);
     $account = SocialAccount::factory()->create(['platform' => $platform, 'scopes' => $publishScopes]);
     $post = Post::factory()->forAccount($account, ContentType::InstagramStory)->create([
@@ -59,7 +59,7 @@ test('an instagram story with a comment is blocked by its format when publishing
     'facebook login' => [Platform::InstagramFacebook, ['instagram_basic', 'pages_read_engagement', 'instagram_content_publish']],
 ]);
 
-test('a missing instagram comment grant blocks the comment and allows publishing without it', function (Platform $platform, string $publish) {
+test('a missing instagram comment grant blocks the comment and allows publishing without it', function (Platform $platform, string $publish): void {
     config(["trypost.platforms.{$platform->value}.scopes" => [$publish, ...ChannelPermissions::missingFrom([], $platform, GatedFeature::ThreadReplies)]]);
     $account = SocialAccount::factory()->create(['platform' => $platform, 'scopes' => [$publish]]);
     $post = Post::factory()->forAccount($account)->create([
@@ -82,7 +82,7 @@ test('a missing instagram comment grant blocks the comment and allows publishing
     'facebook login' => [Platform::InstagramFacebook, 'instagram_content_publish'],
 ]);
 
-test('a partial instagram grant missing a prerequisite cannot publish a first comment', function (Platform $platform, array $scopes) {
+test('a partial instagram grant missing a prerequisite cannot publish a first comment', function (Platform $platform, array $scopes): void {
     config(["trypost.platforms.{$platform->value}.scopes" => [...$scopes, ...ChannelPermissions::missingFrom([], $platform, GatedFeature::ThreadReplies)]]);
     $account = SocialAccount::factory()->create(['platform' => $platform, 'scopes' => $scopes]);
     $post = Post::factory()->forAccount($account)->create(['meta' => ['thread_replies' => ['Read more in the bio']]]);

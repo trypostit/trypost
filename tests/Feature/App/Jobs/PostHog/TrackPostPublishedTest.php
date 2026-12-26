@@ -18,7 +18,7 @@ use App\Services\PostHogService;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     enablePostHog();
 
     $this->account = Account::factory()->create();
@@ -30,11 +30,11 @@ beforeEach(function () {
     ]);
 });
 
-test('job is queued on the posthog queue', function () {
+test('job is queued on the posthog queue', function (): void {
     expect((new TrackPostPublished((string) Str::uuid()))->queue)->toBe('posthog');
 });
 
-test('group of three publishes one event', function () {
+test('group of three publishes one event', function (): void {
     Queue::fake();
 
     $groupId = (string) Str::uuid();
@@ -61,7 +61,7 @@ test('group of three publishes one event', function () {
         && $job->payload['properties']['$groups']['account'] === (string) $this->account->id);
 });
 
-test('posts of a group settling in the same second emit one event', function () {
+test('posts of a group settling in the same second emit one event', function (): void {
     Queue::fake();
 
     $groupId = (string) Str::uuid();
@@ -83,7 +83,7 @@ test('posts of a group settling in the same second emit one event', function () 
     Queue::assertPushedOnce(SendEvent::class);
 });
 
-test('platforms lists every network the group targeted', function () {
+test('platforms lists every network the group targeted', function (): void {
     Queue::fake();
 
     $groupId = (string) Str::uuid();
@@ -103,7 +103,7 @@ test('platforms lists every network the group targeted', function () {
         && $job->payload['properties']['channels_count'] === 3);
 });
 
-test('is_first is true for the account first group and false after', function () {
+test('is_first is true for the account first group and false after', function (): void {
     Queue::fake();
 
     Post::factory()->linkedin()->imported()->create(['workspace_id' => $this->workspace->id]);
@@ -135,7 +135,7 @@ test('is_first is true for the account first group and false after', function ()
     Queue::assertPushed(SendEvent::class, fn (SendEvent $job) => $job->payload['properties']['is_first'] === false);
 });
 
-test('is_first goes to exactly one group when two groups settle before either job runs', function (bool $sameSecond) {
+test('is_first goes to exactly one group when two groups settle before either job runs', function (bool $sameSecond): void {
     Queue::fake();
 
     $publishedAt = now()->subMinute()->startOfSecond();
@@ -159,7 +159,7 @@ test('is_first goes to exactly one group when two groups settle before either jo
     'in the same second' => [true],
 ]);
 
-test('handle does not push when the post is missing or PostHog is disabled', function () {
+test('handle does not push when the post is missing or PostHog is disabled', function (): void {
     Queue::fake();
 
     (new TrackPostPublished((string) Str::uuid()))->handle(app(PostHogService::class));
@@ -176,7 +176,7 @@ test('handle does not push when the post is missing or PostHog is disabled', fun
     Queue::assertNotPushed(SendEvent::class);
 });
 
-test('a post without a group publishes once, keyed by its own id', function () {
+test('a post without a group publishes once, keyed by its own id', function (): void {
     Queue::fake();
 
     $post = Post::factory()->linkedin()->published()->create([
@@ -199,7 +199,7 @@ test('a post without a group publishes once, keyed by its own id', function () {
     Queue::assertNothingPushed();
 });
 
-test('is_first ignores failed posts and posts published by other accounts', function () {
+test('is_first ignores failed posts and posts published by other accounts', function (): void {
     Queue::fake();
 
     Post::factory()->x()->failed()->create([
@@ -220,7 +220,7 @@ test('is_first ignores failed posts and posts published by other accounts', func
     Queue::assertPushed(SendEvent::class, fn (SendEvent $job) => $job->payload['properties']['is_first'] === true);
 });
 
-test('a post without an author or imported from the network publishes no event', function (array $attributes) {
+test('a post without an author or imported from the network publishes no event', function (array $attributes): void {
     Queue::fake();
 
     $post = Post::factory()->linkedin()->published()->create([

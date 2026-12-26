@@ -13,13 +13,13 @@ use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->offer = Offer::factory()->create(['slug' => 'black-friday-2026']);
 });
 
-test('a guest\'s offer is claimed when they register', function () {
+test('a guest\'s offer is claimed when they register', function (): void {
     $this->get(route('register', ['offer' => 'black-friday-2026']));
 
     $this->followingRedirects()->post(route('register.store'), [
@@ -34,7 +34,7 @@ test('a guest\'s offer is claimed when they register', function () {
     expect($account->offers()->pluck('offers.id')->all())->toBe([$this->offer->id]);
 });
 
-test('claims a pending offer after login', function () {
+test('claims a pending offer after login', function (): void {
     $owner = offerTestOwner();
     offerTestSubscribe($owner->account, 'canceled');
 
@@ -48,7 +48,7 @@ test('claims a pending offer after login', function () {
     expect($owner->account->offers()->pluck('offers.id')->all())->toBe([$this->offer->id]);
 });
 
-test('a logged-in owner without a subscription claims on any page', function () {
+test('a logged-in owner without a subscription claims on any page', function (): void {
     $owner = offerTestOwner();
 
     $this->actingAs($owner)->get(route('app.welcome.plan', ['offer' => 'black-friday-2026']));
@@ -56,7 +56,7 @@ test('a logged-in owner without a subscription claims on any page', function () 
     expect($owner->account->offers()->pluck('offers.id')->all())->toBe([$this->offer->id]);
 });
 
-test('ignores accounts with an active subscription', function () {
+test('ignores accounts with an active subscription', function (): void {
     $owner = offerTestOwner();
     offerTestSubscribe($owner->account);
 
@@ -65,7 +65,7 @@ test('ignores accounts with an active subscription', function () {
     expect($owner->account->offers()->count())->toBe(0);
 });
 
-test('ignores members who are not the owner', function () {
+test('ignores members who are not the owner', function (): void {
     $owner = offerTestOwner();
     $member = User::factory()->create(['account_id' => $owner->account_id]);
 
@@ -76,7 +76,7 @@ test('ignores members who are not the owner', function () {
     expect($owner->account->offers()->count())->toBe(0);
 });
 
-test('ignores unknown, upcoming, expired and full offers', function (Closure $makeOffer) {
+test('ignores unknown, upcoming, expired and full offers', function (Closure $makeOffer): void {
     $slug = $makeOffer();
     $owner = offerTestOwner();
 
@@ -95,7 +95,7 @@ test('ignores unknown, upcoming, expired and full offers', function (Closure $ma
     },
 ]);
 
-test('ignores a non-string or blank offer', function (array $query) {
+test('ignores a non-string or blank offer', function (array $query): void {
     $this->get(route('register', $query))
         ->assertOk()
         ->assertSessionMissing(CaptureOffer::SESSION_KEY);
@@ -105,14 +105,14 @@ test('ignores a non-string or blank offer', function (array $query) {
     'huge' => [['offer' => str_repeat('a', 10_000)]],
 ]);
 
-test('matches the slug exactly', function () {
+test('matches the slug exactly', function (): void {
     $owner = offerTestOwner();
 
     expect(ClaimOffer::execute($owner->account, 'BLACK-FRIDAY-2026'))->toBeNull()
         ->and($owner->account->offers()->count())->toBe(0);
 });
 
-test('does not re-offer a redeemed offer', function () {
+test('does not re-offer a redeemed offer', function (): void {
     $owner = offerTestOwner();
     $redeemedAt = now()->subMonth()->startOfSecond();
     $owner->account->offers()->attach($this->offer, ['claimed_at' => $redeemedAt, 'redeemed_at' => $redeemedAt]);
@@ -121,7 +121,7 @@ test('does not re-offer a redeemed offer', function () {
         ->and($owner->account->offers()->first()->pivot->redeemed_at)->toEqual($redeemedAt->toDateTimeString());
 });
 
-test('re-claiming refreshes claimed_at', function () {
+test('re-claiming refreshes claimed_at', function (): void {
     $owner = offerTestOwner();
 
     $this->travelTo(now()->subDay());
@@ -135,7 +135,7 @@ test('re-claiming refreshes claimed_at', function () {
     expect($owner->account->offers()->first()->pivot->claimed_at)->toEqual($secondClaim->toDateTimeString());
 });
 
-test('a claim reads the offer again under a shared lock, so it waits for an admin deleting it', function () {
+test('a claim reads the offer again under a shared lock, so it waits for an admin deleting it', function (): void {
     $owner = offerTestOwner();
     $statements = collect();
     DB::listen(fn (QueryExecuted $query) => $statements->push(Str::lower($query->sql)));
@@ -145,7 +145,7 @@ test('a claim reads the offer again under a shared lock, so it waits for an admi
         ->and($owner->account->offers()->count())->toBe(1);
 });
 
-test('self-hosted never claims', function () {
+test('self-hosted never claims', function (): void {
     config(['trypost.self_hosted' => true]);
     $owner = offerTestOwner();
 
@@ -154,7 +154,7 @@ test('self-hosted never claims', function () {
     expect($owner->account->offers()->count())->toBe(0);
 });
 
-test('a guest\'s link to an offer that has not started is not kept for later', function () {
+test('a guest\'s link to an offer that has not started is not kept for later', function (): void {
     Offer::factory()->create(['slug' => 'cyber-monday-2026', 'starts_at' => now()->addHour()]);
 
     $this->get(route('register', ['offer' => 'cyber-monday-2026']))
@@ -172,12 +172,12 @@ test('a guest\'s link to an offer that has not started is not kept for later', f
     expect(User::query()->where('email', 'early@example.com')->firstOrFail()->account->offers()->count())->toBe(0);
 });
 
-test('a guest\'s wrong-case slug is not kept in the session', function () {
+test('a guest\'s wrong-case slug is not kept in the session', function (): void {
     $this->get(route('register', ['offer' => 'BLACK-FRIDAY-2026']))
         ->assertSessionMissing(CaptureOffer::SESSION_KEY);
 });
 
-test('a signed-in owner claims without going through the session', function () {
+test('a signed-in owner claims without going through the session', function (): void {
     $owner = offerTestOwner();
 
     $this->actingAs($owner)
@@ -187,7 +187,7 @@ test('a signed-in owner claims without going through the session', function () {
     expect($owner->account->offers()->count())->toBe(1);
 });
 
-test('a user without an account claims nothing and keeps no slug', function () {
+test('a user without an account claims nothing and keeps no slug', function (): void {
     $user = User::factory()->create(['account_id' => null]);
 
     $this->actingAs($user)
@@ -197,7 +197,7 @@ test('a user without an account claims nothing and keeps no slug', function () {
     $this->assertDatabaseCount('account_offer', 0);
 });
 
-test('a guest\'s offer is claimed when they sign up with google', function () {
+test('a guest\'s offer is claimed when they sign up with google', function (): void {
     config(['trypost.google_auth_enabled' => true]);
     $this->get(route('auth.google.redirect', ['offer' => 'black-friday-2026']));
 
@@ -214,7 +214,7 @@ test('a guest\'s offer is claimed when they sign up with google', function () {
         ->toBe([$this->offer->id]);
 });
 
-test('a guest\'s offer is claimed when they sign up with github', function () {
+test('a guest\'s offer is claimed when they sign up with github', function (): void {
     config(['trypost.github_auth_enabled' => true]);
     $this->get(route('auth.github.redirect', ['offer' => 'black-friday-2026']));
 
@@ -232,7 +232,7 @@ test('a guest\'s offer is claimed when they sign up with github', function () {
         ->toBe([$this->offer->id]);
 });
 
-test('the offer survives moving from the register page to login', function () {
+test('the offer survives moving from the register page to login', function (): void {
     $owner = offerTestOwner();
 
     $this->get(route('register', ['offer' => 'black-friday-2026']));
@@ -247,7 +247,7 @@ test('the offer survives moving from the register page to login', function () {
     expect($owner->account->offers()->pluck('offers.id')->all())->toBe([$this->offer->id]);
 });
 
-test('a former customer cannot claim a first-subscription offer', function () {
+test('a former customer cannot claim a first-subscription offer', function (): void {
     $owner = User::factory()->create();
     $owner->account->update(['owner_id' => $owner->id]);
     $owner->account->subscriptions()->create([
@@ -263,7 +263,7 @@ test('a former customer cannot claim a first-subscription offer', function () {
         ->and($owner->account->offers()->whereKey($offer->id)->exists())->toBeFalse();
 });
 
-test('a waiting offer is still claimed when the first signed-in page links to one that cannot be', function () {
+test('a waiting offer is still claimed when the first signed-in page links to one that cannot be', function (): void {
     $this->withSession([CaptureOffer::SESSION_KEY => 'black-friday-2026']);
     $owner = offerTestOwner();
 
@@ -274,7 +274,7 @@ test('a waiting offer is still claimed when the first signed-in page links to on
     expect($owner->account->offers()->pluck('offers.id')->all())->toBe([$this->offer->id]);
 });
 
-test('an offer limited to two places takes two redemptions and refuses a third account', function () {
+test('an offer limited to two places takes two redemptions and refuses a third account', function (): void {
     $offer = Offer::factory()->limitedTo(2)->create();
     $first = offerTestOwner();
     $second = offerTestOwner();
@@ -291,7 +291,7 @@ test('an offer limited to two places takes two redemptions and refuses a third a
         ->and($third->account->currentOffer())->toBeNull();
 });
 
-test('an owner who claimed an offer before its last place went pays the full price', function () {
+test('an owner who claimed an offer before its last place went pays the full price', function (): void {
     $offer = Offer::factory()->limitedTo(1)->create();
     $owner = offerTestOwner();
     ClaimOffer::execute($owner->account, $offer->slug);
@@ -303,7 +303,7 @@ test('an owner who claimed an offer before its last place went pays the full pri
         ->and($owner->account->currentOffer())->toBeNull();
 });
 
-test('a guest\'s offer that ends before they sign in is not claimed', function () {
+test('a guest\'s offer that ends before they sign in is not claimed', function (): void {
     $offer = Offer::factory()->create(['ends_at' => now()->addHour()]);
     $owner = offerTestOwner();
 

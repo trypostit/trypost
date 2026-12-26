@@ -55,7 +55,7 @@ function approvalsParitySnapshot(Post $post): array
     ];
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     ['user' => $this->owner, 'workspace' => $this->workspace, 'token' => $this->ownerToken] = parityContext();
     $this->member = workspaceMember($this->workspace, 'approval');
@@ -69,7 +69,7 @@ beforeEach(function () {
     $this->destination = ['social_account_id' => $this->account->id, 'content_type' => 'linkedin_post'];
 });
 
-test('a member who needs approval ends pending when creating through mcp while the api is closed to non-admin members', function () {
+test('a member who needs approval ends pending when creating through mcp while the api is closed to non-admin members', function (): void {
     $payload = [
         'content' => 'Needs a review',
         'status' => 'scheduled',
@@ -94,7 +94,7 @@ test('a member who needs approval ends pending when creating through mcp while t
     expect($statuses)->toBe([Status::PendingApproval]);
 });
 
-test('a member who needs approval ends pending when scheduling a draft through mcp while the api is closed to them', function () {
+test('a member who needs approval ends pending when scheduling a draft through mcp while the api is closed to them', function (): void {
     $draft = Post::factory()->forAccount($this->account, ContentType::LinkedInPost)->draft()->create(['user_id' => $this->member->id, 'content' => 'Draft to schedule']);
     $at = now()->addDays(2)->toIso8601String();
 
@@ -108,7 +108,7 @@ test('a member who needs approval ends pending when scheduling a draft through m
     expect($draft->fresh()->status)->toBe(Status::PendingApproval);
 });
 
-test('an approver approves with the requested time through web, api and mcp', function () {
+test('an approver approves with the requested time through web, api and mcp', function (): void {
     $web = approvalsParityPending($this->workspace, $this->member, $this->account);
     $api = approvalsParityPending($this->workspace, $this->member, $this->account);
     $mcp = approvalsParityPending($this->workspace, $this->member, $this->account);
@@ -122,7 +122,7 @@ test('an approver approves with the requested time through web, api and mcp', fu
         ->and($web->fresh()->status)->toBe(Status::Scheduled);
 });
 
-test('an approver approves with a new time through web, api and mcp', function () {
+test('an approver approves with a new time through web, api and mcp', function (): void {
     $web = approvalsParityPending($this->workspace, $this->member, $this->account);
     $api = approvalsParityPending($this->workspace, $this->member, $this->account);
     $mcp = approvalsParityPending($this->workspace, $this->member, $this->account);
@@ -137,7 +137,7 @@ test('an approver approves with a new time through web, api and mcp', function (
         ->and($web->fresh()->scheduled_at->toIso8601String())->toBe(now()->addDays(5)->startOfHour()->toIso8601String());
 });
 
-test('an approver rejects through web, api and mcp and the post goes back to a draft', function () {
+test('an approver rejects through web, api and mcp and the post goes back to a draft', function (): void {
     $web = approvalsParityPending($this->workspace, $this->member, $this->account);
     $api = approvalsParityPending($this->workspace, $this->member, $this->account);
     $mcp = approvalsParityPending($this->workspace, $this->member, $this->account);
@@ -151,7 +151,7 @@ test('an approver rejects through web, api and mcp and the post goes back to a d
         ->and($mcp->fresh()->status)->toBe(Status::Draft);
 });
 
-test('a member who needs approval cannot approve or reject through web, api or mcp', function () {
+test('a member who needs approval cannot approve or reject through web, api or mcp', function (): void {
     $post = approvalsParityPending($this->workspace, $this->member, $this->account);
 
     $this->actingAs($this->member)->put(route('app.posts.approve', $post))->assertForbidden();
@@ -164,7 +164,7 @@ test('a member who needs approval cannot approve or reject through web, api or m
     expect($post->fresh()->status)->toBe(Status::PendingApproval);
 });
 
-test('a member who publishes directly can approve through mcp but the api refuses non-admin members', function () {
+test('a member who publishes directly can approve through mcp but the api refuses non-admin members', function (): void {
     $api = approvalsParityPending($this->workspace, $this->member, $this->account);
     $mcp = approvalsParityPending($this->workspace, $this->member, $this->account);
     $token = passportToken($this->publisher, $this->workspace);
@@ -176,7 +176,7 @@ test('a member who publishes directly can approve through mcp but the api refuse
         ->and($api->fresh()->status)->toBe(Status::PendingApproval);
 });
 
-test('a member who publishes directly can reject through the web', function () {
+test('a member who publishes directly can reject through the web', function (): void {
     $post = approvalsParityPending($this->workspace, $this->member, $this->account);
 
     $this->actingAs($this->publisher)->put(route('app.posts.reject', $post))->assertRedirect();
@@ -184,7 +184,7 @@ test('a member who publishes directly can reject through the web', function () {
     expect($post->fresh()->status)->toBe(Status::Draft);
 });
 
-test('a requester editing an approved scheduled post sends it back for approval through mcp', function () {
+test('a requester editing an approved scheduled post sends it back for approval through mcp', function (): void {
     $post = approvalsParityPending($this->workspace, $this->member, $this->account);
     TryPostServer::actingAs($this->owner)->tool(ApprovePostTool::class, ['post_id' => $post->id])->assertOk();
     expect($post->fresh()->status)->toBe(Status::Scheduled);
@@ -196,7 +196,7 @@ test('a requester editing an approved scheduled post sends it back for approval 
     expect($post->fresh()->status)->toBe(Status::PendingApproval);
 });
 
-test('a requester queueing or publishing now through mcp ends pending', function () {
+test('a requester queueing or publishing now through mcp ends pending', function (): void {
     $this->account->update(['posting_schedule' => collect(range(0, 6))
         ->map(fn (int $day) => ['day' => $day, 'enabled' => true, 'times' => ['09:00', '15:00']])
         ->all()]);
@@ -215,14 +215,14 @@ test('a requester queueing or publishing now through mcp ends pending', function
         ->and(Post::query()->where('content', 'Queued request')->sole()->status)->toBe(Status::PendingApproval);
 });
 
-test('a post that is no longer pending cannot be approved through api or mcp', function () {
+test('a post that is no longer pending cannot be approved through api or mcp', function (): void {
     $post = Post::factory()->draft()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->member->id]);
 
     $this->withHeaders(parityApi($this->ownerToken))->postJson(route('api.posts.approve', $post))->assertUnprocessable();
     TryPostServer::actingAs($this->owner)->tool(ApprovePostTool::class, ['post_id' => $post->id])->assertHasErrors();
 });
 
-test('a requester sees only their own pending requests through the mcp list and get, like the web approvals scope', function () {
+test('a requester sees only their own pending requests through the mcp list and get, like the web approvals scope', function (): void {
     $other = workspaceMember($this->workspace, 'approval');
     $foreign = approvalsParityPending($this->workspace, $other, $this->account, 'Somebody else request');
     $own = approvalsParityPending($this->workspace, $this->member, $this->account, 'My request');
@@ -253,7 +253,7 @@ test('a requester sees only their own pending requests through the mcp list and 
         ->not->toContain($foreign->id);
 });
 
-test('an approver still sees every pending request through mcp and the api', function () {
+test('an approver still sees every pending request through mcp and the api', function (): void {
     $other = workspaceMember($this->workspace, 'approval');
     $foreign = approvalsParityPending($this->workspace, $other, $this->account, 'Somebody else request');
     $own = approvalsParityPending($this->workspace, $this->member, $this->account, 'My request');
@@ -273,7 +273,7 @@ test('an approver still sees every pending request through mcp and the api', fun
     $this->withHeaders(parityApi($this->ownerToken))->getJson(route('api.posts.show', $foreign))->assertOk();
 });
 
-test('attaching media to an approved scheduled post sends it back for approval through mcp while the api is closed to the member', function () {
+test('attaching media to an approved scheduled post sends it back for approval through mcp while the api is closed to the member', function (): void {
     Storage::fake();
     $post = approvalsParityPending($this->workspace, $this->member, $this->account);
     $token = (string) Str::uuid();
@@ -296,7 +296,7 @@ test('attaching media to an approved scheduled post sends it back for approval t
     expect($post->fresh()->status)->toBe(Status::PendingApproval);
 });
 
-test('approving with an invalid time gives the same validation message on api and mcp', function () {
+test('approving with an invalid time gives the same validation message on api and mcp', function (): void {
     $api = approvalsParityPending($this->workspace, $this->member, $this->account);
     $mcp = approvalsParityPending($this->workspace, $this->member, $this->account);
     $body = ['scheduled_at' => now()->subDay()->toIso8601String()];
@@ -310,7 +310,7 @@ test('approving with an invalid time gives the same validation message on api an
         ->assertHasErrors([$response->json('errors.scheduled_at.0')]);
 });
 
-test('approving with both a time and publish now gives the same validation message on api and mcp', function () {
+test('approving with both a time and publish now gives the same validation message on api and mcp', function (): void {
     $api = approvalsParityPending($this->workspace, $this->member, $this->account);
     $mcp = approvalsParityPending($this->workspace, $this->member, $this->account);
     $body = ['publish_now' => true, 'scheduled_at' => now()->addDays(3)->toIso8601String()];
@@ -324,7 +324,7 @@ test('approving with both a time and publish now gives the same validation messa
         ->assertHasErrors([$response->json('errors.scheduled_at.0')]);
 });
 
-test('approving a post that is no longer pending gives the same message on api and mcp', function () {
+test('approving a post that is no longer pending gives the same message on api and mcp', function (): void {
     $post = Post::factory()->draft()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->member->id]);
 
     $response = $this->withHeaders(parityApi($this->ownerToken))
@@ -336,7 +336,7 @@ test('approving a post that is no longer pending gives the same message on api a
         ->assertHasErrors([$response->json('errors.post.0')]);
 });
 
-test('a non-approver is refused with the web authorization message through mcp', function () {
+test('a non-approver is refused with the web authorization message through mcp', function (): void {
     $post = approvalsParityPending($this->workspace, $this->member, $this->account);
     $message = $this->actingAs($this->member)->put(route('app.posts.approve', $post))->assertForbidden()->exception->getMessage();
 
@@ -344,7 +344,7 @@ test('a non-approver is refused with the web authorization message through mcp',
     TryPostServer::actingAs($this->member)->tool(RejectPostTool::class, ['post_id' => $post->id])->assertHasErrors([$message]);
 });
 
-test('a requester gets not found on web, mcp read and mcp write for another member request', function () {
+test('a requester gets not found on web, mcp read and mcp write for another member request', function (): void {
     Storage::fake();
     Http::fake(['example.com/*' => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')), 200, ['Content-Type' => 'image/png'])]);
     $other = workspaceMember($this->workspace, 'approval');
@@ -375,7 +375,7 @@ test('a requester gets not found on web, mcp read and mcp write for another memb
         ->and($fresh->ownedMedia()->count())->toBe(0);
 });
 
-test('the requester and an approver still reach a pending request on web and mcp', function () {
+test('the requester and an approver still reach a pending request on web and mcp', function (): void {
     $own = approvalsParityPending($this->workspace, $this->member, $this->account, 'My request');
 
     TryPostServer::actingAs($this->member)->tool(UpdatePostTool::class, ['post_id' => $own->id, 'content' => 'My edited request'])->assertOk();
@@ -388,7 +388,7 @@ test('the requester and an approver still reach a pending request on web and mcp
     expect(Post::query()->find($own->id))->toBeNull();
 });
 
-test('a member who needs approval deletes only their own posts on web, api and mcp', function () {
+test('a member who needs approval deletes only their own posts on web, api and mcp', function (): void {
     $scheduled = fn (User $author): Post => Post::factory()->forAccount($this->account, ContentType::LinkedInPost)->scheduled()->create([
         'user_id' => $author->id,
     ]);
@@ -421,7 +421,7 @@ test('a member who needs approval deletes only their own posts on web, api and m
     expect(Post::query()->whereKey([$othersOnWeb->id, $othersOnMcp->id, $ownOnWeb->id, $ownOnMcp->id, $requested->id])->count())->toBe(0);
 });
 
-test('mcp post tools answer a validation error for a non uuid post id', function (string $tool) {
+test('mcp post tools answer a validation error for a non uuid post id', function (string $tool): void {
     TryPostServer::actingAs($this->owner)
         ->tool($tool, ['post_id' => 'not-a-uuid'])
         ->assertHasErrors(['The post id field must be a valid UUID.']);
@@ -436,7 +436,7 @@ test('mcp post tools answer a validation error for a non uuid post id', function
     'attach from upload' => AttachMediaFromUploadTool::class,
 ]);
 
-test('get post through mcp fails closed when the user has no current workspace', function () {
+test('get post through mcp fails closed when the user has no current workspace', function (): void {
     $own = approvalsParityPending($this->workspace, $this->member, $this->account);
     $this->owner->forceFill(['current_workspace_id' => null])->save();
 

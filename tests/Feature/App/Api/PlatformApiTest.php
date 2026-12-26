@@ -2,14 +2,14 @@
 
 declare(strict_types=1);
 
-beforeEach(function () {
+beforeEach(function (): void {
     $result = createApiTestToken();
     $this->user = $result['user'];
     $this->workspace = $result['workspace'];
     $this->plainToken = $result['plain_token'];
 });
 
-it('lists content types per platform', function () {
+it('lists content types per platform', function (): void {
     $response = $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
         ->getJson(route('api.content-types'))
         ->assertOk()
@@ -59,7 +59,7 @@ it('lists content types per platform', function () {
     expect($pinterestTypes->firstWhere('value', 'pinterest_pin')['min_media_count'])->toBe(0);
 });
 
-it('lists each poll without media capabilities', function (string $platform, string $type) {
+it('lists each poll without media capabilities', function (string $platform, string $type): void {
     $response = $this->withToken($this->plainToken)
         ->getJson(route('api.content-types'))
         ->assertOk();
@@ -83,6 +83,6 @@ it('lists each poll without media capabilities', function (string $platform, str
     'threads' => ['threads', 'threads_poll'],
 ]);
 
-it('rejects content-types without auth', function () {
+it('rejects content-types without auth', function (): void {
     $this->getJson(route('api.content-types'))->assertUnauthorized();
 });

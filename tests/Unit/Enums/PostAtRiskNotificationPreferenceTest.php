@@ -6,7 +6,7 @@ use App\Enums\Notification\Type;
 use App\Models\NotificationPreference;
 use App\Models\User;
 
-test('PostAtRisk emails follow the account_disconnected preference', function () {
+test('PostAtRisk emails follow the account_disconnected preference', function (): void {
     $user = User::factory()->create();
     $user->setRelation('notificationPreference', NotificationPreference::factory()->make([
         'account_disconnected' => false,

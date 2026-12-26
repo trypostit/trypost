@@ -46,7 +46,7 @@ function openComposerWithOnlyCanva(mixed $test): array
     return ['page' => $page, 'user' => $user, 'workspace' => $workspace];
 }
 
-test('the Canva submenu lists the five presets with their sizes, Square first and default', function () {
+test('the Canva submenu lists the five presets with their sizes, Square first and default', function (): void {
     ['page' => $page] = openComposerWithOnlyCanva($this);
 
     $page->click('@composer-base-media-source-menu');
@@ -67,7 +67,7 @@ test('the Canva submenu lists the five presets with their sizes, Square first an
         ->assertNoJavaScriptErrors();
 });
 
-test('the Canva entry shows the official Canva logo', function () {
+test('the Canva entry shows the official Canva logo', function (): void {
     ['page' => $page] = openComposerWithOnlyCanva($this);
 
     $page->click('@composer-base-media-source-menu');
@@ -114,7 +114,7 @@ function completedCanvaImport(User $user, Workspace $workspace): string
     return $importId;
 }
 
-test('a preset opens the Canva popup and a message carrying its nonce becomes a tile', function () {
+test('a preset opens the Canva popup and a message carrying its nonce becomes a tile', function (): void {
     Storage::fake();
     ['page' => $page, 'user' => $user, 'workspace' => $workspace] = openComposerWithOnlyCanva($this);
     $importId = completedCanvaImport($user, $workspace);
@@ -138,7 +138,7 @@ test('a preset opens the Canva popup and a message carrying its nonce becomes a 
         ->assertNoJavaScriptErrors();
 });
 
-test('with the opener severed, the real return page reaches the composer through the broadcast', function () {
+test('with the opener severed, the real return page reaches the composer through the broadcast', function (): void {
     Queue::fake();
     ['page' => $page, 'user' => $user, 'workspace' => $workspace] = openComposerWithOnlyCanva($this);
 
@@ -182,7 +182,7 @@ test('with the opener severed, the real return page reaches the composer through
     Queue::assertPushed(ExportCanvaDesign::class, fn (ExportCanvaDesign $job): bool => $job->designId === 'DAF-browser');
 });
 
-test('with every transport lost, the composer finds the return on the server', function () {
+test('with every transport lost, the composer finds the return on the server', function (): void {
     Storage::fake();
     ['page' => $page, 'user' => $user, 'workspace' => $workspace] = openComposerWithOnlyCanva($this);
     $importId = completedCanvaImport($user, $workspace);

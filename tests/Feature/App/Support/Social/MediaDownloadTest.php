@@ -8,7 +8,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
 
-test('a downloaded file is kept in a temporary file for the caller', function () {
+test('a downloaded file is kept in a temporary file for the caller', function (): void {
     Http::fake(['https://example.com/*' => Http::response('media-bytes', 200)]);
 
     $path = MediaDownload::toTempFile('https://example.com/video.mp4', 'test_');
@@ -18,7 +18,7 @@ test('a downloaded file is kept in a temporary file for the caller', function ()
     File::delete($path);
 });
 
-test('a refused or empty download returns null and removes its temporary file', function (int $status, string $body) {
+test('a refused or empty download returns null and removes its temporary file', function (int $status, string $body): void {
     $sink = null;
 
     Http::fake(['https://example.com/*' => function (Request $request, array $options) use (&$sink, $body, $status) {
@@ -35,7 +35,7 @@ test('a refused or empty download returns null and removes its temporary file', 
     'empty' => [200, ''],
 ]);
 
-test('a dropped download removes its temporary file and retries the publish on the ladder', function () {
+test('a dropped download removes its temporary file and retries the publish on the ladder', function (): void {
     $sink = null;
 
     Http::fake(['https://example.com/*' => function (Request $request, array $options) use (&$sink) {
@@ -55,7 +55,7 @@ test('a dropped download removes its temporary file and retries the publish on t
     $this->assertFileDoesNotExist($sink);
 });
 
-test('a server that is down or busy retries the publish on the ladder', function (int $status) {
+test('a server that is down or busy retries the publish on the ladder', function (int $status): void {
     $sink = null;
 
     Http::fake(['https://example.com/*' => function (Request $request, array $options) use (&$sink, $status) {
@@ -78,7 +78,7 @@ test('a server that is down or busy retries the publish on the ladder', function
     'too many requests' => [429],
 ]);
 
-test('the download waits the timeout it is given', function () {
+test('the download waits the timeout it is given', function (): void {
     $timeout = null;
 
     Http::fake(['https://example.com/*' => function (Request $request, array $options) use (&$timeout) {

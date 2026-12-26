@@ -15,7 +15,7 @@ use App\Services\PostHogService;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     enablePostHog();
 
     $this->freezeTime();
@@ -29,7 +29,7 @@ beforeEach(function () {
     ]);
 });
 
-test('job is queued on the posthog queue with retries and a timeout', function () {
+test('job is queued on the posthog queue with retries and a timeout', function (): void {
     $job = new TrackLifecycleChange((string) Str::uuid(), null, LifecycleStage::SignedUp, null, null, false);
 
     expect($job->queue)->toBe('posthog')
@@ -37,7 +37,7 @@ test('job is queued on the posthog queue with retries and a timeout', function (
         ->and($job->timeout)->toBe(30);
 });
 
-test('a first stage only identifies the account and its owner', function () {
+test('a first stage only identifies the account and its owner', function (): void {
     Queue::fake();
 
     (new TrackLifecycleChange((string) $this->account->id, null, LifecycleStage::Active, now(), now()->subDay(), true))
@@ -57,7 +57,7 @@ test('a first stage only identifies the account and its owner', function () {
     Queue::assertNotPushed(SendEvent::class, fn (SendEvent $job): bool => $job->method === 'capture');
 });
 
-test('a stage change captures lifecycle_stage.changed for the owner', function () {
+test('a stage change captures lifecycle_stage.changed for the owner', function (): void {
     Queue::fake();
 
     (new TrackLifecycleChange((string) $this->account->id, LifecycleStage::Active, LifecycleStage::AtRisk, now(), null, false))
@@ -74,7 +74,7 @@ test('a stage change captures lifecycle_stage.changed for the owner', function (
         && $job->payload['event'] === ActivationEvent::Reached->value);
 });
 
-test('an activation captures activation.reached with signup age and connected channels', function () {
+test('an activation captures activation.reached with signup age and connected channels', function (): void {
     Queue::fake();
     SocialAccount::factory()->count(2)->create(['workspace_id' => $this->workspace->id]);
     SocialAccount::factory()->disconnected()->create(['workspace_id' => $this->workspace->id]);
@@ -90,7 +90,7 @@ test('an activation captures activation.reached with signup age and connected ch
         && $job->payload['properties']['channels_count'] === 2);
 });
 
-test('an activation without a stage change captures only activation.reached', function () {
+test('an activation without a stage change captures only activation.reached', function (): void {
     Queue::fake();
 
     (new TrackLifecycleChange((string) $this->account->id, LifecycleStage::Churned, LifecycleStage::Churned, null, now(), true))
@@ -102,7 +102,7 @@ test('an activation without a stage change captures only activation.reached', fu
         && $job->payload['event'] === LifecycleEvent::StageChanged->value);
 });
 
-test('an account without an owner only updates the account group', function () {
+test('an account without an owner only updates the account group', function (): void {
     Queue::fake();
     $this->account->forceFill(['owner_id' => null])->saveQuietly();
 
@@ -113,7 +113,7 @@ test('an account without an owner only updates the account group', function () {
     Queue::assertNotPushed(SendEvent::class, fn (SendEvent $job): bool => $job->method !== 'groupIdentify');
 });
 
-test('handle sends the values it was given, not what the account row holds when it runs', function () {
+test('handle sends the values it was given, not what the account row holds when it runs', function (): void {
     Queue::fake();
     $this->account->forceFill(['lifecycle_stage' => LifecycleStage::Active, 'lifecycle_stage_changed_at' => now()->subWeek()])->saveQuietly();
 
@@ -126,7 +126,7 @@ test('handle sends the values it was given, not what the account row holds when 
         && $job->payload['properties']['reached_at'] === now()->toIso8601String());
 });
 
-test('handle returns silently when the account is gone', function () {
+test('handle returns silently when the account is gone', function (): void {
     Queue::fake();
 
     (new TrackLifecycleChange((string) Str::uuid(), LifecycleStage::Active, LifecycleStage::AtRisk, now(), null, false))
@@ -135,7 +135,7 @@ test('handle returns silently when the account is gone', function () {
     Queue::assertNothingPushed();
 });
 
-test('handle does nothing when PostHog is disabled', function () {
+test('handle does nothing when PostHog is disabled', function (): void {
     config(['services.posthog.enabled' => false]);
     Queue::fake();
 

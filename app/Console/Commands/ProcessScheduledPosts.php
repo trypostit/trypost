@@ -21,7 +21,7 @@ class ProcessScheduledPosts extends Command
     {
         Post::query()
             ->due()
-            ->each(function (Post $post) {
+            ->each(function (Post $post): void {
                 try {
                     $claimed = Post::where('id', $post->id)
                         ->where('status', PostStatus::Scheduled)

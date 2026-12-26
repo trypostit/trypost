@@ -13,7 +13,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Queue;
 use Symfony\Component\HttpFoundation\Response;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     $this->travelTo(CarbonImmutable::parse('2026-10-05 08:00', 'America/Sao_Paulo'));
 
@@ -34,7 +34,7 @@ beforeEach(function () {
     ]);
 });
 
-test('single create with queue next queues the post on a slot', function () {
+test('single create with queue next queues the post on a slot', function (): void {
     $response = $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
         'status' => 'scheduled',
         'queue' => 'next',
@@ -47,7 +47,7 @@ test('single create with queue next queues the post on a slot', function () {
     expect($response->json('scheduled_at'))->not->toBeNull();
 });
 
-test('batch create with queue next queues each post', function () {
+test('batch create with queue next queues each post', function (): void {
     $response = $this->withHeaders($this->headers)->postJson(route('api.posts.batch.store'), [
         'status' => 'scheduled',
         'queue' => 'next',
@@ -59,7 +59,7 @@ test('batch create with queue next queues each post', function () {
     expect($response->json('posts.0.scheduled_at'))->not->toBeNull();
 });
 
-test('update with queue next queues a draft', function () {
+test('update with queue next queues a draft', function (): void {
     $post = Post::factory()->forAccount($this->channel)->create([
         'user_id' => $this->user->id,
         'status' => PostStatus::Draft,
@@ -76,7 +76,7 @@ test('update with queue next queues a draft', function () {
     expect($response->json('scheduled_at'))->not->toBeNull();
 });
 
-test('update with queue next and a null scheduled_at keeps the slot of a queued post', function () {
+test('update with queue next and a null scheduled_at keeps the slot of a queued post', function (): void {
     $post = Post::factory()->forAccount($this->channel)->create([
         'user_id' => $this->user->id,
         'status' => PostStatus::Draft,
@@ -102,7 +102,7 @@ test('update with queue next and a null scheduled_at keeps the slot of a queued 
         ->and($post->status)->toBe(PostStatus::Scheduled);
 });
 
-test('queue combined with scheduled_at is rejected', function () {
+test('queue combined with scheduled_at is rejected', function (): void {
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
         'status' => 'scheduled',
         'queue' => 'next',
@@ -121,7 +121,7 @@ test('queue combined with scheduled_at is rejected', function () {
     ])->assertUnprocessable()->assertJsonValidationErrorFor('queue');
 });
 
-test('queue on a channel without posting times is rejected', function () {
+test('queue on a channel without posting times is rejected', function (): void {
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
         'status' => 'scheduled',
         'queue' => 'next',
@@ -140,7 +140,7 @@ test('queue on a channel without posting times is rejected', function () {
     ])->assertUnprocessable()->assertJsonValidationErrorFor('destinations.0.social_account_id');
 });
 
-test('social accounts expose has_posting_schedule', function () {
+test('social accounts expose has_posting_schedule', function (): void {
     $response = $this->withHeaders($this->headers)->getJson(route('api.social-accounts.index'))->assertOk();
 
     $byId = collect($response->json('data'))->keyBy('id');

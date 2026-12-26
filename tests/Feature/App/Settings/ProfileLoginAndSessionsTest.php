@@ -7,7 +7,7 @@ use App\Support\Auth\PasswordRequirements;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
-test('authentication page is displayed', function () {
+test('authentication page is displayed', function (): void {
     $user = User::factory()->create();
 
     $this->actingAs($user)
@@ -22,7 +22,7 @@ test('authentication page is displayed', function () {
         );
 });
 
-test('password can be updated', function () {
+test('password can be updated', function (): void {
     $user = User::factory()->create();
 
     $this->actingAs($user)
@@ -38,7 +38,7 @@ test('password can be updated', function () {
     expect(Hash::check(strongPassword(), $user->refresh()->password))->toBeTrue();
 });
 
-test('password cannot be updated to a weak or compromised password', function (string $password) {
+test('password cannot be updated to a weak or compromised password', function (string $password): void {
     $user = User::factory()->create();
 
     $this->actingAs($user)
@@ -56,7 +56,7 @@ test('password cannot be updated to a weak or compromised password', function (s
     'compromised' => [fn (): string => compromisedPassword()],
 ]);
 
-test('correct password must be provided to update password', function () {
+test('correct password must be provided to update password', function (): void {
     $user = User::factory()->create();
 
     $this->actingAs($user)
@@ -70,12 +70,12 @@ test('correct password must be provided to update password', function () {
         ->assertRedirect(route('app.profile.edit', ['tab' => 'login']));
 });
 
-test('password update requires authentication', function () {
+test('password update requires authentication', function (): void {
     $this->put(route('app.profile.password.update'), [])
         ->assertRedirect(route('login'));
 });
 
-test('password must be confirmed', function () {
+test('password must be confirmed', function (): void {
     $user = User::factory()->create();
 
     $this->actingAs($user)
@@ -88,7 +88,7 @@ test('password must be confirmed', function () {
         ->assertSessionHasErrors('password');
 });
 
-test('user without a password can set one without current_password', function () {
+test('user without a password can set one without current_password', function (): void {
     $user = User::factory()->create(['password' => null, 'google_id' => 'google-123']);
 
     $this->actingAs($user)
@@ -102,7 +102,7 @@ test('user without a password can set one without current_password', function ()
     expect(Hash::check(strongPassword(), $user->refresh()->password))->toBeTrue();
 });
 
-test('disconnect provider removes the link', function () {
+test('disconnect provider removes the link', function (): void {
     $user = User::factory()->create(['google_id' => 'google-123', 'password' => bcrypt('password')]);
 
     $this->actingAs($user)
@@ -113,7 +113,7 @@ test('disconnect provider removes the link', function () {
     expect($user->refresh()->google_id)->toBeNull();
 });
 
-test('disconnect provider blocked when it is the only sign-in method', function () {
+test('disconnect provider blocked when it is the only sign-in method', function (): void {
     $user = User::factory()->create(['google_id' => 'google-123', 'password' => null]);
 
     $this->actingAs($user)
@@ -124,7 +124,7 @@ test('disconnect provider blocked when it is the only sign-in method', function 
     expect($user->refresh()->google_id)->toBe('google-123');
 });
 
-test('disconnect provider rejects unknown provider', function () {
+test('disconnect provider rejects unknown provider', function (): void {
     $user = User::factory()->create();
 
     $this->actingAs($user)
@@ -132,7 +132,7 @@ test('disconnect provider rejects unknown provider', function () {
         ->assertNotFound();
 });
 
-test('logging out other devices needs no password, with or without one set', function (?string $password) {
+test('logging out other devices needs no password, with or without one set', function (?string $password): void {
     config(['session.driver' => 'database']);
 
     $user = User::factory()->create(['password' => $password]);

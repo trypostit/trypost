@@ -9,7 +9,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->user = User::factory()->create();
@@ -22,14 +22,14 @@ beforeEach(function () {
     subscribeAccount($this->user->account);
 });
 
-test('a user inside the app without an AI connected is invited to connect one, right after signing up', function () {
+test('a user inside the app without an AI connected is invited to connect one, right after signing up', function (): void {
     $this->actingAs($this->user->fresh())
         ->get(route('app.calendar'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->where('mcpPrompt.mcp_url', route('mcp.trypost')));
 });
 
-test('the invitation is not shared once an AI is connected or before the workspace can use the app', function (Closure $setup) {
+test('the invitation is not shared once an AI is connected or before the workspace can use the app', function (Closure $setup): void {
     $setup($this->user, $this->workspace);
 
     $this->actingAs($this->user->fresh())
@@ -41,7 +41,7 @@ test('the invitation is not shared once an AI is connected or before the workspa
     'no app access' => [fn (User $user) => $user->account->subscriptions()->delete()],
 ]);
 
-test('the invitation shows on the first page after signing up, though Welcome was seen without app access', function (Closure $access) {
+test('the invitation shows on the first page after signing up, though Welcome was seen without app access', function (Closure $access): void {
     $this->user->account->subscriptions()->delete();
 
     $this->actingAs($this->user->fresh())
@@ -59,7 +59,7 @@ test('the invitation shows on the first page after signing up, though Welcome wa
     'subscription' => [fn (Account $account) => subscribeAccount($account)],
 ]);
 
-test('a revoked connection invites the user again', function () {
+test('a revoked connection invites the user again', function (): void {
     $token = mcpAccessToken($this->user, mcpOauthClient('Claude'), $this->workspace);
     $token->forceFill(['revoked' => true])->save();
 
@@ -68,7 +68,7 @@ test('a revoked connection invites the user again', function () {
         ->assertInertia(fn ($page) => $page->where('mcpPrompt.mcp_url', route('mcp.trypost')));
 });
 
-test('an AI connected to another workspace still invites the user in this one', function () {
+test('an AI connected to another workspace still invites the user in this one', function (): void {
     $other = Workspace::factory()->create([
         'account_id' => $this->user->account_id,
         'user_id' => $this->user->id,
@@ -81,7 +81,7 @@ test('an AI connected to another workspace still invites the user in this one', 
         ->assertInertia(fn ($page) => $page->where('mcpPrompt.mcp_url', route('mcp.trypost')));
 });
 
-test('whether to invite is cached for five minutes', function () {
+test('whether to invite is cached for five minutes', function (): void {
     $this->actingAs($this->user->fresh())
         ->get(route('app.calendar'))
         ->assertInertia(fn ($page) => $page->where('mcpPrompt.mcp_url', route('mcp.trypost')));
@@ -100,7 +100,7 @@ test('whether to invite is cached for five minutes', function () {
         ->assertInertia(fn ($page) => $page->where('mcpPrompt', null));
 });
 
-test('the connection status says whether the AI connected to this workspace, and a connection stops the invitation at once', function () {
+test('the connection status says whether the AI connected to this workspace, and a connection stops the invitation at once', function (): void {
     $this->actingAs($this->user->fresh())
         ->get(route('app.calendar'))
         ->assertInertia(fn ($page) => $page->where('mcpPrompt.mcp_url', route('mcp.trypost')));
@@ -122,7 +122,7 @@ test('the connection status says whether the AI connected to this workspace, and
         ->assertInertia(fn ($page) => $page->where('mcpPrompt', null));
 });
 
-test('a member of the account is invited too, and self-hosted needs no subscription', function (Closure $actor) {
+test('a member of the account is invited too, and self-hosted needs no subscription', function (Closure $actor): void {
     $user = $actor($this->workspace);
 
     $this->actingAs($user->fresh())
@@ -144,7 +144,7 @@ test('a member of the account is invited too, and self-hosted needs no subscript
     }],
 ]);
 
-test('each answer to the invitation is tracked for the workspace account, with the app picked', function (array $payload, McpEvent $event, array $properties) {
+test('each answer to the invitation is tracked for the workspace account, with the app picked', function (array $payload, McpEvent $event, array $properties): void {
     enablePostHog();
     Queue::fake([CaptureAccountEvent::class]);
 
@@ -163,7 +163,7 @@ test('each answer to the invitation is tracked for the workspace account, with t
     'not now' => [['answer' => 'dismiss', 'client' => 'claude'], McpEvent::PromptDismissed, []],
 ]);
 
-test('an unknown answer, or connecting without a known app, is refused and tracks nothing', function (array $payload, string $field) {
+test('an unknown answer, or connecting without a known app, is refused and tracks nothing', function (array $payload, string $field): void {
     enablePostHog();
     Queue::fake([CaptureAccountEvent::class]);
 

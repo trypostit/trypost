@@ -24,7 +24,7 @@ function runShareCardHarness(): array
     return json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 }
 
-test('the card picks the same value ticks as d3, which the page axes use', function () {
+test('the card picks the same value ticks as d3, which the page axes use', function (): void {
     expect(runShareCardHarness()['ticks'])->toEqual([
         'days' => [0, 5, 10, 15, 20, 25],
         'growth' => [-20, -10, 0, 10, 20, 30],
@@ -34,7 +34,7 @@ test('the card picks the same value ticks as d3, which the page axes use', funct
     ]);
 });
 
-test('the card dates the days the page axes date, on whole days only', function () {
+test('the card dates the days the page axes date, on whole days only', function (): void {
     expect(runShareCardHarness()['dates'])->toEqual([
         'combo9' => [0, 2, 4, 6, 8],
         'combo19' => [0, 5, 10, 15],
@@ -43,21 +43,21 @@ test('the card dates the days the page axes date, on whole days only', function 
     ]);
 });
 
-test('the stacked card labels every column that fits and skips evenly when they do not', function () {
+test('the stacked card labels every column that fits and skips evenly when they do not', function (): void {
     expect(runShareCardHarness()['columns'])->toEqual([
         'crowded' => [0, 3, 6, 9, 12],
         'roomy' => [0, 1, 2, 3],
     ]);
 });
 
-test('a value axis runs over the values with zero in it', function () {
+test('a value axis runs over the values with zero in it', function (): void {
     $axis = runShareCardHarness()['axis'];
 
     expect($axis['ticks'])->toEqual([-20, -10, 0, 10, 20, 30])
         ->and($axis['zero'])->toEqualWithDelta(26 / 56, 0.000001);
 });
 
-test('the card draws the same monotone curve as d3: flat before a spike, eased while rising, straight for two points', function () {
+test('the card draws the same monotone curve as d3: flat before a spike, eased while rising, straight for two points', function (): void {
     expect(runShareCardHarness()['curve'])->toEqual([
         'spike' => [
             ['M', 0, 10],
@@ -76,14 +76,14 @@ test('the card draws the same monotone curve as d3: flat before a spike, eased w
     ]);
 });
 
-test('line end labels move apart just enough and stay inside the plot', function () {
+test('line end labels move apart just enough and stay inside the plot', function (): void {
     expect(runShareCardHarness()['labels'])->toEqual([
         'apart' => [100, 124, 300],
         'atTheBottom' => [364, 388],
     ]);
 });
 
-test('the card shades each day with the step d3 gives it on the page heatmap', function () {
+test('the card shades each day with the step d3 gives it on the page heatmap', function (): void {
     expect(runShareCardHarness()['levels'])->toBe([
         'one' => [1],
         'four' => [1, 2, 3, 4],

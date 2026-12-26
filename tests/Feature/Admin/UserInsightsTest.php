@@ -21,7 +21,7 @@ use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
 use Stripe\ApiRequestor;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->now = CarbonImmutable::now('UTC')->startOfDay()->addHours(12);
     $this->travelTo($this->now);
     $this->admin = admin();
@@ -47,7 +47,7 @@ function adminOwnerWithChannel(string $name, Status $status = Status::Connected)
     return [$owner, $channel];
 }
 
-test('usage ranks the accounts by posts, channels, automation and failures, against the period before', function () {
+test('usage ranks the accounts by posts, channels, automation and failures, against the period before', function (): void {
     [$busy, $busyChannel] = adminOwnerWithChannel('Busy');
     [$quiet, $quietChannel] = adminOwnerWithChannel('Quiet');
     subscribeAccount($busy->account);
@@ -75,7 +75,7 @@ test('usage ranks the accounts by posts, channels, automation and failures, agai
         ->toBe(collect(LifecycleStage::appAccessStages())->map->value->all());
 });
 
-test('churn risk flags the paying accounts that stopped, cancel, owe or lost their channels', function () {
+test('churn risk flags the paying accounts that stopped, cancel, owe or lost their channels', function (): void {
     fakeStripeReads(['price_123' => [1900, 'month']]);
 
     [$fine, $fineChannel] = adminOwnerWithChannel('Fine');
@@ -95,7 +95,7 @@ test('churn risk flags the paying accounts that stopped, cancel, owe or lost the
         ->and($churn['accounts'][0]['stage'])->toBe(LifecycleStage::Dormant->value);
 });
 
-test('the people insights page shows usage and churn risk', function () {
+test('the people insights page shows usage and churn risk', function (): void {
     $this->actingAs($this->admin)
         ->get(route('admin.users.insights.index'))
         ->assertOk()
@@ -107,7 +107,7 @@ test('the people insights page shows usage and churn risk', function () {
         );
 });
 
-test('top accounts and churn risk load right after the page when their tab is open, and only when asked for otherwise', function (array $query, ?array $deferred) {
+test('top accounts and churn risk load right after the page when their tab is open, and only when asked for otherwise', function (array $query, ?array $deferred): void {
     $response = $this->actingAs($this->admin)
         ->get(route('admin.users.insights.index', $query))
         ->assertInertia(fn (AssertableInertia $page) => $page->has('overview.totals')->missing('top')->missing('churn'));
@@ -119,7 +119,7 @@ test('top accounts and churn risk load right after the page when their tab is op
     'overview open' => [[], null],
 ]);
 
-test('a user profile reads the account health and churn risk the way the insights do', function () {
+test('a user profile reads the account health and churn risk the way the insights do', function (): void {
     fakeStripeReads(['price_123' => [1900, 'month']]);
 
     [$owner, $channel] = adminOwnerWithChannel('Leaving', Status::TokenExpired);
@@ -138,13 +138,13 @@ test('a user profile reads the account health and churn risk the way the insight
         ->and($health['risk']['signals'])->toEqualCanonicalizing(['dormant', 'cancelling', 'channels_disconnected']);
 });
 
-test('a user profile shows no churn risk for an account that pays nothing', function () {
+test('a user profile shows no churn risk for an account that pays nothing', function (): void {
     [$owner] = adminOwnerWithChannel('Someone');
 
     expect(BuildHealth::execute($owner, 'UTC')['risk'])->toBeNull();
 });
 
-test('a post the network rejected in review counts as failed, as everywhere in the admin', function () {
+test('a post the network rejected in review counts as failed, as everywhere in the admin', function (): void {
     fakeStripeReads(['price_123' => [1900, 'month']]);
     [$owner, $channel] = adminOwnerWithChannel('Rejected');
     subscribeAccount($owner->account, ['created_at' => $this->now->subDays(30)]);
@@ -157,7 +157,7 @@ test('a post the network rejected in review counts as failed, as everywhere in t
         ->and(BuildHealth::execute($owner, 'UTC')['posts']['failed'])->toBe(1);
 });
 
-test('usage counts a post on the day it went out in the viewer\'s zone', function () {
+test('usage counts a post on the day it went out in the viewer\'s zone', function (): void {
     fakeStripeReads(['price_123' => [1900, 'month']]);
     [$owner, $channel] = adminOwnerWithChannel('Night owl');
     subscribeAccount($owner->account, ['created_at' => $this->now->subDays(30)]);
@@ -172,7 +172,7 @@ test('usage counts a post on the day it went out in the viewer\'s zone', functio
         ->and(BuildUsageOverview::execute(CountAccountActivity::execute($utc))['totals']['posts'])->toBe(0);
 });
 
-test('the profile health counts the last 30 days of the viewer\'s own calendar, east of UTC too', function () {
+test('the profile health counts the last 30 days of the viewer\'s own calendar, east of UTC too', function (): void {
     $this->travelTo($this->now->startOfDay()->addHours(23));
     [$owner, $channel] = adminOwnerWithChannel('Early riser');
     channelPostAt($channel, now()->subHour());
@@ -181,7 +181,7 @@ test('the profile health counts the last 30 days of the viewer\'s own calendar, 
         ->and(BuildHealth::execute($owner, 'UTC')['posts']['sent'])->toBe(1);
 });
 
-test('a customer who subscribed again is not new again: the settling days run from their first subscription', function () {
+test('a customer who subscribed again is not new again: the settling days run from their first subscription', function (): void {
     fakeStripeReads(['price_123' => [1900, 'month']]);
     $owner = workspaceOwner(['name' => 'Returning']);
     subscribeAccount($owner->account, ['stripe_status' => 'canceled', 'created_at' => $this->now->subDays(400), 'ends_at' => $this->now->subDays(30)]);
@@ -191,7 +191,7 @@ test('a customer who subscribed again is not new again: the settling days run fr
     expect(BuildChurnRisk::assess($owner->account->fresh(), LifecycleStage::Onboarding, $activity)['signals'])->toContain('no_channels');
 });
 
-test('an abandoned checkout long ago does not make a new customer settled', function () {
+test('an abandoned checkout long ago does not make a new customer settled', function (): void {
     fakeStripeReads(['price_123' => [1900, 'month']]);
     $owner = workspaceOwner(['name' => 'Second try']);
     subscribeAccount($owner->account, ['stripe_status' => 'incomplete_expired', 'created_at' => $this->now->subDays(90)]);
@@ -201,7 +201,7 @@ test('an abandoned checkout long ago does not make a new customer settled', func
     expect(BuildChurnRisk::assess($owner->account->fresh(), LifecycleStage::Onboarding, $activity)['signals'])->not->toContain('no_channels');
 });
 
-test('each churn signal weighs into the risk level', function (array $subscription, LifecycleStage $stage, ?array $channels, array $posts, array $signals, ?string $level) {
+test('each churn signal weighs into the risk level', function (array $subscription, LifecycleStage $stage, ?array $channels, array $posts, array $signals, ?string $level): void {
     fakeStripeReads(['price_123' => [1900, 'month']]);
     [$owner] = adminOwnerWithChannel('Someone');
     subscribeAccount($owner->account, [...$subscription, 'created_at' => $this->now->subDays(30)]);
@@ -236,7 +236,7 @@ test('each churn signal weighs into the risk level', function (array $subscripti
     'one of three channels broken' => [[], LifecycleStage::Active, ['total' => 3, 'disconnected' => 1], [5, 5, 0], [], null],
 ]);
 
-test('churn risk lists the heaviest risk first, then the account paying most, and counts the levels and signals', function () {
+test('churn risk lists the heaviest risk first, then the account paying most, and counts the levels and signals', function (): void {
     fakeStripeReads(['price_123' => [1900, 'month'], 'price_big' => [5000, 'month']]);
     [$worst, $worstChannel] = adminOwnerWithChannel('Worst', Status::TokenExpired);
     channelPostAt($worstChannel, $this->now->subDays(30));
@@ -258,7 +258,7 @@ test('churn risk lists the heaviest risk first, then the account paying most, an
         ->and(collect($churn['signals'])->pluck('count', 'signal')->all())->toEqual(['cancelling' => 3, 'dormant' => 1, 'channels_disconnected' => 1]);
 });
 
-test('top accounts count the channels that still publish, not the disconnected ones', function () {
+test('top accounts count the channels that still publish, not the disconnected ones', function (): void {
     [$owner, $channel] = adminOwnerWithChannel('Half connected');
     SocialAccount::factory()->create(['workspace_id' => $owner->current_workspace_id, 'platform' => Platform::X, 'status' => Status::TokenExpired]);
     channelPostAt($channel, $this->now->subHour());
@@ -268,7 +268,7 @@ test('top accounts count the channels that still publish, not the disconnected o
     expect(collect($top)->firstWhere('user_id', $owner->id)['channels'])->toBe(1);
 });
 
-test('an account whose channels are all disconnected is not a top account by channels', function () {
+test('an account whose channels are all disconnected is not a top account by channels', function (): void {
     [$owner] = adminOwnerWithChannel('All disconnected', Status::TokenExpired);
 
     $top = ListTopAccounts::execute(CountAccountActivity::execute(insightsRange($this->now->subDays(6)->toDateString(), $this->now->toDateString(), 'UTC')));
@@ -276,7 +276,7 @@ test('an account whose channels are all disconnected is not a top account by cha
     expect(collect($top)->pluck('user_id'))->not->toContain($owner->id);
 });
 
-test('usage spreads the paying accounts by how many channels they have, and every account by how many posts it sent', function () {
+test('usage spreads the paying accounts by how many channels they have, and every account by how many posts it sent', function (): void {
     [$one, $oneChannel] = adminOwnerWithChannel('One');
     channelPostAt($oneChannel, $this->now->subHour());
     [$two, $twoChannel] = adminOwnerWithChannel('Two');
@@ -296,7 +296,7 @@ test('usage spreads the paying accounts by how many channels they have, and ever
         ->and(collect($usage['post_buckets'])->pluck('count', 'key')->all())->toBe(['1-5' => 1, '6-20' => 1, '21-100' => 0, '101+' => 0]);
 });
 
-test('an account that renewed after cancelling is read through the subscription it pays now', function () {
+test('an account that renewed after cancelling is read through the subscription it pays now', function (): void {
     fakeStripeReads(['price_123' => [1900, 'month'], 'price_old' => [1200, 'month']]);
     [$owner, $channel] = adminOwnerWithChannel('Renewed');
     channelPostAt($channel, $this->now->subHour());
@@ -309,7 +309,7 @@ test('an account that renewed after cancelling is read through the subscription 
         ->and(BuildHealth::execute($owner, 'UTC')['risk'])->toBe(['signals' => [], 'level' => null, 'mrr_cents' => 1900]);
 });
 
-test('a customer who subscribed less than the settling days ago is not flagged for having no channel or post yet', function () {
+test('a customer who subscribed less than the settling days ago is not flagged for having no channel or post yet', function (): void {
     fakeStripeReads(['price_123' => [1900, 'month']]);
     $owner = workspaceOwner(['name' => 'Newcomer']);
     subscribeAccount($owner->account, ['created_at' => $this->now->subDays(BuildChurnRisk::SETTLING_DAYS - 4)]);
@@ -322,7 +322,7 @@ test('a customer who subscribed less than the settling days ago is not flagged f
         ->and($risk['level'])->toBeNull();
 });
 
-test('the lifecycle counts only the accounts with access, by stage', function () {
+test('the lifecycle counts only the accounts with access, by stage', function (): void {
     [$customer, $channel] = adminOwnerWithChannel('Customer');
     subscribeAccount($customer->account);
     channelPostAt($channel, $this->now->subDay());

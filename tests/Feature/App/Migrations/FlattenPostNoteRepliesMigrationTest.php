@@ -8,12 +8,12 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->migration = require database_path('migrations/2026_10_02_141102_flatten_replies_and_drop_reactions_from_post_notes_table.php');
     $this->workspaceIds = [];
 });
 
-afterEach(function () {
+afterEach(function (): void {
     if (Schema::hasColumn('post_notes', 'parent_id')) {
         $this->migration->up();
     }
@@ -28,7 +28,7 @@ afterEach(function () {
     DB::table('accounts')->whereIn('id', $accountIds)->delete();
 });
 
-test('replies become top-level notes and the reply and reaction columns are dropped', function () {
+test('replies become top-level notes and the reply and reaction columns are dropped', function (): void {
     $this->migration->down();
 
     $workspace = Workspace::factory()->create();
@@ -71,7 +71,7 @@ test('replies become top-level notes and the reply and reaction columns are drop
     expect(DB::table('post_notes')->where('id', $replyId)->exists())->toBeTrue();
 });
 
-test('down re-adds the nullable reply and reaction columns', function () {
+test('down re-adds the nullable reply and reaction columns', function (): void {
     $this->migration->down();
 
     expect(Schema::hasColumns('post_notes', ['parent_id', 'reactions']))->toBeTrue();

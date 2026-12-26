@@ -11,7 +11,7 @@ function adminNetworkPermissions(Platform $platform): array
     return collect(BuildNetworkPermissions::execute())->firstWhere('platform', $platform->value);
 }
 
-test('lists each requested scope with the features that use it', function () {
+test('lists each requested scope with the features that use it', function (): void {
     config([
         'trypost.platforms.threads.scopes' => ['threads_basic', 'threads_content_publish', 'threads_manage_replies', 'extra_scope'],
         'trypost.platforms.threads.required_scopes' => ['threads_basic'],
@@ -29,7 +29,7 @@ test('lists each requested scope with the features that use it', function () {
         ->and($scopes->get('extra_scope'))->toMatchArray(['needed_to_connect' => false, 'features' => []]);
 });
 
-test('a feature whose scope the connect does not ask for is off and names the scope', function () {
+test('a feature whose scope the connect does not ask for is off and names the scope', function (): void {
     config([
         'trypost.platforms.threads.permissions.thread_replies' => ['scopes' => ['threads_manage_replies']],
         'trypost.platforms.threads.scopes' => ['threads_basic', 'threads_content_publish'],
@@ -41,7 +41,7 @@ test('a feature whose scope the connect does not ask for is off and names the sc
         ->and($replies['missing'])->toBe(['threads_manage_replies']);
 });
 
-test('a scope the connect always asks for is required, alone or as one of a requirement\'s alternatives', function () {
+test('a scope the connect always asks for is required, alone or as one of a requirement\'s alternatives', function (): void {
     config([
         'trypost.platforms.mastodon.enabled' => true,
         'trypost.platforms.mastodon.scopes' => ['read:accounts', 'read:statuses', 'write:statuses', 'write:media'],

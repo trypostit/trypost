@@ -10,7 +10,7 @@ use Stripe\ApiRequestor;
 
 afterEach(fn () => ApiRequestor::setHttpClient(null));
 
-test('a price is worth its amount per month, whatever interval Stripe bills it on', function (array $price, float $monthly) {
+test('a price is worth its amount per month, whatever interval Stripe bills it on', function (array $price, float $monthly): void {
     fakeStripeReads(['price_any' => $price]);
 
     expect(round(StripePriceAmounts::monthlyCents('price_any'), 2))->toBe($monthly);
@@ -21,7 +21,7 @@ test('a price is worth its amount per month, whatever interval Stripe bills it o
     'weekly' => [[500, 'week'], round(500 * 52 / 12, 2)],
 ]);
 
-test('a subscription is worth its price times its quantity', function () {
+test('a subscription is worth its price times its quantity', function (): void {
     fakeStripeReads(['price_any' => [1900, 'month']]);
     $subscription = subscribeAccount(User::factory()->create()->account, ['stripe_price' => 'price_any', 'quantity' => 3]);
 
@@ -29,7 +29,7 @@ test('a subscription is worth its price times its quantity', function () {
         ->and(StripePriceAmounts::forSubscription(new Subscription(['stripe_price' => null])))->toBeNull();
 });
 
-test('a price is read from Stripe once and kept', function () {
+test('a price is read from Stripe once and kept', function (): void {
     $stripe = fakeStripeReads(['price_any' => [1900, 'month']]);
 
     StripePriceAmounts::monthlyCents('price_any');
@@ -40,7 +40,7 @@ test('a price is read from Stripe once and kept', function () {
     expect($stripe->requests)->toBe(1);
 });
 
-test('a price Stripe cannot tell is unknown, and kept a minute before Stripe is asked again', function () {
+test('a price Stripe cannot tell is unknown, and kept a minute before Stripe is asked again', function (): void {
     $stripe = fakeStripeReads(down: true);
 
     expect(StripePriceAmounts::monthlyCents('price_any'))->toBeNull();

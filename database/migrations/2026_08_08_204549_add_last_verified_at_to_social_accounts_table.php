@@ -10,14 +10,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('social_accounts', function (Blueprint $table) {
+        Schema::table('social_accounts', function (Blueprint $table): void {
             $table->timestamp('last_verified_at')->nullable()->after('last_used_at');
         });
     }
 
     public function down(): void
     {
-        Schema::table('social_accounts', function (Blueprint $table) {
+        Schema::table('social_accounts', function (Blueprint $table): void {
             $table->dropColumn('last_verified_at');
         });
     }

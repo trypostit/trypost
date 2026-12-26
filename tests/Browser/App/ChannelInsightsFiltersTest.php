@@ -49,7 +49,7 @@ function insightsFilterPublication(SocialAccount $account, User $user, CarbonImm
     return $publication;
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $user = User::factory()->create();
@@ -70,7 +70,7 @@ beforeEach(function () {
     $this->actingAs($this->user);
 });
 
-test('the post type filter lists this platform types and narrows the URL and the totals', function () {
+test('the post type filter lists this platform types and narrows the URL and the totals', function (): void {
     $page = visit(route('app.channels.insights', $this->instagram));
     waitFor($page, '@insights-post-type-filter');
 
@@ -97,7 +97,7 @@ test('the post type filter lists this platform types and narrows the URL and the
         ->assertNoJavaScriptErrors();
 });
 
-test('history navigation re-syncs the label filter with the page', function () {
+test('history navigation re-syncs the label filter with the page', function (): void {
     $page = visit(route('app.channels.insights', $this->instagram));
     waitFor($page, '@insights-label-filter');
 
@@ -119,7 +119,7 @@ test('history navigation re-syncs the label filter with the page', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('on a phone both filters show only their icon and chevron', function () {
+test('on a phone both filters show only their icon and chevron', function (): void {
     $page = visit(route('app.channels.insights', $this->instagram))->resize(390, 844);
     waitFor($page, '@insights-post-type-filter');
 
@@ -132,7 +132,7 @@ test('on a phone both filters show only their icon and chevron', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the post type filter search matches each word typed in any order and ignores case', function () {
+test('the post type filter search matches each word typed in any order and ignores case', function (): void {
     $page = visit(route('app.channels.insights', $this->instagram));
     waitFor($page, '@insights-post-type-filter');
     $page->click('@insights-post-type-filter');
@@ -145,7 +145,7 @@ test('the post type filter search matches each word typed in any order and ignor
         ->assertNoJavaScriptErrors();
 });
 
-test('a YouTube channel shows no post type filter and no type tag', function (Platform $platform, ContentType $contentType, PublicationContentType $publicationType) {
+test('a YouTube channel shows no post type filter and no type tag', function (Platform $platform, ContentType $contentType, PublicationContentType $publicationType): void {
     $channel = SocialAccount::factory()->create(['workspace_id' => $this->instagram->workspace_id, 'platform' => $platform]);
     $publication = insightsFilterPublication($channel, $this->user, CarbonImmutable::today('UTC')->subDays(2)->setTime(10, 0), 10, $contentType, publicationType: $publicationType);
 
@@ -160,7 +160,7 @@ test('a YouTube channel shows no post type filter and no type tag', function (Pl
     'YouTube' => [Platform::YouTube, ContentType::YouTubeShort, PublicationContentType::Short],
 ]);
 
-test('a channel without the post type filter keeps the type tag', function (Platform $platform, ContentType $contentType) {
+test('a channel without the post type filter keeps the type tag', function (Platform $platform, ContentType $contentType): void {
     $channel = SocialAccount::factory()->create(['workspace_id' => $this->instagram->workspace_id, 'platform' => $platform]);
     $publication = insightsFilterPublication($channel, $this->user, CarbonImmutable::today('UTC')->subDays(2)->setTime(10, 0), 10, $contentType, publicationType: PublicationContentType::Video);
 
@@ -178,7 +178,7 @@ test('a channel without the post type filter keeps the type tag', function (Plat
     'Mastodon' => [Platform::Mastodon, ContentType::MastodonPost],
 ]);
 
-test('a TikTok channel keeps the post type filter but shows no type tag', function () {
+test('a TikTok channel keeps the post type filter but shows no type tag', function (): void {
     $channel = SocialAccount::factory()->create(['workspace_id' => $this->instagram->workspace_id, 'platform' => Platform::TikTok]);
     $publication = insightsFilterPublication($channel, $this->user, CarbonImmutable::today('UTC')->subDays(2)->setTime(10, 0), 10, ContentType::TikTokPhoto, publicationType: PublicationContentType::Video);
 
@@ -190,7 +190,7 @@ test('a TikTok channel keeps the post type filter but shows no type tag', functi
         ->assertNoJavaScriptErrors();
 });
 
-test('the post type filter leaves a gap between the search and the first type', function () {
+test('the post type filter leaves a gap between the search and the first type', function (): void {
     $page = visit(route('app.channels.insights', $this->instagram));
     waitFor($page, '@insights-post-type-filter');
     $page->click('@insights-post-type-filter');
@@ -200,7 +200,7 @@ test('the post type filter leaves a gap between the search and the first type', 
         ->assertNoJavaScriptErrors();
 });
 
-test('a type already in the URL keeps the post type filter on a network without it so it can be cleared', function () {
+test('a type already in the URL keeps the post type filter on a network without it so it can be cleared', function (): void {
     $channel = SocialAccount::factory()->create(['workspace_id' => $this->instagram->workspace_id, 'platform' => Platform::Threads]);
     $publication = insightsFilterPublication($channel, $this->user, CarbonImmutable::today('UTC')->subDays(2)->setTime(10, 0), 10, ContentType::ThreadsPost);
 

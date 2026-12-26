@@ -14,7 +14,7 @@ use App\Models\Workspace;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Bus;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Bus::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $this->travelTo('2026-10-02 01:30:00 UTC');
 
@@ -42,7 +42,7 @@ function publicationsOnUserTodaySelection(string $range): array
     return app(ResolveAnalyticsRangePreset::class)->selection(['range' => $range], 'America/Sao_Paulo')['selection'];
 }
 
-test('a post published late in the user evening counts in a preset ending on the user today', function (string $range) {
+test('a post published late in the user evening counts in a preset ending on the user today', function (string $range): void {
     $report = app(BuildWorkspaceAnalyticsReport::class)->forSelection($this->workspace, publicationsOnUserTodaySelection($range), clampToBounds: false);
     $lastBucket = collect(data_get($report, 'posts.buckets'))->last();
 
@@ -54,7 +54,7 @@ test('a post published late in the user evening counts in a preset ending on the
         ->and(data_get($report, 'top_posts.reactions.0.id'))->toBe($this->publication->id);
 })->with(['7d', '30d', 'mtd']);
 
-test('channel insights list a post published late in the user evening', function () {
+test('channel insights list a post published late in the user evening', function (): void {
     $analytics = app(BuildWorkspaceAnalyticsReport::class);
     ['range' => $range, 'bounds' => $bounds] = $analytics->resolveRange($this->workspace, publicationsOnUserTodaySelection('7d'), [$this->account->id], false);
 
@@ -63,7 +63,7 @@ test('channel insights list a post published late in the user evening', function
         ->toBe([$this->publication->id]);
 });
 
-test('a range that ended before the user today does not take a later post', function () {
+test('a range that ended before the user today does not take a later post', function (): void {
     $report = app(BuildWorkspaceAnalyticsReport::class)->forSelection(
         $this->workspace,
         ['start' => '2026-09-24', 'end' => '2026-09-30'],

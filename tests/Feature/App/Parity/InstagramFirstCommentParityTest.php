@@ -18,12 +18,12 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
 });
 
-test('instagram first comments can be saved as a draft before a reconnect and then scheduled', function (string $surface, Platform $platform, array $publishScopes, string $commentScope, ContentType $type) {
+test('instagram first comments can be saved as a draft before a reconnect and then scheduled', function (string $surface, Platform $platform, array $publishScopes, string $commentScope, ContentType $type): void {
     config(["trypost.platforms.{$platform->value}.scopes" => [...$publishScopes, $commentScope]]);
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -77,7 +77,7 @@ test('instagram first comments can be saved as a draft before a reconnect and th
     'reel' => [ContentType::InstagramReel],
 ]);
 
-test('approval rechecks an instagram comment grant that was revoked while awaiting approval', function (string $surface) {
+test('approval rechecks an instagram comment grant that was revoked while awaiting approval', function (string $surface): void {
     $channel = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     $requester = workspaceMember($this->workspace, 'approval');
     $post = Post::factory()->forAccount($channel)->pendingApproval()->create([
@@ -100,7 +100,7 @@ test('approval rechecks an instagram comment grant that was revoked while awaiti
     expect($post->fresh()->status)->toBe(Status::PendingApproval);
 })->with(['web', 'api', 'mcp']);
 
-test('changing a queued instagram story reports its comment format restriction before a missing grant', function (string $action, string $errorField) {
+test('changing a queued instagram story reports its comment format restriction before a missing grant', function (string $action, string $errorField): void {
     $scopes = ['instagram_business_basic', 'instagram_business_content_publish'];
     config(['trypost.platforms.instagram.scopes' => [...$scopes, 'instagram_business_manage_comments']]);
     $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id, 'scopes' => $scopes]);
@@ -129,7 +129,7 @@ test('changing a queued instagram story reports its comment format restriction b
     'reorder queue' => ['reorder', 'post_ids'],
 ]);
 
-test('an instagram story with a comment reports the format restriction before the missing comment grant', function (string $surface, Platform $platform, array $publishScopes, string $commentScope) {
+test('an instagram story with a comment reports the format restriction before the missing comment grant', function (string $surface, Platform $platform, array $publishScopes, string $commentScope): void {
     config(["trypost.platforms.{$platform->value}.scopes" => [...$publishScopes, $commentScope]]);
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -157,7 +157,7 @@ test('an instagram story with a comment reports the format restriction before th
     'facebook login' => [Platform::InstagramFacebook, ['instagram_basic', 'pages_read_engagement', 'instagram_content_publish'], 'instagram_manage_comments'],
 ]);
 
-test('every surface refuses a second instagram comment, a comment with media and a comment over 2,200 characters', function (string $surface, string $case) {
+test('every surface refuses a second instagram comment, a comment with media and a comment over 2,200 characters', function (string $surface, string $case): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -199,7 +199,7 @@ test('every surface refuses a second instagram comment, a comment with media and
     expect($post->fresh()->status)->toBe(Status::Draft);
 })->with(['web', 'api', 'mcp'])->with(['second comment', 'media', 'too long']);
 
-test('no surface stores a post as an instagram comment', function (string $surface, Platform $platform) {
+test('no surface stores a post as an instagram comment', function (string $surface, Platform $platform): void {
     $account = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => $platform]);
     $post = Post::factory()->forAccount($account, ContentType::InstagramFeed)->draft()->create(['user_id' => $this->user->id]);
 

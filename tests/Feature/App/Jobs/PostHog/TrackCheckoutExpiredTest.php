@@ -12,7 +12,7 @@ use App\Models\User;
 use App\Services\PostHogService;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     enablePostHog();
 
     $this->account = Account::factory()->create(['plan_id' => null]);
@@ -35,7 +35,7 @@ beforeEach(function () {
     ];
 });
 
-test('job is queued on the posthog queue', function () {
+test('job is queued on the posthog queue', function (): void {
     $job = new TrackCheckoutExpired((string) $this->account->id, $this->payload);
 
     expect($job->queue)->toBe('posthog')
@@ -43,7 +43,7 @@ test('job is queued on the posthog queue', function () {
         ->and($job->timeout)->toBe(30);
 });
 
-test('captures checkout.expired on the owner with plan and offer', function () {
+test('captures checkout.expired on the owner with plan and offer', function (): void {
     Queue::fake();
 
     (new TrackCheckoutExpired((string) $this->account->id, $this->payload))
@@ -63,7 +63,7 @@ test('captures checkout.expired on the owner with plan and offer', function () {
     });
 });
 
-test('sends no offer when the session had none', function () {
+test('sends no offer when the session had none', function (): void {
     unset($this->payload['data']['object']['metadata']['trypost_offer_slug']);
     Queue::fake();
 
@@ -76,7 +76,7 @@ test('sends no offer when the session had none', function () {
     );
 });
 
-test('sends a null plan when the session carries an unknown plan slug', function () {
+test('sends a null plan when the session carries an unknown plan slug', function (): void {
     $this->payload['data']['object']['metadata']['trypost_plan_slug'] = 'unknown';
     Queue::fake();
 
@@ -89,7 +89,7 @@ test('sends a null plan when the session carries an unknown plan slug', function
     );
 });
 
-test('sends empty plan, interval and offer when the session has no metadata', function () {
+test('sends empty plan, interval and offer when the session has no metadata', function (): void {
     unset($this->payload['data']['object']['metadata']);
     Queue::fake();
 
@@ -105,7 +105,7 @@ test('sends empty plan, interval and offer when the session has no metadata', fu
     });
 });
 
-test('skips when the account is already subscribed', function (string $status, bool $onGracePeriod) {
+test('skips when the account is already subscribed', function (string $status, bool $onGracePeriod): void {
     $this->account->subscriptions()->create([
         'type' => Account::SUBSCRIPTION_NAME,
         'stripe_id' => 'sub_existing',
@@ -127,7 +127,7 @@ test('skips when the account is already subscribed', function (string $status, b
     'canceled on grace period' => ['active', true],
 ]);
 
-test('returns silently when the account does not exist', function () {
+test('returns silently when the account does not exist', function (): void {
     Queue::fake();
 
     (new TrackCheckoutExpired('00000000-0000-0000-0000-000000000000', $this->payload))
@@ -136,7 +136,7 @@ test('returns silently when the account does not exist', function () {
     Queue::assertNothingPushed();
 });
 
-test('returns silently when the account has no owner', function () {
+test('returns silently when the account has no owner', function (): void {
     $this->account->update(['owner_id' => null]);
     Queue::fake();
 

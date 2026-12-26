@@ -53,7 +53,7 @@ function openDetailsFromCard(mixed $page, string $key): void
     waitFor($page, "@post-details-{$key}");
 }
 
-test('post details lists the posts created together and switches between them', function () {
+test('post details lists the posts created together and switches between them', function (): void {
     [$user, $posts] = detailsGroupSetup(3);
     [$first, $second, $draft] = $posts->all();
     $draft->update(['status' => PostStatus::Draft, 'schedule_mode' => null, 'scheduled_at' => null]);
@@ -93,7 +93,7 @@ test('post details lists the posts created together and switches between them', 
         ->assertNoJavaScriptErrors();
 });
 
-test('post details of a post created alone has no rail', function () {
+test('post details of a post created alone has no rail', function (): void {
     [$user, $posts] = detailsGroupSetup(1);
     $post = $posts->first();
     $this->actingAs($user);
@@ -107,7 +107,7 @@ test('post details of a post created alone has no rail', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the channels rail stays in place while only the post details scroll', function () {
+test('the channels rail stays in place while only the post details scroll', function (): void {
     [$user, $posts] = detailsGroupSetup(3);
     [$first] = $posts->all();
     $first->update(['content' => collect(range(1, 80))->map(fn (int $line): string => "<p>Line {$line} of a long post</p>")->implode('')]);

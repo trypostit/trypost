@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-test('dialog and slide-over footers put cancel before their action', function () {
+test('dialog and slide-over footers put cancel before their action', function (): void {
     $root = dirname(__DIR__, 2);
     $files = new RecursiveIteratorIterator(new RecursiveDirectoryIterator($root.'/resources/js'));
     $checked = 0;

@@ -35,17 +35,17 @@ use Inertia\Testing\AssertableInertia;
 use Stripe\ApiRequestor;
 use Stripe\HttpClient\ClientInterface;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->admin = admin(['name' => 'Admin']);
     $this->user = workspaceOwner(['name' => 'Grace', 'utm_source' => 'google', 'google_id' => 'g-1'], ['name' => 'Grace Co']);
     $this->workspace = $this->user->currentWorkspace;
 });
 
-afterEach(function () {
+afterEach(function (): void {
     ApiRequestor::setHttpClient(null);
 });
 
-test('the overview shows how the user signs in, came in and was last seen', function () {
+test('the overview shows how the user signs in, came in and was last seen', function (): void {
     $this->freezeSecond();
     config(['session.driver' => 'database']);
     DB::table('sessions')->insert(['id' => 'sess-1', 'user_id' => $this->user->id, 'ip_address' => '203.0.113.7', 'user_agent' => 'Safari', 'payload' => '', 'last_activity' => now()->timestamp]);
@@ -61,7 +61,7 @@ test('the overview shows how the user signs in, came in and was last seen', func
         );
 });
 
-test('the overview links to the Stripe dashboard without a dashboard configuration', function () {
+test('the overview links to the Stripe dashboard without a dashboard configuration', function (): void {
     config([
         'cashier.secret' => 'rk_test_fake',
         'services.stripe' => [],
@@ -75,7 +75,7 @@ test('the overview links to the Stripe dashboard without a dashboard configurati
         );
 });
 
-test('the overview of a user who only signs in with GitHub and has no account shows no password', function () {
+test('the overview of a user who only signs in with GitHub and has no account shows no password', function (): void {
     $user = User::factory()->create(['password' => null, 'github_id' => 'gh-1']);
     $user->forceFill(['account_id' => null])->saveQuietly();
 
@@ -87,7 +87,7 @@ test('the overview of a user who only signs in with GitHub and has no account sh
         );
 });
 
-test('the overview names the tool the user used before and keeps their language and zone with their preferences', function () {
+test('the overview names the tool the user used before and keeps their language and zone with their preferences', function (): void {
     $this->user->update(['previous_software' => PreviousSoftware::SproutSocial, 'locale' => Locale::PortugueseBrazil, 'timezone' => 'America/Sao_Paulo']);
 
     $this->actingAs($this->admin)
@@ -101,7 +101,7 @@ test('the overview names the tool the user used before and keeps their language 
         );
 });
 
-test('the posts tab leaves imported posts out and lists the latest failures first, undated ones last, up to the limit', function () {
+test('the posts tab leaves imported posts out and lists the latest failures first, undated ones last, up to the limit', function (): void {
     $channel = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X]);
     Post::factory()->forAccount($channel)->published()->imported()->count(3)->create(['user_id' => $this->user->id]);
     $undated = Post::factory()->forAccount($channel)->failed()->create(['user_id' => $this->user->id, 'publication_updated_at' => null]);
@@ -123,7 +123,7 @@ test('the posts tab leaves imported posts out and lists the latest failures firs
         ));
 });
 
-test('the workspaces tab lists channels, members and pending invites', function () {
+test('the workspaces tab lists channels, members and pending invites', function (): void {
     SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedInPage, 'status' => Status::TokenExpired]);
     SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X]);
     Invite::factory()->create(['account_id' => $this->user->account_id, 'email' => 'new@example.test']);
@@ -143,7 +143,7 @@ test('the workspaces tab lists channels, members and pending invites', function 
         ));
 });
 
-test('the workspaces tab links each channel to its profile on the network', function () {
+test('the workspaces tab links each channel to its profile on the network', function (): void {
     SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X, 'username' => 'gracehopper', 'position' => 1]);
     SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X, 'username' => null, 'position' => 2]);
 
@@ -157,7 +157,7 @@ test('the workspaces tab links each channel to its profile on the network', func
         ));
 });
 
-test('the workspaces tab shows the latest follower count of each channel', function () {
+test('the workspaces tab shows the latest follower count of each channel', function (): void {
     $measured = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X, 'position' => 1]);
     SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X, 'position' => 2]);
     $identity = ['workspace_id' => $this->workspace->id, 'social_account_id' => $measured->id, 'social_account_key' => $measured->id, 'network' => 'x', 'platform' => Platform::X, 'platform_user_id' => $measured->platform_user_id];
@@ -175,7 +175,7 @@ test('the workspaces tab shows the latest follower count of each channel', funct
         ));
 });
 
-test('the workspaces tab keeps the follower count a channel had before it was connected again', function () {
+test('the workspaces tab keeps the follower count a channel had before it was connected again', function (): void {
     $reconnected = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X]);
     AnalyticsAccountDailySnapshot::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -196,7 +196,7 @@ test('the workspaces tab keeps the follower count a channel had before it was co
         ));
 });
 
-test('loading workspaces reads followers with the same number of queries however many channels there are', function () {
+test('loading workspaces reads followers with the same number of queries however many channels there are', function (): void {
     $queries = function (): int {
         $user = $this->user->fresh();
         DB::flushQueryLog();
@@ -222,7 +222,7 @@ test('loading workspaces reads followers with the same number of queries however
     expect($queries())->toBe($withOneChannel);
 });
 
-test('the workspaces tab shows each workspace the follower count of its own channel of a shared account', function () {
+test('the workspaces tab shows each workspace the follower count of its own channel of a shared account', function (): void {
     $other = Workspace::factory()->create(['account_id' => $this->user->account_id, 'name' => 'Grace Labs']);
     $other->members()->attach($this->user->id, membershipPivot('admin'));
     collect([[$this->workspace, 1500], [$other, 1600]])->each(function (array $workspaceAndFollowers): void {
@@ -252,7 +252,7 @@ test('the workspaces tab shows each workspace the follower count of its own chan
         ));
 });
 
-test('the workspaces tab counts the channels of each workspace by network', function () {
+test('the workspaces tab counts the channels of each workspace by network', function (): void {
     $other = Workspace::factory()->create(['account_id' => $this->user->account_id, 'name' => 'Grace Labs']);
     $other->members()->attach($this->user->id, membershipPivot('admin'));
     SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Instagram]);
@@ -273,7 +273,7 @@ test('the workspaces tab counts the channels of each workspace by network', func
         ));
 });
 
-test('loading workspaces by itself does not query account ownership for each workspace', function () {
+test('loading workspaces by itself does not query account ownership for each workspace', function (): void {
     $accountsTable = DB::connection()->getQueryGrammar()->wrapTable('accounts');
     $accountReads = function () use ($accountsTable): int {
         $user = $this->user->fresh();
@@ -300,7 +300,7 @@ test('loading workspaces by itself does not query account ownership for each wor
     expect($accountReads())->toBe($withOneWorkspace);
 });
 
-test('the posts tab counts posts by network and status and the workspace content', function () {
+test('the posts tab counts posts by network and status and the workspace content', function (): void {
     $channel = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X]);
     Post::factory()->forAccount($channel)->published()->count(2)->create(['user_id' => $this->user->id]);
     Post::factory()->forAccount($channel)->failed()->count(2)->create(['user_id' => $this->user->id]);
@@ -320,7 +320,7 @@ test('the posts tab counts posts by network and status and the workspace content
         ));
 });
 
-test('the posts tab groups variants of the same network together', function () {
+test('the posts tab groups variants of the same network together', function (): void {
     foreach ([Platform::Instagram, Platform::InstagramFacebook, Platform::LinkedIn, Platform::LinkedInPage] as $platform) {
         $channel = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => $platform]);
         channelPostAt($channel, now()->subHour(), attributes: ['user_id' => $this->user->id]);
@@ -340,7 +340,7 @@ test('the posts tab groups variants of the same network together', function () {
         ));
 });
 
-test('the integrations tab lists api keys, AI apps, webhooks by host and media sources', function () {
+test('the integrations tab lists api keys, AI apps, webhooks by host and media sources', function (): void {
     $this->travel(-1)->days();
     $revoked = AccessToken::query()->findOrFail($this->user->createToken('Old')->token->id);
     $revoked->revoke();
@@ -377,7 +377,7 @@ test('the integrations tab lists api keys, AI apps, webhooks by host and media s
         ));
 });
 
-test('the integrations tab shows an MCP app with a renewable access token once per workspace', function () {
+test('the integrations tab shows an MCP app with a renewable access token once per workspace', function (): void {
     $this->freezeSecond();
     $clientId = mcpOauthClient('Claude');
     $recoverable = mcpAccessToken($this->user, $clientId, $this->workspace);
@@ -411,7 +411,7 @@ test('the integrations tab shows an MCP app with a renewable access token once p
         ));
 });
 
-test('the billing tab shows the stored subscription and reads cards and discount from Stripe', function () {
+test('the billing tab shows the stored subscription and reads cards and discount from Stripe', function (): void {
     subscribeAccount($this->user->account, ['type' => 'legacy', 'stripe_id' => 'sub_old', 'stripe_status' => 'canceled', 'stripe_price' => 'price_old', 'ends_at' => now()->subMonth()]);
     fakeStripeBilling($this->user->account, coupon: ['name' => 'Black Friday', 'percent_off' => 50, 'duration' => 'once'], cardBrand: 'visa', paidInvoices: 2);
     $this->user->account->subscription()->update(['ends_at' => now()->addWeek()]);
@@ -434,7 +434,7 @@ test('the billing tab shows the stored subscription and reads cards and discount
         ));
 });
 
-test('the billing tab keeps the stored part and every Stripe key when Stripe fails', function () {
+test('the billing tab keeps the stored part and every Stripe key when Stripe fails', function (): void {
     $this->user->account->forceFill(['stripe_id' => 'cus_down'])->save();
     $stripe = fakeStripeReads(down: true);
 
@@ -459,7 +459,7 @@ test('the billing tab keeps the stored part and every Stripe key when Stripe fai
     );
 });
 
-test('the activity tab shows admin history and sessions', function () {
+test('the activity tab shows admin history and sessions', function (): void {
     app(RecordAction::class)->execute($this->admin, ActionType::BlockUser, $this->user, ['reason' => 'Spam']);
     $this->freezeSecond();
     config(['session.driver' => 'database', 'session.lifetime' => 120]);
@@ -480,14 +480,14 @@ test('the activity tab shows admin history and sessions', function () {
         ));
 });
 
-test('the user profile supplies overview data for an unknown tab in the URL', function () {
+test('the user profile supplies overview data for an unknown tab in the URL', function (): void {
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'secrets']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->has('overview')->missing('billing'));
 });
 
-test('the workspaces tab names the features a channel lacks a scope for', function () {
+test('the workspaces tab names the features a channel lacks a scope for', function (): void {
     gateFeature(Platform::Threads, GatedFeature::ThreadReplies, ['threads_manage_replies']);
     SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Threads, 'scopes' => ['threads_basic', 'threads_content_publish', 'threads_manage_insights'], 'position' => 1]);
     SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Threads, 'scopes' => ['threads_basic', 'threads_content_publish', 'threads_manage_insights', 'threads_manage_replies'], 'position' => 2]);
@@ -502,7 +502,7 @@ test('the workspaces tab names the features a channel lacks a scope for', functi
         ));
 });
 
-test('the activity tab lists the updates the user opened with their reaction', function () {
+test('the activity tab lists the updates the user opened with their reaction', function (): void {
     $liked = ChangelogEntry::factory()->create(['title' => 'Polls on X']);
     $opened = ChangelogEntry::factory()->create(['title' => 'Reel covers']);
     $disliked = ChangelogEntry::factory()->create(['title' => 'Old feature']);
@@ -528,7 +528,7 @@ test('the activity tab lists the updates the user opened with their reaction', f
         ));
 });
 
-test('the workspaces tab marks a workspace the user only belongs to and leaves accepted invitations out', function () {
+test('the workspaces tab marks a workspace the user only belongs to and leaves accepted invitations out', function (): void {
     $other = workspaceOwner(['name' => 'Ada'], ['name' => 'Ada Co']);
     $other->currentWorkspace->members()->attach($this->user->id, membershipPivot('member'));
     Invite::factory()->create(['account_id' => $this->user->account_id, 'email' => 'pending@example.test']);
@@ -548,7 +548,7 @@ test('the workspaces tab marks a workspace the user only belongs to and leaves a
         ));
 });
 
-test('the billing tab of an account without a current subscription reads the saved cards and the discount of its other live subscription', function () {
+test('the billing tab of an account without a current subscription reads the saved cards and the discount of its other live subscription', function (): void {
     config(['cashier.secret' => 'sk_test_fake']);
     $this->user->account->forceFill(['stripe_id' => 'cus_former'])->save();
     subscribeAccount($this->user->account, ['type' => 'legacy', 'stripe_id' => 'sub_legacy']);
@@ -595,7 +595,7 @@ test('the billing tab of an account without a current subscription reads the sav
         ));
 });
 
-test('the billing tab names the plan interval and reads nothing from Stripe without a customer', function () {
+test('the billing tab names the plan interval and reads nothing from Stripe without a customer', function (): void {
     Plan::query()->where('slug', Slug::Socials)->firstOrFail()->update(['stripe_yearly_price_id' => 'price_socials_year']);
     subscribeAccount($this->user->account, ['stripe_price' => 'price_socials_year']);
 
@@ -609,7 +609,7 @@ test('the billing tab names the plan interval and reads nothing from Stripe with
         ));
 });
 
-test('a user without an account has no billing and no health', function () {
+test('a user without an account has no billing and no health', function (): void {
     $this->user->forceFill(['account_id' => null])->saveQuietly();
 
     $this->actingAs($this->admin)
@@ -620,7 +620,7 @@ test('a user without an account has no billing and no health', function () {
             ->reloadOnly('billing', fn (AssertableInertia $reload) => $reload->where('billing.account', null)));
 });
 
-test('the posts tab counts a draft without a channel apart from the networks', function () {
+test('the posts tab counts a draft without a channel apart from the networks', function (): void {
     Post::factory()->draft()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'social_account_id' => null, 'platform' => null, 'content_type' => null]);
 
     $this->actingAs($this->admin)
@@ -634,7 +634,7 @@ test('the posts tab counts a draft without a channel apart from the networks', f
         ));
 });
 
-test('the activity tab keeps only the latest admin actions', function () {
+test('the activity tab keeps only the latest admin actions', function (): void {
     $record = app(RecordAction::class);
 
     $actions = BuildActivity::HISTORY_LIMIT + 1;
@@ -654,7 +654,7 @@ test('the activity tab keeps only the latest admin actions', function () {
         ));
 });
 
-test('a profile link to a tab opens it and loads its data right after the page', function () {
+test('a profile link to a tab opens it and loads its data right after the page', function (): void {
     $this->actingAs($this->admin)
         ->get(route('admin.users.show', ['user' => $this->user, 'tab' => 'workspaces']))
         ->assertInertia(fn (AssertableInertia $page) => $page

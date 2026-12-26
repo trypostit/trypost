@@ -32,7 +32,7 @@ function rssFeedItemImageImportItem(Workspace $workspace, ?string $imageUrl = 'h
     ]);
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
     Storage::fake();
 
@@ -47,7 +47,7 @@ beforeEach(function () {
     subscribeAccount($this->user->account);
 });
 
-test('saving as an idea imports the image onto the item and the idea owns a copy', function () {
+test('saving as an idea imports the image onto the item and the idea owns a copy', function (): void {
     Http::fake(['https://93.184.216.34/image.png' => Http::response(rssFeedItemImageImportPng(), 200, ['Content-Type' => 'image/png'])]);
     $item = rssFeedItemImageImportItem($this->workspace);
 
@@ -71,7 +71,7 @@ test('saving as an idea imports the image onto the item and the idea owns a copy
         ->and(Media::query()->count())->toBe(2);
 });
 
-test('a non-image body is skipped and the idea is still created', function () {
+test('a non-image body is skipped and the idea is still created', function (): void {
     Http::fake(['https://93.184.216.34/image.png' => Http::response('<html>nope</html>', 200, ['Content-Type' => 'text/html'])]);
     $item = rssFeedItemImageImportItem($this->workspace);
 
@@ -81,7 +81,7 @@ test('a non-image body is skipped and the idea is still created', function () {
         ->and(Idea::query()->sole()->media)->toBe([]);
 });
 
-test('a private image host is never requested', function (string $imageUrl) {
+test('a private image host is never requested', function (string $imageUrl): void {
     Http::fake();
     $item = rssFeedItemImageImportItem($this->workspace, $imageUrl);
 
@@ -95,7 +95,7 @@ test('a private image host is never requested', function (string $imageUrl) {
     'https://169.254.169.254/latest/image.png',
 ]);
 
-test('an image over the size cap is skipped', function () {
+test('an image over the size cap is skipped', function (): void {
     config()->set('trypost.media.max_size_mb.image', 1);
     Http::fake(['https://93.184.216.34/image.png' => Http::response(rssFeedItemImageImportPng().str_repeat("\0", Type::Image->maxSizeInBytes()), 200, ['Content-Type' => 'image/png'])]);
     $item = rssFeedItemImageImportItem($this->workspace);
@@ -106,7 +106,7 @@ test('an image over the size cap is skipped', function () {
         ->and(Idea::query()->sole()->media)->toBe([]);
 });
 
-test('a second save reuses the imported image and each idea owns its own copy', function () {
+test('a second save reuses the imported image and each idea owns its own copy', function (): void {
     Http::fake(['https://93.184.216.34/image.png' => Http::response(rssFeedItemImageImportPng(), 200, ['Content-Type' => 'image/png'])]);
     $item = rssFeedItemImageImportItem($this->workspace);
 
@@ -126,7 +126,7 @@ test('a second save reuses the imported image and each idea owns its own copy', 
         ->and(Media::query()->count())->toBe(3);
 });
 
-test('a deleted image is imported again', function () {
+test('a deleted image is imported again', function (): void {
     Http::fake(['https://93.184.216.34/image.png' => fn () => Http::response(rssFeedItemImageImportPng(), 200, ['Content-Type' => 'image/png'])]);
     $item = rssFeedItemImageImportItem($this->workspace);
 
@@ -139,7 +139,7 @@ test('a deleted image is imported again', function () {
     expect(Media::query()->count())->toBe(1);
 });
 
-test('the import endpoint returns the image the item owns', function () {
+test('the import endpoint returns the image the item owns', function (): void {
     Http::fake(['https://93.184.216.34/image.png' => Http::response(rssFeedItemImageImportPng(), 200, ['Content-Type' => 'image/png'])]);
     $item = rssFeedItemImageImportItem($this->workspace);
 
@@ -152,7 +152,7 @@ test('the import endpoint returns the image the item owns', function () {
         ->assertJsonPath('data.url', $media->url);
 });
 
-test('the import endpoint returns null data when there is nothing to import', function (?string $imageUrl) {
+test('the import endpoint returns null data when there is nothing to import', function (?string $imageUrl): void {
     Http::fake(['https://93.184.216.34/image.png' => Http::response('nope', 404)]);
     $item = rssFeedItemImageImportItem($this->workspace, $imageUrl);
 
@@ -165,7 +165,7 @@ test('the import endpoint returns null data when there is nothing to import', fu
     'failed download' => ['https://93.184.216.34/image.png'],
 ]);
 
-test('another workspace item cannot be imported or saved', function () {
+test('another workspace item cannot be imported or saved', function (): void {
     Http::fake();
     $item = rssFeedItemImageImportItem(Workspace::factory()->create());
 
@@ -177,7 +177,7 @@ test('another workspace item cannot be imported or saved', function () {
         ->and(Idea::query()->count())->toBe(0);
 });
 
-test('a user outside the workspace cannot import an image', function () {
+test('a user outside the workspace cannot import an image', function (): void {
     Http::fake();
     $outsider = workspaceOutsider($this->workspace);
     $item = rssFeedItemImageImportItem($this->workspace);
@@ -187,7 +187,7 @@ test('a user outside the workspace cannot import an image', function () {
     Http::assertNothingSent();
 });
 
-test('an image behind a redirect to a public host is imported', function () {
+test('an image behind a redirect to a public host is imported', function (): void {
     Http::fake([
         'https://93.184.216.34/image.png' => Http::response('', 301, ['Location' => 'https://1.1.1.1/cdn/image.png']),
         'https://1.1.1.1/cdn/image.png' => Http::response(rssFeedItemImageImportPng(), 200, ['Content-Type' => 'image/png']),
@@ -199,7 +199,7 @@ test('an image behind a redirect to a public host is imported', function () {
     expect(Media::query()->count())->toBe(1);
 });
 
-test('an image redirect to a private host is never followed', function () {
+test('an image redirect to a private host is never followed', function (): void {
     Http::fake([
         'https://93.184.216.34/image.png' => Http::response('', 301, ['Location' => 'http://169.254.169.254/latest/image.png']),
         'http://169.254.169.254/*' => Http::response(rssFeedItemImageImportPng(), 200, ['Content-Type' => 'image/png']),
@@ -212,7 +212,7 @@ test('an image redirect to a private host is never followed', function () {
     expect(Media::query()->count())->toBe(0);
 });
 
-test('deleting a feed deletes the item image but not the copy an idea owns', function () {
+test('deleting a feed deletes the item image but not the copy an idea owns', function (): void {
     Http::fake(['https://93.184.216.34/image.png' => Http::response(rssFeedItemImageImportPng(), 200, ['Content-Type' => 'image/png'])]);
     $item = rssFeedItemImageImportItem($this->workspace);
 
@@ -228,7 +228,7 @@ test('deleting a feed deletes the item image but not the copy an idea owns', fun
         ->and(Storage::exists($copy->path))->toBeTrue();
 });
 
-test('creating a post from a feed item copies its image and the item keeps its own', function () {
+test('creating a post from a feed item copies its image and the item keeps its own', function (): void {
     Http::fake(['https://93.184.216.34/image.png' => Http::response(rssFeedItemImageImportPng(), 200, ['Content-Type' => 'image/png'])]);
     $item = rssFeedItemImageImportItem($this->workspace);
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
@@ -252,7 +252,7 @@ test('creating a post from a feed item copies its image and the item keeps its o
         ->and($image->fresh()->rss_feed_item_id)->toBe($item->id);
 });
 
-test('the image is requested uncompressed so a compressed bomb cannot expand on disk', function () {
+test('the image is requested uncompressed so a compressed bomb cannot expand on disk', function (): void {
     Http::fake(['https://93.184.216.34/image.png' => Http::response(gzencode(str_repeat('0', 4096)), 200, ['Content-Type' => 'image/png', 'Content-Encoding' => 'gzip'])]);
     $item = rssFeedItemImageImportItem($this->workspace);
     $before = glob(sys_get_temp_dir().'/media_*') ?: [];
@@ -264,7 +264,7 @@ test('the image is requested uncompressed so a compressed bomb cannot expand on 
         ->and(glob(sys_get_temp_dir().'/media_*') ?: [])->toBe($before);
 });
 
-test('saving as an idea and importing an image are throttled the same way', function () {
+test('saving as an idea and importing an image are throttled the same way', function (): void {
     Http::fake(['https://93.184.216.34/image.png' => Http::response(rssFeedItemImageImportPng(), 200, ['Content-Type' => 'image/png'])]);
     $item = rssFeedItemImageImportItem($this->workspace);
 
@@ -275,7 +275,7 @@ test('saving as an idea and importing an image are throttled the same way', func
     $this->actingAs($this->user)->post(route('app.create.feed-items.idea', $item))->assertStatus(429);
 });
 
-test('an item without a link is served with a null url and saves an idea without the word null', function () {
+test('an item without a link is served with a null url and saves an idea without the word null', function (): void {
     Http::fake();
     $feed = RssFeed::factory()->create(['workspace_id' => $this->workspace->id]);
     $item = RssFeedItem::factory()->for($feed, 'feed')->create(['title' => 'No link', 'excerpt' => 'Only text', 'url' => null, 'image_url' => null]);

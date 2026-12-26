@@ -16,7 +16,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
 
-test('in dark mode a dialog is a raised surface, lighter than the page behind it', function () {
+test('in dark mode a dialog is a raised surface, lighter than the page behind it', function (): void {
     $user = User::factory()->create(['theme' => Theme::Dark]);
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('member'));
@@ -43,7 +43,7 @@ test('in dark mode a dialog is a raised surface, lighter than the page behind it
     $page->assertNoJavaScriptErrors();
 });
 
-test('in dark mode the new menu icons stand out from their tiles', function () {
+test('in dark mode the new menu icons stand out from their tiles', function (): void {
     $user = User::factory()->create(['theme' => Theme::Dark]);
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -74,7 +74,7 @@ test('in dark mode the new menu icons stand out from their tiles', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('in dark mode the new button hovers one step lighter, not to the palest violet', function () {
+test('in dark mode the new button hovers one step lighter, not to the palest violet', function (): void {
     $user = User::factory()->create(['theme' => Theme::Dark]);
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -109,7 +109,7 @@ test('in dark mode the new button hovers one step lighter, not to the palest vio
     $page->assertNoJavaScriptErrors();
 });
 
-test('in dark mode the idea board columns and cards step up from the page', function () {
+test('in dark mode the idea board columns and cards step up from the page', function (): void {
     $user = User::factory()->create(['theme' => Theme::Dark]);
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -142,7 +142,7 @@ test('in dark mode the idea board columns and cards step up from the page', func
     $page->assertNoJavaScriptErrors();
 });
 
-test('in dark mode each insights section is one card outlined against the page panel', function () {
+test('in dark mode each insights section is one card outlined against the page panel', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = User::factory()->create(['theme' => Theme::Dark]);
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
@@ -193,7 +193,7 @@ test('in dark mode each insights section is one card outlined against the page p
     $page->assertNoJavaScriptErrors();
 });
 
-test('in dark mode the connect channel dialog keeps its 8px frame around the inner panel, like light', function () {
+test('in dark mode the connect channel dialog keeps its 8px frame around the inner panel, like light', function (): void {
     $user = User::factory()->create(['theme' => Theme::Dark]);
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));

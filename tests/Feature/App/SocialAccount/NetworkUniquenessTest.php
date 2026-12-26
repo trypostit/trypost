@@ -25,13 +25,13 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     config()->set('trypost.self_hosted', false);
     $this->workspace = Workspace::factory()->create();
 });
 
-test('allows a second account of the same network', function () {
+test('allows a second account of the same network', function (): void {
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -48,7 +48,7 @@ test('allows a second account of the same network', function () {
         ->and($this->workspace->socialAccounts()->count())->toBe(2);
 });
 
-test('allows both variants of a network side by side', function () {
+test('allows both variants of a network side by side', function (): void {
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -65,7 +65,7 @@ test('allows both variants of a network side by side', function () {
         ->and($this->workspace->socialAccounts()->count())->toBe(2);
 });
 
-test('allows different networks in the same workspace', function () {
+test('allows different networks in the same workspace', function (): void {
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -81,7 +81,7 @@ test('allows different networks in the same workspace', function () {
     expect($x->exists)->toBeTrue();
 });
 
-test('allows the same network in different workspaces', function () {
+test('allows the same network in different workspaces', function (): void {
     $other = Workspace::factory()->create();
 
     SocialAccount::factory()->create([
@@ -99,7 +99,7 @@ test('allows the same network in different workspaces', function () {
     expect($second->exists)->toBeTrue();
 });
 
-test('reconnecting the same account via updateOrCreate is allowed', function () {
+test('reconnecting the same account via updateOrCreate is allowed', function (): void {
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -116,7 +116,7 @@ test('reconnecting the same account via updateOrCreate is allowed', function () 
         ->and($this->workspace->socialAccounts()->first()->username)->toBe('new');
 });
 
-test('the same workspace platform identity cannot be stored twice', function () {
+test('the same workspace platform identity cannot be stored twice', function (): void {
 
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -131,7 +131,7 @@ test('the same workspace platform identity cannot be stored twice', function () 
     ]))->toThrow(UniqueConstraintViolationException::class);
 });
 
-test('connectIdentity refuses to repoint the reconnect target at another identity', function () {
+test('connectIdentity refuses to repoint the reconnect target at another identity', function (): void {
 
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -153,7 +153,7 @@ test('connectIdentity refuses to repoint the reconnect target at another identit
         ->and($this->workspace->socialAccounts()->count())->toBe(1);
 });
 
-test('connectIdentity keeps posts on the card when a stray identity is authorized', function () {
+test('connectIdentity keeps posts on the card when a stray identity is authorized', function (): void {
 
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -179,7 +179,7 @@ test('connectIdentity keeps posts on the card when a stray identity is authorize
         ->and($this->workspace->socialAccounts()->where('platform_user_id', 'x-personal')->exists())->toBeFalse();
 });
 
-test('connectIdentity still reconnects the same identity across a network variant', function () {
+test('connectIdentity still reconnects the same identity across a network variant', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -201,7 +201,7 @@ test('connectIdentity still reconnects the same identity across a network varian
         ->and($this->workspace->socialAccounts()->count())->toBe(1);
 });
 
-test('connectIdentity reconnect throws when the new identity is already taken', function () {
+test('connectIdentity reconnect throws when the new identity is already taken', function (): void {
 
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -224,7 +224,7 @@ test('connectIdentity reconnect throws when the new identity is already taken', 
     ))->toThrow(NetworkAlreadyConnectedException::class);
 });
 
-test('connectIdentity ignores a reconnect target from another network', function () {
+test('connectIdentity ignores a reconnect target from another network', function (): void {
     $facebook = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Facebook,
@@ -249,7 +249,7 @@ test('connectIdentity ignores a reconnect target from another network', function
         ->and($this->workspace->socialAccounts()->count())->toBe(2);
 });
 
-test('the observer leaves a missing platform to the database instead of a type error', function () {
+test('the observer leaves a missing platform to the database instead of a type error', function (): void {
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -266,7 +266,7 @@ test('the observer leaves a missing platform to the database instead of a type e
         ->and(fn () => $account->save())->not->toThrow(TypeError::class);
 });
 
-test('connectIdentity serializes connects on the same network', function () {
+test('connectIdentity serializes connects on the same network', function (): void {
     $lock = Cache::lock("social_connect:{$this->workspace->id}:instagram", 10);
 
     expect($lock->get())->toBeTrue();
@@ -291,7 +291,7 @@ test('connectIdentity serializes connects on the same network', function () {
     }
 });
 
-test('connectIdentity does not serialize connects on different networks', function () {
+test('connectIdentity does not serialize connects on different networks', function (): void {
     $lock = Cache::lock("social_connect:{$this->workspace->id}:instagram", 10);
 
     expect($lock->get())->toBeTrue();
@@ -310,7 +310,7 @@ test('connectIdentity does not serialize connects on different networks', functi
     }
 });
 
-test('connectIdentity releases the lock so the next connect proceeds', function () {
+test('connectIdentity releases the lock so the next connect proceeds', function (): void {
     SocialAccount::connectIdentity(
         $this->workspace,
         Platform::X,
@@ -329,7 +329,7 @@ test('connectIdentity releases the lock so the next connect proceeds', function 
         ->and($this->workspace->socialAccounts()->count())->toBe(1);
 });
 
-test('reconnecting through the other variant moves pending posts onto the new platform', function () {
+test('reconnecting through the other variant moves pending posts onto the new platform', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -360,7 +360,7 @@ test('reconnecting through the other variant moves pending posts onto the new pl
         ))->toBe([]);
 });
 
-test('a variant move leaves a published post on the platform it really published to', function () {
+test('a variant move leaves a published post on the platform it really published to', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -383,7 +383,7 @@ test('a variant move leaves a published post on the platform it really published
     expect($published->fresh()->platform)->toBe(Platform::Instagram);
 });
 
-test('a variant move resets a content type the new platform cannot publish', function () {
+test('a variant move resets a content type the new platform cannot publish', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -408,7 +408,7 @@ test('a variant move resets a content type the new platform cannot publish', fun
         ->and($pending->fresh()->content_type)->toBe(ContentType::LinkedInPagePost);
 });
 
-test('reconnecting the same variant leaves pending posts untouched', function () {
+test('reconnecting the same variant leaves pending posts untouched', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -436,7 +436,7 @@ test('reconnecting the same variant leaves pending posts untouched', function ()
         ->and($pending->fresh()->updated_at->equalTo($before))->toBeTrue();
 });
 
-test('a variant move carries a retrying post, which still has a publish ahead of it', function () {
+test('a variant move carries a retrying post, which still has a publish ahead of it', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -464,7 +464,7 @@ test('a variant move carries a retrying post, which still has a publish ahead of
         ))->toBe([]);
 });
 
-test('a variant move leaves a failed post on the platform it failed against', function () {
+test('a variant move leaves a failed post on the platform it failed against', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -487,7 +487,7 @@ test('a variant move leaves a failed post on the platform it failed against', fu
     expect($failed->fresh()->platform)->toBe(Platform::Instagram);
 });
 
-test('reconnecting across a network variant moves only the posts still waiting to publish', function () {
+test('reconnecting across a network variant moves only the posts still waiting to publish', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -513,7 +513,7 @@ test('reconnecting across a network variant moves only the posts still waiting t
         ->and($failed->fresh()->platform)->toBe(Platform::LinkedIn);
 });
 
-test('an instagram login account without a stored account id is not matched across variants and asks instagram nothing', function () {
+test('an instagram login account without a stored account id is not matched across variants and asks instagram nothing', function (): void {
     $account = SocialAccount::factory()->instagram()->create(['platform_user_id' => 'app-scoped-1', 'meta' => []]);
     Http::fake();
 
@@ -522,7 +522,7 @@ test('an instagram login account without a stored account id is not matched acro
     Http::assertNothingSent();
 });
 
-test('reconnecting through facebook carries the card analytics over to the new identity', function () {
+test('reconnecting through facebook carries the card analytics over to the new identity', function (): void {
     $account = SocialAccount::factory()->instagram()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => 'app-scoped-id',
@@ -567,7 +567,7 @@ test('reconnecting through facebook carries the card analytics over to the new i
         ->platform_user_id->toBe('ig-account-id');
 });
 
-test('a card moved onto an identity it was connected as before takes that sync history back', function () {
+test('a card moved onto an identity it was connected as before takes that sync history back', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::InstagramFacebook,

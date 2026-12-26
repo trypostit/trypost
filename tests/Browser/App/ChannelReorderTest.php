@@ -46,7 +46,7 @@ function channelReorderDomOrder(mixed $page, string $prefix, array $channels): a
     JS);
 }
 
-test('the channels settings page lists channels without reordering them', function () {
+test('the channels settings page lists channels without reordering them', function (): void {
     [$user, [$first, $second, $third]] = channelReorderSetup();
     $this->actingAs($user);
 
@@ -60,7 +60,7 @@ test('the channels settings page lists channels without reordering them', functi
     $page->assertNoJavaScriptErrors();
 });
 
-test('a sidebar channel can be moved with the keyboard', function () {
+test('a sidebar channel can be moved with the keyboard', function (): void {
     [$user, [$first, $second, $third]] = channelReorderSetup();
     $this->actingAs($user);
 
@@ -76,7 +76,7 @@ test('a sidebar channel can be moved with the keyboard', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a stale reorder is rolled back and reported', function () {
+test('a stale reorder is rolled back and reported', function (): void {
     [$user, [$first, $second, $third]] = channelReorderSetup();
     $this->actingAs($user);
 

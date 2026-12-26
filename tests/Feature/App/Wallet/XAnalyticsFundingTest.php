@@ -64,7 +64,7 @@ beforeEach(function (): void {
     $this->channel = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 });
 
-test('turning Insights on with enough balance reads the followers once right away', function () {
+test('turning Insights on with enough balance reads the followers once right away', function (): void {
     setWalletBalanceThroughLedger($this->account->wallet, Operation::XUserRead->priceMicros());
 
     $this->actingAs($this->owner)
@@ -76,7 +76,7 @@ test('turning Insights on with enough balance reads the followers once right awa
         && $job->observationDate === now('UTC')->toDateString());
 });
 
-test('turning Insights on again the same day reads nothing when today\'s followers are already read', function () {
+test('turning Insights on again the same day reads nothing when today\'s followers are already read', function (): void {
     setWalletBalanceThroughLedger($this->account->wallet, Micros::fromDollars(10));
     todaysFollowerSnapshot($this->channel);
 
@@ -87,7 +87,7 @@ test('turning Insights on again the same day reads nothing when today\'s followe
     Queue::assertNotPushed(CollectAccountDailySnapshot::class);
 });
 
-test('turning Insights on with a balance short of one read reads nothing', function () {
+test('turning Insights on with a balance short of one read reads nothing', function (): void {
     setWalletBalanceThroughLedger($this->account->wallet, Operation::XUserRead->priceMicros() - 1);
 
     $this->actingAs($this->owner)
@@ -98,7 +98,7 @@ test('turning Insights on with a balance short of one read reads nothing', funct
     Queue::assertNotPushed(CollectAccountDailySnapshot::class);
 });
 
-test('turning Insights off reads nothing', function () {
+test('turning Insights off reads nothing', function (): void {
     setWalletBalanceThroughLedger($this->account->wallet, Micros::fromDollars(10));
     $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
 
@@ -109,7 +109,7 @@ test('turning Insights off reads nothing', function () {
     Queue::assertNotPushed(CollectAccountDailySnapshot::class);
 });
 
-test('insights and settings tell the owner the balance does not cover the X reads', function (string $route, bool $imported, int $neededMicros) {
+test('insights and settings tell the owner the balance does not cover the X reads', function (string $route, bool $imported, int $neededMicros): void {
     if ($imported) {
         AnalyticsSyncState::factory()->forAccount($this->channel)->create([
             'collector' => SyncCollector::PublicationBackfill,
@@ -136,7 +136,7 @@ test('insights and settings tell the owner the balance does not cover the X read
     'import done' => [true, Operation::XUserRead->priceMicros()],
 ]);
 
-test('insights names the owner to a member when the balance does not cover the X reads', function () {
+test('insights names the owner to a member when the balance does not cover the X reads', function (): void {
     $member = workspaceMember($this->workspace);
     $member->update(['current_workspace_id' => $this->workspace->id]);
 
@@ -149,7 +149,7 @@ test('insights names the owner to a member when the balance does not cover the X
             ->where('walletStatus.owner_name', $this->owner->name));
 });
 
-test('insights asks an owner without a subscription to subscribe', function () {
+test('insights asks an owner without a subscription to subscribe', function (): void {
     putOnGenericTrial($this->account);
 
     $this->actingAs($this->owner)
@@ -160,7 +160,7 @@ test('insights asks an owner without a subscription to subscribe', function () {
             ->where('walletStatus.needs_subscription', true));
 });
 
-test('insights warns about nothing with wallet billing off', function () {
+test('insights warns about nothing with wallet billing off', function (): void {
     config()->set('trypost.wallet.enabled', false);
 
     $this->actingAs($this->owner)
@@ -170,7 +170,7 @@ test('insights warns about nothing with wallet billing off', function () {
             ->where('walletStatus', null));
 });
 
-test('a channel of another network is never short of X reads', function () {
+test('a channel of another network is never short of X reads', function (): void {
     $bluesky = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->owner)
@@ -178,7 +178,7 @@ test('a channel of another network is never short of X reads', function () {
         ->assertInertia(fn ($page) => $page->where('xReadsUnfunded', false));
 });
 
-test('money landing in the wallet queues the X reads once for a burst of credits', function (Closure $credit) {
+test('money landing in the wallet queues the X reads once for a burst of credits', function (Closure $credit): void {
     $credit($this);
     $credit($this);
 
@@ -198,7 +198,7 @@ test('money landing in the wallet queues the X reads once for a burst of credits
     }],
 ]);
 
-test('an admin debit queues no X read', function () {
+test('an admin debit queues no X read', function (): void {
     setWalletBalanceThroughLedger($this->account->wallet, Micros::fromDollars(10));
 
     app(AdjustWallet::class)->execute(User::factory()->create(), $this->account, -Micros::fromDollars(5), 'Refund', (string) Str::uuid());
@@ -206,7 +206,7 @@ test('an admin debit queues no X read', function () {
     Queue::assertNotPushed(QueueXReadsAfterCredit::class);
 });
 
-test('after a credit, each X channel with Insights on and no read today gets one follower read and its import', function () {
+test('after a credit, each X channel with Insights on and no read today gets one follower read and its import', function (): void {
     setWalletBalanceThroughLedger($this->account->wallet, Micros::fromDollars(10));
     $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
     $readToday = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id, 'x_analytics_enabled_at' => now()]);
@@ -230,7 +230,7 @@ test('after a credit, each X channel with Insights on and no read today gets one
         ->and($readChannels)->not->toContain($readToday->id, $expired->id, $insightsOff->id, $bluesky->id, $otherAccountChannel->id);
 });
 
-test('after a credit that still does not cover one read, nothing is read', function () {
+test('after a credit that still does not cover one read, nothing is read', function (): void {
     setWalletBalanceThroughLedger($this->account->wallet, Operation::XUserRead->priceMicros() - 1);
     $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
 
@@ -239,7 +239,7 @@ test('after a credit that still does not cover one read, nothing is read', funct
     Queue::assertNotPushed(CollectAccountDailySnapshot::class);
 });
 
-test('a credit reads nothing with wallet billing off', function () {
+test('a credit reads nothing with wallet billing off', function (): void {
     setWalletBalanceThroughLedger($this->account->wallet, Micros::fromDollars(10));
     $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
     config()->set('trypost.wallet.enabled', false);
@@ -249,7 +249,7 @@ test('a credit reads nothing with wallet billing off', function () {
     Queue::assertNotPushed(CollectAccountDailySnapshot::class);
 });
 
-test('a card refund that failed queues the X reads once, and the refund itself queues none', function () {
+test('a card refund that failed queues the X reads once, and the refund itself queues none', function (): void {
     Mail::fake();
     $metadata = insightsTopUpMetadata($this->account, 'top_up');
     app(CreditWalletTopUp::class)->forStripePayment($metadata, 'pi_refunded', null);

@@ -13,14 +13,14 @@ use Inertia\Testing\AssertableInertia;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
 });
 
-test('instagram-facebook authorize url reopens the page selection', function () {
+test('instagram-facebook authorize url reopens the page selection', function (): void {
     $response = $this->actingAs($this->user)->get(route('app.social.instagram-facebook.connect'));
 
     expect(urldecode((string) $response->headers->get('Location')))
@@ -28,7 +28,7 @@ test('instagram-facebook authorize url reopens the page selection', function () 
         ->toContain('auth_type=rerequest', 'business_management');
 });
 
-test('instagram-facebook connect redirects to oauth provider', function () {
+test('instagram-facebook connect redirects to oauth provider', function (): void {
     $driverMock = Mockery::mock();
     $driverMock->shouldReceive('usingGraphVersion')->andReturnSelf();
     $driverMock->shouldReceive('setScopes')->andReturnSelf();
@@ -50,7 +50,7 @@ test('instagram-facebook connect redirects to oauth provider', function () {
     expect(PendingConnection::current()?->workspaceId())->toBe($this->workspace->id);
 });
 
-test('instagram-facebook callback follows accounts pagination and shows picker', function () {
+test('instagram-facebook callback follows accounts pagination and shows picker', function (): void {
     startSocialConnect($this->workspace->id, Platform::InstagramFacebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -121,7 +121,7 @@ test('instagram-facebook callback follows accounts pagination and shows picker',
     Http::assertSentCount(7); // /me + /me/permissions + 2 accounts pages + /me/businesses + 2 IG lookups
 });
 
-test('instagram-facebook callback connects page when first accounts response is empty', function () {
+test('instagram-facebook callback connects page when first accounts response is empty', function (): void {
     config(['trypost.platforms.instagram-facebook.scopes' => ['pages_show_list', 'pages_read_engagement', 'instagram_basic', 'instagram_content_publish']]);
 
     $redirect = $this->actingAs($this->user)->get(route('app.social.instagram-facebook.connect'));
@@ -185,7 +185,7 @@ test('instagram-facebook callback connects page when first accounts response is 
     ]);
 });
 
-test('instagram-facebook callback still connects when the instagram profile lookup times out', function () {
+test('instagram-facebook callback still connects when the instagram profile lookup times out', function (): void {
     startSocialConnect($this->workspace->id, Platform::InstagramFacebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -235,7 +235,7 @@ test('instagram-facebook callback still connects when the instagram profile look
     expect($this->workspace->socialAccounts()->where('platform', Platform::InstagramFacebook)->value('username'))->toBeNull();
 });
 
-test('instagram-facebook callback skips pages without instagram across paginated results', function () {
+test('instagram-facebook callback skips pages without instagram across paginated results', function (): void {
     startSocialConnect($this->workspace->id, Platform::InstagramFacebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -303,7 +303,7 @@ test('instagram-facebook callback skips pages without instagram across paginated
     ]);
 });
 
-test('instagram-facebook callback fails without connecting when accounts pagination is incomplete', function () {
+test('instagram-facebook callback fails without connecting when accounts pagination is incomplete', function (): void {
     startSocialConnect($this->workspace->id, Platform::InstagramFacebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -353,7 +353,7 @@ test('instagram-facebook callback fails without connecting when accounts paginat
     expect($this->workspace->socialAccounts()->where('platform', Platform::InstagramFacebook)->count())->toBe(0);
 });
 
-test('instagram-facebook finish forgets the pending connection after a successful pick', function () {
+test('instagram-facebook finish forgets the pending connection after a successful pick', function (): void {
     startSocialConnect($this->workspace, Platform::InstagramFacebook)->offer([
         PendingConnection::identity(Platform::InstagramFacebook, 'ig-new', 'My Biz', 'mybiz', null, 'profile', [
             'username' => 'mybiz',
@@ -378,7 +378,7 @@ test('instagram-facebook finish forgets the pending connection after a successfu
     expect(PendingConnection::current())->toBeNull();
 });
 
-test('instagram-facebook reconnect updates the original card via connectIdentity', function () {
+test('instagram-facebook reconnect updates the original card via connectIdentity', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::InstagramFacebook,
@@ -408,13 +408,13 @@ test('instagram-facebook reconnect updates the original card via connectIdentity
         ->and($account->access_token)->toBe('fresh-token');
 });
 
-test('instagram-facebook confirmation page without a pending connection says it expired', function () {
+test('instagram-facebook confirmation page without a pending connection says it expired', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.social.connect.show', Platform::InstagramFacebook))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('state', 'expired'));
 });
 
-test('instagram-facebook callback hides an instagram already connected standalone', function () {
+test('instagram-facebook callback hides an instagram already connected standalone', function (): void {
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -469,7 +469,7 @@ test('instagram-facebook callback hides an instagram already connected standalon
         ->and($this->workspace->socialAccounts()->count())->toBe(1);
 });
 
-test('instagram-facebook callback hides a standalone instagram whose login reports another id', function () {
+test('instagram-facebook callback hides a standalone instagram whose login reports another id', function (): void {
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -525,7 +525,7 @@ test('instagram-facebook callback hides a standalone instagram whose login repor
         ->and($this->workspace->socialAccounts()->count())->toBe(1);
 });
 
-test('instagram via facebook connects a page reached through a business portfolio', function () {
+test('instagram via facebook connects a page reached through a business portfolio', function (): void {
     startSocialConnect($this->workspace->id, Platform::InstagramFacebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -578,7 +578,7 @@ test('instagram via facebook connects a page reached through a business portfoli
     ]);
 });
 
-test('instagram via facebook describes every page in rounds without serialising them', function () {
+test('instagram via facebook describes every page in rounds without serialising them', function (): void {
     startSocialConnect($this->workspace->id, Platform::InstagramFacebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -618,7 +618,7 @@ test('instagram via facebook describes every page in rounds without serialising 
     Http::assertSentCount(4 + 45);
 });
 
-test('instagram via facebook says the permission is missing when meta lists a page without a token', function () {
+test('instagram via facebook says the permission is missing when meta lists a page without a token', function (): void {
     startSocialConnect($this->workspace->id, Platform::InstagramFacebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -652,7 +652,7 @@ test('instagram via facebook says the permission is missing when meta lists a pa
     expect(socialConnectFailure())->toBe('pages_missing_permission');
 });
 
-test('instagram via facebook does not describe a page it is about to discard', function () {
+test('instagram via facebook does not describe a page it is about to discard', function (): void {
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -705,7 +705,7 @@ test('instagram via facebook does not describe a page it is about to discard', f
     expect(SocialAccount::where('platform_user_id', 'ig_free')->sole()->username)->toBe('free_account');
 });
 
-test('instagram via facebook falls back to the username when meta returns a null name', function () {
+test('instagram via facebook falls back to the username when meta returns a null name', function (): void {
     startSocialConnect($this->workspace->id, Platform::InstagramFacebook);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -740,7 +740,7 @@ test('instagram via facebook falls back to the username when meta returns a null
     expect(SocialAccount::where('platform_user_id', 'ig_1')->sole()->display_name)->toBe('only_a_handle');
 });
 
-test('instagram via facebook falls back to the page name when the lookups run out of time', function () {
+test('instagram via facebook falls back to the page name when the lookups run out of time', function (): void {
     config()->set('trypost.meta_page_walk_seconds', 0);
 
     startSocialConnect($this->workspace->id, Platform::InstagramFacebook);
@@ -781,7 +781,7 @@ test('instagram via facebook falls back to the page name when the lookups run ou
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/ig_1'));
 });
 
-test('a reconnect keeps the handle it had when the lookup never ran', function () {
+test('a reconnect keeps the handle it had when the lookup never ran', function (): void {
     config()->set('trypost.meta_page_walk_seconds', 0);
 
     $account = SocialAccount::factory()->create([
@@ -829,7 +829,7 @@ test('a reconnect keeps the handle it had when the lookup never ran', function (
         ->and($account->access_token)->toBe('fresh-token');
 });
 
-test('reconnecting a standalone instagram card through facebook moves it to instagram via facebook', function () {
+test('reconnecting a standalone instagram card through facebook moves it to instagram via facebook', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -862,7 +862,7 @@ test('reconnecting a standalone instagram card through facebook moves it to inst
         ->and($account->access_token)->toBe('page-token');
 });
 
-test('reconnecting through facebook still refuses another instagram account', function () {
+test('reconnecting through facebook still refuses another instagram account', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -887,7 +887,7 @@ test('reconnecting through facebook still refuses another instagram account', fu
         ->and($account->fresh()->platform_user_id)->toBe('app-scoped-1');
 });
 
-test('a facebook callback reconnecting a standalone instagram card that finds another instagram account says the page is missing', function () {
+test('a facebook callback reconnecting a standalone instagram card that finds another instagram account says the page is missing', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -933,7 +933,7 @@ test('a facebook callback reconnecting a standalone instagram card that finds an
         ->and($account->fresh()->platform_user_id)->toBe('app-scoped-1');
 });
 
-test('a facebook callback reconnecting an instagram card connected before its account id was stored asks instagram for it', function () {
+test('a facebook callback reconnecting an instagram card connected before its account id was stored asks instagram for it', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,

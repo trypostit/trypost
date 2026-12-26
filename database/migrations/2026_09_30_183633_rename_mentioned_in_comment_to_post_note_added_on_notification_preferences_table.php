@@ -10,14 +10,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('notification_preferences', function (Blueprint $table) {
+        Schema::table('notification_preferences', function (Blueprint $table): void {
             $table->renameColumn('mentioned_in_comment', 'post_note_added');
         });
     }
 
     public function down(): void
     {
-        Schema::table('notification_preferences', function (Blueprint $table) {
+        Schema::table('notification_preferences', function (Blueprint $table): void {
             $table->renameColumn('post_note_added', 'mentioned_in_comment');
         });
     }

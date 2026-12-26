@@ -8,7 +8,7 @@ use App\Models\Webhook;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Symfony\Component\DomCrawler\Crawler;
 
-test('webhook paused mail has the translated subject', function () {
+test('webhook paused mail has the translated subject', function (): void {
     $webhook = Webhook::factory()->create([
         'endpoint' => 'https://example.com/hooks',
     ]);
@@ -20,7 +20,7 @@ test('webhook paused mail has the translated subject', function () {
     ]));
 });
 
-test('webhook paused mail has the translated content', function () {
+test('webhook paused mail has the translated content', function (): void {
     $webhook = Webhook::factory()->create([
         'endpoint' => 'https://example.com/hooks',
     ]);
@@ -35,13 +35,13 @@ test('webhook paused mail has the translated content', function () {
         ->and($content->with['url'])->toBe(route('app.webhooks.show', $webhook));
 });
 
-test('webhook paused mail is queueable', function () {
+test('webhook paused mail is queueable', function (): void {
     $webhook = Webhook::factory()->create();
 
     expect(new WebhookPausedMail($webhook))->toBeInstanceOf(ShouldQueue::class);
 });
 
-test('webhook paused mail separates the endpoint from the explanation in every locale', function (string $locale) {
+test('webhook paused mail separates the endpoint from the explanation in every locale', function (string $locale): void {
     app()->setLocale($locale);
 
     $webhook = Webhook::factory()->create([
@@ -67,7 +67,7 @@ test('webhook paused mail separates the endpoint from the explanation in every l
     expect($document->filter('p[dir="ltr"]')->text())->toBe($webhook->endpoint);
 })->with(Locale::values());
 
-test('the highlighted webhook endpoint is escaped as text', function () {
+test('the highlighted webhook endpoint is escaped as text', function (): void {
     $endpoint = 'https://example.com/hooks?label=<script>alert(1)</script>&topic=posts';
     $webhook = Webhook::factory()->create(['endpoint' => $endpoint]);
     $html = (new WebhookPausedMail($webhook))->render();

@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $this->user = User::factory()->create();
@@ -32,7 +32,7 @@ beforeEach(function () {
     $this->service = app(WebhookService::class);
 });
 
-test('ping sends a signed POST request to the endpoint', function () {
+test('ping sends a signed POST request to the endpoint', function (): void {
     Http::fake([
         'https://example.com/hook' => Http::response([], 200),
     ]);
@@ -55,7 +55,7 @@ test('ping sends a signed POST request to the endpoint', function () {
     });
 });
 
-test('ping throws when endpoint is unreachable', function () {
+test('ping throws when endpoint is unreachable', function (): void {
     Http::fake([
         'https://example.com/unreachable' => Http::throw(fn () => throw new ConnectionException('Connection refused')),
     ]);
@@ -63,7 +63,7 @@ test('ping throws when endpoint is unreachable', function () {
     $this->service->ping('https://example.com/unreachable', 'whsec_test_secret');
 })->throws(RuntimeException::class, 'The endpoint is not reachable.');
 
-test('ping throws when endpoint returns non-200', function () {
+test('ping throws when endpoint returns non-200', function (): void {
     Http::fake([
         'https://example.com/hook' => Http::response([], 500),
     ]);
@@ -71,15 +71,15 @@ test('ping throws when endpoint returns non-200', function () {
     $this->service->ping('https://example.com/hook', 'whsec_test_secret');
 })->throws(RuntimeException::class, 'The endpoint returned HTTP 500.');
 
-test('ping rejects private network endpoints', function () {
+test('ping rejects private network endpoints', function (): void {
     $this->service->ping('http://127.0.0.1/hook', 'whsec_test_secret');
 })->throws(RuntimeException::class, 'This endpoint is not allowed.');
 
-test('assertEndpointAllowed rejects private network endpoints', function () {
+test('assertEndpointAllowed rejects private network endpoints', function (): void {
     $this->service->assertEndpointAllowed('http://127.0.0.1/hook');
 })->throws(RuntimeException::class, 'This endpoint is not allowed.');
 
-test('dispatch dispatches DispatchWebhook for matching webhooks', function () {
+test('dispatch dispatches DispatchWebhook for matching webhooks', function (): void {
     Queue::fake();
 
     Webhook::factory()->create([
@@ -92,7 +92,7 @@ test('dispatch dispatches DispatchWebhook for matching webhooks', function () {
     Queue::assertPushed(DispatchWebhook::class);
 });
 
-test('dispatch does not dispatch for webhooks without matching events', function () {
+test('dispatch does not dispatch for webhooks without matching events', function (): void {
     Queue::fake();
 
     Webhook::factory()->create([
@@ -105,7 +105,7 @@ test('dispatch does not dispatch for webhooks without matching events', function
     Queue::assertNotPushed(DispatchWebhook::class);
 });
 
-test('dispatch does not dispatch for disabled webhooks', function () {
+test('dispatch does not dispatch for disabled webhooks', function (): void {
     Queue::fake();
 
     Webhook::factory()->disabled()->create([
@@ -118,7 +118,7 @@ test('dispatch does not dispatch for disabled webhooks', function () {
     Queue::assertNotPushed(DispatchWebhook::class);
 });
 
-test('dispatch does not dispatch for paused webhooks', function () {
+test('dispatch does not dispatch for paused webhooks', function (): void {
     Queue::fake();
 
     Webhook::factory()->paused()->create([
@@ -131,7 +131,7 @@ test('dispatch does not dispatch for paused webhooks', function () {
     Queue::assertNotPushed(DispatchWebhook::class);
 });
 
-test('dispatch does not match wildcard events', function () {
+test('dispatch does not match wildcard events', function (): void {
     Queue::fake();
 
     Webhook::factory()->create([
@@ -144,7 +144,7 @@ test('dispatch does not match wildcard events', function () {
     Queue::assertNotPushed(DispatchWebhook::class);
 });
 
-test('postPayload includes the post lifecycle fields', function () {
+test('postPayload includes the post lifecycle fields', function (): void {
     $post = Post::factory()->published()->createQuietly([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -190,7 +190,7 @@ test('postPayload includes the post lifecycle fields', function () {
     ]);
 });
 
-test('postPayload matches the published webhook example', function () {
+test('postPayload matches the published webhook example', function (): void {
     $instagram = SocialAccount::factory()->instagram()->recycle($this->workspace)->create([
         'display_name' => 'TryPost',
         'username' => 'trypost',
@@ -353,7 +353,7 @@ test('postPayload matches the published webhook example', function () {
         ->and(json_encode($payload))->not->toContain('refresh_token');
 });
 
-test('postPayload includes the failed publication error', function () {
+test('postPayload includes the failed publication error', function (): void {
     $account = SocialAccount::factory()->tiktok()->recycle($this->workspace)->create();
     $post = Post::factory()->forAccount($account, ContentType::TikTokVideo)->failed()->createQuietly([
         'user_id' => $this->user->id,
@@ -370,7 +370,7 @@ test('postPayload includes the failed publication error', function () {
         ->and(data_get($payload, 'meta.privacy_level'))->toBe(PrivacyLevel::PublicToEveryone->value);
 });
 
-test('postPayload accepts integer media ids from generated attachments', function () {
+test('postPayload accepts integer media ids from generated attachments', function (): void {
     $post = Post::factory()->published()->createQuietly([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -390,7 +390,7 @@ test('postPayload accepts integer media ids from generated attachments', functio
         ->and(data_get($payload, 'media.0.type'))->toBe('image');
 });
 
-test('postPayload author is null when the post has no user', function () {
+test('postPayload author is null when the post has no user', function (): void {
     $post = Post::factory()->published()->createQuietly([
         'workspace_id' => $this->workspace->id,
         'user_id' => null,
@@ -403,7 +403,7 @@ test('postPayload author is null when the post has no user', function () {
         ->and($payload['author'])->toBeNull();
 });
 
-test('postPayload keeps display fields when the social account is gone', function () {
+test('postPayload keeps display fields when the social account is gone', function (): void {
     $post = Post::factory()->published()->createQuietly([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -438,7 +438,7 @@ function webhookServiceDns(array $answers): void
         });
 }
 
-test('ping posts to the vetted address only, even when the host rebinds', function () {
+test('ping posts to the vetted address only, even when the host rebinds', function (): void {
     webhookServiceDns(['hooks.example.test' => [['93.184.216.34'], ['127.0.0.1']]]);
     $pins = [];
     Http::fake(function ($request, array $options) use (&$pins) {
@@ -452,7 +452,7 @@ test('ping posts to the vetted address only, even when the host rebinds', functi
     expect($pins)->toBe([['hooks.example.test:443:93.184.216.34']]);
 });
 
-test('ping does not follow a redirect', function () {
+test('ping does not follow a redirect', function (): void {
     Http::fake([
         'https://93.184.216.34/hook' => Http::response('', 302, ['Location' => 'https://93.184.216.35/hook']),
         'https://93.184.216.35/*' => Http::response([], 200),
@@ -463,7 +463,7 @@ test('ping does not follow a redirect', function () {
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '93.184.216.35'));
 });
 
-test('ping streams the response instead of buffering its body', function () {
+test('ping streams the response instead of buffering its body', function (): void {
     $options = null;
     Http::fake(function ($request, array $requestOptions) use (&$options) {
         $options = $requestOptions;

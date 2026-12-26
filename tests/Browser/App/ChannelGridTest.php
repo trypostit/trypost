@@ -43,7 +43,7 @@ function channelGridImage(): array
     return ['id' => (string) str()->uuid(), 'path' => 'media/pixel.png', 'url' => CHANNEL_GRID_PIXEL, 'type' => 'image', 'mime_type' => 'image/png'];
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = channelGridBrowserUser();
     $this->instagram = SocialAccount::factory()->create([
         'workspace_id' => $this->user->current_workspace_id,
@@ -51,7 +51,7 @@ beforeEach(function () {
     ]);
 });
 
-test('an instagram channel offers the grid view and the grid lays posts out in three columns', function () {
+test('an instagram channel offers the grid view and the grid lays posts out in three columns', function (): void {
     $reel = channelGridBrowserPost($this->instagram, now()->subDays(10)->setTime(10, 0), ContentType::InstagramReel, [
         ['id' => (string) str()->uuid(), 'path' => 'media/reel.mp4', 'url' => 'https://cdn.test/reel.mp4', 'type' => 'video', 'mime_type' => 'video/mp4'],
     ]);
@@ -99,7 +99,7 @@ test('an instagram channel offers the grid view and the grid lays posts out in t
     $page->assertNoJavaScriptErrors();
 });
 
-test('the grid sits under the shared channel header, which stays put while the grid scrolls', function () {
+test('the grid sits under the shared channel header, which stays put while the grid scrolls', function (): void {
     foreach (range(1, 9) as $day) {
         channelGridBrowserPost($this->instagram, now()->subDays($day)->setTime(10, 0), ContentType::InstagramFeed, [channelGridImage()]);
     }
@@ -136,7 +136,7 @@ test('the grid sits under the shared channel header, which stays put while the g
     $page->assertNoJavaScriptErrors();
 });
 
-test('the grid keeps the schedule view switch and the new post button', function () {
+test('the grid keeps the schedule view switch and the new post button', function (): void {
     channelGridBrowserPost($this->instagram, now()->subDays(29)->setTime(10, 0), ContentType::InstagramFeed, [channelGridImage()]);
 
     $this->actingAs($this->user);
@@ -166,7 +166,7 @@ test('the grid keeps the schedule view switch and the new post button', function
         ->assertNoJavaScriptErrors();
 });
 
-test('clicking a carousel tile opens its media in the lightbox', function () {
+test('clicking a carousel tile opens its media in the lightbox', function (): void {
     $carousel = channelGridBrowserPost($this->instagram, now()->subDays(20)->setTime(10, 0), ContentType::InstagramFeed, [channelGridImage(), channelGridImage()]);
 
     $this->actingAs($this->user);
@@ -185,7 +185,7 @@ test('clicking a carousel tile opens its media in the lightbox', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the grid tooltip shows the sent time in the user zone, not the browser zone', function () {
+test('the grid tooltip shows the sent time in the user zone, not the browser zone', function (): void {
     $this->user->update(['timezone' => 'Asia/Tokyo']);
     $reel = channelGridBrowserPost($this->instagram, now()->subDays(10)->setTime(10, 0), ContentType::InstagramReel, [
         ['id' => (string) str()->uuid(), 'path' => 'media/reel.mp4', 'url' => 'https://cdn.test/reel.mp4', 'type' => 'video', 'mime_type' => 'video/mp4'],
@@ -202,7 +202,7 @@ test('the grid tooltip shows the sent time in the user zone, not the browser zon
     $page->assertNoJavaScriptErrors();
 });
 
-test('the grid links to the channel board', function () {
+test('the grid links to the channel board', function (): void {
     $this->actingAs($this->user);
 
     $page = visit(route('app.channels.grid', $this->instagram))->resize(1280, 900);
@@ -216,7 +216,7 @@ test('the grid links to the channel board', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a reel with an uploaded cover shows that cover on the grid, and one with a picked frame shows the frame', function () {
+test('a reel with an uploaded cover shows that cover on the grid, and one with a picked frame shows the frame', function (): void {
     $video = ['path' => 'media/reel.mp4', 'url' => 'https://cdn.test/reel.mp4', 'type' => 'video', 'mime_type' => 'video/mp4'];
     $covered = channelGridBrowserPost($this->instagram, now()->subDays(10)->setTime(10, 0), ContentType::InstagramReel, [
         [...$video, 'id' => (string) str()->uuid(), 'meta' => ['cover_source' => 'image', 'cover' => channelGridImage()]],

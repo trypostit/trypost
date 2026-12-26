@@ -10,7 +10,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Stripe\ApiRequestor;
 
-afterEach(function () {
+afterEach(function (): void {
     ApiRequestor::setHttpClient(null);
 });
 
@@ -35,7 +35,7 @@ function billingPageOwner(bool $subscribed = true): User
     return $user->fresh();
 }
 
-test('the billing page shows the current plan and changes plans in a dialog', function () {
+test('the billing page shows the current plan and changes plans in a dialog', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->actingAs(billingPageOwner());
@@ -74,7 +74,7 @@ test('the billing page shows the current plan and changes plans in a dialog', fu
         ->assertNoJavaScriptErrors();
 });
 
-test('self-hosted settings show neither an account nor a billing item', function () {
+test('self-hosted settings show neither an account nor a billing item', function (): void {
     config(['trypost.self_hosted' => true]);
 
     $this->actingAs(billingPageOwner());
@@ -87,7 +87,7 @@ test('self-hosted settings show neither an account nor a billing item', function
         ->assertNoJavaScriptErrors();
 });
 
-test('the billing page explains a discount and lists every card, the default first', function () {
+test('the billing page explains a discount and lists every card, the default first', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $user = billingPageOwner(subscribed: false);
@@ -121,7 +121,7 @@ test('the billing page explains a discount and lists every card, the default fir
         ->toBe(['billing-card-pm_fake', 'billing-card-pm_fake_second']);
 });
 
-test('a card shows the brand name people know, and a new brand shows its own name with the generic card', function (string $brand, string $name, string $attribute, string $value) {
+test('a card shows the brand name people know, and a new brand shows its own name with the generic card', function (string $brand, string $name, string $attribute, string $value): void {
     config(['trypost.self_hosted' => false]);
 
     $user = billingPageOwner(subscribed: false);
@@ -143,7 +143,7 @@ test('a card shows the brand name people know, and a new brand shows its own nam
     'a new brand' => ['newbrand', 'Newbrand', 'stroke', 'currentColor'],
 ]);
 
-test('the billing page shows the generic card for a brand without its own logo', function () {
+test('the billing page shows the generic card for a brand without its own logo', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $user = billingPageOwner(subscribed: false);
@@ -158,7 +158,7 @@ test('the billing page shows the generic card for a brand without its own logo',
         ->assertNoJavaScriptErrors();
 });
 
-test('the payments tab lists plan and balance payments and loads more on scroll', function () {
+test('the payments tab lists plan and balance payments and loads more on scroll', function (): void {
     config(['trypost.self_hosted' => false, 'app.pagination.default' => 10]);
 
     $user = billingPageOwner(subscribed: false);
@@ -189,7 +189,7 @@ test('the payments tab lists plan and balance payments and loads more on scroll'
         ->assertNoJavaScriptErrors();
 });
 
-test('the payments tab opens from the link and says when there are none yet', function () {
+test('the payments tab opens from the link and says when there are none yet', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $user = billingPageOwner(subscribed: false);
@@ -204,7 +204,7 @@ test('the payments tab opens from the link and says when there are none yet', fu
         ->assertNoJavaScriptErrors();
 });
 
-test('a trial shows when it ends, with the time in the user\'s time zone', function () {
+test('a trial shows when it ends, with the time in the user\'s time zone', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $user = billingPageOwner(subscribed: false);
@@ -227,7 +227,7 @@ test('a trial shows when it ends, with the time in the user\'s time zone', funct
         ->assertNoJavaScriptErrors();
 });
 
-test('a trial without a card shows when it ends and offers to subscribe', function () {
+test('a trial without a card shows when it ends and offers to subscribe', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $user = billingPageOwner(subscribed: false);
@@ -249,7 +249,7 @@ test('a trial without a card shows when it ends and offers to subscribe', functi
         ->assertNoJavaScriptErrors();
 });
 
-test('a trial cancelled in Stripe shows when it ends instead of the trial', function () {
+test('a trial cancelled in Stripe shows when it ends instead of the trial', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $user = billingPageOwner(subscribed: false);

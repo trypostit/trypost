@@ -31,7 +31,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
 
-test('the idea routes and tools are registered on the api and mcp', function () {
+test('the idea routes and tools are registered on the api and mcp', function (): void {
     $apiRoutes = collect(Route::getRoutes()->getRoutesByName())->keys()->filter(fn (string $name) => str_starts_with($name, 'api.ideas.'))->sort()->values()->all();
     $tools = collect((new ReflectionProperty(TryPostServer::class, 'tools'))->getDefaultValue());
 
@@ -40,7 +40,7 @@ test('the idea routes and tools are registered on the api and mcp', function () 
         ->and($tools->contains(MoveIdeasTool::class))->toBeTrue();
 });
 
-test('the api and mcp list ideas with each filter in the same order as the gallery query', function () {
+test('the api and mcp list ideas with each filter in the same order as the gallery query', function (): void {
     ['user' => $user, 'workspace' => $workspace, 'token' => $token] = parityContext();
     $stage = IdeaStage::factory()->create(['workspace_id' => $workspace->id]);
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id]);
@@ -84,7 +84,7 @@ test('the api and mcp list ideas with each filter in the same order as the galle
     expect($all)->toBe([$loose->id, $tagged->id, $inStage->id]);
 });
 
-test('the api and mcp load the labels of a page of ideas in one query', function () {
+test('the api and mcp load the labels of a page of ideas in one query', function (): void {
     ['user' => $user, 'workspace' => $workspace, 'token' => $token] = parityContext();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id]);
     Idea::factory()->count(3)->create(['workspace_id' => $workspace->id])->each(fn (Idea $idea) => $idea->labels()->attach($label->id));
@@ -103,7 +103,7 @@ test('the api and mcp load the labels of a page of ideas in one query', function
     expect($api)->toBe(1)->and($mcp)->toBe(1);
 });
 
-test('the api paginates ideas by the configured page size and ignores a requested one', function () {
+test('the api paginates ideas by the configured page size and ignores a requested one', function (): void {
     ['workspace' => $workspace, 'token' => $token] = parityContext();
     config(['app.pagination.default' => 2]);
     Idea::factory()->count(3)->create(['workspace_id' => $workspace->id]);
@@ -116,7 +116,7 @@ test('the api paginates ideas by the configured page size and ignores a requeste
         ->and($response->json('meta.last_page'))->toBe(2);
 });
 
-test('showing an idea returns the same fields on the api and mcp and refuses a foreign idea', function () {
+test('showing an idea returns the same fields on the api and mcp and refuses a foreign idea', function (): void {
     ['user' => $user, 'workspace' => $workspace, 'token' => $token] = parityContext();
     $stage = IdeaStage::factory()->create(['workspace_id' => $workspace->id]);
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id]);
@@ -139,7 +139,7 @@ test('showing an idea returns the same fields on the api and mcp and refuses a f
     TryPostServer::actingAs($user)->tool(GetIdeaTool::class, ['idea_id' => (string) Str::uuid()])->assertHasErrors(['Idea not found.']);
 });
 
-test('creating an idea through the api and mcp stores the same with stage, labels and media', function () {
+test('creating an idea through the api and mcp stores the same with stage, labels and media', function (): void {
     Storage::fake();
     ['user' => $user, 'workspace' => $workspace, 'token' => $token] = parityContext();
     $stage = IdeaStage::factory()->create(['workspace_id' => $workspace->id]);
@@ -166,7 +166,7 @@ test('creating an idea through the api and mcp stores the same with stage, label
         ->and($normalize($api))->toBe(['Idea', 'Text', $stage->id, 1, $label->id]);
 });
 
-test('creating an idea refuses an empty idea and foreign label, media and stage with the web messages', function () {
+test('creating an idea refuses an empty idea and foreign label, media and stage with the web messages', function (): void {
     ['user' => $user, 'workspace' => $workspace, 'token' => $token] = parityContext();
     $other = Workspace::factory()->create();
     $foreignLabel = WorkspaceLabel::factory()->create(['workspace_id' => $other->id]);
@@ -193,7 +193,7 @@ test('creating an idea refuses an empty idea and foreign label, media and stage 
         ->and(__('create.ideas.errors.empty'))->toBe($this->actingAs($user)->postJson(route('app.create.ideas.store'), ['title' => ''])->json('errors.title.0'));
 });
 
-test('updating an idea changes only the sent fields on the api and mcp and refuses blanking everything', function () {
+test('updating an idea changes only the sent fields on the api and mcp and refuses blanking everything', function (): void {
     ['user' => $user, 'workspace' => $workspace, 'token' => $token] = parityContext();
     $stage = IdeaStage::factory()->create(['workspace_id' => $workspace->id]);
     $first = Idea::factory()->create(['workspace_id' => $workspace->id, 'idea_stage_id' => null, 'title' => 'One', 'body' => 'Body one']);
@@ -236,7 +236,7 @@ test('updating an idea changes only the sent fields on the api and mcp and refus
     expect($foreign->fresh()->title)->toBe('Theirs')->and($first->fresh()->title)->toBe('Renamed');
 });
 
-test('deleting one idea or several through the api and mcp matches the web and skips foreign ids', function () {
+test('deleting one idea or several through the api and mcp matches the web and skips foreign ids', function (): void {
     ['user' => $user, 'workspace' => $workspace, 'token' => $token] = parityContext();
     $foreign = Idea::factory()->create(['workspace_id' => Workspace::factory()->create()->id]);
     $mine = Idea::factory()->count(5)->create(['workspace_id' => $workspace->id]);
@@ -261,7 +261,7 @@ test('deleting one idea or several through the api and mcp matches the web and s
     expect($api)->toBe($web);
 });
 
-test('duplicating an idea through the api and mcp inserts the copy after the original like the web', function () {
+test('duplicating an idea through the api and mcp inserts the copy after the original like the web', function (): void {
     Storage::fake();
     ['user' => $user, 'workspace' => $workspace, 'token' => $token] = parityContext();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id]);
@@ -294,7 +294,7 @@ test('duplicating an idea through the api and mcp inserts the copy after the ori
         ->and($outcomes['web'])->toBe([['A', 0], ['A', 1], ['B', 2]]);
 });
 
-test('moving an idea through the api and mcp stores the same stage and order, to no stage too, and refuses a foreign stage', function () {
+test('moving an idea through the api and mcp stores the same stage and order, to no stage too, and refuses a foreign stage', function (): void {
     ['user' => $user, 'workspace' => $workspace, 'token' => $token] = parityContext();
     $stage = IdeaStage::factory()->create(['workspace_id' => $workspace->id]);
     $foreignStage = IdeaStage::factory()->create(['workspace_id' => Workspace::factory()->create()->id]);
@@ -347,7 +347,7 @@ test('moving an idea through the api and mcp stores the same stage and order, to
     expect($api)->toBe($web)->and($foreignIdea->fresh()->position)->toBe($foreignIdea->position);
 });
 
-test('a member without access gets the unauthorized error before the body is validated on the idea tools', function () {
+test('a member without access gets the unauthorized error before the body is validated on the idea tools', function (): void {
     ['workspace' => $workspace] = parityContext();
     $outsider = User::factory()->create();
     $stage = IdeaStage::factory()->create(['workspace_id' => $workspace->id]);
@@ -362,13 +362,13 @@ test('a member without access gets the unauthorized error before the body is val
     TryPostServer::actingAs($outsider)->tool(DeleteIdeasTool::class, ['idea_ids' => ['nope']])->assertHasErrors([$unauthorized]);
 });
 
-test('the idea tool descriptions say ideas cannot become posts through mcp', function () {
+test('the idea tool descriptions say ideas cannot become posts through mcp', function (): void {
     foreach ([ListIdeasTool::class, GetIdeaTool::class, CreateIdeaTool::class, UpdateIdeaTool::class, DeleteIdeasTool::class, DuplicateIdeaTool::class, MoveIdeasTool::class] as $tool) {
         expect((new $tool)->description())->toContain('Ideas cannot be turned into posts through MCP; use create-post-tool with the idea text if needed.');
     }
 });
 
-test('the idea rules run without a request or auth and match the web refusals', function () {
+test('the idea rules run without a request or auth and match the web refusals', function (): void {
     ['user' => $user, 'workspace' => $workspace] = parityContext();
     $foreignLabel = WorkspaceLabel::factory()->create(['workspace_id' => Workspace::factory()->create()->id]);
     $payload = ['title' => 'Idea', 'label_ids' => [$foreignLabel->id]];
@@ -387,7 +387,7 @@ test('the idea rules run without a request or auth and match the web refusals', 
     expect($webEmpty)->toBe(IdeaRequestRules::emptyIdeaViolation(['title' => '']));
 });
 
-test('the api and mcp list the stages in board order with the same ids', function () {
+test('the api and mcp list the stages in board order with the same ids', function (): void {
     ['user' => $user, 'workspace' => $workspace, 'token' => $token] = parityContext();
     $workspace->ideaStages()->delete();
     $second = IdeaStage::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Second', 'position' => 1]);
@@ -408,7 +408,7 @@ test('the api and mcp list the stages in board order with the same ids', functio
     $mcp->assertOk()->assertStructuredContent(['stages' => $api]);
 });
 
-test('creating a stage through the api and mcp stores the same and refuses the same names', function () {
+test('creating a stage through the api and mcp stores the same and refuses the same names', function (): void {
     ['user' => $user, 'workspace' => $workspace, 'token' => $token] = parityContext();
     $before = $workspace->ideaStages()->count();
 
@@ -428,7 +428,7 @@ test('creating a stage through the api and mcp stores the same and refuses the s
         ->and($workspace->ideaStages()->count())->toBe($before + 2);
 });
 
-test('renaming a stage through the api and mcp stores the same and refuses a foreign stage', function () {
+test('renaming a stage through the api and mcp stores the same and refuses a foreign stage', function (): void {
     ['user' => $user, 'workspace' => $workspace, 'token' => $token] = parityContext();
     $first = IdeaStage::factory()->create(['workspace_id' => $workspace->id]);
     $second = IdeaStage::factory()->create(['workspace_id' => $workspace->id]);
@@ -450,7 +450,7 @@ test('renaming a stage through the api and mcp stores the same and refuses a for
         ->and($foreign->fresh()->name)->toBe('Theirs');
 });
 
-test('deleting a stage through the api and mcp moves its ideas to the unassigned column like the web', function () {
+test('deleting a stage through the api and mcp moves its ideas to the unassigned column like the web', function (): void {
     ['user' => $user, 'workspace' => $workspace, 'token' => $token] = parityContext();
     $workspace->ideaStages()->delete();
     $foreign = IdeaStage::factory()->create(['workspace_id' => Workspace::factory()->create()->id]);
@@ -489,7 +489,7 @@ test('deleting a stage through the api and mcp moves its ideas to the unassigned
         ->and($foreign->fresh())->not->toBeNull();
 });
 
-test('reordering stages through the api and mcp stores the same order and refuses a stale or foreign list like the web', function () {
+test('reordering stages through the api and mcp stores the same order and refuses a stale or foreign list like the web', function (): void {
     ['user' => $user, 'workspace' => $workspace, 'token' => $token] = parityContext();
     $workspace->ideaStages()->delete();
     $stages = IdeaStage::factory()->count(3)->sequence(['position' => 0], ['position' => 1], ['position' => 2])->create(['workspace_id' => $workspace->id]);

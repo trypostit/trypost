@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Http;
 | Every path here answered 200 against a real account on 2026-10-14.
 */
 
-beforeEach(function () {
+beforeEach(function (): void {
     config([
         'trypost.platforms.telegram.bot_token' => 'TELEGRAM-TOKEN',
         'trypost.platforms.discord.bot_token' => 'DISCORD-TOKEN',
@@ -52,7 +52,7 @@ function verifierEndpointCase(string $case): array
     };
 }
 
-test('the daily check calls the documented endpoint of each network and nothing else', function (string $case, array $body) {
+test('the daily check calls the documented endpoint of each network and nothing else', function (string $case, array $body): void {
     [$account, $endpoint] = verifierEndpointCase($case);
     Http::fake([
         $endpoint => Http::response($body),

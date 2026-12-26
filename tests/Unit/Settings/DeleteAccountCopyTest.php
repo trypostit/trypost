@@ -56,7 +56,7 @@ $workspaceDeleteConditionalMemberMarkers = [
     'sv' => 'utan en annan arbetsyta i TryPost',
 ];
 
-test('workspace delete members warning describes conditional permanent deletion', function () {
+test('workspace delete members warning describes conditional permanent deletion', function (): void {
     $warning = trans_choice('settings.workspace.delete_members_warning', 1, ['count' => 1]);
 
     expect($warning)
@@ -66,7 +66,7 @@ test('workspace delete members warning describes conditional permanent deletion'
         ->not->toContain('personal account');
 });
 
-test('account delete billing failure flash says nothing was deleted', function () {
+test('account delete billing failure flash says nothing was deleted', function (): void {
     $flash = __('settings.flash.delete_failed_billing');
 
     expect($flash)
@@ -74,7 +74,7 @@ test('account delete billing failure flash says nothing was deleted', function (
         ->not->toContain('already removed');
 });
 
-test('account delete warning mentions invited members are permanently deleted', function () {
+test('account delete warning mentions invited members are permanently deleted', function (): void {
     expect(__('settings.delete_account.warning_message'))
         ->toContain('invited members')
         ->toContain('permanently deleted');
@@ -84,7 +84,7 @@ test('account delete warning mentions invited members are permanently deleted', 
         ->toContain('permanently deleted');
 });
 
-test('account delete modals mention invited members in every locale', function (string $locale, string $needle) {
+test('account delete modals mention invited members in every locale', function (string $locale, string $needle): void {
     expect(__('settings.delete_account.modal_description_password', [], $locale))
         ->toContain($needle);
 
@@ -99,7 +99,7 @@ test('account delete modals mention invited members in every locale', function (
         ->all()
 );
 
-test('workspace delete members warning is conditional in every locale', function (string $locale, string $needle) {
+test('workspace delete members warning is conditional in every locale', function (string $locale, string $needle): void {
     $warning = trans_choice(
         'settings.workspace.delete_members_warning',
         2,
@@ -117,7 +117,7 @@ test('workspace delete members warning is conditional in every locale', function
 test('destructive copy locale markers cover every Locale', function () use (
     $accountDeleteInvitedMemberMarkers,
     $workspaceDeleteConditionalMemberMarkers,
-) {
+): void {
     expect(array_keys($accountDeleteInvitedMemberMarkers))
         ->toEqualCanonicalizing(Locale::values());
 

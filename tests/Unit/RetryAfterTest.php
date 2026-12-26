@@ -7,7 +7,7 @@ use Carbon\CarbonImmutable;
 use GuzzleHttp\Psr7\Response as PsrResponse;
 use Illuminate\Http\Client\Response;
 
-test('retry after supports delay seconds and HTTP dates', function () {
+test('retry after supports delay seconds and HTTP dates', function (): void {
     CarbonImmutable::setTestNow('2026-09-23 02:00:00 UTC');
 
     $seconds = new Response(new PsrResponse(429, ['Retry-After' => ' 7200 ']));
@@ -17,7 +17,7 @@ test('retry after supports delay seconds and HTTP dates', function () {
         ->and(RetryAfter::from($date)?->toIso8601String())->toBe('2026-09-23T06:00:00+00:00');
 });
 
-test('retry after ignores missing and malformed headers', function () {
+test('retry after ignores missing and malformed headers', function (): void {
     $missing = new Response(new PsrResponse(429));
     $malformed = new Response(new PsrResponse(429, ['Retry-After' => 'not a date']));
 
@@ -25,7 +25,7 @@ test('retry after ignores missing and malformed headers', function () {
         ->and(RetryAfter::from($malformed))->toBeNull();
 });
 
-test('retry after reads the reset headers networks send without Retry-After', function (array $headers, string $expected) {
+test('retry after reads the reset headers networks send without Retry-After', function (array $headers, string $expected): void {
     CarbonImmutable::setTestNow('2026-09-23 02:00:00 UTC');
 
     expect(RetryAfter::from(new Response(new PsrResponse(429, $headers)))?->toIso8601String())->toBe($expected);

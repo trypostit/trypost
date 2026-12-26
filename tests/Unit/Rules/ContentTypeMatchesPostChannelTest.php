@@ -21,13 +21,13 @@ function runMatchesPostChannelRule(Post $post, string $contentType): array
     return $errors;
 }
 
-test('passes when content_type matches the post channel', function () {
+test('passes when content_type matches the post channel', function (): void {
     $post = Post::factory()->forAccount(SocialAccount::factory()->linkedin()->create())->create();
 
     expect(runMatchesPostChannelRule($post, ContentType::LinkedInPost->value))->toBe([]);
 });
 
-test('fails when content_type belongs to a different platform than the post channel', function () {
+test('fails when content_type belongs to a different platform than the post channel', function (): void {
     $post = Post::factory()->forAccount(SocialAccount::factory()->linkedin()->create())->create();
 
     $errors = runMatchesPostChannelRule($post, ContentType::XPost->value);
@@ -36,11 +36,11 @@ test('fails when content_type belongs to a different platform than the post chan
         ->and($errors[0])->toContain('not compatible');
 });
 
-test('skips validation for a post without a channel', function () {
+test('skips validation for a post without a channel', function (): void {
     expect(runMatchesPostChannelRule(Post::factory()->create(), ContentType::XPost->value))->toBe([]);
 });
 
-test('skips validation for an unknown content type', function () {
+test('skips validation for an unknown content type', function (): void {
     $post = Post::factory()->forAccount(SocialAccount::factory()->linkedin()->create())->create();
 
     expect(runMatchesPostChannelRule($post, 'not_a_type'))->toBe([]);

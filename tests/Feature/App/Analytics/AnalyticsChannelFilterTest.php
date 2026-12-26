@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $this->user = User::factory()->create();
@@ -89,7 +89,7 @@ function analyticsChannelFilterRoute(array $channels = []): string
     ]));
 }
 
-test('without a channel filter every channel is reported and offered as an option', function () {
+test('without a channel filter every channel is reported and offered as an option', function (): void {
     $this->actingAs($this->user)
         ->get(analyticsChannelFilterRoute())
         ->assertOk()
@@ -108,7 +108,7 @@ test('without a channel filter every channel is reported and offered as an optio
             ->etc());
 });
 
-test('a single channel scopes posts, followers, top posts, performance and coverage and exposes its metric set', function () {
+test('a single channel scopes posts, followers, top posts, performance and coverage and exposes its metric set', function (): void {
     $this->actingAs($this->user)
         ->get(analyticsChannelFilterRoute([$this->facebook->id]))
         ->assertOk()
@@ -129,7 +129,7 @@ test('a single channel scopes posts, followers, top posts, performance and cover
             ->etc());
 });
 
-test('several channels are combined and the rest are left out', function () {
+test('several channels are combined and the rest are left out', function (): void {
     $this->actingAs($this->user)
         ->get(analyticsChannelFilterRoute([$this->instagram->id, $this->threads->id]))
         ->assertOk()
@@ -146,7 +146,7 @@ test('several channels are combined and the rest are left out', function () {
             ->etc());
 });
 
-test('invalid and foreign channel ids are ignored', function () {
+test('invalid and foreign channel ids are ignored', function (): void {
     $foreign = SocialAccount::factory()->create(['workspace_id' => Workspace::factory()->create()->id, 'platform' => Platform::Instagram]);
     ($this->publish)($foreign, 500);
 
@@ -170,7 +170,7 @@ test('invalid and foreign channel ids are ignored', function () {
             ->etc());
 });
 
-test('a reconnected channel matches the rows stored under its previous analytics key', function () {
+test('a reconnected channel matches the rows stored under its previous analytics key', function (): void {
     $previousKey = $this->instagram->id;
     $platformUserId = $this->instagram->platform_user_id;
     $this->instagram->delete();
@@ -194,7 +194,7 @@ test('a reconnected channel matches the rows stored under its previous analytics
             ->etc());
 });
 
-test('previous-period values follow the channel filter', function () {
+test('previous-period values follow the channel filter', function (): void {
     foreach ([[$this->instagram, 50, 1], [$this->facebook, 60, 2], [$this->threads, 70, 4]] as [$account, $followers, $reactions]) {
         ($this->follower)($account, '2026-08-20', $followers);
         ($this->publish)($account, $reactions, null, null, '2026-08-15 12:00:00');
@@ -212,7 +212,7 @@ test('previous-period values follow the channel filter', function () {
             ->etc());
 });
 
-test('the follower total is each account latest snapshot in range and stays null while a selected connected account has none', function () {
+test('the follower total is each account latest snapshot in range and stays null while a selected connected account has none', function (): void {
     $silent = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Instagram, 'username' => 'delta']);
     $silent->forceFill(['created_at' => '2026-08-01 00:00:00'])->saveQuietly();
     $report = app(BuildWorkspaceAnalyticsReport::class);
@@ -227,7 +227,7 @@ test('the follower total is each account latest snapshot in range and stays null
     expect($report->forSelection($this->workspace, $selection)['summary']['followers']['value'])->toBe(600);
 });
 
-test('account keys for every channel are resolved in two queries', function () {
+test('account keys for every channel are resolved in two queries', function (): void {
     $previousKey = $this->instagram->id;
     $legacyKey = (string) Str::uuid7();
     ($this->publish)($this->facebook, 1, null, $legacyKey, '2026-09-25 12:00:00');

@@ -12,20 +12,20 @@ use App\Support\Social\PendingConnection;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
 });
 
-test('bluesky connect page can be rendered', function () {
+test('bluesky connect page can be rendered', function (): void {
     $response = $this->actingAs($this->user)->get(route('app.social.bluesky.connect'));
 
     $response->assertOk();
 });
 
-test('user can connect bluesky account with valid credentials', function () {
+test('user can connect bluesky account with valid credentials', function (): void {
     Http::fake([
         'https://bsky.social/xrpc/com.atproto.server.createSession' => Http::response([
             'emailConfirmed' => true,
@@ -61,7 +61,7 @@ test('user can connect bluesky account with valid credentials', function () {
     ]);
 });
 
-test('user cannot connect bluesky with invalid credentials', function () {
+test('user cannot connect bluesky with invalid credentials', function (): void {
     Http::fake([
         'https://bsky.social/xrpc/com.atproto.server.createSession' => Http::response([
             'error' => 'AuthenticationRequired',
@@ -83,7 +83,7 @@ test('user cannot connect bluesky with invalid credentials', function () {
     ]);
 });
 
-test('bluesky refuses login without a confirmed email and discards pending credentials', function (array $verification, string $reason) {
+test('bluesky refuses login without a confirmed email and discards pending credentials', function (array $verification, string $reason): void {
     Http::fake([
         'https://bsky.social/xrpc/com.atproto.server.createSession' => Http::response([
             'did' => 'did:plc:testuser123',
@@ -124,7 +124,7 @@ test('bluesky refuses login without a confirmed email and discards pending crede
     'malformed' => [['emailConfirmed' => 'true'], 'error_connecting'],
 ]);
 
-test('bluesky rechecks email at finish and keeps an existing account unchanged on refusal', function (bool $reconnecting) {
+test('bluesky rechecks email at finish and keeps an existing account unchanged on refusal', function (bool $reconnecting): void {
     $account = $reconnecting ? SocialAccount::factory()->bluesky()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => 'did:plc:testuser123',
@@ -170,7 +170,7 @@ test('bluesky rechecks email at finish and keeps an existing account unchanged o
         && $request->hasHeader('Authorization', 'Bearer fresh-access'));
 })->with(['new connection' => false, 'reconnect' => true]);
 
-test('bluesky refuses malformed login sessions before offering an identity', function (string $field, mixed $value) {
+test('bluesky refuses malformed login sessions before offering an identity', function (string $field, mixed $value): void {
     $body = [
         'did' => 'did:plc:testuser123',
         'handle' => 'testuser.bsky.social',
@@ -200,7 +200,7 @@ test('bluesky refuses malformed login sessions before offering an identity', fun
     'malformed refresh token' => ['refreshJwt', []],
 ]);
 
-test('bluesky refuses an older pending connection when session verification cannot confirm the account', function (array $body, int $status) {
+test('bluesky refuses an older pending connection when session verification cannot confirm the account', function (array $body, int $status): void {
     startSocialConnect($this->workspace, Platform::Bluesky)->offer([
         PendingConnection::identity(Platform::Bluesky, 'did:plc:testuser123', 'Test User', 'testuser.bsky.social', null, 'profile', [
             'access_token' => 'pending-access',
@@ -224,7 +224,7 @@ test('bluesky refuses an older pending connection when session verification cann
     'provider unavailable' => [[], 503],
 ]);
 
-test('the bluesky email confirmation message exists in every locale', function () {
+test('the bluesky email confirmation message exists in every locale', function (): void {
     foreach (Locale::cases() as $locale) {
         $translations = require lang_path("{$locale->value}/accounts.php");
 
@@ -232,7 +232,7 @@ test('the bluesky email confirmation message exists in every locale', function (
     }
 });
 
-test('bluesky discards pending credentials when session verification cannot connect', function () {
+test('bluesky discards pending credentials when session verification cannot connect', function (): void {
     startSocialConnect($this->workspace, Platform::Bluesky)->offer([
         PendingConnection::identity(Platform::Bluesky, 'did:plc:testuser123', 'Test User', 'testuser.bsky.social', null, 'profile', [
             'access_token' => 'pending-access',
@@ -250,7 +250,7 @@ test('bluesky discards pending credentials when session verification cannot conn
         ->and($this->workspace->socialAccounts()->count())->toBe(0);
 });
 
-test('user can connect multiple bluesky accounts', function () {
+test('user can connect multiple bluesky accounts', function (): void {
 
     SocialAccount::factory()->bluesky()->create([
         'workspace_id' => $this->workspace->id,
@@ -284,7 +284,7 @@ test('user can connect multiple bluesky accounts', function () {
     expect($this->workspace->socialAccounts()->where('platform', Platform::Bluesky)->count())->toBe(2);
 });
 
-test('bluesky connection validates required fields', function () {
+test('bluesky connection validates required fields', function (): void {
     $response = $this->actingAs($this->user)->post(route('app.social.bluesky.store'), [
         'identifier' => '',
         'password' => '',
@@ -293,7 +293,7 @@ test('bluesky connection validates required fields', function () {
     $response->assertSessionHasErrors(['identifier', 'password']);
 });
 
-test('bluesky store reconnects the original card', function () {
+test('bluesky store reconnects the original card', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Bluesky,
@@ -338,7 +338,7 @@ test('bluesky store reconnects the original card', function () {
         ->and($account->fresh()->status)->toBe(Status::Connected);
 });
 
-test('bluesky reconnect that authenticates another handle says so instead of connecting', function () {
+test('bluesky reconnect that authenticates another handle says so instead of connecting', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Bluesky,
@@ -380,7 +380,7 @@ test('bluesky reconnect that authenticates another handle says so instead of con
         ->and($account->fresh()->platform_user_id)->toBe('did:plc:testuser123');
 });
 
-test('bluesky connect errors are shown in the user language', function () {
+test('bluesky connect errors are shown in the user language', function (): void {
     $this->user->update(['locale' => Locale::PortugueseBrazil]);
     Http::fake([
         'https://bsky.social/xrpc/com.atproto.server.createSession' => Http::response([

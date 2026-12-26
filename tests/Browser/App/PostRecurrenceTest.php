@@ -65,7 +65,7 @@ function chooseRecurrenceFrequency(mixed $page, string $postId, string $frequenc
     waitForGone($page, "@post-recurrence-frequency-option-{$frequency}");
 }
 
-test('a scheduled post is made recurring from its card menu', function () {
+test('a scheduled post is made recurring from its card menu', function (): void {
     [$user, $post, $scheduledAt] = recurrenceSetup();
     $this->actingAs($user);
 
@@ -113,7 +113,7 @@ test('a scheduled post is made recurring from its card menu', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a recurrence is edited and stopped', function () {
+test('a recurrence is edited and stopped', function (): void {
     [$user, $post] = recurrenceSetup();
     $post->update(['recurrence_interval' => 1, 'recurrence_frequency' => RecurrenceFrequency::Day, 'recurrence_remaining' => 2]);
     $this->actingAs($user);
@@ -153,7 +153,7 @@ test('a recurrence is edited and stopped', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the banner of a later occurrence counts from the series origin', function () {
+test('the banner of a later occurrence counts from the series origin', function (): void {
     [$user, $post] = recurrenceSetup();
     $year = now()->addYear()->year;
     $post->update([
@@ -173,7 +173,7 @@ test('the banner of a later occurrence counts from the series origin', function 
     $page->assertNoJavaScriptErrors();
 });
 
-test('the end date of a recurrence follows the channel time zone', function () {
+test('the end date of a recurrence follows the channel time zone', function (): void {
     $scheduledAt = CarbonImmutable::parse(now()->addYear()->year.'-06-01 02:00', 'UTC');
     $localDay = $scheduledAt->setTimezone('America/New_York');
     [$user, $post] = recurrenceSetup('America/New_York', $scheduledAt);

@@ -39,7 +39,7 @@ function generateIntegrationKey(mixed $page, string $name): string
     return $page->script('window.__copied[0]');
 }
 
-test('every card opens its integration, and the back link returns to the list', function (Integration $integration) {
+test('every card opens its integration, and the back link returns to the list', function (Integration $integration): void {
     $this->actingAs(integrationsUser());
 
     $page = visit(route('app.integrations.index'));
@@ -55,7 +55,7 @@ test('every card opens its integration, and the back link returns to the list', 
     $page->assertNoJavaScriptErrors();
 })->with(Integration::cases());
 
-test('every page has one main action, next to its name', function (string $integration, string $action) {
+test('every page has one main action, next to its name', function (string $integration, string $action): void {
     $this->actingAs(integrationsUser());
 
     $page = visit(route('app.integrations.show', $integration));
@@ -72,7 +72,7 @@ test('every page has one main action, next to its name', function (string $integ
     'Zapier' => ['zapier', '@integration-create-key'],
 ]);
 
-test('a self-hosted install lists only other MCP apps, and their page opens', function () {
+test('a self-hosted install lists only other MCP apps, and their page opens', function (): void {
     $this->actingAs(integrationsUser(selfHosted: true));
 
     $page = visit(route('app.integrations.index'));
@@ -86,7 +86,7 @@ test('a self-hosted install lists only other MCP apps, and their page opens', fu
     $page->assertNoJavaScriptErrors();
 });
 
-test('every page shows its steps and examples in order, with no missing copy', function (string $integration, array $steps, array $examples) {
+test('every page shows its steps and examples in order, with no missing copy', function (string $integration, array $steps, array $examples): void {
     $this->actingAs(integrationsUser());
 
     $page = visit(route('app.integrations.show', $integration));
@@ -108,7 +108,7 @@ test('every page shows its steps and examples in order, with no missing copy', f
     'Zapier' => ['zapier', ['api_key', 'zapier_open', 'zapier_connection', 'zapier_build'], ['sheet', 'wordpress', 'slack', 'trello']],
 ]);
 
-test('each AI links to its setup guide', function (string $integration, string $url) {
+test('each AI links to its setup guide', function (string $integration, string $url): void {
     $this->actingAs(integrationsUser());
 
     $page = visit(route('app.integrations.show', $integration));
@@ -122,7 +122,7 @@ test('each AI links to its setup guide', function (string $integration, string $
     'other MCP apps' => ['mcp', 'https://docs.trypost.it/ai/introduction'],
 ]);
 
-test('an automation opens from its step and never waits for an AI to connect', function (string $integration, string $step, string $url) {
+test('an automation opens from its step and never waits for an AI to connect', function (string $integration, string $step, string $url): void {
     $this->actingAs(integrationsUser());
 
     $page = visit(route('app.integrations.show', $integration));
@@ -138,7 +138,7 @@ test('an automation opens from its step and never waits for an AI to connect', f
     'Zapier' => ['zapier', 'zapier_open', ZAPIER_INVITE_URL],
 ]);
 
-test('on Cloud an AI opens from its directory page, with nothing to paste', function (string $integration, string $url) {
+test('on Cloud an AI opens from its directory page, with nothing to paste', function (string $integration, string $url): void {
     $this->actingAs(integrationsUser());
 
     $page = visit(route('app.integrations.show', $integration));
@@ -152,7 +152,7 @@ test('on Cloud an AI opens from its directory page, with nothing to paste', func
     'ChatGPT' => ['chatgpt', CHATGPT_DIRECTORY_URL],
 ]);
 
-test('an admin generates a working API key without leaving the page', function (string $access, string $integration) {
+test('an admin generates a working API key without leaving the page', function (string $access, string $integration): void {
     $this->actingAs(integrationsUser($access));
     $path = route('app.integrations.show', $integration, absolute: false);
 
@@ -170,7 +170,7 @@ test('an admin generates a working API key without leaving the page', function (
     'another admin, on Zapier' => ['admin', 'zapier'],
 ]);
 
-test('a second key generated on the same page shows its own value', function () {
+test('a second key generated on the same page shows its own value', function (): void {
     $this->actingAs(integrationsUser());
 
     $page = visit(route('app.integrations.show', Integration::N8n));
@@ -183,7 +183,7 @@ test('a second key generated on the same page shows its own value', function () 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a key already shown does not come back with the browser Back button', function () {
+test('a key already shown does not come back with the browser Back button', function (): void {
     $this->actingAs(integrationsUser());
 
     $page = visit(route('app.integrations.show', Integration::N8n));
@@ -202,7 +202,7 @@ test('a key already shown does not come back with the browser Back button', func
         ->assertNoJavaScriptErrors();
 });
 
-test('a member is told who can generate the key, without a button to do it', function (string $access, string $integration, string $name) {
+test('a member is told who can generate the key, without a button to do it', function (string $access, string $integration, string $name): void {
     $this->actingAs(integrationsUser($access));
 
     $page = visit(route('app.integrations.show', $integration));
@@ -217,7 +217,7 @@ test('a member is told who can generate the key, without a button to do it', fun
     'a member who needs approval, on Zapier' => ['approval', 'zapier', 'Zapier'],
 ]);
 
-test('n8n gives the name of its package to install', function () {
+test('n8n gives the name of its package to install', function (): void {
     $this->actingAs(integrationsUser());
 
     $page = visit(route('app.integrations.show', Integration::N8n));
@@ -226,7 +226,7 @@ test('n8n gives the name of its package to install', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the page celebrates when its own app connects, and ignores another one', function () {
+test('the page celebrates when its own app connects, and ignores another one', function (): void {
     $user = integrationsUser();
     $this->actingAs($user);
 
@@ -246,7 +246,7 @@ test('the page celebrates when its own app connects, and ignores another one', f
         ->assertNoJavaScriptErrors();
 });
 
-test('other MCP apps notice Claude Code, and celebrate again when a second app connects', function (bool $selfHosted) {
+test('other MCP apps notice Claude Code, and celebrate again when a second app connects', function (bool $selfHosted): void {
     $user = integrationsUser(selfHosted: $selfHosted);
     $this->actingAs($user);
 
@@ -264,7 +264,7 @@ test('other MCP apps notice Claude Code, and celebrate again when a second app c
     $page->assertNoJavaScriptErrors();
 })->with(['Cloud' => false, 'self-hosted' => true]);
 
-test('an app already connected says so without confetti and keeps its steps', function () {
+test('an app already connected says so without confetti and keeps its steps', function (): void {
     $user = integrationsUser();
     connectAiTo($user);
     $this->actingAs($user);
@@ -281,7 +281,7 @@ test('an app already connected says so without confetti and keeps its steps', fu
     $page->assertNoJavaScriptErrors();
 });
 
-test('coming back after disconnecting the app shows it waiting again', function () {
+test('coming back after disconnecting the app shows it waiting again', function (): void {
     $user = integrationsUser();
     $token = mcpAccessToken($user, mcpOauthClient('Claude'), $user->currentWorkspace);
     $this->actingAs($user);
@@ -302,7 +302,7 @@ test('coming back after disconnecting the app shows it waiting again', function 
     $page->assertNoJavaScriptErrors();
 });
 
-test('any other MCP app gets a name, a URL and a working config to paste', function () {
+test('any other MCP app gets a name, a URL and a working config to paste', function (): void {
     $this->actingAs(integrationsUser());
 
     $page = visit(route('app.integrations.show', Integration::Mcp));
@@ -322,7 +322,7 @@ test('any other MCP app gets a name, a URL and a working config to paste', funct
         ->assertNoJavaScriptErrors();
 });
 
-test('a prompt is copied as it reads, and a workflow idea has nothing to copy', function () {
+test('a prompt is copied as it reads, and a workflow idea has nothing to copy', function (): void {
     $this->actingAs(integrationsUser());
 
     $page = visit(route('app.integrations.show', Integration::Claude));

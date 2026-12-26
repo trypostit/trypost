@@ -11,7 +11,7 @@ use Illuminate\Console\Scheduling\Event;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set('admin.quotas.youtube', [
         'enabled' => true,
         'project_id' => 'trypost-test',
@@ -64,12 +64,12 @@ function adminFakeXUsage(): void
     ]);
 }
 
-test('writes a youtube snapshot summed per quota metric since midnight Pacific', function () {
+test('writes a youtube snapshot summed per quota metric since midnight Pacific', function (): void {
     adminFakeXUsage();
     $this->travelTo(CarbonImmutable::now('UTC')->startOfDay()->addHours(15));
     $requests = [];
 
-    $this->partialMock(YouTubeQuotaReader::class, function ($mock) use (&$requests) {
+    $this->partialMock(YouTubeQuotaReader::class, function ($mock) use (&$requests): void {
         $mock->shouldReceive('fetchTimeSeries')->andReturnUsing(function (array $query) use (&$requests) {
             $requests[] = $query;
 
@@ -95,7 +95,7 @@ test('writes a youtube snapshot summed per quota metric since midnight Pacific',
         ->and($requests[0]['interval.startTime'])->toBe($midnightPacific->format('Y-m-d\TH:i:s\Z'));
 });
 
-test('writes an x snapshot with every field of the credits and usage endpoints', function () {
+test('writes an x snapshot with every field of the credits and usage endpoints', function (): void {
     config()->set('admin.quotas.youtube.enabled', false);
     adminFakeXUsage();
 
@@ -124,7 +124,7 @@ test('writes an x snapshot with every field of the credits and usage endpoints',
     Http::assertSent(fn ($request): bool => $request->hasHeader('Authorization', 'Bearer x-bearer'));
 });
 
-test('keeps the x reading when x fails the per-app usage', function () {
+test('keeps the x reading when x fails the per-app usage', function (): void {
     config()->set('admin.quotas.youtube.enabled', false);
     $api = config('trypost.platforms.x.api');
 
@@ -142,7 +142,7 @@ test('keeps the x reading when x fails the per-app usage', function () {
         ->and(data_get($snapshot, 'data.usage.daily_client_app_usage'))->toBeNull();
 });
 
-test('skips a source that is off or has no credentials', function () {
+test('skips a source that is off or has no credentials', function (): void {
     Http::fake();
     config()->set('admin.quotas.youtube.enabled', false);
     config()->set('admin.quotas.x.bearer_token', null);
@@ -154,7 +154,7 @@ test('skips a source that is off or has no credentials', function () {
         ->and(QuotaSnapshot::latest(QuotaSource::X))->toBeNull();
 });
 
-test('keeps going when one source fails and keeps the last good snapshot', function () {
+test('keeps going when one source fails and keeps the last good snapshot', function (): void {
     adminFakeXUsage();
     QuotaSnapshot::put(QuotaSource::YouTube, ['quotas' => [], 'since' => 'before']);
 
@@ -167,14 +167,14 @@ test('keeps going when one source fails and keeps the last good snapshot', funct
         ->and(QuotaSnapshot::latest(QuotaSource::X))->not->toBeNull();
 });
 
-test('keeps only the latest reading, no history', function () {
+test('keeps only the latest reading, no history', function (): void {
     QuotaSnapshot::put(QuotaSource::X, ['index' => 1]);
     QuotaSnapshot::put(QuotaSource::X, ['index' => 2]);
 
     expect(data_get(QuotaSnapshot::latest(QuotaSource::X), 'data'))->toBe(['index' => 2]);
 });
 
-test('runs four times a day', function () {
+test('runs four times a day', function (): void {
     $event = collect(app(Schedule::class)->events())
         ->first(fn (Event $event): bool => str_contains((string) $event->command, 'quotas:sync'));
 

@@ -177,7 +177,7 @@ function googlePhotosSignInUrl(mixed $page): string
     return $opened[0];
 }
 
-test('the real sign-in popup opens the picker and every picked photo becomes its own tile, in order', function () {
+test('the real sign-in popup opens the picker and every picked photo becomes its own tile, in order', function (): void {
     $api = enableOnlyGooglePhotosForComposer();
 
     $page = openComposerForGooglePhotos($this);
@@ -248,7 +248,7 @@ function deliverGooglePhotosSessionToComposer(mixed $page, int $timeoutMs): void
     waitForCondition($page, "window.__photos.finished.some((request) => request.includes('/integrations/google/returns/'))");
 }
 
-test('the picker window reading closed once it reaches google keeps the session until the user picks', function () {
+test('the picker window reading closed once it reaches google keeps the session until the user picks', function (): void {
     enableOnlyGooglePhotosForComposer(readsBeforePicked: 3);
 
     $page = openComposerForGooglePhotos($this);
@@ -265,7 +265,7 @@ test('the picker window reading closed once it reaches google keeps the session 
         ->and(Media::query()->count())->toBe(2);
 });
 
-test('a google photos session nobody picks in time adds nothing and is discarded', function () {
+test('a google photos session nobody picks in time adds nothing and is discarded', function (): void {
     $api = enableOnlyGooglePhotosForComposer(readsBeforePicked: PHP_INT_MAX);
 
     $page = openComposerForGooglePhotos($this);
@@ -285,7 +285,7 @@ test('a google photos session nobody picks in time adds nothing and is discarded
         && $request->url() === "{$api}/sessions/".COMPOSER_GOOGLE_PHOTOS_SESSION);
 });
 
-test('a refused google photos sign-in opens no picker and says why', function () {
+test('a refused google photos sign-in opens no picker and says why', function (): void {
     enableOnlyGooglePhotosForComposer();
 
     $page = openComposerForGooglePhotos($this);
@@ -318,7 +318,7 @@ test('a refused google photos sign-in opens no picker and says why', function ()
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'photospicker'));
 });
 
-test('a blocked google photos popup says so and asks the server for nothing', function () {
+test('a blocked google photos popup says so and asks the server for nothing', function (): void {
     enableOnlyGooglePhotosForComposer();
 
     $page = openComposerForGooglePhotos($this);

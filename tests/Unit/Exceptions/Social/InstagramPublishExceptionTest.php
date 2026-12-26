@@ -7,7 +7,7 @@ use App\Exceptions\Social\InstagramPublishException;
 use App\Exceptions\TokenExpiredException;
 use Illuminate\Support\Facades\Http;
 
-test('known subcode 2207026 maps to correct message and MediaFormat category', function () {
+test('known subcode 2207026 maps to correct message and MediaFormat category', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'Some API message',
@@ -30,7 +30,7 @@ test('known subcode 2207026 maps to correct message and MediaFormat category', f
         ->and($exception->category)->toBe(ErrorCategory::MediaFormat);
 });
 
-test('known subcode 2207042 maps to RateLimit category', function () {
+test('known subcode 2207042 maps to RateLimit category', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'Rate limit hit',
@@ -48,7 +48,7 @@ test('known subcode 2207042 maps to RateLimit category', function () {
         ->and($exception->userMessage)->toBe('Daily publishing limit reached. Please try again tomorrow.');
 });
 
-test('known subcode 2207050 maps to Permission category', function () {
+test('known subcode 2207050 maps to Permission category', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'Account restricted',
@@ -66,7 +66,7 @@ test('known subcode 2207050 maps to Permission category', function () {
         ->and($exception->userMessage)->toBe('Instagram account is restricted or inactive. Please check the Instagram app.');
 });
 
-test('known subcode 2207010 maps to ContentPolicy category', function () {
+test('known subcode 2207010 maps to ContentPolicy category', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'Caption too long',
@@ -84,7 +84,7 @@ test('known subcode 2207010 maps to ContentPolicy category', function () {
         ->and($exception->userMessage)->toBe('Caption is too long (max 2,200 characters, 30 hashtags, 20 @mentions).');
 });
 
-test('code 190 throws TokenExpiredException', function () {
+test('code 190 throws TokenExpiredException', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'Invalid OAuth access token',
@@ -98,7 +98,7 @@ test('code 190 throws TokenExpiredException', function () {
     InstagramPublishException::fromApiResponse($fakeResponse);
 })->throws(TokenExpiredException::class);
 
-test('error code 190 throws TokenExpiredException', function () {
+test('error code 190 throws TokenExpiredException', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'Invalid access token',
@@ -113,7 +113,7 @@ test('error code 190 throws TokenExpiredException', function () {
     InstagramPublishException::fromApiResponse($fakeResponse);
 })->throws(TokenExpiredException::class);
 
-test('unknown subcode with error_user_msg uses that message', function () {
+test('unknown subcode with error_user_msg uses that message', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'Generic API message',
@@ -132,7 +132,7 @@ test('unknown subcode with error_user_msg uses that message', function () {
         ->and($exception->category)->toBe(ErrorCategory::Unknown);
 });
 
-test('unknown subcode without error_user_msg falls through to error message', function () {
+test('unknown subcode without error_user_msg falls through to error message', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'Some generic API error occurred.',
@@ -149,7 +149,7 @@ test('unknown subcode without error_user_msg falls through to error message', fu
     expect($exception->userMessage)->toBe('Some generic API error occurred.');
 });
 
-test('platformErrorCode is set to the subcode string', function () {
+test('platformErrorCode is set to the subcode string', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'Some error',
@@ -166,7 +166,7 @@ test('platformErrorCode is set to the subcode string', function () {
     expect($exception->platformErrorCode)->toBe('2207026');
 });
 
-test('platform returns instagram', function () {
+test('platform returns instagram', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'Some error',
@@ -183,7 +183,7 @@ test('platform returns instagram', function () {
     expect($exception->platform())->toBe('instagram');
 });
 
-test('only an Instagram error caused by the account is marked as a network rejection', function (int $code, ?int $subcode, bool $marked) {
+test('only an Instagram error caused by the account is marked as a network rejection', function (int $code, ?int $subcode, bool $marked): void {
     $fakeResponse = Http::fake(['*' => Http::response([
         'error' => array_filter(['code' => $code, 'error_subcode' => $subcode, 'message' => 'Rejected']),
     ], 400)])->post(config('trypost.platforms.instagram.graph_api').'/123/media');
@@ -210,14 +210,14 @@ test('only an Instagram error caused by the account is marked as a network rejec
     'server error' => [-1, 2207001, false],
 ]);
 
-test('a container status is marked only for a subcode caused by the account', function (int $status, bool $marked) {
+test('a container status is marked only for a subcode caused by the account', function (int $status, bool $marked): void {
     expect(InstagramPublishException::fromContainerStatus($status, null)->isNetworkRejection())->toBe($marked);
 })->with([
     'unsupported video format' => [2207026, true],
     'the media type we send' => [2207023, false],
 ]);
 
-test('a rate limit code is a rate limit whatever server error subcode comes with it', function (int $subcode) {
+test('a rate limit code is a rate limit whatever server error subcode comes with it', function (int $subcode): void {
     Http::fake([
         'graph.instagram.com/rate-limited' => Http::response(['error' => ['message' => 'Application request limit reached', 'code' => 4, 'error_subcode' => $subcode]], 400),
         'graph.instagram.com/server-error' => Http::response(['error' => ['message' => 'Server error', 'code' => 36000, 'error_subcode' => $subcode]], 400),

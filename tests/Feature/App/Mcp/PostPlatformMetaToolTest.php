@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
 
-test('youtube description persists reads retains and clears in MCP', function (string $description) {
+test('youtube description persists reads retains and clears in MCP', function (string $description): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
         'content' => 'Short title',
@@ -58,7 +58,7 @@ test('youtube description persists reads retains and clears in MCP', function (s
     'programming text' => ["if (a < b && c > d) {}\n<p>Text about HTML</p>"],
 ]);
 
-test('youtube description rejects invalid MCP create input', function (string $description) {
+test('youtube description rejects invalid MCP create input', function (string $description): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
         'content' => 'Short title',
@@ -72,7 +72,7 @@ test('youtube description rejects invalid MCP create input', function (string $d
     'emoji overflow' => [str_repeat('😀', 1251)],
 ]);
 
-test('youtube description checks effective MCP metadata on schedule and publish', function (string $patch, bool $allowed) {
+test('youtube description checks effective MCP metadata on schedule and publish', function (string $patch, bool $allowed): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->create([
         'user_id' => $this->user->id,
@@ -116,7 +116,7 @@ test('youtube description checks effective MCP metadata on schedule and publish'
     'cleared description' => ['clear', true],
 ]);
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
@@ -129,7 +129,7 @@ beforeEach(function () {
     ]);
 });
 
-test('create post persists Discord channel + embeds meta', function () {
+test('create post persists Discord channel + embeds meta', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(CreatePostTool::class, [
             'content' => 'Hello Discord',
@@ -149,7 +149,7 @@ test('create post persists Discord channel + embeds meta', function () {
         ->and(data_get($meta, 'embeds.0.title'))->toBe('Release');
 });
 
-test('create post persists LinkedIn document_title meta', function () {
+test('create post persists LinkedIn document_title meta', function (): void {
     $linkedin = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn]);
 
     $response = TryPostServer::actingAs($this->user)
@@ -165,7 +165,7 @@ test('create post persists LinkedIn document_title meta', function () {
     expect(Post::where('social_account_id', $linkedin->id)->sole()->meta['document_title'])->toBe('Q2 Report');
 });
 
-test('update post merges per-platform meta', function () {
+test('update post merges per-platform meta', function (): void {
     $post = Post::factory()->forAccount($this->discordAccount)->create([
         'user_id' => $this->user->id,
         'status' => PostStatus::Draft,
@@ -187,7 +187,7 @@ test('update post merges per-platform meta', function () {
     ]);
 });
 
-test('publish post rejects a Discord platform without a channel', function () {
+test('publish post rejects a Discord platform without a channel', function (): void {
     $post = Post::factory()->forAccount($this->discordAccount)->create([
         'user_id' => $this->user->id,
         'status' => PostStatus::Draft,
@@ -200,7 +200,7 @@ test('publish post rejects a Discord platform without a channel', function () {
     $response->assertHasErrors([__('posts.form.discord.channel_required')]);
 });
 
-test('publish guard enforces required meta for TikTok and Pinterest', function (string $factoryState, string $field, string $messageKey) {
+test('publish guard enforces required meta for TikTok and Pinterest', function (string $factoryState, string $field, string $messageKey): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::from($factoryState),
@@ -222,7 +222,7 @@ test('publish guard enforces required meta for TikTok and Pinterest', function (
     'mastodon' => ['mastodon', 'visibility', 'posts.form.mastodon.visibility_required'],
 ]);
 
-test('create post refuses to schedule a Mastodon post without a visibility', function () {
+test('create post refuses to schedule a Mastodon post without a visibility', function (): void {
     $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
 
     $response = TryPostServer::actingAs($this->user)
@@ -237,7 +237,7 @@ test('create post refuses to schedule a Mastodon post without a visibility', fun
     $response->assertHasErrors([__('posts.form.mastodon.visibility_required')]);
 });
 
-test('create post stores a Mastodon visibility', function () {
+test('create post stores a Mastodon visibility', function (): void {
     $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
 
     TryPostServer::actingAs($this->user)
@@ -254,7 +254,7 @@ test('create post stores a Mastodon visibility', function () {
     expect(Post::where('social_account_id', $mastodon->id)->sole()->meta)->toEqual(['visibility' => 'unlisted']);
 });
 
-test('create post rejects an unknown TikTok privacy level', function () {
+test('create post rejects an unknown TikTok privacy level', function (): void {
     $tiktok = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::TikTok]);
 
     $response = TryPostServer::actingAs($this->user)
@@ -268,7 +268,7 @@ test('create post rejects an unknown TikTok privacy level', function () {
     $response->assertHasErrors();
 });
 
-test('publish post rejects stored TikTok self only branded content', function () {
+test('publish post rejects stored TikTok self only branded content', function (): void {
     $tiktok = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::TikTok]);
 
     $post = Post::factory()->forAccount($tiktok)->create([
@@ -286,7 +286,7 @@ test('publish post rejects stored TikTok self only branded content', function ()
     $response->assertHasErrors([__('posts.form.tiktok.privacy.private_disabled_branded')]);
 });
 
-test('publish post rejects a stored unknown TikTok privacy level', function () {
+test('publish post rejects a stored unknown TikTok privacy level', function (): void {
     $tiktok = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::TikTok]);
 
     $post = Post::factory()->forAccount($tiktok)->create([
@@ -301,7 +301,7 @@ test('publish post rejects a stored unknown TikTok privacy level', function () {
     $response->assertHasErrors([__('posts.form.tiktok.privacy_required')]);
 });
 
-test('attach media from upload accepts a PDF for a LinkedIn post', function () {
+test('attach media from upload accepts a PDF for a LinkedIn post', function (): void {
     $linkedin = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn]);
 
     $post = Post::factory()->forAccount($linkedin, ContentType::LinkedInPost)->create([
@@ -337,7 +337,7 @@ test('attach media from upload accepts a PDF for a LinkedIn post', function () {
         ->and($media[0]['mime_type'])->toBe('application/pdf');
 });
 
-test('publish post succeeds for a LinkedIn document that has a PDF', function () {
+test('publish post succeeds for a LinkedIn document that has a PDF', function (): void {
     Queue::fake();
 
     $linkedin = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn]);
@@ -358,7 +358,7 @@ test('publish post succeeds for a LinkedIn document that has a PDF', function ()
     Queue::assertPushed(PublishPost::class);
 });
 
-test('publish post rejects a LinkedIn post that mixes a PDF with an image', function () {
+test('publish post rejects a LinkedIn post that mixes a PDF with an image', function (): void {
     $linkedin = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn]);
 
     $post = Post::factory()->forAccount($linkedin, ContentType::LinkedInPost)->create([
@@ -376,7 +376,7 @@ test('publish post rejects a LinkedIn post that mixes a PDF with an image', func
     $response->assertHasErrors(['A PDF must be posted on its own, without other images or videos.']);
 });
 
-test('publish post accepts a Bluesky post whose stored video is a MOV', function () {
+test('publish post accepts a Bluesky post whose stored video is a MOV', function (): void {
     Queue::fake();
 
     $bluesky = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Bluesky]);
@@ -399,7 +399,7 @@ test('publish post accepts a Bluesky post whose stored video is a MOV', function
     expect($post->fresh()->status)->toBe(PostStatus::Scheduled);
 });
 
-test('publish post rejects an Instagram Reel whose stored video exceeds 300 MB', function () {
+test('publish post rejects an Instagram Reel whose stored video exceeds 300 MB', function (): void {
     $instagram = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Instagram]);
 
     $post = Post::factory()->forAccount($instagram, ContentType::InstagramReel)->create([
@@ -417,7 +417,7 @@ test('publish post rejects an Instagram Reel whose stored video exceeds 300 MB',
     expect($post->fresh()->status)->toBe(PostStatus::Draft);
 });
 
-test('publish post succeeds for a Discord platform with a channel', function () {
+test('publish post succeeds for a Discord platform with a channel', function (): void {
     Queue::fake();
 
     $post = Post::factory()->forAccount($this->discordAccount)->create([
@@ -434,7 +434,7 @@ test('publish post succeeds for a Discord platform with a channel', function () 
     Queue::assertPushed(PublishPost::class);
 });
 
-test('create post persists Pinterest title and link meta', function () {
+test('create post persists Pinterest title and link meta', function (): void {
     $pinterest = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Pinterest]);
 
     $response = TryPostServer::actingAs($this->user)
@@ -458,7 +458,7 @@ test('create post persists Pinterest title and link meta', function () {
         ->and(array_key_exists('description', $meta))->toBeFalse();
 });
 
-test('update post merges Pinterest title and link meta', function () {
+test('update post merges Pinterest title and link meta', function (): void {
     $pinterest = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Pinterest]);
     $post = Post::factory()->forAccount($pinterest)->create([
         'user_id' => $this->user->id,
@@ -486,7 +486,7 @@ test('update post merges Pinterest title and link meta', function () {
         ->and(data_get($meta, 'board_id'))->toBe('board-1');
 });
 
-test('create post rejects invalid Pinterest destination link', function () {
+test('create post rejects invalid Pinterest destination link', function (): void {
     $pinterest = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Pinterest]);
 
     $response = TryPostServer::actingAs($this->user)
@@ -503,7 +503,7 @@ test('create post rejects invalid Pinterest destination link', function () {
     $response->assertHasErrors();
 });
 
-test('updating an independent Pinterest draft cannot schedule without its stored board', function () {
+test('updating an independent Pinterest draft cannot schedule without its stored board', function (): void {
     $pinterest = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Pinterest]);
     $image = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
     $post = Post::factory()->forAccount($pinterest, ContentType::PinterestPin)->create([
@@ -525,7 +525,7 @@ test('updating an independent Pinterest draft cannot schedule without its stored
     expect($post->fresh()->status)->toBe(PostStatus::Draft);
 });
 
-test('create post persists Google Business topic_type and offer meta', function () {
+test('create post persists Google Business topic_type and offer meta', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
 
     $response = TryPostServer::actingAs($this->user)
@@ -547,7 +547,7 @@ test('create post persists Google Business topic_type and offer meta', function 
         ->and(data_get($meta, 'offer.coupon_code'))->toBe('SAVE10');
 });
 
-test('create post persists Google Business call_to_action meta', function () {
+test('create post persists Google Business call_to_action meta', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
 
     $response = TryPostServer::actingAs($this->user)
@@ -568,7 +568,7 @@ test('create post persists Google Business call_to_action meta', function () {
         ->and(data_get($meta, 'call_to_action.url'))->toBe('https://example.com');
 });
 
-test('create post persists Google Business event time meta', function () {
+test('create post persists Google Business event time meta', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
 
     $response = TryPostServer::actingAs($this->user)
@@ -599,7 +599,7 @@ test('create post persists Google Business event time meta', function () {
         ->and(data_get($meta, 'event.end_time'))->toBe('17:00');
 });
 
-test('create post persists Google Business offer redeem url and terms meta', function () {
+test('create post persists Google Business offer redeem url and terms meta', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
 
     $response = TryPostServer::actingAs($this->user)
@@ -625,7 +625,7 @@ test('create post persists Google Business offer redeem url and terms meta', fun
         ->and(data_get($meta, 'offer.terms_conditions'))->toBe('Some terms');
 });
 
-test('create post rejects a Google Business event title over the api cap', function () {
+test('create post rejects a Google Business event title over the api cap', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
 
     $response = TryPostServer::actingAs($this->user)
@@ -646,7 +646,7 @@ test('create post rejects a Google Business event title over the api cap', funct
     $response->assertHasErrors([__('posts.form.google_business.title_max')]);
 });
 
-test('update post rejects a Google Business event title over the api cap', function () {
+test('update post rejects a Google Business event title over the api cap', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
 
     $post = Post::factory()->forAccount($googleBusiness)->create([
@@ -671,7 +671,7 @@ test('update post rejects a Google Business event title over the api cap', funct
     $response->assertHasErrors([__('posts.form.google_business.title_max')]);
 });
 
-test('update post rejects a Google Business event whose end date is before the start', function () {
+test('update post rejects a Google Business event whose end date is before the start', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
 
     $post = Post::factory()->forAccount($googleBusiness)->create([
@@ -692,7 +692,7 @@ test('update post rejects a Google Business event whose end date is before the s
     $response->assertHasErrors([__('posts.form.google_business.event_end_date_before_start')]);
 });
 
-test('publish post rejects a Google Business event title over the api cap', function () {
+test('publish post rejects a Google Business event title over the api cap', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
 
     $post = Post::factory()->forAccount($googleBusiness)->create([
@@ -714,7 +714,7 @@ test('publish post rejects a Google Business event title over the api cap', func
     $response->assertHasErrors([__('posts.form.google_business.title_max')]);
 });
 
-test('publish post rejects a Google Business offer post without a title', function () {
+test('publish post rejects a Google Business offer post without a title', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
 
     $post = Post::factory()->forAccount($googleBusiness)->create([
@@ -732,7 +732,7 @@ test('publish post rejects a Google Business offer post without a title', functi
     $response->assertHasErrors([__('posts.form.google_business.offer_title_required')]);
 });
 
-test('publish post rejects a Google Business event post without event fields', function () {
+test('publish post rejects a Google Business event post without event fields', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
 
     $post = Post::factory()->forAccount($googleBusiness)->create([
@@ -747,7 +747,7 @@ test('publish post rejects a Google Business event post without event fields', f
     $response->assertHasErrors([__('posts.form.google_business.event_title_required')]);
 });
 
-test('publish post rejects a Google Business offer post without dates', function () {
+test('publish post rejects a Google Business offer post without dates', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
 
     $post = Post::factory()->forAccount($googleBusiness)->create([
@@ -765,7 +765,7 @@ test('publish post rejects a Google Business offer post without dates', function
     $response->assertHasErrors([__('posts.form.google_business.event_start_date_required')]);
 });
 
-test('publish post rejects a Google Business event with a same-day end time before start', function () {
+test('publish post rejects a Google Business event with a same-day end time before start', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
 
     $post = Post::factory()->forAccount($googleBusiness)->create([
@@ -789,7 +789,7 @@ test('publish post rejects a Google Business event with a same-day end time befo
     $response->assertHasErrors([__('posts.form.google_business.event_end_time_before_start')]);
 });
 
-test('create post rejects a Google Business GET_OFFER call to action', function () {
+test('create post rejects a Google Business GET_OFFER call to action', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
 
     $response = TryPostServer::actingAs($this->user)
@@ -806,7 +806,7 @@ test('create post rejects a Google Business GET_OFFER call to action', function 
     $response->assertHasErrors();
 });
 
-test('publish post rejects a Google Business post with a url-needing cta and no url', function () {
+test('publish post rejects a Google Business post with a url-needing cta and no url', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
 
     $post = Post::factory()->forAccount($googleBusiness)->create([
@@ -824,7 +824,7 @@ test('publish post rejects a Google Business post with a url-needing cta and no 
     $response->assertHasErrors([__('posts.form.google_business.cta_url_required')]);
 });
 
-test('create post persists youtube metadata in MCP', function () {
+test('create post persists youtube metadata in MCP', function (): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
 
     TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
@@ -838,7 +838,7 @@ test('create post persists youtube metadata in MCP', function () {
         ->toEqual(['title' => 'Title', 'privacy_status' => 'unlisted', 'made_for_kids' => true, 'is_ai_generated' => true]);
 });
 
-test('create post persists the facebook AI label in MCP', function () {
+test('create post persists the facebook AI label in MCP', function (): void {
     $facebook = SocialAccount::factory()->facebook()->create(['workspace_id' => $this->workspace->id]);
 
     TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
@@ -851,7 +851,7 @@ test('create post persists the facebook AI label in MCP', function () {
     expect(Post::where('social_account_id', $facebook->id)->sole()->meta)->toEqual(['is_ai_generated' => true]);
 });
 
-test('create post rejects an unknown youtube privacy status in MCP', function () {
+test('create post rejects an unknown youtube privacy status in MCP', function (): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
 
     TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
@@ -862,7 +862,7 @@ test('create post rejects an unknown youtube privacy status in MCP', function ()
     ])->assertHasErrors();
 });
 
-test('create post persists instagram options in MCP', function () {
+test('create post persists instagram options in MCP', function (): void {
     $instagram = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Instagram]);
 
     TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
@@ -875,7 +875,7 @@ test('create post persists instagram options in MCP', function () {
     expect(Post::where('social_account_id', $instagram->id)->sole()->meta)->toEqual(['share_to_feed' => false]);
 });
 
-test('create post rejects a youtube title with angle brackets on a draft in MCP', function () {
+test('create post rejects a youtube title with angle brackets on a draft in MCP', function (): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
 
     TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
@@ -888,7 +888,7 @@ test('create post rejects a youtube title with angle brackets on a draft in MCP'
     expect(Post::where('social_account_id', $account->id)->exists())->toBeFalse();
 });
 
-test('create post persists a dropped link preview', function () {
+test('create post persists a dropped link preview', function (): void {
     $bluesky = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Bluesky]);
 
     TryPostServer::actingAs($this->user)
@@ -903,7 +903,7 @@ test('create post persists a dropped link preview', function () {
     expect(Post::where('social_account_id', $bluesky->id)->sole()->meta)->toEqual(['link_preview' => false]);
 });
 
-test('create post persists a threads topic tag and rejects one with an ampersand in MCP', function () {
+test('create post persists a threads topic tag and rejects one with an ampersand in MCP', function (): void {
     $threads = SocialAccount::factory()->threads()->create(['workspace_id' => $this->workspace->id]);
 
     TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
@@ -925,7 +925,7 @@ test('create post persists a threads topic tag and rejects one with an ampersand
     expect(Post::where('social_account_id', $threads->id)->count())->toBe(1);
 });
 
-test('scheduling an instagram post with more than five hashtags is rejected in MCP', function () {
+test('scheduling an instagram post with more than five hashtags is rejected in MCP', function (): void {
     $instagram = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Instagram]);
     $post = Post::factory()->forAccount($instagram, ContentType::InstagramFeed)->create([
         'user_id' => $this->user->id,
@@ -943,7 +943,7 @@ test('scheduling an instagram post with more than five hashtags is rejected in M
     expect($post->fresh()->status)->toBe(PostStatus::Draft);
 });
 
-test('a stored mastodon content warning counts toward the limit when scheduling through MCP', function () {
+test('a stored mastodon content warning counts toward the limit when scheduling through MCP', function (): void {
     $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
     $limit = Platform::Mastodon->maxContentLength();
 
@@ -964,7 +964,7 @@ test('a stored mastodon content warning counts toward the limit when scheduling 
     expect($post->fresh()->status)->toBe(PostStatus::Draft);
 });
 
-test('create post rejects a numeric link preview in MCP', function (mixed $value) {
+test('create post rejects a numeric link preview in MCP', function (mixed $value): void {
     $bluesky = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Bluesky]);
 
     TryPostServer::actingAs($this->user)
@@ -979,7 +979,7 @@ test('create post rejects a numeric link preview in MCP', function (mixed $value
     expect(Post::where('social_account_id', $bluesky->id)->exists())->toBeFalse();
 })->with([0, '0']);
 
-test('publish post accepts a stored threads ghost post whose text carries a link in MCP', function () {
+test('publish post accepts a stored threads ghost post whose text carries a link in MCP', function (): void {
     $threads = SocialAccount::factory()->threads()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($threads, ContentType::ThreadsGhostPost)->create([
         'user_id' => $this->user->id,
@@ -993,7 +993,7 @@ test('publish post accepts a stored threads ghost post whose text carries a link
     Queue::assertPushed(PublishPost::class);
 });
 
-test('create post judges a threads topic tag without its leading hash in MCP', function () {
+test('create post judges a threads topic tag without its leading hash in MCP', function (): void {
     $threads = SocialAccount::factory()->threads()->create(['workspace_id' => $this->workspace->id]);
     $tag = str_repeat('a', 50);
 
@@ -1014,7 +1014,7 @@ test('create post judges a threads topic tag without its leading hash in MCP', f
     ])->assertHasErrors([__('posts.form.threads.topic_invalid')]);
 });
 
-test('create post persists thread replies in MCP', function () {
+test('create post persists thread replies in MCP', function (): void {
     $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
 
     TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
@@ -1027,7 +1027,7 @@ test('create post persists thread replies in MCP', function () {
     expect(Post::where('social_account_id', $mastodon->id)->sole()->meta)->toEqual(['thread_replies' => [['text' => 'Two', 'media' => []]]]);
 });
 
-test('create post stores thread reply media in MCP', function () {
+test('create post stores thread reply media in MCP', function (): void {
     $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
     $upload = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
 
@@ -1043,7 +1043,7 @@ test('create post stores thread reply media in MCP', function () {
     expect(Post::where('social_account_id', $mastodon->id)->sole()->meta['thread_replies'][0]['media'][0]['id'])->toBe($upload->id);
 });
 
-test('a stored mastodon thread reply that does not fit blocks scheduling through MCP', function () {
+test('a stored mastodon thread reply that does not fit blocks scheduling through MCP', function (): void {
     $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
 
     TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
@@ -1063,7 +1063,7 @@ test('a stored mastodon thread reply that does not fit blocks scheduling through
     expect($post->fresh()->status)->toBe(PostStatus::Draft);
 });
 
-test('publishing a youtube post with neither a title nor text is rejected in MCP', function () {
+test('publishing a youtube post with neither a title nor text is rejected in MCP', function (): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->create([
         'user_id' => $this->user->id,
@@ -1086,7 +1086,7 @@ test('publishing a youtube post with neither a title nor text is rejected in MCP
     Queue::assertNotPushed(PublishPost::class);
 });
 
-test('create post persists instagram collaborators and trial reel meta', function () {
+test('create post persists instagram collaborators and trial reel meta', function (): void {
     $instagram = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Instagram]);
 
     TryPostServer::actingAs($this->user)
@@ -1102,7 +1102,7 @@ test('create post persists instagram collaborators and trial reel meta', functio
         ->toEqual(['collaborators' => ['alice'], 'trial_graduation' => 'SS_PERFORMANCE']);
 });
 
-test('publish post rejects instagram music on an account not connected through Facebook', function () {
+test('publish post rejects instagram music on an account not connected through Facebook', function (): void {
     $instagram = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Instagram]);
     $post = Post::factory()->forAccount($instagram, ContentType::InstagramReel)->create([
         'user_id' => $this->user->id,
@@ -1115,7 +1115,7 @@ test('publish post rejects instagram music on an account not connected through F
         ->assertHasErrors([__('posts.form.instagram.music.requires_facebook')]);
 });
 
-test('an x poll is stored normalized through the create and update tools', function () {
+test('an x poll is stored normalized through the create and update tools', function (): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
     TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
@@ -1136,7 +1136,7 @@ test('an x poll is stored normalized through the create and update tools', funct
     expect($post->fresh()->meta)->not->toHaveKey('poll');
 });
 
-test('an x poll with invalid choices is refused by the create tool', function (array $poll, string $message, array $replace) {
+test('an x poll with invalid choices is refused by the create tool', function (array $poll, string $message, array $replace): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
     TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
@@ -1153,7 +1153,7 @@ test('an x poll with invalid choices is refused by the create tool', function (a
     'repeated option' => [['options' => ['Yes', ' yes'], 'duration_minutes' => 60], 'posts.form.poll.options_distinct', []],
 ]);
 
-test('an incomplete x poll cannot be scheduled through the create tool', function (?array $poll, string $message) {
+test('an incomplete x poll cannot be scheduled through the create tool', function (?array $poll, string $message): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
     TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
@@ -1169,7 +1169,7 @@ test('an incomplete x poll cannot be scheduled through the create tool', functio
     'no duration' => [['options' => ['Yes', 'No']], 'posts.form.poll.duration_required'],
 ]);
 
-test('publish post refuses a stored x poll without options or duration', function (array $poll, string $message) {
+test('publish post refuses a stored x poll without options or duration', function (array $poll, string $message): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($x, ContentType::XPoll)->create([
         'user_id' => $this->user->id,
@@ -1188,7 +1188,7 @@ test('publish post refuses a stored x poll without options or duration', functio
     'no duration' => [['options' => ['Yes', 'No']], 'posts.form.poll.duration_required'],
 ]);
 
-test('the attach media tools refuse media on a poll', function (ContentType $type) {
+test('the attach media tools refuse media on a poll', function (ContentType $type): void {
     $account = SocialAccount::factory()->{$type->platform()->value}()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account, $type)->create(['user_id' => $this->user->id, 'status' => PostStatus::Draft]);
     $upload = Media::factory()->temporaryUpload($this->workspace)->stored()->create();
@@ -1214,7 +1214,7 @@ test('the attach media tools refuse media on a poll', function (ContentType $typ
     'threads' => [ContentType::ThreadsPoll],
 ]);
 
-test('the get post tool returns the poll of an x poll', function () {
+test('the get post tool returns the poll of an x poll', function (): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($x, ContentType::XPoll)->create([
         'user_id' => $this->user->id,

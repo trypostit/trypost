@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake(null, ['url' => 'https://cdn.example.com']);
 
     $result = createApiTestToken();
@@ -58,7 +58,7 @@ function inlineMediaFakeImage(): void
     Http::fake(['93.184.216.34/*' => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')), 200, ['Content-Type' => 'image/png'])]);
 }
 
-test('an upload token moves to the post and is spent', function () {
+test('an upload token moves to the post and is spent', function (): void {
     $upload = inlineMediaUpload($this);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -84,7 +84,7 @@ test('an upload token moves to the post and is spent', function () {
     expect(Post::query()->count())->toBe(1);
 });
 
-test('a batch to three destinations gives each post its own row and file from one upload token', function () {
+test('a batch to three destinations gives each post its own row and file from one upload token', function (): void {
     $upload = inlineMediaUpload($this);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.batch.store'), [
@@ -101,7 +101,7 @@ test('a batch to three destinations gives each post its own row and file from on
     $rows->each(fn (Media $row) => Storage::assertExists($row->path));
 });
 
-test('a batch downloads a shared url once and gives each of three destinations its own copy', function () {
+test('a batch downloads a shared url once and gives each of three destinations its own copy', function (): void {
     inlineMediaFakeImage();
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.batch.store'), [
@@ -114,7 +114,7 @@ test('a batch downloads a shared url once and gives each of three destinations i
     expect(Media::query()->whereNotNull('post_id')->get()->pluck('path')->unique())->toHaveCount(3);
 });
 
-test('the same url in a shared list and a destination override is downloaded once per call', function () {
+test('the same url in a shared list and a destination override is downloaded once per call', function (): void {
     inlineMediaFakeImage();
     $destinations = inlineMediaDestinations($this);
     $destinations[0]['media'] = [['url' => 'https://93.184.216.34/photo.png']];
@@ -129,7 +129,7 @@ test('the same url in a shared list and a destination override is downloaded onc
     expect(Media::query()->whereNotNull('post_id')->count())->toBe(3);
 });
 
-test('a batch gives each destination its own alt text and the shared one where it sets none', function (string $entry) {
+test('a batch gives each destination its own alt text and the shared one where it sets none', function (string $entry): void {
     inlineMediaFakeImage();
     $destinations = inlineMediaDestinations($this);
     $destinations[0]['media'] = [['url' => 'https://93.184.216.34/photo.png', 'alt' => 'First channel description']];
@@ -154,7 +154,7 @@ test('a batch gives each destination its own alt text and the shared one where i
         ->and($altText($this->channels[2]))->toBe('Shared description');
 })->with(['rest', 'mcp']);
 
-test('an id of another posts media is copied and the other post keeps its file', function () {
+test('an id of another posts media is copied and the other post keeps its file', function (): void {
     $other = inlineMediaPost($this);
     $source = Media::factory()->stored()->ownedByPost($other)->create();
     Storage::put($source->path, 'bytes');
@@ -174,7 +174,7 @@ test('an id of another posts media is copied and the other post keeps its file',
     Storage::assertExists([$source->path, $copy->path]);
 });
 
-test('an item with two references or the old snapshot keys fails the shape rule', function (array $item) {
+test('an item with two references or the old snapshot keys fails the shape rule', function (array $item): void {
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
         'content' => 'Shape',
         'media' => [$item],
@@ -188,7 +188,7 @@ test('an item with two references or the old snapshot keys fails the shape rule'
     'empty' => [[]],
 ]);
 
-test('an old snapshot with a url downloads that url instead of trusting the path', function () {
+test('an old snapshot with a url downloads that url instead of trusting the path', function (): void {
     inlineMediaFakeImage();
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -202,7 +202,7 @@ test('an old snapshot with a url downloads that url instead of trusting the path
     expect(Post::query()->sole()->ownedMedia()->sole()->path)->not->toBe('medias/forged.jpg');
 });
 
-test('every create and update entry point, REST and MCP, enforces the same shape error', function (string $entry) {
+test('every create and update entry point, REST and MCP, enforces the same shape error', function (string $entry): void {
     $post = inlineMediaPost($this);
     $bad = [['id' => '6f3c0a4e-0000-4000-8000-000000000000', 'url' => 'https://93.184.216.34/a.png']];
     $destination = ['social_account_id' => $this->channel->id, 'content_type' => 'linkedin_post'];
@@ -220,7 +220,7 @@ test('every create and update entry point, REST and MCP, enforces the same shape
     expect(Media::query()->count())->toBe(0);
 })->with(['rest create', 'rest batch', 'rest batch override', 'rest update', 'mcp create', 'mcp batch', 'mcp update']);
 
-test('the mcp tools accept the three shapes', function () {
+test('the mcp tools accept the three shapes', function (): void {
     inlineMediaFakeImage();
     $upload = inlineMediaUpload($this);
     $other = inlineMediaPost($this);
@@ -239,7 +239,7 @@ test('the mcp tools accept the three shapes', function () {
         ->and(data_get($post->media, '2.meta.alt_text'))->toBe('Alt');
 });
 
-test('attaching an upload by REST and by MCP gives the same media item', function () {
+test('attaching an upload by REST and by MCP gives the same media item', function (): void {
     $restPost = inlineMediaPost($this);
     $mcpPost = inlineMediaPost($this);
     $restUpload = inlineMediaUpload($this);
@@ -263,7 +263,7 @@ test('attaching an upload by REST and by MCP gives the same media item', functio
         ->and($restUpload->fresh()->post_id)->toBe($restPost->id);
 });
 
-test('attaching an unknown or spent token is refused on the token', function () {
+test('attaching an unknown or spent token is refused on the token', function (): void {
     $post = inlineMediaPost($this);
 
     $this->withHeaders($this->headers)
@@ -284,7 +284,7 @@ function inlineMediaForeign(object $test): array
     return [$upload, $owned];
 }
 
-test('another workspace\'s upload token or media id is rejected on every entry point and nothing is touched', function (string $entry, string $reference) {
+test('another workspace\'s upload token or media id is rejected on every entry point and nothing is touched', function (string $entry, string $reference): void {
     [$upload, $owned] = inlineMediaForeign($this);
     $post = inlineMediaPost($this);
     $item = $reference === 'token' ? ['upload_token' => $upload->upload_token] : ['id' => $owned->id];
@@ -329,7 +329,7 @@ test('another workspace\'s upload token or media id is rejected on every entry p
     'mcp attach token' => ['mcp attach', 'token'],
 ]);
 
-test('a token consumed by a concurrent save between hosting and saving fails with media_expired', function () {
+test('a token consumed by a concurrent save between hosting and saving fails with media_expired', function (): void {
     $upload = inlineMediaUpload($this);
     $winner = inlineMediaPost($this);
 
@@ -354,7 +354,7 @@ test('a token consumed by a concurrent save between hosting and saving fails wit
         ->and(Media::query()->count())->toBe(1);
 });
 
-test('a media object instead of a list is refused', function () {
+test('a media object instead of a list is refused', function (): void {
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
         'media' => ['b' => ['url' => 'https://93.184.216.34/a.png'], 'a' => ['url' => 'https://93.184.216.34/b.png']],
         'social_account_id' => $this->channel->id,
@@ -362,7 +362,7 @@ test('a media object instead of a list is refused', function () {
     ])->assertUnprocessable()->assertJsonValidationErrors(['media']);
 });
 
-test('a failing item deletes the urls the request already downloaded', function () {
+test('a failing item deletes the urls the request already downloaded', function (): void {
     Http::fake([
         '93.184.216.34/good.png' => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')), 200, ['Content-Type' => 'image/png']),
         '93.184.216.34/missing.png' => Http::response(null, 404),
@@ -380,7 +380,7 @@ test('a failing item deletes the urls the request already downloaded', function 
         ->and(Post::query()->count())->toBe(0);
 });
 
-test('the alt shorthand is kept for images and videos', function () {
+test('the alt shorthand is kept for images and videos', function (): void {
     $video = Media::factory()->video()->temporaryUpload($this->workspace)->stored()->create();
     Storage::put($video->path, 'bytes');
     $image = inlineMediaUpload($this);
@@ -397,7 +397,7 @@ test('the alt shorthand is kept for images and videos', function () {
         ->and(data_get($media, '1.meta.alt_text'))->toBe('A clip');
 });
 
-test('the alt shorthand is ignored for a PDF', function () {
+test('the alt shorthand is ignored for a PDF', function (): void {
     $document = Media::factory()->document()->temporaryUpload($this->workspace)->stored()->create();
     Storage::put($document->path, 'bytes');
 
@@ -410,7 +410,7 @@ test('the alt shorthand is ignored for a PDF', function () {
     expect(data_get(Post::query()->sole()->media, '0.meta'))->not->toHaveKey('alt_text');
 });
 
-test('an upload from a role that cannot create posts is forbidden before the file is checked', function () {
+test('an upload from a role that cannot create posts is forbidden before the file is checked', function (): void {
     $requester = User::factory()->create();
     $this->workspace->members()->attach($requester->id, membershipPivot('approval'));
     $requester->update(['current_workspace_id' => $this->workspace->id]);

@@ -21,7 +21,7 @@ use Inertia\Testing\AssertableInertia;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->owner = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['account_id' => $this->owner->account_id, 'user_id' => $this->owner->id]);
     $this->workspace->members()->attach($this->owner->id, membershipPivot('admin'));
@@ -123,7 +123,7 @@ dataset('confirmation pages', [
     'google business' => [Platform::GoogleBusiness],
 ]);
 
-test('every connect and channel route points at an action its controller has', function () {
+test('every connect and channel route points at an action its controller has', function (): void {
     $missing = collect(Route::getRoutes()->getRoutes())
         ->filter(fn (RoutingRoute $route): bool => str_starts_with((string) $route->getName(), 'app.social.') || str_starts_with((string) $route->getName(), 'app.channels.'))
         ->reject(fn (RoutingRoute $route): bool => method_exists($route->getControllerClass(), $route->getActionMethod()))
@@ -134,7 +134,7 @@ test('every connect and channel route points at an action its controller has', f
     expect($missing)->toBe([]);
 });
 
-test('a member without admin rights cannot start a connection', function (string $routeName, string $method, array $platforms, array $payload, string $access) {
+test('a member without admin rights cannot start a connection', function (string $routeName, string $method, array $platforms, array $payload, string $access): void {
     $member = workspaceMember($this->workspace, $access);
     Socialite::shouldReceive('driver')->never();
 
@@ -145,7 +145,7 @@ test('a member without admin rights cannot start a connection', function (string
     Http::assertNothingSent();
 })->with('connect starts')->with(['publishes directly' => 'member', 'needs approval' => 'approval']);
 
-test('a workspace admin who is not the owner can start a connection', function (string $routeName, string $method, array $platforms, array $payload) {
+test('a workspace admin who is not the owner can start a connection', function (string $routeName, string $method, array $platforms, array $payload): void {
     $admin = workspaceMember($this->workspace, 'admin');
     fakePublicDns();
     Http::fake([
@@ -164,7 +164,7 @@ test('a workspace admin who is not the owner can start a connection', function (
     };
 })->with('connect starts');
 
-test('a disabled network refuses to start a connection, even for the owner', function (string $routeName, string $method, array $platforms, array $payload) {
+test('a disabled network refuses to start a connection, even for the owner', function (string $routeName, string $method, array $platforms, array $payload): void {
     foreach ($platforms as $platform) {
         config()->set("trypost.platforms.{$platform}.enabled", false);
     }
@@ -177,7 +177,7 @@ test('a disabled network refuses to start a connection, even for the owner', fun
     Http::assertNothingSent();
 })->with('connect starts');
 
-test('a callback without its connect session shows the expired confirmation page', function (string $routeName, array $session) {
+test('a callback without its connect session shows the expired confirmation page', function (string $routeName, array $session): void {
     Socialite::shouldReceive('driver')->never();
     session($session);
 
@@ -192,7 +192,7 @@ test('a callback without its connect session shows the expired confirmation page
     Http::assertNothingSent();
 })->with('connect callbacks');
 
-test('a callback for a user who lost the right to manage channels connects nothing', function (string $routeName, array $session) {
+test('a callback for a user who lost the right to manage channels connects nothing', function (string $routeName, array $session): void {
     $demoted = workspaceMember($this->workspace, 'member');
     Socialite::shouldReceive('driver')->never();
     startSocialConnect($this->workspace, connectRoutePlatform($routeName));
@@ -207,7 +207,7 @@ test('a callback for a user who lost the right to manage channels connects nothi
     Http::assertNothingSent();
 })->with('connect callbacks');
 
-test('the confirmation page and finish refuse a user who lost the right to manage channels', function (Platform $platform) {
+test('the confirmation page and finish refuse a user who lost the right to manage channels', function (Platform $platform): void {
     $demoted = workspaceMember($this->workspace, 'member');
     startSocialConnect($this->workspace, $platform)->offer([
         PendingConnection::identity($platform, 'identity-1', 'Brand', 'brand', null, 'profile', ['access_token' => 'user-token']),
@@ -229,7 +229,7 @@ test('the confirmation page and finish refuse a user who lost the right to manag
     Http::assertNothingSent();
 })->with('confirmation pages');
 
-test('finish by a user who lost the right after the page loaded connects nothing', function (Platform $platform) {
+test('finish by a user who lost the right after the page loaded connects nothing', function (Platform $platform): void {
     $demoted = workspaceMember($this->workspace, 'member');
     startSocialConnect($this->workspace, $platform)->offer([
         PendingConnection::identity($platform, 'identity-1', 'Brand', 'brand', null, 'profile', ['access_token' => 'user-token']),
@@ -244,7 +244,7 @@ test('finish by a user who lost the right after the page loaded connects nothing
         ->and(PendingConnection::current()->identities())->toBe([]);
 })->with('confirmation pages');
 
-test('a callback whose state does not match the one issued never reaches the provider', function (string $routeName, string $service) {
+test('a callback whose state does not match the one issued never reaches the provider', function (string $routeName, string $service): void {
     $calls = recordConnectProviderCalls($service, 200);
     startSocialConnect($this->workspace, connectRoutePlatform($routeName));
     session(['state' => 'issued-state']);
@@ -259,7 +259,7 @@ test('a callback whose state does not match the one issued never reaches the pro
     Http::assertNothingSent();
 })->with('socialite callbacks');
 
-test('a callback replayed after it was used is refused because its state is spent', function (string $routeName, string $service) {
+test('a callback replayed after it was used is refused because its state is spent', function (string $routeName, string $service): void {
     $calls = recordConnectProviderCalls($service, 200);
     startSocialConnect($this->workspace, connectRoutePlatform($routeName));
 
@@ -294,7 +294,7 @@ dataset('cancelled consents', [
     ], ['error' => 'access_denied']],
 ]);
 
-test('a user who cancels the consent screen sees the cancelled state without a token exchange', function (string $routeName, array $session, array $query) {
+test('a user who cancels the consent screen sees the cancelled state without a token exchange', function (string $routeName, array $session, array $query): void {
     Socialite::shouldReceive('driver')->never();
     startSocialConnect($this->workspace, connectRoutePlatform($routeName), null, '/settings/workspace/channels');
     session(['state' => 'issued-state', ...$session]);
@@ -313,7 +313,7 @@ test('a user who cancels the consent screen sees the cancelled state without a t
     Http::assertNothingSent();
 })->with('cancelled consents');
 
-test('a provider error that is not a cancel still reports a failed connect', function () {
+test('a provider error that is not a cancel still reports a failed connect', function (): void {
     $calls = recordConnectProviderCalls('x');
     startSocialConnect($this->workspace, Platform::X);
     session(['state' => 'issued-state']);
@@ -327,7 +327,7 @@ test('a provider error that is not a cancel still reports a failed connect', fun
         ->and(SocialAccount::query()->count())->toBe(0);
 });
 
-test('a reconnect whose identity is already seated under the other instagram variant says the network is taken', function () {
+test('a reconnect whose identity is already seated under the other instagram variant says the network is taken', function (): void {
     $viaFacebook = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::InstagramFacebook,
@@ -369,7 +369,7 @@ test('a reconnect whose identity is already seated under the other instagram var
         ->and($direct->fresh()->access_token)->toBe('direct-token');
 });
 
-test('a successful token refresh never promotes a lost connection back to connected', function () {
+test('a successful token refresh never promotes a lost connection back to connected', function (): void {
     $account = SocialAccount::factory()->x()->tokenExpired()->create([
         'workspace_id' => $this->workspace->id,
         'refresh_token' => 'still-valid-refresh-token',
@@ -391,7 +391,7 @@ test('a successful token refresh never promotes a lost connection back to connec
         ->status->toBe(Status::TokenExpired);
 });
 
-test('a connection that stops forgets the tokens it was offered', function (string $routeName, array $session, array $query) {
+test('a connection that stops forgets the tokens it was offered', function (string $routeName, array $session, array $query): void {
     $platform = connectRoutePlatform($routeName);
     startSocialConnect($this->workspace, $platform)->offer([
         PendingConnection::identity($platform, 'identity-1', 'Brand', 'brand', null, 'profile', ['access_token' => 'user-token']),
@@ -405,7 +405,7 @@ test('a connection that stops forgets the tokens it was offered', function (stri
         ->and(json_encode(session()->all()))->not->toContain('user-token');
 })->with('cancelled consents');
 
-test('starting a new connection drops the identities an abandoned one left', function (string $connectRoute, Platform $platform) {
+test('starting a new connection drops the identities an abandoned one left', function (string $connectRoute, Platform $platform): void {
     startSocialConnect($this->workspace, $platform)->offer([
         PendingConnection::identity($platform, 'identity-1', 'Brand', 'brand', null, 'page', ['access_token' => 'user-token']),
     ]);

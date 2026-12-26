@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 
-test('sums up the last 24 hours of publishing', function () {
+test('sums up the last 24 hours of publishing', function (): void {
     $now = CarbonImmutable::now('UTC');
 
     $channel = SocialAccount::factory()->create(['platform' => Platform::X]);
@@ -34,7 +34,7 @@ test('sums up the last 24 hours of publishing', function () {
         ->and($dashboard['publishing_chart']['periods'])->toHaveCount(14);
 });
 
-test('flags a network failing often, posts stuck publishing and quotas running out', function () {
+test('flags a network failing often, posts stuck publishing and quotas running out', function (): void {
     $now = CarbonImmutable::now('UTC');
     $failing = SocialAccount::factory()->create(['platform' => Platform::LinkedInPage]);
     $noisy = SocialAccount::factory()->create(['platform' => Platform::GoogleBusiness]);
@@ -64,7 +64,7 @@ test('flags a network failing often, posts stuck publishing and quotas running o
         ->and($attention['quotas'][1]['detail'])->toBe('$4.50 left');
 });
 
-test('the admin dashboard renders the summary', function () {
+test('the admin dashboard renders the summary', function (): void {
     $this->actingAs(admin())
         ->get(route('admin.dashboard'))
         ->assertOk()
@@ -76,14 +76,14 @@ test('the admin dashboard renders the summary', function () {
         );
 });
 
-test('raises no quota alert while YouTube is under the warning share and X credits are not low', function () {
+test('raises no quota alert while YouTube is under the warning share and X credits are not low', function (): void {
     QuotaSnapshot::put(QuotaSource::YouTube, ['since' => youtubeQuotaDayStart(), 'quotas' => [['metric' => 'youtube.googleapis.com/default', 'usage' => 7900, 'limits' => [['name' => 'defaultPerDayPerProject', 'value' => 10000]]]]]);
     QuotaSnapshot::put(QuotaSource::X, ['credits' => ['total_balance' => BuildDashboard::X_LOW_BALANCE_USD]]);
 
     expect(BuildDashboard::execute('UTC')['attention']['quotas'])->toBe([]);
 });
 
-test('a network with a few failures among many posts does not need attention', function () {
+test('a network with a few failures among many posts does not need attention', function (): void {
     $now = CarbonImmutable::now('UTC');
     $busy = SocialAccount::factory()->create(['platform' => Platform::X]);
 
@@ -98,7 +98,7 @@ test('a network with a few failures among many posts does not need attention', f
         ->and($dashboard['attention']['networks'])->toBe([]);
 });
 
-test('draws each day\'s publishing and leaves a failure older than 24 hours out', function () {
+test('draws each day\'s publishing and leaves a failure older than 24 hours out', function (): void {
     $now = CarbonImmutable::now('UTC')->startOfDay()->addHours(12);
     $this->travelTo($now);
     $channel = SocialAccount::factory()->create(['platform' => Platform::X]);
@@ -113,7 +113,7 @@ test('draws each day\'s publishing and leaves a failure older than 24 hours out'
         ->and(collect($dashboard['publishing_chart']['periods'])->first()['start'])->toBe($now->subDays(BuildDashboard::CHART_DAYS - 1)->toDateString());
 });
 
-test('a network failing exactly at the alarming share with enough failures needs attention', function () {
+test('a network failing exactly at the alarming share with enough failures needs attention', function (): void {
     $now = CarbonImmutable::now('UTC');
     $channel = SocialAccount::factory()->create(['platform' => Platform::X]);
     $published = (int) (BuildDashboard::ALARMING_FAILED_POSTS * (100 / PublishOutcomes::ALARMING_FAILURE_RATE - 1));
@@ -128,7 +128,7 @@ test('a network failing exactly at the alarming share with enough failures needs
         ->and(collect($dashboard['attention']['networks'])->pluck('platform')->all())->toBe(['x']);
 });
 
-test('failures the user has to fix never raise a network alarm', function (ErrorCategory $category) {
+test('failures the user has to fix never raise a network alarm', function (ErrorCategory $category): void {
     $now = CarbonImmutable::now('UTC');
     $channel = SocialAccount::factory()->create(['platform' => Platform::X]);
 
@@ -139,7 +139,7 @@ test('failures the user has to fix never raise a network alarm', function (Error
     expect(BuildDashboard::execute('UTC')['attention']['networks'])->toBe([]);
 })->with([ErrorCategory::MediaFormat, ErrorCategory::InsufficientBalance]);
 
-test('flags scheduled posts that never went out and retries long past due', function () {
+test('flags scheduled posts that never went out and retries long past due', function (): void {
     $now = CarbonImmutable::now('UTC');
     $channel = SocialAccount::factory()->create();
     Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => $now->subHour()]);
@@ -155,7 +155,7 @@ test('flags scheduled posts that never went out and retries long past due', func
         ->and($attention['stuck_posts'])->toBe(1);
 });
 
-test('counts the jobs that failed in the last 24 hours', function () {
+test('counts the jobs that failed in the last 24 hours', function (): void {
     foreach ([now()->subHour(), now()->subDays(2)] as $failedAt) {
         DB::table('failed_jobs')->insert([
             'uuid' => Str::uuid()->toString(),
@@ -170,7 +170,7 @@ test('counts the jobs that failed in the last 24 hours', function () {
     expect(BuildDashboard::execute('UTC')['attention']['failed_jobs'])->toBe(1);
 });
 
-test('flags a network losing many channels in 24 hours and the posts due on lost channels', function () {
+test('flags a network losing many channels in 24 hours and the posts due on lost channels', function (): void {
     $now = CarbonImmutable::now('UTC');
 
     foreach ([Platform::LinkedIn, Platform::LinkedIn, Platform::LinkedInPage] as $platform) {
@@ -188,7 +188,7 @@ test('flags a network losing many channels in 24 hours and the posts due on lost
         ->and($attention['posts_on_lost_channels'])->toBe(['posts' => 1, 'workspaces' => 1]);
 });
 
-test('the chart ends on the admin\'s own today, ahead of UTC', function () {
+test('the chart ends on the admin\'s own today, ahead of UTC', function (): void {
     $this->travelTo(now('UTC')->startOfDay()->addHours(23));
     $tokyoToday = now('Asia/Tokyo')->toDateString();
     channelPostAt(SocialAccount::factory()->create(['platform' => Platform::X]), now());
@@ -201,7 +201,7 @@ test('the chart ends on the admin\'s own today, ahead of UTC', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->where('dashboard.publishing_chart.periods.'.(BuildDashboard::CHART_DAYS - 1).'.start', $tokyoToday));
 });
 
-test('a blocked author\'s overdue and stuck posts raise nothing', function () {
+test('a blocked author\'s overdue and stuck posts raise nothing', function (): void {
     $channel = SocialAccount::factory()->create();
     $blocked = User::factory()->blocked()->create();
     Post::factory()->forAccount($channel)->scheduled()->create(['user_id' => $blocked->id, 'scheduled_at' => now()->subHour()]);
@@ -214,13 +214,13 @@ test('a blocked author\'s overdue and stuck posts raise nothing', function () {
         ->and($attention['stuck_posts'])->toBe(0);
 });
 
-test('an empty X balance is the most urgent low balance', function () {
+test('an empty X balance is the most urgent low balance', function (): void {
     QuotaSnapshot::put(QuotaSource::X, ['credits' => ['total_balance' => 0.0]]);
 
     expect(BuildDashboard::execute('UTC')['attention']['quotas'])->toBe([['source' => 'x', 'label' => 'X credits', 'detail' => '$0.00 left']]);
 });
 
-test('counts each workspace with posts due on lost channels once', function () {
+test('counts each workspace with posts due on lost channels once', function (): void {
     $now = CarbonImmutable::now('UTC');
     $lost = SocialAccount::factory()->create(['status' => Status::Disconnected]);
     $expired = SocialAccount::factory()->create(['status' => Status::TokenExpired]);
@@ -230,7 +230,7 @@ test('counts each workspace with posts due on lost channels once', function () {
     expect(BuildDashboard::execute('UTC')['attention']['posts_on_lost_channels'])->toBe(['posts' => 3, 'workspaces' => 2]);
 });
 
-test('a network losing fewer channels than the alarm raises nothing', function () {
+test('a network losing fewer channels than the alarm raises nothing', function (): void {
     foreach (range(1, BuildDashboard::ALARMING_LOST_CHANNELS - 1) as $ignored) {
         SocialAccount::factory()->create(['platform' => Platform::X, 'status' => Status::Disconnected, 'disconnected_at' => now()->subHour()]);
     }
@@ -238,7 +238,7 @@ test('a network losing fewer channels than the alarm raises nothing', function (
     expect(BuildDashboard::execute('UTC')['attention']['lost_channels'])->toBe([]);
 });
 
-test('failures older than 24 hours or on imported posts never raise a network alarm', function () {
+test('failures older than 24 hours or on imported posts never raise a network alarm', function (): void {
     $now = CarbonImmutable::now('UTC');
     $channel = SocialAccount::factory()->create(['platform' => Platform::X]);
 
@@ -250,7 +250,7 @@ test('failures older than 24 hours or on imported posts never raise a network al
     expect(BuildDashboard::execute('UTC')['attention']['networks'])->toBe([]);
 });
 
-test('YouTube alerts from the warning share and never for a quota without a limit', function () {
+test('YouTube alerts from the warning share and never for a quota without a limit', function (): void {
     QuotaSnapshot::put(QuotaSource::YouTube, ['since' => youtubeQuotaDayStart(), 'quotas' => [
         ['metric' => 'youtube.googleapis.com/default', 'usage' => 8000, 'limits' => [['name' => 'defaultPerDayPerProject', 'value' => 10000]]],
         ['metric' => 'youtube.googleapis.com/uploads', 'usage' => 500, 'limits' => []],
@@ -259,7 +259,7 @@ test('YouTube alerts from the warning share and never for a quota without a limi
     expect(collect(BuildDashboard::execute('UTC')['attention']['quotas'])->pluck('detail')->all())->toBe(['80% of today\'s quota used']);
 });
 
-test('a YouTube reading from before today\'s quota day raises nothing', function () {
+test('a YouTube reading from before today\'s quota day raises nothing', function (): void {
     QuotaSnapshot::put(QuotaSource::YouTube, ['since' => now(config()->string('admin.quotas.youtube.timezone'))->startOfDay()->subDay()->toIso8601String(), 'quotas' => [
         ['metric' => 'youtube.googleapis.com/default', 'usage' => 9500, 'limits' => [['name' => 'defaultPerDayPerProject', 'value' => 10000]]],
     ]]);

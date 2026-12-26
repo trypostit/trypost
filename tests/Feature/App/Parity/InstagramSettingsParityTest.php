@@ -13,7 +13,7 @@ use App\Models\SocialAccount;
 use Illuminate\Testing\TestResponse;
 use Laravel\Mcp\Server\Testing\TestResponse as McpTestResponse;
 
-beforeEach(function () {
+beforeEach(function (): void {
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
 });
 
@@ -55,7 +55,7 @@ function instagramSettingsParityUpdate(string $surface, Post $post, array $chang
     };
 }
 
-test('instagram collaborators, trial reels and music are stored the same on the web, api and mcp', function (string $surface, Platform $platform, array $meta, array $stored) {
+test('instagram collaborators, trial reels and music are stored the same on the web, api and mcp', function (string $surface, Platform $platform, array $meta, array $stored): void {
     $post = instagramSettingsParityReel($platform);
 
     $response = instagramSettingsParityUpdate($surface, $post, ['meta' => $meta]);
@@ -73,7 +73,7 @@ test('instagram collaborators, trial reels and music are stored the same on the 
     'music without a track id on a draft' => [Platform::InstagramFacebook, ['audio' => ['title' => 'Song']], ['audio' => ['title' => 'Song']]],
 ]);
 
-test('scheduling refuses a trial reel with collaborators and music without facebook on the web, api and mcp', function (string $surface, Platform $platform, array $meta, string $field, string $message) {
+test('scheduling refuses a trial reel with collaborators and music without facebook on the web, api and mcp', function (string $surface, Platform $platform, array $meta, string $field, string $message): void {
     $post = instagramSettingsParityReel($platform);
 
     $response = instagramSettingsParityUpdate($surface, $post, [
@@ -91,7 +91,7 @@ test('scheduling refuses a trial reel with collaborators and music without faceb
     'music on instagram login' => [Platform::Instagram, ['audio' => ['id' => '1234567890']], 'audio', 'posts.form.instagram.music.requires_facebook'],
 ]);
 
-test('scheduling refuses music without a track id on the web, api and mcp', function (string $surface) {
+test('scheduling refuses music without a track id on the web, api and mcp', function (string $surface): void {
     $post = instagramSettingsParityReel(Platform::InstagramFacebook);
 
     $response = instagramSettingsParityUpdate($surface, $post, [
@@ -106,7 +106,7 @@ test('scheduling refuses music without a track id on the web, api and mcp', func
     expect($post->fresh()->status)->toBe(Status::Draft);
 })->with(['web', 'api', 'mcp']);
 
-test('publishing a stored reel with music without a track id is refused on mcp', function () {
+test('publishing a stored reel with music without a track id is refused on mcp', function (): void {
     $post = instagramSettingsParityReel(Platform::InstagramFacebook);
     $post->forceFill(['meta' => ['audio' => ['title' => 'Song']]])->save();
 
@@ -117,7 +117,7 @@ test('publishing a stored reel with music without a track id is refused on mcp',
     expect($post->fresh()->status)->toBe(Status::Draft);
 });
 
-test('collaborators beyond three and an unknown trial strategy are refused on the web, api and mcp', function (string $surface, array $meta, string $field) {
+test('collaborators beyond three and an unknown trial strategy are refused on the web, api and mcp', function (string $surface, array $meta, string $field): void {
     $post = instagramSettingsParityReel(Platform::Instagram);
 
     $response = instagramSettingsParityUpdate($surface, $post, ['meta' => $meta]);
@@ -131,7 +131,7 @@ test('collaborators beyond three and an unknown trial strategy are refused on th
     'unknown trial strategy' => [['trial_graduation' => 'SOMETIMES'], 'trial_graduation'],
 ]);
 
-test('a content type that is not text is refused with a validation error on the web, api and mcp', function (string $surface) {
+test('a content type that is not text is refused with a validation error on the web, api and mcp', function (string $surface): void {
     $post = instagramSettingsParityReel(Platform::Instagram);
 
     $response = instagramSettingsParityUpdate($surface, $post, [
@@ -147,7 +147,7 @@ test('a content type that is not text is refused with a validation error on the 
     expect($post->fresh()->status)->toBe(Status::Draft);
 })->with(['web', 'api', 'mcp']);
 
-test('scheduling without sending the content type checks the reel rules against the stored one on the web, api and mcp', function (string $surface) {
+test('scheduling without sending the content type checks the reel rules against the stored one on the web, api and mcp', function (string $surface): void {
     $post = instagramSettingsParityReel(Platform::Instagram);
     $post->forceFill(['meta' => ['audio' => ['id' => '1234567890']]])->save();
     $payload = ['status' => Status::Scheduled->value, 'scheduled_at' => now()->addDay()->toIso8601String(), 'content' => $post->content];

@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('rss_feed_items', function (Blueprint $table) {
+        Schema::create('rss_feed_items', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('rss_feed_id')->constrained('rss_feeds')->cascadeOnDelete();
             $table->char('guid_hash', 64);

@@ -7,7 +7,7 @@ use App\Models\Repurpose;
 use App\Models\User;
 use App\Models\Workspace;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->account = Account::factory()->create();
     $this->owner = User::factory()->create(['account_id' => $this->account->id]);
     $this->account->update(['owner_id' => $this->owner->id]);
@@ -27,7 +27,7 @@ beforeEach(function () {
     $this->repurpose = Repurpose::factory()->create(['workspace_id' => $this->workspace->id]);
 });
 
-test('an owner and a member can manage repurposes', function () {
+test('an owner and a member can manage repurposes', function (): void {
     foreach ([$this->owner, $this->member] as $user) {
         expect($user->can('viewAny', Repurpose::class))->toBeTrue()
             ->and($user->can('create', Repurpose::class))->toBeTrue()
@@ -36,13 +36,13 @@ test('an owner and a member can manage repurposes', function () {
     }
 });
 
-test('a member who needs approval cannot manage repurposes', function () {
+test('a member who needs approval cannot manage repurposes', function (): void {
     expect($this->requester->can('create', Repurpose::class))->toBeFalse()
         ->and($this->requester->can('update', $this->repurpose))->toBeFalse()
         ->and($this->requester->can('delete', $this->repurpose))->toBeFalse();
 });
 
-test('a repurpose from another workspace is invisible', function () {
+test('a repurpose from another workspace is invisible', function (): void {
     $stranger = User::factory()->create();
     $strangerWorkspace = Workspace::factory()->create(['user_id' => $stranger->id]);
     $stranger->update(['current_workspace_id' => $strangerWorkspace->id]);

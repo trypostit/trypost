@@ -17,7 +17,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 
-test('insights rows carry the live connection status and the top post avatar of each channel', function () {
+test('insights rows carry the live connection status and the top post avatar of each channel', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $user = User::factory()->create();
@@ -76,7 +76,7 @@ test('insights rows carry the live connection status and the top post avatar of 
             ->etc());
 });
 
-test('insights rows carry the verified badge of each channel like the sidebar', function () {
+test('insights rows carry the verified badge of each channel like the sidebar', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $user = User::factory()->create();

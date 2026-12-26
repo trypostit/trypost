@@ -31,7 +31,7 @@ function runToursHarness(array $cases = []): array
     return json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 }
 
-test('a tour opens on its first step on the page and walks its steps in its own order, skipping the ones not on the page', function () {
+test('a tour opens on its first step on the page and walks its steps in its own order, skipping the ones not on the page', function (): void {
     $cases = [
         ['steps' => ['one', 'two', 'three'], 'onPage' => ['three', 'one', 'two'], 'current' => 'one'],
         ['steps' => ['one', 'two', 'three'], 'onPage' => ['one', 'two', 'three'], 'current' => 'two'],
@@ -53,7 +53,7 @@ test('a tour opens on its first step on the page and walks its steps in its own 
     ]);
 });
 
-test('the tours of the frontend are the tours of the backend, and each of their steps has its copy', function () {
+test('the tours of the frontend are the tours of the backend, and each of their steps has its copy', function (): void {
     $tours = runToursHarness()['tours'];
     $names = array_map(fn (Tour $tour): string => $tour->value, Tour::cases());
 

@@ -14,14 +14,14 @@ use Inertia\Testing\AssertableInertia as Assert;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
 });
 
-test('linkedin authorize url carries the member and organization scopes', function () {
+test('linkedin authorize url carries the member and organization scopes', function (): void {
     $response = $this->actingAs($this->user)->get(route('app.social.linkedin.connect'));
 
     expect(urldecode((string) $response->headers->get('Location')))
@@ -30,7 +30,7 @@ test('linkedin authorize url carries the member and organization scopes', functi
         ->toContain('rw_organization_admin');
 });
 
-test('linkedin connect redirects to oauth provider via the openid driver', function () {
+test('linkedin connect redirects to oauth provider via the openid driver', function (): void {
     $driverMock = Mockery::mock();
     $driverMock->shouldReceive('scopes')->andReturnSelf();
     $driverMock->shouldReceive('with')->with([])->andReturnSelf();
@@ -80,7 +80,7 @@ function captureLinkedInConnectScopes(object $test): array
     return $captured;
 }
 
-test('linkedin connect requests the union of personal and organization scopes', function () {
+test('linkedin connect requests the union of personal and organization scopes', function (): void {
     config(['trypost.platforms.linkedin.scopes' => ['openid', 'profile', 'email', 'w_member_social']]);
     config(['trypost.platforms.linkedin-page.scopes' => ['openid', 'profile', 'email', 'w_organization_social', 'r_organization_social', 'rw_organization_admin', 'w_member_social']]);
 
@@ -90,7 +90,7 @@ test('linkedin connect requests the union of personal and organization scopes', 
     ]);
 });
 
-test('connect requests only personal scopes when company pages are disabled', function () {
+test('connect requests only personal scopes when company pages are disabled', function (): void {
     config(['trypost.platforms.linkedin.enabled' => true]);
     config(['trypost.platforms.linkedin-page.enabled' => false]);
     config(['trypost.platforms.linkedin.scopes' => ['openid', 'profile', 'email', 'w_member_social']]);
@@ -100,7 +100,7 @@ test('connect requests only personal scopes when company pages are disabled', fu
     ]);
 });
 
-test('connect requests only organization scopes when the personal profile is disabled', function () {
+test('connect requests only organization scopes when the personal profile is disabled', function (): void {
     config(['trypost.platforms.linkedin.enabled' => false]);
     config(['trypost.platforms.linkedin-page.enabled' => true]);
     config(['trypost.platforms.linkedin-page.scopes' => ['openid', 'w_organization_social', 'r_organization_social', 'rw_organization_admin']]);
@@ -110,7 +110,7 @@ test('connect requests only organization scopes when the personal profile is dis
     ]);
 });
 
-test('connect is forbidden when both linkedin capabilities are disabled', function () {
+test('connect is forbidden when both linkedin capabilities are disabled', function (): void {
     config(['trypost.platforms.linkedin.enabled' => false]);
     config(['trypost.platforms.linkedin-page.enabled' => false]);
 
@@ -119,7 +119,7 @@ test('connect is forbidden when both linkedin capabilities are disabled', functi
         ->assertForbidden();
 });
 
-test('connect redirects to workspace creation when there is no current workspace', function () {
+test('connect redirects to workspace creation when there is no current workspace', function (): void {
     // The EnsureHasWorkspace middleware guards the connect routes.
     $this->user->update(['current_workspace_id' => null]);
 
@@ -166,7 +166,7 @@ function runLinkedInCallback(
         ->assertRedirect(route('app.social.connect.show', Platform::LinkedIn));
 }
 
-test('linkedin callback offers the member and the organizations they administer', function () {
+test('linkedin callback offers the member and the organizations they administer', function (): void {
     startSocialConnect($this->workspace, Platform::LinkedIn);
 
     runLinkedInCallback($this, [['id' => 123456, 'localizedName' => 'Test Company', 'vanityName' => 'testcompany']]);
@@ -188,7 +188,7 @@ test('linkedin callback offers the member and the organizations they administer'
     $this->assertDatabaseCount('social_accounts', 0);
 });
 
-test('linkedin offers only organizations with an id', function () {
+test('linkedin offers only organizations with an id', function (): void {
     startSocialConnect($this->workspace, Platform::LinkedIn);
 
     runLinkedInCallback($this, [
@@ -200,7 +200,7 @@ test('linkedin offers only organizations with an id', function () {
     expect(PendingConnection::current()->identityKeys())->toBe(['linkedin:person-123', 'linkedin-page:123456']);
 });
 
-test('linkedin callback offers only the member when they administer no organization', function () {
+test('linkedin callback offers only the member when they administer no organization', function (): void {
     startSocialConnect($this->workspace, Platform::LinkedIn);
 
     runLinkedInCallback($this);
@@ -208,7 +208,7 @@ test('linkedin callback offers only the member when they administer no organizat
     expect(PendingConnection::current()->identityKeys())->toBe(['linkedin:person-123']);
 });
 
-test('linkedin callback offers only identities with the granted publish scope', function (string $scope, string $identity, string $skippedEndpoint) {
+test('linkedin callback offers only identities with the granted publish scope', function (string $scope, string $identity, string $skippedEndpoint): void {
     startSocialConnect($this->workspace, Platform::LinkedIn);
     $scopes = ['openid', 'profile', 'email', 'rw_organization_admin', $scope];
 
@@ -224,7 +224,7 @@ test('linkedin callback offers only identities with the granted publish scope', 
     'company page' => ['w_organization_social', 'linkedin-page:123456', '/v2/me'],
 ]);
 
-test('linkedin callback refuses a grant without any publish scope', function () {
+test('linkedin callback refuses a grant without any publish scope', function (): void {
     startSocialConnect($this->workspace, Platform::LinkedIn);
 
     runLinkedInCallback($this, approvedScopes: ['openid', 'profile', 'email', 'rw_organization_admin']);
@@ -238,7 +238,7 @@ test('linkedin callback refuses a grant without any publish scope', function () 
     $this->assertDatabaseCount('social_accounts', 0);
 });
 
-test('linkedin uses the requested scopes when the token response does not report scopes', function () {
+test('linkedin uses the requested scopes when the token response does not report scopes', function (): void {
     config([
         'trypost.platforms.linkedin.scopes' => ['openid', 'profile', 'email', 'w_member_social'],
         'trypost.platforms.linkedin-page.scopes' => ['openid', 'profile', 'email', 'w_organization_social', 'rw_organization_admin'],
@@ -253,7 +253,7 @@ test('linkedin uses the requested scopes when the token response does not report
         ->toBe(['openid', 'profile', 'email', 'w_member_social', 'w_organization_social', 'rw_organization_admin']);
 });
 
-test('linkedin callback fails with expired session', function () {
+test('linkedin callback fails with expired session', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.social.linkedin.callback'))
         ->assertRedirect(route('app.social.connect.show', Platform::LinkedIn));
@@ -261,7 +261,7 @@ test('linkedin callback fails with expired session', function () {
     expect(PendingConnection::current())->toBeNull();
 });
 
-test('linkedin callback handles oauth errors gracefully', function () {
+test('linkedin callback handles oauth errors gracefully', function (): void {
     startSocialConnect($this->workspace, Platform::LinkedIn);
 
     $mock = Mockery::mock();
@@ -275,7 +275,7 @@ test('linkedin callback handles oauth errors gracefully', function () {
     expect(socialConnectFailure())->toBe('error_connecting');
 });
 
-test('linkedin leaves the member out when the personal profile is disabled', function () {
+test('linkedin leaves the member out when the personal profile is disabled', function (): void {
     config(['trypost.platforms.linkedin.enabled' => false]);
     startSocialConnect($this->workspace, Platform::LinkedIn);
 
@@ -284,7 +284,7 @@ test('linkedin leaves the member out when the personal profile is disabled', fun
     expect(PendingConnection::current()->identityKeys())->toBe(['linkedin-page:123456']);
 });
 
-test('linkedin does not read organizations when company pages are disabled', function () {
+test('linkedin does not read organizations when company pages are disabled', function (): void {
     config(['trypost.platforms.linkedin-page.enabled' => false]);
     startSocialConnect($this->workspace, Platform::LinkedIn);
 
@@ -294,7 +294,7 @@ test('linkedin does not read organizations when company pages are disabled', fun
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'organizationAcls'));
 });
 
-test('linkedin says there is nothing to connect when the profile is disabled and no page is administered', function () {
+test('linkedin says there is nothing to connect when the profile is disabled and no page is administered', function (): void {
     config(['trypost.platforms.linkedin.enabled' => false]);
     startSocialConnect($this->workspace, Platform::LinkedIn);
 
@@ -303,7 +303,7 @@ test('linkedin says there is nothing to connect when the profile is disabled and
     expect(socialConnectFailure())->toBe('not_linkedin_admin');
 });
 
-test('finish refuses an identity whose linkedin capability was switched off after the consent screen', function (string $disabled, string $key) {
+test('finish refuses an identity whose linkedin capability was switched off after the consent screen', function (string $disabled, string $key): void {
     startSocialConnect($this->workspace, Platform::LinkedIn);
     runLinkedInCallback($this, [['id' => 123456, 'localizedName' => 'Test Company']]);
 
@@ -318,7 +318,7 @@ test('finish refuses an identity whose linkedin capability was switched off afte
     'company pages' => ['linkedin-page', 'linkedin-page:123456'],
 ]);
 
-test('finishing with the member creates a linkedin account', function () {
+test('finishing with the member creates a linkedin account', function (): void {
     startSocialConnect($this->workspace, Platform::LinkedIn);
     runLinkedInCallback($this, [['id' => 123456, 'localizedName' => 'Test Company']]);
 
@@ -335,7 +335,7 @@ test('finishing with the member creates a linkedin account', function () {
         ->and($account->status)->toBe(Status::Connected);
 });
 
-test('finishing with the member downloads and stores the avatar', function () {
+test('finishing with the member downloads and stores the avatar', function (): void {
     Storage::fake();
     fakePublicDns();
     startSocialConnect($this->workspace, Platform::LinkedIn);
@@ -347,7 +347,7 @@ test('finishing with the member downloads and stores the avatar', function () {
     Http::assertSent(fn ($request) => $request->url() === 'https://93.184.216.34/avatar.jpg');
 });
 
-test('finishing with an organization creates a linkedin-page account acting as the member', function () {
+test('finishing with an organization creates a linkedin-page account acting as the member', function (): void {
     startSocialConnect($this->workspace, Platform::LinkedIn);
     runLinkedInCallback($this, [['id' => 123456, 'localizedName' => 'Test Company', 'vanityName' => 'testcompany']]);
 
@@ -364,7 +364,7 @@ test('finishing with an organization creates a linkedin-page account acting as t
         ->and(data_get($account->meta, 'admin_name'))->toBe('John Doe');
 });
 
-test('an organization the member does not administer cannot be finished', function () {
+test('an organization the member does not administer cannot be finished', function (): void {
     startSocialConnect($this->workspace, Platform::LinkedIn);
     runLinkedInCallback($this, [['id' => 123456, 'localizedName' => 'Test Company']]);
 
@@ -374,7 +374,7 @@ test('an organization the member does not administer cannot be finished', functi
     $this->assertDatabaseCount('social_accounts', 0);
 });
 
-test('linkedin splits comma-separated approved scopes before saving', function () {
+test('linkedin splits comma-separated approved scopes before saving', function (): void {
     startSocialConnect($this->workspace, Platform::LinkedIn);
 
     runLinkedInCallback(
@@ -389,7 +389,7 @@ test('linkedin splits comma-separated approved scopes before saving', function (
         ->toBe(['email', 'openid', 'profile', 'w_member_social', 'w_organization_social']);
 });
 
-test('the member and several organizations can be connected in one go', function () {
+test('the member and several organizations can be connected in one go', function (): void {
     startSocialConnect($this->workspace, Platform::LinkedIn);
     runLinkedInCallback($this, [
         ['id' => 111, 'localizedName' => 'Company A'],
@@ -402,7 +402,7 @@ test('the member and several organizations can be connected in one go', function
         ->and($this->workspace->socialAccounts()->where('platform', Platform::LinkedIn)->count())->toBe(1);
 });
 
-test('linkedin reconnect keeps the original profile card', function () {
+test('linkedin reconnect keeps the original profile card', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -425,7 +425,7 @@ test('linkedin reconnect keeps the original profile card', function () {
         ->and($account->fresh()->status)->toBe(Status::Connected);
 });
 
-test('linkedin reconnect keeps the original page card', function () {
+test('linkedin reconnect keeps the original page card', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedInPage,
@@ -447,7 +447,7 @@ test('linkedin reconnect keeps the original page card', function () {
         ->and($account->fresh()->access_token)->toBe('test-access-token');
 });
 
-test('linkedin reconnect requires publish permission for the original identity', function (Platform $platform, string $identityId, string $otherPublishScope) {
+test('linkedin reconnect requires publish permission for the original identity', function (Platform $platform, string $identityId, string $otherPublishScope): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => $platform,
@@ -484,7 +484,7 @@ test('linkedin reconnect requires publish permission for the original identity',
     'company page' => [Platform::LinkedInPage, '123456', 'w_member_social'],
 ]);
 
-test('linkedin shows an organization already connected as locked', function () {
+test('linkedin shows an organization already connected as locked', function (): void {
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedInPage,
@@ -502,7 +502,7 @@ test('linkedin shows an organization already connected as locked', function () {
         );
 });
 
-test('linkedin reports a wrong account when a profile reconnect authorizes another member', function () {
+test('linkedin reports a wrong account when a profile reconnect authorizes another member', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -517,7 +517,7 @@ test('linkedin reports a wrong account when a profile reconnect authorizes anoth
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'other.jpg'));
 });
 
-test('linkedin reports a missing page when a page reconnect does not find it', function () {
+test('linkedin reports a missing page when a page reconnect does not find it', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedInPage,
@@ -531,7 +531,7 @@ test('linkedin reports a missing page when a page reconnect does not find it', f
     $this->assertDatabaseCount('social_accounts', 1);
 });
 
-test('a profile reconnect cannot finish an organization and never downloads its logo', function () {
+test('a profile reconnect cannot finish an organization and never downloads its logo', function (): void {
     Storage::fake();
     fakePublicDns();
 
@@ -553,7 +553,7 @@ test('a profile reconnect cannot finish an organization and never downloads its 
         ->and($this->workspace->socialAccounts()->count())->toBe(1);
 });
 
-test('a member already connected with no organization is offered locked and is not connected twice', function () {
+test('a member already connected with no organization is offered locked and is not connected twice', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -578,7 +578,7 @@ test('a member already connected with no organization is offered locked and is n
         ->and($account->fresh()->access_token)->toBe('old-token');
 });
 
-test('linkedin without a pending connection shows the expired page and finish connects nothing', function () {
+test('linkedin without a pending connection shows the expired page and finish connects nothing', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.social.connect.show', Platform::LinkedIn))
         ->assertInertia(fn (Assert $page) => $page
@@ -593,7 +593,7 @@ test('linkedin without a pending connection shows the expired page and finish co
     $this->assertDatabaseCount('social_accounts', 0);
 });
 
-test('a finished linkedin connection leaves no identities or tokens in the session', function () {
+test('a finished linkedin connection leaves no identities or tokens in the session', function (): void {
     startSocialConnect($this->workspace, Platform::LinkedIn);
     runLinkedInCallback($this, [['id' => 123456, 'localizedName' => 'Test Company']]);
 

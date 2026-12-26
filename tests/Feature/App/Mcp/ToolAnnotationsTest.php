@@ -128,7 +128,7 @@ function mcpExpectedToolAnnotations(): array
     ];
 }
 
-test('every tool declares readOnlyHint, destructiveHint and openWorldHint as explicit booleans', function () {
+test('every tool declares readOnlyHint, destructiveHint and openWorldHint as explicit booleans', function (): void {
     foreach (mcpToolAnnotations() as $name => $annotations) {
         foreach (['readOnlyHint', 'destructiveHint', 'openWorldHint'] as $hint) {
             expect($annotations)->toHaveKey($hint, message: "{$name} has no {$hint}");
@@ -137,7 +137,7 @@ test('every tool declares readOnlyHint, destructiveHint and openWorldHint as exp
     }
 });
 
-test('a read-only tool is never destructive', function () {
+test('a read-only tool is never destructive', function (): void {
     foreach (mcpToolAnnotations() as $name => $annotations) {
         if ($annotations['readOnlyHint'] ?? false) {
             expect($annotations['destructiveHint'] ?? null)->toBeFalse("{$name} is read-only but destructive");
@@ -145,7 +145,7 @@ test('a read-only tool is never destructive', function () {
     }
 });
 
-test('list and get tools are read-only, create tools write and delete tools are destructive', function () {
+test('list and get tools are read-only, create tools write and delete tools are destructive', function (): void {
     foreach (mcpToolAnnotations() as $name => $annotations) {
         if (str($name)->startsWith(['list-', 'get-'])) {
             expect($annotations['readOnlyHint'] ?? null)->toBeTrue("{$name} should be read-only");
@@ -161,7 +161,7 @@ test('list and get tools are read-only, create tools write and delete tools are 
     }
 });
 
-test('each tool is annotated as expected', function (string $name) {
+test('each tool is annotated as expected', function (string $name): void {
     [$readOnly, $destructive, $openWorld] = mcpExpectedToolAnnotations()[$name];
     $annotations = mcpToolAnnotations()[$name] ?? [];
 
@@ -170,6 +170,6 @@ test('each tool is annotated as expected', function (string $name) {
         ->and($annotations['openWorldHint'] ?? null)->toBe($openWorld);
 })->with(fn (): array => array_keys(mcpExpectedToolAnnotations()));
 
-test('the expected annotations list exactly the registered tools', function () {
+test('the expected annotations list exactly the registered tools', function (): void {
     expect(array_keys(mcpExpectedToolAnnotations()))->toEqualCanonicalizing(array_keys(mcpToolAnnotations()));
 });

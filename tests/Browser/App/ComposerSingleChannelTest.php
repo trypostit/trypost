@@ -28,7 +28,7 @@ function singleChannelComposerWorkspace(): array
     return [$user, $workspace];
 }
 
-test('one channel opens its own editor directly and a second channel returns to the shared step', function () {
+test('one channel opens its own editor directly and a second channel returns to the shared step', function (): void {
     [$user, $workspace] = singleChannelComposerWorkspace();
     $youtube = SocialAccount::factory()->youtube()->create(['workspace_id' => $workspace->id]);
     $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $workspace->id]);
@@ -77,7 +77,7 @@ test('one channel opens its own editor directly and a second channel returns to 
         ->assertNoJavaScriptErrors();
 });
 
-test('saving a single channel draft keeps its network fields on the post', function () {
+test('saving a single channel draft keeps its network fields on the post', function (): void {
     [$user, $workspace] = singleChannelComposerWorkspace();
     $youtube = SocialAccount::factory()->youtube()->create(['workspace_id' => $workspace->id]);
     $this->actingAs($user);
@@ -100,7 +100,7 @@ test('saving a single channel draft keeps its network fields on the post', funct
         ->and(data_get($post->meta, 'title'))->toBe('Launch title');
 });
 
-test('the youtube title follows the caption until the title is edited', function () {
+test('the youtube title follows the caption until the title is edited', function (): void {
     [$user, $workspace] = singleChannelComposerWorkspace();
     $youtube = SocialAccount::factory()->youtube()->create(['workspace_id' => $workspace->id]);
     $this->actingAs($user);
@@ -131,7 +131,7 @@ test('the youtube title follows the caption until the title is edited', function
     expect(data_get($post->meta, 'title'))->toBe('My own title');
 });
 
-test('scheduling a single channel saves its post with the chosen format', function () {
+test('scheduling a single channel saves its post with the chosen format', function (): void {
     [$user, $workspace] = singleChannelComposerWorkspace();
     $facebook = SocialAccount::factory()->create(['workspace_id' => $workspace->id, 'platform' => Platform::Facebook]);
     $this->actingAs($user);
@@ -170,7 +170,7 @@ test('scheduling a single channel saves its post with the chosen format', functi
         ->and($post->content_type)->toBe(ContentType::FacebookPost);
 });
 
-test('editing a single channel post opens its own editor', function () {
+test('editing a single channel post opens its own editor', function (): void {
     [$user, $workspace] = singleChannelComposerWorkspace();
     $account = SocialAccount::factory()->linkedin()->create(['workspace_id' => $workspace->id]);
     $post = Post::factory()->forAccount($account)->create([
@@ -191,7 +191,7 @@ test('editing a single channel post opens its own editor', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a channel that needs media keeps the shared step and shows the requirement', function () {
+test('a channel that needs media keeps the shared step and shows the requirement', function (): void {
     [$user, $workspace] = singleChannelComposerWorkspace();
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
     $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);

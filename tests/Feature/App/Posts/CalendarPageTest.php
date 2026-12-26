@@ -17,7 +17,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $this->travelTo(CarbonImmutable::parse('2026-10-05 10:00:00', 'UTC'));
 
@@ -41,7 +41,7 @@ function calendarPost(SocialAccount $account, ?string $scheduledAtUtc, string $c
     ]);
 }
 
-test('the calendar buckets posts into days of the user time zone by default', function () {
+test('the calendar buckets posts into days of the user time zone by default', function (): void {
     calendarPost($this->linkedin, '2026-10-07 01:30:00', 'Late evening in Sao Paulo');
 
     $this->actingAs($this->user)
@@ -55,7 +55,7 @@ test('the calendar buckets posts into days of the user time zone by default', fu
             ->missing('posts.2026-10-07'));
 });
 
-test('a week that starts on Sunday moves the week boundaries', function () {
+test('a week that starts on Sunday moves the week boundaries', function (): void {
     $this->user->update(['week_starts_on' => WeekStart::Sunday]);
     calendarPost($this->linkedin, '2026-10-04 15:00:00', 'Sunday noon in Sao Paulo');
     calendarPost($this->linkedin, '2026-10-11 15:00:00', 'Next Sunday');
@@ -68,7 +68,7 @@ test('a week that starts on Sunday moves the week boundaries', function () {
             ->missing('posts.2026-10-11'));
 });
 
-test('a month grid that starts on Sunday reaches back to the Sunday before the first', function () {
+test('a month grid that starts on Sunday reaches back to the Sunday before the first', function (): void {
     $this->user->update(['week_starts_on' => WeekStart::Sunday]);
     calendarPost($this->linkedin, '2026-09-27 15:00:00', 'Sunday before October');
 
@@ -85,7 +85,7 @@ test('a month grid that starts on Sunday reaches back to the Sunday before the f
         ->assertInertia(fn (AssertableInertia $page) => $page->missing('posts.2026-09-27'));
 });
 
-test('the tz query re-buckets the calendar and moves the range boundaries', function () {
+test('the tz query re-buckets the calendar and moves the range boundaries', function (): void {
     calendarPost($this->linkedin, '2026-10-07 01:30:00', 'Crosses midnight');
     calendarPost($this->linkedin, '2026-10-05 02:00:00', 'Sunday night in Sao Paulo');
 
@@ -104,13 +104,13 @@ test('the tz query re-buckets the calendar and moves the range boundaries', func
             ->has('posts.2026-10-07', 1));
 });
 
-test('a legacy tz alias shows its canonical zone', function () {
+test('a legacy tz alias shows its canonical zone', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.calendar', ['view' => 'month', 'tz' => 'Canada/East-Saskatchewan']))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('displayTimezone', 'America/Regina'));
 });
 
-test('a user stored with a legacy alias sees the calendar in its canonical zone', function () {
+test('a user stored with a legacy alias sees the calendar in its canonical zone', function (): void {
     $this->user->update(['timezone' => 'Canada/East-Saskatchewan']);
 
     $this->actingAs($this->user)
@@ -118,7 +118,7 @@ test('a user stored with a legacy alias sees the calendar in its canonical zone'
         ->assertInertia(fn (AssertableInertia $page) => $page->where('displayTimezone', 'America/Regina'));
 });
 
-test('an unknown tz falls back to the user time zone', function () {
+test('an unknown tz falls back to the user time zone', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.calendar', ['view' => 'month', 'tz' => 'Mars/Olympus']))
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -126,7 +126,7 @@ test('an unknown tz falls back to the user time zone', function () {
             ->where('currentMonth', '2026-10-01'));
 });
 
-test('the three days view starts on the requested day and covers three days of the display time zone', function () {
+test('the three days view starts on the requested day and covers three days of the display time zone', function (): void {
     calendarPost($this->linkedin, '2026-10-08 15:00:00', 'First day');
     calendarPost($this->linkedin, '2026-10-11 02:30:00', 'Still the third day in Sao Paulo');
     calendarPost($this->linkedin, '2026-10-11 03:30:00', 'Fourth day in Sao Paulo');
@@ -151,7 +151,7 @@ test('the three days view starts on the requested day and covers three days of t
             ->where('currentDay', '2026-10-05'));
 });
 
-test('the day view no longer exists', function () {
+test('the day view no longer exists', function (): void {
     $this->actingAs($this->user)
         ->get('/schedule/calendar/day')
         ->assertNotFound();
@@ -161,7 +161,7 @@ test('the day view no longer exists', function () {
         ->assertNotFound();
 });
 
-test('calendar posts carry the timeline card fields', function () {
+test('calendar posts carry the timeline card fields', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     calendarPost($this->linkedin, '2026-10-06 15:00:00', 'Card fields')->labels()->attach($label);
     calendarPost($this->linkedin, '2026-10-05 08:00:00', 'Sent card', PostStatus::Published, ['published_at' => CarbonImmutable::parse('2026-10-05 08:00:00', 'UTC')]);
@@ -180,7 +180,7 @@ test('calendar posts carry the timeline card fields', function () {
             ->has('posts.2026-10-05.0.metrics'));
 });
 
-test('the calendar filters by channels and ignores ids that are not uuids', function () {
+test('the calendar filters by channels and ignores ids that are not uuids', function (): void {
     calendarPost($this->linkedin, '2026-10-06 15:00:00', 'LinkedIn post');
     calendarPost($this->x, '2026-10-06 16:00:00', 'X post');
 
@@ -195,7 +195,7 @@ test('the calendar filters by channels and ignores ids that are not uuids', func
             ->where('posts.2026-10-06.0.social_account_id', $this->x->id));
 });
 
-test('the calendar filters by labels', function () {
+test('the calendar filters by labels', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     calendarPost($this->linkedin, '2026-10-06 15:00:00', 'Tagged')->labels()->attach($label);
     calendarPost($this->linkedin, '2026-10-06 16:00:00', 'Untagged');
@@ -209,7 +209,7 @@ test('the calendar filters by labels', function () {
             ->where('posts.2026-10-06.0.content', 'Tagged'));
 });
 
-test('the channel calendar shows only that channel and its header', function () {
+test('the channel calendar shows only that channel and its header', function (): void {
     calendarPost($this->linkedin, '2026-10-06 15:00:00', 'LinkedIn post');
     calendarPost($this->x, '2026-10-06 16:00:00', 'X post');
 
@@ -227,7 +227,7 @@ test('the channel calendar shows only that channel and its header', function () 
             ->where('posts.2026-10-06.0.content', 'LinkedIn post'));
 });
 
-test('the channel calendar of another workspace is not found', function () {
+test('the channel calendar of another workspace is not found', function (): void {
     $foreign = SocialAccount::factory()->linkedin()->create();
 
     $this->actingAs($this->user)
@@ -235,7 +235,7 @@ test('the channel calendar of another workspace is not found', function () {
         ->assertNotFound();
 });
 
-test('the compose link keeps the calendar filters', function () {
+test('the compose link keeps the calendar filters', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.calendar', [
             'view' => 'week',
@@ -248,7 +248,7 @@ test('the compose link keeps the calendar filters', function () {
         ->assertSessionHas('flash.openPostComposer.date', '2026-10-06');
 });
 
-test('the status filter narrows the calendar to drafts, scheduled or sent posts', function () {
+test('the status filter narrows the calendar to drafts, scheduled or sent posts', function (): void {
     calendarPost($this->linkedin, '2026-10-06 15:00:00', 'Scheduled post');
     calendarPost($this->linkedin, '2026-10-06 16:00:00', 'Dated draft', PostStatus::Draft);
     calendarPost($this->linkedin, '2026-10-05 09:00:00', 'Published post', PostStatus::Published);
@@ -276,7 +276,7 @@ test('the status filter narrows the calendar to drafts, scheduled or sent posts'
         ->assertInertia(fn (AssertableInertia $page) => $page->where('filters.status', 'all'));
 });
 
-test('undated drafts load only when the panel is open and follow the scope and labels', function () {
+test('undated drafts load only when the panel is open and follow the scope and labels', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     calendarPost($this->linkedin, null, 'LinkedIn undated', PostStatus::Draft)->labels()->attach($label);
     calendarPost($this->linkedin, null, 'LinkedIn undated 2', PostStatus::Draft);
@@ -298,7 +298,7 @@ test('undated drafts load only when the panel is open and follow the scope and l
         ->and($undated('app.channels.calendar', ['account' => $this->linkedin, 'view' => 'month']))->toBe(['LinkedIn undated', 'LinkedIn undated 2']);
 });
 
-test('undated drafts are paginated with the default page size', function () {
+test('undated drafts are paginated with the default page size', function (): void {
     config()->set('app.pagination.default', 2);
 
     foreach (range(1, 3) as $index) {
@@ -314,7 +314,7 @@ test('undated drafts are paginated with the default page size', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->has('undatedDrafts.data', 1));
 });
 
-test('posting slots past the queue window still show, marked as not taking a queued post', function () {
+test('posting slots past the queue window still show, marked as not taking a queued post', function (): void {
     $schedule = PostingSchedule::empty();
 
     foreach (range(0, 6) as $weekday) {
@@ -331,7 +331,7 @@ test('posting slots past the queue window still show, marked as not taking a que
             ->where('slots.2027-01-31.0.queueable', false));
 });
 
-test('posting slots load only when enabled, cover the visible range and follow the display time zone', function () {
+test('posting slots load only when enabled, cover the visible range and follow the display time zone', function (): void {
     $this->linkedin->update([
         'timezone' => 'America/Sao_Paulo',
         'posting_schedule' => PostingSchedule::empty()
@@ -390,7 +390,7 @@ test('posting slots load only when enabled, cover the visible range and follow t
             ->missing('slots.2026-10-06'));
 });
 
-test('an imported post sits on the day it was published', function () {
+test('an imported post sits on the day it was published', function (): void {
     $post = Post::factory()->forAccount($this->x)->imported()->create([
         'published_at' => CarbonImmutable::parse('2026-10-07 14:20:00', 'UTC'),
     ]);
@@ -403,7 +403,7 @@ test('an imported post sits on the day it was published', function () {
             ->where('posts.2026-10-07.0.calendar_at', '2026-10-07T14:20:00Z'));
 });
 
-test('a sent trypost post is placed by its publish time and a scheduled one by its schedule', function () {
+test('a sent trypost post is placed by its publish time and a scheduled one by its schedule', function (): void {
     $sent = calendarPost($this->linkedin, '2026-10-06 12:00:00', 'Sent late', PostStatus::Published, [
         'published_at' => CarbonImmutable::parse('2026-10-08 09:00:00', 'UTC'),
     ]);
@@ -418,7 +418,7 @@ test('a sent trypost post is placed by its publish time and a scheduled one by i
             ->where('posts.2026-10-09.0.calendar_at', '2026-10-09T15:00:00Z'));
 });
 
-test('the calendar shows every pending request to approvers and only their own to requesters', function () {
+test('the calendar shows every pending request to approvers and only their own to requesters', function (): void {
     $requester = workspaceMember($this->workspace, 'approval', ['timezone' => 'America/Sao_Paulo']);
     $otherRequester = workspaceMember($this->workspace, 'approval', ['timezone' => 'America/Sao_Paulo']);
     $own = calendarPost($this->linkedin, '2026-10-07 15:00:00', 'My request', PostStatus::PendingApproval, ['user_id' => $requester->id]);

@@ -71,7 +71,7 @@ function calendarChipSlot(mixed $page, Post $post): ?string
     return $page->script("document.querySelector('[data-testid=\"calendar-post-{$post->id}\"]')?.closest('[data-testid^=\"calendar-slot-\"]')?.dataset.testid ?? null");
 }
 
-test('the week grid places posts in their hour row, stacked as compact rows when they share it', function () {
+test('the week grid places posts in their hour row, stacked as compact rows when they share it', function (): void {
     [$user, $linkedin, $x] = calendarPageSetup();
     $weekStart = now('UTC')->startOfWeek()->addWeek();
     $day = $weekStart->copy()->addDays(2);
@@ -117,7 +117,7 @@ test('the week grid places posts in their hour row, stacked as compact rows when
     $page->assertNoJavaScriptErrors();
 });
 
-test('the week grid has no now line and scrolls to the current hour', function () {
+test('the week grid has no now line and scrolls to the current hour', function (): void {
     [$user] = calendarPageSetup();
     $this->actingAs($user);
 
@@ -132,7 +132,7 @@ test('the week grid has no now line and scrolls to the current hour', function (
         ->assertNoJavaScriptErrors();
 });
 
-test('the calendar honours the channels filter and the display time zone', function () {
+test('the calendar honours the channels filter and the display time zone', function (): void {
     [$user, $linkedin, $x] = calendarPageSetup();
     $weekStart = now('UTC')->startOfWeek()->addWeek();
     $day = $weekStart->copy()->addDays(2);
@@ -163,7 +163,7 @@ test('the calendar honours the channels filter and the display time zone', funct
     $page->assertNoJavaScriptErrors();
 });
 
-test('an overflowing week hour expands in place', function () {
+test('an overflowing week hour expands in place', function (): void {
     [$user, $linkedin, $x] = calendarPageSetup();
     $weekStart = now('UTC')->startOfWeek()->addWeek();
     $day = $weekStart->copy()->addDays(2);
@@ -188,7 +188,7 @@ test('an overflowing week hour expands in place', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the status filter narrows the calendar to one kind of post', function () {
+test('the status filter narrows the calendar to one kind of post', function (): void {
     [$user, $linkedin] = calendarPageSetup();
     $weekStart = now('UTC')->startOfWeek()->addWeek();
     $day = $weekStart->copy()->addDays(2);
@@ -213,7 +213,7 @@ test('the status filter narrows the calendar to one kind of post', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the no date panel slides open and closed, pushing the calendar aside gradually', function () {
+test('the no date panel slides open and closed, pushing the calendar aside gradually', function (): void {
     [$user, $linkedin] = calendarPageSetup();
     calendarPagePost($linkedin, null, PostStatus::Draft);
 
@@ -246,7 +246,7 @@ test('the no date panel slides open and closed, pushing the calendar aside gradu
     $page->assertMissing('@calendar-undated-panel')->assertNoJavaScriptErrors();
 });
 
-test('an undated draft without a channel says so in the language of the user and has no drag hint', function () {
+test('an undated draft without a channel says so in the language of the user and has no drag hint', function (): void {
     [$user, $linkedin] = calendarPageSetup();
     $user->update(['locale' => Locale::PortugueseBrazil]);
     $draft = Post::factory()->draft()->create([
@@ -265,7 +265,7 @@ test('an undated draft without a channel says so in the language of the user and
         ->assertNoJavaScriptErrors();
 });
 
-test('the no date panel lists undated drafts and a card opens the composer', function () {
+test('the no date panel lists undated drafts and a card opens the composer', function (): void {
     [$user, $linkedin, $x] = calendarPageSetup();
     $undated = calendarPagePost($linkedin, null, PostStatus::Draft);
     $dated = calendarPagePost($x, now('UTC')->addDays(3), PostStatus::Draft);
@@ -300,7 +300,7 @@ test('the no date panel lists undated drafts and a card opens the composer', fun
         ->assertNoJavaScriptErrors();
 });
 
-test('show posting times renders empty slots in the week and month views', function () {
+test('show posting times renders empty slots in the week and month views', function (): void {
     [$user, $linkedin] = calendarPageSetup();
     $schedule = PostingSchedule::empty();
 
@@ -384,7 +384,7 @@ test('show posting times renders empty slots in the week and month views', funct
     $month->assertNoJavaScriptErrors();
 });
 
-test('a calendar opened by its link asks for its posting times only once its page is in the browser history, so Back still returns to it', function () {
+test('a calendar opened by its link asks for its posting times only once its page is in the browser history, so Back still returns to it', function (): void {
     [$user, $linkedin] = calendarPageSetup();
     $post = calendarPagePost($linkedin, now('UTC')->startOfWeek()->addWeek()->addDays(2)->setTime(10, 0));
     $this->actingAs($user);
@@ -416,7 +416,7 @@ test('a calendar opened by its link asks for its posting times only once its pag
         ->assertNoJavaScriptErrors();
 });
 
-test('in the month a post the network deleted shows the deleted mark instead of the published one', function () {
+test('in the month a post the network deleted shows the deleted mark instead of the published one', function (): void {
     [$user, $linkedin] = calendarPageSetup();
     $day = now('UTC')->subMonthNoOverflow()->startOfMonth()->addDays(14);
     $published = Post::factory()->forAccount($linkedin)->published()->create([
@@ -443,7 +443,7 @@ test('in the month a post the network deleted shows the deleted mark instead of 
         ->assertNoJavaScriptErrors();
 });
 
-test('in the month a post shows its network in color and a status icon with a tooltip, and a free posting time reads as a hatched empty slot', function () {
+test('in the month a post shows its network in color and a status icon with a tooltip, and a free posting time reads as a hatched empty slot', function (): void {
     [$user, $linkedin] = calendarPageSetup();
     $schedule = PostingSchedule::empty();
 
@@ -512,7 +512,7 @@ test('in the month a post shows its network in color and a status icon with a to
     $page->assertNoJavaScriptErrors();
 });
 
-test('clicking a scheduled post chip in the month view opens its details', function () {
+test('clicking a scheduled post chip in the month view opens its details', function (): void {
     [$user, $linkedin] = calendarPageSetup();
     $at = now('UTC')->addMonthNoOverflow()->startOfMonth()->addDays(10)->setTime(10, 0);
     $post = calendarPagePost($linkedin, $at);
@@ -546,7 +546,7 @@ test('clicking a scheduled post chip in the month view opens its details', funct
         ->assertNoJavaScriptErrors();
 });
 
-test('a published post opens details with its metrics, go to post and the sent menu', function () {
+test('a published post opens details with its metrics, go to post and the sent menu', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     [$user] = calendarPageSetup();
     $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $user->current_workspace_id, 'timezone' => 'UTC']);
@@ -592,7 +592,7 @@ test('a published post opens details with its metrics, go to post and the sent m
     $page->assertNoJavaScriptErrors();
 });
 
-test('duplicating from the post details opens the composer over them and saves the copy', function () {
+test('duplicating from the post details opens the composer over them and saves the copy', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     [$user, $linkedin, $x] = calendarPageSetup();
     $post = Post::factory()->forAccount($linkedin)->published()->create([
@@ -626,7 +626,7 @@ test('duplicating from the post details opens the composer over them and saves t
     $page->assertNoJavaScriptErrors();
 });
 
-test('an overflowing month day expands and collapses back, scrolling inside its cell', function () {
+test('an overflowing month day expands and collapses back, scrolling inside its cell', function (): void {
     [$user, $linkedin] = calendarPageSetup();
     $day = now('UTC')->addMonthNoOverflow()->startOfMonth()->addDays(12);
     $dayKey = $day->format('Y-m-d');
@@ -672,7 +672,7 @@ test('an overflowing month day expands and collapses back, scrolling inside its 
         ->assertNoJavaScriptErrors();
 });
 
-test('a details action reloads the calendar and the details show the new status', function () {
+test('a details action reloads the calendar and the details show the new status', function (): void {
     [$user, $linkedin] = calendarPageSetup();
     $at = now('UTC')->addMonthNoOverflow()->startOfMonth()->addDays(10)->setTime(10, 0);
     $post = calendarPagePost($linkedin, $at);
@@ -699,7 +699,7 @@ test('a details action reloads the calendar and the details show the new status'
         ->assertNoJavaScriptErrors();
 });
 
-test('on a phone the week shows its seven days in columns with their posts', function () {
+test('on a phone the week shows its seven days in columns with their posts', function (): void {
     [$user, $linkedin, $x] = calendarPageSetup();
     $weekStart = now('UTC')->startOfWeek()->addWeek();
     $first = calendarPagePost($linkedin, $weekStart->copy()->addDays(2)->setTime(9, 0));
@@ -720,7 +720,7 @@ test('on a phone the week shows its seven days in columns with their posts', fun
         ->assertNoJavaScriptErrors();
 });
 
-test('the three days view shows three columns, and only the phone picker offers it', function () {
+test('the three days view shows three columns, and only the phone picker offers it', function (): void {
     [$user, $linkedin] = calendarPageSetup();
     $day = now('UTC')->addDays(10)->startOfDay();
     $post = calendarPagePost($linkedin, $day->copy()->addDay()->setTime(9, 0));
@@ -752,7 +752,7 @@ test('the three days view shows three columns, and only the phone picker offers 
     $page->assertMissing("@calendar-post-{$post->id}")->assertNoJavaScriptErrors();
 });
 
-test('on a phone the calendar tab of the view switch keeps the three days view, on a desktop it opens the month', function () {
+test('on a phone the calendar tab of the view switch keeps the three days view, on a desktop it opens the month', function (): void {
     [$user] = calendarPageSetup();
 
     $this->actingAs($user);
@@ -774,7 +774,7 @@ test('on a phone the calendar tab of the view switch keeps the three days view, 
         ->assertNoJavaScriptErrors();
 });
 
-test('on a phone the month shows its weeks in columns with the posts of each day as icon tiles', function () {
+test('on a phone the month shows its weeks in columns with the posts of each day as icon tiles', function (): void {
     [$user, $linkedin, $x] = calendarPageSetup();
     $day = now('UTC')->addMonthNoOverflow()->startOfMonth()->addDays(12);
     $dayKey = $day->format('Y-m-d');
@@ -799,7 +799,7 @@ test('on a phone the month shows its weeks in columns with the posts of each day
     $page->assertAttribute("@calendar-more-{$dayKey}", 'aria-label', __('calendar.less'));
 });
 
-test('on a phone, tapping a post in the month opens its details directly', function () {
+test('on a phone, tapping a post in the month opens its details directly', function (): void {
     [$user, $linkedin] = calendarPageSetup();
     $at = now('UTC')->addMonthNoOverflow()->startOfMonth()->addDays(10)->setTime(12, 0);
     $post = calendarPagePost($linkedin, $at);
@@ -815,7 +815,7 @@ test('on a phone, tapping a post in the month opens its details directly', funct
         ->assertNoJavaScriptErrors();
 });
 
-test('in Portuguese the week columns show one-word weekday names', function () {
+test('in Portuguese the week columns show one-word weekday names', function (): void {
     [$user] = calendarPageSetup();
     $user->update(['locale' => Locale::PortugueseBrazil]);
     $this->actingAs($user);
@@ -831,7 +831,7 @@ test('in Portuguese the week columns show one-word weekday names', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('on a phone the period picker opens from the bottom, switches the view in place and jumps to a picked day', function () {
+test('on a phone the period picker opens from the bottom, switches the view in place and jumps to a picked day', function (): void {
     [$user] = calendarPageSetup();
     $this->actingAs($user);
 
@@ -873,7 +873,7 @@ test('on a phone the period picker opens from the bottom, switches the view in p
     $page->assertVisible('@calendar-next')->assertVisible('@calendar-view-trigger');
 });
 
-test('the previous period arrow starts on the same line as the calendar', function () {
+test('the previous period arrow starts on the same line as the calendar', function (): void {
     [$user] = calendarPageSetup();
     $this->actingAs($user);
 
@@ -885,7 +885,7 @@ test('the previous period arrow starts on the same line as the calendar', functi
     $page->assertNoJavaScriptErrors();
 });
 
-test('on a phone the month chips show each post\'s status icon and fit their day', function () {
+test('on a phone the month chips show each post\'s status icon and fit their day', function (): void {
     [$user, $linkedin] = calendarPageSetup();
     $day = now('UTC')->addMonthNoOverflow()->startOfMonth()->addDays(10);
     $draft = calendarPagePost($linkedin, $day->setTime(9, 0), PostStatus::Draft);
@@ -901,7 +901,7 @@ test('on a phone the month chips show each post\'s status icon and fit their day
     $page->assertNoJavaScriptErrors();
 });
 
-test('hiding posting times keeps the page address in the form the server answers with', function () {
+test('hiding posting times keeps the page address in the form the server answers with', function (): void {
     [$user] = calendarPageSetup();
     $week = now('UTC')->addWeek()->startOfWeek()->format('Y-m-d');
     $this->actingAs($user);
@@ -916,7 +916,7 @@ test('hiding posting times keeps the page address in the form the server answers
         ->assertNoJavaScriptErrors();
 });
 
-test('an empty slot of a youtube channel on the calendar shows the official youtube logo at least 12px high', function () {
+test('an empty slot of a youtube channel on the calendar shows the official youtube logo at least 12px high', function (): void {
     [$user, $linkedin] = calendarPageSetup();
     $schedule = PostingSchedule::empty();
 

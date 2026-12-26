@@ -10,12 +10,12 @@ use App\Models\Wallet;
 use App\Services\PostHogService;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     enablePostHog();
     Queue::fake([SendEvent::class]);
 });
 
-test('handle captures wallet.auto_top_up_failed for the owner with the amount in whole dollars', function () {
+test('handle captures wallet.auto_top_up_failed for the owner with the amount in whole dollars', function (): void {
     $owner = User::factory()->create();
     Wallet::factory()->autoTopUp(5_000_000, 25_000_000)->create(['account_id' => $owner->account_id]);
 

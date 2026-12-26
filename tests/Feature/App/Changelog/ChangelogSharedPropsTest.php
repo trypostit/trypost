@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.changelog.enabled' => true]);
 
     $this->user = User::factory()->create(['created_at' => now()->subDays(30)]);
@@ -27,7 +27,7 @@ beforeEach(function () {
     subscribeAccount($this->user->account);
 });
 
-test('the card gets the newest entry while the user has not opened it', function () {
+test('the card gets the newest entry while the user has not opened it', function (): void {
     $newest = ChangelogEntry::factory()->create([
         'published_on' => today(),
         'title' => 'Newest entry',
@@ -50,7 +50,7 @@ test('the card gets the newest entry while the user has not opened it', function
             ->missing('changelogEntries'));
 });
 
-test('the card is empty once the newest entry was opened, even with older ones unopened', function () {
+test('the card is empty once the newest entry was opened, even with older ones unopened', function (): void {
     $newest = ChangelogEntry::factory()->create(['published_on' => today()]);
     ChangelogEntry::factory()->create(['published_on' => today()->subDay()]);
     ChangelogEntryView::factory()->create(['changelog_entry_id' => $newest->id, 'user_id' => $this->user->id]);
@@ -60,7 +60,7 @@ test('the card is empty once the newest entry was opened, even with older ones u
         ->assertInertia(fn (AssertableInertia $page) => $page->where('changelog.latest', null));
 });
 
-test('the card is cached for ten minutes and cleared when the user opens the entry', function () {
+test('the card is cached for ten minutes and cleared when the user opens the entry', function (): void {
     $first = ChangelogEntry::factory()->create(['published_on' => today()->subDay()]);
 
     $this->actingAs($this->user->fresh())
@@ -92,7 +92,7 @@ test('the card is cached for ten minutes and cleared when the user opens the ent
         ->assertInertia(fn (AssertableInertia $page) => $page->where('changelog.latest.id', $newer->id));
 });
 
-test('reacting to the card entry before opening it also hides the card', function () {
+test('reacting to the card entry before opening it also hides the card', function (): void {
     $entry = ChangelogEntry::factory()->create(['published_on' => today()]);
 
     $this->actingAs($this->user->fresh())
@@ -108,7 +108,7 @@ test('reacting to the card entry before opening it also hides the card', functio
         ->assertInertia(fn (AssertableInertia $page) => $page->where('changelog.latest', null));
 });
 
-test('the card works with a cache store that serializes its values', function () {
+test('the card works with a cache store that serializes its values', function (): void {
     config(['cache.stores.array.serialize' => true]);
     Cache::forgetDriver('array');
     $entry = ChangelogEntry::factory()->create(['published_on' => today(), 'body' => 'Some <b>bold</b> **news** here.']);
@@ -125,7 +125,7 @@ test('the card works with a cache store that serializes its values', function ()
     }
 });
 
-test('a sync that changes the entries refreshes every cached card at once', function () {
+test('a sync that changes the entries refreshes every cached card at once', function (): void {
     $this->actingAs($this->user->fresh())
         ->get(route('app.calendar'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('changelog.latest', null));
@@ -138,7 +138,7 @@ test('a sync that changes the entries refreshes every cached card at once', func
         ->assertInertia(fn (AssertableInertia $page) => $page->where('changelog.latest.id', $newest->id));
 });
 
-test('a user who signed up today never gets an older entry on the card', function () {
+test('a user who signed up today never gets an older entry on the card', function (): void {
     $this->user->forceFill(['created_at' => now()])->save();
     ChangelogEntry::factory()->create(['published_on' => today()->subDay()]);
 
@@ -147,7 +147,7 @@ test('a user who signed up today never gets an older entry on the card', functio
         ->assertInertia(fn (AssertableInertia $page) => $page->where('changelog.latest', null));
 });
 
-test('nothing is shared when the changelog is turned off', function () {
+test('nothing is shared when the changelog is turned off', function (): void {
     config(['trypost.changelog.enabled' => false]);
     ChangelogEntry::factory()->create();
 
@@ -158,7 +158,7 @@ test('nothing is shared when the changelog is turned off', function () {
             ->missing('changelogEntries'));
 });
 
-test('guests get no changelog data', function () {
+test('guests get no changelog data', function (): void {
     ChangelogEntry::factory()->create();
 
     $this->get(route('login'))
@@ -168,7 +168,7 @@ test('guests get no changelog data', function () {
             ->missing('changelogEntries'));
 });
 
-test('the modal list loads every published entry, five per page, newest first, with whether the user opened and liked each one', function () {
+test('the modal list loads every published entry, five per page, newest first, with whether the user opened and liked each one', function (): void {
     $this->user->forceFill(['created_at' => now()->subDays(2)])->save();
     $entries = collect(range(0, 6))->map(fn (int $daysAgo) => ChangelogEntry::factory()->create([
         'published_on' => today()->subDays($daysAgo),

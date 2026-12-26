@@ -36,7 +36,7 @@ Route::post('/uploads/{token}', [UploadController::class, 'store'])
     ->whereUuid('token')
     ->name('api.uploads.store');
 
-Route::middleware(['auth:api', 'workspace.token', 'throttle:api'])->group(function () {
+Route::middleware(['auth:api', 'workspace.token', 'throttle:api'])->group(function (): void {
     Route::get('/analytics', [AnalyticsController::class, 'index'])->name('api.analytics.index');
     Route::get('/analytics/publications/{publication}', [AnalyticsController::class, 'showPublication'])
         ->whereUuid('publication')

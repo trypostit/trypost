@@ -15,11 +15,11 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Bus::fake();
 });
 
-test('Meta history classifies revoked tokens from Graph error codes on HTTP 400', function () {
+test('Meta history classifies revoked tokens from Graph error codes on HTTP 400', function (): void {
     Http::fake(['*' => Http::response(['error' => ['code' => 190]], 400)]);
     $account = SocialAccount::factory()->instagram()->create();
 
@@ -28,7 +28,7 @@ test('Meta history classifies revoked tokens from Graph error codes on HTTP 400'
         ->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === 'authentication');
 });
 
-test('Meta history resets an invalid saved paging cursor without treating it as a revoked token', function () {
+test('Meta history resets an invalid saved paging cursor without treating it as a revoked token', function (): void {
     Http::fake(['*' => Http::response(['error' => ['code' => 100, 'message' => 'Invalid cursor']], 400)]);
     $account = SocialAccount::factory()->instagram()->create();
 
@@ -37,7 +37,7 @@ test('Meta history resets an invalid saved paging cursor without treating it as 
         ->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === 'invalid_cursor');
 });
 
-test('instagram reads one owned media page without claiming expired stories', function () {
+test('instagram reads one owned media page without claiming expired stories', function (): void {
     Http::fake([
         '*' => Http::response([
             'data' => [
@@ -69,7 +69,7 @@ test('instagram reads one owned media page without claiming expired stories', fu
         && $request['after'] === 'cursor-1');
 });
 
-test('instagram stops a page at the cutoff and omits an older provider row', function () {
+test('instagram stops a page at the cutoff and omits an older provider row', function (): void {
     Http::fake(['*/stories*' => Http::response(['data' => []]), '*' => Http::response([
         'data' => [
             ['id' => 'at-cutoff', 'media_type' => 'IMAGE', 'timestamp' => '2026-09-18T12:00:00+0000'],
@@ -91,7 +91,7 @@ test('instagram stops a page at the cutoff and omits an older provider row', fun
         ->and($page->providerExhausted)->toBeTrue();
 });
 
-test('facebook reads page-owned published posts and keeps a video when preview hydration fails', function () {
+test('facebook reads page-owned published posts and keeps a video when preview hydration fails', function (): void {
     $graph = config('trypost.platforms.facebook.graph_api');
     Http::fake([
         "{$graph}/*/published_posts*" => Http::response([
@@ -139,7 +139,7 @@ test('facebook reads page-owned published posts and keeps a video when preview h
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/feed'));
 });
 
-test('facebook only keeps photo identity for a single photo attachment', function (array $attachment, ?array $metadata, string $statusType = 'added_photos') {
+test('facebook only keeps photo identity for a single photo attachment', function (array $attachment, ?array $metadata, string $statusType = 'added_photos'): void {
     Http::fake(['*/published_posts*' => Http::response(['data' => [[
         'id' => 'page_post-1',
         'status_type' => $statusType,
@@ -169,7 +169,7 @@ test('facebook only keeps photo identity for a single photo attachment', functio
     ], null],
 ]);
 
-test('threads reads one owned post page and returns its cursor', function () {
+test('threads reads one owned post page and returns its cursor', function (): void {
     Http::fake(['*' => Http::response([
         'data' => [[
             'id' => 'thread-1',
@@ -196,7 +196,7 @@ test('threads reads one owned post page and returns its cursor', function () {
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), "/{$account->platform_user_id}/threads"));
 });
 
-test('publication collector factory distinguishes supported Meta platforms', function (Platform $platform, string $collector) {
+test('publication collector factory distinguishes supported Meta platforms', function (Platform $platform, string $collector): void {
     $account = SocialAccount::factory()->create(['platform' => $platform]);
 
     expect(app(PublicationHistoryCollectorFactory::class)->for($account))->toBeInstanceOf($collector);
@@ -207,7 +207,7 @@ test('publication collector factory distinguishes supported Meta platforms', fun
     [Platform::Threads, ThreadsPublicationCollector::class],
 ]);
 
-test('Meta history skips a media row with an unparseable timestamp as provider limited', function () {
+test('Meta history skips a media row with an unparseable timestamp as provider limited', function (): void {
     Http::fake([
         '*' => Http::response([
             'data' => [

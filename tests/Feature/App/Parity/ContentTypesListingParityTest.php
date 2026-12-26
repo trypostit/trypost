@@ -8,7 +8,7 @@ use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Platform\ListContentTypesTool;
 use App\Support\ChannelPermissions;
 
-beforeEach(function () {
+beforeEach(function (): void {
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
 });
 
@@ -27,12 +27,12 @@ function contentTypesListingType(array $platforms, string $platform, string $typ
     return collect(contentTypesListingPlatform($platforms, $platform)['content_types'])->firstWhere('value', $type);
 }
 
-test('api and mcp list exactly the same platforms payload', function () {
+test('api and mcp list exactly the same platforms payload', function (): void {
     $mcp = null;
 
     TryPostServer::actingAs($this->user)->tool(ListContentTypesTool::class, [])
         ->assertOk()
-        ->assertStructuredContent(function ($json) use (&$mcp) {
+        ->assertStructuredContent(function ($json) use (&$mcp): void {
             $mcp = $json->toArray()['platforms'];
             $json->etc();
         });
@@ -40,21 +40,21 @@ test('api and mcp list exactly the same platforms payload', function () {
     expect($mcp)->toEqual(contentTypesListingApi($this));
 });
 
-test('content types say which ones publish no text', function () {
+test('content types say which ones publish no text', function (): void {
     $platforms = contentTypesListingApi($this);
 
     expect(contentTypesListingType($platforms, 'instagram', 'instagram_story')['captionless'])->toBeTrue()
         ->and(contentTypesListingType($platforms, 'instagram', 'instagram_feed')['captionless'])->toBeFalse();
 });
 
-test('content types say a document must be the only attachment', function () {
+test('content types say a document must be the only attachment', function (): void {
     $platforms = contentTypesListingApi($this);
 
     expect(contentTypesListingType($platforms, 'linkedin', 'linkedin_post')['document_must_be_alone'])->toBeTrue()
         ->and(contentTypesListingType($platforms, 'x', 'x_post')['document_must_be_alone'])->toBeFalse();
 });
 
-test('content types say where thread replies are supported and how many', function () {
+test('content types say where thread replies are supported and how many', function (): void {
     $platforms = contentTypesListingApi($this);
 
     expect(contentTypesListingType($platforms, 'x', 'x_post'))
@@ -64,7 +64,7 @@ test('content types say where thread replies are supported and how many', functi
         ->toMatchArray(['supports_thread_replies' => false, 'max_thread_replies' => null]);
 });
 
-test('instagram comment capability is listed per login variant and only for feed and reel', function (string $enabled, string $disabled) {
+test('instagram comment capability is listed per login variant and only for feed and reel', function (string $enabled, string $disabled): void {
     config([
         "trypost.platforms.{$enabled}.scopes" => ChannelPermissions::missingFrom([], Platform::from($enabled), GatedFeature::ThreadReplies),
         "trypost.platforms.{$disabled}.scopes" => [],
@@ -87,7 +87,7 @@ test('instagram comment capability is listed per login variant and only for feed
     'facebook login enabled' => ['instagram-facebook', 'instagram'],
 ]);
 
-test('a linkedin post lists one thread reply and the comment type is never listed', function () {
+test('a linkedin post lists one thread reply and the comment type is never listed', function (): void {
     $platforms = contentTypesListingApi($this);
 
     expect(contentTypesListingType($platforms, 'linkedin', 'linkedin_post'))
@@ -97,7 +97,7 @@ test('a linkedin post lists one thread reply and the comment type is never liste
         ->and(collect($platforms)->pluck('content_types')->flatten(1)->pluck('value'))->not->toContain('linkedin_comment');
 });
 
-test('platforms list the meta required to schedule or publish', function () {
+test('platforms list the meta required to schedule or publish', function (): void {
     $platforms = contentTypesListingApi($this);
 
     expect(contentTypesListingPlatform($platforms, 'tiktok')['required_meta'])->toBe(['privacy_level'])
@@ -107,7 +107,7 @@ test('platforms list the meta required to schedule or publish', function () {
         ->and(contentTypesListingPlatform($platforms, 'linkedin')['required_meta'])->toBe([]);
 });
 
-test('platforms list hashtag, alt text and long post limits', function () {
+test('platforms list hashtag, alt text and long post limits', function (): void {
     $platforms = contentTypesListingApi($this);
 
     expect(contentTypesListingPlatform($platforms, 'instagram'))

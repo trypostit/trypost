@@ -7,7 +7,7 @@ use App\Models\IdeaStage;
 use App\Models\User;
 use App\Models\Workspace;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->user = User::factory()->create();
@@ -22,7 +22,7 @@ beforeEach(function () {
     subscribeAccount($this->user->account);
 });
 
-test('store appends a stage at the end and validates the name', function () {
+test('store appends a stage at the end and validates the name', function (): void {
     IdeaStage::factory()->create(['workspace_id' => $this->workspace->id, 'position' => 0]);
     IdeaStage::factory()->create(['workspace_id' => $this->workspace->id, 'position' => 4]);
 
@@ -39,7 +39,7 @@ test('store appends a stage at the end and validates the name', function () {
         ->assertJsonValidationErrors('name');
 });
 
-test('update renames a stage', function () {
+test('update renames a stage', function (): void {
     $stage = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)
@@ -50,7 +50,7 @@ test('update renames a stage', function () {
     expect($stage->fresh()->name)->toBe('Renamed');
 });
 
-test('deleting a stage appends its ideas to Unassigned in order and compacts positions', function () {
+test('deleting a stage appends its ideas to Unassigned in order and compacts positions', function (): void {
     $first = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id, 'position' => 0]);
     $stage = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id, 'position' => 1]);
     $last = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id, 'position' => 2]);
@@ -79,7 +79,7 @@ test('deleting a stage appends its ideas to Unassigned in order and compacts pos
         ->and($this->workspace->ideaStages()->pluck('position')->all())->toBe([0, 1]);
 });
 
-test('deleting a stage with an empty Unassigned starts at position zero and spares other workspaces', function () {
+test('deleting a stage with an empty Unassigned starts at position zero and spares other workspaces', function (): void {
     $stage = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id, 'position' => 0]);
     $g1 = Idea::factory()->inStage($stage)->create(['position' => 5]);
     $g2 = Idea::factory()->inStage($stage)->create(['position' => 9]);
@@ -95,7 +95,7 @@ test('deleting a stage with an empty Unassigned starts at position zero and spar
         ->and($foreign->fresh()->position)->toBe(7);
 });
 
-test('reorder rewrites positions', function () {
+test('reorder rewrites positions', function (): void {
     $a = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id, 'position' => 0]);
     $b = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id, 'position' => 1]);
     $c = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id, 'position' => 2]);
@@ -107,7 +107,7 @@ test('reorder rewrites positions', function () {
     expect($this->workspace->ideaStages()->pluck('id')->all())->toBe([$c->id, $b->id, $a->id]);
 });
 
-test('reorder rejects a stale id list and changes nothing', function (string $case) {
+test('reorder rejects a stale id list and changes nothing', function (string $case): void {
     $a = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id, 'position' => 0]);
     $b = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id, 'position' => 1]);
     $foreign = IdeaStage::factory()->create();
@@ -127,7 +127,7 @@ test('reorder rejects a stale id list and changes nothing', function (string $ca
     expect($this->workspace->ideaStages()->pluck('id')->all())->toBe([$a->id, $b->id]);
 })->with(['missing', 'extra', 'foreign', 'duplicate']);
 
-test('another workspace stage cannot be updated or deleted', function () {
+test('another workspace stage cannot be updated or deleted', function (): void {
     $foreign = IdeaStage::factory()->create();
 
     $this->actingAs($this->user)
@@ -141,7 +141,7 @@ test('another workspace stage cannot be updated or deleted', function () {
     expect($foreign->fresh()->name)->not->toBe('Nope');
 });
 
-test('a user outside the workspace is forbidden on every endpoint', function () {
+test('a user outside the workspace is forbidden on every endpoint', function (): void {
     $stage = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id]);
     $outsider = workspaceOutsider($this->workspace);
 

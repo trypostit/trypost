@@ -13,7 +13,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-test('a post deleted on the network shows as deleted and offers no link to it', function () {
+test('a post deleted on the network shows as deleted and offers no link to it', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $user = User::factory()->create(['timezone' => 'UTC']);
@@ -75,7 +75,7 @@ test('a post deleted on the network shows as deleted and offers no link to it', 
         ->assertNoJavaScriptErrors();
 });
 
-test('a post still publishing is never shown as deleted, even when the network side says so', function () {
+test('a post still publishing is never shown as deleted, even when the network side says so', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $user = User::factory()->create(['timezone' => 'UTC']);

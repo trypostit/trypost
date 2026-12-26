@@ -28,11 +28,11 @@ function specializedPublicationTypes(): array
     ];
 }
 
-test('a specialized publication type maps to its own content type', function (Platform $platform, PublicationContentType $type, ContentType $expected) {
+test('a specialized publication type maps to its own content type', function (Platform $platform, PublicationContentType $type, ContentType $expected): void {
     expect(ContentType::fromPublication($platform, $type))->toBe($expected);
 })->with(specializedPublicationTypes());
 
-test('every other platform and publication type pair maps to the platform default', function () {
+test('every other platform and publication type pair maps to the platform default', function (): void {
     $specialized = collect(specializedPublicationTypes())
         ->map(fn (array $row): string => "{$row[0]->value}:{$row[1]->value}")
         ->all();

@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-test('the shared tokens match the design system', function () {
+test('the shared tokens match the design system', function (): void {
     $styles = file_get_contents(resource_path('css/app.css'));
     $buttons = file_get_contents(resource_path('js/components/ui/button/index.ts'));
 
@@ -62,7 +62,7 @@ test('the shared tokens match the design system', function () {
         ->toContain('"lg": "h-10 gap-2 px-4"');
 });
 
-test('post pages use the full-width design while retaining the composer', function () {
+test('post pages use the full-width design while retaining the composer', function (): void {
     $posts = file_get_contents(resource_path('js/pages/app/publish/Index.vue'));
     $tabs = file_get_contents(resource_path('js/components/app/publish/PublishTabs.vue'));
     $layout = file_get_contents(resource_path('js/layouts/AppSidebarLayout.vue'));

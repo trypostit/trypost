@@ -164,7 +164,7 @@ function calendarGesture(mixed $page, string $steps, string $pointerType = 'mous
     JS);
 }
 
-test('dragging a custom post onto an hour moves it to that hour', function () {
+test('dragging a custom post onto an hour moves it to that hour', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -185,7 +185,7 @@ test('dragging a custom post onto an hour moves it to that hour', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('dragging onto a slot of its channel takes the slot\'s exact time in the queue', function () {
+test('dragging onto a slot of its channel takes the slot\'s exact time in the queue', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '15:25');
     $day = calendarDragDay();
     $slotAt = $day->setTime(15, 25);
@@ -206,7 +206,7 @@ test('dragging onto a slot of its channel takes the slot\'s exact time in the qu
     $page->assertNoJavaScriptErrors();
 });
 
-test('a member who needs approval cannot drop a post on a posting time, as on the queue page', function () {
+test('a member who needs approval cannot drop a post on a posting time, as on the queue page', function (): void {
     [$owner, $channel] = calendarDragSetup(slotTime: '15:25');
     $member = User::factory()->create(['account_id' => $owner->account_id, 'timezone' => 'UTC']);
     $channel->workspace->members()->attach($member->id, membershipPivot('approval'));
@@ -230,7 +230,7 @@ test('a member who needs approval cannot drop a post on a posting time, as on th
     $page->assertNoJavaScriptErrors();
 });
 
-test('a custom post dropped on a free slot of its channel goes back into the queue', function () {
+test('a custom post dropped on a free slot of its channel goes back into the queue', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '15:25');
     $day = calendarDragDay();
     $slotAt = $day->setTime(15, 25);
@@ -256,7 +256,7 @@ test('a custom post dropped on a free slot of its channel goes back into the que
     $page->assertNoJavaScriptErrors();
 });
 
-test('dragging a queued post off its slot asks first; cancel leaves it', function () {
+test('dragging a queued post off its slot asks first; cancel leaves it', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '09:25');
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -322,7 +322,7 @@ test('dragging a queued post off its slot asks first; cancel leaves it', functio
     $page->assertNoJavaScriptErrors();
 });
 
-test('confirming makes the queued post custom', function () {
+test('confirming makes the queued post custom', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '09:25');
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -344,7 +344,7 @@ test('confirming makes the queued post custom', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('ticking the box and confirming stores the choice and the next drop skips the dialog', function () {
+test('ticking the box and confirming stores the choice and the next drop skips the dialog', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '09:25');
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -377,7 +377,7 @@ test('ticking the box and confirming stores the choice and the next drop skips t
     $page->assertNoJavaScriptErrors();
 });
 
-test('another user\'s choice to skip the dialog on this browser does not skip it', function () {
+test('another user\'s choice to skip the dialog on this browser does not skip it', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '09:25');
     $other = User::factory()->create();
     $day = calendarDragDay();
@@ -397,7 +397,7 @@ test('another user\'s choice to skip the dialog on this browser does not skip it
     $page->assertNoJavaScriptErrors();
 });
 
-test('ticking the box and cancelling stores nothing', function () {
+test('ticking the box and cancelling stores nothing', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '09:25');
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -417,7 +417,7 @@ test('ticking the box and cancelling stores nothing', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('dropping a queued post on a free slot of its channel moves it there in the queue without asking', function () {
+test('dropping a queued post on a free slot of its channel moves it there in the queue without asking', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '09:25');
     $day = calendarDragDay();
     $slotAt = $day->addDay()->setTime(9, 25);
@@ -445,7 +445,7 @@ test('dropping a queued post on a free slot of its channel moves it there in the
     $page->assertNoJavaScriptErrors();
 });
 
-test('past hours and past days are not drop targets', function () {
+test('past hours and past days are not drop targets', function (): void {
     [$user, $channel] = calendarDragSetup();
     $now = now('UTC');
     $yesterday = $now->subDay()->startOfDay();
@@ -488,7 +488,7 @@ test('past hours and past days are not drop targets', function () {
     $month->assertNoJavaScriptErrors();
 });
 
-test('month drop keeps the clock time', function () {
+test('month drop keeps the clock time', function (): void {
     [$user, $channel] = calendarDragSetup();
     $from = now('UTC')->startOfMonth()->addMonth()->addDays(3)->setTime(14, 35);
     $to = $from->addDays(2);
@@ -505,7 +505,7 @@ test('month drop keeps the clock time', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('month drop on today after that time lands five minutes from now', function () {
+test('month drop on today after that time lands five minutes from now', function (): void {
     [$user, $channel] = calendarDragSetup();
     $today = now('UTC')->startOfDay();
     $gridEnd = $today->endOfMonth()->endOfWeek($user->week_starts_on->lastDay())->startOfDay();
@@ -530,7 +530,7 @@ test('month drop on today after that time lands five minutes from now', function
         ->assertNoJavaScriptErrors();
 });
 
-test('drafts move and stay drafts; the No Date panel takes and gives them', function () {
+test('drafts move and stay drafts; the No Date panel takes and gives them', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -567,7 +567,7 @@ test('drafts move and stay drafts; the No Date panel takes and gives them', func
     $page->assertNoJavaScriptErrors();
 });
 
-test('a draft from the No Date panel dropped on a month day lands at nine', function () {
+test('a draft from the No Date panel dropped on a month day lands at nine', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = now('UTC')->startOfMonth()->addMonth()->addDays(4)->startOfDay();
     $draft = calendarDragPost($channel, null, PostStatus::Draft);
@@ -587,7 +587,7 @@ test('a draft from the No Date panel dropped on a month day lands at nine', func
         ->assertNoJavaScriptErrors();
 });
 
-test('a queued post dropped on No Date becomes a draft without a date and frees its slot', function () {
+test('a queued post dropped on No Date becomes a draft without a date and frees its slot', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '09:25');
     $day = calendarDragDay();
     $at = $day->setTime(9, 25);
@@ -614,7 +614,7 @@ test('a queued post dropped on No Date becomes a draft without a date and frees 
     $page->assertNoJavaScriptErrors();
 });
 
-test('published posts are not draggable', function () {
+test('published posts are not draggable', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $published = calendarDragPost($channel, $day->setTime(8, 0), PostStatus::Published, attributes: ['published_at' => $day->setTime(8, 0)]);
@@ -636,7 +636,7 @@ test('published posts are not draggable', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a recurring post can be dragged and stays recurring', function () {
+test('a recurring post can be dragged and stays recurring', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $post = calendarDragPost($channel, $day->setTime(9, 0), attributes: [
@@ -663,7 +663,7 @@ test('a recurring post can be dragged and stays recurring', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the drop uses the display zone', function () {
+test('the drop uses the display zone', function (): void {
     [$user, $channel] = calendarDragSetup();
     $tokyoDay = calendarDragDay()->shiftTimezone('Asia/Tokyo');
     $key = $tokyoDay->format('Y-m-d');
@@ -681,7 +681,7 @@ test('the drop uses the display zone', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a post that started publishing during a drag goes back and shows its current status', function (PostStatus $status, string $message) {
+test('a post that started publishing during a drag goes back and shows its current status', function (PostStatus $status, string $message): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -711,7 +711,7 @@ test('a post that started publishing during a drag goes back and shows its curre
     'published' => [PostStatus::Published, 'posts.flash.cannot_edit_finalized'],
 ]);
 
-test('a time that passed meanwhile is refused with the reason', function () {
+test('a time that passed meanwhile is refused with the reason', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -734,7 +734,7 @@ test('a time that passed meanwhile is refused with the reason', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('two drops in a row both land', function () {
+test('two drops in a row both land', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -772,7 +772,7 @@ test('two drops in a row both land', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a move by a member who needs approval says it was sent for approval', function () {
+test('a move by a member who needs approval says it was sent for approval', function (): void {
     [$owner, $channel] = calendarDragSetup();
     $member = User::factory()->create(['account_id' => $owner->account_id, 'timezone' => 'UTC']);
     $channel->workspace->members()->attach($member->id, membershipPivot('approval'));
@@ -800,7 +800,7 @@ test('a move by a member who needs approval says it was sent for approval', func
     $page->assertNoJavaScriptErrors();
 });
 
-test('a move answered while another is in flight is settled from the server, not from the guess on screen', function () {
+test('a move answered while another is in flight is settled from the server, not from the guess on screen', function (): void {
     [$owner, $channel] = calendarDragSetup();
     $member = User::factory()->create(['account_id' => $owner->account_id, 'timezone' => 'UTC']);
     $channel->workspace->members()->attach($member->id, membershipPivot('approval'));
@@ -840,7 +840,7 @@ test('a move answered while another is in flight is settled from the server, not
     $page->assertNoJavaScriptErrors();
 });
 
-test('a drag that ends on its own cell sends nothing', function () {
+test('a drag that ends on its own cell sends nothing', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -864,7 +864,7 @@ test('a drag that ends on its own cell sends nothing', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a post in the repeated hour of a daylight saving change dropped on its own cell sends nothing', function () {
+test('a post in the repeated hour of a daylight saving change dropped on its own cell sends nothing', function (): void {
     [$user, $channel] = calendarDragSetup();
     $fallBack = calendarDragNextDstSunday('first sunday of november');
     $key = $fallBack->format('Y-m-d');
@@ -883,7 +883,7 @@ test('a post in the repeated hour of a daylight saving change dropped on its own
     $page->assertNoJavaScriptErrors();
 });
 
-test('the custom time dialog footer fits a phone', function () {
+test('the custom time dialog footer fits a phone', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '09:25');
     $day = calendarDragDay();
     $post = calendarDragPost($channel, $day->setTime(9, 25), mode: ScheduleMode::Queue);
@@ -917,7 +917,7 @@ test('the custom time dialog footer fits a phone', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a mouse drag starts only after 4px', function () {
+test('a mouse drag starts only after 4px', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $post = calendarDragPost($channel, $day->setTime(10, 30));
@@ -947,7 +947,7 @@ test('a mouse drag starts only after 4px', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a touch press held 250ms drags the card', function () {
+test('a touch press held 250ms drags the card', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -984,7 +984,7 @@ test('a touch press held 250ms drags the card', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a sideways touch drag moves the post and does not swipe to another period', function () {
+test('a sideways touch drag moves the post and does not swipe to another period', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -1031,7 +1031,7 @@ test('a sideways touch drag moves the post and does not swipe to another period'
     $page->assertNoJavaScriptErrors();
 });
 
-test('a touch swipe before 250ms scrolls and does not drag', function () {
+test('a touch swipe before 250ms scrolls and does not drag', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -1067,7 +1067,7 @@ test('a touch swipe before 250ms scrolls and does not drag', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a tap still opens the post', function () {
+test('a tap still opens the post', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $post = calendarDragPost($channel, $day->setTime(10, 30));
@@ -1090,7 +1090,7 @@ test('a tap still opens the post', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('mid-drag the preview, placeholder, hovered cell and hovered slot show the drag', function () {
+test('mid-drag the preview, placeholder, hovered cell and hovered slot show the drag', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '15:25');
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -1138,7 +1138,7 @@ test('mid-drag the preview, placeholder, hovered cell and hovered slot show the 
     $page->assertNoJavaScriptErrors();
 });
 
-test('the grid auto-scrolls near its bottom edge', function () {
+test('the grid auto-scrolls near its bottom edge', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $post = calendarDragPost($channel, $day->setTime(1, 30));
@@ -1162,7 +1162,7 @@ test('the grid auto-scrolls near its bottom edge', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('Esc cancels a drag', function () {
+test('Esc cancels a drag', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -1200,7 +1200,7 @@ test('Esc cancels a drag', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the release after Esc does not open the post it started from', function () {
+test('the release after Esc does not open the post it started from', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -1234,7 +1234,7 @@ test('the release after Esc does not open the post it started from', function ()
     $page->assertNoJavaScriptErrors();
 });
 
-test('a drag ends when the window loses focus or the mouse button is already up', function () {
+test('a drag ends when the window loses focus or the mouse button is already up', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -1305,7 +1305,7 @@ function calendarDragWhen(CarbonImmutable $at, bool $dateOnly = false): string
         : __('calendar.reschedule.announce.date_time', ['date' => $date, 'time' => $at->format('g:i A')]);
 }
 
-test('a drop in the week view announces the target once and then the move once', function () {
+test('a drop in the week view announces the target once and then the move once', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -1329,7 +1329,7 @@ test('a drop in the week view announces the target once and then the move once',
     $page->assertNoJavaScriptErrors();
 });
 
-test('a month drop announces the date only for the target', function () {
+test('a month drop announces the date only for the target', function (): void {
     [$user, $channel] = calendarDragSetup();
     $from = now('UTC')->startOfMonth()->addMonth()->addDays(3)->setTime(14, 35);
     $to = $from->addDays(2);
@@ -1351,7 +1351,7 @@ test('a month drop announces the date only for the target', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a drag released outside every target returns the card and announces it once', function () {
+test('a drag released outside every target returns the card and announces it once', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -1382,7 +1382,7 @@ test('a drag released outside every target returns the card and announces it onc
     $page->assertNoJavaScriptErrors();
 });
 
-test('Esc announces that the card went back, once', function () {
+test('Esc announces that the card went back, once', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -1409,7 +1409,7 @@ test('Esc announces that the card went back, once', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the No Date panel highlights for a scheduled post, takes it and announces where it went', function () {
+test('the No Date panel highlights for a scheduled post, takes it and announces where it went', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $from = $day->setTime(10, 0);
@@ -1442,7 +1442,7 @@ test('the No Date panel highlights for a scheduled post, takes it and announces 
         ->assertNoJavaScriptErrors();
 });
 
-test('dropping a dated draft on No Date announces it and toasts', function () {
+test('dropping a dated draft on No Date announces it and toasts', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $from = $day->setTime(10, 0);
@@ -1505,7 +1505,7 @@ test('dropping a dated draft on No Date announces it and toasts', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a draft from the No Date panel announces where it is over, then its channel and new time, and toasts as a draft', function () {
+test('a draft from the No Date panel announces where it is over, then its channel and new time, and toasts as a draft', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -1530,7 +1530,7 @@ test('a draft from the No Date panel announces where it is over, then its channe
         ->assertNoJavaScriptErrors();
 });
 
-test('every draggable card describes how to drag it', function () {
+test('every draggable card describes how to drag it', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $post = calendarDragPost($channel, $day->setTime(10, 0));
@@ -1555,7 +1555,7 @@ test('every draggable card describes how to drag it', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a moved post toasts its new time', function () {
+test('a moved post toasts its new time', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -1572,7 +1572,7 @@ test('a moved post toasts its new time', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a month move toasts the date only', function () {
+test('a month move toasts the date only', function (): void {
     [$user, $channel] = calendarDragSetup();
     $from = now('UTC')->startOfMonth()->addMonth()->addDays(3)->setTime(14, 35);
     $to = $from->addDays(2);
@@ -1589,7 +1589,7 @@ test('a month move toasts the date only', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a queued post that leaves the queue says its slot is free again', function () {
+test('a queued post that leaves the queue says its slot is free again', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '09:25');
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -1608,7 +1608,7 @@ test('a queued post that leaves the queue says its slot is free again', function
         ->assertNoJavaScriptErrors();
 });
 
-test('toasts and announcements write dates in the order of the user\'s language', function () {
+test('toasts and announcements write dates in the order of the user\'s language', function (): void {
     [$user, $channel] = calendarDragSetup();
     $user->update(['locale' => Locale::PortugueseBrazil]);
     $day = calendarDragDay();
@@ -1634,7 +1634,7 @@ test('toasts and announcements write dates in the order of the user\'s language'
     $page->assertNoJavaScriptErrors();
 });
 
-test('toasts and announcements follow the user\'s 24-hour clock', function () {
+test('toasts and announcements follow the user\'s 24-hour clock', function (): void {
     [$user, $channel] = calendarDragSetup();
     $user->update(['time_format' => TimeFormat::TwentyFourHour]);
     $day = calendarDragDay();
@@ -1765,7 +1765,7 @@ function calendarDragBreakNetwork(mixed $page): void
     JS);
 }
 
-test('a queued post dropped on another channel\'s slot at the same time asks first; cancel leaves it', function () {
+test('a queued post dropped on another channel\'s slot at the same time asks first; cancel leaves it', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '09:25');
     $other = SocialAccount::factory()->linkedin()->create([
         'workspace_id' => $channel->workspace_id,
@@ -1797,7 +1797,7 @@ test('a queued post dropped on another channel\'s slot at the same time asks fir
     $page->assertNoJavaScriptErrors();
 });
 
-test('a move the server cannot take goes back with the generic error', function () {
+test('a move the server cannot take goes back with the generic error', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -1819,7 +1819,7 @@ test('a move the server cannot take goes back with the generic error', function 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a move lost to the network goes back with the generic error', function () {
+test('a move lost to the network goes back with the generic error', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -1841,7 +1841,7 @@ test('a move lost to the network goes back with the generic error', function () 
     $page->assertNoJavaScriptErrors();
 });
 
-test('the click that ends a real mouse drag does not open the post', function () {
+test('the click that ends a real mouse drag does not open the post', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $at = $day->setTime(10, 30);
@@ -1864,7 +1864,7 @@ test('the click that ends a real mouse drag does not open the post', function ()
         ->assertNoJavaScriptErrors();
 });
 
-test('the click that ends a real mouse drag does not follow the draft link', function () {
+test('the click that ends a real mouse drag does not follow the draft link', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -1883,7 +1883,7 @@ test('the click that ends a real mouse drag does not follow the draft link', fun
         ->assertNoJavaScriptErrors();
 });
 
-test('Esc on the custom time dialog sends the card back and the next confirm still lands', function () {
+test('Esc on the custom time dialog sends the card back and the next confirm still lands', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '09:25');
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -1918,7 +1918,7 @@ test('Esc on the custom time dialog sends the card back and the next confirm sti
     $page->assertNoJavaScriptErrors();
 });
 
-test('the custom time dialog, the toast and the announcement use the display zone', function () {
+test('the custom time dialog, the toast and the announcement use the display zone', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '09:25');
     $day = calendarDragDay();
     $queuedAt = $day->setTime(9, 25);
@@ -1949,7 +1949,7 @@ test('the custom time dialog, the toast and the announcement use the display zon
     $page->assertNoJavaScriptErrors();
 });
 
-test('the custom time dialog follows the user\'s 24-hour clock', function () {
+test('the custom time dialog follows the user\'s 24-hour clock', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '09:25');
     $user->update(['time_format' => TimeFormat::TwentyFourHour]);
     $day = calendarDragDay();
@@ -1975,7 +1975,7 @@ test('the custom time dialog follows the user\'s 24-hour clock', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a month drop in another display zone keeps the clock of that zone', function () {
+test('a month drop in another display zone keeps the clock of that zone', function (): void {
     [$user, $channel] = calendarDragSetup();
     $from = now('Asia/Tokyo')->startOfMonth()->addMonth()->addDays(4)->setTime(8, 30);
     $to = $from->addDays(2);
@@ -2002,7 +2002,7 @@ test('a month drop in another display zone keeps the clock of that zone', functi
     $page->assertNoJavaScriptErrors();
 });
 
-test('a month drop on today is refused when five minutes from now is already tomorrow', function () {
+test('a month drop on today is refused when five minutes from now is already tomorrow', function (): void {
     [$user, $channel] = calendarDragSetup();
     $late = now('UTC')->startOfMonth()->addMonth()->addDays(14)->setTime(23, 57);
     $this->travelTo($late);
@@ -2046,7 +2046,7 @@ test('a month drop on today is refused when five minutes from now is already tom
     $page->assertNoJavaScriptErrors();
 });
 
-test('a post due within a minute and a draft without a channel cannot be dragged', function () {
+test('a post due within a minute and a draft without a channel cannot be dragged', function (): void {
     [$user, $channel] = calendarDragSetup();
     $soon = now('UTC')->addSeconds(30);
     $due = calendarDragPost($channel, $soon);
@@ -2079,7 +2079,7 @@ test('a post due within a minute and a draft without a channel cannot be dragged
     $page->assertNoJavaScriptErrors();
 });
 
-test('the card a member who needs approval moved is no longer draggable', function () {
+test('the card a member who needs approval moved is no longer draggable', function (): void {
     [$owner, $channel] = calendarDragSetup();
     $member = User::factory()->create(['account_id' => $owner->account_id, 'timezone' => 'UTC']);
     $channel->workspace->members()->attach($member->id, membershipPivot('approval'));
@@ -2101,7 +2101,7 @@ test('the card a member who needs approval moved is no longer draggable', functi
     $page->assertNoJavaScriptErrors();
 });
 
-test('a pointercancel, a hidden tab or a period change ends a drag without sending anything', function () {
+test('a pointercancel, a hidden tab or a period change ends a drag without sending anything', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -2164,7 +2164,7 @@ test('a pointercancel, a hidden tab or a period change ends a drag without sendi
         ->assertNoJavaScriptErrors();
 });
 
-test('the card sits in its new cell while the move is on its way and stays there', function () {
+test('the card sits in its new cell while the move is on its way and stays there', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -2190,7 +2190,7 @@ test('the card sits in its new cell while the move is on its way and stays there
     $page->assertNoJavaScriptErrors();
 });
 
-test('a card whose move is on its way cannot be dragged again until it lands', function () {
+test('a card whose move is on its way cannot be dragged again until it lands', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -2232,7 +2232,7 @@ test('a card whose move is on its way cannot be dragged again until it lands', f
     $page->assertNoJavaScriptErrors();
 });
 
-test('a post that becomes due before the move reaches the server goes back with the reason', function () {
+test('a post that becomes due before the move reaches the server goes back with the reason', function (): void {
     [$user, $channel] = calendarDragSetup();
     $at = now('UTC')->addMinutes(3)->startOfMinute();
     $target = $at->addDay()->startOfHour();
@@ -2253,7 +2253,7 @@ test('a post that becomes due before the move reaches the server goes back with 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a custom post dropped on a posting time of its channel in the month grid goes into the queue at that time', function () {
+test('a custom post dropped on a posting time of its channel in the month grid goes into the queue at that time', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '15:25');
     $day = calendarDragDay();
     $slotAt = $day->addDay()->setTime(15, 25);
@@ -2275,7 +2275,7 @@ test('a custom post dropped on a posting time of its channel in the month grid g
         ->assertNoJavaScriptErrors();
 });
 
-test('a queued post dropped on a free posting time of its channel in the month grid stays in the queue there without asking', function () {
+test('a queued post dropped on a free posting time of its channel in the month grid stays in the queue there without asking', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '09:25');
     $day = calendarDragDay();
     $slotAt = $day->addDay()->setTime(9, 25);
@@ -2309,7 +2309,7 @@ function calendarDragNextDstSunday(string $rule): CarbonImmutable
     return $sunday->subDays(3)->isAfter(now('UTC')) ? $sunday : CarbonImmutable::parse("{$rule} ".($year + 1), 'America/New_York');
 }
 
-test('a month drop across the end of daylight saving keeps the wall clock', function (string $userZone, array $query) {
+test('a month drop across the end of daylight saving keeps the wall clock', function (string $userZone, array $query): void {
     [$user, $channel] = calendarDragSetup($userZone);
     $user->update(['week_starts_on' => WeekStart::Monday]);
     $sunday = calendarDragNextDstSunday('first sunday of november');
@@ -2333,7 +2333,7 @@ test('a month drop across the end of daylight saving keeps the wall clock', func
     'display zone' => ['UTC', ['tz' => 'America/New_York']],
 ]);
 
-test('the hour skipped by the start of daylight saving is not a drop target', function () {
+test('the hour skipped by the start of daylight saving is not a drop target', function (): void {
     [$user, $channel] = calendarDragSetup('America/New_York');
     $sunday = calendarDragNextDstSunday('second sunday of march');
     $key = $sunday->format('Y-m-d');
@@ -2353,7 +2353,7 @@ test('the hour skipped by the start of daylight saving is not a drop target', fu
     $page->assertNoJavaScriptErrors();
 });
 
-test('the hour skipped by the start of daylight saving is not highlighted and offers no new post', function () {
+test('the hour skipped by the start of daylight saving is not highlighted and offers no new post', function (): void {
     [$user, $channel] = calendarDragSetup('America/New_York');
     $sunday = calendarDragNextDstSunday('second sunday of march');
     $key = $sunday->format('Y-m-d');
@@ -2375,7 +2375,7 @@ test('the hour skipped by the start of daylight saving is not highlighted and of
     $page->assertNoJavaScriptErrors();
 });
 
-test('a month drop whose clock falls in the hour skipped by daylight saving is refused', function () {
+test('a month drop whose clock falls in the hour skipped by daylight saving is refused', function (): void {
     [$user, $channel] = calendarDragSetup('America/New_York');
     $sunday = calendarDragNextDstSunday('second sunday of march');
     $from = $sunday->subDays(2)->setTime(2, 30);
@@ -2395,7 +2395,7 @@ test('a month drop whose clock falls in the hour skipped by daylight saving is r
     $page->assertNoJavaScriptErrors();
 });
 
-test('the grid auto-scrolls near its top edge', function () {
+test('the grid auto-scrolls near its top edge', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $post = calendarDragPost($channel, $day->setTime(22, 30));
@@ -2426,7 +2426,7 @@ test('the grid auto-scrolls near its top edge', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the month grid auto-scrolls near its bottom edge', function () {
+test('the month grid auto-scrolls near its bottom edge', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $post = calendarDragPost($channel, $day->setTime(10, 30));
@@ -2457,7 +2457,7 @@ test('the month grid auto-scrolls near its bottom edge', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the context menu does not open during a drag', function () {
+test('the context menu does not open during a drag', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -2490,7 +2490,7 @@ test('the context menu does not open during a drag', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a move cancelled by going Back sends nothing more and announces the return once', function () {
+test('a move cancelled by going Back sends nothing more and announces the return once', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -2518,7 +2518,7 @@ test('a move cancelled by going Back sends nothing more and announces the return
         ->assertNoJavaScriptErrors();
 });
 
-test('a move still saving when the week changes does not bring the old week back', function () {
+test('a move still saving when the week changes does not bring the old week back', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -2546,7 +2546,7 @@ test('a move still saving when the week changes does not bring the old week back
         ->assertNoJavaScriptErrors();
 });
 
-test('a move by a member who needs approval says so even when the status filter hides the post afterwards', function () {
+test('a move by a member who needs approval says so even when the status filter hides the post afterwards', function (): void {
     [$owner, $channel] = calendarDragSetup();
     $member = User::factory()->create(['account_id' => $owner->account_id, 'timezone' => 'UTC']);
     $channel->workspace->members()->attach($member->id, membershipPivot('approval'));
@@ -2569,7 +2569,7 @@ test('a move by a member who needs approval says so even when the status filter 
     $page->assertNoJavaScriptErrors();
 });
 
-test('the custom time dialog writes the dates in the order of the user\'s language', function () {
+test('the custom time dialog writes the dates in the order of the user\'s language', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '09:25');
     $user->update(['locale' => Locale::PortugueseBrazil]);
     $day = calendarDragDay();
@@ -2590,7 +2590,7 @@ test('the custom time dialog writes the dates in the order of the user\'s langua
     $page->assertNoJavaScriptErrors();
 });
 
-test('a queued post dropped on its channel\'s slot past the queue window asks first and becomes custom', function () {
+test('a queued post dropped on its channel\'s slot past the queue window asks first and becomes custom', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '09:25');
     $day = calendarDragDay()->addWeeks(15);
     $slotAt = $day->addDay()->setTime(9, 25);
@@ -2614,7 +2614,7 @@ test('a queued post dropped on its channel\'s slot past the queue window asks fi
     $page->assertNoJavaScriptErrors();
 });
 
-test('the custom time dialog shows the year of a date in another year', function () {
+test('the custom time dialog shows the year of a date in another year', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '09:25');
     $day = now('UTC')->addYear()->startOfYear()->addWeeks(2)->startOfWeek()->addDays(2)->toImmutable();
     $key = $day->format('Y-m-d');
@@ -2631,7 +2631,7 @@ test('the custom time dialog shows the year of a date in another year', function
         ->assertNoJavaScriptErrors();
 });
 
-test('a post that comes due while it is being dragged goes back without a request', function () {
+test('a post that comes due while it is being dragged goes back without a request', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -2670,7 +2670,7 @@ test('a post that comes due while it is being dragged goes back without a reques
         ->assertNoJavaScriptErrors();
 });
 
-test('an older move answered after a newer one keeps both cards where they were dropped', function () {
+test('an older move answered after a newer one keeps both cards where they were dropped', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -2707,7 +2707,7 @@ test('an older move answered after a newer one keeps both cards where they were 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a No Date draft dropped on a day while the status filter hides drafts says it moved, not that it went for approval', function () {
+test('a No Date draft dropped on a day while the status filter hides drafts says it moved, not that it went for approval', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = now('UTC')->startOfMonth()->addMonth()->addDays(4)->startOfDay();
     $draft = calendarDragPost($channel, null, PostStatus::Draft);
@@ -2727,7 +2727,7 @@ test('a No Date draft dropped on a day while the status filter hides drafts says
     $page->assertNoJavaScriptErrors();
 });
 
-test('a move into a free slot updates the posting slots shown, even when the URL does not ask for them', function () {
+test('a move into a free slot updates the posting slots shown, even when the URL does not ask for them', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '09:25');
     $day = calendarDragDay();
     $queuedAt = $day->setTime(9, 25);
@@ -2751,7 +2751,7 @@ test('a move into a free slot updates the posting slots shown, even when the URL
         ->assertNoJavaScriptErrors();
 });
 
-test('a post that leaves the week while it moves goes back instead of claiming it went for approval', function () {
+test('a post that leaves the week while it moves goes back instead of claiming it went for approval', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -2777,7 +2777,7 @@ test('a post that leaves the week while it moves goes back instead of claiming i
         ->assertNoJavaScriptErrors();
 });
 
-test('the hour under way takes a drop five minutes from now while that is still inside the hour', function () {
+test('the hour under way takes a drop five minutes from now while that is still inside the hour', function (): void {
     [$user, $channel] = calendarDragSetup();
     $now = now('UTC');
     $today = $now->format('Y-m-d');
@@ -2800,7 +2800,7 @@ test('the hour under way takes a drop five minutes from now while that is still 
         ->assertNoJavaScriptErrors();
 });
 
-test('an older move refused by the server and answered after a newer one still shows why', function () {
+test('an older move refused by the server and answered after a newer one still shows why', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -2829,7 +2829,7 @@ test('an older move refused by the server and answered after a newer one still s
     expect($first->refresh()->scheduled_at->equalTo($day->setTime(10, 0)))->toBeTrue();
 });
 
-test('a move answered after the view changed is not announced as done without knowing', function () {
+test('a move answered after the view changed is not announced as done without knowing', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = now('UTC')->addMonthNoOverflow()->startOfMonth()->addDays(14)->toImmutable();
     $key = $day->format('Y-m-d');
@@ -2861,7 +2861,7 @@ test('a move answered after the view changed is not announced as done without kn
         ->assertNoJavaScriptErrors();
 });
 
-test('a move answered after the view changed is still confirmed when the new view shows it moved', function () {
+test('a move answered after the view changed is still confirmed when the new view shows it moved', function (): void {
     $day = now('UTC')->addDay()->startOfDay()->toImmutable();
 
     if (! $day->isSameMonth(now('UTC'))) {
@@ -2894,7 +2894,7 @@ test('a move answered after the view changed is still confirmed when the new vie
         ->assertNoJavaScriptErrors();
 });
 
-test('a custom time confirmed after its time has passed sends nothing and returns the card', function () {
+test('a custom time confirmed after its time has passed sends nothing and returns the card', function (): void {
     [$user, $channel] = calendarDragSetup(slotTime: '09:25');
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -2934,7 +2934,7 @@ test('a custom time confirmed after its time has passed sends nothing and return
         ->assertNoJavaScriptErrors();
 });
 
-test('a custom time confirmed while it is still ahead keeps the time the dialog showed', function () {
+test('a custom time confirmed while it is still ahead keeps the time the dialog showed', function (): void {
     $now = now('UTC');
 
     if ($now->hour >= 21 || $now->minute >= 50) {
@@ -2979,7 +2979,7 @@ test('a custom time confirmed while it is still ahead keeps the time the dialog 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a move that does not touch No Date leaves the open No Date list as it is', function () {
+test('a move that does not touch No Date leaves the open No Date list as it is', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');
@@ -3014,7 +3014,7 @@ test('a move that does not touch No Date leaves the open No Date list as it is',
         ->assertNoJavaScriptErrors();
 });
 
-test('a draft already in No Date is not highlighted as a drop on the panel, is refused and nothing is sent', function () {
+test('a draft already in No Date is not highlighted as a drop on the panel, is refused and nothing is sent', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $draft = calendarDragPost($channel, null, PostStatus::Draft);
@@ -3047,7 +3047,7 @@ test('a draft already in No Date is not highlighted as a drop on the panel, is r
         ->assertNoJavaScriptErrors();
 });
 
-test('a member who needs approval takes a post off the schedule into No Date with the usual toast', function () {
+test('a member who needs approval takes a post off the schedule into No Date with the usual toast', function (): void {
     [$owner, $channel] = calendarDragSetup();
     $member = User::factory()->create(['account_id' => $owner->account_id, 'timezone' => 'UTC']);
     $channel->workspace->members()->attach($member->id, membershipPivot('approval'));
@@ -3072,7 +3072,7 @@ test('a member who needs approval takes a post off the schedule into No Date wit
         ->and($post->scheduled_at)->toBeNull();
 });
 
-test('a touch press held on a post drags it into No Date', function () {
+test('a touch press held on a post drags it into No Date', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $post = calendarDragPost($channel, $day->setTime(10, 30));
@@ -3103,7 +3103,7 @@ test('a touch press held on a post drags it into No Date', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the reload that settles a move answered after a view change never brings back the page a filter change left', function () {
+test('the reload that settles a move answered after a view change never brings back the page a filter change left', function (): void {
     [$user, $channel] = calendarDragSetup();
     $day = calendarDragDay();
     $key = $day->format('Y-m-d');

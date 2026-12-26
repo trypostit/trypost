@@ -7,7 +7,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Support\StripeSubscriptionConversion;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->plan = Plan::where('slug', 'workspace')->firstOrFail();
     $this->plan->update([
         'stripe_monthly_price_id' => 'price_workspace_monthly',
@@ -20,7 +20,7 @@ beforeEach(function () {
     $this->account->load(['plan', 'owner']);
 });
 
-test('baseProperties includes plan name and interval but no persona or conversion data', function () {
+test('baseProperties includes plan name and interval but no persona or conversion data', function (): void {
     $payload = [
         'data' => ['object' => [
             'items' => ['data' => [['price' => ['id' => 'price_workspace_monthly']]]],
@@ -35,7 +35,7 @@ test('baseProperties includes plan name and interval but no persona or conversio
     ]);
 });
 
-test('baseProperties defaults to monthly, not yearly, when neither the payload price id nor the plan yearly price id is set', function () {
+test('baseProperties defaults to monthly, not yearly, when neither the payload price id nor the plan yearly price id is set', function (): void {
     $this->plan->update(['stripe_yearly_price_id' => null]);
     $payload = [
         'data' => ['object' => [
@@ -48,7 +48,7 @@ test('baseProperties defaults to monthly, not yearly, when neither the payload p
     expect($properties['interval'])->toBe('monthly');
 });
 
-test('propertiesFor includes plan name, interval and conversion data', function () {
+test('propertiesFor includes plan name, interval and conversion data', function (): void {
     $payload = [
         'data' => ['object' => [
             'id' => 'sub_123',
@@ -73,7 +73,7 @@ test('propertiesFor includes plan name, interval and conversion data', function 
     ]);
 });
 
-test('propertiesFor resolves the yearly interval from the price id', function () {
+test('propertiesFor resolves the yearly interval from the price id', function (): void {
     $payload = [
         'data' => ['object' => [
             'id' => 'sub_123',
@@ -86,7 +86,7 @@ test('propertiesFor resolves the yearly interval from the price id', function ()
     expect($properties['interval'])->toBe('yearly');
 });
 
-test('propertiesFor omits conversion fields when there is no price amount', function () {
+test('propertiesFor omits conversion fields when there is no price amount', function (): void {
     $payload = [
         'data' => ['object' => [
             'id' => 'sub_123',

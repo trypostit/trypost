@@ -11,7 +11,7 @@ use App\Policies\PostPolicy;
 use Illuminate\Auth\Access\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->policy = new PostPolicy;
 });
 
@@ -39,13 +39,13 @@ function postPolicyActor(string $access): array
     return [$actor->refresh(), $post];
 }
 
-test('every workspace member can view a post', function (string $access) {
+test('every workspace member can view a post', function (string $access): void {
     [$actor, $post] = postPolicyActor($access);
 
     expect($this->policy->view($actor, $post))->toBeTrue();
 })->with(['owner', 'admin', 'member', 'approval']);
 
-test('post update/delete is allowed for every member and denied outside the workspace', function (string $access, bool $allowed, bool $deletes) {
+test('post update/delete is allowed for every member and denied outside the workspace', function (string $access, bool $allowed, bool $deletes): void {
     [$actor, $post] = postPolicyActor($access);
 
     expect($this->policy->update($actor, $post))->toBe($allowed);
@@ -58,7 +58,7 @@ test('post update/delete is allowed for every member and denied outside the work
     'outsider' => ['outsider', false, false],
 ]);
 
-test('a member who needs approval deletes only the posts they wrote or requested while still pending', function (string $relation, bool $allowed) {
+test('a member who needs approval deletes only the posts they wrote or requested while still pending', function (string $relation, bool $allowed): void {
     [$actor, $post] = postPolicyActor('approval');
     $post->update(match ($relation) {
         'author' => ['user_id' => $actor->id],
@@ -77,7 +77,7 @@ test('a member who needs approval deletes only the posts they wrote or requested
     'another member' => ['another member', false],
 ]);
 
-test('another member pending request is hidden as not found from a member who cannot approve it', function (string $access, bool $visible) {
+test('another member pending request is hidden as not found from a member who cannot approve it', function (string $access, bool $visible): void {
     [$actor, $post] = postPolicyActor($access);
     $post->update(['status' => Status::PendingApproval]);
 
@@ -93,7 +93,7 @@ test('another member pending request is hidden as not found from a member who ca
     'needs approval' => ['approval', false],
 ]);
 
-test('a member who needs approval still reaches the pending request they asked for', function () {
+test('a member who needs approval still reaches the pending request they asked for', function (): void {
     [$actor, $post] = postPolicyActor('approval');
     $post->update(['status' => Status::PendingApproval, 'approval_requested_by' => $actor->id]);
 

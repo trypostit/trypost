@@ -13,7 +13,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia as Assert;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create([
         'account_id' => $this->user->account_id,
@@ -58,7 +58,7 @@ function gridPost(SocialAccount $account, string $publishedAt, ContentType $cont
         ]);
 }
 
-test('the grid lists published feed posts and reels newest first, without stories', function () {
+test('the grid lists published feed posts and reels newest first, without stories', function (): void {
     $older = gridPost($this->instagram, '2026-09-01 10:00:00');
     $carousel = gridPost($this->instagram, '2026-09-10 10:00:00', files: ['a.jpg', 'deck.pdf', 'b.mp4']);
     $reel = gridPost($this->instagram, '2026-09-20 10:00:00', ContentType::InstagramReel, ['clip.mp4']);
@@ -97,7 +97,7 @@ test('the grid lists published feed posts and reels newest first, without storie
         );
 });
 
-test('a single feed video is shown as a reel and a post without media has no cover', function () {
+test('a single feed video is shown as a reel and a post without media has no cover', function (): void {
     $video = gridPost($this->instagram, '2026-09-10 10:00:00', files: ['clip.mp4']);
     $bare = gridPost($this->instagram, '2026-09-01 10:00:00', files: []);
 
@@ -111,7 +111,7 @@ test('a single feed video is shown as a reel and a post without media has no cov
         );
 });
 
-test('the grid only shows the requested channel', function () {
+test('the grid only shows the requested channel', function (): void {
     $other = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -127,7 +127,7 @@ test('the grid only shows the requested channel', function () {
         );
 });
 
-test('the grid merges the next page of posts by id', function () {
+test('the grid merges the next page of posts by id', function (): void {
     gridPost($this->instagram, now()->subDay()->toDateTimeString());
 
     $page = $this->actingAs($this->user)->get(route('app.channels.grid', $this->instagram))->viewData('page');
@@ -135,7 +135,7 @@ test('the grid merges the next page of posts by id', function () {
     expect(data_get($page, 'matchPropsOn'))->toContain('posts.data.id');
 });
 
-test('instagram through facebook has a grid too', function () {
+test('instagram through facebook has a grid too', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::InstagramFacebook,
@@ -147,7 +147,7 @@ test('instagram through facebook has a grid too', function () {
         ->assertInertia(fn (Assert $page) => $page->component('app/channels/Grid')->has('posts.data', 0));
 });
 
-test('channels of other networks have no grid', function (Platform $platform) {
+test('channels of other networks have no grid', function (Platform $platform): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => $platform,
@@ -162,7 +162,7 @@ test('channels of other networks have no grid', function (Platform $platform) {
         ->assertInertia(fn (Assert $page) => $page->where('channel.has_grid', false));
 })->with([Platform::LinkedIn, Platform::Facebook, Platform::TikTok, Platform::Threads]);
 
-test('a channel from another workspace is not found', function () {
+test('a channel from another workspace is not found', function (): void {
     $foreign = SocialAccount::factory()->create(['platform' => Platform::Instagram]);
 
     $this->actingAs($this->user)
@@ -170,18 +170,18 @@ test('a channel from another workspace is not found', function () {
         ->assertNotFound();
 });
 
-test('guests are sent to login', function () {
+test('guests are sent to login', function (): void {
     $this->get(route('app.channels.grid', $this->instagram))
         ->assertRedirect(route('login'));
 });
 
-test('members whose posts need approval can view the grid', function () {
+test('members whose posts need approval can view the grid', function (): void {
     $this->actingAs(workspaceMember($this->workspace, 'approval'))
         ->get(route('app.channels.grid', $this->instagram))
         ->assertOk();
 });
 
-test('the grid page size comes from the pagination config', function () {
+test('the grid page size comes from the pagination config', function (): void {
     config()->set('app.pagination.default', 2);
 
     foreach (range(1, 3) as $day) {
@@ -197,7 +197,7 @@ test('the grid page size comes from the pagination config', function () {
         );
 });
 
-test('the grid query count does not grow with the number of posts', function () {
+test('the grid query count does not grow with the number of posts', function (): void {
     $queriesFor = function (): int {
         $count = 0;
         DB::listen(function () use (&$count): void {

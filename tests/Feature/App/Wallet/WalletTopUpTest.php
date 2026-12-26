@@ -101,7 +101,7 @@ beforeEach(function (): void {
 
 afterEach(fn () => expect(walletLedgerFailedChecks($this->wallet))->toBe([]));
 
-test('an account on the trial without a card cannot add funds', function () {
+test('an account on the trial without a card cannot add funds', function (): void {
     putOnGenericTrial($this->owner->account);
     $stripe = fakeWalletStripe();
 
@@ -113,7 +113,7 @@ test('an account on the trial without a card cannot add funds', function () {
         ->and(stripeFxQuoteRequests())->toBeEmpty();
 });
 
-test('an amount out of range from an account that cannot add funds names only the range', function () {
+test('an amount out of range from an account that cannot add funds names only the range', function (): void {
     putOnGenericTrial($this->owner->account);
     fakeWalletStripe();
 
@@ -123,7 +123,7 @@ test('an amount out of range from an account that cannot add funds names only th
         ->assertJsonPath('errors.amount', ['Choose an amount from $10.00 to $1,000.00.']);
 });
 
-test('an account on a Stripe trial adds funds', function () {
+test('an account on a Stripe trial adds funds', function (): void {
     $this->account->subscriptions()->update(['stripe_status' => 'trialing', 'trial_ends_at' => now()->addDays(7)]);
     $stripe = fakeWalletStripe();
 
@@ -134,7 +134,7 @@ test('an account on a Stripe trial adds funds', function () {
     expect(collect($stripe->requests)->where('path', 'v1/checkout/sessions'))->toHaveCount(1);
 });
 
-test('the owner adds funds through a Stripe Checkout for the exact dollars', function () {
+test('the owner adds funds through a Stripe Checkout for the exact dollars', function (): void {
     $stripe = fakeWalletStripe();
 
     $this->actingAs($this->owner)
@@ -170,7 +170,7 @@ test('the owner adds funds through a Stripe Checkout for the exact dollars', fun
         ->and(data_get($session, 'params.invoice_creation'))->toEqual(['enabled' => 'true', 'invoice_data' => ['metadata' => $metadata]]);
 });
 
-test('an account billed in reais pays its dollars of credit in reais at Stripe\'s rate, rounded up to the centavo', function () {
+test('an account billed in reais pays its dollars of credit in reais at Stripe\'s rate, rounded up to the centavo', function (): void {
     Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->account->id]);
     $stripe = fakeWalletStripe();
 
@@ -202,7 +202,7 @@ test('an account billed in reais pays its dollars of credit in reais at Stripe\'
         ->and(data_get($quote, 'headers.Authorization'))->toBe('Bearer sk_test_fake');
 });
 
-test('a rate whose reais are a whole number of centavos charges exactly that', function () {
+test('a rate whose reais are a whole number of centavos charges exactly that', function (): void {
     Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->account->id]);
     $stripe = fakeWalletStripe(exchangeRate: 5.19);
 
@@ -216,7 +216,7 @@ test('a rate whose reais are a whole number of centavos charges exactly that', f
         ->and(data_get($session, 'params.metadata.trypost_wallet_payment_amount'))->toBe(12_975);
 });
 
-test('the currency of a top-up is the latest paid invoice\'s, else the Stripe customer\'s, else dollars', function (array $invoices, ?string $stripeId, ?string $customerCurrency, string $expected, int $customerReads) {
+test('the currency of a top-up is the latest paid invoice\'s, else the Stripe customer\'s, else dollars', function (array $invoices, ?string $stripeId, ?string $customerCurrency, string $expected, int $customerReads): void {
     collect($invoices)->each(fn (array $invoice) => Invoice::factory()->create(['account_id' => $this->account->id, ...$invoice]));
     $this->owner->account->forceFill(['stripe_id' => $stripeId])->save();
     $stripe = fakeWalletStripe(customerCurrency: $customerCurrency);
@@ -237,7 +237,7 @@ test('the currency of a top-up is the latest paid invoice\'s, else the Stripe cu
     'no customer yet' => [[], null, null, 'usd', 0],
 ]);
 
-test('a top-up in reais without a rate from Stripe is refused and opens no Checkout', function () {
+test('a top-up in reais without a rate from Stripe is refused and opens no Checkout', function (): void {
     Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->account->id]);
     $stripe = fakeWalletStripe(exchangeRate: null);
 
@@ -249,7 +249,7 @@ test('a top-up in reais without a rate from Stripe is refused and opens no Check
     expect(collect($stripe->requests)->where('path', 'v1/checkout/sessions'))->toBeEmpty();
 });
 
-test('a rate outside what a dollar costs in reais is no rate', function (float $exchangeRate) {
+test('a rate outside what a dollar costs in reais is no rate', function (float $exchangeRate): void {
     Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->account->id]);
     $stripe = fakeWalletStripe(exchangeRate: $exchangeRate);
 
@@ -260,7 +260,7 @@ test('a rate outside what a dollar costs in reais is no rate', function (float $
     expect(collect($stripe->requests)->where('path', 'v1/checkout/sessions'))->toBeEmpty();
 })->with(['the inverse rate' => 0.18, 'far too high' => 25.0]);
 
-test('a rate Stripe failed to give is not asked again for a minute', function () {
+test('a rate Stripe failed to give is not asked again for a minute', function (): void {
     Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->account->id]);
     $stripe = fakeWalletStripe(exchangeRate: null);
 
@@ -276,7 +276,7 @@ test('a rate Stripe failed to give is not asked again for a minute', function ()
         ->and(collect($stripe->requests)->where('path', 'v1/checkout/sessions'))->toBeEmpty();
 });
 
-test('the rate is asked of Stripe once and reused for the next top-ups', function () {
+test('the rate is asked of Stripe once and reused for the next top-ups', function (): void {
     Invoice::factory()->inBrl(9900, 0.19)->create(['account_id' => $this->account->id]);
     $stripe = fakeWalletStripe();
 
@@ -287,7 +287,7 @@ test('the rate is asked of Stripe once and reused for the next top-ups', functio
         ->and(collect($stripe->requests)->where('path', 'v1/checkout/sessions')->pluck('params.line_items.0.price_data.unit_amount')->all())->toBe([13_581, 27_161]);
 });
 
-test('a top-up of 10 and of 1000 dollars opens a Checkout for that amount', function (int $amount) {
+test('a top-up of 10 and of 1000 dollars opens a Checkout for that amount', function (int $amount): void {
     $stripe = fakeWalletStripe();
 
     $this->actingAs($this->owner)
@@ -297,7 +297,7 @@ test('a top-up of 10 and of 1000 dollars opens a Checkout for that amount', func
     expect(data_get(collect($stripe->requests)->firstWhere('path', 'v1/checkout/sessions'), 'params.line_items.0.price_data.unit_amount'))->toBe($amount * 100);
 })->with([10, 1000]);
 
-test('a top-up outside whole dollars from 10 to 1000 is refused', function (mixed $amount) {
+test('a top-up outside whole dollars from 10 to 1000 is refused', function (mixed $amount): void {
     $stripe = fakeWalletStripe();
 
     $this->actingAs($this->owner)
@@ -308,7 +308,7 @@ test('a top-up outside whole dollars from 10 to 1000 is refused', function (mixe
     expect($stripe->requests)->toBeEmpty();
 })->with([9, 1001, 12.5, null]);
 
-test('only the account owner adds funds', function () {
+test('only the account owner adds funds', function (): void {
     $member = workspaceMember($this->workspace, 'admin');
     $stripe = fakeWalletStripe();
 
@@ -319,7 +319,7 @@ test('only the account owner adds funds', function () {
     expect($stripe->requests)->toBeEmpty();
 });
 
-test('an owner working in another account\'s workspace adds funds to their own account', function () {
+test('an owner working in another account\'s workspace adds funds to their own account', function (): void {
     $elsewhere = Workspace::factory()->create();
     subscribeAccount($elsewhere->account);
     $elsewhere->members()->attach($this->owner->id, membershipPivot('admin'));
@@ -335,7 +335,7 @@ test('an owner working in another account\'s workspace adds funds to their own a
     expect(data_get($session, 'params.metadata.trypost_wallet_account_id'))->toBe($this->account->id);
 });
 
-test('with the wallet off there is no top-up', function () {
+test('with the wallet off there is no top-up', function (): void {
     config()->set('trypost.wallet.enabled', false);
 
     $this->actingAs($this->owner)
@@ -343,7 +343,7 @@ test('with the wallet off there is no top-up', function () {
         ->assertNotFound();
 });
 
-test('a paid Checkout credits the wallet, saves the card and emails the owner', function () {
+test('a paid Checkout credits the wallet, saves the card and emails the owner', function (): void {
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
 
@@ -364,7 +364,7 @@ test('a paid Checkout credits the wallet, saves the card and emails the owner', 
     Mail::assertQueuedCount(1);
 });
 
-test('a top-up paid through Checkout is credited without an invoice of our own, since Checkout creates it', function (Closure $sendWebhook) {
+test('a top-up paid through Checkout is credited without an invoice of our own, since Checkout creates it', function (Closure $sendWebhook): void {
     Mail::fake();
     $stripe = fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
 
@@ -378,7 +378,7 @@ test('a top-up paid through Checkout is credited without an invoice of our own, 
     'the payment event' => [fn (Wallet $wallet) => sendStripeWebhook('payment_intent.succeeded', walletPaymentIntent($wallet))],
 ]);
 
-test('the top-up email shows the balance the top-up left, even after a charge spends some of it', function () {
+test('the top-up email shows the balance the top-up left, even after a charge spends some of it', function (): void {
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
 
@@ -391,7 +391,7 @@ test('the top-up email shows the balance the top-up left, even after a charge sp
     $mail->assertDontSeeInHtml('$24.80');
 });
 
-test('a top-up re-arms the low balance email', function () {
+test('a top-up re-arms the low balance email', function (): void {
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
     $this->wallet->update(['low_balance_notified_at' => now()]);
@@ -401,7 +401,7 @@ test('a top-up re-arms the low balance email', function () {
     expect($this->wallet->fresh()->low_balance_notified_at)->toBeNull();
 });
 
-test('one payment is credited once however many events report it', function () {
+test('one payment is credited once however many events report it', function (): void {
     Log::spy();
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
@@ -417,7 +417,7 @@ test('one payment is credited once however many events report it', function () {
     Log::shouldNotHaveReceived('error', [Mockery::pattern('/wallet/i'), Mockery::any()]);
 });
 
-test('the payment intent arriving first credits the wallet and the session after it does nothing', function () {
+test('the payment intent arriving first credits the wallet and the session after it does nothing', function (): void {
     Log::spy();
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
@@ -432,7 +432,7 @@ test('the payment intent arriving first credits the wallet and the session after
     Log::shouldNotHaveReceived('error', [Mockery::pattern('/wallet/i'), Mockery::any()]);
 });
 
-test('a session not paid as quoted, unpaid or not a wallet top-up credits nothing', function (array $overrides) {
+test('a session not paid as quoted, unpaid or not a wallet top-up credits nothing', function (array $overrides): void {
     Mail::fake();
     Queue::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
@@ -446,7 +446,7 @@ test('a session not paid as quoted, unpaid or not a wallet top-up credits nothin
     'no wallet metadata' => [['metadata' => ['trypost_plan' => 'socials']]],
 ]);
 
-test('a session quoted in reais but paid in dollars credits nothing', function () {
+test('a session quoted in reais but paid in dollars credits nothing', function (): void {
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
 
@@ -455,7 +455,7 @@ test('a session quoted in reais but paid in dollars credits nothing', function (
     expect($this->wallet->fresh()->balance_micros)->toBe(0);
 });
 
-test('a Checkout paid in reais as quoted credits the dollars of the top-up and remembers the card pays in reais', function () {
+test('a Checkout paid in reais as quoted credits the dollars of the top-up and remembers the card pays in reais', function (): void {
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet, overrides: ['currency' => 'brl', 'amount' => 13_581, 'metadata' => brlWalletMetadata($this->wallet)])]);
 
@@ -471,7 +471,7 @@ test('a Checkout paid in reais as quoted credits the dollars of the top-up and r
     Mail::assertQueued(WalletToppedUp::class, 1);
 });
 
-test('a Checkout paid in dollars remembers the card pays in dollars', function () {
+test('a Checkout paid in dollars remembers the card pays in dollars', function (): void {
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
     $this->wallet->update(['auto_top_up_currency' => Currency::Brl]);
@@ -481,7 +481,7 @@ test('a Checkout paid in dollars remembers the card pays in dollars', function (
     expect($this->wallet->fresh()->auto_top_up_currency)->toBe(Currency::Usd);
 });
 
-test('a payment intent that did not charge what was quoted credits nothing', function (array $overrides) {
+test('a payment intent that did not charge what was quoted credits nothing', function (array $overrides): void {
     Mail::fake();
     fakeWalletStripe();
 
@@ -494,7 +494,7 @@ test('a payment intent that did not charge what was quoted credits nothing', fun
     'another amount' => [['amount' => 13_000]],
 ]);
 
-test('a refund or a lost dispute of a top-up paid in reais debits the same share of its dollars', function (string $type, array $object) {
+test('a refund or a lost dispute of a top-up paid in reais debits the same share of its dollars', function (string $type, array $object): void {
     Mail::fake();
     $metadata = walletMetadata($this->wallet, paymentCurrency: 'brl', paymentAmountMinorUnits: 13_750, rate: '5.5');
     fakeWalletStripe(
@@ -512,7 +512,7 @@ test('a refund or a lost dispute of a top-up paid in reais debits the same share
     'lost dispute' => ['charge.dispute.closed', ['id' => 'dp_wallet', 'object' => 'dispute', 'charge' => 'ch_wallet', 'payment_intent' => 'pi_wallet', 'amount' => 6_875, 'currency' => 'brl', 'status' => 'lost']],
 ]);
 
-test('a declined manual top-up changes nothing', function () {
+test('a declined manual top-up changes nothing', function (): void {
     Mail::fake();
     $this->wallet->update(['auto_top_up_enabled' => true, 'auto_top_up_payment_method_id' => 'pm_old']);
     fakeWalletStripe();
@@ -528,7 +528,7 @@ test('a declined manual top-up changes nothing', function () {
     Mail::assertNothingQueued();
 });
 
-test('a refund of a top-up is debited once and may leave the balance negative', function () {
+test('a refund of a top-up is debited once and may leave the balance negative', function (): void {
     Log::spy();
     Mail::fake();
     $stripeCharge = stripeChargePayload($this->wallet, 2500);
@@ -547,7 +547,7 @@ test('a refund of a top-up is debited once and may leave the balance negative', 
     Log::shouldNotHaveReceived('error', [Mockery::pattern('/wallet/i'), Mockery::any()]);
 });
 
-test('a second partial refund debits only what was refunded since the first', function () {
+test('a second partial refund debits only what was refunded since the first', function (): void {
     Log::spy();
     $stripe = fakeWalletStripe(charges: ['ch_wallet' => stripeChargePayload($this->wallet, 1000)]);
 
@@ -581,7 +581,7 @@ function sendRefundUpdatedWebhook(string $id, string $status): void
     sendStripeWebhook('charge.refund.updated', ['id' => $id, 'object' => 'refund', 'charge' => 'ch_wallet', 'payment_intent' => 'pi_wallet', 'amount' => 1500, 'currency' => 'usd', 'status' => $status, 'metadata' => []]);
 }
 
-test('a refund that fails gives back what it took once, and a later refund is debited again', function (string $status) {
+test('a refund that fails gives back what it took once, and a later refund is debited again', function (string $status): void {
     Mail::fake();
     $stripe = fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => stripeChargePayload($this->wallet, 2500)]);
     completeCheckoutSession($this->wallet);
@@ -601,7 +601,7 @@ test('a refund that fails gives back what it took once, and a later refund is de
     expect($this->wallet->fresh()->balance_micros)->toBe(0);
 })->with(['failed', 'canceled']);
 
-test('a refund event that arrives again after its refund failed takes nothing back', function () {
+test('a refund event that arrives again after its refund failed takes nothing back', function (): void {
     Mail::fake();
     $stripe = fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => stripeChargePayload($this->wallet, 2500)]);
     completeCheckoutSession($this->wallet);
@@ -616,7 +616,7 @@ test('a refund event that arrives again after its refund failed takes nothing ba
         ->toBe([-25_000_000, 25_000_000]);
 });
 
-test('a refund that arrives before its top-up is credited takes the money back once', function () {
+test('a refund that arrives before its top-up is credited takes the money back once', function (): void {
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => stripeChargePayload($this->wallet, 2500)]);
 
@@ -629,7 +629,7 @@ test('a refund that arrives before its top-up is credited takes the money back o
         ->and($this->wallet->fresh()->balance_micros)->toBe(0);
 });
 
-test('a refund and a lost dispute that arrive before the top-up is credited never take back more than it credits', function () {
+test('a refund and a lost dispute that arrive before the top-up is credited never take back more than it credits', function (): void {
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => stripeChargePayload($this->wallet, 1000)]);
 
@@ -642,7 +642,7 @@ test('a refund and a lost dispute that arrive before the top-up is credited neve
         ->and($this->wallet->fresh()->balance_micros)->toBe(0);
 });
 
-test('a failed refund after a second partial refund gives back only its own share', function () {
+test('a failed refund after a second partial refund gives back only its own share', function (): void {
     Mail::fake();
     $stripe = fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => stripeChargePayload($this->wallet, 1000)]);
     completeCheckoutSession($this->wallet);
@@ -656,7 +656,7 @@ test('a failed refund after a second partial refund gives back only its own shar
     expect($this->wallet->fresh()->balance_micros)->toBe(15_000_000);
 });
 
-test('a failed refund never gives back more than its refunds took', function () {
+test('a failed refund never gives back more than its refunds took', function (): void {
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => stripeChargePayload($this->wallet, 0)]);
     completeCheckoutSession($this->wallet);
@@ -667,7 +667,7 @@ test('a failed refund never gives back more than its refunds took', function () 
         ->and(WalletTransaction::query()->where('type', TransactionType::Adjustment)->count())->toBe(0);
 });
 
-test('a failed refund that arrives before its refund event leaves the balance alone', function () {
+test('a failed refund that arrives before its refund event leaves the balance alone', function (): void {
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => stripeChargePayload($this->wallet, 0)]);
     completeCheckoutSession($this->wallet);
@@ -679,7 +679,7 @@ test('a failed refund that arrives before its refund event leaves the balance al
         ->and(WalletTransaction::query()->where('type', TransactionType::Adjustment)->exists())->toBeFalse();
 });
 
-test('a refund that is still going or that failed on a payment that is not a top-up changes nothing', function () {
+test('a refund that is still going or that failed on a payment that is not a top-up changes nothing', function (): void {
     Queue::fake();
     sendRefundUpdatedWebhook('re_pending', 'pending');
     sendRefundUpdatedWebhook('re_succeeded', 'succeeded');
@@ -697,7 +697,7 @@ test('a refund that is still going or that failed on a payment that is not a top
     expect(WalletTransaction::query()->count())->toBe(0);
 });
 
-test('a refund of a charge that is not a top-up debits nothing', function () {
+test('a refund of a charge that is not a top-up debits nothing', function (): void {
     Queue::fake();
 
     sendStripeWebhook('charge.refunded', ['id' => 'ch_sub', 'object' => 'charge', 'payment_intent' => 'pi_sub', 'amount' => 1900, 'amount_refunded' => 1900, 'currency' => 'usd', 'metadata' => []]);
@@ -705,7 +705,7 @@ test('a refund of a charge that is not a top-up debits nothing', function () {
     Queue::assertNotPushed(ProcessWalletStripeEvent::class);
 });
 
-test('a lost dispute on a top-up is debited once and a won one is not', function () {
+test('a lost dispute on a top-up is debited once and a won one is not', function (): void {
     Log::spy();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
     $dispute = ['id' => 'dp_wallet', 'object' => 'dispute', 'charge' => 'ch_wallet', 'payment_intent' => 'pi_wallet', 'amount' => 2500, 'currency' => 'usd', 'metadata' => []];
@@ -720,7 +720,7 @@ test('a lost dispute on a top-up is debited once and a won one is not', function
     Log::shouldNotHaveReceived('error', [Mockery::pattern('/wallet/i'), Mockery::any()]);
 });
 
-test('a lost dispute on a payment that is not a top-up debits nothing', function () {
+test('a lost dispute on a payment that is not a top-up debits nothing', function (): void {
     fakeWalletStripe(['pi_sub' => ['id' => 'pi_sub', 'object' => 'payment_intent', 'amount' => 1900, 'currency' => 'usd', 'metadata' => []]]);
 
     sendStripeWebhook('charge.dispute.closed', ['id' => 'dp_sub', 'object' => 'dispute', 'charge' => 'ch_sub', 'payment_intent' => 'pi_sub', 'amount' => 1900, 'currency' => 'usd', 'status' => 'lost', 'metadata' => []]);
@@ -728,7 +728,7 @@ test('a lost dispute on a payment that is not a top-up debits nothing', function
     expect(WalletTransaction::query()->count())->toBe(0);
 });
 
-test('a payment, a refund or a declined automatic top-up of an account deleted since changes no wallet', function () {
+test('a payment, a refund or a declined automatic top-up of an account deleted since changes no wallet', function (): void {
     Mail::fake();
     $metadata = [...walletMetadata($this->wallet), 'trypost_wallet_account_id' => (string) Str::uuid()];
     $autoTopUpMetadata = [...walletMetadata($this->wallet, 150_000_000, 'auto_top_up'), 'trypost_wallet_account_id' => (string) Str::uuid()];
@@ -742,7 +742,7 @@ test('a payment, a refund or a declined automatic top-up of an account deleted s
     Mail::assertNothingQueued();
 });
 
-test('a payment, a refund or a declined automatic top-up of an account without a wallet fails instead of being dropped', function (Closure $process) {
+test('a payment, a refund or a declined automatic top-up of an account without a wallet fails instead of being dropped', function (Closure $process): void {
     $walletOfAnotherAccount = workspaceOwner()->currentWorkspace->account->wallet;
     $metadata = walletMetadata($walletOfAnotherAccount);
     $walletOfAnotherAccount->delete();
@@ -754,7 +754,7 @@ test('a payment, a refund or a declined automatic top-up of an account without a
     'declined automatic top-up' => [fn (array $metadata) => app(FailWalletAutoTopUp::class)->forStripeEvent($metadata, 'pi_auto')],
 ]);
 
-test('a refund of a charge Stripe reports with no amount takes back the whole top-up', function () {
+test('a refund of a charge Stripe reports with no amount takes back the whole top-up', function (): void {
     Mail::fake();
     $stripe = fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)]);
     completeCheckoutSession($this->wallet);
@@ -766,7 +766,7 @@ test('a refund of a charge Stripe reports with no amount takes back the whole to
         ->and($this->wallet->fresh()->balance_micros)->toBe(0);
 });
 
-test('a top-up whose actor was deleted since is credited without an actor', function () {
+test('a top-up whose actor was deleted since is credited without an actor', function (): void {
     Mail::fake();
     $metadata = walletMetadata($this->wallet, actorId: (string) Str::uuid());
     fakeWalletStripe();
@@ -779,7 +779,7 @@ test('a top-up whose actor was deleted since is credited without an actor', func
         ->and($topUp->actor_id)->toBeNull();
 });
 
-test('a lost dispute without a payment is not a wallet event', function () {
+test('a lost dispute without a payment is not a wallet event', function (): void {
     Queue::fake([ProcessWalletStripeEvent::class]);
 
     sendStripeWebhook('charge.dispute.closed', ['id' => 'dp_wallet', 'object' => 'dispute', 'charge' => 'ch_wallet', 'amount' => 2500, 'currency' => 'usd', 'status' => 'lost', 'metadata' => []]);
@@ -787,7 +787,7 @@ test('a lost dispute without a payment is not a wallet event', function () {
     Queue::assertNotPushed(ProcessWalletStripeEvent::class);
 });
 
-test('a failed credit is retried and credits the wallet', function () {
+test('a failed credit is retried and credits the wallet', function (): void {
     Mail::fake();
     Queue::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], failingRequests: 1);
@@ -810,7 +810,7 @@ test('a failed credit is retried and credits the wallet', function () {
     expect($this->wallet->fresh()->balance_micros)->toBe(25_000_000);
 });
 
-test('a top-up is tracked in PostHog without revenue', function () {
+test('a top-up is tracked in PostHog without revenue', function (): void {
     enablePostHog();
     Mail::fake();
     Bus::fake([CaptureAccountEvent::class]);
@@ -824,13 +824,13 @@ test('a top-up is tracked in PostHog without revenue', function () {
         && $job->properties === ['amount_usd' => 25, 'type' => TransactionType::TopUp->value]);
 });
 
-test('a top-up the queue cannot take fails the webhook so Stripe sends it again', function () {
+test('a top-up the queue cannot take fails the webhook so Stripe sends it again', function (): void {
     failDispatchOf(ProcessWalletStripeEvent::class);
 
     expect(fn () => completeCheckoutSession($this->wallet))->toThrow(RuntimeException::class, 'Queue is down.');
 });
 
-test('reversals are found by their payment intent column', function () {
+test('reversals are found by their payment intent column', function (): void {
     Mail::fake();
     fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => stripeChargePayload($this->wallet, 1000)]);
     completeCheckoutSession($this->wallet);
@@ -848,14 +848,14 @@ test('reversals are found by their payment intent column', function () {
         ->and($this->wallet->fresh()->balance_micros)->toBe(0);
 });
 
-test('the Stripe webhook endpoint listens to every wallet event', function () {
+test('the Stripe webhook endpoint listens to every wallet event', function (): void {
     $events = config('cashier.webhook.events');
 
     expect($events)->toContain(...StripeWalletListener::events())
         ->and(collect($events)->duplicates())->toBeEmpty();
 });
 
-test('the job carries only the fields it reads from the event', function () {
+test('the job carries only the fields it reads from the event', function (): void {
     Queue::fake();
     completeCheckoutSession($this->wallet, ['customer_details' => ['email' => 'owner@example.com', 'address' => ['line1' => 'Main St']]]);
 
@@ -864,7 +864,7 @@ test('the job carries only the fields it reads from the event', function () {
         && blank(data_get($job->object, 'customer_details')));
 });
 
-test('the email and the PostHog event go out once the credit commits', function () {
+test('the email and the PostHog event go out once the credit commits', function (): void {
     enablePostHog();
     Mail::fake();
     Bus::fake([CaptureAccountEvent::class]);
@@ -881,7 +881,7 @@ test('the email and the PostHog event go out once the credit commits', function 
     Bus::assertDispatched(CaptureAccountEvent::class);
 });
 
-test('a top-up reported twice, spent, refunded in part, given back by a failed refund, refunded in full and lost in a dispute keeps a ledger that adds up', function () {
+test('a top-up reported twice, spent, refunded in part, given back by a failed refund, refunded in full and lost in a dispute keeps a ledger that adds up', function (): void {
     Mail::fake();
     Queue::fake([CheckWalletBalance::class]);
     $stripe = fakeWalletStripe(['pi_wallet' => walletPaymentIntent($this->wallet)], charges: ['ch_wallet' => stripeChargePayload($this->wallet, 1000)]);

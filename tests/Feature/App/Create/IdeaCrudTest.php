@@ -18,7 +18,7 @@ use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
     Storage::fake();
 
@@ -46,7 +46,7 @@ function ideaCrudMediaIds(Idea $idea): array
     return collect($idea->fresh()->media)->pluck('id')->all();
 }
 
-test('store creates an idea at the end of the stage with labels and media in order', function () {
+test('store creates an idea at the end of the stage with labels and media in order', function (): void {
     $stage = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id]);
     Idea::factory()->inStage($stage)->create(['user_id' => $this->user->id, 'position' => 0]);
     $labels = WorkspaceLabel::factory()->count(2)->create(['workspace_id' => $this->workspace->id]);
@@ -74,7 +74,7 @@ test('store creates an idea at the end of the stage with labels and media in ord
         ->and(Media::query()->count())->toBe(2);
 });
 
-test('store works with only a title and rejects an empty idea', function () {
+test('store works with only a title and rejects an empty idea', function (): void {
     $this->actingAs($this->user)->post(route('app.create.ideas.store'), ['title' => 'Just a title'])->assertRedirect();
 
     expect(Idea::where('title', 'Just a title')->firstOrFail()->position)->toBe(0);
@@ -85,7 +85,7 @@ test('store works with only a title and rejects an empty idea', function () {
         ->assertJsonPath('errors.title.0', __('create.ideas.errors.empty'));
 });
 
-test('store rejects a media id from another workspace', function () {
+test('store rejects a media id from another workspace', function (): void {
     $foreign = Workspace::factory()->create();
     $asset = ideaCrudAsset($foreign);
 
@@ -96,7 +96,7 @@ test('store rejects a media id from another workspace', function () {
     expect(Idea::count())->toBe(0);
 });
 
-test('store copies a media row owned by a post and the post keeps its own', function () {
+test('store copies a media row owned by a post and the post keeps its own', function (): void {
     $post = Post::factory()->create(['workspace_id' => $this->workspace->id]);
     $media = Media::factory()->ownedByPost($post)->stored()->create();
 
@@ -112,7 +112,7 @@ test('store copies a media row owned by a post and the post keeps its own', func
         ->and($media->fresh()->post_id)->toBe($post->id);
 });
 
-test('store rejects a logo or avatar row of the workspace', function () {
+test('store rejects a logo or avatar row of the workspace', function (): void {
     $logo = Media::factory()->logo()->for($this->workspace, 'mediable')->create();
 
     $this->actingAs($this->user)->postJson(route('app.create.ideas.store'), ['title' => 'x', 'media_ids' => [$logo->id]])
@@ -120,7 +120,7 @@ test('store rejects a logo or avatar row of the workspace', function () {
         ->assertJsonValidationErrors(['media_ids.0']);
 });
 
-test('store rejects foreign and soft deleted labels', function () {
+test('store rejects foreign and soft deleted labels', function (): void {
     $foreign = WorkspaceLabel::factory()->create();
     $deleted = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $deleted->delete();
@@ -131,21 +131,21 @@ test('store rejects foreign and soft deleted labels', function () {
         ->assertUnprocessable()->assertJsonValidationErrors(['label_ids.0']);
 });
 
-test('store rejects a stage from another workspace', function () {
+test('store rejects a stage from another workspace', function (): void {
     $stage = IdeaStage::factory()->create();
 
     $this->actingAs($this->user)->postJson(route('app.create.ideas.store'), ['title' => 'x', 'idea_stage_id' => $stage->id])
         ->assertUnprocessable()->assertJsonValidationErrors(['idea_stage_id']);
 });
 
-test('store rejects more media than the maximum', function () {
+test('store rejects more media than the maximum', function (): void {
     $ids = collect(range(1, Idea::MAX_MEDIA + 1))->map(fn () => ideaCrudAsset($this->workspace)->id)->all();
 
     $this->actingAs($this->user)->postJson(route('app.create.ideas.store'), ['title' => 'x', 'media_ids' => $ids])
         ->assertUnprocessable()->assertJsonValidationErrors(['media_ids']);
 });
 
-test('update moves the idea to the end of the new stage and keeps media when absent', function () {
+test('update moves the idea to the end of the new stage and keeps media when absent', function (): void {
     $asset = ideaCrudAsset($this->workspace);
     $target = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id]);
     Idea::factory()->inStage($target)->count(2)->sequence(['position' => 0], ['position' => 1])->create();
@@ -164,7 +164,7 @@ test('update moves the idea to the end of the new stage and keeps media when abs
         ->and($idea->media)->toEqual([MediaItem::fromMedia($asset)->toArray()]);
 });
 
-test('update can replace labels and media', function () {
+test('update can replace labels and media', function (): void {
     $idea = Idea::factory()->create(['workspace_id' => $this->workspace->id]);
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $asset = ideaCrudAsset($this->workspace);
@@ -179,7 +179,7 @@ test('update can replace labels and media', function () {
         ->and($asset->fresh()->idea_id)->toBe($idea->id);
 });
 
-test('update releasing an item deletes its row and, after commit, its file', function () {
+test('update releasing an item deletes its row and, after commit, its file', function (): void {
     $idea = Idea::factory()->create(['workspace_id' => $this->workspace->id, 'title' => 'x']);
     $kept = ideaCrudAsset($this->workspace);
     $released = ideaCrudAsset($this->workspace);
@@ -195,7 +195,7 @@ test('update releasing an item deletes its row and, after commit, its file', fun
         ->and(Storage::exists($kept->path))->toBeTrue();
 });
 
-test('a failed update keeps the released item and its file', function () {
+test('a failed update keeps the released item and its file', function (): void {
     $idea = Idea::factory()->create(['workspace_id' => $this->workspace->id, 'title' => 'x']);
     $kept = ideaCrudAsset($this->workspace);
     $released = ideaCrudAsset($this->workspace);
@@ -208,14 +208,14 @@ test('a failed update keeps the released item and its file', function () {
         ->and(Storage::exists($released->path))->toBeTrue();
 });
 
-test('update cannot leave the idea empty', function () {
+test('update cannot leave the idea empty', function (): void {
     $idea = Idea::factory()->create(['workspace_id' => $this->workspace->id, 'title' => 'Only', 'body' => null]);
 
     $this->actingAs($this->user)->putJson(route('app.create.ideas.update', $idea), ['title' => null])
         ->assertUnprocessable()->assertJsonValidationErrors(['title']);
 });
 
-test('duplicate inserts a copy right after the original with labels and media', function () {
+test('duplicate inserts a copy right after the original with labels and media', function (): void {
     $stage = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id]);
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     [$a, $b, $c] = Idea::factory()->inStage($stage)->count(3)
@@ -249,7 +249,7 @@ test('duplicate inserts a copy right after the original with labels and media', 
         ->and($ordered->pluck('position')->all())->toBe([0, 1, 2, 3]);
 });
 
-test('bulk destroy deletes own ideas and ignores foreign ones', function () {
+test('bulk destroy deletes own ideas and ignores foreign ones', function (): void {
     $own = Idea::factory()->count(2)->create(['workspace_id' => $this->workspace->id]);
     $foreign = Idea::factory()->create();
 
@@ -261,7 +261,7 @@ test('bulk destroy deletes own ideas and ignores foreign ones', function () {
         ->and(Idea::find($foreign->id))->not->toBeNull();
 });
 
-test('destroy deletes the idea', function () {
+test('destroy deletes the idea', function (): void {
     $idea = Idea::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)->delete(route('app.create.ideas.destroy', $idea))->assertRedirect();
@@ -269,7 +269,7 @@ test('destroy deletes the idea', function () {
     expect(Idea::find($idea->id))->toBeNull();
 });
 
-test('a user outside the workspace is forbidden on every endpoint', function () {
+test('a user outside the workspace is forbidden on every endpoint', function (): void {
     $outsider = workspaceOutsider($this->workspace);
     $idea = Idea::factory()->create(['workspace_id' => $this->workspace->id]);
 
@@ -282,7 +282,7 @@ test('a user outside the workspace is forbidden on every endpoint', function () 
     expect(Idea::find($idea->id))->not->toBeNull();
 });
 
-test('another workspaces idea is not found', function () {
+test('another workspaces idea is not found', function (): void {
     $idea = Idea::factory()->create();
 
     $this->actingAs($this->user)->putJson(route('app.create.ideas.update', $idea), ['title' => 'x'])->assertNotFound();
@@ -292,7 +292,7 @@ test('another workspaces idea is not found', function () {
     expect(Idea::find($idea->id)->title)->toBe($idea->title);
 });
 
-test('update rejects a foreign label and a foreign media id', function () {
+test('update rejects a foreign label and a foreign media id', function (): void {
     $idea = Idea::factory()->create(['workspace_id' => $this->workspace->id]);
     $foreignLabel = WorkspaceLabel::factory()->create();
     $foreignAsset = ideaCrudAsset(Workspace::factory()->create());
@@ -303,14 +303,14 @@ test('update rejects a foreign label and a foreign media id', function () {
         ->assertUnprocessable()->assertJsonValidationErrors(['media_ids.0']);
 });
 
-test('a duplicated media id is rejected', function () {
+test('a duplicated media id is rejected', function (): void {
     $asset = ideaCrudAsset($this->workspace);
 
     $this->actingAs($this->user)->postJson(route('app.create.ideas.store'), ['title' => 'x', 'media_ids' => [$asset->id, $asset->id]])
         ->assertUnprocessable()->assertJsonValidationErrors(['media_ids.0']);
 });
 
-test('update keeps accepting a stored media id whose row is gone and keeps it as stored', function () {
+test('update keeps accepting a stored media id whose row is gone and keeps it as stored', function (): void {
     $gone = ideaCrudAsset($this->workspace);
     $kept = ideaCrudAsset($this->workspace);
     $idea = Idea::factory()->create([
@@ -331,7 +331,7 @@ test('update keeps accepting a stored media id whose row is gone and keeps it as
         ->and($idea->ownedMedia()->pluck('id')->all())->toBe([$kept->id]);
 });
 
-test('update still rejects a vanished media id that was not on the idea', function () {
+test('update still rejects a vanished media id that was not on the idea', function (): void {
     $gone = ideaCrudAsset($this->workspace);
     $idea = Idea::factory()->create(['workspace_id' => $this->workspace->id, 'title' => 'x']);
     Media::query()->whereKey($gone->id)->delete();
@@ -340,7 +340,7 @@ test('update still rejects a vanished media id that was not on the idea', functi
         ->assertUnprocessable()->assertJsonValidationErrors(['media_ids.0']);
 });
 
-test('a media copy that fails while saving an idea reports the error on media_ids', function () {
+test('a media copy that fails while saving an idea reports the error on media_ids', function (): void {
     $post = Post::factory()->create(['workspace_id' => $this->workspace->id]);
     $missingFile = Media::factory()->ownedByPost($post)->create();
     $idea = Idea::factory()->create(['workspace_id' => $this->workspace->id, 'title' => 'x']);
@@ -363,7 +363,7 @@ test('a media copy that fails while saving an idea reports the error on media_id
         ->assertJsonValidationErrors(['media_ids.0' => __('posts.errors.media_expired')]);
 });
 
-test('the body is capped at the assistant prompt limit', function () {
+test('the body is capped at the assistant prompt limit', function (): void {
     $this->actingAs($this->user)->postJson(route('app.create.ideas.store'), ['body' => str_repeat('a', AiPromptRules::PROMPT_MAX_LENGTH + 1)])
         ->assertUnprocessable()->assertJsonValidationErrors(['body']);
 
@@ -371,7 +371,7 @@ test('the body is capped at the assistant prompt limit', function () {
         ->assertRedirect()->assertSessionHasNoErrors();
 });
 
-test('creating a post from an idea copies its media and the idea keeps its own', function () {
+test('creating a post from an idea copies its media and the idea keeps its own', function (): void {
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
     $first = ideaCrudAsset($this->workspace);
     $second = ideaCrudAsset($this->workspace);

@@ -118,7 +118,7 @@ function sidebarReorderSettle(mixed $page, User $user, array $expected): void
     waitForGone($page, '@sidebar-channel-placeholder');
 }
 
-test('the second channel can be dragged to the top twice in a row', function () {
+test('the second channel can be dragged to the top twice in a row', function (): void {
     [$user, [$alpha, $bravo, $charlie, $delta]] = sidebarReorderSetup();
     $this->actingAs($user);
 
@@ -142,7 +142,7 @@ test('the second channel can be dragged to the top twice in a row', function () 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a placeholder opens where the channel would land and the drop uses it', function () {
+test('a placeholder opens where the channel would land and the drop uses it', function (): void {
     [$user, [$alpha, $bravo, $charlie, $delta]] = sidebarReorderSetup();
     $this->actingAs($user);
 
@@ -190,7 +190,7 @@ test('a placeholder opens where the channel would land and the drop uses it', fu
     $page->assertNoJavaScriptErrors();
 });
 
-test('escape cancels a drag and restores the order', function () {
+test('escape cancels a drag and restores the order', function (): void {
     [$user, [$alpha, $bravo, $charlie, $delta]] = sidebarReorderSetup();
     $this->actingAs($user);
     $original = [$alpha->id, $bravo->id, $charlie->id, $delta->id];
@@ -218,7 +218,7 @@ test('escape cancels a drag and restores the order', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('an expanded channel submenu does not shift the drop position', function () {
+test('an expanded channel submenu does not shift the drop position', function (): void {
     [$user, [$alpha, $bravo, $charlie, $delta]] = sidebarReorderSetup();
     $this->actingAs($user);
 
@@ -254,7 +254,7 @@ test('an expanded channel submenu does not shift the drop position', function ()
     $page->assertNoJavaScriptErrors();
 });
 
-test('the list scrolls while a channel is dragged near its bottom edge', function () {
+test('the list scrolls while a channel is dragged near its bottom edge', function (): void {
     [$user, [$alpha]] = sidebarReorderSetup();
     SocialAccount::factory()->linkedin()->count(16)->sequence(fn ($sequence): array => ['position' => $sequence->index + 4])->create(['workspace_id' => $user->current_workspace_id]);
     $this->actingAs($user);

@@ -14,7 +14,7 @@ function createApiKeyApiToken(array $overrides = []): array
     return createApiTestToken($overrides);
 }
 
-test('list api keys', function () {
+test('list api keys', function (): void {
     $result = createApiKeyApiToken();
 
     foreach (['Second', 'Third'] as $name) {
@@ -35,7 +35,7 @@ test('list api keys', function () {
     $response->assertJsonCount(3, 'data');
 });
 
-test('list api keys excludes revoked and other-workspace tokens', function () {
+test('list api keys excludes revoked and other-workspace tokens', function (): void {
     $result = createApiKeyApiToken();
     $revoked = $result['user']->createToken('Revoked')->token;
     AccessToken::query()->findOrFail($revoked->id)
@@ -62,7 +62,7 @@ test('list api keys excludes revoked and other-workspace tokens', function () {
         ->assertJsonMissing(['id' => $other->id]);
 });
 
-test('list api keys excludes workspace-bound mcp oauth grants', function () {
+test('list api keys excludes workspace-bound mcp oauth grants', function (): void {
     $result = createApiKeyApiToken();
     $oauth = mcpAccessToken($result['user'], mcpOauthClient('Claude'), $result['workspace']);
 
@@ -73,7 +73,7 @@ test('list api keys excludes workspace-bound mcp oauth grants', function () {
         ->assertJsonMissing(['id' => $oauth->id]);
 });
 
-test('cannot delete a workspace-bound mcp oauth grant through the api', function () {
+test('cannot delete a workspace-bound mcp oauth grant through the api', function (): void {
     $result = createApiKeyApiToken();
     $oauth = mcpAccessToken($result['user'], mcpOauthClient('Claude'), $result['workspace']);
 
@@ -84,7 +84,7 @@ test('cannot delete a workspace-bound mcp oauth grant through the api', function
     expect($oauth->fresh()->revoked)->toBeFalse();
 });
 
-test('create api key returns plain token', function () {
+test('create api key returns plain token', function (): void {
     $result = createApiKeyApiToken();
 
     $response = $this->withHeaders([
@@ -104,7 +104,7 @@ test('create api key returns plain token', function () {
     expect($response->json('plain_token'))->toBeString();
 });
 
-test('workspace members cannot manage api keys through the api', function () {
+test('workspace members cannot manage api keys through the api', function (): void {
     $result = createApiKeyApiToken();
     $member = User::factory()->create(['account_id' => $result['user']->account_id]);
     $result['workspace']->members()->attach($member->id, membershipPivot('member'));
@@ -120,7 +120,7 @@ test('workspace members cannot manage api keys through the api', function () {
         ->assertForbidden();
 });
 
-test('create api key validation errors', function () {
+test('create api key validation errors', function (): void {
     $result = createApiKeyApiToken();
 
     $response = $this->withHeaders([
@@ -135,7 +135,7 @@ test('create api key validation errors', function () {
     $response->assertJsonValidationErrors(['name']);
 });
 
-test('delete api key', function () {
+test('delete api key', function (): void {
     $result = createApiKeyApiToken();
 
     $tokenToDelete = $result['user']->createToken('To delete')->token;
@@ -155,7 +155,7 @@ test('delete api key', function () {
     expect(AccessToken::find($tokenToDelete->id)->revoked)->toBeTrue();
 });
 
-test('cannot delete api key from another workspace', function () {
+test('cannot delete api key from another workspace', function (): void {
     $result = createApiKeyApiToken();
 
     $otherWorkspace = Workspace::factory()->create();
@@ -178,7 +178,7 @@ test('cannot delete api key from another workspace', function () {
     $response->assertNotFound();
 });
 
-it('validates api key expires_at must be future date', function () {
+it('validates api key expires_at must be future date', function (): void {
     $result = createApiKeyApiToken();
 
     $this->withHeaders(['Authorization' => 'Bearer '.$result['plain_token']])
@@ -190,7 +190,7 @@ it('validates api key expires_at must be future date', function () {
         ->assertJsonValidationErrors(['expires_at']);
 });
 
-it('creates an api key without expiration', function () {
+it('creates an api key without expiration', function (): void {
     $result = createApiKeyApiToken();
 
     $response = $this->withHeaders(['Authorization' => 'Bearer '.$result['plain_token']])
@@ -203,7 +203,7 @@ it('creates an api key without expiration', function () {
         ->and(AccessToken::query()->findOrFail($response->json('token.id'))->expires_at)->toBeNull();
 });
 
-it('creates an api key with expiration at end of day', function () {
+it('creates an api key with expiration at end of day', function (): void {
     $result = createApiKeyApiToken();
     $expiresAt = now()->addDays(14)->startOfDay();
 
@@ -220,7 +220,7 @@ it('creates an api key with expiration at end of day', function () {
         ->and($token->expires_at->format('H:i:s'))->toBe('23:59:59');
 });
 
-it('allows an api key expiration of today', function () {
+it('allows an api key expiration of today', function (): void {
     $result = createApiKeyApiToken();
     $today = now()->toDateString();
 
@@ -237,7 +237,7 @@ it('allows an api key expiration of today', function () {
         ->and($token->expires_at->format('H:i:s'))->toBe('23:59:59');
 });
 
-it('validates api key name max length', function () {
+it('validates api key name max length', function (): void {
     $result = createApiKeyApiToken();
 
     $this->withHeaders(['Authorization' => 'Bearer '.$result['plain_token']])
@@ -248,7 +248,7 @@ it('validates api key name max length', function () {
         ->assertJsonValidationErrors(['name']);
 });
 
-test('creating an api key through the api tracks api_key.created', function () {
+test('creating an api key through the api tracks api_key.created', function (): void {
     enablePostHog();
     Queue::fake([CaptureAccountEvent::class]);
     $result = createApiKeyApiToken();
@@ -263,7 +263,7 @@ test('creating an api key through the api tracks api_key.created', function () {
         && $job->properties === ['workspace_id' => (string) $result['workspace']->id]);
 });
 
-test('creating an api key through the api still returns the plain token when tracking it fails', function () {
+test('creating an api key through the api still returns the plain token when tracking it fails', function (): void {
     enablePostHog();
     $result = createApiKeyApiToken();
     failDispatchOf(CaptureAccountEvent::class);

@@ -16,7 +16,7 @@ use App\Support\PostingSchedule;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['account_id' => $this->user->account_id, 'user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
@@ -64,7 +64,7 @@ function reorderTimes(Post ...$posts): array
         ->all();
 }
 
-test('reordering gives the posts the occupied slots in the new order', function () {
+test('reordering gives the posts the occupied slots in the new order', function (): void {
     $before = reorderTimes($this->a, $this->b, $this->c);
 
     $this->actingAs($this->user)
@@ -77,7 +77,7 @@ test('reordering gives the posts the occupied slots in the new order', function 
         ->and($this->b->fresh()->scheduled_at->toIso8601String())->toBe($before[$this->c->id]);
 });
 
-test('a leading prefix of the queue is reordered and the posts after it are untouched', function () {
+test('a leading prefix of the queue is reordered and the posts after it are untouched', function (): void {
     $d = reorderQueuedPost($this->channel, $this->user);
     $before = reorderTimes($this->a, $this->b, $this->c, $d);
 
@@ -92,7 +92,7 @@ test('a leading prefix of the queue is reordered and the posts after it are unto
         ->and($d->fresh()->scheduled_at->toIso8601String())->toBe($before[$d->id]);
 });
 
-test('ids that skip a queued post are not a prefix and change nothing', function () {
+test('ids that skip a queued post are not a prefix and change nothing', function (): void {
     $before = reorderTimes($this->a, $this->b, $this->c);
 
     $this->actingAs($this->user)
@@ -103,7 +103,7 @@ test('ids that skip a queued post are not a prefix and change nothing', function
     expect(reorderTimes($this->a, $this->b, $this->c))->toBe($before);
 });
 
-test('an id beyond the prefix range is rejected and changes nothing', function () {
+test('an id beyond the prefix range is rejected and changes nothing', function (): void {
     $d = reorderQueuedPost($this->channel, $this->user);
     $before = reorderTimes($this->a, $this->b, $this->c, $d);
 
@@ -115,7 +115,7 @@ test('an id beyond the prefix range is rejected and changes nothing', function (
     expect(reorderTimes($this->a, $this->b, $this->c, $d))->toBe($before);
 });
 
-test('a stale id set on the inertia path returns a session error', function () {
+test('a stale id set on the inertia path returns a session error', function (): void {
     $before = reorderTimes($this->a, $this->b, $this->c);
 
     $this->actingAs($this->user)
@@ -126,7 +126,7 @@ test('a stale id set on the inertia path returns a session error', function () {
     expect(reorderTimes($this->a, $this->b, $this->c))->toBe($before);
 });
 
-test('duplicate ids are rejected by the request and by the action', function () {
+test('duplicate ids are rejected by the request and by the action', function (): void {
     $before = reorderTimes($this->a, $this->b, $this->c);
     $ids = [$this->a->id, $this->a->id, $this->b->id];
 
@@ -141,7 +141,7 @@ test('duplicate ids are rejected by the request and by the action', function () 
     expect(reorderTimes($this->a, $this->b, $this->c))->toBe($before);
 });
 
-test('a custom post or another channel post cannot be part of the order', function (string $intruder) {
+test('a custom post or another channel post cannot be part of the order', function (string $intruder): void {
     $post = match ($intruder) {
         'custom' => reorderQueuedPost($this->channel, $this->user, [
             'schedule_mode' => ScheduleMode::Custom,
@@ -171,7 +171,7 @@ test('a custom post or another channel post cannot be part of the order', functi
     expect(reorderTimes($this->a, $this->b, $this->c))->toBe($before);
 })->with(['custom', 'other channel']);
 
-test('a queued post due within a minute is not reorderable and never moves', function () {
+test('a queued post due within a minute is not reorderable and never moves', function (): void {
     $due = reorderQueuedPost($this->channel, $this->user, ['scheduled_at' => now()->addSeconds(30)], false);
     $dueAt = $due->scheduled_at->toIso8601String();
 
@@ -191,7 +191,7 @@ test('a queued post due within a minute is not reorderable and never moves', fun
         ->and($this->c->fresh()->scheduled_at->toIso8601String())->toBe($firstSlot);
 });
 
-test('a busy queue lock returns a conflict', function () {
+test('a busy queue lock returns a conflict', function (): void {
     $lock = Cache::lock("queue:{$this->channel->id}", 10);
     expect($lock->get())->toBeTrue();
 
@@ -209,7 +209,7 @@ test('a busy queue lock returns a conflict', function () {
     expect(reorderTimes($this->a, $this->b, $this->c))->toBe($before);
 });
 
-test('a channel of another workspace is not found', function () {
+test('a channel of another workspace is not found', function (): void {
     $other = User::factory()->create();
     $otherWorkspace = Workspace::factory()->create(['account_id' => $other->account_id, 'user_id' => $other->id]);
     $channel = SocialAccount::factory()->create(['workspace_id' => $otherWorkspace->id]);
@@ -219,7 +219,7 @@ test('a channel of another workspace is not found', function () {
         ->assertNotFound();
 });
 
-test('a member who needs approval cannot reorder the queue', function () {
+test('a member who needs approval cannot reorder the queue', function (): void {
     $requester = User::factory()->create([
         'account_id' => $this->user->account_id,
         'current_workspace_id' => $this->workspace->id,
@@ -234,7 +234,7 @@ test('a member who needs approval cannot reorder the queue', function () {
     expect(reorderTimes($this->a, $this->b, $this->c))->toBe($before);
 });
 
-test('only posts changing slots need permission and support for their replies', function (bool $enabled) {
+test('only posts changing slots need permission and support for their replies', function (bool $enabled): void {
     $channel = $this->channel;
     gateFeature($channel->platform, GatedFeature::ThreadReplies, ['write.comments']);
     if (! $enabled) {

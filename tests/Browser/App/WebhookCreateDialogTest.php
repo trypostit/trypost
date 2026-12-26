@@ -20,7 +20,7 @@ function webhookCreateDialogAdmin(): User
     return $user->fresh();
 }
 
-test('creating a webhook happens in a centered dialog with cancel before the primary action', function () {
+test('creating a webhook happens in a centered dialog with cancel before the primary action', function (): void {
     $this->actingAs(webhookCreateDialogAdmin());
 
     $page = visit(route('app.webhooks.index'));
@@ -76,7 +76,7 @@ test('creating a webhook happens in a centered dialog with cancel before the pri
     expect(Webhook::query()->count())->toBe(0);
 });
 
-test('an invalid endpoint shows an inline error and a valid one opens the new webhook page', function () {
+test('an invalid endpoint shows an inline error and a valid one opens the new webhook page', function (): void {
     $user = webhookCreateDialogAdmin();
     $this->actingAs($user);
 
@@ -112,7 +112,7 @@ test('an invalid endpoint shows an inline error and a valid one opens the new we
         ->assertNoJavaScriptErrors();
 });
 
-test('a workspace without webhooks shows only the centered illustration with a create button', function () {
+test('a workspace without webhooks shows only the centered illustration with a create button', function (): void {
     $this->actingAs(webhookCreateDialogAdmin());
 
     $page = visit(route('app.webhooks.index'));

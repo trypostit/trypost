@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Offer;
 
-test('an admin creates, edits, ends and deletes an offer', function () {
+test('an admin creates, edits, ends and deletes an offer', function (): void {
     $this->actingAs(admin());
 
     $page = visit(route('admin.billing.offers.index'));
@@ -51,7 +51,7 @@ test('an admin creates, edits, ends and deletes an offer', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the offers tabs list the offers in each state', function () {
+test('the offers tabs list the offers in each state', function (): void {
     $this->actingAs(admin());
     Offer::factory()->create(['slug' => 'running']);
     Offer::factory()->upcoming()->create(['slug' => 'later']);
@@ -65,7 +65,7 @@ test('the offers tabs list the offers in each state', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('an admin marks an offer as the default from its edit dialog', function () {
+test('an admin marks an offer as the default from its edit dialog', function (): void {
     $this->actingAs(admin());
     $previous = Offer::factory()->asDefault()->create(['slug' => 'previous', 'stripe_coupon_id' => null, 'allow_promotion_codes' => true]);
     $offer = Offer::factory()->create(['slug' => 'running', 'stripe_coupon_id' => null, 'allow_promotion_codes' => true]);

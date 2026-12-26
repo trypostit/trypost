@@ -50,14 +50,14 @@ function offeredGoogleBusinessLocations(array $locations, string $accessToken, ?
     ), $locations);
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
 });
 
-test('connect redirects to the google-business oauth driver', function () {
+test('connect redirects to the google-business oauth driver', function (): void {
     $driverMock = Mockery::mock();
     $driverMock->shouldReceive('scopes')->andReturnSelf();
     $driverMock->shouldReceive('with')->andReturnSelf();
@@ -76,7 +76,7 @@ test('connect redirects to the google-business oauth driver', function () {
     expect(PendingConnection::current()?->workspaceId())->toBe($this->workspace->id);
 });
 
-test('google business callback auto-connects when exactly one location exists', function () {
+test('google business callback auto-connects when exactly one location exists', function (): void {
     startSocialConnect($this->workspace->id, Platform::GoogleBusiness);
     PendingConnection::current()->offer(offeredGoogleBusinessLocations([
         ['id' => 'accounts/1/locations/99', 'title' => 'Abandoned picker'],
@@ -92,7 +92,7 @@ test('google business callback auto-connects when exactly one location exists', 
         Mockery::mock()->shouldReceive('user')->andReturn($socialiteUser)->getMock()
     );
 
-    $this->mock(GoogleBusinessPublisher::class, function ($mock) {
+    $this->mock(GoogleBusinessPublisher::class, function ($mock): void {
         $mock->shouldReceive('fetchLocations')->once()->with('access-token')->andReturn([
             ['id' => 'accounts/1/locations/2', 'account_name' => 'accounts/1', 'location_name' => 'locations/2', 'title' => 'Downtown Store', 'address' => null],
         ]);
@@ -120,7 +120,7 @@ test('google business callback auto-connects when exactly one location exists', 
         ->and(PendingConnection::current()?->identities() ?? [])->toBe([]);
 });
 
-test('google business callback shows the location picker when multiple locations exist', function () {
+test('google business callback shows the location picker when multiple locations exist', function (): void {
     startSocialConnect($this->workspace->id, Platform::GoogleBusiness);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -133,7 +133,7 @@ test('google business callback shows the location picker when multiple locations
         Mockery::mock()->shouldReceive('user')->andReturn($socialiteUser)->getMock()
     );
 
-    $this->mock(GoogleBusinessPublisher::class, function ($mock) {
+    $this->mock(GoogleBusinessPublisher::class, function ($mock): void {
         $mock->shouldReceive('fetchLocations')->once()->andReturn([
             ['id' => 'accounts/1/locations/2', 'account_name' => 'accounts/1', 'location_name' => 'locations/2', 'title' => 'Downtown Store', 'address' => null],
             ['id' => 'accounts/1/locations/3', 'account_name' => 'accounts/1', 'location_name' => 'locations/3', 'title' => 'Uptown Store', 'address' => null],
@@ -150,7 +150,7 @@ test('google business callback shows the location picker when multiple locations
     expect(PendingConnection::current()->identities())->toHaveCount(2);
 });
 
-test('google business callback reconnects the original location when google returns several', function () {
+test('google business callback reconnects the original location when google returns several', function (): void {
     $existingAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::GoogleBusiness,
@@ -169,7 +169,7 @@ test('google business callback reconnects the original location when google retu
         Mockery::mock()->shouldReceive('user')->andReturn($socialiteUser)->getMock()
     );
 
-    $this->mock(GoogleBusinessPublisher::class, function ($mock) {
+    $this->mock(GoogleBusinessPublisher::class, function ($mock): void {
         $mock->shouldReceive('fetchLocations')->once()->andReturn([
             ['id' => 'accounts/1/locations/2', 'account_name' => 'accounts/1', 'location_name' => 'locations/2', 'title' => 'Downtown Store', 'address' => null],
             ['id' => 'accounts/1/locations/3', 'account_name' => 'accounts/1', 'location_name' => 'locations/3', 'title' => 'Uptown Store', 'address' => null],
@@ -186,7 +186,7 @@ test('google business callback reconnects the original location when google retu
         ->and($existingAccount->fresh()->status)->toBe(Status::Connected);
 });
 
-test('the google business callback marks the google user as connecting before reading its locations', function () {
+test('the google business callback marks the google user as connecting before reading its locations', function (): void {
     startSocialConnect($this->workspace->id, Platform::GoogleBusiness);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -208,7 +208,7 @@ test('the google business callback marks the google user as connecting before re
     expect(GoogleGrantUsage::isPending('gid-1'))->toBeTrue();
 });
 
-test('google business callback fails when no locations are found', function () {
+test('google business callback fails when no locations are found', function (): void {
     startSocialConnect($this->workspace->id, Platform::GoogleBusiness);
     PendingConnection::current()->offer(offeredGoogleBusinessLocations([
         ['id' => 'accounts/1/locations/99', 'title' => 'Abandoned picker'],
@@ -224,7 +224,7 @@ test('google business callback fails when no locations are found', function () {
         Mockery::mock()->shouldReceive('user')->andReturn($socialiteUser)->getMock()
     );
 
-    $this->mock(GoogleBusinessPublisher::class, function ($mock) {
+    $this->mock(GoogleBusinessPublisher::class, function ($mock): void {
         $mock->shouldReceive('fetchLocations')->once()->andReturn([]);
     });
 
@@ -237,7 +237,7 @@ test('google business callback fails when no locations are found', function () {
         ->and(PendingConnection::current()?->identities() ?? [])->toBe([]);
 });
 
-test('google business callback connects a second location on the same network', function () {
+test('google business callback connects a second location on the same network', function (): void {
     config()->set('trypost.self_hosted', false);
 
     SocialAccount::factory()->create([
@@ -258,7 +258,7 @@ test('google business callback connects a second location on the same network', 
         Mockery::mock()->shouldReceive('user')->andReturn($socialiteUser)->getMock()
     );
 
-    $this->mock(GoogleBusinessPublisher::class, function ($mock) {
+    $this->mock(GoogleBusinessPublisher::class, function ($mock): void {
         $mock->shouldReceive('fetchLocations')->once()->andReturn([
             ['id' => 'accounts/1/locations/2', 'account_name' => 'accounts/1', 'location_name' => 'locations/2', 'title' => 'Downtown Store', 'address' => null],
         ]);
@@ -273,7 +273,7 @@ test('google business callback connects a second location on the same network', 
     expect($this->workspace->socialAccounts()->where('platform', Platform::GoogleBusiness)->count())->toBe(2);
 });
 
-test('google business callback fails with expired session', function () {
+test('google business callback fails with expired session', function (): void {
     // No session data - simulating expired session
 
     $response = $this->actingAs($this->user)->get(route('app.social.google-business.callback'));
@@ -282,14 +282,14 @@ test('google business callback fails with expired session', function () {
     expect(socialConnectFailure())->toBeNull();
 });
 
-test('the confirmation page lists the stored locations without refetching them', function () {
+test('the confirmation page lists the stored locations without refetching them', function (): void {
     startSocialConnect($this->workspace->id, Platform::GoogleBusiness);
     PendingConnection::current()->offer(offeredGoogleBusinessLocations([
         ['id' => 'accounts/1/locations/2', 'account_name' => 'accounts/1', 'location_name' => 'locations/2', 'title' => 'Downtown Store', 'address' => null],
         ['id' => 'accounts/1/locations/3', 'account_name' => 'accounts/1', 'location_name' => 'locations/3', 'title' => 'Uptown Store', 'address' => null],
     ], 'access-token', 'refresh-token'));
 
-    $this->mock(GoogleBusinessPublisher::class, function ($mock) {
+    $this->mock(GoogleBusinessPublisher::class, function ($mock): void {
         $mock->shouldNotReceive('fetchLocations');
     });
 
@@ -304,7 +304,7 @@ test('the confirmation page lists the stored locations without refetching them',
         );
 });
 
-test('the confirmation page refuses a user who cannot manage the workspace accounts', function () {
+test('the confirmation page refuses a user who cannot manage the workspace accounts', function (): void {
     $outsider = User::factory()->create();
 
     startSocialConnect($this->workspace->id, Platform::GoogleBusiness);
@@ -322,14 +322,14 @@ test('the confirmation page refuses a user who cannot manage the workspace accou
     expect(PendingConnection::current()?->identities() ?? [])->toBe([]);
 });
 
-test('finish creates the social account for the chosen location', function () {
+test('finish creates the social account for the chosen location', function (): void {
     startSocialConnect($this->workspace->id, Platform::GoogleBusiness);
     PendingConnection::current()->offer(offeredGoogleBusinessLocations([
         ['id' => 'accounts/1/locations/2', 'account_name' => 'accounts/1', 'location_name' => 'locations/2', 'title' => 'Downtown Store', 'address' => null],
         ['id' => 'accounts/1/locations/3', 'account_name' => 'accounts/1', 'location_name' => 'locations/3', 'title' => 'Uptown Store', 'address' => null],
     ], 'access-token', 'refresh-token'));
 
-    $this->mock(GoogleBusinessPublisher::class, function ($mock) {
+    $this->mock(GoogleBusinessPublisher::class, function ($mock): void {
         $mock->shouldNotReceive('fetchLocations');
         $mock->shouldReceive('fetchLocationPhoto')->once()->andReturn(null);
     });
@@ -347,7 +347,7 @@ test('finish creates the social account for the chosen location', function () {
         ->and(PendingConnection::current()?->identities() ?? [])->toBe([]);
 });
 
-test('finish refuses a location the login did not offer', function () {
+test('finish refuses a location the login did not offer', function (): void {
     startSocialConnect($this->workspace->id, Platform::GoogleBusiness);
     PendingConnection::current()->offer(offeredGoogleBusinessLocations([
         ['id' => 'accounts/1/locations/2', 'account_name' => 'accounts/1', 'location_name' => 'locations/2', 'title' => 'Downtown Store', 'address' => null],
@@ -361,7 +361,7 @@ test('finish refuses a location the login did not offer', function () {
     expect($this->workspace->socialAccounts()->where('platform', Platform::GoogleBusiness)->exists())->toBeFalse();
 });
 
-test('finish without a pending connection connects nothing', function () {
+test('finish without a pending connection connects nothing', function (): void {
     // No session data
 
     $response = $this->actingAs($this->user)
@@ -371,7 +371,7 @@ test('finish without a pending connection connects nothing', function () {
     $this->assertDatabaseCount('social_accounts', 0);
 });
 
-test('finish reconnects an existing account when a reconnect id is present', function () {
+test('finish reconnects an existing account when a reconnect id is present', function (): void {
     $existingAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::GoogleBusiness,
@@ -384,7 +384,7 @@ test('finish reconnects an existing account when a reconnect id is present', fun
         ['id' => 'accounts/1/locations/2', 'account_name' => 'accounts/1', 'location_name' => 'locations/2', 'title' => 'Downtown Store', 'address' => null],
     ], 'new-access-token', 'new-refresh-token'));
 
-    $this->mock(GoogleBusinessPublisher::class, function ($mock) {
+    $this->mock(GoogleBusinessPublisher::class, function ($mock): void {
         $mock->shouldReceive('fetchLocationPhoto')->once()->andReturn(null);
     });
 
@@ -400,7 +400,7 @@ test('finish reconnects an existing account when a reconnect id is present', fun
         ->and($existingAccount->access_token)->toBe('new-access-token');
 });
 
-test('finish refuses to repoint a reconnected account at a different location', function () {
+test('finish refuses to repoint a reconnected account at a different location', function (): void {
     $existingAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::GoogleBusiness,
@@ -415,7 +415,7 @@ test('finish refuses to repoint a reconnected account at a different location', 
         ['id' => 'accounts/1/locations/9', 'account_name' => 'accounts/1', 'location_name' => 'locations/9', 'title' => 'Airport Kiosk', 'address' => null],
     ], 'new-access-token', 'new-refresh-token'));
 
-    $this->mock(GoogleBusinessPublisher::class, function ($mock) {
+    $this->mock(GoogleBusinessPublisher::class, function ($mock): void {
         $mock->shouldReceive('fetchLocationPhoto')->once()->andReturn(null);
     });
 
@@ -433,7 +433,7 @@ test('finish refuses to repoint a reconnected account at a different location', 
         ->and(PendingConnection::current()?->identities() ?? [])->toBe([]);
 });
 
-test('google business callback stores the location profile photo as the avatar', function () {
+test('google business callback stores the location profile photo as the avatar', function (): void {
     Storage::fake();
 
     startSocialConnect($this->workspace->id, Platform::GoogleBusiness);
@@ -448,7 +448,7 @@ test('google business callback stores the location profile photo as the avatar',
         Mockery::mock()->shouldReceive('user')->andReturn($socialiteUser)->getMock()
     );
 
-    $this->mock(GoogleBusinessPublisher::class, function ($mock) {
+    $this->mock(GoogleBusinessPublisher::class, function ($mock): void {
         $mock->shouldReceive('fetchLocations')->once()->with('access-token')->andReturn([
             [
                 'id' => 'accounts/1/locations/2',
@@ -478,7 +478,7 @@ test('google business callback stores the location profile photo as the avatar',
     expect($account->getRawOriginal('avatar_url'))->not->toBeNull();
 });
 
-test('google business connect remembers the reconnect account from the query string', function () {
+test('google business connect remembers the reconnect account from the query string', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::GoogleBusiness,
@@ -504,7 +504,7 @@ test('google business connect remembers the reconnect account from the query str
         ->and(PendingConnection::current()?->reconnectId())->toBe($account->id);
 });
 
-test('google business callback reconnects a single matching location', function () {
+test('google business callback reconnects a single matching location', function (): void {
     $existingAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::GoogleBusiness,
@@ -524,7 +524,7 @@ test('google business callback reconnects a single matching location', function 
         Mockery::mock()->shouldReceive('user')->andReturn($socialiteUser)->getMock()
     );
 
-    $this->mock(GoogleBusinessPublisher::class, function ($mock) {
+    $this->mock(GoogleBusinessPublisher::class, function ($mock): void {
         $mock->shouldReceive('fetchLocations')->once()->andReturn([
             ['id' => 'accounts/1/locations/2', 'account_name' => 'accounts/1', 'location_name' => 'locations/2', 'title' => 'Downtown Store', 'address' => null],
         ]);
@@ -541,7 +541,7 @@ test('google business callback reconnects a single matching location', function 
         ->and($existingAccount->fresh()->access_token)->toBe('new-access-token');
 });
 
-test('google business callback fails reconnect when the original location is missing', function () {
+test('google business callback fails reconnect when the original location is missing', function (): void {
     $existingAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::GoogleBusiness,
@@ -561,7 +561,7 @@ test('google business callback fails reconnect when the original location is mis
         Mockery::mock()->shouldReceive('user')->andReturn($socialiteUser)->getMock()
     );
 
-    $this->mock(GoogleBusinessPublisher::class, function ($mock) {
+    $this->mock(GoogleBusinessPublisher::class, function ($mock): void {
         $mock->shouldReceive('fetchLocations')->once()->andReturn([
             ['id' => 'accounts/1/locations/9', 'account_name' => 'accounts/1', 'location_name' => 'locations/9', 'title' => 'Airport Kiosk', 'address' => null],
         ]);
@@ -576,7 +576,7 @@ test('google business callback fails reconnect when the original location is mis
         ->and($this->workspace->socialAccounts()->where('platform', Platform::GoogleBusiness)->count())->toBe(1);
 });
 
-test('google business callback stores the maps uri on the account', function () {
+test('google business callback stores the maps uri on the account', function (): void {
     startSocialConnect($this->workspace->id, Platform::GoogleBusiness);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -589,7 +589,7 @@ test('google business callback stores the maps uri on the account', function () 
         Mockery::mock()->shouldReceive('user')->andReturn($socialiteUser)->getMock()
     );
 
-    $this->mock(GoogleBusinessPublisher::class, function ($mock) {
+    $this->mock(GoogleBusinessPublisher::class, function ($mock): void {
         $mock->shouldReceive('fetchLocations')->once()->andReturn([
             [
                 'id' => 'accounts/1/locations/2',
@@ -610,13 +610,13 @@ test('google business callback stores the maps uri on the account', function () 
     expect($account->meta['maps_uri'])->toBe('https://maps.google.com/?cid=123');
 });
 
-test('finish forgets oauth tokens when connecting the location throws', function () {
+test('finish forgets oauth tokens when connecting the location throws', function (): void {
     startSocialConnect($this->workspace->id, Platform::GoogleBusiness);
     PendingConnection::current()->offer(offeredGoogleBusinessLocations([
         ['id' => 'accounts/1/locations/2', 'account_name' => 'accounts/1', 'location_name' => 'locations/2', 'title' => 'Downtown Store', 'address' => null],
     ], 'access-token', 'refresh-token'));
 
-    $this->mock(GoogleBusinessPublisher::class, function ($mock) {
+    $this->mock(GoogleBusinessPublisher::class, function ($mock): void {
         $mock->shouldReceive('fetchLocationPhoto')->once()->andThrow(new RuntimeException('photo failed'));
     });
 
@@ -630,7 +630,7 @@ test('finish forgets oauth tokens when connecting the location throws', function
         ->and($this->workspace->socialAccounts()->where('platform', Platform::GoogleBusiness)->exists())->toBeFalse();
 });
 
-test('finish through another google account never keeps the refresh token of the account it leaves', function () {
+test('finish through another google account never keeps the refresh token of the account it leaves', function (): void {
     Queue::fake([RevokeGoogleGrant::class]);
     $existingAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -660,7 +660,7 @@ test('finish through another google account never keeps the refresh token of the
         && $job->token === 'refresh-of-the-other-account');
 });
 
-test('finish keeps the existing refresh token when google omits a new one', function () {
+test('finish keeps the existing refresh token when google omits a new one', function (): void {
     $existingAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::GoogleBusiness,
@@ -676,7 +676,7 @@ test('finish keeps the existing refresh token when google omits a new one', func
         ['id' => 'accounts/1/locations/2', 'account_name' => 'accounts/1', 'location_name' => 'locations/2', 'title' => 'Downtown Store', 'address' => null],
     ], 'new-access-token', null));
 
-    $this->mock(GoogleBusinessPublisher::class, function ($mock) {
+    $this->mock(GoogleBusinessPublisher::class, function ($mock): void {
         $mock->shouldReceive('fetchLocationPhoto')->once()->andReturn(null);
     });
 

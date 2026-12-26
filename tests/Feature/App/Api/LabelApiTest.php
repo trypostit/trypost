@@ -10,7 +10,7 @@ function createLabelApiToken(array $overrides = []): array
     return createApiTestToken($overrides);
 }
 
-test('list labels', function () {
+test('list labels', function (): void {
     $result = createLabelApiToken();
 
     WorkspaceLabel::factory()->count(3)->create([
@@ -28,7 +28,7 @@ test('list labels', function () {
     $response->assertJsonCount(3, 'data');
 });
 
-test('create label', function () {
+test('create label', function (): void {
     $result = createLabelApiToken();
 
     $response = $this->withHeaders([
@@ -49,7 +49,7 @@ test('create label', function () {
     expect($result['workspace']->labels()->count())->toBe(1);
 });
 
-test('create label validation errors', function () {
+test('create label validation errors', function (): void {
     $result = createLabelApiToken();
 
     $response = $this->withHeaders([
@@ -64,7 +64,7 @@ test('create label validation errors', function () {
     $response->assertJsonValidationErrors(['name', 'color']);
 });
 
-test('create label validates color format', function () {
+test('create label validates color format', function (): void {
     $result = createLabelApiToken();
 
     $response = $this->withHeaders([
@@ -82,7 +82,7 @@ test('create label validates color format', function () {
     $response->assertJsonValidationErrors(['color']);
 });
 
-test('update label', function () {
+test('update label', function (): void {
     $result = createLabelApiToken();
 
     $label = WorkspaceLabel::factory()->create([
@@ -107,7 +107,7 @@ test('update label', function () {
     $response->assertJsonPath('color', '#FFFFFF');
 });
 
-test('delete label', function () {
+test('delete label', function (): void {
     $result = createLabelApiToken();
 
     $label = WorkspaceLabel::factory()->create([
@@ -127,7 +127,7 @@ test('delete label', function () {
     expect(WorkspaceLabel::find($label->id))->toBeNull();
 });
 
-test('cannot access labels from another workspace', function () {
+test('cannot access labels from another workspace', function (): void {
     $result = createLabelApiToken();
 
     $otherWorkspace = Workspace::factory()->create();
@@ -149,7 +149,7 @@ test('cannot access labels from another workspace', function () {
     $response->assertNotFound();
 });
 
-test('cannot update label from another workspace', function () {
+test('cannot update label from another workspace', function (): void {
     $result = createLabelApiToken();
     $otherWorkspace = Workspace::factory()->create();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $otherWorkspace->id]);
@@ -162,7 +162,7 @@ test('cannot update label from another workspace', function () {
         ->assertNotFound();
 });
 
-test('update label validation errors', function () {
+test('update label validation errors', function (): void {
     $result = createLabelApiToken();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => data_get($result, 'workspace')->id]);
 
@@ -171,7 +171,7 @@ test('update label validation errors', function () {
         ->assertUnprocessable();
 });
 
-test('update label validates color format', function () {
+test('update label validates color format', function (): void {
     $result = createLabelApiToken();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => data_get($result, 'workspace')->id]);
 
@@ -183,7 +183,7 @@ test('update label validates color format', function () {
         ->assertUnprocessable();
 });
 
-test('list labels returns correct structure', function () {
+test('list labels returns correct structure', function (): void {
     $result = createLabelApiToken();
     WorkspaceLabel::factory()->create(['workspace_id' => data_get($result, 'workspace')->id]);
 
@@ -195,7 +195,7 @@ test('list labels returns correct structure', function () {
         ]);
 });
 
-test('cannot delete label from another workspace', function () {
+test('cannot delete label from another workspace', function (): void {
     $result = createLabelApiToken();
     $otherWorkspace = Workspace::factory()->create();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $otherWorkspace->id]);

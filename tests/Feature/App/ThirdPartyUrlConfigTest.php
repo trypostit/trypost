@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-test('a third-party URL set with a trailing slash comes back without it', function () {
+test('a third-party URL set with a trailing slash comes back without it', function (): void {
     $config = configWith('trypost', [
         'FACEBOOK_GRAPH_API' => 'https://graph.facebook.com/v25.0/',
         'BLUESKY_DEFAULT_SERVICE' => 'https://pds.example.test/',
@@ -12,18 +12,18 @@ test('a third-party URL set with a trailing slash comes back without it', functi
         ->and(data_get($config, 'platforms.bluesky.default_service'))->toBe('https://pds.example.test');
 });
 
-test('a third-party URL left unset keeps its default', function () {
+test('a third-party URL left unset keeps its default', function (): void {
     expect(data_get(configWith('trypost', []), 'platforms.x.api'))->toBe('https://api.x.com/2');
 });
 
-test('facebook uses graph api v27, which labels posts as AI-generated, and instagram through facebook keeps its own version', function () {
+test('facebook uses graph api v27, which labels posts as AI-generated, and instagram through facebook keeps its own version', function (): void {
     $config = configWith('trypost', []);
 
     expect(data_get($config, 'platforms.facebook.graph_api'))->toBe('https://graph.facebook.com/v27.0')
         ->and(data_get($config, 'platforms.instagram-facebook.graph_api'))->toBe('https://graph.facebook.com/v25.0');
 });
 
-test('loading the config with a variable puts the environment back as it was', function () {
+test('loading the config with a variable puts the environment back as it was', function (): void {
     putenv('TELEGRAM_API=https://telegram.example.test');
     $_ENV['TELEGRAM_API'] = $_SERVER['TELEGRAM_API'] = 'https://telegram.example.test';
 

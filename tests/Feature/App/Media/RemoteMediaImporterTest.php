@@ -14,14 +14,14 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 
     $this->workspace = Workspace::factory()->create();
     $this->importer = app(RemoteMediaImporter::class);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     HeicConverter::flush();
 });
 
@@ -30,7 +30,7 @@ function importerFixture(string $name): string
     return file_get_contents(base_path("tests/fixtures/{$name}"));
 }
 
-test('imports each type as a temporary upload with its source meta', function (string $body, string $filename, MediaType $type, string $mime) {
+test('imports each type as a temporary upload with its source meta', function (string $body, string $filename, MediaType $type, string $mime): void {
     Http::fake(['https://93.184.216.34/*' => Http::response($body, 200, ['Content-Type' => 'application/octet-stream'])]);
 
     $result = $this->importer->import(
@@ -68,7 +68,7 @@ test('imports each type as a temporary upload with its source meta', function (s
     'pdf' => fn () => ["%PDF-1.4\n1 0 obj\n<< /Type /Catalog >>\nendobj\ntrailer\n<< /Root 1 0 R >>\n%%EOF\n", 'deck.pdf', MediaType::Document, 'application/pdf'],
 ]);
 
-test('a host outside the allowlist fails without a request', function () {
+test('a host outside the allowlist fails without a request', function (): void {
     Http::fake();
 
     $result = $this->importer->import(
@@ -85,7 +85,7 @@ test('a host outside the allowlist fails without a request', function () {
     Http::assertNothingSent();
 });
 
-test('a wildcard host matches subdomains only', function () {
+test('a wildcard host matches subdomains only', function (): void {
     config(['trypost.security.allow_private_network' => true]);
     Http::fake(['https://lh3.googleusercontent.com/*' => Http::response(importerFixture('1x1.png'))]);
 
@@ -100,7 +100,7 @@ test('a wildcard host matches subdomains only', function () {
     Http::assertSentCount(1);
 });
 
-test('a redirect to a disallowed host fails and the second host is never requested', function () {
+test('a redirect to a disallowed host fails and the second host is never requested', function (): void {
     Http::fake([
         'https://93.184.216.34/start' => Http::response('', 302, ['Location' => 'https://93.184.216.35/photo.png']),
         'https://93.184.216.35/*' => Http::response(importerFixture('1x1.png')),
@@ -120,7 +120,7 @@ test('a redirect to a disallowed host fails and the second host is never request
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '93.184.216.35'));
 });
 
-test('a redirect within the allowlist is followed', function () {
+test('a redirect within the allowlist is followed', function (): void {
     Http::fake([
         'https://93.184.216.34/start' => Http::response('', 302, ['Location' => 'https://93.184.216.35/photo.png']),
         'https://93.184.216.35/*' => Http::response(importerFixture('1x1.png')),
@@ -137,7 +137,7 @@ test('a redirect within the allowlist is followed', function () {
     expect($result->succeeded())->toBeTrue();
 });
 
-test('redirects are refused unless asked for, and the target is never requested', function () {
+test('redirects are refused unless asked for, and the target is never requested', function (): void {
     Http::fake([
         'https://93.184.216.34/start' => Http::response('', 302, ['Location' => 'https://93.184.216.35/photo.png']),
         'https://93.184.216.35/*' => Http::response(importerFixture('1x1.png')),
@@ -156,7 +156,7 @@ test('redirects are refused unless asked for, and the target is never requested'
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '93.184.216.35'));
 });
 
-test('a transfer that runs past its deadline fails as unreachable and leaves no row or temp file', function () {
+test('a transfer that runs past its deadline fails as unreachable and leaves no row or temp file', function (): void {
     Http::fake([
         'https://93.184.216.34/start' => function () {
             $this->travel(5)->minutes();
@@ -184,7 +184,7 @@ test('a transfer that runs past its deadline fails as unreachable and leaves no 
     Http::assertNotSent(fn (Request $request): bool => str_ends_with($request->url(), '/photo.png'));
 });
 
-test('a transfer that ends past its deadline stores nothing', function () {
+test('a transfer that ends past its deadline stores nothing', function (): void {
     Http::fake([
         'https://93.184.216.34/*' => function () {
             $this->travel(5)->minutes();
@@ -206,7 +206,7 @@ test('a transfer that ends past its deadline stores nothing', function () {
         ->and(Storage::allFiles())->toBe([]);
 });
 
-test('a private address fails without a request', function () {
+test('a private address fails without a request', function (): void {
     Http::fake();
 
     $result = $this->importer->import(
@@ -222,7 +222,7 @@ test('a private address fails without a request', function () {
     Http::assertNothingSent();
 });
 
-test('HEIC bytes labelled as PNG are refused while conversion is off', function () {
+test('HEIC bytes labelled as PNG are refused while conversion is off', function (): void {
     config(['trypost.media.heic_conversion' => false]);
     HeicConverter::flush();
     Http::fake(['https://93.184.216.34/*' => Http::response(importerFixture('sample.heic'), 200, ['Content-Type' => 'image/png'])]);
@@ -238,7 +238,7 @@ test('HEIC bytes labelled as PNG are refused while conversion is off', function 
         ->and(Media::query()->count())->toBe(0);
 });
 
-test('a type outside the allowed types is refused', function () {
+test('a type outside the allowed types is refused', function (): void {
     Http::fake(['https://93.184.216.34/*' => Http::response(importerFixture('sample.mp4'))]);
 
     $result = $this->importer->import(
@@ -251,7 +251,7 @@ test('a type outside the allowed types is refused', function () {
     expect($result->failure)->toBe(ImportedFile::TYPE_NOT_ALLOWED);
 });
 
-test('an image over its cap fails and leaves no row, stored file or temp file', function () {
+test('an image over its cap fails and leaves no row, stored file or temp file', function (): void {
     config(['trypost.media.max_size_mb.image' => 1]);
     Http::fake(['https://93.184.216.34/*' => Http::response(importerFixture('1x1.png').str_repeat('0', 1024 * 1024 + 1))]);
     $before = glob(sys_get_temp_dir().'/media_*') ?: [];
@@ -269,7 +269,7 @@ test('an image over its cap fails and leaves no row, stored file or temp file', 
         ->and(glob(sys_get_temp_dir().'/media_*') ?: [])->toBe($before);
 });
 
-test('an unsuccessful response is unreachable', function () {
+test('an unsuccessful response is unreachable', function (): void {
     Http::fake(['https://93.184.216.34/*' => Http::response('nope', 404)]);
 
     $result = $this->importer->import($this->workspace, new RemoteFile('https://93.184.216.34/x.png', 'x.png'), MediaType::cases(), 30);
@@ -277,7 +277,7 @@ test('an unsuccessful response is unreachable', function () {
     expect($result->failure)->toBe(ImportedFile::UNREACHABLE);
 });
 
-test('custom headers are sent', function () {
+test('custom headers are sent', function (): void {
     Http::fake(['https://93.184.216.34/*' => Http::response(importerFixture('1x1.png'))]);
 
     $this->importer->import(
@@ -290,7 +290,7 @@ test('custom headers are sent', function () {
     Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization', 'Bearer secret-token'));
 });
 
-test('the filename is basenamed, capped at 255 characters and falls back to the MIME extension', function (string $given, string $expected) {
+test('the filename is basenamed, capped at 255 characters and falls back to the MIME extension', function (string $given, string $expected): void {
     Http::fake(['https://93.184.216.34/*' => Http::response(importerFixture('1x1.png'))]);
 
     $media = $this->importer->import($this->workspace, new RemoteFile('https://93.184.216.34/x', $given), MediaType::cases(), 30)->media;

@@ -106,7 +106,7 @@ function connectConfirmPath(string $route, mixed ...$parameters): string
     return (string) parse_url(route($route, ...$parameters), PHP_URL_PATH);
 }
 
-test('several pages: pick some, select all, and finish on the first connected channel', function () {
+test('several pages: pick some, select all, and finish on the first connected channel', function (): void {
     $user = connectConfirmAdmin();
     $this->actingAs($user);
     connectConfirmFacebookPages();
@@ -143,7 +143,7 @@ test('several pages: pick some, select all, and finish on the first connected ch
     $page->assertVisible('@goal-flow')->assertNoJavaScriptErrors();
 });
 
-test('pages already connected stay in place, locked, uncounted and skipped by select all', function () {
+test('pages already connected stay in place, locked, uncounted and skipped by select all', function (): void {
     $user = connectConfirmAdmin();
     $connected = SocialAccount::factory()->facebook()->create([
         'workspace_id' => $user->current_workspace_id,
@@ -190,7 +190,7 @@ test('pages already connected stay in place, locked, uncounted and skipped by se
     $page->assertNoJavaScriptErrors();
 });
 
-test('when every page is already connected the list is locked and says so', function () {
+test('when every page is already connected the list is locked and says so', function (): void {
     $user = connectConfirmAdmin();
     foreach (['page-1', 'page-2', 'page-3'] as $pageId) {
         SocialAccount::factory()->facebook()->create([
@@ -224,7 +224,7 @@ test('when every page is already connected the list is locked and says so', func
     $page->assertNoJavaScriptErrors();
 });
 
-test('a cancelled consent shows the cancelled state with try again and back', function () {
+test('a cancelled consent shows the cancelled state with try again and back', function (): void {
     $user = connectConfirmAdmin();
     $this->actingAs($user);
     stubConnectConfirmProvider('x', 'app.social.x.callback', ['error' => 'access_denied'], connectConfirmXLogin());
@@ -247,7 +247,7 @@ test('a cancelled consent shows the cancelled state with try again and back', fu
     $page->assertNoJavaScriptErrors();
 });
 
-test('the close button leaves without connecting, back to where the connection started', function () {
+test('the close button leaves without connecting, back to where the connection started', function (): void {
     $this->actingAs(connectConfirmAdmin());
     connectConfirmFacebookPages();
 
@@ -262,7 +262,7 @@ test('the close button leaves without connecting, back to where the connection s
     $page->assertNoJavaScriptErrors();
 });
 
-test('need help opens the connection guide, the docs and what to do when an account is missing', function () {
+test('need help opens the connection guide, the docs and what to do when an account is missing', function (): void {
     $this->actingAs(connectConfirmAdmin());
     connectConfirmFacebookPages();
 
@@ -287,7 +287,7 @@ test('need help opens the connection guide, the docs and what to do when an acco
     $page->assertSeeIn('@connect-help-missing', __('accounts.connect.help.missing'))->assertNoJavaScriptErrors();
 });
 
-test('on a phone the cards fill the width and the footer stays in view', function () {
+test('on a phone the cards fill the width and the footer stays in view', function (): void {
     $this->actingAs(connectConfirmAdmin());
     connectConfirmFacebookPages();
 
@@ -317,7 +317,7 @@ test('on a phone the cards fill the width and the footer stays in view', functio
     $page->assertNoJavaScriptErrors();
 });
 
-test('the bluesky and mastodon steps use the same page with the TryPost mark next to the network logo', function (string $route, string $platform, string $title, string $hint) {
+test('the bluesky and mastodon steps use the same page with the TryPost mark next to the network logo', function (string $route, string $platform, string $title, string $hint): void {
     $this->actingAs(connectConfirmAdmin());
 
     $page = visit(route($route))->resize(1280, 900);
@@ -344,7 +344,7 @@ test('the bluesky and mastodon steps use the same page with the TryPost mark nex
     'mastodon' => ['app.social.mastodon.connect', 'mastodon', 'accounts.mastodon.title', 'mastodon-instance-hint'],
 ]);
 
-test('bluesky shows the email confirmation requirement instead of allowing connection', function () {
+test('bluesky shows the email confirmation requirement instead of allowing connection', function (): void {
     $user = connectConfirmAdmin();
     $this->actingAs($user);
 
@@ -372,7 +372,7 @@ test('bluesky shows the email confirmation requirement instead of allowing conne
     expect($user->currentWorkspace->socialAccounts()->count())->toBe(0);
 });
 
-test('a bluesky connection started without a return page finishes on its channel page', function () {
+test('a bluesky connection started without a return page finishes on its channel page', function (): void {
     $user = connectConfirmAdmin();
     $this->actingAs($user);
     $service = config('trypost.platforms.bluesky.default_service');
@@ -404,7 +404,7 @@ test('a bluesky connection started without a return page finishes on its channel
     $page->assertNoJavaScriptErrors();
 });
 
-test('the fragment a network appends to its redirect is cleared from the address bar', function () {
+test('the fragment a network appends to its redirect is cleared from the address bar', function (): void {
     $this->actingAs(connectConfirmAdmin());
 
     $page = visit(route('app.social.connect.show', Platform::Threads).'#_')->resize(1280, 900);
@@ -414,7 +414,7 @@ test('the fragment a network appends to its redirect is cleared from the address
     $page->assertNoJavaScriptErrors();
 });
 
-test('the bluesky and mastodon forms use the standard field layout with hints under the inputs', function () {
+test('the bluesky and mastodon forms use the standard field layout with hints under the inputs', function (): void {
     $this->actingAs(connectConfirmAdmin());
 
     $page = visit(route('app.social.bluesky.connect'))->resize(600, 700);
@@ -433,7 +433,7 @@ test('the bluesky and mastodon forms use the standard field layout with hints un
     expect($page->script("document.querySelectorAll('[role=\"alert\"], [data-slot=\"alert\"]').length"))->toBe(0);
 });
 
-test('the fragment a network appends to the callback is gone once the confirmation page shows', function (string $fragment) {
+test('the fragment a network appends to the callback is gone once the confirmation page shows', function (string $fragment): void {
     $this->actingAs(connectConfirmAdmin());
     stubConnectConfirmProvider('x', 'app.social.x.callback', ['code' => 'code-1'], connectConfirmXLogin(), $fragment);
 
@@ -445,7 +445,7 @@ test('the fragment a network appends to the callback is gone once the confirmati
     $page->assertNoJavaScriptErrors();
 })->with(['#_=_']);
 
-test('finish shows its loading state and stays disabled while the connection is saved', function () {
+test('finish shows its loading state and stays disabled while the connection is saved', function (): void {
     $user = connectConfirmAdmin();
     $this->actingAs($user);
     connectConfirmFacebookPages();
@@ -482,7 +482,7 @@ test('finish shows its loading state and stays disabled while the connection is 
     $page->assertNoJavaScriptErrors();
 });
 
-test('the header shows the TryPost mark and the network logo on tiles of the same size, each logo centered in its tile', function (string $route, string $platform) {
+test('the header shows the TryPost mark and the network logo on tiles of the same size, each logo centered in its tile', function (string $route, string $platform): void {
     $this->actingAs(connectConfirmAdmin());
 
     $page = visit(route($route))->resize(1280, 900);

@@ -11,7 +11,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
@@ -27,7 +27,7 @@ $target = function (array $attributes = []) {
     ]);
 };
 
-test('it dispatches a reconciliation for every target still awaiting review', function () use ($target) {
+test('it dispatches a reconciliation for every target still awaiting review', function () use ($target): void {
     $awaiting = $target();
     $published = $target(['status' => PostStatus::Published, 'publish_status' => PlatformStatus::Published]);
 
@@ -44,7 +44,7 @@ test('it dispatches a reconciliation for every target still awaiting review', fu
     );
 });
 
-test('it leaves a target alone until the reconciliation interval has passed', function () use ($target) {
+test('it leaves a target alone until the reconciliation interval has passed', function () use ($target): void {
     $target(['last_reconciled_at' => now()->subSeconds(30)]);
 
     $this->artisan('social:reconcile-google-business-posts')->assertSuccessful();
@@ -52,7 +52,7 @@ test('it leaves a target alone until the reconciliation interval has passed', fu
     Queue::assertNotPushed(ReconcileGoogleBusinessPost::class);
 });
 
-test('it dispatches again once the reconciliation interval has passed', function () use ($target) {
+test('it dispatches again once the reconciliation interval has passed', function () use ($target): void {
     $awaiting = $target(['last_reconciled_at' => now()->subMinutes(6)]);
 
     $this->artisan('social:reconcile-google-business-posts')->assertSuccessful();
@@ -63,7 +63,7 @@ test('it dispatches again once the reconciliation interval has passed', function
     );
 });
 
-test('it skips a target that has no remote post id', function () use ($target) {
+test('it skips a target that has no remote post id', function () use ($target): void {
     $target(['platform_post_id' => null]);
 
     $this->artisan('social:reconcile-google-business-posts')->assertSuccessful();

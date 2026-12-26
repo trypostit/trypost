@@ -20,7 +20,7 @@ use App\Models\WorkspaceLabel;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\Fluent\AssertableJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
@@ -33,7 +33,7 @@ beforeEach(function () {
     ]);
 });
 
-test('list posts returns wrapped posts array with PostResource shape', function () {
+test('list posts returns wrapped posts array with PostResource shape', function (): void {
     Post::factory()->count(3)->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -43,8 +43,8 @@ test('list posts returns wrapped posts array with PostResource shape', function 
         ->tool(ListPostsTool::class, []);
 
     $response->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
-            $json->has('posts', 3, function (AssertableJson $post) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
+            $json->has('posts', 3, function (AssertableJson $post): void {
                 $post->hasAll(['id', 'post_group_id', 'author', 'content', 'media', 'status', 'schedule_mode', 'scheduled_at', 'published_at', 'approval_requested_by', 'approval_requested_at', 'approved_by', 'approved_at', 'recurrence', 'origin', 'publish_status', 'platform', 'content_type', 'meta', 'platform_url', 'error_message', 'display_name', 'display_username', 'display_avatar', 'social_account', 'labels', 'created_at', 'updated_at'])
                     ->missing('platforms')
                     ->missing('user_id')
@@ -53,7 +53,7 @@ test('list posts returns wrapped posts array with PostResource shape', function 
         });
 });
 
-test('list posts only returns own workspace posts', function () {
+test('list posts only returns own workspace posts', function (): void {
     Post::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
 
     $otherWorkspace = Workspace::factory()->create();
@@ -63,12 +63,12 @@ test('list posts only returns own workspace posts', function () {
         ->tool(ListPostsTool::class, []);
 
     $response->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->has('posts', 1)->etc();
         });
 });
 
-test('list posts filters by content search', function () {
+test('list posts filters by content search', function (): void {
     $matching = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -84,14 +84,14 @@ test('list posts filters by content search', function () {
         ->tool(ListPostsTool::class, ['search' => 'marketing']);
 
     $response->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) use ($matching) {
-            $json->has('posts', 1, function (AssertableJson $post) use ($matching) {
+        ->assertStructuredContent(function (AssertableJson $json) use ($matching): void {
+            $json->has('posts', 1, function (AssertableJson $post) use ($matching): void {
                 $post->where('id', $matching->id)->etc();
             })->etc();
         });
 });
 
-test('list posts search is case insensitive', function () {
+test('list posts search is case insensitive', function (): void {
     Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -107,12 +107,12 @@ test('list posts search is case insensitive', function () {
         ->tool(ListPostsTool::class, ['search' => 'marketing']);
 
     $response->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->has('posts', 1)->etc();
         });
 });
 
-test('get post returns PostResource shape', function () {
+test('get post returns PostResource shape', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -123,7 +123,7 @@ test('get post returns PostResource shape', function () {
         ->tool(GetPostTool::class, ['post_id' => $post->id]);
 
     $response->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) use ($post) {
+        ->assertStructuredContent(function (AssertableJson $json) use ($post): void {
             $json->where('id', $post->id)
                 ->where('content', 'Hello world')
                 ->missing('user_id')
@@ -132,7 +132,7 @@ test('get post returns PostResource shape', function () {
         });
 });
 
-test('get post 404 from another workspace', function () {
+test('get post 404 from another workspace', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $post = Post::factory()->create(['workspace_id' => $otherWorkspace->id, 'user_id' => $this->user->id]);
 
@@ -142,7 +142,7 @@ test('get post 404 from another workspace', function () {
     $response->assertHasErrors(['Post not found.']);
 });
 
-test('create post with content and date', function () {
+test('create post with content and date', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(CreatePostTool::class, [
             'content' => 'My new post',
@@ -152,7 +152,7 @@ test('create post with content and date', function () {
         ]);
 
     $response->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->where('content', 'My new post')
                 ->where('status', 'draft')
                 ->where('scheduled_at', '2037-12-31 15:30:00')
@@ -164,7 +164,7 @@ test('create post with content and date', function () {
     expect($post->created_via)->toBe(CreatedVia::Mcp);
 });
 
-test('create post creates unscheduled draft without a schedule', function (string $case) {
+test('create post creates unscheduled draft without a schedule', function (string $case): void {
     $payload = match ($case) {
         'empty' => [
             'social_account_id' => $this->socialAccount->id,
@@ -201,7 +201,7 @@ test('create post creates unscheduled draft without a schedule', function (strin
     'explicit null schedule' => ['null'],
 ]);
 
-test('create post stores the chosen social account on the post', function () {
+test('create post stores the chosen social account on the post', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(CreatePostTool::class, [
             'content' => 'with an account',
@@ -217,7 +217,7 @@ test('create post stores the chosen social account on the post', function () {
         ->and($post->content_type->value)->toBe('linkedin_post');
 });
 
-test('the single MCP create tool adopts a temporary upload submitted by id', function () {
+test('the single MCP create tool adopts a temporary upload submitted by id', function (): void {
     $asset = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
 
     TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
@@ -232,7 +232,7 @@ test('the single MCP create tool adopts a temporary upload submitted by id', fun
         ->and(data_get($post->media, '0.id'))->toBe($asset->id);
 });
 
-test('the single MCP create tool rejects the removed platforms input', function () {
+test('the single MCP create tool rejects the removed platforms input', function (): void {
     $secondAccount = SocialAccount::factory()->linkedin()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -249,7 +249,7 @@ test('the single MCP create tool rejects the removed platforms input', function 
     expect(Post::query()->where('workspace_id', $this->workspace->id)->count())->toBe(0);
 });
 
-test('the MCP batch tool creates ordered independent posts', function () {
+test('the MCP batch tool creates ordered independent posts', function (): void {
     $secondAccount = SocialAccount::factory()->linkedin()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -261,7 +261,7 @@ test('the MCP batch tool creates ordered independent posts', function () {
             ['social_account_id' => $secondAccount->id, 'content_type' => 'linkedin_post', 'content' => 'Second first'],
             ['social_account_id' => $this->socialAccount->id, 'content_type' => 'linkedin_post'],
         ],
-    ])->assertOk()->assertStructuredContent(function (AssertableJson $json) {
+    ])->assertOk()->assertStructuredContent(function (AssertableJson $json): void {
         $json->has('posts', 2)
             ->where('posts.0.content', 'Second first')
             ->where('posts.1.content', 'Base')
@@ -271,7 +271,7 @@ test('the MCP batch tool creates ordered independent posts', function () {
     expect(Post::query()->where('workspace_id', $this->workspace->id)->count())->toBe(2);
 });
 
-test('the MCP batch tool rejects a foreign account without creating a partial batch', function () {
+test('the MCP batch tool rejects a foreign account without creating a partial batch', function (): void {
     $foreignWorkspace = Workspace::factory()->create();
     $foreignAccount = SocialAccount::factory()->linkedin()->create([
         'workspace_id' => $foreignWorkspace->id,
@@ -288,7 +288,7 @@ test('the MCP batch tool rejects a foreign account without creating a partial ba
     expect(Post::query()->where('workspace_id', $this->workspace->id)->count())->toBe(0);
 });
 
-test('the MCP edit tool rejects a replacement social account', function () {
+test('the MCP edit tool rejects a replacement social account', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
     ]);
@@ -302,14 +302,14 @@ test('the MCP edit tool rejects a replacement social account', function () {
     expect($post->fresh()->social_account_id)->toBe($this->socialAccount->id);
 });
 
-test('create post rejects scheduled_at in the past', function () {
+test('create post rejects scheduled_at in the past', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(CreatePostTool::class, ['scheduled_at' => '2020-01-01T00:00:00Z']);
 
     $response->assertHasErrors();
 });
 
-test('create post rejects a content_type not in the enum', function () {
+test('create post rejects a content_type not in the enum', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(CreatePostTool::class, [
             'social_account_id' => $this->socialAccount->id,
@@ -319,7 +319,7 @@ test('create post rejects a content_type not in the enum', function () {
     $response->assertHasErrors();
 });
 
-test('create post rejects instagram_carousel — carousel is not a stored content_type', function () {
+test('create post rejects instagram_carousel — carousel is not a stored content_type', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(CreatePostTool::class, [
             'social_account_id' => $this->socialAccount->id,
@@ -329,7 +329,7 @@ test('create post rejects instagram_carousel — carousel is not a stored conten
     $response->assertHasErrors();
 });
 
-test('update post rejects instagram_carousel — carousel is not a stored content_type', function () {
+test('update post rejects instagram_carousel — carousel is not a stored content_type', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
     ]);
@@ -343,7 +343,7 @@ test('update post rejects instagram_carousel — carousel is not a stored conten
     $response->assertHasErrors();
 });
 
-test('create post rejects a content_type that does not match the social account platform', function () {
+test('create post rejects a content_type that does not match the social account platform', function (): void {
     // x_post on a LinkedIn account — ContentTypeMatchesPlatform should reject.
     $response = TryPostServer::actingAs($this->user)
         ->tool(CreatePostTool::class, [
@@ -354,7 +354,7 @@ test('create post rejects a content_type that does not match the social account 
     $response->assertHasErrors();
 });
 
-test('create post rejects a label_id from another workspace', function () {
+test('create post rejects a label_id from another workspace', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $foreignLabel = WorkspaceLabel::factory()->create(['workspace_id' => $otherWorkspace->id]);
 
@@ -368,7 +368,7 @@ test('create post rejects a label_id from another workspace', function () {
     $response->assertHasErrors();
 });
 
-test('create post rejects a deleted label', function () {
+test('create post rejects a deleted label', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $label->delete();
 
@@ -381,7 +381,7 @@ test('create post rejects a deleted label', function () {
         ->assertHasErrors();
 });
 
-test('delete post removes from db', function () {
+test('delete post removes from db', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -396,7 +396,7 @@ test('delete post removes from db', function () {
     expect(Post::find($post->id))->toBeNull();
 });
 
-test('delete post 404 from another workspace', function () {
+test('delete post 404 from another workspace', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $post = Post::factory()->create(['workspace_id' => $otherWorkspace->id, 'user_id' => $this->user->id]);
 
@@ -406,21 +406,21 @@ test('delete post 404 from another workspace', function () {
     $response->assertHasErrors(['Post not found.']);
 });
 
-test('get post validates post_id required', function () {
+test('get post validates post_id required', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(GetPostTool::class, []);
 
     $response->assertHasErrors();
 });
 
-test('delete post validates post_id required', function () {
+test('delete post validates post_id required', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(DeletePostTool::class, []);
 
     $response->assertHasErrors();
 });
 
-test('create post persists platform meta (link_preview)', function () {
+test('create post persists platform meta (link_preview)', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(CreatePostTool::class, [
             'social_account_id' => $this->socialAccount->id,
@@ -435,7 +435,7 @@ test('create post persists platform meta (link_preview)', function () {
         ->and($post->meta['link_preview'])->toBeFalse();
 });
 
-test('create post no longer stores an aspect_ratio meta', function () {
+test('create post no longer stores an aspect_ratio meta', function (): void {
     TryPostServer::actingAs($this->user)
         ->tool(CreatePostTool::class, [
             'social_account_id' => $this->socialAccount->id,
@@ -448,7 +448,7 @@ test('create post no longer stores an aspect_ratio meta', function () {
     expect(data_get($post->meta, 'aspect_ratio'))->toBeNull();
 });
 
-test('create post rejects an invalid link_preview', function () {
+test('create post rejects an invalid link_preview', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(CreatePostTool::class, [
             'social_account_id' => $this->socialAccount->id,
@@ -459,7 +459,7 @@ test('create post rejects an invalid link_preview', function () {
     $response->assertHasErrors();
 });
 
-test('update post rejects an invalid link_preview', function () {
+test('update post rejects an invalid link_preview', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
     ]);
@@ -473,7 +473,7 @@ test('update post rejects an invalid link_preview', function () {
     $response->assertHasErrors();
 });
 
-test('create post returns the platform meta in the response (read-back)', function () {
+test('create post returns the platform meta in the response (read-back)', function (): void {
     TryPostServer::actingAs($this->user)
         ->tool(CreatePostTool::class, [
             'social_account_id' => $this->socialAccount->id,
@@ -484,7 +484,7 @@ test('create post returns the platform meta in the response (read-back)', functi
         ->assertStructuredContent(fn (AssertableJson $json) => $json->where('meta.link_preview', false)->etc());
 });
 
-test('update post rejects scheduled status without a future scheduled_at', function (?string $existingScheduledAt) {
+test('update post rejects scheduled status without a future scheduled_at', function (?string $existingScheduledAt): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -512,7 +512,7 @@ test('update post rejects scheduled status without a future scheduled_at', funct
     'past schedule' => [now()->subDay()->toDateTimeString()],
 ]);
 
-test('update post accepts scheduled status reusing an existing future scheduled_at', function () {
+test('update post accepts scheduled status reusing an existing future scheduled_at', function (): void {
     $scheduledAt = now()->addDay()->startOfSecond();
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'content' => 'Ready to schedule',
@@ -533,7 +533,7 @@ test('update post accepts scheduled status reusing an existing future scheduled_
     expect($post->fresh()->scheduled_at->toDateTimeString())->toBe($scheduledAt->toDateTimeString());
 });
 
-test('update post schedules an unscheduled draft with an explicit future scheduled_at', function () {
+test('update post schedules an unscheduled draft with an explicit future scheduled_at', function (): void {
     $scheduledAt = now()->addDay()->startOfSecond();
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'content' => 'Ready to schedule',
@@ -555,7 +555,7 @@ test('update post schedules an unscheduled draft with an explicit future schedul
     expect($post->fresh()->scheduled_at->toDateTimeString())->toBe($scheduledAt->toDateTimeString());
 });
 
-test('update post keeps an unscheduled draft when saving as draft without scheduled_at', function () {
+test('update post keeps an unscheduled draft when saving as draft without scheduled_at', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -579,7 +579,7 @@ test('update post keeps an unscheduled draft when saving as draft without schedu
         ->and($post->fresh()->content)->toBe('Still a draft');
 });
 
-test('update post accepts a valid platform meta and persists it', function () {
+test('update post accepts a valid platform meta and persists it', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
     ]);
@@ -594,7 +594,7 @@ test('update post accepts a valid platform meta and persists it', function () {
     expect($post->fresh()->meta['link_preview'])->toBeFalse();
 });
 
-test('members who need approval can list and get posts via mcp', function () {
+test('members who need approval can list and get posts via mcp', function (): void {
     $requester = User::factory()->create(['account_id' => $this->user->account_id]);
     $this->workspace->members()->attach($requester->id, membershipPivot('approval'));
     $requester->update(['current_workspace_id' => $this->workspace->id]);
@@ -608,21 +608,21 @@ test('members who need approval can list and get posts via mcp', function () {
     TryPostServer::actingAs($requester)
         ->tool(ListPostsTool::class, [])
         ->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->has('posts', 1)->etc();
         });
 
     TryPostServer::actingAs($requester)
         ->tool(GetPostTool::class, ['post_id' => $post->id])
         ->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) use ($post) {
+        ->assertStructuredContent(function (AssertableJson $json) use ($post): void {
             $json->where('id', $post->id)
                 ->where('content', 'Visible to members who need approval')
                 ->etc();
         });
 });
 
-test('a user outside the workspace cannot create update or delete posts via mcp', function () {
+test('a user outside the workspace cannot create update or delete posts via mcp', function (): void {
     $outsider = workspaceOutsider($this->workspace);
 
     $post = Post::factory()->create([
@@ -649,7 +649,7 @@ test('a user outside the workspace cannot create update or delete posts via mcp'
     expect($post->fresh()->content)->toBe('Protected');
 });
 
-test('the mcp server exposes no ai tools', function () {
+test('the mcp server exposes no ai tools', function (): void {
     $tools = (new ReflectionClass(TryPostServer::class))->getDefaultProperties()['tools'];
 
     expect(collect($tools)->map(fn (string $tool): string => class_basename($tool))->all())
@@ -657,7 +657,7 @@ test('the mcp server exposes no ai tools', function () {
         ->not->toContain('GenerateMediaAltTextTool');
 });
 
-test('get post returns the network origin of an imported post', function () {
+test('get post returns the network origin of an imported post', function (): void {
     $post = Post::factory()->imported()->create(['workspace_id' => $this->workspace->id]);
 
     TryPostServer::actingAs($this->user)
@@ -666,7 +666,7 @@ test('get post returns the network origin of an imported post', function () {
         ->assertStructuredContent(fn (AssertableJson $json) => $json->where('origin', 'network')->etc());
 });
 
-test('the MCP edit tool edits a draft whose kept time has passed', function () {
+test('the MCP edit tool edits a draft whose kept time has passed', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
         'status' => 'draft',
@@ -681,7 +681,7 @@ test('the MCP edit tool edits a draft whose kept time has passed', function () {
     expect($post->fresh()->content)->toBe('New text');
 });
 
-test('a malformed account or destination id is a validation error, never a database error', function () {
+test('a malformed account or destination id is a validation error, never a database error', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->draft()->create(['user_id' => $this->user->id]);
 
     TryPostServer::actingAs($this->user)

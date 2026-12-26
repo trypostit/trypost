@@ -18,7 +18,7 @@ use Inertia\Testing\AssertableInertia;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
@@ -69,7 +69,7 @@ function fakeXLogin(string $id = 'x-1', string $nickname = 'brand'): void
     Socialite::shouldReceive('driver')->with('x')->andReturn(Mockery::mock(['user' => $socialUser]));
 }
 
-test('the start route remembers the workspace, the reconnect and a whitelisted return page', function () {
+test('the start route remembers the workspace, the reconnect and a whitelisted return page', function (): void {
     $account = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)
@@ -87,7 +87,7 @@ test('the start route remembers the workspace, the reconnect and a whitelisted r
         ->and($pending->returnUrl())->toBe(route('app.channels.settings', $account->id));
 });
 
-test('a return target outside the app pages falls back to the channels page', function (string $returnTo) {
+test('a return target outside the app pages falls back to the channels page', function (string $returnTo): void {
     $this->actingAs($this->user)->get(route('app.social.x.connect', ['return_to' => $returnTo]))->assertRedirect();
 
     expect(PendingConnection::current()->returnUrl())->toBe(route('app.workspace.channels'));
@@ -100,7 +100,7 @@ test('a return target outside the app pages falls back to the channels page', fu
     'not a path' => 'javascript:alert(1)',
 ]);
 
-test('the confirmation page shows the identity without its tokens and pre-checks a single one', function () {
+test('the confirmation page shows the identity without its tokens and pre-checks a single one', function (): void {
     startSocialConnect($this->workspace, Platform::X);
     fakeXLogin();
 
@@ -127,7 +127,7 @@ test('the confirmation page shows the identity without its tokens and pre-checks
         ->not->toContain('x-refresh-token');
 });
 
-test('an identity already connected on this platform is shown locked and cannot be picked', function () {
+test('an identity already connected on this platform is shown locked and cannot be picked', function (): void {
     $account = SocialAccount::factory()->x()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => 'x-1',
@@ -159,7 +159,7 @@ test('an identity already connected on this platform is shown locked and cannot 
         ->and(PendingConnection::current()?->isReady())->toBeTrue();
 });
 
-test('finish connects only the identities picked among those offered', function () {
+test('finish connects only the identities picked among those offered', function (): void {
     startSocialConnect($this->workspace, Platform::Facebook)->offer([
         offeredFacebookPage('p1', 'One'),
         offeredFacebookPage('p2', 'Two'),
@@ -177,7 +177,7 @@ test('finish connects only the identities picked among those offered', function 
         ->and(PendingConnection::current())->toBeNull();
 });
 
-test('finish refuses an identity the network did not offer and connects nothing', function (array $identities) {
+test('finish refuses an identity the network did not offer and connects nothing', function (array $identities): void {
     startSocialConnect($this->workspace, Platform::Facebook)->offer([offeredFacebookPage('p1', 'One')]);
 
     $this->actingAs($this->user)
@@ -194,7 +194,7 @@ test('finish refuses an identity the network did not offer and connects nothing'
     'duplicated' => [['facebook:p1', 'facebook:p1']],
 ]);
 
-test('finish after the pending connection expired connects nothing and shows the expired state', function () {
+test('finish after the pending connection expired connects nothing and shows the expired state', function (): void {
     startSocialConnect($this->workspace, Platform::Facebook)->offer([offeredFacebookPage('p1', 'One')]);
 
     $this->travel(PendingConnection::TTL_MINUTES + 1)->minutes();
@@ -209,7 +209,7 @@ test('finish after the pending connection expired connects nothing and shows the
     $this->assertDatabaseCount('social_accounts', 0);
 });
 
-test('a pending connection of another network is not finished from this page', function () {
+test('a pending connection of another network is not finished from this page', function (): void {
     startSocialConnect($this->workspace, Platform::Facebook)->offer([offeredFacebookPage('p1', 'One')]);
 
     $this->actingAs($this->user)
@@ -222,7 +222,7 @@ test('a pending connection of another network is not finished from this page', f
     $this->assertDatabaseCount('social_accounts', 0);
 });
 
-test('a second finish after the first one does not connect again', function () {
+test('a second finish after the first one does not connect again', function (): void {
     startSocialConnect($this->workspace, Platform::Facebook)->offer([offeredFacebookPage('p1', 'One')]);
 
     $this->actingAs($this->user);
@@ -235,7 +235,7 @@ test('a second finish after the first one does not connect again', function () {
     expect($this->workspace->socialAccounts()->count())->toBe(1);
 });
 
-test('finish re-checks that the user may still manage the workspace accounts', function (string $access) {
+test('finish re-checks that the user may still manage the workspace accounts', function (string $access): void {
     $member = workspaceMember($this->workspace, $access);
 
     startSocialConnect($this->workspace, Platform::Facebook)->offer([offeredFacebookPage('p1', 'One')]);
@@ -249,7 +249,7 @@ test('finish re-checks that the user may still manage the workspace accounts', f
     $this->assertDatabaseCount('social_accounts', 0);
 })->with(['member', 'approval']);
 
-test('a workspace admin who is not the owner can finish a connection', function () {
+test('a workspace admin who is not the owner can finish a connection', function (): void {
     $admin = workspaceMember($this->workspace, 'admin');
 
     startSocialConnect($this->workspace, Platform::Facebook)->offer([offeredFacebookPage('p1', 'One')]);
@@ -261,7 +261,7 @@ test('a workspace admin who is not the owner can finish a connection', function 
     expect($this->workspace->socialAccounts()->count())->toBe(1);
 });
 
-test('finish on a network switched off since the start is refused', function () {
+test('finish on a network switched off since the start is refused', function (): void {
     startSocialConnect($this->workspace, Platform::Facebook)->offer([offeredFacebookPage('p1', 'One')]);
     config()->set('trypost.platforms.facebook.enabled', false);
 
@@ -272,7 +272,7 @@ test('finish on a network switched off since the start is refused', function () 
     $this->assertDatabaseCount('social_accounts', 0);
 });
 
-test('finish lands on the connected channel whatever page the connection started from', function (string $route, Closure $parameters) {
+test('finish lands on the connected channel whatever page the connection started from', function (string $route, Closure $parameters): void {
     $account = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $url = route($route, $parameters($account));
 
@@ -293,7 +293,7 @@ test('finish lands on the connected channel whatever page the connection started
     'channel queue' => ['app.channels.publish', fn (SocialAccount $account) => [$account->id]],
 ]);
 
-test('the confirmation page sends close and back to the page the connection started from', function (string $route, Closure $parameters) {
+test('the confirmation page sends close and back to the page the connection started from', function (string $route, Closure $parameters): void {
     $account = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $url = route($route, $parameters($account));
 
@@ -310,7 +310,7 @@ test('the confirmation page sends close and back to the page the connection star
     'channel queue' => ['app.channels.publish', fn (SocialAccount $account) => [$account->id]],
 ]);
 
-test('a reconnect offers only the card being reconnected and updates it', function () {
+test('a reconnect offers only the card being reconnected and updates it', function (): void {
     $account = SocialAccount::factory()->x()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => 'x-1',
@@ -337,7 +337,7 @@ test('a reconnect offers only the card being reconnected and updates it', functi
         ->and($account->fresh()->access_token)->toBe('x-access-token');
 });
 
-test('the confirmation page shows each stop reason with a way back and a retry', function (string $failure, string $state) {
+test('the confirmation page shows each stop reason with a way back and a retry', function (string $failure, string $state): void {
     startSocialConnect($this->workspace, Platform::X, null, '/settings/workspace/channels')->fail($failure);
 
     $this->actingAs($this->user)
@@ -355,7 +355,7 @@ test('the confirmation page shows each stop reason with a way back and a retry',
     'taken' => ['network_taken', 'error'],
 ]);
 
-test('the error state explains the reason', function () {
+test('the error state explains the reason', function (): void {
     startSocialConnect($this->workspace, Platform::Facebook)->fail('no_facebook_pages');
 
     $this->actingAs($this->user)
@@ -366,7 +366,7 @@ test('the error state explains the reason', function () {
         );
 });
 
-test('a retry after a failed reconnect starts the same reconnect again', function () {
+test('a retry after a failed reconnect starts the same reconnect again', function (): void {
     $account = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
     startSocialConnect($this->workspace, Platform::X, $account)->fail('wrong_account');
@@ -382,7 +382,7 @@ test('a retry after a failed reconnect starts the same reconnect again', functio
         );
 });
 
-test('the confirmation page without any connection shows the expired state', function () {
+test('the confirmation page without any connection shows the expired state', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.social.connect.show', Platform::GoogleBusiness))
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -392,22 +392,22 @@ test('the confirmation page without any connection shows the expired state', fun
         );
 });
 
-test('the confirmation page does not exist for networks connected without a redirect', function (Platform $platform) {
+test('the confirmation page does not exist for networks connected without a redirect', function (Platform $platform): void {
     $this->actingAs($this->user)
         ->get(route('app.social.connect.show', $platform))
         ->assertNotFound();
 })->with([Platform::Telegram, Platform::LinkedInPage]);
 
-test('a guest is sent to log in', function () {
+test('a guest is sent to log in', function (): void {
     $this->get(route('app.social.connect.show', Platform::X))->assertRedirect(route('login'));
     $this->post(route('app.social.connect.finish', Platform::X))->assertRedirect(route('login'));
 });
 
-test('finishing a connection is a web form protected against forgery', function () {
+test('finishing a connection is a web form protected against forgery', function (): void {
     expect(Route::getRoutes()->getByName('app.social.connect.finish')->gatherMiddleware())->toContain('web');
 });
 
-test('a cancelled consent keeps where to return for the retry and connects nothing', function () {
+test('a cancelled consent keeps where to return for the retry and connects nothing', function (): void {
     startSocialConnect($this->workspace, Platform::X, null, '/settings/workspace/channels');
 
     $this->actingAs($this->user)
@@ -423,7 +423,7 @@ test('a cancelled consent keeps where to return for the retry and connects nothi
     $this->assertDatabaseCount('social_accounts', 0);
 });
 
-test('several channels connect at once on any plan, since channels have no cap', function () {
+test('several channels connect at once on any plan, since channels have no cap', function (): void {
     $this->user->account->update(['plan_id' => Plan::query()->where('slug', Slug::Socials)->value('id')]);
 
     startSocialConnect($this->workspace, Platform::Facebook)->offer([
@@ -439,7 +439,7 @@ test('several channels connect at once on any plan, since channels have no cap',
     expect($this->workspace->socialAccounts()->count())->toBe(3);
 });
 
-test('finishing a new connection dispatches social_account.connected with source', function () {
+test('finishing a new connection dispatches social_account.connected with source', function (): void {
     enablePostHog();
     Bus::fake([TrackSocialAccountConnected::class]);
 
@@ -460,7 +460,7 @@ test('finishing a new connection dispatches social_account.connected with source
         && $job->source === 'app.calendar');
 });
 
-test('reconnecting does not dispatch connected', function () {
+test('reconnecting does not dispatch connected', function (): void {
     enablePostHog();
     Bus::fake([TrackSocialAccountConnected::class]);
 
@@ -479,7 +479,7 @@ test('reconnecting does not dispatch connected', function () {
     Bus::assertNotDispatched(TrackSocialAccountConnected::class);
 });
 
-test('finishing a connection does not dispatch connected when PostHog is disabled', function () {
+test('finishing a connection does not dispatch connected when PostHog is disabled', function (): void {
     config(['services.posthog.enabled' => false]);
     Bus::fake([TrackSocialAccountConnected::class]);
 
@@ -492,7 +492,7 @@ test('finishing a connection does not dispatch connected when PostHog is disable
     Bus::assertNotDispatched(TrackSocialAccountConnected::class);
 });
 
-test('finishing a connection still lands on the channel when tracking it fails', function () {
+test('finishing a connection still lands on the channel when tracking it fails', function (): void {
     enablePostHog();
     failDispatchOf(TrackSocialAccountConnected::class);
 

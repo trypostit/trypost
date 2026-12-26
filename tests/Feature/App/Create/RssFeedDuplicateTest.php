@@ -15,7 +15,7 @@ function rssFeedDuplicateFixture(string $name): string
     return (string) file_get_contents(base_path("tests/fixtures/feeds/{$name}"));
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->user = User::factory()->create();
@@ -34,7 +34,7 @@ beforeEach(function () {
     ]);
 });
 
-test('a spelling of an existing feed is refused before any request', function (string $url) {
+test('a spelling of an existing feed is refused before any request', function (string $url): void {
     Http::fake();
 
     $this->actingAs($this->user)
@@ -51,7 +51,7 @@ test('a spelling of an existing feed is refused before any request', function (s
     'no scheme' => '93.184.216.34/feed.xml',
 ]);
 
-test('a url that redirects to an existing feed is refused', function () {
+test('a url that redirects to an existing feed is refused', function (): void {
     Http::fake([
         'https://93.184.216.34/old-feed' => Http::response('', 301, ['Location' => 'https://93.184.216.34/feed.xml']),
         'https://93.184.216.34/feed.xml' => Http::response(rssFeedDuplicateFixture('announcekit_rss.xml')),
@@ -64,7 +64,7 @@ test('a url that redirects to an existing feed is refused', function () {
     expect(RssFeed::query()->count())->toBe(1);
 });
 
-test('a site whose discovered feed already exists is refused', function () {
+test('a site whose discovered feed already exists is refused', function (): void {
     Http::fake([
         'https://93.184.216.34/' => Http::response(rssFeedDuplicateFixture('html_with_alternate.html')),
         'https://93.184.216.34/feed.xml' => Http::response(rssFeedDuplicateFixture('announcekit_rss.xml')),
@@ -77,7 +77,7 @@ test('a site whose discovered feed already exists is refused', function () {
     expect(RssFeed::query()->count())->toBe(1);
 });
 
-test('the directory add of an existing feed is refused', function () {
+test('the directory add of an existing feed is refused', function (): void {
     Http::fake();
 
     $this->actingAs($this->user)
@@ -87,7 +87,7 @@ test('the directory add of an existing feed is refused', function () {
     expect(RssFeed::query()->count())->toBe(1);
 });
 
-test('a feed added by a concurrent request after the checks becomes the same error', function () {
+test('a feed added by a concurrent request after the checks becomes the same error', function (): void {
     Http::fake(['https://1.1.1.2/feed.xml' => Http::response(rssFeedDuplicateFixture('announcekit_rss.xml'))]);
     $workspace = $this->workspace;
     $hash = RssFeedUrl::hash('https://1.1.1.2/feed.xml');
@@ -114,7 +114,7 @@ test('a feed added by a concurrent request after the checks becomes the same err
         ->and(RssFeed::query()->where('url_hash', $hash)->sole()->url)->toBe('https://1.1.1.2/feed.xml/');
 });
 
-test('the same feed can be added to another workspace', function () {
+test('the same feed can be added to another workspace', function (): void {
     Http::fake(['https://93.184.216.34/feed.xml' => Http::response(rssFeedDuplicateFixture('announcekit_rss.xml'))]);
     $other = Workspace::factory()->create([
         'account_id' => $this->user->account_id,

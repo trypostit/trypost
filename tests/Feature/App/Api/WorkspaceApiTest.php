@@ -9,7 +9,7 @@ function createWorkspaceApiToken(array $overrides = []): array
     return createApiTestToken($overrides);
 }
 
-test('show current workspace', function () {
+test('show current workspace', function (): void {
     $workspace = Workspace::factory()->create([
         'name' => 'Test Workspace',
     ]);
@@ -27,7 +27,7 @@ test('show current workspace', function () {
     $response->assertJsonPath('name', 'Test Workspace');
 });
 
-test('show workspace requires authentication', function () {
+test('show workspace requires authentication', function (): void {
     $response = $this->getJson(
         route('api.workspace.show'),
         ['HTTP_HOST' => 'api.trypost.test']
@@ -36,7 +36,7 @@ test('show workspace requires authentication', function () {
     $response->assertUnauthorized();
 });
 
-test('workspace returns correct structure', function () {
+test('workspace returns correct structure', function (): void {
     $result = createWorkspaceApiToken();
 
     $this->withHeaders(['Authorization' => 'Bearer '.data_get($result, 'plain_token')])

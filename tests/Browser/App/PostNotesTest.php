@@ -15,7 +15,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
-test('a note mentions a teammate picked from the list and takes reactions', function () {
+test('a note mentions a teammate picked from the list and takes reactions', function (): void {
     Mail::fake();
 
     $user = User::factory()->create();
@@ -78,7 +78,7 @@ test('a note mentions a teammate picked from the list and takes reactions', func
     expect(PostNoteReaction::query()->count())->toBe(0);
 });
 
-test('the mention list works from the keyboard, says when nobody matches, an edit keeps the mentions and Esc cancels it', function () {
+test('the mention list works from the keyboard, says when nobody matches, an edit keeps the mentions and Esc cancels it', function (): void {
     Mail::fake();
 
     $user = User::factory()->create(['name' => 'Paulo Castellano']);
@@ -149,7 +149,7 @@ test('the mention list works from the keyboard, says when nobody matches, an edi
     Mail::assertQueued(PostNoteMentioned::class, fn (PostNoteMentioned $mail) => $mail->hasTo($ana->email));
 });
 
-test('hovering a mention shows who it is, yourself included: photo, name and their local time', function () {
+test('hovering a mention shows who it is, yourself included: photo, name and their local time', function (): void {
     $user = User::factory()->create(['name' => 'Paulo Castellano', 'time_format' => '24h']);
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -211,7 +211,7 @@ test('hovering a mention shows who it is, yourself included: photo, name and the
         ->assertNoJavaScriptErrors();
 });
 
-test('@all is offered first in the mention list, in the reader\'s language, and mentions everyone on the post', function () {
+test('@all is offered first in the mention list, in the reader\'s language, and mentions everyone on the post', function (): void {
     Mail::fake();
 
     $user = User::factory()->create(['name' => 'Paulo Castellano', 'locale' => Locale::PortugueseBrazil]);
@@ -250,7 +250,7 @@ test('@all is offered first in the mention list, in the reader\'s language, and 
     Mail::assertQueued(PostNoteMentioned::class, fn (PostNoteMentioned $mail) => $mail->hasTo($teammate->email));
 });
 
-test('the mention list follows the caret and the mouse, and narrows to a longer name as you type', function () {
+test('the mention list follows the caret and the mouse, and narrows to a longer name as you type', function (): void {
     $user = User::factory()->create(['name' => 'Paulo Castellano']);
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -298,7 +298,7 @@ test('the mention list follows the caret and the mouse, and narrows to a longer 
     expect(PostNote::query()->count())->toBe(0);
 });
 
-test('the note composer enables send only with text and sends on Enter but not Shift+Enter', function () {
+test('the note composer enables send only with text and sends on Enter but not Shift+Enter', function (): void {
     Mail::fake();
 
     $user = User::factory()->create();
@@ -350,7 +350,7 @@ test('the note composer enables send only with text and sends on Enter but not S
     expect(PostNote::query()->where('post_id', $post->id)->pluck('body')->all())->toBe(['First line']);
 });
 
-test('text typed while a note is sending stays in the composer without the sent text', function () {
+test('text typed while a note is sending stays in the composer without the sent text', function (): void {
     Mail::fake();
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
@@ -403,7 +403,7 @@ test('text typed while a note is sending stays in the composer without the sent 
     expect(PostNote::query()->where('post_id', $post->id)->oldest('id')->pluck('body')->all())->toBe(['Sent part', 'Second note']);
 });
 
-test('a note timestamp follows the display zone of the list', function () {
+test('a note timestamp follows the display zone of the list', function (): void {
     $user = User::factory()->create(['timezone' => 'Asia/Tokyo']);
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -428,7 +428,7 @@ test('a note timestamp follows the display zone of the list', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a note created an hour ago reads as past for a user whose zone is not the browser zone', function () {
+test('a note created an hour ago reads as past for a user whose zone is not the browser zone', function (): void {
     $user = User::factory()->create(['timezone' => 'Asia/Tokyo']);
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -452,7 +452,7 @@ test('a note created an hour ago reads as past for a user whose zone is not the 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a mention of someone who no longer exists reads as unknown, opens no card, and stays unknown in its edit', function () {
+test('a mention of someone who no longer exists reads as unknown, opens no card, and stays unknown in its edit', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -477,7 +477,7 @@ test('a mention of someone who no longer exists reads as unknown, opens no card,
     $page->assertNoJavaScriptErrors();
 });
 
-test('scrolling up the thread loads older notes, reacting or sending keeps them, and a link to an older note loads its pages and highlights it', function () {
+test('scrolling up the thread loads older notes, reacting or sending keeps them, and a link to an older note loads its pages and highlights it', function (): void {
     Mail::fake();
     config(['app.pagination.default' => 8]);
 
@@ -531,7 +531,7 @@ test('scrolling up the thread loads older notes, reacting or sending keeps them,
         ->assertNoJavaScriptErrors();
 });
 
-test('a note repeated by an older page after a new one disappears when deleted, and a refused delete or reaction says so', function () {
+test('a note repeated by an older page after a new one disappears when deleted, and a refused delete or reaction says so', function (): void {
     Mail::fake();
     config(['app.pagination.default' => 8]);
 
@@ -598,7 +598,7 @@ test('a note repeated by an older page after a new one disappears when deleted, 
     expect($gone->fresh())->not->toBeNull();
 });
 
-test('opening another post notes closes the open thread, and closing a thread clears it from the link', function () {
+test('opening another post notes closes the open thread, and closing a thread clears it from the link', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -630,7 +630,7 @@ test('opening another post notes closes the open thread, and closing a thread cl
         ->assertNoJavaScriptErrors();
 });
 
-test('Backspace removes a mention chip whole, leaving no @ behind', function () {
+test('Backspace removes a mention chip whole, leaving no @ behind', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -656,7 +656,7 @@ test('Backspace removes a mention chip whole, leaving no @ behind', function () 
     $page->assertNoJavaScriptErrors();
 });
 
-test('Enter sends while the mention list finds nobody', function () {
+test('Enter sends while the mention list finds nobody', function (): void {
     Mail::fake();
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
@@ -682,7 +682,7 @@ test('Enter sends while the mention list finds nobody', function () {
     expect(PostNote::query()->pluck('body')->all())->toBe(['hi @zzz']);
 });
 
-test('a note opened in the editor and saved unchanged keeps every line and mention', function () {
+test('a note opened in the editor and saved unchanged keeps every line and mention', function (): void {
     Mail::fake();
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
@@ -714,7 +714,7 @@ test('a note opened in the editor and saved unchanged keeps every line and menti
     expect($note->fresh()->body)->toBe($body);
 });
 
-test('editing the last note of a long thread scrolls its Save button into view', function () {
+test('editing the last note of a long thread scrolls its Save button into view', function (): void {
     Mail::fake();
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
@@ -743,7 +743,7 @@ test('editing the last note of a long thread scrolls its Save button into view',
     $page->assertNoJavaScriptErrors();
 });
 
-test('an edit the server refuses keeps the editor open with the text and says why', function () {
+test('an edit the server refuses keeps the editor open with the text and says why', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -774,7 +774,7 @@ test('an edit the server refuses keeps the editor open with the text and says wh
     expect($note->fresh()->body)->toBe('Short note');
 });
 
-test('the notes toggle says whether it shows or hides the notes', function () {
+test('the notes toggle says whether it shows or hides the notes', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -798,7 +798,7 @@ test('the notes toggle says whether it shows or hides the notes', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the notes count follows the thread when it opens and when a note is deleted', function () {
+test('the notes count follows the thread when it opens and when a note is deleted', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -827,7 +827,7 @@ test('the notes count follows the thread when it opens and when a note is delete
     $page->assertSeeIn("@post-notes-count-{$post->id}", '1')->assertNoJavaScriptErrors();
 });
 
-test('notes open, grow, send, edit and fit the card on every tab, on desktop and on a phone', function (string $tab, string $state, int $width) {
+test('notes open, grow, send, edit and fit the card on every tab, on desktop and on a phone', function (string $tab, string $state, int $width): void {
     Mail::fake();
 
     $user = User::factory()->create();

@@ -11,7 +11,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
 
     $this->account = Account::factory()->create();
@@ -23,7 +23,7 @@ beforeEach(function () {
     ]);
 });
 
-test('confirmed publication queues an account activity sync', function () {
+test('confirmed publication queues an account activity sync', function (): void {
     $this->freezeTime();
     $post = Post::factory()->linkedin()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
 
@@ -39,7 +39,7 @@ test('confirmed publication queues an account activity sync', function () {
     );
 });
 
-test('non-published status changes do not queue an account activity sync', function () {
+test('non-published status changes do not queue an account activity sync', function (): void {
     $post = Post::factory()->linkedin()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
 
     Queue::fake();
@@ -49,7 +49,7 @@ test('non-published status changes do not queue an account activity sync', funct
     Queue::assertNotPushed(SyncAccountPublishingActivity::class);
 });
 
-test('account activity sync is not queued when PostHog is disabled', function () {
+test('account activity sync is not queued when PostHog is disabled', function (): void {
     config(['services.posthog.enabled' => false]);
     Queue::fake();
     $socialAccount = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
@@ -61,7 +61,7 @@ test('account activity sync is not queued when PostHog is disabled', function ()
     Queue::assertPushed(SyncTryPostPublication::class);
 });
 
-test('excluded platform does not queue an analytics publication sync', function () {
+test('excluded platform does not queue an analytics publication sync', function (): void {
     config(['services.posthog.enabled' => false]);
     $post = Post::factory()->linkedin()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
     Queue::fake();
@@ -71,7 +71,7 @@ test('excluded platform does not queue an analytics publication sync', function 
     Queue::assertNotPushed(SyncTryPostPublication::class);
 });
 
-test('updating an already published post does not queue another sync', function () {
+test('updating an already published post does not queue another sync', function (): void {
     $post = Post::factory()->linkedin()->published()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
     Queue::fake();
 

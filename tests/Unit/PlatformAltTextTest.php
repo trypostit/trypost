@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\SocialAccount\Platform;
 
-test('altTextMaxLength returns the documented cap for supporting platforms', function () {
+test('altTextMaxLength returns the documented cap for supporting platforms', function (): void {
     expect(Platform::Bluesky->altTextMaxLength())->toBe(2000)
         ->and(Platform::X->altTextMaxLength())->toBe(1000)
         ->and(Platform::Mastodon->altTextMaxLength())->toBe(1500)
@@ -18,20 +18,20 @@ test('altTextMaxLength returns the documented cap for supporting platforms', fun
         ->and(Platform::Threads->altTextMaxLength())->toBe(1000);
 });
 
-test('altTextMaxLength is null for platforms without alt-text support', function () {
+test('altTextMaxLength is null for platforms without alt-text support', function (): void {
     expect(Platform::TikTok->altTextMaxLength())->toBeNull()
         ->and(Platform::Telegram->altTextMaxLength())->toBeNull()
         ->and(Platform::YouTube->altTextMaxLength())->toBeNull();
 });
 
-test('supportsImageAltText mirrors altTextMaxLength', function () {
+test('supportsImageAltText mirrors altTextMaxLength', function (): void {
     expect(Platform::Bluesky->supportsImageAltText())->toBeTrue()
         ->and(Platform::LinkedInPage->supportsImageAltText())->toBeTrue()
         ->and(Platform::InstagramFacebook->supportsImageAltText())->toBeTrue()
         ->and(Platform::TikTok->supportsImageAltText())->toBeFalse();
 });
 
-test('altTextMaxLength is defined for every platform so a new case cannot slip through', function () {
+test('altTextMaxLength is defined for every platform so a new case cannot slip through', function (): void {
     foreach (Platform::cases() as $platform) {
         $max = $platform->altTextMaxLength();
 
@@ -39,7 +39,7 @@ test('altTextMaxLength is defined for every platform so a new case cannot slip t
     }
 });
 
-test('only bluesky, mastodon, threads and discord take alt text on a video, each also taking it on an image', function (Platform $platform) {
+test('only bluesky, mastodon, threads and discord take alt text on a video, each also taking it on an image', function (Platform $platform): void {
     $expected = in_array($platform, [Platform::Bluesky, Platform::Mastodon, Platform::Threads, Platform::Discord], true);
 
     expect($platform->supportsVideoAltText())->toBe($expected);

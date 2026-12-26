@@ -53,7 +53,7 @@ function openDialogFullScreenLabel(int $width, int $height): mixed
     return $page;
 }
 
-test('on a phone a dialog fills the screen with the close button and the footer in view', function () {
+test('on a phone a dialog fills the screen with the close button and the footer in view', function (): void {
     $this->actingAs(dialogFullScreenAdmin());
 
     $page = openDialogFullScreenLabel(390, 844);
@@ -103,7 +103,7 @@ test('on a phone a dialog fills the screen with the close button and the footer 
     $page->assertNoJavaScriptErrors();
 });
 
-test('on a phone an alert dialog fills the screen with its footer in view', function () {
+test('on a phone an alert dialog fills the screen with its footer in view', function (): void {
     $this->actingAs(dialogFullScreenAdmin());
 
     $page = visit(route('app.workspace.channels'))->resize(390, 844);
@@ -126,7 +126,7 @@ test('on a phone an alert dialog fills the screen with its footer in view', func
     $page->assertNoJavaScriptErrors();
 });
 
-test('on a phone a delete confirmation stays a centered card instead of filling the screen', function () {
+test('on a phone a delete confirmation stays a centered card instead of filling the screen', function (): void {
     $user = dialogFullScreenAdmin();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $user->current_workspace_id, 'name' => 'Phone label']);
     $this->actingAs($user);

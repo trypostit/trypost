@@ -19,7 +19,7 @@ function writeSyncChangelogEntry(string $folder, string $markdown): void
     File::put("{$folder}/cover.png", UploadedFile::fake()->image('cover.png', 1600, 900)->getContent());
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $random = Str::random(8);
     $this->directory = storage_path("framework/testing/changelog-{$random}");
     writeSyncChangelogEntry("{$this->directory}/2026-10-01-first", "---\ntitle: First entry\ndate: 2026-10-01\n---\n\nThe first **entry**.\n");
@@ -28,11 +28,11 @@ beforeEach(function () {
     config(['trypost.changelog.path' => $this->directory]);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     File::deleteDirectory($this->directory);
 });
 
-test('it stores every entry', function () {
+test('it stores every entry', function (): void {
     $this->artisan('changelog:sync')->assertSuccessful();
 
     $first = ChangelogEntry::where('slug', '2026-10-01-first')->firstOrFail();
@@ -45,7 +45,7 @@ test('it stores every entry', function () {
         ->and($second->tags->all())->toBe([Tag::New, Tag::Beta]);
 });
 
-test('running it again changes nothing', function () {
+test('running it again changes nothing', function (): void {
     $this->artisan('changelog:sync')->assertSuccessful();
     $updatedAt = ChangelogEntry::pluck('updated_at', 'slug');
 
@@ -56,7 +56,7 @@ test('running it again changes nothing', function () {
         ->toEqual($updatedAt->map->toIso8601String()->all());
 });
 
-test('a changed title, tags or body is counted and saved as an update', function () {
+test('a changed title, tags or body is counted and saved as an update', function (): void {
     $this->artisan('changelog:sync')->expectsOutputToContain('2 created, 0 updated, 0 deleted')->assertSuccessful();
 
     File::put("{$this->directory}/2026-10-01-first/entry.md", "---\ntitle: Renamed entry\ndate: 2026-10-01\ntags: [fixed]\n---\n\nNew body.\n");
@@ -69,7 +69,7 @@ test('a changed title, tags or body is counted and saved as an update', function
         ->tags->all()->toBe([Tag::Fixed]);
 });
 
-test('an entry whose folder is gone is deleted with its views', function () {
+test('an entry whose folder is gone is deleted with its views', function (): void {
     $this->artisan('changelog:sync')->assertSuccessful();
     ChangelogEntryView::factory()->create([
         'changelog_entry_id' => ChangelogEntry::where('slug', '2026-10-01-first')->value('id'),
@@ -82,7 +82,7 @@ test('an entry whose folder is gone is deleted with its views', function () {
         ->and(ChangelogEntryView::count())->toBe(0);
 });
 
-test('an invalid entry fails the sync, names it and writes nothing', function (Closure $break) {
+test('an invalid entry fails the sync, names it and writes nothing', function (Closure $break): void {
     $break("{$this->directory}/2026-10-02-second/entry.md", "{$this->directory}/2026-10-02-second/cover.png");
 
     $this->artisan('changelog:sync')
@@ -108,7 +108,7 @@ test('an invalid entry fails the sync, names it and writes nothing', function (C
     'malformed front matter' => [fn (string $entry) => File::put($entry, "---\ntitle: [unclosed\ndate: 2026-10-02\n---\n\nBody.\n")],
 ]);
 
-test('a missing changelog folder fails the sync and keeps every entry', function () {
+test('a missing changelog folder fails the sync and keeps every entry', function (): void {
     $this->artisan('changelog:sync')->assertSuccessful();
     File::deleteDirectory($this->directory);
 
@@ -119,11 +119,11 @@ test('a missing changelog folder fails the sync and keeps every entry', function
     expect(ChangelogEntry::count())->toBe(2);
 });
 
-test('the entries shipped in resources/changelog are valid', function () {
+test('the entries shipped in resources/changelog are valid', function (): void {
     expect(fn () => SyncChangelogEntries::execute(resource_path('changelog')))->not->toThrow(InvalidArgumentException::class);
 });
 
-test('a sync that changes nothing keeps the cached cards, and one that changes the entries refreshes them', function () {
+test('a sync that changes nothing keeps the cached cards, and one that changes the entries refreshes them', function (): void {
     $user = User::factory()->create(['created_at' => now()->subYear()]);
     $this->artisan('changelog:sync')->assertSuccessful();
 
@@ -143,7 +143,7 @@ test('a sync that changes nothing keeps the cached cards, and one that changes t
     expect(ShowChangelogCard::cached($user)?->slug)->toBe('2026-10-03-third');
 });
 
-test('a folder that is not named <YYYY-MM-DD>-<slug> fails the sync and writes nothing', function (string $folder) {
+test('a folder that is not named <YYYY-MM-DD>-<slug> fails the sync and writes nothing', function (string $folder): void {
     File::moveDirectory("{$this->directory}/2026-10-02-second", "{$this->directory}/{$folder}");
 
     $this->artisan('changelog:sync')
@@ -157,7 +157,7 @@ test('a folder that is not named <YYYY-MM-DD>-<slug> fails the sync and writes n
     'no date' => ['launch'],
 ]);
 
-test('a quoted date is read the same as a plain one', function () {
+test('a quoted date is read the same as a plain one', function (): void {
     File::put("{$this->directory}/2026-10-01-first/entry.md", "---\ntitle: First entry\ndate: \"2026-10-01\"\n---\n\nBody.\n");
 
     $this->artisan('changelog:sync')->assertSuccessful();
@@ -165,7 +165,7 @@ test('a quoted date is read the same as a plain one', function () {
     expect(ChangelogEntry::where('slug', '2026-10-01-first')->value('published_on')->toDateString())->toBe('2026-10-01');
 });
 
-test('a date that is not the one in the folder name fails the sync, including an impossible one YAML rolls over', function (string $folder, string $date) {
+test('a date that is not the one in the folder name fails the sync, including an impossible one YAML rolls over', function (string $folder, string $date): void {
     File::moveDirectory("{$this->directory}/2026-10-02-second", "{$this->directory}/{$folder}");
     File::put("{$this->directory}/{$folder}/entry.md", "---\ntitle: Second\ndate: {$date}\n---\n\nBody.\n");
 
@@ -180,7 +180,7 @@ test('a date that is not the one in the folder name fails the sync, including an
     'impossible folder date' => ['2026-13-45-impossible', '"2026-13-45"'],
 ]);
 
-test('empty, null or missing tags are stored as no tags', function (string $tags) {
+test('empty, null or missing tags are stored as no tags', function (string $tags): void {
     File::put("{$this->directory}/2026-10-01-first/entry.md", "---\ntitle: First entry\ndate: 2026-10-01\n{$tags}---\n\nBody.\n");
 
     $this->artisan('changelog:sync')->assertSuccessful();
@@ -193,7 +193,7 @@ test('empty, null or missing tags are stored as no tags', function (string $tags
     'missing' => [''],
 ]);
 
-test('an empty changelog folder deletes every entry and its views', function () {
+test('an empty changelog folder deletes every entry and its views', function (): void {
     $this->artisan('changelog:sync')->assertSuccessful();
     ChangelogEntryView::factory()->create(['changelog_entry_id' => ChangelogEntry::value('id')]);
 

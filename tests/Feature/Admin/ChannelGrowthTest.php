@@ -9,7 +9,7 @@ use App\Models\SocialAccount;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
 
-test('counts the channels connected per day and network', function () {
+test('counts the channels connected per day and network', function (): void {
     $today = CarbonImmutable::now('UTC')->startOfDay();
 
     SocialAccount::factory()->create(['platform' => Platform::LinkedIn, 'created_at' => $today->addHour()]);
@@ -27,7 +27,7 @@ test('counts the channels connected per day and network', function () {
         ->and($growth['total_by_day'])->toBe([1, 1, 1, 1, 1, 2, 4]);
 });
 
-test('counts a channel on the day it was connected in the viewer\'s zone', function () {
+test('counts a channel on the day it was connected in the viewer\'s zone', function (): void {
     $today = CarbonImmutable::now('UTC')->startOfDay();
     SocialAccount::factory()->create(['platform' => Platform::X, 'created_at' => $today->addHour()]);
 
@@ -38,7 +38,7 @@ test('counts a channel on the day it was connected in the viewer\'s zone', funct
         ->and($utc['by_network']['x'])->toBe([0, 1]);
 });
 
-test('the networks page takes the Insights range, 30 days by default', function () {
+test('the networks page takes the Insights range, 30 days by default', function (): void {
     $this->actingAs(admin())
         ->get(route('admin.networks.index'))
         ->assertOk()

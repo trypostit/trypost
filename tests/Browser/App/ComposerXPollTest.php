@@ -30,7 +30,7 @@ function pickXPoll(mixed $page, Post $post): void
     waitFor($page, '@x-poll-choice-0');
 }
 
-test('picking poll shows two choices and turns media off', function () {
+test('picking poll shows two choices and turns media off', function (): void {
     $post = seedXPollPost();
     $id = $post->social_account_id;
     $page = openPollComposer($post);
@@ -49,7 +49,7 @@ test('picking poll shows two choices and turns media off', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('adds choices up to four and removes one', function () {
+test('adds choices up to four and removes one', function (): void {
     $post = seedXPollPost();
     $page = openPollComposer($post);
     pickXPoll($page, $post);
@@ -72,7 +72,7 @@ test('adds choices up to four and removes one', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a new choice takes focus after one was removed', function () {
+test('a new choice takes focus after one was removed', function (): void {
     $post = seedXPollPost();
     $page = openPollComposer($post);
     pickXPoll($page, $post);
@@ -94,7 +94,7 @@ test('a new choice takes focus after one was removed', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('duplicate choices show the error under the choices', function () {
+test('duplicate choices show the error under the choices', function (): void {
     $post = seedXPollPost(ContentType::XPost, ['status' => Status::Scheduled, 'scheduled_at' => now()->addDay()]);
     $page = openPollComposer($post);
     pickXPoll($page, $post);
@@ -109,7 +109,7 @@ test('duplicate choices show the error under the choices', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('seven days zeroes hours and minutes', function () {
+test('seven days zeroes hours and minutes', function (): void {
     $post = seedXPollPost(ContentType::XPoll, ['meta' => ['poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 1520]]]);
     $page = openPollComposer($post);
     waitFor($page, '@x-poll-days');
@@ -132,7 +132,7 @@ test('seven days zeroes hours and minutes', function () {
     expect(data_get($post->fresh()->meta, 'poll.duration_minutes'))->toBe(10080);
 });
 
-test('remove poll returns to post', function () {
+test('remove poll returns to post', function (): void {
     $post = seedXPollPost();
     $id = $post->social_account_id;
     $page = openPollComposer($post);
@@ -154,7 +154,7 @@ test('remove poll returns to post', function () {
         ->and($post->fresh()->meta)->toEqual([]);
 });
 
-test('poll is disabled while the card has media', function () {
+test('poll is disabled while the card has media', function (): void {
     $post = seedXPollPost();
     $id = $post->social_account_id;
     $image = Media::factory()->ownedByPost($post)->create(['mime_type' => 'image/png']);
@@ -170,7 +170,7 @@ test('poll is disabled while the card has media', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the preview shows the choices and length', function () {
+test('the preview shows the choices and length', function (): void {
     $post = seedXPollPost();
     $page = openPollComposer($post);
     pickXPoll($page, $post);
@@ -184,7 +184,7 @@ test('the preview shows the choices and length', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('schedules a poll', function () {
+test('schedules a poll', function (): void {
     $post = seedXPollPost(ContentType::XPost, ['status' => Status::Scheduled, 'scheduled_at' => now()->addDay()]);
     $page = openPollComposer($post);
     pickXPoll($page, $post);
@@ -201,7 +201,7 @@ test('schedules a poll', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a reopened poll draft shows two choices', function () {
+test('a reopened poll draft shows two choices', function (): void {
     $post = seedXPollPost();
     $page = openPollComposer($post);
     pickXPoll($page, $post);
@@ -218,7 +218,7 @@ test('a reopened poll draft shows two choices', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('editing a choice is an unsaved change', function () {
+test('editing a choice is an unsaved change', function (): void {
     $post = seedXPollPost(ContentType::XPoll, ['meta' => ['poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 1440]]]);
     $page = openPollComposer($post);
     waitFor($page, '@x-poll-choice-0');
@@ -237,7 +237,7 @@ test('editing a choice is an unsaved change', function () {
     $page->assertVisible('@unsaved-changes-dialog')->assertNoJavaScriptErrors();
 });
 
-test('picking poll then post again leaves no unsaved change', function () {
+test('picking poll then post again leaves no unsaved change', function (): void {
     $post = seedXPollPost();
     $id = $post->social_account_id;
     $page = openPollComposer($post);
@@ -254,7 +254,7 @@ test('picking poll then post again leaves no unsaved change', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('switching to post and back to poll brings the typed poll back', function () {
+test('switching to post and back to poll brings the typed poll back', function (): void {
     $post = seedXPollPost();
     $id = $post->social_account_id;
     $page = openPollComposer($post);
@@ -287,7 +287,7 @@ test('switching to post and back to poll brings the typed poll back', function (
         ->and($post->fresh()->meta)->not->toHaveKey('poll');
 });
 
-test('a saved poll switched to post and back has no unsaved change', function () {
+test('a saved poll switched to post and back has no unsaved change', function (): void {
     $post = seedXPollPost(ContentType::XPoll, ['meta' => ['poll' => ['options' => ['Yes', 'No', 'Maybe'], 'duration_minutes' => 4320]]]);
     $id = $post->social_account_id;
     $page = openPollComposer($post);
@@ -306,7 +306,7 @@ test('a saved poll switched to post and back has no unsaved change', function ()
         ->assertNoJavaScriptErrors();
 });
 
-test('a saved draft with a poll on a thread reply closes without an unsaved change', function () {
+test('a saved draft with a poll on a thread reply closes without an unsaved change', function (): void {
     $post = seedXPollPost(attributes: ['meta' => ['thread_replies' => [
         ['text' => 'Tabs or spaces?', 'media' => [], 'poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60]],
     ]]]);
@@ -321,7 +321,7 @@ test('a saved draft with a poll on a thread reply closes without an unsaved chan
         ->assertNoJavaScriptErrors();
 });
 
-test('a saved poll with other settings switched to post and back has no unsaved change', function () {
+test('a saved poll with other settings switched to post and back has no unsaved change', function (): void {
     $post = seedXPollPost(ContentType::XPoll, ['meta' => ['poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 1440], 'is_ai_generated' => true]]);
     $id = $post->social_account_id;
     expect(array_keys($post->fresh()->meta))->toBe(['poll', 'is_ai_generated']);
@@ -368,7 +368,7 @@ function openCustomizedXPollComposer(Post $post): array
     return [$page, $x, $linkedIn];
 }
 
-test('going back to step 1 forgets the poll, so picking poll again starts empty', function () {
+test('going back to step 1 forgets the poll, so picking poll again starts empty', function (): void {
     $post = seedXPollPost();
     [$page, $x] = openCustomizedXPollComposer($post);
     $page->click("@composer-type-{$x->id}-x_poll");
@@ -394,7 +394,7 @@ test('going back to step 1 forgets the poll, so picking poll again starts empty'
         ->assertNoJavaScriptErrors();
 });
 
-test('a poll picked while x was the only network turns back into a post when another network joins, so shared media saves', function () {
+test('a poll picked while x was the only network turns back into a post when another network joins, so shared media saves', function (): void {
     $post = seedXPollPost();
     $x = $post->socialAccount;
     $linkedIn = SocialAccount::factory()->linkedin()->create(['workspace_id' => $post->workspace_id]);
@@ -442,7 +442,7 @@ test('a poll picked while x was the only network turns back into a post when ano
     $page->assertNoJavaScriptErrors();
 });
 
-test('a threads ghost post stays a ghost post when another network joins, since only a poll goes back to a post', function () {
+test('a threads ghost post stays a ghost post when another network joins, since only a poll goes back to a post', function (): void {
     $post = seedXPollPost();
     $threads = SocialAccount::factory()->threads()->create(['workspace_id' => $post->workspace_id]);
     $linkedIn = SocialAccount::factory()->linkedin()->create(['workspace_id' => $post->workspace_id]);
@@ -471,7 +471,7 @@ test('a threads ghost post stays a ghost post when another network joins, since 
     $page->assertNoJavaScriptErrors();
 });
 
-test('poll is disabled while a file is still uploading to the card', function () {
+test('poll is disabled while a file is still uploading to the card', function (): void {
     $post = seedXPollPost();
     $id = $post->social_account_id;
     $png = base64_encode((string) file_get_contents(base_path('tests/fixtures/crop-quadrants.png')));
@@ -504,7 +504,7 @@ test('poll is disabled while a file is still uploading to the card', function ()
     $page->assertNoJavaScriptErrors();
 });
 
-test('a choice counter does not count the spaces around it', function () {
+test('a choice counter does not count the spaces around it', function (): void {
     $post = seedXPollPost();
     $page = openPollComposer($post);
     pickXPoll($page, $post);
@@ -516,7 +516,7 @@ test('a choice counter does not count the spaces around it', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a choice stops at 25 characters while typing, counted as x counts them (a penguin emoji is two) and leaving out the spaces before it', function () {
+test('a choice stops at 25 characters while typing, counted as x counts them (a penguin emoji is two) and leaving out the spaces before it', function (): void {
     $post = seedXPollPost();
     $page = openPollComposer($post);
     pickXPoll($page, $post);
@@ -532,7 +532,7 @@ test('a choice stops at 25 characters while typing, counted as x counts them (a 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a thread reply under a poll can still take media while the poll root cannot', function () {
+test('a thread reply under a poll can still take media while the poll root cannot', function (): void {
     $post = seedXPollPost();
     $id = $post->social_account_id;
     $page = openPollComposer($post);
@@ -554,7 +554,7 @@ test('a thread reply under a poll can still take media while the poll root canno
         ->assertNoJavaScriptErrors();
 });
 
-test('in a thread the poll shows on the root and hides while a reply is edited', function () {
+test('in a thread the poll shows on the root and hides while a reply is edited', function (): void {
     $post = seedXPollPost();
     $id = $post->social_account_id;
     $page = openPollComposer($post);
@@ -575,7 +575,7 @@ test('in a thread the poll shows on the root and hides while a reply is edited',
     $page->assertMissing('@x-poll-choice-0')->assertNoJavaScriptErrors();
 });
 
-test('a poll question on a long post account counts against 280', function () {
+test('a poll question on a long post account counts against 280', function (): void {
     $post = seedXPollPost(ContentType::XPoll, [
         'content' => Str::repeat('a', 290),
         'meta' => ['poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 1440]],
@@ -592,7 +592,7 @@ test('a poll question on a long post account counts against 280', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a server error on the poll shows on the x card when x is not the first channel', function (array $choices, string $errorTestId, string $message) {
+test('a server error on the poll shows on the x card when x is not the first channel', function (array $choices, string $errorTestId, string $message): void {
     $post = seedXPollPost();
     $x = $post->socialAccount;
     $linkedIn = SocialAccount::factory()->linkedin()->create(['workspace_id' => $post->workspace_id]);
@@ -626,7 +626,7 @@ test('a server error on the poll shows on the x card when x is not the first cha
     'repeated choices' => fn () => [['Yes', 'yes'], 'x-poll-options-error', __('posts.form.poll.options_distinct')],
 ]);
 
-test('the ai-generated switch survives a switch from poll to post', function () {
+test('the ai-generated switch survives a switch from poll to post', function (): void {
     $post = seedXPollPost();
     $id = $post->social_account_id;
     $page = openPollComposer($post);
@@ -648,7 +648,7 @@ test('the ai-generated switch survives a switch from poll to post', function () 
     $page->assertNoJavaScriptErrors();
 });
 
-test('removing the poll forgets it, so picking poll again starts empty', function () {
+test('removing the poll forgets it, so picking poll again starts empty', function (): void {
     $post = seedXPollPost();
     $page = openPollComposer($post);
     pickXPoll($page, $post);
@@ -672,7 +672,7 @@ test('removing the poll forgets it, so picking poll again starts empty', functio
         ->assertNoJavaScriptErrors();
 });
 
-test('a length of zero saves the shortest poll and seven days locks hours and minutes', function () {
+test('a length of zero saves the shortest poll and seven days locks hours and minutes', function (): void {
     $post = seedXPollPost(ContentType::XPoll, ['meta' => ['poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 1440]]]);
     $page = openPollComposer($post);
     waitFor($page, '@x-poll-days');
@@ -703,7 +703,7 @@ test('a length of zero saves the shortest poll and seven days locks hours and mi
     $page->assertNoJavaScriptErrors();
 });
 
-test('on a phone the poll editor fits the screen', function () {
+test('on a phone the poll editor fits the screen', function (): void {
     $post = seedXPollPost(ContentType::XPoll, ['meta' => ['poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 1440]]]);
     $page = visit(route('app.posts.edit', $post))->resize(390, 844);
     waitFor($page, '@x-poll-minutes');
@@ -713,7 +713,7 @@ test('on a phone the poll editor fits the screen', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the length selects are labelled and a choice is added with the keyboard', function () {
+test('the length selects are labelled and a choice is added with the keyboard', function (): void {
     $post = seedXPollPost(ContentType::XPoll, ['meta' => ['poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 1440]]]);
     $page = openPollComposer($post);
     waitFor($page, '@x-poll-add-choice');
@@ -727,7 +727,7 @@ test('the length selects are labelled and a choice is added with the keyboard', 
     $page->assertVisible('@x-poll-choice-2')->assertNoJavaScriptErrors();
 });
 
-test('the writing assistant writes a poll question for 280 characters on a long post account', function () {
+test('the writing assistant writes a poll question for 280 characters on a long post account', function (): void {
     config()->set('trypost.self_hosted', true);
     PostWritingAssistant::fake(['Tabs or spaces?']);
     $post = seedXPollPost(ContentType::XPoll, ['meta' => ['poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 1440]]], ['x_subscription_type' => 'Premium']);
@@ -745,7 +745,7 @@ test('the writing assistant writes a poll question for 280 characters on a long 
     PostWritingAssistant::assertPrompted(fn (AgentPrompt $prompt): bool => Str::contains($prompt->agent->instructions(), 'Hard limit: '.XPoll::QUESTION_MAX_LENGTH.' characters'));
 });
 
-test('a link in a poll question shows no link card in the preview', function () {
+test('a link in a poll question shows no link card in the preview', function (): void {
     Http::fake(['https://93.184.216.34/*' => Http::response('<meta property="og:title" content="Article card">')]);
     $post = seedXPollPost(ContentType::XPost, ['content' => 'Read https://93.184.216.34/article']);
     $page = openPollComposer($post);
@@ -760,7 +760,7 @@ test('a link in a poll question shows no link card in the preview', function () 
         ->assertNoJavaScriptErrors();
 });
 
-test('the preview shows the poll length in its largest unit and the user language', function (int $minutes, string $locale, string $expected) {
+test('the preview shows the poll length in its largest unit and the user language', function (int $minutes, string $locale, string $expected): void {
     $post = seedXPollPost(ContentType::XPoll, ['meta' => ['poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => $minutes]]], userAttributes: ['locale' => $locale]);
     $page = openPollComposer($post);
     waitForText($page, '@x-preview-poll', $expected);
@@ -772,7 +772,7 @@ test('the preview shows the poll length in its largest unit and the user languag
     'days in portuguese' => [1440, 'pt-BR', 'termina em 1 dia'],
 ]);
 
-test('a thread reply turns into a poll from its toolbar, turns its media off and saves the poll on the reply', function () {
+test('a thread reply turns into a poll from its toolbar, turns its media off and saves the poll on the reply', function (): void {
     $post = seedXPollPost();
     $id = $post->social_account_id;
     $page = openPollComposer($post);
@@ -804,7 +804,7 @@ test('a thread reply turns into a poll from its toolbar, turns its media off and
     $page->assertNoJavaScriptErrors();
 });
 
-test('a thread reply poll shows in the preview before its question, and its choice errors only under the choices', function () {
+test('a thread reply poll shows in the preview before its question, and its choice errors only under the choices', function (): void {
     $post = seedXPollPost();
     $id = $post->social_account_id;
     $page = openPollComposer($post);
@@ -828,7 +828,7 @@ test('a thread reply poll shows in the preview before its question, and its choi
         ->assertNoJavaScriptErrors();
 });
 
-test('removing a thread reply poll gives the reply its media back', function () {
+test('removing a thread reply poll gives the reply its media back', function (): void {
     $post = seedXPollPost();
     $id = $post->social_account_id;
     $page = openPollComposer($post);
@@ -847,7 +847,7 @@ test('removing a thread reply poll gives the reply its media back', function () 
         ->assertNoJavaScriptErrors();
 });
 
-test('a thread reply with media cannot turn into a poll and says why', function () {
+test('a thread reply with media cannot turn into a poll and says why', function (): void {
     $post = seedXPollPost();
     $id = $post->social_account_id;
     $image = Media::factory()->ownedByPost($post)->create(['mime_type' => 'image/png']);
@@ -863,7 +863,7 @@ test('a thread reply with media cannot turn into a poll and says why', function 
         ->assertNoJavaScriptErrors();
 });
 
-test('a thread reply poll question on a long post account counts against 280', function () {
+test('a thread reply poll question on a long post account counts against 280', function (): void {
     $post = seedXPollPost(attributes: ['meta' => ['thread_replies' => [
         ['text' => Str::repeat('a', 290), 'media' => [], 'poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 1440]],
     ]]], accountMeta: ['x_subscription_type' => 'Premium']);
@@ -879,7 +879,7 @@ test('a thread reply poll question on a long post account counts against 280', f
         ->assertNoJavaScriptErrors();
 });
 
-test('pasting an image into a thread reply poll adds no media to it', function () {
+test('pasting an image into a thread reply poll adds no media to it', function (): void {
     $post = seedXPollPost();
     $id = $post->social_account_id;
     $png = base64_encode((string) file_get_contents(base_path('tests/fixtures/crop-quadrants.png')));
@@ -907,7 +907,7 @@ test('pasting an image into a thread reply poll adds no media to it', function (
         ->assertNoJavaScriptErrors();
 });
 
-test('every toolbar button names itself in a tooltip and the ai-generated hint opens above its icon', function () {
+test('every toolbar button names itself in a tooltip and the ai-generated hint opens above its icon', function (): void {
     $post = seedXPollPost();
     $id = $post->social_account_id;
     $page = openPollComposer($post);

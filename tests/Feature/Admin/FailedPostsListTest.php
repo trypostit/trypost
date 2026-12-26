@@ -13,7 +13,7 @@ use App\Models\User;
 use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia;
 
-test('a post the network rejected in review is listed and counted with the failed ones, and cannot be retried', function () {
+test('a post the network rejected in review is listed and counted with the failed ones, and cannot be retried', function (): void {
     $owner = workspaceOwner();
     $channel = SocialAccount::factory()->create(['workspace_id' => $owner->current_workspace_id, 'platform' => Platform::TikTok]);
     $failed = Post::factory()->forAccount($channel)->failed()->create(['user_id' => $owner->id, 'error_context' => ['category' => ErrorCategory::Unknown->value]]);
@@ -31,7 +31,7 @@ test('a post the network rejected in review is listed and counted with the faile
         );
 });
 
-test('failures are listed by when they failed, so editing an older one does not move it to the top', function () {
+test('failures are listed by when they failed, so editing an older one does not move it to the top', function (): void {
     $owner = workspaceOwner();
     $channel = SocialAccount::factory()->create(['workspace_id' => $owner->current_workspace_id, 'platform' => Platform::X]);
     $older = channelPostAt($channel, now()->subHours(2), 'failed', ['user_id' => $owner->id]);
@@ -45,7 +45,7 @@ test('failures are listed by when they failed, so editing an older one does not 
         ->and($recent[1]['failed_at'])->toBe($older->publication_updated_at->toIso8601String());
 });
 
-test('a failed post of a blocked author cannot be retried, even when the account owner is not blocked', function () {
+test('a failed post of a blocked author cannot be retried, even when the account owner is not blocked', function (): void {
     $owner = workspaceOwner();
     $author = User::factory()->blocked()->create();
     $owner->currentWorkspace->members()->attach($author, membershipPivot('member'));

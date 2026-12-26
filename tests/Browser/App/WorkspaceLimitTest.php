@@ -9,7 +9,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config([
         'trypost.self_hosted' => false,
         'services.posthog.enabled' => true,
@@ -38,7 +38,7 @@ $clickNewWorkspaceInSidebar = function (mixed $page): void {
     $page->click('@sidebar-create-workspace');
 };
 
-test('at the cap, new workspace in the sidebar opens the upgrade dialog in place and tracks limit_hit', function () use ($ownerOn, $clickNewWorkspaceInSidebar) {
+test('at the cap, new workspace in the sidebar opens the upgrade dialog in place and tracks limit_hit', function () use ($ownerOn, $clickNewWorkspaceInSidebar): void {
     $user = $ownerOn(Slug::Socials);
     $this->actingAs($user);
 
@@ -55,7 +55,7 @@ test('at the cap, new workspace in the sidebar opens the upgrade dialog in place
     expect($user->account->workspaces()->count())->toBe(1);
 });
 
-test('below the cap, new workspace in the sidebar opens the create page and creates the workspace', function () use ($ownerOn, $clickNewWorkspaceInSidebar) {
+test('below the cap, new workspace in the sidebar opens the create page and creates the workspace', function () use ($ownerOn, $clickNewWorkspaceInSidebar): void {
     $user = $ownerOn(Slug::Workspaces);
     $this->actingAs($user);
 
@@ -76,7 +76,7 @@ test('below the cap, new workspace in the sidebar opens the create page and crea
     expect(Workspace::where('name', 'Second')->where('account_id', $user->account_id)->exists())->toBeTrue();
 });
 
-test('at the cap without a current workspace, submitting the create page opens the upgrade dialog in place', function () use ($ownerOn) {
+test('at the cap without a current workspace, submitting the create page opens the upgrade dialog in place', function () use ($ownerOn): void {
     $user = $ownerOn(Slug::Socials);
     $user->update(['current_workspace_id' => null]);
     $this->actingAs($user->fresh());

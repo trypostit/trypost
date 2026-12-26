@@ -98,7 +98,7 @@ function composerTimezoneLabel(CarbonImmutable $local): string
     return $local->format($local->year === now('Asia/Tokyo')->year ? 'M j' : 'M j, Y').", {$local->format('H:i')}";
 }
 
-test('one channel shows and takes times in its own zone', function () {
+test('one channel shows and takes times in its own zone', function (): void {
     [$user, $workspace] = composerTimezoneWorkspace();
     $saoPaulo = composerTimezoneChannel($workspace, 'America/Sao_Paulo');
     $this->actingAs($user);
@@ -124,7 +124,7 @@ test('one channel shows and takes times in its own zone', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('changing the channels keeps the picked instant and shows it in the new zone', function () {
+test('changing the channels keeps the picked instant and shows it in the new zone', function (): void {
     [$user, $workspace] = composerTimezoneWorkspace();
     $saoPaulo = composerTimezoneChannel($workspace, 'America/Sao_Paulo');
     $warsaw = composerTimezoneChannel($workspace, 'Europe/Warsaw');
@@ -154,7 +154,7 @@ test('changing the channels keeps the picked instant and shows it in the new zon
     $page->assertNoJavaScriptErrors();
 });
 
-test('editing a scheduled post shows its time in the channel zone', function () {
+test('editing a scheduled post shows its time in the channel zone', function (): void {
     [$user, $workspace] = composerTimezoneWorkspace();
     $saoPaulo = composerTimezoneChannel($workspace, 'America/Sao_Paulo');
     $instant = CarbonImmutable::parse(now('America/Sao_Paulo')->addDays(3)->format('Y-m-d').' 10:00', 'America/Sao_Paulo');
@@ -224,7 +224,7 @@ function composerTimezoneNoonZone(): string
     };
 }
 
-test('one channel offers its posting slots for the picked day', function () {
+test('one channel offers its posting slots for the picked day', function (): void {
     [$user, $workspace] = composerTimezoneWorkspace();
     $saoPaulo = composerTimezoneChannel($workspace, 'America/Sao_Paulo', composerTimezoneSchedule());
     $this->actingAs($user);
@@ -256,7 +256,7 @@ test('one channel offers its posting slots for the picked day', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('posting slots already taken by a scheduled post are disabled', function () {
+test('posting slots already taken by a scheduled post are disabled', function (): void {
     [$user, $workspace] = composerTimezoneWorkspace();
     $zone = composerTimezoneNoonZone();
     $channel = composerTimezoneChannel($workspace, $zone, PostingSchedule::empty()
@@ -279,7 +279,7 @@ test('posting slots already taken by a scheduled post are disabled', function ()
     $page->assertNoJavaScriptErrors();
 });
 
-test('the picker marks today in the channel zone, not the browser zone', function () {
+test('the picker marks today in the channel zone, not the browser zone', function (): void {
     [$user, $workspace] = composerTimezoneWorkspace();
     $channel = composerTimezoneChannel($workspace, 'Pacific/Pago_Pago');
     $this->actingAs($user);
@@ -298,7 +298,7 @@ test('the picker marks today in the channel zone, not the browser zone', functio
     $page->assertNoJavaScriptErrors();
 });
 
-test('a calendar hour opens the composer at the same moment, shown in the channel zone', function () {
+test('a calendar hour opens the composer at the same moment, shown in the channel zone', function (): void {
     [$user, $workspace] = composerTimezoneWorkspace();
     $warsaw = composerTimezoneChannel($workspace, 'Europe/Warsaw');
     $day = now('America/Sao_Paulo')->addDays(2)->format('Y-m-d');

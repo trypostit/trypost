@@ -62,7 +62,7 @@ function settingsSidebarUser(string $role): User
     return $member->fresh();
 }
 
-test('settings pages swap the app sidebar for the settings sidebar', function () {
+test('settings pages swap the app sidebar for the settings sidebar', function (): void {
     config(['trypost.self_hosted' => false]);
     $this->actingAs(settingsSidebarUser('admin'));
 
@@ -96,7 +96,7 @@ test('settings pages swap the app sidebar for the settings sidebar', function ()
     expect(collect(settingsSidebarNavTestIds($page))->intersect($grouped)->values()->all())->toBe(['settings-nav-members', 'settings-nav-integrations', 'settings-nav-billing', 'settings-nav-labels', 'settings-nav-api-keys', 'settings-nav-mcp', 'settings-nav-webhooks']);
 });
 
-test('members only see the settings they may use', function () {
+test('members only see the settings they may use', function (): void {
     config(['trypost.self_hosted' => false]);
     $this->actingAs(settingsSidebarUser('member'));
 
@@ -114,7 +114,7 @@ test('members only see the settings they may use', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the back link returns to the app', function () {
+test('the back link returns to the app', function (): void {
     $this->actingAs(settingsSidebarUser('admin'));
 
     $page = visit(route('app.labels.index'));
@@ -125,7 +125,7 @@ test('the back link returns to the app', function () {
     $page->assertVisible('@sidebar-new')->assertNoJavaScriptErrors();
 });
 
-test('with the sidebar collapsed the settings nav stays as icons and the footer toggle expands it', function () {
+test('with the sidebar collapsed the settings nav stays as icons and the footer toggle expands it', function (): void {
     $this->actingAs(settingsSidebarUser('admin'));
 
     $page = visit(route('app.profile.edit'))->resize(1280, 900);

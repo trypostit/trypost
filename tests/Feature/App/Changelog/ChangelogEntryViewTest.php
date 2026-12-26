@@ -9,7 +9,7 @@ use App\Models\ChangelogEntryView;
 use App\Models\User;
 use Illuminate\Support\Facades\Bus;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config([
         'trypost.changelog.enabled' => true,
         'services.posthog.enabled' => true,
@@ -21,7 +21,7 @@ beforeEach(function () {
     $this->entry = ChangelogEntry::factory()->create(['title' => 'Music for reels']);
 });
 
-test('opening an entry records the view once and queues its PostHog event once', function () {
+test('opening an entry records the view once and queues its PostHog event once', function (): void {
     $this->actingAs($this->user)
         ->post(route('app.changelog.views.store', $this->entry))
         ->assertNoContent();
@@ -38,7 +38,7 @@ test('opening an entry records the view once and queues its PostHog event once',
         && $job->event === ChangelogEvent::EntryViewed);
 });
 
-test('an entry the user cannot see is not found', function (Closure $setup) {
+test('an entry the user cannot see is not found', function (Closure $setup): void {
     $setup($this->entry);
 
     $this->actingAs($this->user)
@@ -52,7 +52,7 @@ test('an entry the user cannot see is not found', function (Closure $setup) {
     'published in the future' => [fn (ChangelogEntry $entry) => $entry->update(['published_on' => today()->addDay()])],
 ]);
 
-test('an entry published before the user signed up can still be opened from the list', function () {
+test('an entry published before the user signed up can still be opened from the list', function (): void {
     $this->entry->update(['published_on' => today()->subDays(31)]);
 
     $this->actingAs($this->user)
@@ -62,7 +62,7 @@ test('an entry published before the user signed up can still be opened from the 
     expect(ChangelogEntryView::where('user_id', $this->user->id)->count())->toBe(1);
 });
 
-test('guests cannot record a view', function () {
+test('guests cannot record a view', function (): void {
     $this->post(route('app.changelog.views.store', $this->entry))->assertRedirect(route('login'));
 
     expect(ChangelogEntryView::count())->toBe(0);

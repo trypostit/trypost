@@ -12,13 +12,13 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Cache;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->account = Account::factory()->create();
     $this->owner = User::factory()->create(['account_id' => $this->account->id]);
     $this->account->update(['owner_id' => $this->owner->id]);
 });
 
-test('usage returns correct counts across the account', function () {
+test('usage returns correct counts across the account', function (): void {
     Workspace::factory()->count(2)->create([
         'account_id' => $this->account->id,
         'user_id' => $this->owner->id,
@@ -43,7 +43,7 @@ test('usage returns correct counts across the account', function () {
     ]);
 });
 
-test('featureLimits reports the plan workspace limit', function () {
+test('featureLimits reports the plan workspace limit', function (): void {
     config()->set('trypost.self_hosted', false);
 
     $user = User::factory()->create();
@@ -54,7 +54,7 @@ test('featureLimits reports the plan workspace limit', function () {
     expect($account->fresh()->featureLimits())->toBe(['workspaceLimit' => 1]);
 });
 
-test('featureLimits reports a one-workspace cap when the account has no plan', function () {
+test('featureLimits reports a one-workspace cap when the account has no plan', function (): void {
     config()->set('trypost.self_hosted', false);
 
     $user = User::factory()->create();
@@ -64,7 +64,7 @@ test('featureLimits reports a one-workspace cap when the account has no plan', f
     expect($account->fresh()->featureLimits())->toBe(['workspaceLimit' => 1]);
 });
 
-test('featureLimits reports null for an unlimited plan', function () {
+test('featureLimits reports null for an unlimited plan', function (): void {
     config()->set('trypost.self_hosted', false);
 
     $user = User::factory()->create();
@@ -75,7 +75,7 @@ test('featureLimits reports null for an unlimited plan', function () {
     expect($account->fresh()->featureLimits())->toBe(['workspaceLimit' => null]);
 });
 
-test('pendingInviteCount excludes accepted invites', function () {
+test('pendingInviteCount excludes accepted invites', function (): void {
     Invite::factory()->create([
         'account_id' => $this->account->id,
         'invited_by' => $this->owner->id,
@@ -89,7 +89,7 @@ test('pendingInviteCount excludes accepted invites', function () {
     expect($this->account->usage()['pendingInviteCount'])->toBe(1);
 });
 
-test('postCount is cached and survives new posts within the TTL', function () {
+test('postCount is cached and survives new posts within the TTL', function (): void {
     $workspace = Workspace::factory()->create([
         'account_id' => $this->account->id,
         'user_id' => $this->owner->id,
@@ -116,14 +116,14 @@ test('postCount is cached and survives new posts within the TTL', function () {
     expect($this->account->usage()['postCount'])->toBe(3);
 });
 
-test('postCount returns zero without querying when account has no workspaces', function () {
+test('postCount returns zero without querying when account has no workspaces', function (): void {
     expect($this->account->usage()['postCount'])->toBe(0);
 
     // No cache entry should be written for the empty case.
     expect(Cache::has(Account::postsCountCacheKey((string) $this->account->id)))->toBeFalse();
 });
 
-test('postCount survives a string-typed cache value (Redis serializer quirk)', function () {
+test('postCount survives a string-typed cache value (Redis serializer quirk)', function (): void {
     // Laravel's RedisStore stores numeric values raw (not serialised) so they
     // can be INCRemented atomically. The side effect: an int written via
     // Cache::put comes back as a string on read. The test driver is `array`
@@ -142,7 +142,7 @@ test('postCount survives a string-typed cache value (Redis serializer quirk)', f
     expect($usage['postCount'])->toBeInt();
 });
 
-test('usage post count leaves out posts imported from the networks', function () {
+test('usage post count leaves out posts imported from the networks', function (): void {
     $workspace = Workspace::factory()->create(['account_id' => $this->account->id, 'user_id' => $this->owner->id]);
     Post::factory()->create(['workspace_id' => $workspace->id]);
     Post::factory()->imported()->count(2)->create(['workspace_id' => $workspace->id]);

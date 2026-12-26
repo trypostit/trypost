@@ -8,7 +8,7 @@ use App\Models\Workspace;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['account_id' => $this->user->account_id, 'user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
@@ -24,7 +24,7 @@ beforeEach(function () {
     $this->api = config('trypost.platforms.pinterest.api');
 });
 
-test('creates a board through the pinterest api and returns it', function () {
+test('creates a board through the pinterest api and returns it', function (): void {
     Http::fake([
         "{$this->api}/boards" => Http::response([
             'id' => '549755885175',
@@ -49,7 +49,7 @@ test('creates a board through the pinterest api and returns it', function () {
         && $request->data() === ['name' => 'Summer recipes']);
 });
 
-test('validates the board name', function (mixed $name) {
+test('validates the board name', function (mixed $name): void {
     Http::fake();
 
     $this->actingAs($this->user)
@@ -65,7 +65,7 @@ test('validates the board name', function (mixed $name) {
     'not a string' => [['a']],
 ]);
 
-test('asks to reconnect when pinterest refuses the board write', function (int $status) {
+test('asks to reconnect when pinterest refuses the board write', function (int $status): void {
     Http::fake([
         "{$this->api}/boards" => Http::response(['code' => 3, 'message' => 'Not authorized to access the board.'], $status),
     ]);
@@ -76,7 +76,7 @@ test('asks to reconnect when pinterest refuses the board write', function (int $
         ->assertJsonValidationErrors(['name' => __('posts.form.pinterest.boards_reconnect')]);
 })->with([403]);
 
-test('asks to reconnect when the pinterest token is dead', function () {
+test('asks to reconnect when the pinterest token is dead', function (): void {
     Http::fake([
         "{$this->api}/boards" => Http::response(['code' => 2, 'message' => 'Authentication failed.'], 401),
     ]);
@@ -87,7 +87,7 @@ test('asks to reconnect when the pinterest token is dead', function () {
         ->assertJsonValidationErrors(['name' => __('posts.form.pinterest.boards_reconnect')]);
 });
 
-test('reports a pinterest rate limit and other failures', function (int $status, string $key) {
+test('reports a pinterest rate limit and other failures', function (int $status, string $key): void {
     Http::fake([
         "{$this->api}/boards" => Http::response(['code' => 8, 'message' => 'Failed'], $status),
     ]);
@@ -102,7 +102,7 @@ test('reports a pinterest rate limit and other failures', function (int $status,
     'bad request' => [400, 'posts.form.pinterest.boards_failed'],
 ]);
 
-test('hides an account from another workspace', function () {
+test('hides an account from another workspace', function (): void {
     $foreign = SocialAccount::factory()->pinterest()->create();
     Http::fake();
 
@@ -117,7 +117,7 @@ test('hides an account from another workspace', function () {
     Http::assertNothingSent();
 });
 
-test('rejects a social account that is not pinterest', function () {
+test('rejects a social account that is not pinterest', function (): void {
     Http::fake();
     $discord = SocialAccount::factory()->discord()->create(['workspace_id' => $this->workspace->id]);
 
@@ -128,7 +128,7 @@ test('rejects a social account that is not pinterest', function () {
     Http::assertNothingSent();
 });
 
-test('forbids a user outside the workspace from managing boards', function () {
+test('forbids a user outside the workspace from managing boards', function (): void {
     Http::fake();
     $outsider = workspaceOutsider($this->workspace);
 
@@ -143,7 +143,7 @@ test('forbids a user outside the workspace from managing boards', function () {
     Http::assertNothingSent();
 });
 
-test('a member can create boards', function () {
+test('a member can create boards', function (): void {
     Http::fake([
         "{$this->api}/boards" => Http::response(['id' => '1', 'name' => 'Ideas'], 201),
     ]);
@@ -156,7 +156,7 @@ test('a member can create boards', function () {
         ->assertJsonPath('id', '1');
 });
 
-test('refreshes the board list with covers', function () {
+test('refreshes the board list with covers', function (): void {
     Http::fake([
         "{$this->api}/boards*" => Http::response([
             'items' => [
@@ -178,7 +178,7 @@ test('refreshes the board list with covers', function () {
         ]);
 });
 
-test('reports a failed refresh on the boards field', function () {
+test('reports a failed refresh on the boards field', function (): void {
     Http::fake([
         "{$this->api}/boards*" => Http::response(['code' => 8, 'message' => 'Failed'], 503),
     ]);

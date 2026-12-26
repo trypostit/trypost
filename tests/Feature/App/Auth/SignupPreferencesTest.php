@@ -20,7 +20,7 @@ beforeEach(fn () => config([
     'trypost.github_auth_enabled' => true,
 ]));
 
-test('email registration stores the zone, week start and clock the browser reported', function () {
+test('email registration stores the zone, week start and clock the browser reported', function (): void {
     $this->post(route('register.store'), [
         'name' => 'Bia',
         'email' => 'bia@example.com',
@@ -38,7 +38,7 @@ test('email registration stores the zone, week start and clock the browser repor
         ->and($user->time_format)->toBe(TimeFormat::TwelveHour);
 });
 
-test('email registration without detection falls back to UTC, Monday and the language clock', function () {
+test('email registration without detection falls back to UTC, Monday and the language clock', function (): void {
     $this->post(route('register.store'), [
         'name' => 'Dirk',
         'email' => 'dirk@example.com',
@@ -55,7 +55,7 @@ test('email registration without detection falls back to UTC, Monday and the lan
         ->and($user->time_format)->toBe(TimeFormat::TwentyFourHour);
 });
 
-test('email registration rejects a week start or clock outside the allowed values', function (string $field, string $value) {
+test('email registration rejects a week start or clock outside the allowed values', function (string $field, string $value): void {
     $this->post(route('register.store'), [
         'name' => 'Eve',
         'email' => 'eve@example.com',
@@ -80,7 +80,7 @@ function signupPreferencesSocialite(string $driver, string $id, string $email): 
     $mock->shouldReceive('user')->andReturn($socialiteUser);
 }
 
-test('google signup stores the preferences sent to the OAuth start', function () {
+test('google signup stores the preferences sent to the OAuth start', function (): void {
     $this->get(route('auth.google.redirect', ['timezone' => 'Asia/Tokyo', 'week_starts_on' => 'sunday', 'time_format' => '24h']));
     signupPreferencesSocialite('google-auth', 'g-prefs', 'google-prefs@example.com');
 
@@ -93,7 +93,7 @@ test('google signup stores the preferences sent to the OAuth start', function ()
         ->and($user->time_format)->toBe(TimeFormat::TwentyFourHour);
 });
 
-test('github signup with unusable detection values falls back instead of failing', function () {
+test('github signup with unusable detection values falls back instead of failing', function (): void {
     $this->get(route('auth.github.redirect', ['timezone' => 'Mars/Olympus', 'week_starts_on' => 'friday', 'time_format' => '36h']));
     signupPreferencesSocialite('github', 'gh-prefs', 'github-prefs@example.com');
 
@@ -106,7 +106,7 @@ test('github signup with unusable detection values falls back instead of failing
         ->and($user->time_format)->toBe(TimeFormat::TwelveHour);
 });
 
-test('social signup maps a legacy time zone alias to its canonical identifier', function (string $network, string $driver, string $alias, string $canonical) {
+test('social signup maps a legacy time zone alias to its canonical identifier', function (string $network, string $driver, string $alias, string $canonical): void {
     $this->get(route("auth.{$network}.redirect", ['timezone' => $alias]));
     signupPreferencesSocialite($driver, "{$network}-alias", "{$network}-alias@example.com");
 
@@ -121,7 +121,7 @@ test('social signup maps a legacy time zone alias to its canonical identifier', 
     'missing from PHP\'s list' => ['Canada/East-Saskatchewan', 'America/Regina'],
 ]);
 
-test('an existing user logging in with google does not leave the detection in the session', function () {
+test('an existing user logging in with google does not leave the detection in the session', function (): void {
     User::factory()->create(['email' => 'returning@example.com', 'google_id' => 'g-returning', 'timezone' => 'Europe/Lisbon']);
 
     $this->get(route('auth.google.redirect', ['timezone' => 'Asia/Tokyo']));
@@ -132,7 +132,7 @@ test('an existing user logging in with google does not leave the detection in th
     expect(User::query()->where('email', 'returning@example.com')->sole()->timezone)->toBe('Europe/Lisbon');
 });
 
-test('email registration stores the language the register form sent and pushes it to PostHog', function () {
+test('email registration stores the language the register form sent and pushes it to PostHog', function (): void {
     enablePostHog();
     Queue::fake();
 
@@ -149,7 +149,7 @@ test('email registration stores the language the register form sent and pushes i
     Queue::assertPushed(SyncUser::class, fn (SyncUser $job): bool => $job->userId === (string) $user->id);
 });
 
-test('social signup stores the language sent to the OAuth start and pushes it to PostHog', function (string $network, string $driver) {
+test('social signup stores the language sent to the OAuth start and pushes it to PostHog', function (string $network, string $driver): void {
     enablePostHog();
     Queue::fake();
 
@@ -167,7 +167,7 @@ test('social signup stores the language sent to the OAuth start and pushes it to
     'github' => ['github', 'github'],
 ]);
 
-test('social signup with an unsupported or missing language falls back to the default', function (string $network, string $driver, array $query) {
+test('social signup with an unsupported or missing language falls back to the default', function (string $network, string $driver, array $query): void {
     $this->get(route("auth.{$network}.redirect", $query));
     signupPreferencesSocialite($driver, "{$network}-fallback", "{$network}-fallback@example.com");
 
@@ -182,7 +182,7 @@ test('social signup with an unsupported or missing language falls back to the de
     'missing' => [[]],
 ]);
 
-test('an existing user logging in with google or github keeps the language they already have', function (string $network, string $driver, string $idColumn) {
+test('an existing user logging in with google or github keeps the language they already have', function (string $network, string $driver, string $idColumn): void {
     User::factory()->create(['email' => "{$network}-returning-locale@example.com", $idColumn => "{$network}-returning-locale", 'locale' => Locale::Japanese]);
 
     $this->get(route("auth.{$network}.redirect", ['locale' => 'pt-BR']));
@@ -211,7 +211,7 @@ function signupPreferencesInvite(string $email): Invite
     ]);
 }
 
-test('an invited email registration stores the language the register form sent', function () {
+test('an invited email registration stores the language the register form sent', function (): void {
     $invite = signupPreferencesInvite('invited-locale@example.com');
 
     $this->post(route('register.store'), [
@@ -225,7 +225,7 @@ test('an invited email registration stores the language the register form sent',
     expect(User::query()->where('email', 'invited-locale@example.com')->sole()->locale)->toBe(Locale::PortugueseBrazil);
 });
 
-test('an invited social signup stores the language sent to the OAuth start', function (string $network, string $driver) {
+test('an invited social signup stores the language sent to the OAuth start', function (string $network, string $driver): void {
     $invite = signupPreferencesInvite("{$network}-invited-locale@example.com");
 
     $this->get(route("auth.{$network}.redirect", ['invite' => $invite->id, 'locale' => 'pt-BR']));

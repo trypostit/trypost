@@ -84,7 +84,7 @@ function importedCardMetrics(Workspace $workspace, SocialAccount $account, Post 
     ]);
 }
 
-test('an imported sent card looks like a sent post and offers only the allowed actions', function () {
+test('an imported sent card looks like a sent post and offers only the allowed actions', function (): void {
     [$user, $workspace, $account] = importedCardSetup();
     $post = importedCardPost($workspace, $account);
     $this->actingAs($user);
@@ -146,7 +146,7 @@ test('an imported sent card looks like a sent post and offers only the allowed a
     $page->assertNoJavaScriptErrors();
 });
 
-test('content type badges follow the display rules for each platform', function (Platform $platform, array $formats) {
+test('content type badges follow the display rules for each platform', function (Platform $platform, array $formats): void {
     [$user, $workspace] = importedCardSetup();
     $account = SocialAccount::factory()->create([
         'workspace_id' => $workspace->id,
@@ -201,7 +201,7 @@ test('content type badges follow the display rules for each platform', function 
     'X' => [Platform::X, [[ContentType::XPost, false]]],
 ]);
 
-test('on a phone an imported sent card hides the published via line and right-aligns its actions', function () {
+test('on a phone an imported sent card hides the published via line and right-aligns its actions', function (): void {
     [$user, $workspace, $account] = importedCardSetup();
     $post = importedCardPost($workspace, $account);
     $this->actingAs($user);
@@ -231,7 +231,7 @@ test('on a phone an imported sent card hides the published via line and right-al
     $page->assertNoJavaScriptErrors();
 });
 
-test('on a phone the details dialog of an imported post hides the published via line and right-aligns the view post button and menu', function () {
+test('on a phone the details dialog of an imported post hides the published via line and right-aligns the view post button and menu', function (): void {
     [$user, $workspace, $account] = importedCardSetup();
     $post = importedCardPost($workspace, $account);
     $this->actingAs($user);
@@ -269,7 +269,7 @@ test('on a phone the details dialog of an imported post hides the published via 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a trypost sent post keeps the created by footer and shows its metrics in its details', function () {
+test('a trypost sent post keeps the created by footer and shows its metrics in its details', function (): void {
     [$user, $workspace, $account] = importedCardSetup();
     $post = Post::factory()->forAccount($account, ContentType::InstagramFeed)->published()->create([
         'user_id' => $user->id,
@@ -293,7 +293,7 @@ test('a trypost sent post keeps the created by footer and shows its metrics in i
         ->assertNoJavaScriptErrors();
 });
 
-test('a draft shows no metrics band in its details', function () {
+test('a draft shows no metrics band in its details', function (): void {
     [$user, $workspace, $account] = importedCardSetup();
     $post = Post::factory()->forAccount($account, ContentType::InstagramFeed)->draft()->create([
         'user_id' => $user->id,
@@ -313,7 +313,7 @@ test('a draft shows no metrics band in its details', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the content type badge has an icon for stories and reels and is hidden for regular posts and TikTok', function () {
+test('the content type badge has an icon for stories and reels and is hidden for regular posts and TikTok', function (): void {
     [$user, $workspace, $account] = importedCardSetup();
     $expectations = [
         [importedCardPost($workspace, $account, ContentType::InstagramStory), 'posts.content_types.instagram_story.label'],

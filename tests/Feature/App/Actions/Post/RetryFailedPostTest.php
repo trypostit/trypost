@@ -27,14 +27,14 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
 });
 
-test('it queues a fresh attempt for a failed post and clears its stale result', function () {
+test('it queues a fresh attempt for a failed post and clears its stale result', function (): void {
     Bus::fake([PublishToSocialPlatform::class]);
 
     $account = SocialAccount::factory()->threads()->create([
@@ -65,7 +65,7 @@ test('it queues a fresh attempt for a failed post and clears its stale result', 
     );
 });
 
-test('it resumes a TikTok publish_id instead of starting from scratch', function () {
+test('it resumes a TikTok publish_id instead of starting from scratch', function (): void {
     Bus::fake([PublishToSocialPlatform::class]);
     Storage::fake();
 
@@ -97,7 +97,7 @@ test('it resumes a TikTok publish_id instead of starting from scratch', function
     Bus::assertDispatched(PublishToSocialPlatform::class, fn (PublishToSocialPlatform $job): bool => $job->post->is($failedTikTok));
 });
 
-test('it resumes a TikTok publish_id after an account or job interruption', function (ErrorCategory $category) {
+test('it resumes a TikTok publish_id after an account or job interruption', function (ErrorCategory $category): void {
     Bus::fake([PublishToSocialPlatform::class]);
 
     $account = SocialAccount::factory()->tiktok()->create([
@@ -122,7 +122,7 @@ test('it resumes a TikTok publish_id after an account or job interruption', func
     'job failed' => [ErrorCategory::JobFailed],
 ]);
 
-test('it keeps an Instagram workflow checkpoint on retry', function () {
+test('it keeps an Instagram workflow checkpoint on retry', function (): void {
     Bus::fake([PublishToSocialPlatform::class]);
 
     $workflow = [
@@ -150,7 +150,7 @@ test('it keeps an Instagram workflow checkpoint on retry', function () {
         ]);
 });
 
-test('it keeps a Threads workflow checkpoint on retry only when the failure can resume or its publish may have gone out', function (string $category, array $mark, bool $kept) {
+test('it keeps a Threads workflow checkpoint on retry only when the failure can resume or its publish may have gone out', function (string $category, array $mark, bool $kept): void {
     Bus::fake([PublishToSocialPlatform::class]);
 
     $workflow = [
@@ -181,7 +181,7 @@ test('it keeps a Threads workflow checkpoint on retry only when the failure can 
     'server error on a container checkpointed before the publish mark' => ['server_error', [], true],
 ]);
 
-test('it keeps an Instagram container whose publish may have gone out whatever the failure, and drops one known not sent', function (string $category, array $mark, bool $kept) {
+test('it keeps an Instagram container whose publish may have gone out whatever the failure, and drops one known not sent', function (string $category, array $mark, bool $kept): void {
     Bus::fake([PublishToSocialPlatform::class]);
 
     $workflow = [
@@ -216,7 +216,7 @@ test('it keeps an Instagram container whose publish may have gone out whatever t
     'server error on a container known not sent' => [ErrorCategory::ServerError->value, [PublishCheckpoint::PUBLISH_SENT => false], false],
 ]);
 
-test('an admin retry of an Instagram post whose publish may have gone out reads its container and never makes a new one', function () {
+test('an admin retry of an Instagram post whose publish may have gone out reads its container and never makes a new one', function (): void {
     $account = SocialAccount::factory()->instagram()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => 'ig_123456789',
@@ -240,7 +240,7 @@ test('an admin retry of an Instagram post whose publish may have gone out reads 
     Http::assertNotSent(fn (Request $request): bool => $request->url() === "{$graph}/ig_123456789/media_publish");
 });
 
-test('it keeps a pinterest upload checkpoint only when the failure can resume', function (string $category, bool $kept) {
+test('it keeps a pinterest upload checkpoint only when the failure can resume', function (string $category, bool $kept): void {
     Bus::fake([PublishToSocialPlatform::class]);
 
     $workflow = ['key' => 'media-key', 'media_id' => 'media-123'];
@@ -265,7 +265,7 @@ test('it keeps a pinterest upload checkpoint only when the failure can resume', 
     'media format' => ['media_format', false],
 ]);
 
-test('it waits for a check on pinterest before retrying a pin that may be live, keeping its upload', function (string $category) {
+test('it waits for a check on pinterest before retrying a pin that may be live, keeping its upload', function (string $category): void {
     Bus::fake([PublishToSocialPlatform::class]);
 
     $workflow = ['key' => 'media-key', 'media_id' => 'media-123'];
@@ -292,7 +292,7 @@ test('it waits for a check on pinterest before retrying a pin that may be live, 
     Bus::assertDispatched(PublishToSocialPlatform::class);
 })->with(['job_failed', 'server_error']);
 
-test('it removes stale TikTok derivatives when there is no publish_id to resume', function (string $category) {
+test('it removes stale TikTok derivatives when there is no publish_id to resume', function (string $category): void {
     Bus::fake([PublishToSocialPlatform::class]);
     Storage::fake();
 
@@ -318,7 +318,7 @@ test('it removes stale TikTok derivatives when there is no publish_id to resume'
     Bus::assertDispatched(PublishToSocialPlatform::class, fn (PublishToSocialPlatform $job): bool => $job->post->is($failedTikTok));
 })->with(['unknown', 'platform_unavailable']);
 
-test('it rejects posts that are not in a terminal failure state', function () {
+test('it rejects posts that are not in a terminal failure state', function (): void {
     Bus::fake([PublishToSocialPlatform::class]);
     $post = Post::factory()->linkedin()->publishing()->create([
         'workspace_id' => $this->workspace->id,
@@ -330,7 +330,7 @@ test('it rejects posts that are not in a terminal failure state', function () {
     Bus::assertNotDispatched(PublishToSocialPlatform::class);
 });
 
-test('it queues nothing when the post changed after it was read', function () {
+test('it queues nothing when the post changed after it was read', function (): void {
     Bus::fake([PublishToSocialPlatform::class]);
     $account = SocialAccount::factory()->threads()->create([
         'workspace_id' => $this->workspace->id,
@@ -348,7 +348,7 @@ test('it queues nothing when the post changed after it was read', function () {
     Bus::assertNotDispatched(PublishToSocialPlatform::class);
 });
 
-test('it retries a completely failed post', function () {
+test('it retries a completely failed post', function (): void {
     Bus::fake([PublishToSocialPlatform::class]);
     $account = SocialAccount::factory()->threads()->create([
         'workspace_id' => $this->workspace->id,
@@ -365,7 +365,7 @@ test('it retries a completely failed post', function () {
     Bus::assertDispatched(PublishToSocialPlatform::class, fn (PublishToSocialPlatform $job): bool => $job->post->is($failedPlatform));
 });
 
-test('it rejects a failed post without a channel', function () {
+test('it rejects a failed post without a channel', function (): void {
     Bus::fake([PublishToSocialPlatform::class]);
     $post = Post::factory()->failed()->create([
         'workspace_id' => $this->workspace->id,
@@ -378,7 +378,7 @@ test('it rejects a failed post without a channel', function () {
     Bus::assertNotDispatched(PublishToSocialPlatform::class);
 });
 
-test('a TikTok retry with a publish_id resumes instead of calling init', function () {
+test('a TikTok retry with a publish_id resumes instead of calling init', function (): void {
     $account = SocialAccount::factory()->tiktok()->create([
         'workspace_id' => $this->workspace->id,
         'username' => 'tiktoker',
@@ -424,7 +424,7 @@ test('a TikTok retry with a publish_id resumes instead of calling init', functio
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/init/'));
 });
 
-test('an Instagram retry with a workflow resumes instead of creating a container', function () {
+test('an Instagram retry with a workflow resumes instead of creating a container', function (): void {
     $account = SocialAccount::factory()->instagram()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => 'ig_123456789',
@@ -472,7 +472,7 @@ test('an Instagram retry with a workflow resumes instead of creating a container
     Http::assertNotSent(fn ($request) => $request->method() === 'POST' && str_ends_with($request->url(), '/ig_123456789/media'));
 });
 
-test('it treats an empty TikTok publish_id as a new attempt', function () {
+test('it treats an empty TikTok publish_id as a new attempt', function (): void {
     Bus::fake([PublishToSocialPlatform::class]);
     Storage::fake();
 
@@ -497,7 +497,7 @@ test('it treats an empty TikTok publish_id as a new attempt', function () {
         ->and($failedTikTok->fresh()->error_context)->toBeNull();
 });
 
-test('it treats an empty Instagram workflow as a new attempt', function () {
+test('it treats an empty Instagram workflow as a new attempt', function (): void {
     Bus::fake([PublishToSocialPlatform::class]);
 
     $account = SocialAccount::factory()->instagram()->create([
@@ -517,7 +517,7 @@ test('it treats an empty Instagram workflow as a new attempt', function () {
         ->and($failedInstagram->fresh()->error_context)->toBeNull();
 });
 
-test('it starts over when the failure category is not resumable', function (?string $category) {
+test('it starts over when the failure category is not resumable', function (?string $category): void {
     Bus::fake([PublishToSocialPlatform::class]);
 
     $errorContext = ['tiktok_publish_id' => 'pub_dead'];
@@ -548,7 +548,7 @@ test('it starts over when the failure category is not resumable', function (?str
     'missing category' => [null],
 ]);
 
-test('a TikTok retry after a remote FAILED starts a new publish', function () {
+test('a TikTok retry after a remote FAILED starts a new publish', function (): void {
     Sleep::fake();
 
     $account = SocialAccount::factory()->tiktok()->create([
@@ -599,7 +599,7 @@ test('a TikTok retry after a remote FAILED starts a new publish', function () {
     Http::assertSent(fn ($request) => str_contains($request->url(), '/init/'));
 });
 
-test('an Instagram retry after a container ERROR starts a new container', function () {
+test('an Instagram retry after a container ERROR starts a new container', function (): void {
     $account = SocialAccount::factory()->instagram()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => 'ig_123456789',
@@ -650,7 +650,7 @@ test('an Instagram retry after a container ERROR starts a new container', functi
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'container-dead'));
 });
 
-test('an Instagram retry after a resumed container reads ERROR or EXPIRED starts a new container', function (string $status, array $mark) {
+test('an Instagram retry after a resumed container reads ERROR or EXPIRED starts a new container', function (string $status, array $mark): void {
     config()->set('trypost.platforms.instagram.daily_post_limit', 1);
     $account = SocialAccount::factory()->instagram()->create([
         'workspace_id' => $this->workspace->id,
@@ -723,7 +723,7 @@ test('an Instagram retry after a resumed container reads ERROR or EXPIRED starts
     'ERROR, checkpointed before the publish mark' => ['ERROR', []],
 ]);
 
-test('a Threads retry after a resumed container reads ERROR starts a new container', function (array $mark) {
+test('a Threads retry after a resumed container reads ERROR starts a new container', function (array $mark): void {
     config()->set('trypost.platforms.threads.daily_post_limit', 1);
     $account = SocialAccount::factory()->threads()->create([
         'workspace_id' => $this->workspace->id,
@@ -785,7 +785,7 @@ test('a Threads retry after a resumed container reads ERROR starts a new contain
     'checkpointed before the publish mark' => [[]],
 ]);
 
-test('an Instagram resume of a published container completes without media_publish', function () {
+test('an Instagram resume of a published container completes without media_publish', function (): void {
     $account = SocialAccount::factory()->instagram()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => 'ig_123456789',
@@ -836,7 +836,7 @@ test('an Instagram resume of a published container completes without media_publi
     Http::assertNotSent(fn ($request) => $request->method() === 'POST');
 });
 
-test('an Instagram resume of a checkpointed media id completes without media_publish', function () {
+test('an Instagram resume of a checkpointed media id completes without media_publish', function (): void {
     $account = SocialAccount::factory()->instagram()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => 'ig_123456789',
@@ -881,7 +881,7 @@ test('an Instagram resume of a checkpointed media id completes without media_pub
     Http::assertNotSent(fn ($request) => $request->method() === 'POST');
 });
 
-test('it keeps the live segments of a thread whatever the failure category', function (?string $category) {
+test('it keeps the live segments of a thread whatever the failure category', function (?string $category): void {
     Bus::fake([PublishToSocialPlatform::class]);
 
     $progress = [['hash' => 'h0', 'id' => '1'], ['hash' => 'h1', 'id' => '2']];
@@ -903,7 +903,7 @@ test('it keeps the live segments of a thread whatever the failure category', fun
     'missing category' => [null],
 ]);
 
-test('it drops the kept X media and alt text when the post failed for a reason other than the balance', function () {
+test('it drops the kept X media and alt text when the post failed for a reason other than the balance', function (): void {
     Bus::fake([PublishToSocialPlatform::class]);
 
     $account = SocialAccount::factory()->x()->create([

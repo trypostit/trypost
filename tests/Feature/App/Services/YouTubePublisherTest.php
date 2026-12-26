@@ -11,7 +11,7 @@ use App\Models\Workspace;
 use App\Services\Social\YouTubePublisher;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->workspace = Workspace::factory()->create();
     $this->socialAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -27,14 +27,14 @@ beforeEach(function () {
     $this->post->setRelation('socialAccount', $this->socialAccount);
 });
 
-test('youtube publisher throws exception when no media', function () {
+test('youtube publisher throws exception when no media', function (): void {
     $publisher = new YouTubePublisher;
 
     expect(fn () => $publisher->publish($this->post))
         ->toThrow(Exception::class, 'YouTube Shorts requires a video to publish.');
 });
 
-test('youtube publisher throws exception for non video media', function () {
+test('youtube publisher throws exception for non video media', function (): void {
     $this->post->update([
         'media' => [
             ['id' => 'test-img', 'path' => 'medias/test.jpg', 'url' => 'https://example.com/medias/test.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'test.jpg'],
@@ -46,7 +46,7 @@ test('youtube publisher throws exception for non video media', function () {
         ->toThrow(Exception::class, 'YouTube Shorts only supports video content.');
 });
 
-test('youtube publisher throws exception when no refresh token for expired token', function () {
+test('youtube publisher throws exception when no refresh token for expired token', function (): void {
     $this->socialAccount->update([
         'token_expires_at' => now()->subHour(),
         'refresh_token' => null,
@@ -63,7 +63,7 @@ test('youtube publisher throws exception when no refresh token for expired token
         ->toThrow(TokenExpiredException::class, 'No refresh token available');
 });
 
-test('youtube publisher throws token expired exception on 401', function () {
+test('youtube publisher throws token expired exception on 401', function (): void {
     $this->post->update([
         'media' => [
             ['id' => 'test-vid', 'path' => 'medias/test.mp4', 'url' => 'https://example.com/medias/test.mp4', 'mime_type' => 'video/mp4', 'original_filename' => 'test.mp4'],
@@ -89,7 +89,7 @@ test('youtube publisher throws token expired exception on 401', function () {
         ->toThrow(TokenExpiredException::class);
 });
 
-test('youtube publisher throws token expired exception on invalid grant', function () {
+test('youtube publisher throws token expired exception on invalid grant', function (): void {
     $this->socialAccount->update([
         'token_expires_at' => now()->subHour(),
         'refresh_token' => 'invalid-refresh-token',
@@ -113,7 +113,7 @@ test('youtube publisher throws token expired exception on invalid grant', functi
         ->toThrow(TokenExpiredException::class);
 });
 
-test('youtube publisher handles auth error reason', function () {
+test('youtube publisher handles auth error reason', function (): void {
     $this->socialAccount->update([
         'token_expires_at' => now()->subHour(),
         'refresh_token' => 'refresh-token',

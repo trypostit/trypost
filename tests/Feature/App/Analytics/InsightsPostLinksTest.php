@@ -17,11 +17,11 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Inertia\Testing\AssertableInertia as Assert;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 });
 
-test('the standalone post and publication insights pages are gone', function () {
+test('the standalone post and publication insights pages are gone', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $user->update(['current_workspace_id' => $workspace->id]);
@@ -36,7 +36,7 @@ test('the standalone post and publication insights pages are gone', function () 
     $this->actingAs($user)->get("/insights/publications/{$publication->id}")->assertNotFound();
 });
 
-test('the post details deep link receives the latest saved post metrics', function () {
+test('the post details deep link receives the latest saved post metrics', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $user->update(['current_workspace_id' => $workspace->id]);
@@ -73,7 +73,7 @@ test('the post details deep link receives the latest saved post metrics', functi
     Http::assertNothingSent();
 });
 
-test('a publication without a TryPost post returns its details and latest metrics', function () {
+test('a publication without a TryPost post returns its details and latest metrics', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -103,7 +103,7 @@ test('a publication without a TryPost post returns its details and latest metric
         ->assertJsonPath('available', true);
 });
 
-test('a publication of another workspace is not found', function () {
+test('a publication of another workspace is not found', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));

@@ -8,13 +8,13 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->admin = admin();
     $this->user = User::factory()->create();
     DB::table('sessions')->insert(['id' => 'left-over', 'user_id' => $this->user->id, 'ip_address' => '203.0.113.7', 'user_agent' => 'Safari', 'payload' => '', 'last_activity' => now()->timestamp]);
 });
 
-test('a profile shows no sessions when another driver keeps them, whatever the table holds', function () {
+test('a profile shows no sessions when another driver keeps them, whatever the table holds', function (): void {
     config(['session.driver' => 'array']);
 
     $this->actingAs($this->admin)
@@ -26,7 +26,7 @@ test('a profile shows no sessions when another driver keeps them, whatever the t
         );
 });
 
-test('a profile reads the sessions table under the database driver', function () {
+test('a profile reads the sessions table under the database driver', function (): void {
     config(['session.driver' => 'database']);
 
     $this->actingAs($this->admin)
@@ -39,7 +39,7 @@ test('a profile reads the sessions table under the database driver', function ()
         ));
 });
 
-test('the sessions list leaves expired sessions out and the overview retains the last seen date', function () {
+test('the sessions list leaves expired sessions out and the overview retains the last seen date', function (): void {
     config(['session.driver' => 'database', 'session.lifetime' => 30, 'session.lottery' => [0, 100]]);
     $expiredAt = now()->subMinutes(31)->startOfSecond();
     DB::table('sessions')->where('id', 'left-over')->update(['last_activity' => $expiredAt->timestamp]);
@@ -55,7 +55,7 @@ test('the sessions list leaves expired sessions out and the overview retains the
         ->assertInertia(fn (AssertableInertia $page) => $page->where('overview.last_seen.at', $expiredAt->utc()->toIso8601String()));
 });
 
-test('admin reads sessions from the configured connection and keeps them when blocking', function () {
+test('admin reads sessions from the configured connection and keeps them when blocking', function (): void {
     $defaultConnection = config()->string('database.default');
     config([
         'database.connections.admin_sessions' => config()->array("database.connections.{$defaultConnection}"),

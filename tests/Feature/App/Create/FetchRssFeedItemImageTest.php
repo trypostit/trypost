@@ -25,7 +25,7 @@ function fetchRssFeedItemImageTestItem(string $url, array $attributes = []): Rss
     return RssFeedItem::factory()->create(['url' => $url, 'image_url' => null, 'image_checked_at' => null, ...$attributes]);
 }
 
-test('stores the og:image of the item page', function () {
+test('stores the og:image of the item page', function (): void {
     Http::fake(['http://93.184.216.34/post' => Http::response(fetchRssFeedItemImageTestFixture('page_with_og_image.html'))]);
     $item = fetchRssFeedItemImageTestItem('http://93.184.216.34/post');
 
@@ -35,7 +35,7 @@ test('stores the og:image of the item page', function () {
         ->and($item->image_checked_at)->not->toBeNull();
 });
 
-test('uses twitter:image when there is no og:image', function () {
+test('uses twitter:image when there is no og:image', function (): void {
     Http::fake(['http://93.184.216.34/post' => Http::response(fetchRssFeedItemImageTestFixture('page_with_twitter_image.html'))]);
     $item = fetchRssFeedItemImageTestItem('http://93.184.216.34/post');
 
@@ -44,7 +44,7 @@ test('uses twitter:image when there is no og:image', function () {
     expect($item->refresh()->image_url)->toBe('https://cdn.example.com/twitter.jpg');
 });
 
-test('resolves a relative og:image against the final page url', function () {
+test('resolves a relative og:image against the final page url', function (): void {
     Http::fake([
         'http://93.184.216.34/post' => Http::response('', 301, ['Location' => 'https://93.184.216.34/articles/post']),
         'https://93.184.216.34/articles/post' => Http::response(fetchRssFeedItemImageTestFixture('page_relative_og_image.html')),
@@ -56,7 +56,7 @@ test('resolves a relative og:image against the final page url', function () {
     expect($item->refresh()->image_url)->toBe('https://93.184.216.34/img/a.jpg');
 });
 
-test('drops an insecure og:image', function () {
+test('drops an insecure og:image', function (): void {
     Http::fake(['http://93.184.216.34/post' => Http::response('<meta property="og:image" content="http://cdn.example.com/a.jpg">')]);
     $item = fetchRssFeedItemImageTestItem('http://93.184.216.34/post');
 
@@ -66,7 +66,7 @@ test('drops an insecure og:image', function () {
         ->and($item->image_checked_at)->not->toBeNull();
 });
 
-test('a page without og tags is checked once and never again', function () {
+test('a page without og tags is checked once and never again', function (): void {
     Queue::fake();
     Http::fake(['http://93.184.216.34/post' => Http::response(fetchRssFeedItemImageTestFixture('page_without_og_tags.html'))]);
     $feed = RssFeed::factory()->create();
@@ -88,7 +88,7 @@ test('a page without og tags is checked once and never again', function () {
     Http::assertSentCount(1);
 });
 
-test('blocked hosts are never requested and the item is marked checked', function (string $url) {
+test('blocked hosts are never requested and the item is marked checked', function (string $url): void {
     $page = '<meta property="og:image" content="https://cdn.example.com/a.jpg">';
 
     Http::fake([
@@ -110,7 +110,7 @@ test('blocked hosts are never requested and the item is marked checked', functio
     'redirect to private' => 'http://93.184.216.34/post',
 ]);
 
-test('only the first bytes of a large page are read', function (int $padding, ?string $expected) {
+test('only the first bytes of a large page are read', function (int $padding, ?string $expected): void {
     config()->set('trypost.rss_feeds.og_image_max_page_bytes', 256 * 1024);
     $html = '<html><head>'.str_repeat('<!-- padding -->', intdiv($padding, 16)).'<meta property="og:image" content="https://cdn.example.com/a.jpg"></head><body>'.str_repeat('x', 300 * 1024).'</body></html>';
 
@@ -126,7 +126,7 @@ test('only the first bytes of a large page are read', function (int $padding, ?s
     'tag past the cap' => [260 * 1024, null],
 ]);
 
-test('items that already have an image or were checked are skipped', function (array $attributes) {
+test('items that already have an image or were checked are skipped', function (array $attributes): void {
     Http::fake();
     $item = fetchRssFeedItemImageTestItem('http://93.184.216.34/post', $attributes);
 
@@ -138,7 +138,7 @@ test('items that already have an image or were checked are skipped', function (a
     'checked' => [['image_checked_at' => '2026-09-30 00:00:00']],
 ]);
 
-test('an image stored while the page was being fetched is not overwritten', function () {
+test('an image stored while the page was being fetched is not overwritten', function (): void {
     $item = fetchRssFeedItemImageTestItem('http://93.184.216.34/post');
     Http::fake(function () use ($item) {
         RssFeedItem::query()->whereKey($item->id)->update(['image_url' => 'https://cdn.example.com/feed.jpg']);
@@ -151,6 +151,6 @@ test('an image stored while the page was being fetched is not overwritten', func
     expect($item->refresh()->image_url)->toBe('https://cdn.example.com/feed.jpg');
 });
 
-test('the job runs on the rss-feeds queue', function () {
+test('the job runs on the rss-feeds queue', function (): void {
     expect((new FetchRssFeedItemImage(RssFeedItem::factory()->make()))->queue)->toBe('rss-feeds');
 });

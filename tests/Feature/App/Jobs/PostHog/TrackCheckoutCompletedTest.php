@@ -13,7 +13,7 @@ use App\Models\User;
 use App\Services\PostHogService;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
 
     $this->plan = Plan::where('slug', Slug::Workspaces)->firstOrFail();
@@ -42,13 +42,13 @@ beforeEach(function () {
     ];
 });
 
-test('job is queued on the posthog queue', function () {
+test('job is queued on the posthog queue', function (): void {
     $job = new TrackCheckoutCompleted((string) $this->account->id, $this->payload);
 
     expect($job->queue)->toBe('posthog');
 });
 
-test('handle captures checkout.completed with plan, interval and conversion data', function () {
+test('handle captures checkout.completed with plan, interval and conversion data', function (): void {
     Queue::fake();
 
     (new TrackCheckoutCompleted((string) $this->account->id, $this->payload))
@@ -68,7 +68,7 @@ test('handle captures checkout.completed with plan, interval and conversion data
     });
 });
 
-test('handle sends the slug of the offer the checkout applied', function () {
+test('handle sends the slug of the offer the checkout applied', function (): void {
     $this->payload['data']['object']['metadata'] = ['trypost_offer_slug' => 'bf26'];
     Queue::fake();
 
@@ -78,7 +78,7 @@ test('handle sends the slug of the offer the checkout applied', function () {
     Queue::assertPushed(SendEvent::class, fn (SendEvent $job): bool => $job->payload['properties']['offer'] === 'bf26');
 });
 
-test('handle resolves the yearly interval from the price id', function () {
+test('handle resolves the yearly interval from the price id', function (): void {
     $this->payload['data']['object']['items']['data'][0]['price']['id'] = 'price_workspaces_yearly';
     Queue::fake();
 
@@ -91,7 +91,7 @@ test('handle resolves the yearly interval from the price id', function () {
     );
 });
 
-test('handle does not forward persona — it is already an identified person property', function () {
+test('handle does not forward persona — it is already an identified person property', function (): void {
     $this->user->update(['persona' => Persona::Agency->value]);
     Queue::fake();
 
@@ -104,7 +104,7 @@ test('handle does not forward persona — it is already an identified person pro
     );
 });
 
-test('handle omits conversion fields when the webhook payload has no price amount', function () {
+test('handle omits conversion fields when the webhook payload has no price amount', function (): void {
     unset($this->payload['data']['object']['items']['data'][0]['price']['unit_amount']);
     Queue::fake();
 
@@ -120,7 +120,7 @@ test('handle omits conversion fields when the webhook payload has no price amoun
     });
 });
 
-test('handle returns silently when account does not exist', function () {
+test('handle returns silently when account does not exist', function (): void {
     Queue::fake();
 
     (new TrackCheckoutCompleted('00000000-0000-0000-0000-000000000000', $this->payload))
@@ -129,7 +129,7 @@ test('handle returns silently when account does not exist', function () {
     Queue::assertNothingPushed();
 });
 
-test('handle returns silently when account has no owner', function () {
+test('handle returns silently when account has no owner', function (): void {
     $this->account->update(['owner_id' => null]);
     Queue::fake();
 
@@ -139,7 +139,7 @@ test('handle returns silently when account has no owner', function () {
     Queue::assertNothingPushed();
 });
 
-test('handle returns silently when account has no plan', function () {
+test('handle returns silently when account has no plan', function (): void {
     $this->account->update(['plan_id' => null]);
     Queue::fake();
 
@@ -149,7 +149,7 @@ test('handle returns silently when account has no plan', function () {
     Queue::assertNothingPushed();
 });
 
-test('handle does not push a PostHog network call when api key is unset', function () {
+test('handle does not push a PostHog network call when api key is unset', function (): void {
     config(['services.posthog.api_key' => null]);
     Queue::fake();
 

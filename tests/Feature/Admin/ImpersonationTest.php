@@ -12,11 +12,11 @@ use Illuminate\Support\Facades\Queue;
 use Inertia\Support\Header;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->admin = admin(['name' => 'Admin']);
 });
 
-test('an admin impersonates a user and lands in the app as them', function () {
+test('an admin impersonates a user and lands in the app as them', function (): void {
     $user = workspaceOwner(['name' => 'Grace']);
 
     $this->actingAs($this->admin)
@@ -31,7 +31,7 @@ test('an admin impersonates a user and lands in the app as them', function () {
         ->event->toBe('impersonation.started');
 });
 
-test('the app shares the impersonation state alongside the signed-in user', function () {
+test('the app shares the impersonation state alongside the signed-in user', function (): void {
     $user = workspaceOwner(['name' => 'Grace', 'email' => 'grace@example.test']);
     subscribeAccount($user->account);
 
@@ -52,7 +52,7 @@ test('the app shares the impersonation state alongside the signed-in user', func
         );
 });
 
-test('stopping signs the admin back in and returns to the user page', function () {
+test('stopping signs the admin back in and returns to the user page', function (): void {
     $user = workspaceOwner(['name' => 'Grace']);
 
     $this->actingAs($user)
@@ -72,7 +72,7 @@ test('stopping signs the admin back in and returns to the user page', function (
         ->and($stopped->subject->is($user))->toBeTrue();
 });
 
-test('stopping works after the admin left ADMIN_EMAILS and gives no admin access', function () {
+test('stopping works after the admin left ADMIN_EMAILS and gives no admin access', function (): void {
     $user = workspaceOwner(['name' => 'Grace']);
     config()->set('admin.emails', []);
 
@@ -85,7 +85,7 @@ test('stopping works after the admin left ADMIN_EMAILS and gives no admin access
     $this->get(route('admin.dashboard'))->assertForbidden();
 });
 
-test('an admin cannot impersonate another admin or themselves', function (Closure $target) {
+test('an admin cannot impersonate another admin or themselves', function (Closure $target): void {
     config()->set('admin.emails', [$this->admin->email, 'other@trypost.test']);
 
     $this->actingAs($this->admin)
@@ -102,7 +102,7 @@ test('an admin cannot impersonate another admin or themselves', function (Closur
     'themselves' => [fn (): User => test()->admin],
 ]);
 
-test('the admin is told to unblock a user before impersonating them', function () {
+test('the admin is told to unblock a user before impersonating them', function (): void {
     $user = User::factory()->blocked()->create();
 
     $this->actingAs($this->admin)
@@ -114,7 +114,7 @@ test('the admin is told to unblock a user before impersonating them', function (
         ->and(Activity::query()->exists())->toBeFalse();
 });
 
-test('a user who is not impersonating cannot stop', function () {
+test('a user who is not impersonating cannot stop', function (): void {
     $user = workspaceOwner(['name' => 'Grace']);
 
     $this->actingAs($user)
@@ -122,7 +122,7 @@ test('a user who is not impersonating cannot stop', function () {
         ->assertNotFound();
 });
 
-test('what a user does while an admin views the app as them sends nothing to PostHog', function () {
+test('what a user does while an admin views the app as them sends nothing to PostHog', function (): void {
     enablePostHog();
     Queue::fake();
     $user = workspaceOwner(['name' => 'Grace']);
@@ -141,7 +141,7 @@ test('what a user does while an admin views the app as them sends nothing to Pos
     Queue::assertPushed(CaptureAccountEvent::class, 1);
 });
 
-test('the database session follows the signed-in user during impersonation', function () {
+test('the database session follows the signed-in user during impersonation', function (): void {
     config(['session.driver' => 'database']);
     $user = workspaceOwner();
 
@@ -157,7 +157,7 @@ test('the database session follows the signed-in user during impersonation', fun
     expect(DB::table('sessions')->where('id', session()->getId())->value('user_id'))->toBe($this->admin->id);
 });
 
-test('signing in again after an interrupted impersonation clears its mark and history', function () {
+test('signing in again after an interrupted impersonation clears its mark and history', function (): void {
     $user = workspaceOwner();
     subscribeAccount($user->account);
 
@@ -172,7 +172,7 @@ test('signing in again after an interrupted impersonation clears its mark and hi
         ->assertViewHas('page', fn (array $page): bool => data_get($page, 'clearHistory') === true);
 });
 
-test('a profile update during impersonation applies to the impersonated user', function () {
+test('a profile update during impersonation applies to the impersonated user', function (): void {
     $user = workspaceOwner(['name' => 'Grace']);
 
     $this->actingAs($this->admin)
@@ -186,7 +186,7 @@ test('a profile update during impersonation applies to the impersonated user', f
         ->and($this->admin->fresh()->name)->toBe('Admin');
 });
 
-test('the page omits the GTM container while impersonating', function () {
+test('the page omits the GTM container while impersonating', function (): void {
     config(['services.gtm.id' => 'GTM-TEST']);
     $user = workspaceOwner();
     subscribeAccount($user->account);
@@ -202,7 +202,7 @@ test('the page omits the GTM container while impersonating', function () {
         ->assertDontSee('googletagmanager.com', escape: false);
 });
 
-test('an admin page omits the GTM container', function () {
+test('an admin page omits the GTM container', function (): void {
     config(['services.gtm.id' => 'GTM-TEST']);
 
     $this->actingAs($this->admin)

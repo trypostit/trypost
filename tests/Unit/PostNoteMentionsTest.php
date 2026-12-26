@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
  * parts for the app, and the note editor (TipTap) writes the markup back
  * (`PostNotesTest` saves a note through the editor unchanged).
  */
-test('a note splits into its text, its people and everyone, in order and with nothing lost', function () {
+test('a note splits into its text, its people and everyone, in order and with nothing lost', function (): void {
     $corpus = File::json(base_path('tests/fixtures/note-mentions-corpus.json'), JSON_THROW_ON_ERROR);
 
     foreach ($corpus as $body) {
@@ -29,7 +29,7 @@ test('a note splits into its text, its people and everyone, in order and with no
     }
 });
 
-test('a mention part carries the name of the person it names, or null once they are gone', function () {
+test('a mention part carries the name of the person it names, or null once they are gone', function (): void {
     $people = collect([User::factory()->make(['name' => 'Bia Lima'])->forceFill(['id' => '0198d0aa-1b2c-7d3e-8f40-5a6b7c8d9e0f'])]);
 
     expect(PostNoteMentions::parts('Ask @[user:0198D0AA-1B2C-7D3E-8F40-5A6B7C8D9E0F] and @[user:0198d0aa-1b2c-7d3e-8f40-5a6b7c8d9e1f]', $people))->toBe([

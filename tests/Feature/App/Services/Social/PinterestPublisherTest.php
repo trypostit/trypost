@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
 
@@ -57,7 +57,7 @@ beforeEach(function () {
     app()->instance(MediaOptimizer::class, $mockOptimizer);
 });
 
-test('pinterest publisher can publish image pin', function () {
+test('pinterest publisher can publish image pin', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -89,7 +89,7 @@ test('pinterest publisher can publish image pin', function () {
     });
 });
 
-test('a dropped pin media download waits for the publish retry ladder', function () {
+test('a dropped pin media download waits for the publish retry ladder', function (): void {
     $this->post->update([
         'media' => [
             ['id' => 'test-media-id', 'path' => 'media/2026-01/image.jpg', 'url' => 'https://example.com/media/2026-01/image.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'image.jpg'],
@@ -107,7 +107,7 @@ test('a dropped pin media download waits for the publish retry ladder', function
     Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), '/v5/pins'));
 });
 
-test('a pin whose media download is refused fails without creating the pin', function (ContentType $contentType, string $mimeType, int $status, string $body) {
+test('a pin whose media download is refused fails without creating the pin', function (ContentType $contentType, string $mimeType, int $status, string $body): void {
     $this->post->update([
         'content_type' => $contentType,
         'media' => [
@@ -132,12 +132,12 @@ test('a pin whose media download is refused fails without creating the pin', fun
     'video empty' => [ContentType::PinterestVideoPin, 'video/mp4', 200, ''],
 ]);
 
-test('pinterest publisher throws exception when no media for pin', function () {
+test('pinterest publisher throws exception when no media for pin', function (): void {
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(Exception::class, 'Pinterest requires at least one image');
 });
 
-test('pinterest publisher throws exception when no board id', function () {
+test('pinterest publisher throws exception when no board id', function (): void {
     $this->post->update(['meta' => []]);
     $this->socialAccount->update(['meta' => []]);
 
@@ -157,7 +157,7 @@ test('pinterest publisher throws exception when no board id', function () {
         ->toThrow(Exception::class, 'Pinterest board_id is required');
 });
 
-test('pinterest publisher throws exception for carousel when no board id', function () {
+test('pinterest publisher throws exception for carousel when no board id', function (): void {
     $this->post->update([
         'content_type' => ContentType::PinterestCarousel,
         'meta' => [],
@@ -175,7 +175,7 @@ test('pinterest publisher throws exception for carousel when no board id', funct
         ->toThrow(Exception::class, 'Pinterest board_id is required');
 });
 
-test('pinterest publisher throws exception for video pin when no board id', function () {
+test('pinterest publisher throws exception for video pin when no board id', function (): void {
     $this->post->update([
         'content_type' => ContentType::PinterestVideoPin,
         'meta' => [],
@@ -192,7 +192,7 @@ test('pinterest publisher throws exception for video pin when no board id', func
         ->toThrow(Exception::class, 'Pinterest board_id is required');
 });
 
-test('pinterest publisher uses default board id from account', function () {
+test('pinterest publisher uses default board id from account', function (): void {
     $this->post->update(['meta' => []]); // No board_id in post meta
 
     $this->post->update([
@@ -222,7 +222,7 @@ test('pinterest publisher uses default board id from account', function () {
     });
 });
 
-test('pinterest publisher can publish carousel', function () {
+test('pinterest publisher can publish carousel', function (): void {
     $mediaItems = [];
     for ($i = 1; $i <= 3; $i++) {
         $mediaItems[] = [
@@ -257,7 +257,7 @@ test('pinterest publisher can publish carousel', function () {
     });
 });
 
-test('pinterest publisher throws exception for carousel with less than 2 images', function () {
+test('pinterest publisher throws exception for carousel with less than 2 images', function (): void {
     $this->post->update(['content_type' => ContentType::PinterestCarousel]);
 
     $this->post->update([
@@ -276,7 +276,7 @@ test('pinterest publisher throws exception for carousel with less than 2 images'
         ->toThrow(Exception::class, 'Pinterest carousel requires 2-5 images');
 });
 
-test('pinterest publisher throws exception for carousel with more than 5 images', function () {
+test('pinterest publisher throws exception for carousel with more than 5 images', function (): void {
     $mediaItems = [];
     for ($i = 1; $i <= 6; $i++) {
         $mediaItems[] = [
@@ -299,7 +299,7 @@ test('pinterest publisher throws exception for carousel with more than 5 images'
         ->toThrow(Exception::class, 'Pinterest carousel requires 2-5 images');
 });
 
-test('pinterest publisher throws exception on api error', function () {
+test('pinterest publisher throws exception on api error', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -324,7 +324,7 @@ test('pinterest publisher throws exception on api error', function () {
         ->toThrow(Exception::class);
 });
 
-test('pinterest publisher throws token expired exception on auth error', function () {
+test('pinterest publisher throws token expired exception on auth error', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -349,7 +349,7 @@ test('pinterest publisher throws token expired exception on auth error', functio
         ->toThrow(TokenExpiredException::class);
 });
 
-test('pinterest publisher refreshes token when expired', function () {
+test('pinterest publisher refreshes token when expired', function (): void {
     $this->socialAccount->update(['token_expires_at' => now()->subHour()]);
 
     $this->post->update([
@@ -386,7 +386,7 @@ test('pinterest publisher refreshes token when expired', function () {
     expect($this->socialAccount->access_token)->toBe('new-access-token');
 });
 
-test('pinterest publisher throws TokenExpiredException when refresh_token is rejected', function () {
+test('pinterest publisher throws TokenExpiredException when refresh_token is rejected', function (): void {
     $this->socialAccount->update(['token_expires_at' => now()->subHour()]);
 
     $this->post->update([
@@ -412,7 +412,7 @@ test('pinterest publisher throws TokenExpiredException when refresh_token is rej
         ->toThrow(TokenExpiredException::class, 'Refresh token expired');
 });
 
-test('pinterest publisher includes title and link when provided', function () {
+test('pinterest publisher includes title and link when provided', function (): void {
     $this->post->update([
         'meta' => [
             'board_id' => 'board_123',
@@ -451,7 +451,7 @@ test('pinterest publisher includes title and link when provided', function () {
     });
 });
 
-test('pinterest publisher uses post content as description and ignores meta description', function () {
+test('pinterest publisher uses post content as description and ignores meta description', function (): void {
     $this->post->update([
         'content' => 'Shared post caption',
         'media' => [
@@ -485,7 +485,7 @@ test('pinterest publisher uses post content as description and ignores meta desc
     });
 });
 
-test('pinterest publisher omits description when post content is blank', function () {
+test('pinterest publisher omits description when post content is blank', function (): void {
     $this->post->update([
         'content' => '',
         'media' => [
@@ -512,7 +512,7 @@ test('pinterest publisher omits description when post content is blank', functio
     });
 });
 
-test('pinterest publisher truncates title to 100 characters', function () {
+test('pinterest publisher truncates title to 100 characters', function (): void {
     $longTitle = str_repeat('T', 150);
 
     $this->post->update([
@@ -549,7 +549,7 @@ test('pinterest publisher truncates title to 100 characters', function () {
     });
 });
 
-test('pinterest publisher omits blank title and link', function () {
+test('pinterest publisher omits blank title and link', function (): void {
     $this->post->update([
         'meta' => [
             'board_id' => 'board_123',
@@ -588,7 +588,7 @@ test('pinterest publisher omits blank title and link', function () {
     });
 });
 
-test('pinterest publisher sends alt text from image meta capped to platform max', function () {
+test('pinterest publisher sends alt text from image meta capped to platform max', function (): void {
     $longAlt = str_repeat('x', 600);
 
     $this->post->update([
@@ -622,7 +622,7 @@ test('pinterest publisher sends alt text from image meta capped to platform max'
     });
 });
 
-test('pinterest publisher omits alt_text when image has no alt text set', function () {
+test('pinterest publisher omits alt_text when image has no alt text set', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -650,7 +650,7 @@ test('pinterest publisher omits alt_text when image has no alt text set', functi
     });
 });
 
-test('pinterest publisher ignores postPlatform meta alt_text and only reads image alt', function () {
+test('pinterest publisher ignores postPlatform meta alt_text and only reads image alt', function (): void {
     $this->post->update([
         'meta' => [
             'board_id' => 'board_123',
@@ -685,7 +685,7 @@ test('pinterest publisher ignores postPlatform meta alt_text and only reads imag
     });
 });
 
-test('pinterest publisher can get boards', function () {
+test('pinterest publisher can get boards', function (): void {
     Http::fake([
         '*/v5/boards*' => Http::response([
             'items' => [
@@ -702,7 +702,7 @@ test('pinterest publisher can get boards', function () {
         ->and($result['truncated'])->toBeFalse();
 });
 
-test('pinterest publisher paginates boards via bookmark', function () {
+test('pinterest publisher paginates boards via bookmark', function (): void {
     Http::fake([
         config('trypost.platforms.pinterest.api').'/boards*' => Http::sequence()
             ->push([
@@ -735,7 +735,7 @@ test('pinterest publisher paginates boards via bookmark', function () {
     Http::assertSentCount(3);
 });
 
-test('pinterest publisher stops board pagination on a repeated bookmark', function () {
+test('pinterest publisher stops board pagination on a repeated bookmark', function (): void {
     Http::fake([
         config('trypost.platforms.pinterest.api').'/boards*' => Http::sequence()
             ->push([
@@ -760,7 +760,7 @@ test('pinterest publisher stops board pagination on a repeated bookmark', functi
     Http::assertSentCount(2);
 });
 
-test('pinterest publisher can publish video pin', function () {
+test('pinterest publisher can publish video pin', function (): void {
     $this->post->update(['content_type' => ContentType::PinterestVideoPin]);
 
     $this->post->update([
@@ -829,7 +829,7 @@ test('pinterest publisher can publish video pin', function () {
         && data_get(collect($request->data())->firstWhere('name', 'file'), 'filename') === 'video.mp4');
 });
 
-test('pinterest publisher includes title description and link on video pins', function () {
+test('pinterest publisher includes title description and link on video pins', function (): void {
     $this->post->update([
         'content_type' => ContentType::PinterestVideoPin,
         'meta' => [
@@ -889,7 +889,7 @@ test('pinterest publisher includes title description and link on video pins', fu
         && data_get($request->data(), 'media_source.source_type') === 'video_id');
 });
 
-test('pinterest publisher includes title description and link on carousels', function () {
+test('pinterest publisher includes title description and link on carousels', function (): void {
     $mediaItems = [];
     for ($i = 1; $i <= 2; $i++) {
         $mediaItems[] = [
@@ -930,7 +930,7 @@ test('pinterest publisher includes title description and link on carousels', fun
     });
 });
 
-test('pinterest video pin sends the chosen cover frame rounded to whole seconds and ignores a stored cover image url', function (?int $coverOffsetMs, int $keyFrameTime) {
+test('pinterest video pin sends the chosen cover frame rounded to whole seconds and ignores a stored cover image url', function (?int $coverOffsetMs, int $keyFrameTime): void {
     $this->post->update([
         'content_type' => ContentType::PinterestVideoPin,
         'meta' => ['board_id' => 'board_123', 'cover_image_url' => 'https://example.com/cover.jpg'],
@@ -986,7 +986,7 @@ test('pinterest video pin sends the chosen cover frame rounded to whole seconds 
     'no offset' => [null, 0],
 ]);
 
-test('pinterest publisher throws exception for unsupported content type', function () {
+test('pinterest publisher throws exception for unsupported content type', function (): void {
     $this->post->update(['content_type' => ContentType::InstagramFeed]);
 
     $this->post->update([
@@ -1005,7 +1005,7 @@ test('pinterest publisher throws exception for unsupported content type', functi
         ->toThrow(Exception::class, 'Unsupported content type');
 });
 
-test('pinterest publisher waits through pending video processing before creating the pin', function () {
+test('pinterest publisher waits through pending video processing before creating the pin', function (): void {
     Sleep::fake();
 
     $this->post->update(['content_type' => ContentType::PinterestVideoPin]);
@@ -1061,13 +1061,13 @@ test('pinterest publisher waits through pending video processing before creating
     Sleep::assertSleptTimes(2);
 });
 
-test('pinterest publisher retries a pin pinterest refuses with code 1 on its own ladder of 5 tries 2 minutes apart', function (ContentType $contentType, array $media) {
+test('pinterest publisher retries a pin pinterest refuses with code 1 on its own ladder of 5 tries 2 minutes apart', function (ContentType $contentType, array $media): void {
     $this->post->update(['content_type' => $contentType, 'media' => $media]);
 
     fakePinterestPinCreate(['code' => 1, 'message' => "Sorry! This site doesn't allow you to save Pins."], 400);
 
     expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(function (PlatformUnavailableException $e) {
+        ->toThrow(function (PlatformUnavailableException $e): void {
             expect($e->httpStatus)->toBe(400)
                 ->and($e->retryLadderSeconds)->toBe([120, 120, 120, 120, 120])
                 ->and($e->retryDelaySeconds)->toBeNull()
@@ -1081,7 +1081,7 @@ test('pinterest publisher retries a pin pinterest refuses with code 1 on its own
     'carousel' => [ContentType::PinterestCarousel, [pinterestTestMedia('image1.jpg', 'image/jpeg'), pinterestTestMedia('image2.jpg', 'image/jpeg')]],
 ]);
 
-test('pinterest publisher fails a pin at once for any other refusal', function (array $body, int $status, ErrorCategory $category) {
+test('pinterest publisher fails a pin at once for any other refusal', function (array $body, int $status, ErrorCategory $category): void {
     $this->post->update([
         'content_type' => ContentType::PinterestVideoPin,
         'media' => [pinterestTestMedia('video.mp4', 'video/mp4')],
@@ -1096,7 +1096,7 @@ test('pinterest publisher fails a pin at once for any other refusal', function (
     'code 1 on another status' => [['code' => 1, 'message' => "Sorry! This site doesn't allow you to save Pins."], 403, ErrorCategory::Permission],
 ]);
 
-test('pinterest publisher treats media status 401 as token expired', function () {
+test('pinterest publisher treats media status 401 as token expired', function (): void {
     Sleep::fake();
 
     $this->post->update(['content_type' => ContentType::PinterestVideoPin]);
@@ -1142,7 +1142,7 @@ test('pinterest publisher treats media status 401 as token expired', function ()
     Sleep::assertNeverSlept();
 });
 
-test('pinterest publisher keeps links intact', function () {
+test('pinterest publisher keeps links intact', function (): void {
 
     $this->post->update([
         'content' => 'New post: https://acme.com/blog',
@@ -1166,13 +1166,13 @@ test('pinterest publisher keeps links intact', function () {
         && $request['description'] === 'New post: https://acme.com/blog');
 });
 
-test('a video still processing after the wait in the job is released with its media id checkpointed', function () {
+test('a video still processing after the wait in the job is released with its media id checkpointed', function (): void {
     Sleep::fake();
     usePinterestVideoPin($this->post);
     fakePinterestVideo(fn () => Http::response(['status' => 'processing']));
 
     expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(function (PlatformUnavailableException $e) {
+        ->toThrow(function (PlatformUnavailableException $e): void {
             expect($e->retryDelaySeconds)->toBe(60)
                 ->and($e->maxRetries)->toBe(120)
                 ->and($e->context)->toBe([PublishCheckpoint::PINTEREST_WORKFLOW => pinterestVideoWorkflow('media_video')])
@@ -1186,7 +1186,7 @@ test('a video still processing after the wait in the job is released with its me
     Sleep::assertSleptTimes(29);
 });
 
-test('the wait in the job stops after 90 seconds when status reads are slow', function () {
+test('the wait in the job stops after 90 seconds when status reads are slow', function (): void {
     Sleep::fake(syncWithCarbon: true);
     usePinterestVideoPin($this->post);
     fakePinterestVideo(function () {
@@ -1200,7 +1200,7 @@ test('the wait in the job stops after 90 seconds when status reads are slow', fu
     expect(pinterestStatusReads())->toBe(5);
 });
 
-test('the media id is checkpointed before the first status read', function () {
+test('the media id is checkpointed before the first status read', function (): void {
     Sleep::fake();
     usePinterestVideoPin($this->post);
     fakePinterestVideo(fn () => Http::response(['message' => 'Access token has expired or been revoked'], 401));
@@ -1210,13 +1210,13 @@ test('the media id is checkpointed before the first status read', function () {
     expect(data_get($this->post->fresh()->error_context, PublishCheckpoint::PINTEREST_WORKFLOW))->toBe(pinterestVideoWorkflow('media_video'));
 });
 
-test('a video pinterest fails to process fails as a media format rejection and forgets its checkpoint', function () {
+test('a video pinterest fails to process fails as a media format rejection and forgets its checkpoint', function (): void {
     Sleep::fake();
     usePinterestVideoPin($this->post);
     fakePinterestVideo(fn () => Http::response(['status' => 'failed', 'failure_code' => 'VIDEO_TOO_LONG']));
 
     expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(function (PinterestPublishException $e) {
+        ->toThrow(function (PinterestPublishException $e): void {
             expect($e->category)->toBe(ErrorCategory::MediaFormat)
                 ->and($e->userMessage)->toBe('Media processing failed. Please try a different file.')
                 ->and($e->context()['raw_response'])->toContain('VIDEO_TOO_LONG');
@@ -1227,7 +1227,7 @@ test('a video pinterest fails to process fails as a media format rejection and f
     Sleep::assertNeverSlept();
 });
 
-test('a lost connection, a rate limit or a server error on the status read keeps waiting', function (Closure $failure) {
+test('a lost connection, a rate limit or a server error on the status read keeps waiting', function (Closure $failure): void {
     Sleep::fake();
     usePinterestVideoPin($this->post);
     $reads = 0;
@@ -1249,13 +1249,13 @@ test('a lost connection, a rate limit or a server error on the status read keeps
     'unavailable' => [fn () => Http::response(['message' => 'temporary error'], 503)],
 ]);
 
-test('a status read pinterest refuses fails at once with its own message', function (int $status) {
+test('a status read pinterest refuses fails at once with its own message', function (int $status): void {
     Sleep::fake();
     usePinterestVideoPin($this->post);
     fakePinterestVideo(fn () => Http::response(['message' => 'Refused for this board'], $status));
 
     expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(function (PinterestPublishException $e) {
+        ->toThrow(function (PinterestPublishException $e): void {
             expect($e->category)->toBe(ErrorCategory::Refused)
                 ->and($e->userMessage)->toBe('Pinterest refused to check the uploaded video. Try again.');
         });
@@ -1263,7 +1263,7 @@ test('a status read pinterest refuses fails at once with its own message', funct
     expect(pinterestStatusReads())->toBe(1);
 })->with([403, 400]);
 
-test('a status read pinterest no longer finds fails as a lost upload', function () {
+test('a status read pinterest no longer finds fails as a lost upload', function (): void {
     Sleep::fake();
     usePinterestVideoPin($this->post);
     fakePinterestVideo(fn () => Http::response(['message' => 'Not found'], 404));
@@ -1274,7 +1274,7 @@ test('a status read pinterest no longer finds fails as a lost upload', function 
     expect(pinterestStatusReads())->toBe(1);
 });
 
-test('an unknown media status keeps waiting', function (string $status) {
+test('an unknown media status keeps waiting', function (string $status): void {
     Sleep::fake();
     usePinterestVideoPin($this->post);
     $reads = 0;
@@ -1292,7 +1292,7 @@ test('an unknown media status keeps waiting', function (string $status) {
     Sleep::assertSleptTimes(1);
 })->with(['registered', 'processing', 'not_a_real_status', '']);
 
-test('image pins and carousels write no upload checkpoint', function (ContentType $contentType, array $media) {
+test('image pins and carousels write no upload checkpoint', function (ContentType $contentType, array $media): void {
     $this->post->update(['content_type' => $contentType, 'media' => $media]);
     fakePinterestPinCreate(['id' => 'pin_123'], 201);
 
@@ -1304,7 +1304,7 @@ test('image pins and carousels write no upload checkpoint', function (ContentTyp
     'carousel' => [ContentType::PinterestCarousel, [pinterestTestMedia('image1.jpg', 'image/jpeg'), pinterestTestMedia('image2.jpg', 'image/jpeg')]],
 ]);
 
-test('a resumed video that finished processing creates the pin without uploading again', function () {
+test('a resumed video that finished processing creates the pin without uploading again', function (): void {
     Sleep::fake();
     usePinterestVideoPin($this->post);
     $this->post->update(['error_context' => [PublishCheckpoint::PINTEREST_WORKFLOW => pinterestVideoWorkflow('media_resumed')]]);
@@ -1320,7 +1320,7 @@ test('a resumed video that finished processing creates the pin without uploading
     Sleep::assertNeverSlept();
 });
 
-test('a resumed video still processing reads its status once and is released again', function () {
+test('a resumed video still processing reads its status once and is released again', function (): void {
     Sleep::fake();
     usePinterestVideoPin($this->post);
     $this->post->update(['error_context' => [PublishCheckpoint::PINTEREST_WORKFLOW => pinterestVideoWorkflow('media_resumed')]]);
@@ -1334,7 +1334,7 @@ test('a resumed video still processing reads its status once and is released aga
     Sleep::assertNeverSlept();
 });
 
-test('a resumed video pinterest failed to process fails and forgets its checkpoint', function () {
+test('a resumed video pinterest failed to process fails and forgets its checkpoint', function (): void {
     usePinterestVideoPin($this->post);
     $this->post->update(['error_context' => [PublishCheckpoint::PINTEREST_WORKFLOW => pinterestVideoWorkflow('media_resumed')]]);
     fakePinterestVideo(fn () => Http::response(['status' => 'failed']));
@@ -1346,7 +1346,7 @@ test('a resumed video pinterest failed to process fails and forgets its checkpoi
         ->and(pinterestUploads())->toBe(0);
 });
 
-test('a resumed video pinterest no longer has is uploaded again', function () {
+test('a resumed video pinterest no longer has is uploaded again', function (): void {
     Sleep::fake();
     usePinterestVideoPin($this->post);
     $this->post->update(['error_context' => [PublishCheckpoint::PINTEREST_WORKFLOW => pinterestVideoWorkflow('media_resumed')]]);
@@ -1366,7 +1366,7 @@ test('a resumed video pinterest no longer has is uploaded again', function () {
         && data_get($request->data(), 'media_source.media_id') === 'media_new');
 });
 
-test('a checkpoint for another video or without a media id uploads again', function (array $workflow) {
+test('a checkpoint for another video or without a media id uploads again', function (array $workflow): void {
     Sleep::fake();
     usePinterestVideoPin($this->post);
     $this->post->update(['error_context' => [PublishCheckpoint::PINTEREST_WORKFLOW => $workflow]]);
@@ -1381,7 +1381,7 @@ test('a checkpoint for another video or without a media id uploads again', funct
     'no media id' => [['key' => pinterestVideoWorkflow('media_resumed')['key']]],
 ]);
 
-test('a checkpoint survives an edited pin title, description, link and cover frame', function () {
+test('a checkpoint survives an edited pin title, description, link and cover frame', function (): void {
     Sleep::fake();
     usePinterestVideoPin($this->post);
     $media = pinterestTestMedia('video.mp4', 'video/mp4');
@@ -1402,13 +1402,13 @@ test('a checkpoint survives an edited pin title, description, link and cover fra
         && data_get($request->data(), 'board_id') === 'board_456');
 });
 
-test('a lost answer on pin create fails asking to check the board without sending the pin again', function (Closure $pinResponse) {
+test('a lost answer on pin create fails asking to check the board without sending the pin again', function (Closure $pinResponse): void {
     Sleep::fake();
     usePinterestVideoPin($this->post);
     fakePinterestVideo(fn () => Http::response(['status' => 'succeeded']), pin: $pinResponse);
 
     expect(fn () => $this->publisher->publish($this->post))
-        ->toThrow(function (PinterestPublishException $e) {
+        ->toThrow(function (PinterestPublishException $e): void {
             expect($e->category)->toBe(ErrorCategory::ServerError)
                 ->and($e->userMessage)->toBe(__('posts.errors.pinterest.pin_unconfirmed'));
         });
@@ -1421,7 +1421,7 @@ test('a lost answer on pin create fails asking to check the board without sendin
     'unavailable' => [fn () => Http::response(['message' => 'Unavailable'], 503)],
 ]);
 
-test('a pin sent before without an answer is never sent again', function () {
+test('a pin sent before without an answer is never sent again', function (): void {
     Sleep::fake();
     usePinterestVideoPin($this->post);
     $this->post->writePublication(['error_context' => [
@@ -1436,7 +1436,7 @@ test('a pin sent before without an answer is never sent again', function () {
     Http::assertNothingSent();
 });
 
-test('a pin pinterest answers without creating it can be sent again', function (Closure $pinResponse, string $exception) {
+test('a pin pinterest answers without creating it can be sent again', function (Closure $pinResponse, string $exception): void {
     Sleep::fake();
     usePinterestVideoPin($this->post);
     fakePinterestVideo(fn () => Http::response(['status' => 'succeeded']), pin: $pinResponse);

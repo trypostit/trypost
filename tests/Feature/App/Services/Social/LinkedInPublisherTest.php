@@ -22,7 +22,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
 
@@ -43,7 +43,7 @@ beforeEach(function () {
     $this->publisher = new LinkedInPublisher;
 });
 
-test('linkedin publisher can publish text-only post', function () {
+test('linkedin publisher can publish text-only post', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin.api').'/rest/posts' => Http::response(null, 201, [
             'x-restli-id' => 'urn:li:share:1234567890',
@@ -66,7 +66,7 @@ test('linkedin publisher can publish text-only post', function () {
     });
 });
 
-test('linkedin publisher uses correct headers', function () {
+test('linkedin publisher uses correct headers', function (): void {
     config(['trypost.platforms.linkedin.api_version' => '202612']);
 
     Http::fake([
@@ -84,7 +84,7 @@ test('linkedin publisher uses correct headers', function () {
         ->and($request->header('Authorization')[0])->toStartWith('Bearer ');
 });
 
-test('linkedin publisher throws exception on api error', function () {
+test('linkedin publisher throws exception on api error', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin.api').'/rest/posts' => Http::response([
             'message' => 'Invalid request',
@@ -96,7 +96,7 @@ test('linkedin publisher throws exception on api error', function () {
         ->toThrow(Exception::class);
 });
 
-test('linkedin publisher throws token expired exception on auth error after retry', function () {
+test('linkedin publisher throws token expired exception on auth error after retry', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin.api').'/rest/posts' => Http::response([
             'code' => 'EXPIRED_ACCESS_TOKEN',
@@ -112,7 +112,7 @@ test('linkedin publisher throws token expired exception on auth error after retr
         ->toThrow(TokenExpiredException::class);
 });
 
-test('linkedin publisher refreshes token when expired', function () {
+test('linkedin publisher refreshes token when expired', function (): void {
     $this->socialAccount->update(['token_expires_at' => now()->subHour()]);
 
     Http::fake([
@@ -136,7 +136,7 @@ test('linkedin publisher refreshes token when expired', function () {
     expect($this->socialAccount->access_token)->toBe('new-access-token');
 });
 
-test('linkedin publisher throws exception when no refresh token available', function () {
+test('linkedin publisher throws exception when no refresh token available', function (): void {
     $this->socialAccount->update([
         'token_expires_at' => now()->subHour(),
         'refresh_token' => null,
@@ -146,7 +146,7 @@ test('linkedin publisher throws exception when no refresh token available', func
         ->toThrow(TokenExpiredException::class, 'No refresh token available for LinkedIn account');
 });
 
-test('linkedin publisher throws TokenExpiredException when refresh_token is rejected', function () {
+test('linkedin publisher throws TokenExpiredException when refresh_token is rejected', function (): void {
     $this->socialAccount->update(['token_expires_at' => now()->subHour()]);
 
     Http::fake([
@@ -160,7 +160,7 @@ test('linkedin publisher throws TokenExpiredException when refresh_token is reje
         ->toThrow(TokenExpiredException::class, 'The refresh token is invalid');
 });
 
-test('linkedin publisher handles empty content', function () {
+test('linkedin publisher handles empty content', function (): void {
     $this->post->update(['content' => '']);
 
     Http::fake([
@@ -178,7 +178,7 @@ test('linkedin publisher handles empty content', function () {
     });
 });
 
-test('linkedin publisher can publish post with image', function () {
+test('linkedin publisher can publish post with image', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -228,7 +228,7 @@ test('linkedin publisher can publish post with image', function () {
     );
 });
 
-test('linkedin publisher uploads an animated gif as it is, without re-encoding it', function () {
+test('linkedin publisher uploads an animated gif as it is, without re-encoding it', function (): void {
     $gif = file_get_contents(base_path('tests/fixtures/1x1.gif'));
     $this->post->update([
         'media' => [[
@@ -261,7 +261,7 @@ test('linkedin publisher uploads an animated gif as it is, without re-encoding i
         && data_get($request->data(), 'content.media.id') === 'urn:li:image:gifUrn');
 });
 
-test('linkedin publisher sends an animated gif in a multi-image post next to a re-encoded jpeg', function () {
+test('linkedin publisher sends an animated gif in a multi-image post next to a re-encoded jpeg', function (): void {
     $gif = file_get_contents(base_path('tests/fixtures/1x1.gif'));
     $this->post->update([
         'media' => [
@@ -299,7 +299,7 @@ test('linkedin publisher sends an animated gif in a multi-image post next to a r
         && data_get($request->data(), 'content.multiImage.images.*.id') === ['urn:li:image:img1', 'urn:li:image:img2']);
 });
 
-test('linkedin publisher sends the real alt text on a single image post', function () {
+test('linkedin publisher sends the real alt text on a single image post', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -351,7 +351,7 @@ test('linkedin publisher sends the real alt text on a single image post', functi
     });
 });
 
-test('linkedin publisher omits alt text on a single image post when none is set', function () {
+test('linkedin publisher omits alt text on a single image post when none is set', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -405,7 +405,7 @@ test('linkedin publisher omits alt text on a single image post when none is set'
     });
 });
 
-test('linkedin publisher truncates single image alt text to the platform max length', function () {
+test('linkedin publisher truncates single image alt text to the platform max length', function (): void {
     $longAlt = str_repeat('a', 4200);
 
     $this->post->update([
@@ -458,7 +458,7 @@ test('linkedin publisher truncates single image alt text to the platform max len
     });
 });
 
-test('linkedin publisher can publish carousel with multiple images', function () {
+test('linkedin publisher can publish carousel with multiple images', function (): void {
     $this->post->update(['content_type' => ContentType::LinkedInPost]);
     $this->post->update([
         'media' => [
@@ -549,7 +549,7 @@ test('linkedin publisher can publish carousel with multiple images', function ()
     });
 });
 
-test('linkedin publisher sends per-image alt text on a carousel, not the filename', function () {
+test('linkedin publisher sends per-image alt text on a carousel, not the filename', function (): void {
     $this->post->update(['content_type' => ContentType::LinkedInPost]);
     $this->post->update([
         'media' => [
@@ -630,7 +630,7 @@ test('linkedin publisher sends per-image alt text on a carousel, not the filenam
     });
 });
 
-test('linkedin publisher caps a carousel at the platform max images', function () {
+test('linkedin publisher caps a carousel at the platform max images', function (): void {
     $media = [];
     for ($i = 1; $i <= 12; $i++) {
         $media[] = [
@@ -684,7 +684,7 @@ test('linkedin publisher caps a carousel at the platform max images', function (
     });
 });
 
-test('linkedin publisher can publish post with video', function () {
+test('linkedin publisher can publish post with video', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -747,7 +747,7 @@ test('linkedin publisher can publish post with video', function () {
     Http::assertSent(fn ($request) => str_contains($request->url(), '/rest/posts'));
 });
 
-test('linkedin publisher never sends altText on a single video post even if the video carries alt text', function () {
+test('linkedin publisher never sends altText on a single video post even if the video carries alt text', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -812,7 +812,7 @@ test('linkedin publisher never sends altText on a single video post even if the 
     });
 });
 
-test('linkedin publisher uploads a video across multiple chunks', function () {
+test('linkedin publisher uploads a video across multiple chunks', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -881,7 +881,7 @@ test('linkedin publisher uploads a video across multiple chunks', function () {
     });
 });
 
-test('linkedin publisher can publish a document (pdf carousel) with a title', function () {
+test('linkedin publisher can publish a document (pdf carousel) with a title', function (): void {
     $this->post->update([
         'content_type' => ContentType::LinkedInPost,
         'meta' => ['document_title' => 'My Slides'],
@@ -947,7 +947,7 @@ test('linkedin publisher can publish a document (pdf carousel) with a title', fu
     });
 });
 
-test('linkedin publisher document title falls back to the file name', function () {
+test('linkedin publisher document title falls back to the file name', function (): void {
     $this->post->update(['content_type' => ContentType::LinkedInPost]);
     $this->post->update([
         'media' => [
@@ -996,7 +996,7 @@ test('linkedin publisher document title falls back to the file name', function (
     });
 });
 
-test('linkedin publisher waits for document processing before posting', function () {
+test('linkedin publisher waits for document processing before posting', function (): void {
     $this->post->update(['content_type' => ContentType::LinkedInPost]);
     $this->post->update([
         'media' => [
@@ -1039,7 +1039,7 @@ test('linkedin publisher waits for document processing before posting', function
     Http::assertSent(fn ($request) => str_contains($request->url(), '/rest/documents/urn'));
 });
 
-test('linkedin publisher throws and does not post when document processing fails', function () {
+test('linkedin publisher throws and does not post when document processing fails', function (): void {
     $this->post->update(['content_type' => ContentType::LinkedInPost]);
     $this->post->update([
         'media' => [
@@ -1079,7 +1079,7 @@ test('linkedin publisher throws and does not post when document processing fails
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/rest/posts'));
 });
 
-test('linkedin publisher throws and does not post when document processing never completes', function () {
+test('linkedin publisher throws and does not post when document processing never completes', function (): void {
     $this->post->update(['content_type' => ContentType::LinkedInPost]);
     $this->post->update([
         'media' => [[
@@ -1128,7 +1128,7 @@ test('linkedin publisher throws and does not post when document processing never
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/rest/posts'));
 });
 
-test('linkedin publisher throws and does not post when document init fails', function () {
+test('linkedin publisher throws and does not post when document init fails', function (): void {
     $this->post->update(['content_type' => ContentType::LinkedInPost]);
     $this->post->update([
         'media' => [[
@@ -1151,7 +1151,7 @@ test('linkedin publisher throws and does not post when document init fails', fun
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/rest/posts'));
 });
 
-test('a dropped linkedin media download waits for the publish retry ladder', function (string $mimeType, string $file) {
+test('a dropped linkedin media download waits for the publish retry ladder', function (string $mimeType, string $file): void {
     $this->post->update([
         'media' => [[
             'id' => 'media-1', 'path' => "media/2026-01/{$file}",
@@ -1175,7 +1175,7 @@ test('a dropped linkedin media download waits for the publish retry ladder', fun
     'document' => ['application/pdf', 'deck.pdf'],
 ]);
 
-test('a refused linkedin media download fails without creating the post', function (string $mimeType, string $file) {
+test('a refused linkedin media download fails without creating the post', function (string $mimeType, string $file): void {
     $this->post->update([
         'media' => [[
             'id' => 'media-1', 'path' => "media/2026-01/{$file}",
@@ -1199,7 +1199,7 @@ test('a refused linkedin media download fails without creating the post', functi
     'document' => ['application/pdf', 'deck.pdf'],
 ]);
 
-test('linkedin publisher retries a LinkedIn 5xx while uploading media before the post exists', function (string $initPath, string $mimeType, string $file) {
+test('linkedin publisher retries a LinkedIn 5xx while uploading media before the post exists', function (string $initPath, string $mimeType, string $file): void {
     $this->post->update([
         'media' => [[
             'id' => 'media-1', 'path' => "media/2026-01/{$file}",
@@ -1226,7 +1226,7 @@ test('linkedin publisher retries a LinkedIn 5xx while uploading media before the
     'document' => ['/rest/documents', 'application/pdf', 'deck.pdf'],
 ]);
 
-test('linkedin publisher retries a LinkedIn 5xx after the media upload starts and before the post exists', function (string $failingStep, string $mimeType, string $file) {
+test('linkedin publisher retries a LinkedIn 5xx after the media upload starts and before the post exists', function (string $failingStep, string $mimeType, string $file): void {
     $this->post->update([
         'media' => [[
             'id' => 'media-1', 'path' => "media/2026-01/{$file}",
@@ -1287,7 +1287,7 @@ test('linkedin publisher retries a LinkedIn 5xx after the media upload starts an
     'document upload' => ['document upload', 'application/pdf', 'deck.pdf'],
 ]);
 
-test('linkedin publisher throws when document init response is missing the urn', function () {
+test('linkedin publisher throws when document init response is missing the urn', function (): void {
     $this->post->update(['content_type' => ContentType::LinkedInPost]);
     $this->post->update([
         'media' => [[
@@ -1311,7 +1311,7 @@ test('linkedin publisher throws when document init response is missing the urn',
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/rest/posts'));
 });
 
-test('linkedin publisher treats a 401 response without an error code as a token error', function () {
+test('linkedin publisher treats a 401 response without an error code as a token error', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin.api').'/rest/posts' => Http::response(['message' => 'Unauthorized'], 401),
     ]);
@@ -1320,7 +1320,7 @@ test('linkedin publisher treats a 401 response without an error code as a token 
         ->toThrow(TokenExpiredException::class);
 });
 
-test('linkedin publisher does NOT rotate the token when it is only expiring soon but still valid', function () {
+test('linkedin publisher does NOT rotate the token when it is only expiring soon but still valid', function (): void {
     $this->socialAccount->update([
         'token_expires_at' => now()->addMinutes(5),
         'refresh_token' => 'refresh-token-123',
@@ -1346,7 +1346,7 @@ test('linkedin publisher does NOT rotate the token when it is only expiring soon
     expect($this->socialAccount->access_token)->toBe($originalAccessToken);
 });
 
-test('linkedin publisher falls back to an empty id and null url when the post id header is missing', function () {
+test('linkedin publisher falls back to an empty id and null url when the post id header is missing', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin.api').'/rest/posts' => Http::response(null, 201),
     ]);
@@ -1357,7 +1357,7 @@ test('linkedin publisher falls back to an empty id and null url when the post id
     expect($result['url'])->toBeNull();
 });
 
-test('linkedin publisher keeps links intact', function () {
+test('linkedin publisher keeps links intact', function (): void {
 
     $this->post->update(['content' => 'New post: https://trypost.it/blog']);
 
@@ -1376,7 +1376,7 @@ test('linkedin publisher keeps links intact', function () {
         && ! isset($request['content']));
 });
 
-test('linkedin publisher sends an article card for a text post that contains a link', function () {
+test('linkedin publisher sends an article card for a text post that contains a link', function (): void {
     $this->post->update(['content' => 'Read this https://example.com/article today.']);
 
     $this->mock(LinkCardFetcher::class)
@@ -1409,7 +1409,7 @@ test('linkedin publisher sends an article card for a text post that contains a l
     });
 });
 
-test('linkedin publisher sends no article when the user dropped the link preview', function () {
+test('linkedin publisher sends no article when the user dropped the link preview', function (): void {
     $this->post->update(['content' => 'Read this https://example.com/article today.']);
     $this->post->update(['meta' => ['link_preview' => false]]);
 
@@ -1428,7 +1428,7 @@ test('linkedin publisher sends no article when the user dropped the link preview
         && ! isset($request['content']));
 });
 
-test('linkedin publisher skips the article card when the page has no title', function () {
+test('linkedin publisher skips the article card when the page has no title', function (): void {
     $this->post->update(['content' => 'Read this https://example.com/article']);
 
     $this->mock(LinkCardFetcher::class)
@@ -1453,7 +1453,7 @@ test('linkedin publisher skips the article card when the page has no title', fun
         && ! isset($request['content']));
 });
 
-test('linkedin publisher prefers attached media over a link card', function () {
+test('linkedin publisher prefers attached media over a link card', function (): void {
     $this->post->update([
         'content' => 'see https://example.com/article',
         'media' => [[
@@ -1499,7 +1499,7 @@ test('linkedin publisher prefers attached media over a link card', function () {
         && ! isset($request['content']['article']));
 });
 
-test('linkedin publisher uploads the article thumbnail', function () {
+test('linkedin publisher uploads the article thumbnail', function (): void {
     $this->post->update(['content' => 'Read this https://example.com/article']);
 
     $this->mock(LinkCardFetcher::class)
@@ -1554,7 +1554,7 @@ test('linkedin publisher uploads the article thumbnail', function () {
     });
 });
 
-test('linkedin publisher still publishes the article when the thumbnail cannot be fetched', function () {
+test('linkedin publisher still publishes the article when the thumbnail cannot be fetched', function (): void {
     $this->post->update(['content' => 'Read this https://example.com/article']);
 
     $this->mock(LinkCardFetcher::class)
@@ -1586,7 +1586,7 @@ test('linkedin publisher still publishes the article when the thumbnail cannot b
     });
 });
 
-test('linkedin publisher stops downloading an oversized article thumbnail', function () {
+test('linkedin publisher stops downloading an oversized article thumbnail', function (): void {
     config()->set('trypost.media.max_size_mb.image', 1);
 
     $this->post->update(['content' => 'Read this https://example.com/article']);
@@ -1624,7 +1624,7 @@ test('linkedin publisher stops downloading an oversized article thumbnail', func
     });
 });
 
-test('linkedin publisher downloads the article thumbnail uncompressed and size-capped', function () {
+test('linkedin publisher downloads the article thumbnail uncompressed and size-capped', function (): void {
     $this->post->update(['content' => 'Read this https://example.com/article']);
 
     $this->mock(LinkCardFetcher::class)
@@ -1656,7 +1656,7 @@ test('linkedin publisher downloads the article thumbnail uncompressed and size-c
         ->and(fn () => $thumb['options']['progress'](MediaType::Image->maxSizeInBytes() + 1, 0))->toThrow(RuntimeException::class);
 });
 
-test('linkedin publisher publishes the text when the link preview lookup fails', function () {
+test('linkedin publisher publishes the text when the link preview lookup fails', function (): void {
     $this->post->update(['content' => 'Read this https://example.com/article']);
 
     $this->mock(LinkCardFetcher::class)
@@ -1679,7 +1679,7 @@ test('linkedin publisher publishes the text when the link preview lookup fails',
         && ! isset($request['content']));
 });
 
-test('linkedin publisher blocks the article thumbnail when the image points at a private address', function () {
+test('linkedin publisher blocks the article thumbnail when the image points at a private address', function (): void {
     $this->post->update(['content' => 'Read this https://example.com/article']);
 
     $this->mock(LinkCardFetcher::class)
@@ -1711,7 +1711,7 @@ test('linkedin publisher blocks the article thumbnail when the image points at a
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '127.0.0.1'));
 });
 
-test('linkedin publisher does not follow a redirect on the article thumbnail', function () {
+test('linkedin publisher does not follow a redirect on the article thumbnail', function (): void {
     $this->post->update(['content' => 'Read this https://example.com/article']);
 
     $this->mock(LinkCardFetcher::class)
@@ -1744,7 +1744,7 @@ test('linkedin publisher does not follow a redirect on the article thumbnail', f
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '127.0.0.1'));
 });
 
-test('linkedin publisher trims the article title and description to what the api accepts', function () {
+test('linkedin publisher trims the article title and description to what the api accepts', function (): void {
     $this->post->update(['content' => 'Read this https://example.com/article']);
 
     $this->mock(LinkCardFetcher::class)
@@ -1774,7 +1774,7 @@ test('linkedin publisher trims the article title and description to what the api
     });
 });
 
-test('linkedin publisher skips the thumbnail when og:image does not point at an image', function () {
+test('linkedin publisher skips the thumbnail when og:image does not point at an image', function (): void {
     $this->post->update(['content' => 'Read this https://example.com/article']);
 
     $this->mock(LinkCardFetcher::class)
@@ -1807,7 +1807,7 @@ test('linkedin publisher skips the thumbnail when og:image does not point at an 
     });
 });
 
-test('linkedin publisher refreshes the token when the thumbnail upload is rejected', function () {
+test('linkedin publisher refreshes the token when the thumbnail upload is rejected', function (): void {
     $this->post->update(['content' => 'Read this https://example.com/article']);
 
     $this->mock(LinkCardFetcher::class)
@@ -1899,7 +1899,7 @@ function linkedInPostRequests(): Collection
     return Http::recorded(fn ($request) => str_ends_with($request->url(), '/rest/posts'));
 }
 
-test('a linkedin thread posts its reply as a comment from the member on the new post', function () {
+test('a linkedin thread posts its reply as a comment from the member on the new post', function (): void {
     linkedInCommentFake([Http::response(['id' => '999'], 201, ['x-restli-id' => '999'])]);
     $this->post->update(['meta' => ['thread_replies' => ['Docs (here) @team #php']]]);
 
@@ -1922,7 +1922,7 @@ test('a linkedin thread posts its reply as a comment from the member on the new 
         ]);
 });
 
-test('a linkedin comment is sent as text only, even when a stored reply still carries media', function () {
+test('a linkedin comment is sent as text only, even when a stored reply still carries media', function (): void {
     linkedInCommentFake([Http::response([], 201, ['x-restli-id' => '999'])]);
     $image = ['id' => 'comment-image', 'path' => 'medias/photo.jpg', 'url' => 'https://example.com/medias/photo.jpg', 'type' => 'image', 'mime_type' => 'image/jpeg', 'original_filename' => 'photo.jpg'];
     $this->post->update(['meta' => ['thread_replies' => [['text' => 'The chart', 'media' => [$image]]]]]);
@@ -1936,7 +1936,7 @@ test('a linkedin comment is sent as text only, even when a stored reply still ca
     ]);
 });
 
-test('a linkedin post without a reply sends no comment request', function () {
+test('a linkedin post without a reply sends no comment request', function (): void {
     linkedInCommentFake([Http::response([], 201, ['x-restli-id' => '999'])]);
 
     $result = $this->publisher->publish($this->post->fresh());
@@ -1945,7 +1945,7 @@ test('a linkedin post without a reply sends no comment request', function () {
         ->and(linkedInCommentRequests())->toBeEmpty();
 });
 
-test('a linkedin thread resumed after the post went live only posts the comment', function () {
+test('a linkedin thread resumed after the post went live only posts the comment', function (): void {
     linkedInCommentFake([Http::response([], 201, ['x-restli-id' => '999'])]);
     $this->post->update(['meta' => ['thread_replies' => ['Link below']]]);
     $this->post->forceFill(['error_context' => [ThreadProgress::KEY => [
@@ -1959,7 +1959,7 @@ test('a linkedin thread resumed after the post went live only posts the comment'
         ->and(linkedInCommentRequests())->toHaveCount(1);
 });
 
-test('a linkedin comment refused after the post went live fails the publish and keeps the post checkpointed', function () {
+test('a linkedin comment refused after the post went live fails the publish and keeps the post checkpointed', function (): void {
     linkedInCommentFake([Http::response(['message' => 'Internal error'], 500)]);
     $this->post->update(['meta' => ['thread_replies' => ['Link below']]]);
 
@@ -1969,7 +1969,7 @@ test('a linkedin comment refused after the post went live fails the publish and 
         ->and(linkedInPostRequests())->toHaveCount(1);
 });
 
-test('a linkedin token that expires on the comment is refreshed without creating the post again', function () {
+test('a linkedin token that expires on the comment is refreshed without creating the post again', function (): void {
     linkedInCommentFake([
         Http::response(['code' => 'EXPIRED_ACCESS_TOKEN'], 401),
         Http::response([], 201, ['x-restli-id' => '999']),
@@ -1984,7 +1984,7 @@ test('a linkedin token that expires on the comment is refreshed without creating
         ->and(linkedInCommentRequests()->last()->header('Authorization'))->toBe(['Bearer refreshed-token']);
 });
 
-test('a linkedin comment refused after a token refresh surfaces the real error, not an expired token', function () {
+test('a linkedin comment refused after a token refresh surfaces the real error, not an expired token', function (): void {
     linkedInCommentFake([
         Http::response(['code' => 'EXPIRED_ACCESS_TOKEN'], 401),
         Http::response(['message' => 'Internal error'], 500),
@@ -1997,7 +1997,7 @@ test('a linkedin comment refused after a token refresh surfaces the real error, 
         ->and(linkedInCommentRequests())->toHaveCount(2);
 });
 
-test('a linkedin token that expires on the post is refreshed and the comment still posts', function () {
+test('a linkedin token that expires on the post is refreshed and the comment still posts', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin.api').'/rest/posts' => Http::sequence()
             ->push(['code' => 'EXPIRED_ACCESS_TOKEN'], 401)
@@ -2018,7 +2018,7 @@ test('a linkedin token that expires on the post is refreshed and the comment sti
         ->and(linkedInCommentRequests()->sole()->header('Authorization'))->toBe(['Bearer refreshed-token']);
 });
 
-test('a linkedin post not ready for its comment waits and retries the comment for up to five minutes', function () {
+test('a linkedin post not ready for its comment waits and retries the comment for up to five minutes', function (): void {
     linkedInCommentFake([Http::response(['message' => "Unable to obtain activity for urn: 'urn:li:share:123'", 'status' => 404], 404)]);
     $this->post->update(['meta' => ['thread_replies' => ['Link below']]]);
 

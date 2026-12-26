@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     Storage::fake(null, ['url' => 'https://cdn.example.com']);
 
@@ -31,7 +31,7 @@ beforeEach(function () {
     ]);
 });
 
-test('an image url on a tiktok post is hosted and makes a tiktok photo', function () {
+test('an image url on a tiktok post is hosted and makes a tiktok photo', function (): void {
     $response = $this->postJson(route('api.posts.store'), [
         'social_account_id' => $this->tiktok->id,
         'media' => [['url' => 'https://example.com/a.png']],
@@ -45,7 +45,7 @@ test('an image url on a tiktok post is hosted and makes a tiktok photo', functio
         ->and($post->content_type)->toBe(ContentType::TikTokPhoto);
 });
 
-test('an image url attached to a tiktok post is added to the post', function () {
+test('an image url attached to a tiktok post is added to the post', function (): void {
     $post = Post::factory()->forAccount($this->tiktok, ContentType::TikTokPhoto)->create(['user_id' => $this->user->id]);
 
     $this->postJson(route('api.posts.attach-media-from-url', $post), [
@@ -55,14 +55,14 @@ test('an image url attached to a tiktok post is added to the post', function () 
     expect($post->fresh()->media)->toHaveCount(1);
 });
 
-test('the content types listing says tiktok takes images and videos', function () {
+test('the content types listing says tiktok takes images and videos', function (): void {
     $tiktok = collect($this->getJson(route('api.content-types'), $this->headers)->assertOk()->json('platforms'))
         ->firstWhere('platform', Platform::TikTok->value);
 
     expect($tiktok['allowed_media_types'])->toEqualCanonicalizing(['image', 'video']);
 });
 
-test('a tiktok video still refuses an image when it is scheduled', function () {
+test('a tiktok video still refuses an image when it is scheduled', function (): void {
     $this->postJson(route('api.posts.store'), [
         'status' => 'scheduled',
         'scheduled_at' => now()->addDay()->toIso8601String(),

@@ -46,7 +46,7 @@ function clickComposerDialogControl(mixed $page, string $selector): void
     $page->page()->locator($selector)->click();
 }
 
-test('schedule view switch opens the weekly calendar and goes back to the list', function () {
+test('schedule view switch opens the weekly calendar and goes back to the list', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -69,7 +69,7 @@ test('schedule view switch opens the weekly calendar and goes back to the list',
         ->assertNoJavaScriptErrors();
 });
 
-test('posts label filter searches and selects multiple labels with checkboxes', function () {
+test('posts label filter searches and selects multiple labels with checkboxes', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -108,7 +108,7 @@ test('posts label filter searches and selects multiple labels with checkboxes', 
         ->assertNoJavaScriptErrors();
 });
 
-test('posts channel filter keeps accounts distinct and persists across tabs', function () {
+test('posts channel filter keeps accounts distinct and persists across tabs', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -158,7 +158,7 @@ test('posts channel filter keeps accounts distinct and persists across tabs', fu
         ->assertMissing("@post-card-{$secondPost->id}");
 });
 
-test('new post buttons open the global dialog without changing the page URL', function () {
+test('new post buttons open the global dialog without changing the page URL', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -189,7 +189,7 @@ test('new post buttons open the global dialog without changing the page URL', fu
         ->assertScript('new URLSearchParams(location.search).get("tab")', 'sent');
 });
 
-test('the global composer opens without accessibility or attribute warnings', function () {
+test('the global composer opens without accessibility or attribute warnings', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -221,7 +221,7 @@ test('the global composer opens without accessibility or attribute warnings', fu
     expect($page->script('window.__composerWarnings'))->toBe([]);
 });
 
-test('composer can search channels, preview a selected account, and expand to the full viewport', function () {
+test('composer can search channels, preview a selected account, and expand to the full viewport', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -368,7 +368,7 @@ test('composer can search channels, preview a selected account, and expand to th
         ->assertVisible('@composer-customization');
 });
 
-test('composer renders the Facebook and TikTok previews even before media is uploaded', function () {
+test('composer renders the Facebook and TikTok previews even before media is uploaded', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -405,7 +405,7 @@ test('composer renders the Facebook and TikTok previews even before media is upl
     ]);
 });
 
-test('composer slide-over fills the mobile viewport without horizontal overflow', function () {
+test('composer slide-over fills the mobile viewport without horizontal overflow', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -452,7 +452,7 @@ test('composer slide-over fills the mobile viewport without horizontal overflow'
         ->assertValue("@composer-caption-{$account->id}", 'Mobile preview');
 });
 
-test('composer searches and selects multiple labels and exposes emoji and signatures below media', function () {
+test('composer searches and selects multiple labels and exposes emoji and signatures below media', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -510,7 +510,7 @@ test('composer searches and selects multiple labels and exposes emoji and signat
         ->toContain($secondLabel->id);
 });
 
-test('composer creates and edits signatures in the popover without losing the draft', function () {
+test('composer creates and edits signatures in the popover without losing the draft', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -555,7 +555,7 @@ test('composer creates and edits signatures in the popover without losing the dr
     expect($signature->fresh()->content)->toBe('#launch #updated');
 });
 
-test('a label created from the empty label picker of the global composer is listed and selected without losing the draft', function () {
+test('a label created from the empty label picker of the global composer is listed and selected without losing the draft', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -591,7 +591,7 @@ test('a label created from the empty label picker of the global composer is list
         ->assertNoJavaScriptErrors();
 });
 
-test('a label created while editing a post on the publish page is listed and selected without losing the draft', function () {
+test('a label created while editing a post on the publish page is listed and selected without losing the draft', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -618,7 +618,7 @@ test('a label created while editing a post on the publish page is listed and sel
         ->assertNoJavaScriptErrors();
 });
 
-test('the composer channel picker offers to connect a channel when the workspace has none', function () {
+test('the composer channel picker offers to connect a channel when the workspace has none', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -639,7 +639,7 @@ test('the composer channel picker offers to connect a channel when the workspace
     $page->assertVisible('@connect-channel-dialog')->assertNoJavaScriptErrors();
 });
 
-test('creating a four account draft keeps composition in the browser until save', function () {
+test('creating a four account draft keeps composition in the browser until save', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -694,7 +694,7 @@ test('creating a four account draft keeps composition in the browser until save'
         ->each->toBe('A shared announcement');
 });
 
-test('a channel without posting times keeps immediate publishing and an explicit date and time selectable', function () {
+test('a channel without posting times keeps immediate publishing and an explicit date and time selectable', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -724,7 +724,7 @@ test('a channel without posting times keeps immediate publishing and an explicit
     expect($page->script('document.querySelector("[data-testid=composer-submit]").dataset.scheduleMode'))->toBe('now');
 });
 
-test('create another reopens a fresh composer after saving a draft', function () {
+test('create another reopens a fresh composer after saving a draft', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -751,7 +751,7 @@ test('create another reopens a fresh composer after saving a draft', function ()
     expect(Post::where('workspace_id', $workspace->id)->count())->toBe(1);
 });
 
-test('composer has the assistant in its sidebar and no template shortcut', function () {
+test('composer has the assistant in its sidebar and no template shortcut', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -773,7 +773,7 @@ test('composer has the assistant in its sidebar and no template shortcut', funct
         ->assertVisible('@writing-assistant-generate');
 });
 
-test('recovering an empty-target draft retains its caption media and labels', function () {
+test('recovering an empty-target draft retains its caption media and labels', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -815,7 +815,7 @@ test('recovering an empty-target draft retains its caption media and labels', fu
     Storage::delete([$asset->path, $owned->path]);
 });
 
-test('post notes open after creation while the edit dialog still has its AI assistant', function () {
+test('post notes open after creation while the edit dialog still has its AI assistant', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -885,7 +885,7 @@ test('post notes open after creation while the edit dialog still has its AI assi
         ->assertVisible('@composer-previews-scroll');
 });
 
-test('going back to the shared step asks first and discards the per-network edits', function () {
+test('going back to the shared step asks first and discards the per-network edits', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -922,7 +922,7 @@ test('going back to the shared step asks first and discards the per-network edit
         ->assertValue('@composer-base-content', 'LinkedIn only')
         ->assertNoJavaScriptErrors();
 });
-test('X remaining characters count a link as written', function () {
+test('X remaining characters count a link as written', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -941,7 +941,7 @@ test('X remaining characters count a link as written', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('selecting a new image uploads an asset before any post is saved', function () {
+test('selecting a new image uploads an asset before any post is saved', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -972,7 +972,7 @@ test('selecting a new image uploads an asset before any post is saved', function
         ->and(Post::where('workspace_id', $workspace->id)->count())->toBe(0);
 });
 
-test('dropping an image into the composer uploads it without saving a post', function () {
+test('dropping an image into the composer uploads it without saving a post', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -1006,7 +1006,7 @@ test('dropping an image into the composer uploads it without saving a post', fun
         ->and(Post::where('workspace_id', $workspace->id)->count())->toBe(0);
 });
 
-test('cropping in one network card creates a separate asset and leaves the other network image intact', function () {
+test('cropping in one network card creates a separate asset and leaves the other network image intact', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -1078,7 +1078,7 @@ test('cropping in one network card creates a separate asset and leaves the other
         ->and($posts[$accounts[1]->id]->media[0]['id'])->toBe($uncropped->id);
 });
 
-test('animated GIFs and videos do not offer the static image crop action', function () {
+test('animated GIFs and videos do not offer the static image crop action', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -1100,7 +1100,7 @@ test('animated GIFs and videos do not offer the static image crop action', funct
         ->assertMissing("@composer-{$account->id}-edit-1");
 });
 
-test('video thumbnails appear in shared and channel media', function () {
+test('video thumbnails appear in shared and channel media', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -1133,7 +1133,7 @@ test('video thumbnails appear in shared and channel media', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('failed crop upload keeps the original asset selected', function () {
+test('failed crop upload keeps the original asset selected', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -1186,7 +1186,7 @@ test('failed crop upload keeps the original asset selected', function () {
         ->and(Media::query()->whereKey($asset->id)->exists())->toBeTrue();
 });
 
-test('customizing several channels uses plural actions and flags the collapsed channel that needs fixing', function () {
+test('customizing several channels uses plural actions and flags the collapsed channel that needs fixing', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -1212,7 +1212,7 @@ test('customizing several channels uses plural actions and flags the collapsed c
         ->assertNoJavaScriptErrors();
 });
 
-test('a persisted image in the composer offers no AI image adjustment', function () {
+test('a persisted image in the composer offers no AI image adjustment', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -1236,7 +1236,7 @@ test('a persisted image in the composer offers no AI image adjustment', function
         ->assertNoJavaScriptErrors();
 });
 
-test('the composer asks to connect a channel when the workspace has none', function () {
+test('the composer asks to connect a channel when the workspace has none', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -1259,7 +1259,7 @@ test('the composer asks to connect a channel when the workspace has none', funct
     $page->assertVisible('@connect-channel-dialog')->assertNoJavaScriptErrors();
 });
 
-test('the composer is wide enough for the preview on a desktop screen', function (int $width, int $dialog) {
+test('the composer is wide enough for the preview on a desktop screen', function (int $width, int $dialog): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -1282,7 +1282,7 @@ test('the composer is wide enough for the preview on a desktop screen', function
     'laptop' => [1280, 1232],
 ]);
 
-test('the composer channel search finds channels by network name, even one without a display name', function () {
+test('the composer channel search finds channels by network name, even one without a display name', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -1308,7 +1308,7 @@ test('the composer channel search finds channels by network name, even one witho
         ->assertNoJavaScriptErrors();
 });
 
-test('the channel search ignores accents and matches each word in any field', function () {
+test('the channel search ignores accents and matches each word in any field', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -1335,7 +1335,7 @@ test('the channel search ignores accents and matches each word in any field', fu
         ->assertNoJavaScriptErrors();
 });
 
-test('select all picks only the channels the search shows, and the last used shortcut brings back the previous post channels', function () {
+test('select all picks only the channels the search shows, and the last used shortcut brings back the previous post channels', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -1366,7 +1366,7 @@ test('select all picks only the channels the search shows, and the last used sho
         ->assertNoJavaScriptErrors();
 });
 
-test('the composer label button keeps its tag icon, shows the first two labels as colored chips and counts the rest', function () {
+test('the composer label button keeps its tag icon, shows the first two labels as colored chips and counts the rest', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));

@@ -28,7 +28,7 @@ use Laravel\Telescope\Watchers\ClientRequestWatcher;
 
 const CANVA_TEST_NONCE = 'composer-nonce-0123456789';
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
 
     $this->account = Account::factory()->create();
@@ -132,7 +132,7 @@ function canvaControllerCorrelation(User $user, Workspace $workspace, MediaSourc
     ], 86400);
 }
 
-test('without a connection, a preset starts Canva OAuth with PKCE, state and the scopes', function () {
+test('without a connection, a preset starts Canva OAuth with PKCE, state and the scopes', function (): void {
     canvaControllerFakeApi($this->signingKey['jwk']);
 
     $response = $this->actingAs($this->user)
@@ -162,7 +162,7 @@ test('without a connection, a preset starts Canva OAuth with PKCE, state and the
     Http::assertNothingSent();
 });
 
-test('the code challenge method comes from config', function () {
+test('the code challenge method comes from config', function (): void {
     config()->set('trypost.media_sources.canva.code_challenge_method', 'S256');
 
     $location = $this->actingAs($this->user)
@@ -173,14 +173,14 @@ test('the code challenge method comes from config', function () {
     expect(data_get($query, 'code_challenge_method'))->toBe('S256');
 });
 
-test('a missing or malformed nonce is rejected', function (?string $nonce) {
+test('a missing or malformed nonce is rejected', function (?string $nonce): void {
     $this->actingAs($this->user)
         ->getJson(route('app.integrations.canva.designs.create', array_filter(['preset' => 'square', 'nonce' => $nonce])))
         ->assertUnprocessable()
         ->assertJsonValidationErrors('nonce');
 })->with(['missing' => [null], 'too short' => ['short'], 'unsafe characters' => ['composer nonce/../0123456']]);
 
-test('the shared prop carries the Canva presets from the enum, in order', function () {
+test('the shared prop carries the Canva presets from the enum, in order', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.workspace.channels'))
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -196,14 +196,14 @@ test('the shared prop carries the Canva presets from the enum, in order', functi
     ]);
 });
 
-test('an invalid preset is rejected', function () {
+test('an invalid preset is rejected', function (): void {
     $this->actingAs($this->user)
         ->getJson(route('app.integrations.canva.designs.create', ['preset' => 'banner', 'nonce' => CANVA_TEST_NONCE]))
         ->assertUnprocessable()
         ->assertJsonValidationErrors('preset');
 });
 
-test('every Canva route is a 404 while Canva is not configured', function (array $config) {
+test('every Canva route is a 404 while Canva is not configured', function (array $config): void {
     config()->set($config);
 
     $this->actingAs($this->user)->get(route('app.integrations.canva.designs.create', ['preset' => 'square', 'nonce' => CANVA_TEST_NONCE]))->assertNotFound();
@@ -215,7 +215,7 @@ test('every Canva route is a 404 while Canva is not configured', function (array
     'no client secret' => [['services.canva.client_secret' => null]],
 ]);
 
-test('a user outside the workspace cannot open Canva', function () {
+test('a user outside the workspace cannot open Canva', function (): void {
     $outsider = workspaceOutsider($this->workspace);
 
     $this->actingAs($outsider->fresh())
@@ -223,7 +223,7 @@ test('a user outside the workspace cannot open Canva', function () {
         ->assertForbidden();
 });
 
-test('a callback with a bad state renders a failed popup and connects nothing', function (?string $state, ?string $error) {
+test('a callback with a bad state renders a failed popup and connects nothing', function (?string $state, ?string $error): void {
     canvaControllerFakeApi($this->signingKey['jwk']);
 
     $this->actingAs($this->user)
@@ -251,7 +251,7 @@ test('a callback with a bad state renders a failed popup and connects nothing', 
     'empty state' => ['', null],
 ]);
 
-test('a callback without a pending sign-in renders a failed popup', function () {
+test('a callback without a pending sign-in renders a failed popup', function (): void {
     canvaControllerFakeApi($this->signingKey['jwk']);
 
     $this->actingAs($this->user)
@@ -261,7 +261,7 @@ test('a callback without a pending sign-in renders a failed popup', function () 
     expect(MediaSourceConnection::query()->count())->toBe(0);
 });
 
-test('a good callback stores one connection and opens a design at the preset size', function () {
+test('a good callback stores one connection and opens a design at the preset size', function (): void {
     canvaControllerFakeApi($this->signingKey['jwk']);
 
     $this->actingAs($this->user)
@@ -310,7 +310,7 @@ test('a good callback stores one connection and opens a design at the preset siz
         && $request['design_type'] === ['type' => 'custom', 'width' => 1080, 'height' => 1350]);
 });
 
-test('a failed code exchange renders a failed popup', function () {
+test('a failed code exchange renders a failed popup', function (): void {
     canvaControllerFakeApi($this->signingKey['jwk'], [
         canvaControllerApi('/oauth/token') => Http::response(['error' => 'invalid_grant'], 400),
     ]);
@@ -324,7 +324,7 @@ test('a failed code exchange renders a failed popup', function () {
     expect(MediaSourceConnection::query()->count())->toBe(0);
 });
 
-test('a callback whose Canva user lookup fails renders a failed popup and stores no connection', function () {
+test('a callback whose Canva user lookup fails renders a failed popup and stores no connection', function (): void {
     canvaControllerFakeApi($this->signingKey['jwk'], [
         canvaControllerApi('/users/me') => Http::response(['code' => 'internal_error'], 500),
     ]);
@@ -345,7 +345,7 @@ test('a callback whose Canva user lookup fails renders a failed popup and stores
     Http::assertNotSent(fn (Request $request): bool => $request->url() === canvaControllerApi('/designs'));
 });
 
-test('stored tokens are encrypted at rest and readable through the model', function () {
+test('stored tokens are encrypted at rest and readable through the model', function (): void {
     $connection = MediaSourceConnection::factory()->for($this->user)->create([
         'access_token' => 'plain-access-token',
         'refresh_token' => 'plain-refresh-token',
@@ -360,7 +360,7 @@ test('stored tokens are encrypted at rest and readable through the model', funct
         ->and($connection->toArray())->not->toHaveKeys(['access_token', 'refresh_token']);
 });
 
-test('a connected user goes straight to a new design; the connection is per user', function () {
+test('a connected user goes straight to a new design; the connection is per user', function (): void {
     canvaControllerFakeApi($this->signingKey['jwk']);
     MediaSourceConnection::factory()->for($this->user)->create(['access_token' => 'stored-token']);
 
@@ -385,7 +385,7 @@ test('a connected user goes straight to a new design; the connection is per user
         ->assertRedirectContains(config('trypost.media_sources.canva.authorize_url'));
 });
 
-test('an edit_url outside the configured editor hosts is never followed', function (string $editUrl) {
+test('an edit_url outside the configured editor hosts is never followed', function (string $editUrl): void {
     canvaControllerFakeApi($this->signingKey['jwk'], [
         canvaControllerApi('/designs') => Http::response(['design' => ['id' => 'DAF-new-design', 'urls' => ['edit_url' => $editUrl]]]),
     ]);
@@ -411,7 +411,7 @@ test('an edit_url outside the configured editor hosts is never followed', functi
     'no url' => '',
 ]);
 
-test('an expired access token is refreshed and the rotated refresh token is saved', function () {
+test('an expired access token is refreshed and the rotated refresh token is saved', function (): void {
     canvaControllerFakeApi($this->signingKey['jwk']);
     $connection = MediaSourceConnection::factory()->for($this->user)->expired()->create(['refresh_token' => 'old-refresh-token']);
 
@@ -432,7 +432,7 @@ test('an expired access token is refreshed and the rotated refresh token is save
         && $request->hasHeader('Authorization', 'Bearer fresh-access-token'));
 });
 
-test('a revoked refresh token deletes the connection and restarts OAuth in the popup', function () {
+test('a revoked refresh token deletes the connection and restarts OAuth in the popup', function (): void {
     canvaControllerFakeApi($this->signingKey['jwk'], [
         canvaControllerApi('/oauth/token') => Http::response(['error' => 'invalid_grant', 'error_description' => 'revoked'], 400),
     ]);
@@ -447,7 +447,7 @@ test('a revoked refresh token deletes the connection and restarts OAuth in the p
     Http::assertNotSent(fn (Request $request): bool => $request->url() === canvaControllerApi('/designs'));
 });
 
-test('a refused refresh does not delete a connection another worker already rotated', function () {
+test('a refused refresh does not delete a connection another worker already rotated', function (): void {
     $connection = MediaSourceConnection::factory()->for($this->user)->expired()->create(['refresh_token' => 'spent-refresh-token']);
     canvaControllerFakeApi($this->signingKey['jwk'], [
         canvaControllerApi('/oauth/token') => function () use ($connection) {
@@ -470,7 +470,7 @@ test('a refused refresh does not delete a connection another worker already rota
         && $request->hasHeader('Authorization', 'Bearer other-worker-access-token'));
 });
 
-test('a return with a valid JWT queues the export of the returned design', function () {
+test('a return with a valid JWT queues the export of the returned design', function (): void {
     canvaControllerFakeApi($this->signingKey['jwk']);
     $connection = MediaSourceConnection::factory()->for($this->user)->create();
     canvaControllerCorrelation($this->user, $this->workspace, $connection);
@@ -480,7 +480,7 @@ test('a return with a valid JWT queues the export of the returned design', funct
     $this->actingAs($this->user)
         ->get(route('app.integrations.canva.return', ['correlation_jwt' => canvaControllerJwt($this->signingKey['pem'])]))
         ->assertOk()
-        ->assertInertia(function (AssertableInertia $page) use (&$importId) {
+        ->assertInertia(function (AssertableInertia $page) use (&$importId): void {
             $page->component('app/integrations/MediaSourcePopup')
                 ->where('source', 'canva')
                 ->where('success', true)
@@ -507,7 +507,7 @@ test('a return with a valid JWT queues the export of the returned design', funct
         ->and(Cache::has('canva-return:'.CANVA_TEST_NONCE))->toBeFalse();
 });
 
-test('the return fallback answers only its own user and workspace, once the return happened', function () {
+test('the return fallback answers only its own user and workspace, once the return happened', function (): void {
     $this->actingAs($this->user)
         ->getJson(route('app.integrations.canva.returns.show', CANVA_TEST_NONCE))
         ->assertNotFound();
@@ -545,7 +545,7 @@ test('the return fallback answers only its own user and workspace, once the retu
         ->assertJsonPath('import_id', 'teammate-import');
 });
 
-test('a return that cannot be trusted renders a failed popup and queues nothing', function (string $case) {
+test('a return that cannot be trusted renders a failed popup and queues nothing', function (string $case): void {
     canvaControllerFakeApi($this->signingKey['jwk']);
     $connection = MediaSourceConnection::factory()->for($this->user)->create();
     canvaControllerCorrelation($this->user, $this->workspace, $connection);
@@ -578,7 +578,7 @@ test('a return that cannot be trusted renders a failed popup and queues nothing'
     Queue::assertNotPushed(ExportCanvaDesign::class);
 })->with(['wrong aud', 'wrong type', 'expired', 'unknown correlation', 'correlation of another user', 'bad signature', 'another canva user', 'another canva team', 'not a jwt']);
 
-test('a return JWT is single-use', function () {
+test('a return JWT is single-use', function (): void {
     canvaControllerFakeApi($this->signingKey['jwk']);
     $connection = MediaSourceConnection::factory()->for($this->user)->create();
     canvaControllerCorrelation($this->user, $this->workspace, $connection);
@@ -595,7 +595,7 @@ test('a return JWT is single-use', function () {
     Queue::assertPushed(ExportCanvaDesign::class, 1);
 });
 
-test('a return in another workspace than the design was opened in is refused', function () {
+test('a return in another workspace than the design was opened in is refused', function (): void {
     canvaControllerFakeApi($this->signingKey['jwk']);
     $connection = MediaSourceConnection::factory()->for($this->user)->create();
     canvaControllerCorrelation($this->user, $this->workspace, $connection);
@@ -621,7 +621,7 @@ test('a return in another workspace than the design was opened in is refused', f
     Queue::assertPushed(ExportCanvaDesign::class, 1);
 });
 
-test('a JWT signed with a rotated key refetches the keys once', function () {
+test('a JWT signed with a rotated key refetches the keys once', function (): void {
     $rotated = canvaControllerSigningKey('canva-kid-2');
     $keyFetches = 0;
     canvaControllerFakeApi($this->signingKey['jwk'], [
@@ -649,7 +649,7 @@ test('a JWT signed with a rotated key refetches the keys once', function () {
     expect($keyFetches)->toBe(2);
 });
 
-test('telescope masks the Canva OAuth secrets in recorded client requests', function () {
+test('telescope masks the Canva OAuth secrets in recorded client requests', function (): void {
     $hiddenParameters = Telescope::$hiddenRequestParameters;
     $hiddenResponseParameters = Telescope::$hiddenResponseParameters;
     $hiddenHeaders = Telescope::$hiddenRequestHeaders;
@@ -706,7 +706,7 @@ test('telescope masks the Canva OAuth secrets in recorded client requests', func
     }
 });
 
-test('the connection is deleted with its user and there is no disconnect route', function () {
+test('the connection is deleted with its user and there is no disconnect route', function (): void {
     $member = User::factory()->create(['account_id' => $this->account->id]);
     $connection = MediaSourceConnection::factory()->for($member)->create();
     $other = MediaSourceConnection::factory()->for($this->user)->create();

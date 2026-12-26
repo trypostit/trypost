@@ -34,7 +34,7 @@ function assertLabelFilterSelected(mixed $page, string $testId, string $labelId)
         ->assertNoJavaScriptErrors();
 }
 
-test('label row menu opens posts filtered by the label in a new tab', function () {
+test('label row menu opens posts filtered by the label in a new tab', function (): void {
     [$user, $label] = labelMenuOwner();
     $this->actingAs($user);
 
@@ -58,14 +58,14 @@ test('label row menu opens posts filtered by the label in a new tab', function (
     $page->assertNoJavaScriptErrors();
 });
 
-test('the filtered posts page lands with the label selected', function () {
+test('the filtered posts page lands with the label selected', function (): void {
     [$user, $label] = labelMenuOwner();
     $this->actingAs($user);
 
     assertLabelFilterSelected(visit(route('app.posts.index', ['labels' => [$label->id]])), 'posts-label', $label->id);
 });
 
-test('the labels page without labels shows a centered illustration and a create button that is never cut off', function () {
+test('the labels page without labels shows a centered illustration and a create button that is never cut off', function (): void {
     [$user, $label] = labelMenuOwner();
     $label->delete();
     $this->actingAs($user);
@@ -109,7 +109,7 @@ test('the labels page without labels shows a centered illustration and a create 
     $page->assertVisible('@create-label-sheet')->assertNoJavaScriptErrors();
 });
 
-test('a search without results keeps the header and search, and clearing it never flashes the no labels state', function () {
+test('a search without results keeps the header and search, and clearing it never flashes the no labels state', function (): void {
     [$user, $label] = labelMenuOwner();
     $this->actingAs($user);
 
@@ -146,7 +146,7 @@ test('a search without results keeps the header and search, and clearing it neve
     $page->assertVisible("@label-row-{$label->id}")->assertNoJavaScriptErrors();
 });
 
-test('a long labels list starts at the top and scrolls normally', function () {
+test('a long labels list starts at the top and scrolls normally', function (): void {
     [$user, $label] = labelMenuOwner();
     WorkspaceLabel::factory()->count(30)->create(['workspace_id' => $label->workspace_id]);
     $this->actingAs($user);
@@ -168,7 +168,7 @@ test('a long labels list starts at the top and scrolls normally', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a label row shows its color, how many posts use it and its actions in one menu', function () {
+test('a label row shows its color, how many posts use it and its actions in one menu', function (): void {
     [$user, $label] = labelMenuOwner();
     $label->update(['color' => '#16a34a']);
     $post = Post::factory()->create(['workspace_id' => $label->workspace_id, 'user_id' => $user->id]);
@@ -192,7 +192,7 @@ test('a label row shows its color, how many posts use it and its actions in one 
         ->assertNoJavaScriptErrors();
 });
 
-test('only the cog on a label row opens its edit dialog, not the rest of the row, and the cog and menu say Settings and More actions', function () {
+test('only the cog on a label row opens its edit dialog, not the rest of the row, and the cog and menu say Settings and More actions', function (): void {
     [$user, $label] = labelMenuOwner();
     $this->actingAs($user);
 
@@ -215,7 +215,7 @@ test('only the cog on a label row opens its edit dialog, not the rest of the row
         ->assertNoJavaScriptErrors();
 });
 
-test('label row menu opens insights filtered by the label in a new tab, with the label picked in the filter', function () {
+test('label row menu opens insights filtered by the label in a new tab, with the label picked in the filter', function (): void {
     [$user, $label] = labelMenuOwner();
     subscribeAccount($user->account);
     $this->actingAs($user);
@@ -240,7 +240,7 @@ test('label row menu opens insights filtered by the label in a new tab, with the
     assertLabelFilterSelected(visit(route('app.insights', ['labels' => [$label->id]])), 'analytics-label', $label->id);
 });
 
-test('a label without posts says so and a label with thousands of posts shows its exact count', function () {
+test('a label without posts says so and a label with thousands of posts shows its exact count', function (): void {
     [$user, $label] = labelMenuOwner();
     $empty = WorkspaceLabel::factory()->create(['workspace_id' => $label->workspace_id, 'name' => 'Empty']);
     $post = Post::factory()->create(['workspace_id' => $label->workspace_id, 'user_id' => $user->id]);

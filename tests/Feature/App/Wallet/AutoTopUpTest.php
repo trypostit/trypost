@@ -103,7 +103,7 @@ beforeEach(function (): void {
 
 afterEach(fn () => expect(walletLedgerFailedChecks($this->wallet))->toBe([]));
 
-test('a charge that drops the balance below the threshold charges the saved card once', function () {
+test('a charge that drops the balance below the threshold charges the saved card once', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
 
@@ -135,7 +135,7 @@ test('a charge that drops the balance below the threshold charges the saved card
     Mail::assertNothingQueued();
 });
 
-test('an automatic top-up is charged through one invoice, with a single payment and no canceled one', function () {
+test('an automatic top-up is charged through one invoice, with a single payment and no canceled one', function (): void {
     Mail::fake();
     $this->owner->update(['locale' => 'pt-BR']);
     $stripe = fakeAutoTopUpStripe();
@@ -173,7 +173,7 @@ test('an automatic top-up is charged through one invoice, with a single payment 
         ->and($this->wallet->transactions()->where('type', TransactionType::AutoTopUp)->sole()->stripe_payment_intent_id)->toBe('pi_auto_1');
 });
 
-test('a top-up Stripe fails at any step is resumed on the same invoice and charges the card once', function (string $failure, string $step) {
+test('a top-up Stripe fails at any step is resumed on the same invoice and charges the card once', function (string $failure, string $step): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     $stripe->{$failure} = [$step => 1];
@@ -203,7 +203,7 @@ test('a top-up Stripe fails at any step is resumed on the same invoice and charg
 })->with(['refused' => 'refusals', 'answer lost' => 'lostResponses'])
     ->with(['invoices.create', 'item.create', 'invoices.read', 'invoices.finalize', 'payment_intents.update', 'invoices.pay']);
 
-test('a payment whose answer is lost but whose webhook credits it ends the attempt without charging again', function () {
+test('a payment whose answer is lost but whose webhook credits it ends the attempt without charging again', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe(whileCharging: fn (array $intent) => sendStripeWebhook('payment_intent.succeeded', $intent));
     $stripe->lostResponses = ['invoices.pay' => 1];
@@ -224,7 +224,7 @@ test('a payment whose answer is lost but whose webhook credits it ends the attem
     Mail::assertQueued(WalletAutoToppedUp::class, 1);
 });
 
-test('a decline whose webhook arrives before its answer is acted on once', function () {
+test('a decline whose webhook arrives before its answer is acted on once', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe('declined', whileCharging: fn (array $intent) => sendStripeWebhook('payment_intent.payment_failed', [...$intent, 'status' => 'requires_payment_method']));
 
@@ -236,7 +236,7 @@ test('a decline whose webhook arrives before its answer is acted on once', funct
     Mail::assertQueued(WalletAutoTopUpFailed::class, 1);
 });
 
-test('a top-up whose card is refused voids its invoice', function (string $outcome) {
+test('a top-up whose card is refused voids its invoice', function (string $outcome): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe($outcome);
 
@@ -252,7 +252,7 @@ test('a top-up whose card is refused voids its invoice', function (string $outco
     Mail::assertQueued(WalletAutoTopUpFailed::class, 1);
 })->with(['declined' => 'declined', 'needs authentication' => 'requires_action', 'card gone' => 'detached']);
 
-test('a refused top-up whose invoice Stripe cannot void now is still failed and never charged again', function () {
+test('a refused top-up whose invoice Stripe cannot void now is still failed and never charged again', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe('declined');
     $stripe->refusals = ['invoices.void' => 1];
@@ -265,7 +265,7 @@ test('a refused top-up whose invoice Stripe cannot void now is still failed and 
     Mail::assertQueued(WalletAutoTopUpFailed::class, 1);
 });
 
-test('a customer with a subscription credit or debt on Stripe is charged exactly the top-up, without an invoice', function (int $credit) {
+test('a customer with a subscription credit or debt on Stripe is charged exactly the top-up, without an invoice', function (int $credit): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     $stripe->subscriptionCreditMinorUnits = $credit;
@@ -293,7 +293,7 @@ test('a customer with a subscription credit or debt on Stripe is charged exactly
         ->and($this->wallet->fresh()->balance_micros)->toBe(159_800_000);
 })->with(['credit under the top-up' => 400, 'credit over the top-up' => 50_000, 'a debt' => -300]);
 
-test('a top-up of a customer with a subscription credit that Stripe fails midway charges the card once', function (string $failure, string $step) {
+test('a top-up of a customer with a subscription credit that Stripe fails midway charges the card once', function (string $failure, string $step): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     $stripe->subscriptionCreditMinorUnits = 400;
@@ -313,7 +313,7 @@ test('a top-up of a customer with a subscription credit that Stripe fails midway
 })->with(['refused' => 'refusals', 'answer lost' => 'lostResponses'])
     ->with(['invoices.delete', 'payment_intents.create']);
 
-test('a customer with a subscription credit whose card is refused has auto top-up turned off', function () {
+test('a customer with a subscription credit whose card is refused has auto top-up turned off', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe('declined');
     $stripe->subscriptionCreditMinorUnits = 400;
@@ -325,7 +325,7 @@ test('a customer with a subscription credit whose card is refused has auto top-u
     Mail::assertQueued(WalletAutoTopUpFailed::class, 1);
 });
 
-test('a card that paid in reais is charged in reais for the dollars of the top-up, at the rate stored with the reservation', function () {
+test('a card that paid in reais is charged in reais for the dollars of the top-up, at the rate stored with the reservation', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     $this->wallet->update(['auto_top_up_currency' => Currency::Brl]);
@@ -358,7 +358,7 @@ test('a card that paid in reais is charged in reais for the dollars of the top-u
         ]]);
 });
 
-test('a retried top-up in reais sends the very request it reserved, even after the rate moved', function () {
+test('a retried top-up in reais sends the very request it reserved, even after the rate moved', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe('down');
     setWalletBalanceThroughLedger($this->wallet, 9_000_000);
@@ -388,7 +388,7 @@ test('a retried top-up in reais sends the very request it reserved, even after t
         ->and($this->wallet->fresh()->auto_top_up_pending_payment_intent_id)->toBe('pi_auto_1');
 });
 
-test('a reserved top-up in reais is resent while Stripe gives no rate', function () {
+test('a reserved top-up in reais is resent while Stripe gives no rate', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe('down');
     setWalletBalanceThroughLedger($this->wallet, 9_000_000);
@@ -414,7 +414,7 @@ test('a reserved top-up in reais is resent while Stripe gives no rate', function
     Mail::assertNothingQueued();
 });
 
-test('a retried top-up charges the card it reserved, even after another card was saved', function () {
+test('a retried top-up charges the card it reserved, even after another card was saved', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe('down');
     setWalletBalanceThroughLedger($this->wallet, 9_000_000);
@@ -434,7 +434,7 @@ test('a retried top-up charges the card it reserved, even after another card was
         ->and($this->wallet->fresh()->auto_top_up_pending_payment_intent_id)->toBe('pi_auto_1');
 });
 
-test('a top-up in reais without a rate is retried and leaves auto top-up on', function () {
+test('a top-up in reais without a rate is retried and leaves auto top-up on', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     $stripe->quote->rate = null;
@@ -459,7 +459,7 @@ test('a top-up in reais without a rate is retried and leaves auto top-up on', fu
     expect(data_get($stripe->chargeRequests(), '0.params.amount'))->toBe(81_482);
 });
 
-test('the rate of a top-up in reais is asked of Stripe before the wallet is locked', function () {
+test('the rate of a top-up in reais is asked of Stripe before the wallet is locked', function (): void {
     Mail::fake();
     $outsideTransaction = DB::transactionLevel();
     $levels = [];
@@ -476,7 +476,7 @@ test('the rate of a top-up in reais is asked of Stripe before the wallet is lock
         ->and(data_get($this->wallet->fresh()->auto_top_up_pending_payment, 'amount'))->toBe(81_482);
 });
 
-test('a reservation in reais that ends before the wallet is locked is replaced by one at the rate asked once it ended', function () {
+test('a reservation in reais that ends before the wallet is locked is replaced by one at the rate asked once it ended', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     $stripe->quote->rate = 6.0;
@@ -502,7 +502,7 @@ test('a reservation in reais that ends before the wallet is locked is replaced b
         ->and($levels)->toBe([$outsideTransaction]);
 });
 
-test('an automatic top-up never charges the card once the subscription is gone, and starts again on a new one', function (string $endSubscription) {
+test('an automatic top-up never charges the card once the subscription is gone, and starts again on a new one', function (string $endSubscription): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     $endSubscription($this->account);
@@ -525,7 +525,7 @@ test('an automatic top-up never charges the card once the subscription is gone, 
     expect($stripe->chargeRequests())->toHaveCount(1);
 })->with(['on the no-card trial' => 'putOnGenericTrial', 'cancelled' => 'cancelStripeSubscription']);
 
-test('a reservation in flight when the subscription ends is dropped without charging or failing', function (string $pendingFor) {
+test('a reservation in flight when the subscription ends is dropped without charging or failing', function (string $pendingFor): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     setWalletBalanceThroughLedger($this->wallet, 9_000_000);
@@ -549,7 +549,7 @@ test('a reservation in flight when the subscription ends is dropped without char
     'nearly a day' => ['23 hours 1 minute'],
 ]);
 
-test('a stale unsent reservation is kept when a payment intent was recorded meanwhile', function () {
+test('a stale unsent reservation is kept when a payment intent was recorded meanwhile', function (): void {
     $pendingAt = now()->subMinutes(61);
     $this->wallet->update(['auto_top_up_pending_at' => $pendingAt, 'auto_top_up_pending_amount_micros' => 150_000_000]);
     cancelStripeSubscription($this->account);
@@ -565,7 +565,7 @@ test('a stale unsent reservation is kept when a payment intent was recorded mean
         ->and($wallet->auto_top_up_pending_amount_micros)->toBe(150_000_000);
 });
 
-test('an account on the trial without a card cannot turn auto top-up on, only off', function () {
+test('an account on the trial without a card cannot turn auto top-up on, only off', function (): void {
     putOnGenericTrial($this->owner->account);
     $this->wallet->update(['auto_top_up_enabled' => false]);
 
@@ -580,7 +580,7 @@ test('an account on the trial without a card cannot turn auto top-up on, only of
     expect($this->wallet->fresh()->auto_top_up_enabled)->toBeFalse();
 });
 
-test('a Stripe refund, a lost dispute or an admin debit never starts an automatic top-up', function () {
+test('a Stripe refund, a lost dispute or an admin debit never starts an automatic top-up', function (): void {
     Bus::fake([CheckWalletBalance::class]);
 
     app(ReverseWalletTopUp::class)->forCardRefund(reversedTopUpMetadata($this->wallet), 'pi_refunded', 500, 500);
@@ -591,7 +591,7 @@ test('a Stripe refund, a lost dispute or an admin debit never starts an automati
     Bus::assertNotDispatched(CheckWalletBalance::class);
 });
 
-test('a lost dispute turns auto top-up off without an email', function () {
+test('a lost dispute turns auto top-up off without an email', function (): void {
     Mail::fake();
 
     app(ReverseWalletTopUp::class)->forLostDispute(reversedTopUpMetadata($this->wallet), 'pi_disputed', 'dp_lost', 500, 500);
@@ -605,7 +605,7 @@ test('a lost dispute turns auto top-up off without an email', function () {
     Mail::assertNothingQueued();
 });
 
-test('a lost dispute sent again after the owner turned auto top-up back on leaves it on', function () {
+test('a lost dispute sent again after the owner turned auto top-up back on leaves it on', function (): void {
     fakeAutoTopUpStripe();
     app(ReverseWalletTopUp::class)->forLostDispute(reversedTopUpMetadata($this->wallet), 'pi_disputed', 'dp_lost', 500, 500);
 
@@ -621,7 +621,7 @@ test('a lost dispute sent again after the owner turned auto top-up back on leave
         ->and($wallet->transactions()->where('idempotency_key', 'card-dispute:dp_lost')->count())->toBe(1);
 });
 
-test('a lost dispute with nothing left to debit is still recorded, so a resent one leaves auto top-up on', function () {
+test('a lost dispute with nothing left to debit is still recorded, so a resent one leaves auto top-up on', function (): void {
     fakeAutoTopUpStripe();
     app(ReverseWalletTopUp::class)->forCardRefund(reversedTopUpMetadata($this->wallet), 'pi_disputed', 500, 500);
     app(ReverseWalletTopUp::class)->forLostDispute(reversedTopUpMetadata($this->wallet), 'pi_disputed', 'dp_lost', 500, 500);
@@ -635,13 +635,13 @@ test('a lost dispute with nothing left to debit is still recorded, so a resent o
         ->and($this->wallet->transactions()->where('idempotency_key', 'card-dispute:dp_lost')->value('amount_micros'))->toBe(0);
 });
 
-test('a refund leaves auto top-up on', function () {
+test('a refund leaves auto top-up on', function (): void {
     app(ReverseWalletTopUp::class)->forCardRefund(reversedTopUpMetadata($this->wallet), 'pi_refunded', 500, 500);
 
     expect($this->wallet->fresh()->auto_top_up_enabled)->toBeTrue();
 });
 
-test('a credit does not check the balance', function () {
+test('a credit does not check the balance', function (): void {
     Bus::fake([CheckWalletBalance::class]);
 
     app(AdjustWallet::class)->execute(User::factory()->create(), $this->account, Micros::fromDollars(5), 'Goodwill', (string) Str::uuid());
@@ -649,7 +649,7 @@ test('a credit does not check the balance', function () {
     Bus::assertNotDispatched(CheckWalletBalance::class);
 });
 
-test('the webhook credits an automatic top-up, clears it and emails the card and the month total', function () {
+test('the webhook credits an automatic top-up, clears it and emails the card and the month total', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
 
@@ -669,7 +669,7 @@ test('the webhook credits an automatic top-up, clears it and emails the card and
         && $mail->balanceMicros === 159_800_000);
 });
 
-test('an automatic top-up whose card Stripe cannot read now still emails the owner, without its last digits', function () {
+test('an automatic top-up whose card Stripe cannot read now still emails the owner, without its last digits', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     $stripe->isPaymentMethodReadable = false;
@@ -683,7 +683,7 @@ test('an automatic top-up whose card Stripe cannot read now still emails the own
         && $mail->amountMicros === 150_000_000);
 });
 
-test('the automatic top-up email shows the balance and limit it was sent with', function () {
+test('the automatic top-up email shows the balance and limit it was sent with', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     $this->wallet->update(['auto_top_up_monthly_limit_micros' => Micros::fromDollars(400)]);
@@ -701,7 +701,7 @@ test('the automatic top-up email shows the balance and limit it was sent with', 
     $mail->assertDontSeeInHtml('$500.00');
 });
 
-test('a credit that lands before the job records its payment still clears the top-up in flight', function () {
+test('a credit that lands before the job records its payment still clears the top-up in flight', function (): void {
     Mail::fake();
     fakeAutoTopUpStripe(whileCharging: fn (array $intent) => sendStripeWebhook('payment_intent.succeeded', $intent));
 
@@ -714,7 +714,7 @@ test('a credit that lands before the job records its payment still clears the to
         ->and($wallet->auto_top_up_pending_at)->toBeNull();
 });
 
-test('a top-up that would pass the monthly limit is skipped and the owner told once this month', function () {
+test('a top-up that would pass the monthly limit is skipped and the owner told once this month', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     $this->wallet->update(['auto_top_up_monthly_limit_micros' => Micros::fromDollars(400)]);
@@ -734,7 +734,7 @@ test('a top-up that would pass the monthly limit is skipped and the owner told o
     Mail::assertQueued(WalletLowBalance::class, 1);
 });
 
-test('a top-up that reaches the monthly limit exactly charges the card without a limit email', function () {
+test('a top-up that reaches the monthly limit exactly charges the card without a limit email', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     $this->wallet->update(['auto_top_up_monthly_limit_micros' => Micros::fromDollars(300)]);
@@ -747,7 +747,7 @@ test('a top-up that reaches the monthly limit exactly charges the card without a
     Mail::assertNotQueued(WalletAutoTopUpLimitReached::class);
 });
 
-test('a monthly limit equal to the amount is accepted', function () {
+test('a monthly limit equal to the amount is accepted', function (): void {
     fakeAutoTopUpStripe();
 
     $this->actingAs($this->owner)
@@ -758,7 +758,7 @@ test('a monthly limit equal to the amount is accepted', function () {
     expect($this->wallet->fresh()->auto_top_up_monthly_limit_micros)->toBe(20_000_000);
 });
 
-test('an amount under the threshold is accepted', function () {
+test('an amount under the threshold is accepted', function (): void {
     fakeAutoTopUpStripe();
 
     $this->actingAs($this->owner)
@@ -771,7 +771,7 @@ test('an amount under the threshold is accepted', function () {
         ->auto_top_up_amount_micros->toBe(10_000_000);
 });
 
-test('a top-up that leaves the balance under the threshold is followed by one more at each charge until the balance is over it', function () {
+test('a top-up that leaves the balance under the threshold is followed by one more at each charge until the balance is over it', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     setWalletBalanceThroughLedger($this->wallet, Micros::fromDollars(30));
@@ -796,7 +796,7 @@ test('a top-up that leaves the balance under the threshold is followed by one mo
     Mail::assertQueued(WalletAutoToppedUp::class, 2);
 });
 
-test('the monthly limit warning goes out again the next month', function () {
+test('the monthly limit warning goes out again the next month', function (): void {
     Mail::fake();
     fakeAutoTopUpStripe();
     $this->wallet->update(['auto_top_up_monthly_limit_micros' => Micros::fromDollars(100)]);
@@ -808,7 +808,7 @@ test('the monthly limit warning goes out again the next month', function () {
     Mail::assertQueued(WalletAutoTopUpLimitReached::class, 2);
 });
 
-test('this month of automatic top-ups follows the owner\'s calendar and counts the one in flight', function () {
+test('this month of automatic top-ups follows the owner\'s calendar and counts the one in flight', function (): void {
     $this->owner->update(['timezone' => 'America/Sao_Paulo']);
     $firstOfMonth = now('UTC')->addMonthNoOverflow()->startOfMonth();
     $this->travelTo($firstOfMonth->subHours(5));
@@ -825,7 +825,7 @@ test('this month of automatic top-ups follows the owner\'s calendar and counts t
     expect($wallet->fresh()->autoTopUpMonthTotalMicros())->toBe(Micros::fromDollars(450));
 });
 
-test('a declined card turns auto top-up off, tells the owner and is acted on once', function (string $outcome) {
+test('a declined card turns auto top-up off, tells the owner and is acted on once', function (string $outcome): void {
     Mail::fake();
     enablePostHog();
     Bus::fake([TrackWalletAutoTopUpFailed::class]);
@@ -846,7 +846,7 @@ test('a declined card turns auto top-up off, tells the owner and is acted on onc
     Bus::assertDispatched(TrackWalletAutoTopUpFailed::class, fn (TrackWalletAutoTopUpFailed $job): bool => $job->accountId === $this->account->id);
 })->with(['declined', 'requires_action']);
 
-test('a declined manual top-up leaves auto top-up and the one in flight alone', function () {
+test('a declined manual top-up leaves auto top-up and the one in flight alone', function (): void {
     Mail::fake();
     $this->wallet->update(['auto_top_up_pending_payment_intent_id' => 'pi_auto_in_flight', 'auto_top_up_pending_at' => now()]);
     fakeAutoTopUpStripe();
@@ -866,7 +866,7 @@ test('a declined manual top-up leaves auto top-up and the one in flight alone', 
     Mail::assertNothingQueued();
 });
 
-test('a failure webhook for an earlier automatic top-up changes nothing', function () {
+test('a failure webhook for an earlier automatic top-up changes nothing', function (): void {
     Mail::fake();
     $this->wallet->update(['auto_top_up_pending_payment_intent_id' => 'pi_auto_in_flight', 'auto_top_up_pending_at' => now()]);
     fakeAutoTopUpStripe();
@@ -882,7 +882,7 @@ test('a failure webhook for an earlier automatic top-up changes nothing', functi
     Mail::assertNothingQueued();
 });
 
-test('a top-up credited for another payment leaves the automatic top-up in flight alone', function (string $type) {
+test('a top-up credited for another payment leaves the automatic top-up in flight alone', function (string $type): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     $this->wallet->update([
@@ -918,7 +918,7 @@ test('a top-up credited for another payment leaves the automatic top-up in fligh
         ->and($stripe->chargeRequests())->toBeEmpty();
 })->with(['manual top-up' => 'top_up', 'earlier automatic top-up' => 'auto_top_up']);
 
-test('an answer from Stripe for an attempt that was replaced meanwhile leaves the new reservation alone', function (string $outcome) {
+test('an answer from Stripe for an attempt that was replaced meanwhile leaves the new reservation alone', function (string $outcome): void {
     Mail::fake();
     $replacedAt = now()->addSecond();
     fakeAutoTopUpStripe($outcome, whileCharging: fn () => Wallet::query()->whereKey($this->wallet->id)->update([
@@ -937,7 +937,7 @@ test('an answer from Stripe for an attempt that was replaced meanwhile leaves th
     Mail::assertNotQueued(WalletAutoTopUpFailed::class);
 })->with(['succeeded', 'declined']);
 
-test('turning auto top-up on below the threshold starts a top-up and clears an earlier failure', function () {
+test('turning auto top-up on below the threshold starts a top-up and clears an earlier failure', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     setWalletBalanceThroughLedger($this->wallet, Micros::fromDollars(3));
@@ -959,7 +959,7 @@ test('turning auto top-up on below the threshold starts a top-up and clears an e
         ->and(data_get($stripe->chargeRequests(), '0.params.amount'))->toBe(2000);
 });
 
-test('an owner working in another account\'s workspace sets auto top-up on their own account', function () {
+test('an owner working in another account\'s workspace sets auto top-up on their own account', function (): void {
     fakeAutoTopUpStripe();
     $elsewhere = Workspace::factory()->create();
     subscribeAccount($elsewhere->account);
@@ -974,7 +974,7 @@ test('an owner working in another account\'s workspace sets auto top-up on their
         ->and(Wallet::query()->where('account_id', $elsewhere->account_id)->sole()->auto_top_up_enabled)->toBeFalse();
 });
 
-test('turning auto top-up off keeps the rule for next time', function () {
+test('turning auto top-up off keeps the rule for next time', function (): void {
     $this->actingAs($this->owner)
         ->put(route('app.billing.wallet.auto-top-up.update'), ['enabled' => false])
         ->assertSessionHasNoErrors();
@@ -986,7 +986,7 @@ test('turning auto top-up off keeps the rule for next time', function () {
         ->and($wallet->auto_top_up_amount_micros)->toBe(150_000_000);
 });
 
-test('a refused charge starts a top-up and is tracked once an hour', function () {
+test('a refused charge starts a top-up and is tracked once an hour', function (): void {
     Mail::fake();
     enablePostHog();
     Bus::fake([TrackWalletChargeBlocked::class, CaptureAccountEvent::class]);
@@ -1006,7 +1006,7 @@ test('a refused charge starts a top-up and is tracked once an hour', function ()
     Bus::assertDispatchedTimes(TrackWalletChargeBlocked::class, 2);
 });
 
-test('a charge refused while the balance is still above the threshold starts a top-up', function () {
+test('a charge refused while the balance is still above the threshold starts a top-up', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     setWalletBalanceThroughLedger($this->wallet, Micros::fromDollars(11));
@@ -1016,7 +1016,7 @@ test('a charge refused while the balance is still above the threshold starts a t
         ->and(data_get($stripe->chargeRequests(), '0.params.amount'))->toBe(15000);
 });
 
-test('a charge refused above the threshold never passes the monthly limit', function () {
+test('a charge refused above the threshold never passes the monthly limit', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     $this->wallet->update(['auto_top_up_monthly_limit_micros' => Micros::fromDollars(400)]);
@@ -1028,7 +1028,7 @@ test('a charge refused above the threshold never passes the monthly limit', func
     Mail::assertQueued(WalletAutoTopUpLimitReached::class, 1);
 });
 
-test('a charge refused before the balance was refilled starts no top-up once the balance covers it', function () {
+test('a charge refused before the balance was refilled starts no top-up once the balance covers it', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     setWalletBalanceThroughLedger($this->wallet, Micros::fromDollars(20));
@@ -1040,7 +1040,7 @@ test('a charge refused before the balance was refilled starts no top-up once the
         ->and($this->wallet->fresh()->auto_top_up_pending_at)->toBeNull();
 });
 
-test('a refused charge and a low balance queue one balance check and one top-up per wallet', function () {
+test('a refused charge and a low balance queue one balance check and one top-up per wallet', function (): void {
     Queue::fake([CheckWalletBalance::class, TopUpWalletAutomatically::class]);
 
     CheckWalletBalance::dispatch($this->wallet);
@@ -1052,7 +1052,7 @@ test('a refused charge and a low balance queue one balance check and one top-up 
     Queue::assertPushedTimes(TopUpWalletAutomatically::class, 1);
 });
 
-test('a balance above the threshold starts no top-up when nothing was refused', function () {
+test('a balance above the threshold starts no top-up when nothing was refused', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     setWalletBalanceThroughLedger($this->wallet, Micros::fromDollars(11));
@@ -1062,7 +1062,7 @@ test('a balance above the threshold starts no top-up when nothing was refused', 
     expect($stripe->chargeRequests())->toBeEmpty();
 });
 
-test('a low balance without auto top-up emails the owner once until the next credit', function () {
+test('a low balance without auto top-up emails the owner once until the next credit', function (): void {
     Mail::fake();
     fakeAutoTopUpStripe();
     setWalletBalanceThroughLedger($this->wallet, 5_100_000);
@@ -1088,7 +1088,7 @@ test('a low balance without auto top-up emails the owner once until the next cre
     Mail::assertQueued(WalletLowBalance::class, 2);
 });
 
-test('a credit that lifts the balance back above the low balance line warns the owner again the next time it falls', function (Closure $credit) {
+test('a credit that lifts the balance back above the low balance line warns the owner again the next time it falls', function (Closure $credit): void {
     Mail::fake();
     fakeAutoTopUpStripe();
     $this->wallet->update(['auto_top_up_enabled' => false, 'auto_top_up_threshold_micros' => null]);
@@ -1108,7 +1108,7 @@ test('a credit that lifts the balance back above the low balance line warns the 
     'restored credit' => [fn (Wallet $wallet) => WalletLock::run($wallet->id, fn (Wallet $locked): WalletTransaction => app(RecordWalletEntry::class)->execute($locked, TransactionType::Adjustment, Micros::fromDollars(50)))],
 ]);
 
-test('a refund of a charge that lifts the balance back above the low balance line keeps the owner warned once', function () {
+test('a refund of a charge that lifts the balance back above the low balance line keeps the owner warned once', function (): void {
     Mail::fake();
     fakeAutoTopUpStripe();
     $this->wallet->update(['auto_top_up_enabled' => false, 'auto_top_up_threshold_micros' => null]);
@@ -1124,7 +1124,7 @@ test('a refund of a charge that lifts the balance back above the low balance lin
     Mail::assertQueued(WalletLowBalance::class, 1);
 });
 
-test('a credit that leaves the balance under the low balance line keeps the owner warned once', function () {
+test('a credit that leaves the balance under the low balance line keeps the owner warned once', function (): void {
     Mail::fake();
     fakeAutoTopUpStripe();
     $this->wallet->update(['auto_top_up_enabled' => false, 'auto_top_up_threshold_micros' => null]);
@@ -1137,7 +1137,7 @@ test('a credit that leaves the balance under the low balance line keeps the owne
     Mail::assertQueued(WalletLowBalance::class, 1);
 });
 
-test('a balance above five dollars but below the threshold of a switched-off auto top-up is low', function () {
+test('a balance above five dollars but below the threshold of a switched-off auto top-up is low', function (): void {
     Mail::fake();
     fakeAutoTopUpStripe();
     $this->wallet->update(['auto_top_up_enabled' => false]);
@@ -1147,7 +1147,7 @@ test('a balance above five dollars but below the threshold of a switched-off aut
     Mail::assertQueued(WalletLowBalance::class, 1);
 });
 
-test('a wallet that was never credited is not warned about its low balance', function () {
+test('a wallet that was never credited is not warned about its low balance', function (): void {
     Mail::fake();
     $wallet = Wallet::factory()->create();
     subscribeAccount($wallet->account);
@@ -1158,7 +1158,7 @@ test('a wallet that was never credited is not warned about its low balance', fun
     expect($wallet->fresh()->low_balance_notified_at)->toBeNull();
 });
 
-test('a wallet credited by an admin adjustment is warned about its low balance', function () {
+test('a wallet credited by an admin adjustment is warned about its low balance', function (): void {
     Mail::fake();
     $wallet = Wallet::factory()->create();
     subscribeAccount($wallet->account);
@@ -1170,7 +1170,7 @@ test('a wallet credited by an admin adjustment is warned about its low balance',
     expect(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('a top-up reserved over an hour ago without a payment asks Stripe again under the same key and amount', function () {
+test('a top-up reserved over an hour ago without a payment asks Stripe again under the same key and amount', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe('down');
     setWalletBalanceThroughLedger($this->wallet, 9_000_000);
@@ -1191,7 +1191,7 @@ test('a top-up reserved over an hour ago without a payment asks Stripe again und
         ->and($this->wallet->fresh()->auto_top_up_pending_payment_intent_id)->toBe('pi_auto_1');
 });
 
-test('a reservation left by a failed attempt is dropped without paying once auto top-up is off', function (array $state) {
+test('a reservation left by a failed attempt is dropped without paying once auto top-up is off', function (array $state): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe('down');
     setWalletBalanceThroughLedger($this->wallet, 9_000_000);
@@ -1215,7 +1215,7 @@ test('a reservation left by a failed attempt is dropped without paying once auto
     'no card' => [['auto_top_up_payment_method_id' => null]],
 ]);
 
-test('a reservation Stripe never answered for a day turns auto top-up off instead of asking again', function () {
+test('a reservation Stripe never answered for a day turns auto top-up off instead of asking again', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     setWalletBalanceThroughLedger($this->wallet, 9_000_000);
@@ -1232,7 +1232,7 @@ test('a reservation Stripe never answered for a day turns auto top-up off instea
     Mail::assertQueued(WalletAutoTopUpFailed::class, 1);
 });
 
-test('a top-up over an hour old that Stripe says succeeded is credited once and no other starts', function () {
+test('a top-up over an hour old that Stripe says succeeded is credited once and no other starts', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     setWalletBalanceThroughLedger($this->wallet, 9_000_000);
@@ -1254,7 +1254,7 @@ test('a top-up over an hour old that Stripe says succeeded is credited once and 
     Mail::assertQueued(WalletAutoToppedUp::class, 1);
 });
 
-test('a top-up over an hour old that Stripe charged other than quoted credits nothing, keeps its reservation and is logged', function () {
+test('a top-up over an hour old that Stripe charged other than quoted credits nothing, keeps its reservation and is logged', function (): void {
     Mail::fake();
     Log::spy();
     $stripe = fakeAutoTopUpStripe();
@@ -1275,7 +1275,7 @@ test('a top-up over an hour old that Stripe charged other than quoted credits no
     Mail::assertNotQueued(WalletAutoToppedUp::class);
 });
 
-test('a top-up over an hour old that Stripe still processes stays in flight', function () {
+test('a top-up over an hour old that Stripe still processes stays in flight', function (): void {
     $stripe = fakeAutoTopUpStripe();
     $stripe->retrievedIntentStatus = 'processing';
     setWalletBalanceThroughLedger($this->wallet, 9_000_000);
@@ -1287,7 +1287,7 @@ test('a top-up over an hour old that Stripe still processes stays in flight', fu
         ->and($this->wallet->fresh()->auto_top_up_pending_payment_intent_id)->toBe('pi_slow');
 });
 
-test('a top-up over an hour old that Stripe cancelled turns auto top-up off', function (string $status) {
+test('a top-up over an hour old that Stripe cancelled turns auto top-up off', function (string $status): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     $stripe->retrievedIntentStatus = $status;
@@ -1304,7 +1304,7 @@ test('a top-up over an hour old that Stripe cancelled turns auto top-up off', fu
     Mail::assertQueued(WalletAutoTopUpFailed::class, 1);
 })->with(['canceled', 'requires_payment_method', 'requires_action']);
 
-test('a card Stripe no longer knows turns auto top-up off', function (string $outcome) {
+test('a card Stripe no longer knows turns auto top-up off', function (string $outcome): void {
     Mail::fake();
     fakeAutoTopUpStripe($outcome);
 
@@ -1318,7 +1318,7 @@ test('a card Stripe no longer knows turns auto top-up off', function (string $ou
     Mail::assertQueued(WalletAutoTopUpFailed::class, 1);
 })->with(['card gone' => 'detached', 'customer gone' => 'customer_gone']);
 
-test('a top-up that runs out of tries on a passing Stripe error keeps auto top-up and its reservation', function (string $outcome) {
+test('a top-up that runs out of tries on a passing Stripe error keeps auto top-up and its reservation', function (string $outcome): void {
     Mail::fake();
     fakeAutoTopUpStripe($outcome);
     setWalletBalanceThroughLedger($this->wallet, 9_000_000);
@@ -1337,7 +1337,7 @@ test('a top-up that runs out of tries on a passing Stripe error keeps auto top-u
     Mail::assertNothingQueued();
 })->with(['down', 'rate_limited', 'other_missing']);
 
-test('a top-up Stripe no longer knows clears its reservation without failing auto top-up', function () {
+test('a top-up Stripe no longer knows clears its reservation without failing auto top-up', function (): void {
     Mail::fake();
     $stripe = fakeAutoTopUpStripe();
     $stripe->retrievedIntentStatus = 'missing';
@@ -1353,7 +1353,7 @@ test('a top-up Stripe no longer knows clears its reservation without failing aut
     Mail::assertNothingQueued();
 });
 
-test('a top-up Stripe cannot be asked about now stays in flight', function (string $status) {
+test('a top-up Stripe cannot be asked about now stays in flight', function (string $status): void {
     $stripe = fakeAutoTopUpStripe();
     $stripe->retrievedIntentStatus = $status;
     setWalletBalanceThroughLedger($this->wallet, 9_000_000);
@@ -1364,7 +1364,7 @@ test('a top-up Stripe cannot be asked about now stays in flight', function (stri
     expect($this->wallet->fresh()->auto_top_up_pending_payment_intent_id)->toBe('pi_unknown');
 })->with(['Stripe down' => 'unreadable', 'rate limited' => 'rate_limited']);
 
-test('every hour each wallet with a top-up in flight over an hour is checked', function () {
+test('every hour each wallet with a top-up in flight over an hour is checked', function (): void {
     Queue::fake([CheckWalletBalance::class]);
     $this->wallet->update(['auto_top_up_pending_payment_intent_id' => 'pi_stale', 'auto_top_up_pending_at' => now()->subMinutes(61)]);
     Wallet::factory()->create(['auto_top_up_pending_payment_intent_id' => 'pi_fresh', 'auto_top_up_pending_at' => now()->subMinutes(30)]);
@@ -1381,7 +1381,7 @@ test('every hour each wallet with a top-up in flight over an hour is checked', f
         ->and($events->first()->expression)->toBe('0 * * * *');
 });
 
-test('with the wallet off the check for wallets in flight never runs', function () {
+test('with the wallet off the check for wallets in flight never runs', function (): void {
     $event = scheduledEvent('wallets:check-stale-auto-top-ups');
 
     expect($event->filtersPass(app()))->toBeTrue();
@@ -1391,7 +1391,7 @@ test('with the wallet off the check for wallets in flight never runs', function 
     expect($event->filtersPass(app()))->toBeFalse();
 });
 
-test('an automatic top-up is queued once per wallet for five minutes', function () {
+test('an automatic top-up is queued once per wallet for five minutes', function (): void {
     Queue::fake([TopUpWalletAutomatically::class]);
     $other = Wallet::factory()->create();
 
@@ -1407,7 +1407,7 @@ test('an automatic top-up is queued once per wallet for five minutes', function 
     Queue::assertPushedTimes(TopUpWalletAutomatically::class, 3);
 });
 
-test('a top-up in flight for under an hour holds the next one back', function () {
+test('a top-up in flight for under an hour holds the next one back', function (): void {
     $stripe = fakeAutoTopUpStripe();
     setWalletBalanceThroughLedger($this->wallet, 9_000_000);
     $this->wallet->update(['auto_top_up_pending_payment_intent_id' => 'pi_recent', 'auto_top_up_pending_at' => now()->subMinutes(59)]);
@@ -1418,7 +1418,7 @@ test('a top-up in flight for under an hour holds the next one back', function ()
         ->and($this->wallet->fresh()->auto_top_up_pending_payment_intent_id)->toBe('pi_recent');
 });
 
-test('a retried top-up sends the same idempotency key and a new attempt sends another', function () {
+test('a retried top-up sends the same idempotency key and a new attempt sends another', function (): void {
     $stripe = fakeAutoTopUpStripe('down');
     setWalletBalanceThroughLedger($this->wallet, 9_000_000);
     $job = new TopUpWalletAutomatically($this->wallet);
@@ -1440,7 +1440,7 @@ test('a retried top-up sends the same idempotency key and a new attempt sends an
         ->and($keys->get(2))->not->toBe($keys->get(1));
 });
 
-test('auto top-up never starts without a saved card, switched off, after a failure or above the threshold', function (array $state, int $balanceMicros) {
+test('auto top-up never starts without a saved card, switched off, after a failure or above the threshold', function (array $state, int $balanceMicros): void {
     $stripe = fakeAutoTopUpStripe();
     setWalletBalanceThroughLedger($this->wallet, $balanceMicros);
     $this->wallet->update($state);
@@ -1456,7 +1456,7 @@ test('auto top-up never starts without a saved card, switched off, after a failu
     'above the threshold' => [[], 10_000_000],
 ]);
 
-test('the auto top-up rule is validated', function (array $input, string $field, string $message) {
+test('the auto top-up rule is validated', function (array $input, string $field, string $message): void {
     $this->actingAs($this->owner)
         ->putJson(route('app.billing.wallet.auto-top-up.update'), $input)
         ->assertOnlyJsonValidationErrors([$field])
@@ -1475,7 +1475,7 @@ test('the auto top-up rule is validated', function (array $input, string $field,
     'limit not whole' => [['enabled' => true, 'threshold' => 5, 'amount' => 20, 'monthly_limit' => 25.5], 'monthly_limit', 'Enter a monthly limit of up to $100,000.00.'],
 ]);
 
-test('turning auto top-up on without a saved card asks for a top-up first', function () {
+test('turning auto top-up on without a saved card asks for a top-up first', function (): void {
     $this->wallet->update(['auto_top_up_enabled' => false, 'auto_top_up_payment_method_id' => null]);
 
     $this->actingAs($this->owner)
@@ -1485,7 +1485,7 @@ test('turning auto top-up on without a saved card asks for a top-up first', func
     expect($this->wallet->fresh()->auto_top_up_enabled)->toBeFalse();
 });
 
-test('only the account owner changes auto top-up', function () {
+test('only the account owner changes auto top-up', function (): void {
     $member = workspaceMember($this->workspace, 'admin');
 
     $this->actingAs($member)
@@ -1495,7 +1495,7 @@ test('only the account owner changes auto top-up', function () {
     expect($this->wallet->fresh()->auto_top_up_enabled)->toBeTrue();
 });
 
-test('with the wallet off there is no auto top-up', function () {
+test('with the wallet off there is no auto top-up', function (): void {
     config()->set('trypost.wallet.enabled', false);
 
     $this->actingAs($this->owner)
@@ -1503,7 +1503,7 @@ test('with the wallet off there is no auto top-up', function () {
         ->assertNotFound();
 });
 
-test('a wallet above its threshold asks Stripe for no exchange rate', function () {
+test('a wallet above its threshold asks Stripe for no exchange rate', function (): void {
     $stripe = fakeAutoTopUpStripe();
     setWalletBalanceThroughLedger($this->wallet, Micros::fromDollars(50));
     $this->wallet->update(['auto_top_up_currency' => Currency::Brl]);
@@ -1514,7 +1514,7 @@ test('a wallet above its threshold asks Stripe for no exchange rate', function (
         ->and($stripe->quote->requests)->toBe([]);
 });
 
-test('a read holding more than it will cost charges the card only when its real cost crosses the threshold', function (int $returnedPosts, int $topUps) {
+test('a read holding more than it will cost charges the card only when its real cost crosses the threshold', function (int $returnedPosts, int $topUps): void {
     Queue::fake([TopUpWalletAutomatically::class]);
     setWalletBalanceThroughLedger($this->wallet, Micros::fromDollars(10) + Operation::XPostRead->costMicros(60));
 
@@ -1532,7 +1532,7 @@ test('a read holding more than it will cost charges the card only when its real 
     'below the threshold' => [61, 1],
 ]);
 
-test('a read holding more than it will cost sends no low balance email', function () {
+test('a read holding more than it will cost sends no low balance email', function (): void {
     Mail::fake();
     $this->wallet->update(['auto_top_up_enabled' => false, 'low_balance_notified_at' => null]);
     setWalletBalanceThroughLedger($this->wallet->refresh(), Micros::fromDollars(10) + Operation::XPostRead->costMicros(60));

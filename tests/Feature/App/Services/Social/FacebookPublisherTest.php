@@ -74,7 +74,7 @@ dataset('facebook resumable video formats', [
     'story' => [ContentType::FacebookStory, 'video_stories'],
 ]);
 
-beforeEach(function () {
+beforeEach(function (): void {
     Sleep::fake();
 
     $this->user = User::factory()->create();
@@ -101,7 +101,7 @@ beforeEach(function () {
     $this->publisher = new FacebookPublisher;
 });
 
-test('facebook publisher can publish text only post', function () {
+test('facebook publisher can publish text only post', function (): void {
     Http::fake([
         '*/page_123/feed' => Http::response([
             'id' => 'page_123_post_456',
@@ -122,7 +122,7 @@ test('facebook publisher can publish text only post', function () {
     });
 });
 
-test('facebook publisher can publish single image post', function () {
+test('facebook publisher can publish single image post', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -153,7 +153,7 @@ test('facebook publisher can publish single image post', function () {
     });
 });
 
-test('facebook publisher can publish multi image post', function () {
+test('facebook publisher can publish multi image post', function (): void {
     $mediaItems = [];
     for ($i = 1; $i <= 3; $i++) {
         $mediaItems[] = [
@@ -190,7 +190,7 @@ test('facebook publisher can publish multi image post', function () {
     });
 });
 
-test('facebook publisher sends graph api requests as form-urlencoded not json', function () {
+test('facebook publisher sends graph api requests as form-urlencoded not json', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -216,7 +216,7 @@ test('facebook publisher sends graph api requests as form-urlencoded not json', 
     });
 });
 
-test('facebook publisher can publish video post', function () {
+test('facebook publisher can publish video post', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -247,7 +247,7 @@ test('facebook publisher can publish video post', function () {
     });
 });
 
-test('facebook publisher fits an image story to 9:16 and publishes it through photo_stories', function () {
+test('facebook publisher fits an image story to 9:16 and publishes it through photo_stories', function (): void {
     Storage::fake();
     $this->post->update(['content_type' => ContentType::FacebookStory]);
     $this->post->update(['media' => [[
@@ -291,7 +291,7 @@ test('facebook publisher fits an image story to 9:16 and publishes it through ph
     Http::assertNotSent(fn (Request $request): bool => Arr::has($request->data(), 'is_ai_generated'));
 });
 
-test('facebook publisher fails an image story when the photo upload is refused', function () {
+test('facebook publisher fails an image story when the photo upload is refused', function (): void {
     Storage::fake();
     $this->post->update(['content_type' => ContentType::FacebookStory]);
     $this->post->update(['media' => [[
@@ -322,7 +322,7 @@ test('facebook publisher fails an image story when the photo upload is refused',
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'photo_stories'));
 });
 
-test('facebook publisher rejects a reel without a video', function (array $media) {
+test('facebook publisher rejects a reel without a video', function (array $media): void {
     $this->post->update(['content_type' => ContentType::FacebookReel]);
     $this->post->update(['media' => $media]);
 
@@ -343,7 +343,7 @@ test('facebook publisher rejects a reel without a video', function (array $media
     ]]],
 ]);
 
-test('facebook publisher rejects a story without media', function () {
+test('facebook publisher rejects a story without media', function (): void {
     $this->post->update(['content_type' => ContentType::FacebookStory]);
     $this->post->update(['media' => []]);
 
@@ -355,7 +355,7 @@ test('facebook publisher rejects a story without media', function () {
     Http::assertNothingSent();
 });
 
-test('facebook publisher can publish reel', function () {
+test('facebook publisher can publish reel', function (): void {
     $this->post->update(['content_type' => ContentType::FacebookReel]);
     $this->post->update(['media' => facebookVideoMedia()]);
 
@@ -373,7 +373,7 @@ test('facebook publisher can publish reel', function () {
         && $request['description'] === 'Check out this Facebook post!');
 });
 
-test('facebook publisher sends no alt text with a video or a reel, which take none', function (ContentType $contentType, string $edge) {
+test('facebook publisher sends no alt text with a video or a reel, which take none', function (ContentType $contentType, string $edge): void {
     $this->post->update(['content_type' => $contentType]);
     $this->post->update(['media' => [[...facebookVideoMedia()[0], 'meta' => ['alt_text' => 'a cyclist crossing a bridge']]]]);
 
@@ -389,7 +389,7 @@ test('facebook publisher sends no alt text with a video or a reel, which take no
     'reel' => [ContentType::FacebookReel, 'video_reels'],
 ]);
 
-test('facebook publisher can publish video story', function () {
+test('facebook publisher can publish video story', function (): void {
     $this->post->update(['content_type' => ContentType::FacebookStory]);
     $this->post->update(['media' => facebookVideoMedia()]);
 
@@ -406,7 +406,7 @@ test('facebook publisher can publish video story', function () {
         && ! array_key_exists('video_state', $request->data()));
 });
 
-test('a video marked as AI-generated discloses it when it is published', function (ContentType $contentType, string $edge) {
+test('a video marked as AI-generated discloses it when it is published', function (ContentType $contentType, string $edge): void {
     $this->post->update(['content_type' => $contentType, 'media' => facebookVideoMedia(), 'meta' => ['is_ai_generated' => true]]);
     Http::fake(facebookVideoUploadFakes($edge));
 
@@ -417,7 +417,7 @@ test('a video marked as AI-generated discloses it when it is published', functio
         && data_get($request->data(), 'is_ai_generated') === true);
 })->with('facebook resumable video formats');
 
-test('a page post marked as AI-generated is published without the label, which facebook takes only on a live post', function (array $media, string $edge) {
+test('a page post marked as AI-generated is published without the label, which facebook takes only on a live post', function (array $media, string $edge): void {
     $this->post->update(['content_type' => ContentType::FacebookPost, 'media' => $media, 'meta' => ['is_ai_generated' => true]]);
     Http::fake(['*/page_123/feed' => Http::response(['id' => 'page_123_1']), ...facebookVideoUploadFakes('videos')]);
 
@@ -430,7 +430,7 @@ test('a page post marked as AI-generated is published without the label, which f
     'video' => [fn (): array => facebookVideoMedia(), 'videos'],
 ]);
 
-test('a video not marked as AI-generated says nothing about it', function (ContentType $contentType, string $edge, array $meta) {
+test('a video not marked as AI-generated says nothing about it', function (ContentType $contentType, string $edge, array $meta): void {
     $this->post->update(['content_type' => $contentType, 'media' => facebookVideoMedia(), 'meta' => $meta]);
     Http::fake(facebookVideoUploadFakes($edge));
 
@@ -443,7 +443,7 @@ test('a video not marked as AI-generated says nothing about it', function (Conte
     'never set' => [[]],
 ]);
 
-test('facebook publisher hands meta the hosted url and never downloads the video', function (ContentType $contentType, string $edge) {
+test('facebook publisher hands meta the hosted url and never downloads the video', function (ContentType $contentType, string $edge): void {
     $this->post->update(['content_type' => $contentType]);
     $this->post->update(['media' => facebookVideoMedia()]);
 
@@ -472,7 +472,7 @@ test('facebook publisher hands meta the hosted url and never downloads the video
     expect(glob(sys_get_temp_dir().'/fb_reel_*') ?: [])->toBeEmpty();
 })->with('facebook resumable video formats');
 
-test('facebook publisher waits for meta to fetch the video before finishing', function (ContentType $contentType, string $edge) {
+test('facebook publisher waits for meta to fetch the video before finishing', function (ContentType $contentType, string $edge): void {
     $this->post->update(['content_type' => $contentType]);
     $this->post->update(['media' => facebookVideoMedia()]);
 
@@ -495,7 +495,7 @@ test('facebook publisher waits for meta to fetch the video before finishing', fu
     ]);
 })->with('facebook resumable video formats');
 
-test('facebook publisher retries a rupload failure meta documents as retryable', function (int $status, array $body) {
+test('facebook publisher retries a rupload failure meta documents as retryable', function (int $status, array $body): void {
     $this->post->update(['content_type' => ContentType::FacebookReel]);
     $this->post->update(['media' => facebookVideoMedia()]);
 
@@ -515,7 +515,7 @@ test('facebook publisher retries a rupload failure meta documents as retryable',
     'server error' => [503, ['debug_info' => ['retriable' => false, 'type' => 'ServiceUnavailable', 'message' => 'Service unavailable']]],
 ]);
 
-test('facebook publisher fails a rupload error meta flags not retriable by its documented type', function (string $type, string $message, ErrorCategory $category) {
+test('facebook publisher fails a rupload error meta flags not retriable by its documented type', function (string $type, string $message, ErrorCategory $category): void {
     $this->post->update(['content_type' => ContentType::FacebookReel]);
     $this->post->update(['media' => facebookVideoMedia()]);
 
@@ -544,7 +544,7 @@ test('facebook publisher fails a rupload error meta flags not retriable by its d
     'undocumented type' => ['InvalidFileError', 'posts.errors.unrecognized_error', ErrorCategory::Unknown],
 ]);
 
-test('facebook publisher fails when start does not return upload_url', function (ContentType $contentType, string $edge) {
+test('facebook publisher fails when start does not return upload_url', function (ContentType $contentType, string $edge): void {
     $this->post->update(['content_type' => $contentType]);
     $this->post->update(['media' => facebookVideoMedia()]);
 
@@ -558,7 +558,7 @@ test('facebook publisher fails when start does not return upload_url', function 
     Http::assertSentCount(1);
 })->with('facebook resumable video formats');
 
-test('facebook publisher rejects an upload_url outside the rupload host', function (ContentType $contentType, string $edge, string $uploadUrl) {
+test('facebook publisher rejects an upload_url outside the rupload host', function (ContentType $contentType, string $edge, string $uploadUrl): void {
     $this->post->update(['content_type' => $contentType]);
     $this->post->update(['media' => facebookVideoMedia()]);
 
@@ -581,7 +581,7 @@ test('facebook publisher rejects an upload_url outside the rupload host', functi
     'malformed host' => 'https://rupload facebook.com/video-upload/v25.0/video_123',
 ]);
 
-test('facebook publisher does not start a video upload whose upload_url is not text', function (ContentType $contentType, string $edge) {
+test('facebook publisher does not start a video upload whose upload_url is not text', function (ContentType $contentType, string $edge): void {
     $this->post->update(['content_type' => $contentType, 'media' => facebookVideoMedia()]);
 
     Http::fake([
@@ -592,7 +592,7 @@ test('facebook publisher does not start a video upload whose upload_url is not t
         ->toThrow(FacebookPublishException::class, 'Facebook did not start the video upload. Please try again.');
 })->with('facebook resumable video formats');
 
-test('facebook publisher trusts the rupload host from config', function () {
+test('facebook publisher trusts the rupload host from config', function (): void {
     config()->set('trypost.platforms.facebook.rupload_host', 'rupload.example.test');
 
     $this->post->update(['content_type' => ContentType::FacebookStory]);
@@ -610,7 +610,7 @@ test('facebook publisher trusts the rupload host from config', function () {
     Http::assertSent(fn ($request) => str_starts_with($request->url(), 'https://rupload.example.test/'));
 });
 
-test('facebook publisher maps a rupload rejection and does not finish', function (ContentType $contentType, string $edge) {
+test('facebook publisher maps a rupload rejection and does not finish', function (ContentType $contentType, string $edge): void {
     $this->post->update(['content_type' => $contentType]);
     $this->post->update(['media' => facebookVideoMedia()]);
 
@@ -628,7 +628,7 @@ test('facebook publisher maps a rupload rejection and does not finish', function
         && $request['upload_phase'] === 'finish');
 })->with('facebook resumable video formats');
 
-test('facebook publisher does not finish when rupload does not confirm success', function (ContentType $contentType, string $edge) {
+test('facebook publisher does not finish when rupload does not confirm success', function (ContentType $contentType, string $edge): void {
     $this->post->update(['content_type' => $contentType]);
     $this->post->update(['media' => facebookVideoMedia()]);
 
@@ -646,7 +646,7 @@ test('facebook publisher does not finish when rupload does not confirm success',
         && $request['upload_phase'] === 'finish');
 })->with('facebook resumable video formats');
 
-test('facebook publisher reschedules when rupload cannot be reached', function (ContentType $contentType, string $edge) {
+test('facebook publisher reschedules when rupload cannot be reached', function (ContentType $contentType, string $edge): void {
     $this->post->update(['content_type' => $contentType]);
     $this->post->update(['media' => facebookVideoMedia()]);
 
@@ -667,7 +667,7 @@ test('facebook publisher reschedules when rupload cannot be reached', function (
         && $request['upload_phase'] === 'finish');
 })->with('facebook resumable video formats');
 
-test('facebook publisher reschedules when the status check cannot be reached and keeps the token out of the message', function (ContentType $contentType, string $edge) {
+test('facebook publisher reschedules when the status check cannot be reached and keeps the token out of the message', function (ContentType $contentType, string $edge): void {
     $this->post->update(['content_type' => $contentType]);
     $this->post->update(['media' => facebookVideoMedia()]);
 
@@ -687,7 +687,7 @@ test('facebook publisher reschedules when the status check cannot be reached and
         });
 })->with('facebook resumable video formats');
 
-test('facebook publisher keeps polling the video status through a transient graph error', function (ContentType $contentType, string $edge) {
+test('facebook publisher keeps polling the video status through a transient graph error', function (ContentType $contentType, string $edge): void {
     $this->post->update(['content_type' => $contentType]);
     $this->post->update(['media' => facebookVideoMedia()]);
 
@@ -705,7 +705,7 @@ test('facebook publisher keeps polling the video status through a transient grap
     Sleep::assertSleptTimes(1);
 })->with('facebook resumable video formats');
 
-test('facebook publisher stops polling the video status on a confirmed graph rejection', function (ContentType $contentType, string $edge) {
+test('facebook publisher stops polling the video status on a confirmed graph rejection', function (ContentType $contentType, string $edge): void {
     $this->post->update(['content_type' => $contentType]);
     $this->post->update(['media' => facebookVideoMedia()]);
 
@@ -727,7 +727,7 @@ test('facebook publisher stops polling the video status on a confirmed graph rej
         && $request['upload_phase'] === 'finish');
 })->with('facebook resumable video formats');
 
-test('facebook publisher surfaces the video processing error instead of finishing', function (ContentType $contentType, string $edge) {
+test('facebook publisher surfaces the video processing error instead of finishing', function (ContentType $contentType, string $edge): void {
     $this->post->update(['content_type' => $contentType]);
     $this->post->update(['media' => facebookVideoMedia()]);
 
@@ -754,7 +754,7 @@ test('facebook publisher surfaces the video processing error instead of finishin
         && $request['upload_phase'] === 'finish');
 })->with('facebook resumable video formats');
 
-test('facebook publisher fails when the upload session expires', function (ContentType $contentType, string $edge) {
+test('facebook publisher fails when the upload session expires', function (ContentType $contentType, string $edge): void {
     $this->post->update(['content_type' => $contentType]);
     $this->post->update(['media' => facebookVideoMedia()]);
 
@@ -769,7 +769,7 @@ test('facebook publisher fails when the upload session expires', function (Conte
         ->toThrow(FacebookPublishException::class, 'Facebook could not process the video. Please try another file.');
 })->with('facebook resumable video formats');
 
-test('facebook publisher gives up on a video fetch that never completes', function (ContentType $contentType, string $edge) {
+test('facebook publisher gives up on a video fetch that never completes', function (ContentType $contentType, string $edge): void {
     $this->post->update(['content_type' => $contentType]);
     $this->post->update(['media' => facebookVideoMedia()]);
 
@@ -791,7 +791,7 @@ test('facebook publisher gives up on a video fetch that never completes', functi
         && $request['upload_phase'] === 'finish');
 })->with('facebook resumable video formats');
 
-test('facebook publisher reschedules a graph post when facebook cannot be reached', function () {
+test('facebook publisher reschedules a graph post when facebook cannot be reached', function (): void {
     Http::fake([
         '*/page_123/feed' => fn () => throw new ConnectionException('cURL error 28: Connection timed out'),
     ]);
@@ -800,7 +800,7 @@ test('facebook publisher reschedules a graph post when facebook cannot be reache
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('facebook publisher throws exception on api error', function () {
+test('facebook publisher throws exception on api error', function (): void {
     Http::fake([
         '*/page_123/feed' => Http::response([
             'error' => [
@@ -815,7 +815,7 @@ test('facebook publisher throws exception on api error', function () {
         ->toThrow(Exception::class);
 });
 
-test('facebook publisher throws token expired exception on oauth error', function () {
+test('facebook publisher throws token expired exception on oauth error', function (): void {
     Http::fake([
         '*/page_123/feed' => Http::response([
             'error' => [
@@ -830,7 +830,7 @@ test('facebook publisher throws token expired exception on oauth error', functio
         ->toThrow(TokenExpiredException::class);
 });
 
-test('facebook publisher throws token expired exception on session expired subcode', function () {
+test('facebook publisher throws token expired exception on session expired subcode', function (): void {
     Http::fake([
         '*/page_123/feed' => Http::response([
             'error' => [
@@ -846,14 +846,14 @@ test('facebook publisher throws token expired exception on session expired subco
         ->toThrow(TokenExpiredException::class);
 });
 
-test('facebook publisher throws exception for unsupported content type', function () {
+test('facebook publisher throws exception for unsupported content type', function (): void {
     $this->post->update(['content_type' => ContentType::InstagramFeed]);
 
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(Exception::class, 'Unsupported Facebook content type');
 });
 
-test('facebook publisher throws exception when multi image upload fails', function () {
+test('facebook publisher throws exception when multi image upload fails', function (): void {
     $mediaItems = [];
     for ($i = 1; $i <= 3; $i++) {
         $mediaItems[] = [
@@ -877,7 +877,7 @@ test('facebook publisher throws exception when multi image upload fails', functi
         ->toThrow(Exception::class, 'Failed to upload any images to Facebook');
 });
 
-test('facebook publisher publishes the multi image post with the photos facebook accepted', function () {
+test('facebook publisher publishes the multi image post with the photos facebook accepted', function (): void {
     $mediaItems = [];
     for ($i = 1; $i <= 3; $i++) {
         $mediaItems[] = [
@@ -908,7 +908,7 @@ test('facebook publisher publishes the multi image post with the photos facebook
         && ! array_key_exists('attached_media[2]', $request->data()));
 });
 
-test('facebook publisher rejects a text post that is only whitespace', function () {
+test('facebook publisher rejects a text post that is only whitespace', function (): void {
     $this->post->update(['content' => "   \n\t "]);
 
     Http::fake();
@@ -919,7 +919,7 @@ test('facebook publisher rejects a text post that is only whitespace', function 
     Http::assertNothingSent();
 });
 
-test('facebook publisher throws exception for unsupported media type', function () {
+test('facebook publisher throws exception for unsupported media type', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -936,14 +936,14 @@ test('facebook publisher throws exception for unsupported media type', function 
         ->toThrow(Exception::class, 'Unsupported media type for Facebook');
 });
 
-test('facebook publisher throws exception for text post with null content', function () {
+test('facebook publisher throws exception for text post with null content', function (): void {
     $this->post->update(['content' => null]);
 
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(Exception::class, 'Facebook text posts require content');
 });
 
-test('facebook publisher can publish single image with null content', function () {
+test('facebook publisher can publish single image with null content', function (): void {
     $this->post->update([
         'content' => null,
         'media' => [
@@ -969,7 +969,7 @@ test('facebook publisher can publish single image with null content', function (
     expect($result['id'])->toBe('post-123');
 });
 
-test('single image post without caption omits message from payload', function () {
+test('single image post without caption omits message from payload', function (): void {
     $this->post->update([
         'content' => null,
         'media' => [
@@ -995,7 +995,7 @@ test('single image post without caption omits message from payload', function ()
     });
 });
 
-test('multi-image post without caption omits message from payload', function () {
+test('multi-image post without caption omits message from payload', function (): void {
     $mediaItems = [];
     for ($i = 1; $i <= 2; $i++) {
         $mediaItems[] = [
@@ -1024,7 +1024,7 @@ test('multi-image post without caption omits message from payload', function () 
     });
 });
 
-test('video post without description omits description from payload', function () {
+test('video post without description omits description from payload', function (): void {
     $this->post->update([
         'content' => null,
         'media' => [
@@ -1050,7 +1050,7 @@ test('video post without description omits description from payload', function (
     });
 });
 
-test('reel post without description omits description from payload (finish phase)', function () {
+test('reel post without description omits description from payload (finish phase)', function (): void {
     $this->post->update(['content_type' => ContentType::FacebookReel]);
 
     $this->post->update([
@@ -1082,7 +1082,7 @@ test('reel post without description omits description from payload (finish phase
     });
 });
 
-test('facebook single image post publishes the original image and ignores a legacy aspect ratio', function (?string $legacyRatio) {
+test('facebook single image post publishes the original image and ignores a legacy aspect ratio', function (?string $legacyRatio): void {
     Storage::fake();
 
     $this->post->update(['meta' => $legacyRatio === null ? [] : ['aspect_ratio' => $legacyRatio]]);
@@ -1113,7 +1113,7 @@ test('facebook single image post publishes the original image and ignores a lega
     'legacy original' => ['original'],
 ]);
 
-test('facebook multi image post uploads every original image and ignores a legacy aspect ratio', function () {
+test('facebook multi image post uploads every original image and ignores a legacy aspect ratio', function (): void {
     Storage::fake();
 
     $this->post->update(['meta' => ['aspect_ratio' => '4:5']]);
@@ -1153,7 +1153,7 @@ test('facebook multi image post uploads every original image and ignores a legac
     Http::assertNotSent(fn ($request) => str_starts_with($request->url(), 'https://example.com/'));
 });
 
-test('facebook publisher sends capped alt text on single image post', function () {
+test('facebook publisher sends capped alt text on single image post', function (): void {
     $longAlt = str_repeat('a', 1500);
 
     $this->post->update([
@@ -1184,7 +1184,7 @@ test('facebook publisher sends capped alt text on single image post', function (
     });
 });
 
-test('facebook publisher sends capped alt text for each image in multi image post', function () {
+test('facebook publisher sends capped alt text for each image in multi image post', function (): void {
     $longAlt1 = str_repeat('b', 1200);
     $longAlt2 = str_repeat('c', 1200);
 
@@ -1232,7 +1232,7 @@ test('facebook publisher sends capped alt text for each image in multi image pos
     });
 });
 
-test('facebook publisher omits alt_text_custom from photos payload when no alt text is set', function () {
+test('facebook publisher omits alt_text_custom from photos payload when no alt text is set', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -1257,7 +1257,7 @@ test('facebook publisher omits alt_text_custom from photos payload when no alt t
     });
 });
 
-test('facebook publisher keeps links intact', function () {
+test('facebook publisher keeps links intact', function (): void {
 
     $this->post->update(['content' => 'New post: https://acme.com/blog']);
 
@@ -1270,7 +1270,7 @@ test('facebook publisher keeps links intact', function () {
         && $request['link'] === 'https://acme.com/blog');
 });
 
-test('facebook publisher sends no link when the user dropped the link preview', function () {
+test('facebook publisher sends no link when the user dropped the link preview', function (): void {
     $this->post->update(['content' => 'New post: https://acme.com/blog']);
     $this->post->update(['meta' => ['link_preview' => false]]);
 
@@ -1283,7 +1283,7 @@ test('facebook publisher sends no link when the user dropped the link preview', 
         && ! array_key_exists('link', $request->data()));
 });
 
-test('facebook publisher retries a text post without the link when the scrape fails', function () {
+test('facebook publisher retries a text post without the link when the scrape fails', function (): void {
     $this->post->update(['content' => 'Read https://example.com/post today']);
 
     Http::fake([
@@ -1307,7 +1307,7 @@ test('facebook publisher retries a text post without the link when the scrape fa
         ->and($feed[1]['message'])->toBe('Read https://example.com/post today');
 });
 
-test('facebook publisher does not log an error when the rejected link is published without it', function () {
+test('facebook publisher does not log an error when the rejected link is published without it', function (): void {
     $this->post->update(['content' => 'Read https://example.com/post today']);
 
     Log::spy();
@@ -1324,7 +1324,7 @@ test('facebook publisher does not log an error when the rejected link is publish
     Log::shouldNotHaveReceived('error');
 });
 
-test('facebook publisher logs an error when a text post fails for a reason other than the link', function () {
+test('facebook publisher logs an error when a text post fails for a reason other than the link', function (): void {
     $this->post->update(['content' => 'Read https://example.com/post']);
 
     Log::spy();
@@ -1342,7 +1342,7 @@ test('facebook publisher logs an error when a text post fails for a reason other
     Log::shouldNotHaveReceived('warning');
 });
 
-test('facebook publisher does not drop the link on an unrelated feed error', function () {
+test('facebook publisher does not drop the link on an unrelated feed error', function (): void {
     $this->post->update(['content' => 'Read https://example.com/post']);
 
     Http::fake([
@@ -1357,7 +1357,7 @@ test('facebook publisher does not drop the link on an unrelated feed error', fun
     Http::assertSentCount(1);
 });
 
-test('facebook publisher does not send a facebook-owned url as the link', function (string $url) {
+test('facebook publisher does not send a facebook-owned url as the link', function (string $url): void {
     $this->post->update(['content' => "See {$url}"]);
 
     Http::fake(['*/page_123/feed' => Http::response(['id' => 'page_123_post_456'], 200)]);
@@ -1380,7 +1380,7 @@ test('facebook publisher does not send a facebook-owned url as the link', functi
     'subdomain' => 'https://l.facebook.com/l.php?u=https://example.com',
 ]);
 
-test('facebook publisher uses the first url that facebook can preview', function () {
+test('facebook publisher uses the first url that facebook can preview', function (): void {
     $this->post->update(['content' => 'See https://www.facebook.com/page and https://example.com/post.']);
 
     Http::fake(['*/page_123/feed' => Http::response(['id' => 'page_123_post_456'], 200)]);
@@ -1392,7 +1392,7 @@ test('facebook publisher uses the first url that facebook can preview', function
         && $request['link'] === 'https://example.com/post');
 });
 
-test('facebook publisher still attaches a link on a host that only looks like facebook', function () {
+test('facebook publisher still attaches a link on a host that only looks like facebook', function (): void {
     $this->post->update(['content' => 'See https://notfacebook.com/post']);
 
     Http::fake(['*/page_123/feed' => Http::response(['id' => 'page_123_post_456'], 200)]);
@@ -1403,7 +1403,7 @@ test('facebook publisher still attaches a link on a host that only looks like fa
         && $request['link'] === 'https://notfacebook.com/post');
 });
 
-test('facebook publisher retries without the link when facebook rejects the url', function (array $error) {
+test('facebook publisher retries without the link when facebook rejects the url', function (array $error): void {
     $this->post->update(['content' => 'Read https://example.com/post today']);
 
     Http::fake([
@@ -1429,7 +1429,7 @@ test('facebook publisher retries without the link when facebook rejects the url'
     'facebook.com link' => [['message' => 'Permissions error', 'code' => 200, 'error_subcode' => 1609008]],
 ]);
 
-test('facebook publisher does not drop the link on a permissions error without the facebook-url subcode', function () {
+test('facebook publisher does not drop the link on a permissions error without the facebook-url subcode', function (): void {
     $this->post->update(['content' => 'Read https://example.com/post']);
 
     Http::fake([
@@ -1444,7 +1444,7 @@ test('facebook publisher does not drop the link on a permissions error without t
     Http::assertSentCount(1);
 });
 
-test('facebook publisher fails the post when the retry without the link is rejected too', function () {
+test('facebook publisher fails the post when the retry without the link is rejected too', function (): void {
     $this->post->update(['content' => 'Read https://example.com/post']);
 
     Log::spy();
@@ -1463,7 +1463,7 @@ test('facebook publisher fails the post when the retry without the link is rejec
     Log::shouldHaveReceived('error')->once();
 });
 
-test('facebook publisher does not retry a text post with a link when the token is dead', function () {
+test('facebook publisher does not retry a text post with a link when the token is dead', function (): void {
     $this->post->update(['content' => 'Read https://example.com/post']);
 
     Http::fake([
@@ -1478,7 +1478,7 @@ test('facebook publisher does not retry a text post with a link when the token i
     Http::assertSentCount(1);
 });
 
-test('facebook publisher does not attach a link card when the post has media', function () {
+test('facebook publisher does not attach a link card when the post has media', function (): void {
     $this->post->update([
         'content' => 'Read https://example.com/post',
         'media' => [[
@@ -1520,7 +1520,7 @@ function facebookVideoWithCover(string $coverUrl): array
     ]];
 }
 
-test('a feed video sends its cover as the thumb of the upload, next to the hosted video', function () {
+test('a feed video sends its cover as the thumb of the upload, next to the hosted video', function (): void {
     $coverUrl = 'https://example.com/media/2026-01/cover.png';
     $this->post->update(['media' => facebookVideoWithCover($coverUrl)]);
     $png = (string) (new ImageManager(Driver::class))->createImage(320, 180)->fill('ff0000')->encodeUsingMediaType('image/png');
@@ -1547,7 +1547,7 @@ test('a feed video sends its cover as the thumb of the upload, next to the hoste
     });
 });
 
-test('a feed video without a cover is sent without a thumb', function () {
+test('a feed video without a cover is sent without a thumb', function (): void {
     $this->post->update(['media' => facebookVideoMedia()]);
 
     Http::fake(['*/page_123/videos' => Http::response(['id' => 'video_123'], 200)]);
@@ -1561,7 +1561,7 @@ test('a feed video without a cover is sent without a thumb', function () {
         && $request['file_url'] === 'https://example.com/media/2026-01/video.mp4');
 });
 
-test('a feed video whose cover cannot be downloaded is published without it', function () {
+test('a feed video whose cover cannot be downloaded is published without it', function (): void {
     $coverUrl = 'https://example.com/media/2026-01/cover.png';
     $this->post->update(['media' => facebookVideoWithCover($coverUrl)]);
 
@@ -1578,7 +1578,7 @@ test('a feed video whose cover cannot be downloaded is published without it', fu
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/page_123/videos') && ! $request->isMultipart());
 });
 
-test('a feed video whose cover is not an image is published without it', function () {
+test('a feed video whose cover is not an image is published without it', function (): void {
     $coverUrl = 'https://example.com/media/2026-01/cover.png';
     $this->post->update(['media' => facebookVideoWithCover($coverUrl)]);
 
@@ -1595,7 +1595,7 @@ test('a feed video whose cover is not an image is published without it', functio
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/page_123/videos') && ! $request->isMultipart());
 });
 
-test('a reel with a cover still publishes when the channel lost the cover permission, leaving the cover to its job', function () {
+test('a reel with a cover still publishes when the channel lost the cover permission, leaving the cover to its job', function (): void {
     $this->socialAccount->update(['scopes' => ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts']]);
     $this->post->update([
         'content_type' => ContentType::FacebookReel,
@@ -1610,7 +1610,7 @@ test('a reel with a cover still publishes when the channel lost the cover permis
     expect($result['id'])->toBe('reel_456');
 });
 
-test('a feed video whose cover host cannot be reached is published without it', function () {
+test('a feed video whose cover host cannot be reached is published without it', function (): void {
     $coverUrl = 'https://example.com/media/2026-01/cover.png';
     $this->post->update(['media' => facebookVideoWithCover($coverUrl)]);
 
@@ -1626,7 +1626,7 @@ test('a feed video whose cover host cannot be reached is published without it', 
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/page_123/videos') && ! $request->isMultipart());
 });
 
-test('a feed video whose thumb facebook refuses is published again without it', function () {
+test('a feed video whose thumb facebook refuses is published again without it', function (): void {
     $coverUrl = 'https://example.com/media/2026-01/cover.png';
     $this->post->update(['media' => facebookVideoWithCover($coverUrl)]);
     $png = (string) (new ImageManager(Driver::class))->createImage(320, 180)->fill('ff0000')->encodeUsingMediaType('image/png');
@@ -1653,7 +1653,7 @@ test('a feed video whose thumb facebook refuses is published again without it', 
     ]);
 });
 
-test('a feed video facebook refuses for another reason than a parameter is not sent again without its thumb', function (int $code) {
+test('a feed video facebook refuses for another reason than a parameter is not sent again without its thumb', function (int $code): void {
     $coverUrl = 'https://example.com/media/2026-01/cover.png';
     $this->post->update(['media' => facebookVideoWithCover($coverUrl)]);
     $png = (string) (new ImageManager(Driver::class))->createImage(320, 180)->fill('ff0000')->encodeUsingMediaType('image/png');
@@ -1675,7 +1675,7 @@ test('a feed video facebook refuses for another reason than a parameter is not s
     'policy block' => 368,
 ]);
 
-test('a feed video facebook refuses again without its thumb fails, reported once', function () {
+test('a feed video facebook refuses again without its thumb fails, reported once', function (): void {
     $coverUrl = 'https://example.com/media/2026-01/cover.png';
     $this->post->update(['media' => facebookVideoWithCover($coverUrl)]);
     $png = (string) (new ImageManager(Driver::class))->createImage(320, 180)->fill('ff0000')->encodeUsingMediaType('image/png');
@@ -1693,7 +1693,7 @@ test('a feed video facebook refuses again without its thumb fails, reported once
     Log::shouldHaveReceived('error')->once();
 });
 
-test('a feed video without a cover that facebook refuses is reported once', function () {
+test('a feed video without a cover that facebook refuses is reported once', function (): void {
     $this->post->update(['media' => facebookVideoMedia()]);
     Http::fake(['*/page_123/videos' => Http::response(['error' => ['message' => 'Refused', 'type' => 'OAuthException', 'code' => 1363031]], 400)]);
     Log::spy();
@@ -1702,7 +1702,7 @@ test('a feed video without a cover that facebook refuses is reported once', func
     Log::shouldHaveReceived('error')->once();
 });
 
-test('a feed video whose upload facebook throttles is not sent again without its thumb', function () {
+test('a feed video whose upload facebook throttles is not sent again without its thumb', function (): void {
     $coverUrl = 'https://example.com/media/2026-01/cover.png';
     $this->post->update(['media' => facebookVideoWithCover($coverUrl)]);
     $png = (string) (new ImageManager(Driver::class))->createImage(320, 180)->fill('ff0000')->encodeUsingMediaType('image/png');

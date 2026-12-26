@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->migration = require collect(glob(database_path('migrations/*_add_permissions_to_user_workspace_and_invites_tables.php')))->sole();
     $this->dropRole = require collect(glob(database_path('migrations/*_drop_role_from_user_workspace_and_invites_tables.php')))->sole();
     $this->dropRole->down();
@@ -16,7 +16,7 @@ beforeEach(function () {
     $this->seeded = ['accounts' => [], 'users' => [], 'workspaces' => [], 'invites' => []];
 });
 
-afterEach(function () {
+afterEach(function (): void {
     if (! Schema::hasColumn('user_workspace', 'is_admin')) {
         $this->migration->up();
     }
@@ -89,7 +89,7 @@ function membershipMigrationFlags(string $table, string $column, string $id): ar
     return ['is_admin' => (bool) $row['is_admin'], 'requires_approval' => (bool) $row['requires_approval']];
 }
 
-test('maps every role to the two flags and makes account owners admins', function () {
+test('maps every role to the two flags and makes account owners admins', function (): void {
     ['users' => $users] = membershipMigrationSeed($this);
 
     $this->migration->up();
@@ -103,7 +103,7 @@ test('maps every role to the two flags and makes account owners admins', functio
         ->and(membershipMigrationFlags('invites', 'id', $this->seeded['invites']['viewer']))->toBe(['is_admin' => false, 'requires_approval' => true]);
 });
 
-test('rolling back restores a role for every row', function () {
+test('rolling back restores a role for every row', function (): void {
     ['users' => $users] = membershipMigrationSeed($this);
     $this->migration->up();
     DB::table('user_workspace')->where('user_id', $users['member']->id)->update(['role' => null, 'requires_approval' => true]);
@@ -115,7 +115,7 @@ test('rolling back restores a role for every row', function () {
         ->and(Schema::hasColumn('user_workspace', 'is_admin'))->toBeFalse();
 });
 
-test('the role columns are gone once both migrations ran', function () {
+test('the role columns are gone once both migrations ran', function (): void {
     membershipMigrationSeed($this);
 
     $this->migration->up();
@@ -125,7 +125,7 @@ test('the role columns are gone once both migrations ran', function () {
         ->and(Schema::hasColumn('invites', 'role'))->toBeFalse();
 });
 
-test('rolling back the role drop restores every role and the invites default', function () {
+test('rolling back the role drop restores every role and the invites default', function (): void {
     ['users' => $users, 'workspace' => $workspace] = membershipMigrationSeed($this);
     $this->migration->up();
     $this->dropRole->up();

@@ -12,7 +12,7 @@ use App\Models\User;
 use App\Services\PostHogService;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     enablePostHog();
 
     Plan::query()->delete();
@@ -48,13 +48,13 @@ function runPlanChanged(Account $account, array $payload): void
     (new TrackPlanChanged((string) $account->id, $payload))->handle(app(PostHogService::class));
 }
 
-test('job is queued on the posthog queue', function () {
+test('job is queued on the posthog queue', function (): void {
     $job = new TrackPlanChanged((string) $this->account->id, []);
 
     expect($job->queue)->toBe('posthog')->and($job->tries)->toBe(3)->and($job->timeout)->toBe(30);
 });
 
-test('socials to workspaces is an upgrade even with the local plan already updated', function () {
+test('socials to workspaces is an upgrade even with the local plan already updated', function (): void {
     Queue::fake();
 
     runPlanChanged($this->account, planChangePayload('price_socials_monthly', 1900, 'month', 'price_workspaces_monthly', 9900, 'month'));
@@ -73,7 +73,7 @@ test('socials to workspaces is an upgrade even with the local plan already updat
     });
 });
 
-test('workspaces to socials is a downgrade', function () {
+test('workspaces to socials is a downgrade', function (): void {
     Queue::fake();
 
     runPlanChanged($this->account, planChangePayload('price_workspaces_monthly', 9900, 'month', 'price_socials_monthly', 1900, 'month'));
@@ -86,7 +86,7 @@ test('workspaces to socials is a downgrade', function () {
     );
 });
 
-test('legacy workspace to socials yearly is an upgrade', function () {
+test('legacy workspace to socials yearly is an upgrade', function (): void {
     Queue::fake();
 
     runPlanChanged($this->account, planChangePayload('price_legacy_monthly', 1200, 'month', 'price_socials_yearly', 19000, 'year'));
@@ -99,7 +99,7 @@ test('legacy workspace to socials yearly is an upgrade', function () {
     );
 });
 
-test('monthly to yearly on the same plan sends nothing', function () {
+test('monthly to yearly on the same plan sends nothing', function (): void {
     Queue::fake();
 
     runPlanChanged($this->account, planChangePayload('price_socials_monthly', 1900, 'month', 'price_socials_yearly', 19000, 'year'));
@@ -107,7 +107,7 @@ test('monthly to yearly on the same plan sends nothing', function () {
     Queue::assertNotPushed(SendEvent::class);
 });
 
-test('sends nothing when a price is unknown', function () {
+test('sends nothing when a price is unknown', function (): void {
     Queue::fake();
 
     runPlanChanged($this->account, planChangePayload('price_unknown', 1900, 'month', 'price_workspaces_monthly', 9900, 'month'));
@@ -115,7 +115,7 @@ test('sends nothing when a price is unknown', function () {
     Queue::assertNotPushed(SendEvent::class);
 });
 
-test('a legacy plan billed for three workspaces moving to socials is a downgrade', function () {
+test('a legacy plan billed for three workspaces moving to socials is a downgrade', function (): void {
     Queue::fake();
 
     runPlanChanged($this->account, planChangePayload('price_legacy_monthly', 1200, 'month', 'price_socials_monthly', 1900, 'month', fromQuantity: 3));
@@ -128,7 +128,7 @@ test('a legacy plan billed for three workspaces moving to socials is a downgrade
     );
 });
 
-test('sends null amounts when the payload has no unit amount', function () {
+test('sends null amounts when the payload has no unit amount', function (): void {
     Queue::fake();
 
     $payload = planChangePayload('price_socials_monthly', 1900, 'month', 'price_workspaces_monthly', 9900, 'month');
@@ -145,7 +145,7 @@ test('sends null amounts when the payload has no unit amount', function () {
     );
 });
 
-test('the direction does not depend on the price currency', function () {
+test('the direction does not depend on the price currency', function (): void {
     Queue::fake();
     $payload = planChangePayload('price_socials_monthly', 1900, 'month', 'price_workspaces_monthly', 9900, 'month');
     unset($payload['data']['object']['items']['data'][0]['price']['currency'], $payload['data']['previous_attributes']['items']['data'][0]['price']['currency']);

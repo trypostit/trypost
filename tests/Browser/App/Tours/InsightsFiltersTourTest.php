@@ -9,7 +9,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.tours.enabled' => true]);
     enablePostHog();
     Queue::fake([CaptureAccountEvent::class]);
@@ -38,7 +38,7 @@ function insightsTourTracked(User $user, TourEvent $event, int $step): bool
         && $job->properties['steps'] === 3)->isNotEmpty();
 }
 
-test('the filters tour walks the period, channels and labels with Next and Back, and Done completes it', function () {
+test('the filters tour walks the period, channels and labels with Next and Back, and Done completes it', function (): void {
     $page = visit(route('app.insights'))->resize(1280, 900);
 
     waitForOpen($page, '@tour-insights-filters-range-content');
@@ -79,7 +79,7 @@ test('the filters tour walks the period, channels and labels with Next and Back,
     $page->assertNoJavaScriptErrors();
 });
 
-test('moving to the next step slides the one backdrop and its card to the next control together, instead of replacing them', function () {
+test('moving to the next step slides the one backdrop and its card to the next control together, instead of replacing them', function (): void {
     $page = visit(route('app.insights'))->resize(1280, 900);
     waitForOpen($page, '@tour-insights-filters-range-content');
     rememberElement($page, '@tour-backdrop', 'backdrop');
@@ -93,7 +93,7 @@ test('moving to the next step slides the one backdrop and its card to the next c
     $page->assertNoJavaScriptErrors();
 });
 
-test('the arrow keys move a longer tour on and back, never past its first or last step, and leave it open for Done', function () {
+test('the arrow keys move a longer tour on and back, never past its first or last step, and leave it open for Done', function (): void {
     $page = visit(route('app.insights'))->resize(1280, 900);
     waitForOpen($page, '@tour-insights-filters-range-content');
 
@@ -126,7 +126,7 @@ test('the arrow keys move a longer tour on and back, never past its first or las
     $page->assertNoJavaScriptErrors();
 });
 
-test('picking a period from the highlighted control moves the tour on, and the visit it makes keeps it there', function () {
+test('picking a period from the highlighted control moves the tour on, and the visit it makes keeps it there', function (): void {
     $page = visit(route('app.insights'))->resize(1280, 900);
     waitForOpen($page, '@tour-insights-filters-range-content');
 
@@ -142,7 +142,7 @@ test('picking a period from the highlighted control moves the tour on, and the v
     $page->assertNoJavaScriptErrors();
 });
 
-test('a dialog opened over the tour puts it away, and the tour comes back at the same step once the dialog closes', function () {
+test('a dialog opened over the tour puts it away, and the tour comes back at the same step once the dialog closes', function (): void {
     $page = visit(route('app.insights'))->resize(1280, 900);
     waitForOpen($page, '@tour-insights-filters-range-content');
     $page->click('@tour-insights-filters-range-next');
@@ -160,7 +160,7 @@ test('a dialog opened over the tour puts it away, and the tour comes back at the
     $page->assertNoJavaScriptErrors();
 });
 
-test('where one user left a tour is never where it opens for the next user signed in on the same tab', function () {
+test('where one user left a tour is never where it opens for the next user signed in on the same tab', function (): void {
     $next = User::factory()->create(['timezone' => 'UTC', 'locale' => Locale::DEFAULT]);
     $workspace = Workspace::factory()->create(['user_id' => $next->id, 'account_id' => $next->account_id]);
     $workspace->members()->attach($next->id, membershipPivot('admin'));
@@ -199,7 +199,7 @@ test('where one user left a tour is never where it opens for the next user signe
     $page->assertNoJavaScriptErrors();
 });
 
-test('in a right-to-left language the left arrow moves the tour on and the right arrow moves it back', function () {
+test('in a right-to-left language the left arrow moves the tour on and the right arrow moves it back', function (): void {
     $this->user->update(['locale' => Locale::Arabic]);
 
     $page = visit(route('app.insights'))->resize(1280, 900);
@@ -216,7 +216,7 @@ test('in a right-to-left language the left arrow moves the tour on and the right
     $page->assertNoJavaScriptErrors();
 });
 
-test('a press on the highlighted control that never became a click does not move the tour on later', function () {
+test('a press on the highlighted control that never became a click does not move the tour on later', function (): void {
     $page = visit(route('app.insights'))->resize(1280, 900);
     waitForOpen($page, '@tour-insights-filters-range-content');
 
@@ -233,7 +233,7 @@ test('a press on the highlighted control that never became a click does not move
     $page->assertNoJavaScriptErrors();
 });
 
-test('Skip tour on a middle step records the step reached', function () {
+test('Skip tour on a middle step records the step reached', function (): void {
     $page = visit(route('app.insights'))->resize(1280, 900);
     waitForOpen($page, '@tour-insights-filters-range-content');
 
@@ -248,7 +248,7 @@ test('Skip tour on a middle step records the step reached', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('leaving the page midway records nothing, so the tour opens again from its first step', function () {
+test('leaving the page midway records nothing, so the tour opens again from its first step', function (): void {
     $page = visit(route('app.insights'))->resize(1280, 900);
     waitForOpen($page, '@tour-insights-filters-range-content');
     $page->click('@tour-insights-filters-range-next');
@@ -262,7 +262,7 @@ test('leaving the page midway records nothing, so the tour opens again from its 
     $page->assertNoJavaScriptErrors();
 });
 
-test('narrowing the window to a phone hides the tour, and widening it opens the tour at the same step', function () {
+test('narrowing the window to a phone hides the tour, and widening it opens the tour at the same step', function (): void {
     $page = visit(route('app.insights'))->resize(1280, 900);
     waitForOpen($page, '@tour-insights-filters-range-content');
     $page->click('@tour-insights-filters-range-next');
@@ -279,7 +279,7 @@ test('narrowing the window to a phone hides the tour, and widening it opens the 
     $page->assertNoJavaScriptErrors();
 });
 
-test('on a phone no tour opens', function () {
+test('on a phone no tour opens', function (): void {
     $page = visit(route('app.insights'))->resize(390, 844);
     waitFor($page, '@analytics-filters');
 

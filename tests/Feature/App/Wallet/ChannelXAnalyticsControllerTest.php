@@ -32,7 +32,7 @@ beforeEach(function (): void {
     $this->channel = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 });
 
-test('the owner turns X analytics on and the import of its history starts', function () {
+test('the owner turns X analytics on and the import of its history starts', function (): void {
     enablePostHog();
     Bus::fake([TrackXAnalyticsToggled::class]);
 
@@ -50,7 +50,7 @@ test('the owner turns X analytics on and the import of its history starts', func
         && $job->event() === XAnalyticsEvent::Enabled);
 });
 
-test('a second request to turn it on that started before the first one ended changes nothing', function () {
+test('a second request to turn it on that started before the first one ended changes nothing', function (): void {
     enablePostHog();
     Bus::fake([TrackXAnalyticsToggled::class]);
     $first = $this->channel->fresh();
@@ -68,7 +68,7 @@ test('a second request to turn it on that started before the first one ended cha
     Bus::assertDispatchedTimes(TrackXAnalyticsToggled::class, 1);
 });
 
-test('turning it on again runs no second import for a channel that finished one before the wallet', function () {
+test('turning it on again runs no second import for a channel that finished one before the wallet', function (): void {
     Http::fake();
     Queue::fake([CollectAccountDailySnapshot::class]);
     $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
@@ -88,7 +88,7 @@ test('turning it on again runs no second import for a channel that finished one 
     Http::assertNothingSent();
 });
 
-test('turning it on moves discovery past the time it was off and keeps the import unfinished', function () {
+test('turning it on moves discovery past the time it was off and keeps the import unfinished', function (): void {
     $this->freezeSecond();
     $backfill = AnalyticsSyncState::factory()->create([
         ...AnalyticsSyncState::identityFor($this->channel),
@@ -111,7 +111,7 @@ test('turning it on moves discovery past the time it was off and keeps the impor
         ->and($discovery->fresh()->high_watermark_at->equalTo(now()))->toBeTrue();
 });
 
-test('the owner turns it off', function () {
+test('the owner turns it off', function (): void {
     enablePostHog();
     Bus::fake([TrackXAnalyticsToggled::class]);
     $this->channel->forceFill(['x_analytics_enabled_at' => now()])->save();
@@ -124,7 +124,7 @@ test('the owner turns it off', function () {
     Bus::assertDispatched(TrackXAnalyticsToggled::class, fn (TrackXAnalyticsToggled $job): bool => $job->event() === XAnalyticsEvent::Disabled);
 });
 
-test('tracking is skipped when PostHog is off', function () {
+test('tracking is skipped when PostHog is off', function (): void {
     config(['services.posthog.enabled' => false]);
     Bus::fake([TrackXAnalyticsToggled::class]);
 
@@ -133,7 +133,7 @@ test('tracking is skipped when PostHog is off', function () {
     Bus::assertNotDispatched(TrackXAnalyticsToggled::class);
 });
 
-test('a workspace admin who is not the owner cannot change it', function () {
+test('a workspace admin who is not the owner cannot change it', function (): void {
     $admin = workspaceMember($this->workspace, 'admin');
 
     $this->actingAs($admin)
@@ -143,7 +143,7 @@ test('a workspace admin who is not the owner cannot change it', function () {
     expect($this->channel->fresh()->x_analytics_enabled_at)->toBeNull();
 });
 
-test('a channel that is not X is not found', function () {
+test('a channel that is not X is not found', function (): void {
     $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->owner)
@@ -151,7 +151,7 @@ test('a channel that is not X is not found', function () {
         ->assertNotFound();
 });
 
-test('a channel of another workspace is not found', function () {
+test('a channel of another workspace is not found', function (): void {
     $other = SocialAccount::factory()->x()->create();
 
     $this->actingAs($this->owner)
@@ -159,13 +159,13 @@ test('a channel of another workspace is not found', function () {
         ->assertNotFound();
 });
 
-test('the value must be a boolean', function () {
+test('the value must be a boolean', function (): void {
     $this->actingAs($this->owner)
         ->putJson(route('app.channels.x-analytics.update', $this->channel), ['enabled' => 'maybe'])
         ->assertJsonValidationErrors('enabled');
 });
 
-test('the route is not found with the wallet off', function () {
+test('the route is not found with the wallet off', function (): void {
     config()->set('trypost.wallet.enabled', false);
 
     $this->actingAs($this->owner)
@@ -173,7 +173,7 @@ test('the route is not found with the wallet off', function () {
         ->assertNotFound();
 });
 
-test('the channel settings page tells the owner the toggle and the estimate', function () {
+test('the channel settings page tells the owner the toggle and the estimate', function (): void {
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $this->channel))
         ->assertInertia(fn ($page) => $page
@@ -183,7 +183,7 @@ test('the channel settings page tells the owner the toggle and the estimate', fu
             ->where('xAnalyticsEstimate.followers_per_month', '$0.30'));
 });
 
-test('the estimate names the cost of importing the history', function () {
+test('the estimate names the cost of importing the history', function (): void {
     config()->set('trypost.analytics.x_backfill_limit', 80);
 
     $this->actingAs($this->owner)
@@ -193,7 +193,7 @@ test('the estimate names the cost of importing the history', function () {
             ->where('xAnalyticsEstimate.history.cost', '$0.80'));
 });
 
-test('the estimate names no import once it is done', function (SyncStatus $status, ?string $reason) {
+test('the estimate names no import once it is done', function (SyncStatus $status, ?string $reason): void {
     AnalyticsSyncState::factory()->forAccount($this->channel)->create([
         'collector' => SyncCollector::PublicationBackfill,
         'status' => $status,
@@ -209,7 +209,7 @@ test('the estimate names no import once it is done', function (SyncStatus $statu
     'our limit' => [SyncStatus::Partial, AnalyticsSyncState::X_BACKFILL_LIMIT_REACHED],
 ]);
 
-test('the estimate still names the import while it would run again', function (SyncStatus $status, ?string $reason) {
+test('the estimate still names the import while it would run again', function (SyncStatus $status, ?string $reason): void {
     AnalyticsSyncState::factory()->forAccount($this->channel)->create([
         'collector' => SyncCollector::PublicationBackfill,
         'status' => $status,
@@ -227,7 +227,7 @@ test('the estimate still names the import while it would run again', function (S
     'expired cursor' => [SyncStatus::Partial, 'reconnect_cursor_expired'],
 ]);
 
-test('the estimate names no import when the limit is too small to run one', function (int $limit) {
+test('the estimate names no import when the limit is too small to run one', function (int $limit): void {
     config()->set('trypost.analytics.x_backfill_limit', $limit);
 
     $this->actingAs($this->owner)
@@ -235,7 +235,7 @@ test('the estimate names no import when the limit is too small to run one', func
         ->assertInertia(fn ($page) => $page->where('xAnalyticsEstimate.history', null));
 })->with([0, 3]);
 
-test('the channel settings page does not offer the toggle to a workspace admin', function () {
+test('the channel settings page does not offer the toggle to a workspace admin', function (): void {
     $admin = workspaceMember($this->workspace, 'admin');
 
     $this->actingAs($admin)
@@ -243,7 +243,7 @@ test('the channel settings page does not offer the toggle to a workspace admin',
         ->assertInertia(fn ($page) => $page->where('channel.can_toggle_x_analytics', false));
 });
 
-test('the channel settings page offers no X analytics toggle or cost with the wallet off', function () {
+test('the channel settings page offers no X analytics toggle or cost with the wallet off', function (): void {
     config()->set('trypost.wallet.enabled', false);
 
     $this->actingAs($this->owner)
@@ -254,7 +254,7 @@ test('the channel settings page offers no X analytics toggle or cost with the wa
             ->where('xAnalyticsEstimate', null));
 });
 
-test('insights says whether an X channel with analytics off ever had a read', function () {
+test('insights says whether an X channel with analytics off ever had a read', function (): void {
     $this->actingAs($this->owner)
         ->get(route('app.channels.insights', $this->channel))
         ->assertInertia(fn ($page) => $page
@@ -273,7 +273,7 @@ test('insights says whether an X channel with analytics off ever had a read', fu
         ->assertInertia(fn ($page) => $page->where('hasStoredXReads', true));
 });
 
-test('insights finds a past read of an X channel in its publication snapshots too', function () {
+test('insights finds a past read of an X channel in its publication snapshots too', function (): void {
     $publication = analyticsPublicationFor($this->channel, ['remote_id' => '2117330256323379666']);
     AnalyticsPublicationDailySnapshot::factory()->create(['publication_id' => $publication->id]);
 
@@ -282,7 +282,7 @@ test('insights finds a past read of an X channel in its publication snapshots to
         ->assertInertia(fn ($page) => $page->where('hasStoredXReads', true));
 });
 
-test('insights gives the X analytics estimate to an X channel only', function () {
+test('insights gives the X analytics estimate to an X channel only', function (): void {
     $bluesky = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->owner)
@@ -294,7 +294,7 @@ test('insights gives the X analytics estimate to an X channel only', function ()
         ->assertInertia(fn ($page) => $page->where('xAnalyticsEstimate', null)->where('hasStoredXReads', false));
 });
 
-test('setting the state it already has changes nothing and tracks nothing', function () {
+test('setting the state it already has changes nothing and tracks nothing', function (): void {
     enablePostHog();
     AnalyticsSyncState::factory()->forAccount($this->channel)->create([
         'collector' => SyncCollector::PublicationDiscovery,
@@ -319,7 +319,7 @@ test('setting the state it already has changes nothing and tracks nothing', func
     Bus::assertDispatchedTimes(TrackXAnalyticsToggled::class, 2);
 });
 
-test('listing channels runs no extra query per X channel', function () {
+test('listing channels runs no extra query per X channel', function (): void {
     $queriesFor = function (): int {
         Cache::flush();
         DB::flushQueryLog();

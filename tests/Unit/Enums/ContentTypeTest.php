@@ -10,7 +10,7 @@ use App\Support\Social\MastodonPoll;
 use App\Support\Social\ThreadsPoll;
 use App\Support\Social\XPoll;
 
-test('content type has correct labels', function () {
+test('content type has correct labels', function (): void {
     expect(ContentType::InstagramFeed->label())->toBe('Feed Post');
     expect(ContentType::InstagramReel->label())->toBe('Reel');
     expect(ContentType::InstagramStory->label())->toBe('Story');
@@ -25,7 +25,7 @@ test('content type has correct labels', function () {
     expect(ContentType::MastodonPost->label())->toBe('Post');
 });
 
-test('content type has correct descriptions', function () {
+test('content type has correct descriptions', function (): void {
     expect(ContentType::InstagramFeed->description())->toContain('feed');
     expect(ContentType::InstagramReel->description())->toContain('15 minutes');
     expect(ContentType::FacebookReel->description())->toContain('90 seconds');
@@ -33,7 +33,7 @@ test('content type has correct descriptions', function () {
     expect(ContentType::YouTubeShort->description())->toContain('3 minutes');
 });
 
-test('content type exposes max video duration in seconds', function () {
+test('content type exposes max video duration in seconds', function (): void {
     expect(ContentType::InstagramReel->maxVideoDurationSec())->toBe(15 * 60);
     expect(ContentType::FacebookReel->maxVideoDurationSec())->toBe(90);
     expect(ContentType::YouTubeShort->maxVideoDurationSec())->toBe(3 * 60);
@@ -42,7 +42,7 @@ test('content type exposes max video duration in seconds', function () {
     expect(ContentType::TikTokVideo->maxVideoDurationSec())->toBe(10 * 60);
 });
 
-test('media rules for frontend expose the full editor rule set keyed by content type', function () {
+test('media rules for frontend expose the full editor rule set keyed by content type', function (): void {
     $rules = ContentType::mediaRulesForFrontend();
 
     expect($rules)->toHaveCount(count(ContentType::cases()));
@@ -76,7 +76,7 @@ test('media rules for frontend expose the full editor rule set keyed by content 
     expect($rules['x_post']['accepts_mov'])->toBeTrue();
 });
 
-test('listing array mirrors media capability fields for api and mcp', function () {
+test('listing array mirrors media capability fields for api and mcp', function (): void {
     $listing = ContentType::PinterestCarousel->toListingArray(Platform::Pinterest);
 
     expect($listing)->toMatchArray([
@@ -91,7 +91,7 @@ test('listing array mirrors media capability fields for api and mcp', function (
     expect(ContentType::InstagramReel->toListingArray(Platform::Instagram)['accept_images'])->toBeFalse();
 });
 
-test('media rules reuse enum capability helpers', function () {
+test('media rules reuse enum capability helpers', function (): void {
     $rules = ContentType::InstagramStory->mediaRules();
 
     expect($rules['accept_images'])->toBe(ContentType::InstagramStory->supportsImage())
@@ -100,7 +100,7 @@ test('media rules reuse enum capability helpers', function () {
         ->and($rules['max_files'])->toBe(ContentType::InstagramStory->maxMediaCount());
 });
 
-test('content type maps to correct platform', function () {
+test('content type maps to correct platform', function (): void {
     expect(ContentType::InstagramFeed->platform())->toBe(Platform::Instagram);
     expect(ContentType::InstagramReel->platform())->toBe(Platform::Instagram);
     expect(ContentType::LinkedInPost->platform())->toBe(Platform::LinkedIn);
@@ -116,7 +116,7 @@ test('content type maps to correct platform', function () {
     expect(ContentType::MastodonPost->platform())->toBe(Platform::Mastodon);
 });
 
-test('content type has correct aspect ratios', function () {
+test('content type has correct aspect ratios', function (): void {
     expect(ContentType::InstagramFeed->aspectRatio())->toBe('4:5');
     expect(ContentType::InstagramReel->aspectRatio())->toBe('9:16');
     expect(ContentType::InstagramStory->aspectRatio())->toBe('9:16');
@@ -127,11 +127,11 @@ test('content type has correct aspect ratios', function () {
     expect(ContentType::XPost->aspectRatio())->toBeNull();
 });
 
-test('instagram_carousel is not a content type — it is an AI generation format only', function () {
+test('instagram_carousel is not a content type — it is an AI generation format only', function (): void {
     expect(ContentType::tryFrom('instagram_carousel'))->toBeNull();
 });
 
-test('content type has correct max media count', function () {
+test('content type has correct max media count', function (): void {
     expect(ContentType::InstagramFeed->maxMediaCount())->toBe(20);
     expect(ContentType::InstagramReel->maxMediaCount())->toBe(1);
     expect(ContentType::LinkedInPost->maxMediaCount())->toBe(10);
@@ -141,7 +141,7 @@ test('content type has correct max media count', function () {
     expect(ContentType::BlueskyPost->maxMediaCount())->toBe(4);
 });
 
-test('content type supports video correctly', function () {
+test('content type supports video correctly', function (): void {
     expect(ContentType::InstagramFeed->supportsVideo())->toBeTrue();
     expect(ContentType::InstagramReel->supportsVideo())->toBeTrue();
     expect(ContentType::TikTokVideo->supportsVideo())->toBeTrue();
@@ -151,7 +151,7 @@ test('content type supports video correctly', function () {
     expect(ContentType::XPoll->supportsVideo())->toBeFalse();
 });
 
-test('content type supports image correctly', function () {
+test('content type supports image correctly', function (): void {
     expect(ContentType::InstagramFeed->supportsImage())->toBeTrue();
     expect(ContentType::InstagramStory->supportsImage())->toBeTrue();
     expect(ContentType::LinkedInPost->supportsImage())->toBeTrue();
@@ -164,7 +164,7 @@ test('content type supports image correctly', function () {
     expect(ContentType::XPoll->supportsImage())->toBeFalse();
 });
 
-test('content type supports mixed media correctly', function () {
+test('content type supports mixed media correctly', function (): void {
     // A Bluesky embed is images XOR video, so it can't carry both.
     expect(ContentType::BlueskyPost->supportsMixedMedia())->toBeFalse();
     // Multi-attachment messengers can mix an image and a video.
@@ -172,7 +172,7 @@ test('content type supports mixed media correctly', function () {
     expect(ContentType::TelegramPost->supportsMixedMedia())->toBeTrue();
 });
 
-test('content type requires media correctly', function () {
+test('content type requires media correctly', function (): void {
     expect(ContentType::InstagramReel->requiresMedia())->toBeTrue();
     expect(ContentType::InstagramFeed->requiresMedia())->toBeTrue();
     expect(ContentType::TikTokVideo->requiresMedia())->toBeTrue();
@@ -185,7 +185,7 @@ test('content type requires media correctly', function () {
     expect(ContentType::MastodonPost->requiresMedia())->toBeFalse();
 });
 
-test('media rules keep editor parity for gif and requires_media flags', function () {
+test('media rules keep editor parity for gif and requires_media flags', function (): void {
     expect(ContentType::DiscordMessage->acceptsGif())->toBeTrue();
     expect(ContentType::TelegramPost->acceptsGif())->toBeTrue();
     expect(ContentType::LinkedInPost->acceptsGif())->toBeTrue();
@@ -199,7 +199,7 @@ test('media rules keep editor parity for gif and requires_media flags', function
  * so a future centralization drift cannot silently flip editor behavior again.
  * Byte caps are the post-clamp values (min(platform, trypost.media hard limit)).
  */
-test('media rules preserve pre-centralization editor limits for mapped types', function () {
+test('media rules preserve pre-centralization editor limits for mapped types', function (): void {
     $mb = 1024 * 1024;
     $gb = 1024 * $mb;
     $hardImage = MediaType::Image->maxSizeInBytes();
@@ -309,7 +309,7 @@ test('media rules preserve pre-centralization editor limits for mapped types', f
     }
 });
 
-test('media byte caps never exceed the global upload hard limits', function () {
+test('media byte caps never exceed the global upload hard limits', function (): void {
     $hardImage = MediaType::Image->maxSizeInBytes();
     $hardVideo = MediaType::Video->maxSizeInBytes();
     $hardDocument = MediaType::Document->maxSizeInBytes();
@@ -337,7 +337,7 @@ test('media byte caps never exceed the global upload hard limits', function () {
         ->and(ContentType::FacebookPost->maxVideoBytes())->toBe($hardVideo);
 });
 
-test('bluesky caps use the lexicon decimal byte values, not mebibytes', function () {
+test('bluesky caps use the lexicon decimal byte values, not mebibytes', function (): void {
     config()->set('trypost.media.max_size_mb.image', 1024);
     config()->set('trypost.media.max_size_mb.video', 4096);
 
@@ -345,17 +345,17 @@ test('bluesky caps use the lexicon decimal byte values, not mebibytes', function
         ->and(ContentType::BlueskyPost->maxVideoBytes())->toBeLessThan(300 * 1024 * 1024);
 });
 
-test('bluesky leaves the original image uncapped because the publisher re-encodes it under the 2 MB blob limit', function () {
+test('bluesky leaves the original image uncapped because the publisher re-encodes it under the 2 MB blob limit', function (): void {
     expect(ContentType::BlueskyPost->maxImageBytes())->toBeNull();
 });
 
-test('bluesky publisher skip threshold is never below the advertised video cap', function () {
+test('bluesky publisher skip threshold is never below the advertised video cap', function (): void {
     // Otherwise a video the editor accepted would silently publish as text.
     expect((int) config('trypost.platforms.bluesky.video_max_bytes'))
         ->toBeGreaterThanOrEqual(ContentType::BlueskyPost->maxVideoBytes());
 });
 
-test('can get content types for platform', function () {
+test('can get content types for platform', function (): void {
     $instagramTypes = ContentType::forPlatform(Platform::Instagram);
 
     expect($instagramTypes)->toContain(ContentType::InstagramFeed);
@@ -364,7 +364,7 @@ test('can get content types for platform', function () {
     expect($instagramTypes)->not->toContain(ContentType::LinkedInPost);
 });
 
-test('can get default content type for platform', function () {
+test('can get default content type for platform', function (): void {
     expect(ContentType::defaultFor(Platform::Instagram))->toBe(ContentType::InstagramFeed);
     expect(ContentType::defaultFor(Platform::LinkedIn))->toBe(ContentType::LinkedInPost);
     expect(ContentType::defaultFor(Platform::YouTube))->toBe(ContentType::YouTubeShort);
@@ -378,7 +378,7 @@ test('can get default content type for platform', function () {
     expect(ContentType::defaultFor(Platform::Threads))->toBe(ContentType::ThreadsPost);
 });
 
-test('content type has complete descriptions', function () {
+test('content type has complete descriptions', function (): void {
     expect(ContentType::TikTokVideo->description())->toContain('video');
     expect(ContentType::XPost->description())->toContain('Tweet');
     expect(ContentType::ThreadsPost->description())->toContain('Text post');
@@ -389,17 +389,17 @@ test('content type has complete descriptions', function () {
     expect(ContentType::MastodonPost->description())->toContain('media');
 });
 
-test('pinterest video pin supports video', function () {
+test('pinterest video pin supports video', function (): void {
     expect(ContentType::PinterestVideoPin->supportsVideo())->toBeTrue();
     expect(ContentType::PinterestVideoPin->supportsImage())->toBeFalse();
 });
 
-test('bluesky and mastodon support video', function () {
+test('bluesky and mastodon support video', function (): void {
     expect(ContentType::BlueskyPost->supportsVideo())->toBeTrue();
     expect(ContentType::MastodonPost->supportsVideo())->toBeTrue();
 });
 
-test('linkedin post content types accept images, videos and documents but never mixed', function () {
+test('linkedin post content types accept images, videos and documents but never mixed', function (): void {
     foreach ([ContentType::LinkedInPost, ContentType::LinkedInPagePost] as $type) {
         expect($type->supportsImage())->toBeTrue();
         expect($type->supportsVideo())->toBeTrue();
@@ -410,23 +410,23 @@ test('linkedin post content types accept images, videos and documents but never 
     }
 });
 
-test('only linkedin post content types support documents', function () {
+test('only linkedin post content types support documents', function (): void {
     expect(ContentType::LinkedInPost->supportsDocument())->toBeTrue();
     expect(ContentType::LinkedInPagePost->supportsDocument())->toBeTrue();
     expect(ContentType::InstagramFeed->supportsDocument())->toBeFalse();
     expect(ContentType::XPost->supportsDocument())->toBeFalse();
 });
 
-test('linkedin exposes a single post content type per account kind', function () {
+test('linkedin exposes a single post content type per account kind', function (): void {
     expect(ContentType::forPlatform(Platform::LinkedIn))->toHaveCount(1)->toContain(ContentType::LinkedInPost);
     expect(ContentType::forPlatform(Platform::LinkedInPage))->toHaveCount(1)->toContain(ContentType::LinkedInPagePost);
 });
 
-test('google business post maps to the google business platform', function () {
+test('google business post maps to the google business platform', function (): void {
     expect(ContentType::GoogleBusinessPost->platform())->toBe(Platform::GoogleBusiness);
 });
 
-test('google business post media rules allow at most one image, no video', function () {
+test('google business post media rules allow at most one image, no video', function (): void {
     expect(ContentType::GoogleBusinessPost->maxMediaCount())->toBe(1);
     expect(ContentType::GoogleBusinessPost->supportsVideo())->toBeFalse();
     expect(ContentType::GoogleBusinessPost->supportsImage())->toBeTrue();
@@ -435,11 +435,11 @@ test('google business post media rules allow at most one image, no video', funct
     expect(ContentType::GoogleBusinessPost->requiresMedia())->toBeFalse();
 });
 
-test('google business post is the default content type for the platform', function () {
+test('google business post is the default content type for the platform', function (): void {
     expect(ContentType::defaultFor(Platform::GoogleBusiness))->toBe(ContentType::GoogleBusinessPost);
 });
 
-test('media rules carry crop presets and editor tab availability', function () {
+test('media rules carry crop presets and editor tab availability', function (): void {
     expect(ContentType::InstagramFeed->mediaRules())->toMatchArray([
         'supports_alt_text' => true,
         'supports_user_tags' => true,
@@ -470,14 +470,14 @@ test('media rules carry crop presets and editor tab availability', function () {
     expect(ContentType::defaultCropPresets())->toBe([CropPreset::Square, CropPreset::Portrait9x16]);
 });
 
-test('crop presets are non-empty and never repeat', function (ContentType $type) {
+test('crop presets are non-empty and never repeat', function (ContentType $type): void {
     $presets = CropPreset::valuesOf($type->cropPresets());
 
     expect($presets)->not->toBeEmpty()
         ->and($presets)->toBe(array_values(array_unique($presets)));
 })->with(ContentType::cases());
 
-test('media rules carry the documented pixel limits and the platform label', function () {
+test('media rules carry the documented pixel limits and the platform label', function (): void {
     expect(ContentType::GoogleBusinessPost->mediaRules())->toMatchArray([
         'platform_label' => 'Google Business',
         'image_min_width' => 250,
@@ -490,7 +490,7 @@ test('media rules carry the documented pixel limits and the platform label', fun
         ->and(ContentType::XPost->mediaRules()['image_max_width'])->toBeNull();
 });
 
-test('threads and telegram carry their documented hard aspect ratio limits for still images only', function () {
+test('threads and telegram carry their documented hard aspect ratio limits for still images only', function (): void {
     expect(ContentType::ThreadsPost->aspectRatioBounds(MediaType::Image))->toBe(['min' => 0.1, 'max' => 10.0])
         ->and(ContentType::TelegramPost->aspectRatioBounds(MediaType::Image))->toBe(['min' => 0.05, 'max' => 20.0])
         ->and(ContentType::TelegramPost->aspectRatioBounds(MediaType::Image, isGif: true))->toBeNull()
@@ -498,7 +498,7 @@ test('threads and telegram carry their documented hard aspect ratio limits for s
         ->and(ContentType::XPost->aspectRatioBounds(MediaType::Image))->toBeNull();
 });
 
-test('video aspect ratio bounds are the ranges each network documents as accepted', function (ContentType $type, ?array $bounds) {
+test('video aspect ratio bounds are the ranges each network documents as accepted', function (ContentType $type, ?array $bounds): void {
     expect($type->aspectRatioBounds(MediaType::Video))->toBe($bounds);
 })->with([
     'instagram feed video (published as a reel)' => [ContentType::InstagramFeed, ['min' => 0.01, 'max' => 10.0]],
@@ -515,7 +515,7 @@ test('video aspect ratio bounds are the ranges each network documents as accepte
     'bluesky' => [ContentType::BlueskyPost, null],
 ]);
 
-test('a post type that takes no media advertises no media capability', function (ContentType $type) {
+test('a post type that takes no media advertises no media capability', function (ContentType $type): void {
     expect($type->maxMediaCount())->toBe(0)
         ->and($type->acceptsGif())->toBeFalse()
         ->and($type->maxImageBytes())->toBeNull()
@@ -530,7 +530,7 @@ test('a post type that takes no media advertises no media capability', function 
     'threads ghost post' => [ContentType::ThreadsGhostPost],
 ]);
 
-test('a poll type names its network\'s poll rules', function (ContentType $type, string $poll) {
+test('a poll type names its network\'s poll rules', function (ContentType $type, string $poll): void {
     expect($type->poll())->toBe($poll)
         ->and($type->isPoll())->toBeTrue();
 })->with([
@@ -539,7 +539,7 @@ test('a poll type names its network\'s poll rules', function (ContentType $type,
     'threads poll' => [ContentType::ThreadsPoll, ThreadsPoll::class],
 ]);
 
-test('every other type has no poll rules', function () {
+test('every other type has no poll rules', function (): void {
     $withPoll = collect(ContentType::cases())->filter(fn (ContentType $type): bool => filled($type->poll()))->values()->all();
 
     expect($withPoll)->toEqualCanonicalizing([ContentType::XPoll, ContentType::MastodonPoll, ContentType::ThreadsPoll])
@@ -547,7 +547,7 @@ test('every other type has no poll rules', function () {
         ->and(ContentType::ThreadsPost->isPoll())->toBeFalse();
 });
 
-test('a post type is compatible with the platforms it can go to', function () {
+test('a post type is compatible with the platforms it can go to', function (): void {
     expect(ContentType::InstagramReel->isCompatibleWith(Platform::Instagram))->toBeTrue()
         ->and(ContentType::InstagramReel->isCompatibleWith(Platform::InstagramFacebook))->toBeTrue()
         ->and(ContentType::InstagramReel->isCompatibleWith(Platform::Facebook))->toBeFalse()
@@ -555,7 +555,7 @@ test('a post type is compatible with the platforms it can go to', function () {
         ->and(ContentType::XPoll->isCompatibleWith(Platform::Bluesky))->toBeFalse();
 });
 
-test('a linkedin comment is a reply type no post can take', function () {
+test('a linkedin comment is a reply type no post can take', function (): void {
     expect(ContentType::forPlatform(Platform::LinkedIn))->not->toContain(ContentType::LinkedInComment)
         ->and(ContentType::forPlatform(Platform::LinkedInPage))->not->toContain(ContentType::LinkedInComment)
         ->and(ContentType::LinkedInComment->isCompatibleWith(Platform::LinkedIn))->toBeFalse()
@@ -567,7 +567,7 @@ test('a linkedin comment is a reply type no post can take', function () {
         ->and(ContentType::LinkedInComment->requiresMedia())->toBeFalse();
 });
 
-test('an instagram comment is a text-only reply type no post can take', function (Platform $platform) {
+test('an instagram comment is a text-only reply type no post can take', function (Platform $platform): void {
     expect(ContentType::forPlatform($platform))->not->toContain(ContentType::InstagramComment)
         ->and(ContentType::InstagramComment->isCompatibleWith($platform))->toBeFalse()
         ->and(ContentType::InstagramComment->isComment())->toBeTrue()
@@ -578,12 +578,12 @@ test('an instagram comment is a text-only reply type no post can take', function
         ->and(ContentType::InstagramComment->requiresMedia())->toBeFalse();
 })->with([Platform::Instagram, Platform::InstagramFacebook]);
 
-test('an instagram account connected through facebook gets the same post types as instagram', function () {
+test('an instagram account connected through facebook gets the same post types as instagram', function (): void {
     expect(ContentType::forPlatform(Platform::InstagramFacebook))->toBe(ContentType::forPlatform(Platform::Instagram))
         ->and(array_values(ContentType::forPlatform(Platform::Instagram)))->toBe([ContentType::InstagramFeed, ContentType::InstagramReel, ContentType::InstagramStory]);
 });
 
-test('a type without images lists no alt text and a type without video accepts no mov', function (ContentType $type) {
+test('a type without images lists no alt text and a type without video accepts no mov', function (ContentType $type): void {
     if (! $type->supportsImage()) {
         expect($type->supportsImageAltText())->toBeFalse();
     }
@@ -599,14 +599,14 @@ test('a type without images lists no alt text and a type without video accepts n
     ]);
 })->with(ContentType::cases());
 
-test('only bluesky, mastodon, threads and discord take alt text on a video', function (ContentType $type) {
+test('only bluesky, mastodon, threads and discord take alt text on a video', function (ContentType $type): void {
     $expected = in_array($type, [ContentType::BlueskyPost, ContentType::MastodonPost, ContentType::ThreadsPost, ContentType::DiscordMessage], true);
 
     expect($type->supportsVideoAltText())->toBe($expected)
         ->and($type->mediaRules()['supports_video_alt_text'])->toBe($expected);
 })->with(ContentType::cases());
 
-test('a facebook feed video and reel take a frame or an image as their cover', function () {
+test('a facebook feed video and reel take a frame or an image as their cover', function (): void {
     expect(ContentType::FacebookPost->mediaRules())->toMatchArray([
         'supports_video_cover' => false,
         'supports_custom_video_cover' => true,
@@ -616,7 +616,7 @@ test('a facebook feed video and reel take a frame or an image as their cover', f
     ])->and(ContentType::FacebookStory->supportsCustomVideoCover())->toBeFalse();
 });
 
-test('a facebook reel takes no cover while the reel cover is off, and the feed video still does', function () {
+test('a facebook reel takes no cover while the reel cover is off, and the feed video still does', function (): void {
     config(['trypost.platforms.facebook.scopes' => ['public_profile', 'pages_show_list', 'pages_read_engagement', 'pages_manage_posts']]);
 
     expect(ContentType::FacebookReel->supportsCustomVideoCover())->toBeFalse()

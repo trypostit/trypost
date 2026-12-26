@@ -7,7 +7,7 @@ use App\Exceptions\Social\TikTokPublishException;
 use App\Exceptions\TokenExpiredException;
 use Illuminate\Support\Facades\Http;
 
-test('HTTP error rate_limit_exceeded maps to RateLimit category', function () {
+test('HTTP error rate_limit_exceeded maps to RateLimit category', function (): void {
     $response = Http::response([
         'error' => [
             'code' => 'rate_limit_exceeded',
@@ -27,7 +27,7 @@ test('HTTP error rate_limit_exceeded maps to RateLimit category', function () {
         ->and($exception->platformErrorCode)->toBe('rate_limit_exceeded');
 });
 
-test('HTTP error access_token_invalid throws TokenExpiredException', function () {
+test('HTTP error access_token_invalid throws TokenExpiredException', function (): void {
     $response = Http::response([
         'error' => [
             'code' => 'access_token_invalid',
@@ -41,7 +41,7 @@ test('HTTP error access_token_invalid throws TokenExpiredException', function ()
     TikTokPublishException::fromApiResponse($fakeResponse);
 })->throws(TokenExpiredException::class);
 
-test('HTTP error scope_not_authorized (also a 401) maps to Permission category, not TokenExpiredException', function () {
+test('HTTP error scope_not_authorized (also a 401) maps to Permission category, not TokenExpiredException', function (): void {
     // TikTok reports a missing video.publish grant as a 401, the same status
     // it uses for a genuinely dead token — https://developers.tiktok.com/doc/content-posting-api-reference-direct-post.
     // A scope gap must not disconnect the account.
@@ -61,7 +61,7 @@ test('HTTP error scope_not_authorized (also a 401) maps to Permission category, 
         ->and($exception->userMessage)->toBe('Missing required permissions. Please reconnect with all scopes.');
 });
 
-test('HTTP error invalid_file_upload maps to MediaFormat category', function () {
+test('HTTP error invalid_file_upload maps to MediaFormat category', function (): void {
     $response = Http::response([
         'error' => [
             'code' => 'invalid_file_upload',
@@ -78,7 +78,7 @@ test('HTTP error invalid_file_upload maps to MediaFormat category', function () 
         ->and($exception->userMessage)->toBe('File does not meet API specifications.');
 });
 
-test('fail reason spam_risk_too_many_posts maps to DailyLimit category', function () {
+test('fail reason spam_risk_too_many_posts maps to DailyLimit category', function (): void {
     $exception = TikTokPublishException::fromFailReason('spam_risk_too_many_posts');
 
     expect($exception)
@@ -90,21 +90,21 @@ test('fail reason spam_risk_too_many_posts maps to DailyLimit category', functio
         ->and($exception->platformErrorCode)->toBe('spam_risk_too_many_posts');
 });
 
-test('fail reason video_pull_failed maps to ServerError category', function () {
+test('fail reason video_pull_failed maps to ServerError category', function (): void {
     $exception = TikTokPublishException::fromFailReason('video_pull_failed');
 
     expect($exception->category)->toBe(ErrorCategory::ServerError)
         ->and($exception->userMessage)->toBe('Failed to download video from URL.');
 });
 
-test('fail reason file_format_check_failed maps to MediaFormat category', function () {
+test('fail reason file_format_check_failed maps to MediaFormat category', function (): void {
     $exception = TikTokPublishException::fromFailReason('file_format_check_failed');
 
     expect($exception->category)->toBe(ErrorCategory::MediaFormat)
         ->and($exception->userMessage)->toBe('Unsupported media format.');
 });
 
-test('unknown error code falls through with Unknown category', function () {
+test('unknown error code falls through with Unknown category', function (): void {
     $response = Http::response([
         'error' => [
             'code' => 'some_unknown_error',
@@ -121,7 +121,7 @@ test('unknown error code falls through with Unknown category', function () {
         ->and($exception->userMessage)->toBe('Something went wrong.');
 });
 
-test('fromFailReason passes raw response through', function () {
+test('fromFailReason passes raw response through', function (): void {
     $rawResponse = '{"status":"failed","fail_reason":"video_pull_failed"}';
 
     $exception = TikTokPublishException::fromFailReason('video_pull_failed', $rawResponse);
@@ -129,13 +129,13 @@ test('fromFailReason passes raw response through', function () {
     expect($exception->rawResponse)->toBe($rawResponse);
 });
 
-test('platform returns tiktok', function () {
+test('platform returns tiktok', function (): void {
     $exception = TikTokPublishException::fromFailReason('internal');
 
     expect($exception->platform())->toBe('tiktok');
 });
 
-test('documented init refusals map to their category', function (string $code, int $status, ErrorCategory $category) {
+test('documented init refusals map to their category', function (string $code, int $status, ErrorCategory $category): void {
     $fakeResponse = Http::fake(['*' => Http::response([
         'error' => ['code' => $code, 'message' => 'Refused.', 'log_id' => 'init123'],
     ], $status)])->post(config('trypost.platforms.tiktok.api').'/test');
@@ -161,7 +161,7 @@ test('documented init refusals map to their category', function (string $code, i
     'publish id of another token' => ['token_not_authorized_for_specified_publish_id', 400, ErrorCategory::Unknown],
 ]);
 
-test('only an error code TikTok documents as caused by the creator is marked as a network rejection', function (string $code, int $status, bool $marked) {
+test('only an error code TikTok documents as caused by the creator is marked as a network rejection', function (string $code, int $status, bool $marked): void {
     $fakeResponse = Http::fake(['*' => Http::response([
         'error' => ['code' => $code, 'message' => 'Rejected'],
     ], $status)])->post(config('trypost.platforms.tiktok.api').'/post/publish/video/init/');
@@ -182,7 +182,7 @@ test('only an error code TikTok documents as caused by the creator is marked as 
     'privacy options we must honor' => ['privacy_level_option_mismatch', 403, false],
 ]);
 
-test('only a fail reason caused by the creator is marked as a network rejection', function (string $failReason, bool $marked) {
+test('only a fail reason caused by the creator is marked as a network rejection', function (string $failReason, bool $marked): void {
     expect(TikTokPublishException::fromFailReason($failReason)->isNetworkRejection())->toBe($marked);
 })->with([
     'unsupported media format' => ['file_format_check_failed', true],

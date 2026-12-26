@@ -7,7 +7,7 @@ use App\Enums\SocialAccount\Platform;
 use App\Support\ChannelPermissions;
 use App\Support\OAuthScopes;
 
-test('by default every feature is on', function (Platform $platform) {
+test('by default every feature is on', function (Platform $platform): void {
     config(['trypost.platforms' => data_get(configWith('trypost', ['LINKEDIN_SCOPES' => '', 'LINKEDIN_PAGE_SCOPES' => '', 'X_SCOPES' => '', 'TIKTOK_SCOPES' => '', 'YOUTUBE_SCOPES' => '', 'FACEBOOK_SCOPES' => '', 'INSTAGRAM_SCOPES' => '', 'INSTAGRAM_FACEBOOK_SCOPES' => '', 'THREADS_SCOPES' => '', 'PINTEREST_SCOPES' => '', 'MASTODON_SCOPES' => '', 'DISCORD_SCOPES' => '', 'GOOGLE_BUSINESS_SCOPES' => '']), 'platforms')]);
 
     expect(ChannelPermissions::disabledFeatures($platform))->toBe([]);
@@ -18,7 +18,7 @@ test('by default every feature is on', function (Platform $platform) {
  * or renamed in the map fails here instead of silently changing what
  * connecting, publishing and analytics require. Change both together.
  */
-test('each network needs exactly these scopes for each feature', function () {
+test('each network needs exactly these scopes for each feature', function (): void {
     $map = collect(Platform::cases())
         ->mapWithKeys(fn (Platform $platform): array => [$platform->value => collect(GatedFeature::cases())
             ->mapWithKeys(fn (GatedFeature $feature): array => [$feature->value => ChannelPermissions::scopes($platform, $feature)])
@@ -98,7 +98,7 @@ test('each network needs exactly these scopes for each feature', function () {
     ]);
 });
 
-test('a network scopes env is read comma or space separated, and a blank one falls back to the default', function () {
+test('a network scopes env is read comma or space separated, and a blank one falls back to the default', function (): void {
     expect(data_get(configWith('trypost', ['X_SCOPES' => ' tweet.read , tweet.write,,users.read ']), 'platforms.x.scopes'))
         ->toBe(['tweet.read', 'tweet.write', 'users.read'])
         ->and(data_get(configWith('trypost', ['MASTODON_SCOPES' => 'read:accounts write:statuses']), 'platforms.mastodon.scopes'))
@@ -108,7 +108,7 @@ test('a network scopes env is read comma or space separated, and a blank one fal
         ->toContain('tweet.write', 'offline.access');
 });
 
-test('instagram first comments are on by default and can be turned off on each connection path', function (Platform $platform, string $env, string $basic, string $publish, string $comments) {
+test('instagram first comments are on by default and can be turned off on each connection path', function (Platform $platform, string $env, string $basic, string $publish, string $comments): void {
     $key = "trypost.platforms.{$platform->value}";
     config([$key => data_get(configWith('trypost', [$env => '']), "platforms.{$platform->value}")]);
 

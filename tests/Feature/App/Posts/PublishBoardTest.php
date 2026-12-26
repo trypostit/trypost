@@ -13,7 +13,7 @@ use Illuminate\Testing\TestResponse;
 use Inertia\Support\Header;
 use Inertia\Testing\AssertableInertia as Assert;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create([
         'account_id' => $this->user->account_id,
@@ -69,7 +69,7 @@ function boardReload(string $only, array $query = [], ?Closure $beforeReload = n
     return $response;
 }
 
-test('it renders the board on both pages', function () {
+test('it renders the board on both pages', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.posts.board'))
         ->assertOk()
@@ -92,7 +92,7 @@ test('it renders the board on both pages', function () {
             ->where('groups', ['status', 'tag']));
 });
 
-test('it redirects compose=1 to the board with the composer flash', function () {
+test('it redirects compose=1 to the board with the composer flash', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.posts.board', ['compose' => 1, 'group' => 'tag']))
         ->assertRedirect(route('app.posts.board', ['group' => 'tag']))
@@ -104,7 +104,7 @@ test('it redirects compose=1 to the board with the composer flash', function () 
         ->assertSessionHas('flash.openPostComposer');
 });
 
-test('it groups posts by status into the five columns', function () {
+test('it groups posts by status into the five columns', function (): void {
     $draft = boardPost($this->channel, 'draft');
     $pending = boardPost($this->channel, 'pendingApproval');
     $scheduled = boardPost($this->channel, 'scheduled');
@@ -139,7 +139,7 @@ test('it groups posts by status into the five columns', function () {
             }));
 });
 
-test('it lists a post with two labels in both tag columns', function () {
+test('it lists a post with two labels in both tag columns', function (): void {
     $alpha = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Alpha']);
     $beta = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Beta']);
     $both = boardPost($this->channel, 'draft');
@@ -168,7 +168,7 @@ test('it lists a post with two labels in both tag columns', function () {
             }));
 });
 
-test('it applies the label filter to a status column and its total', function () {
+test('it applies the label filter to a status column and its total', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $tagged = boardPost($this->channel, 'draft');
     $tagged->labels()->attach($label);
@@ -184,7 +184,7 @@ test('it applies the label filter to a status column and its total', function ()
             }));
 });
 
-test('it limits tag columns to the label filter', function () {
+test('it limits tag columns to the label filter', function (): void {
     $alpha = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Alpha']);
     WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Beta']);
 
@@ -204,7 +204,7 @@ test('it limits tag columns to the label filter', function () {
             ->has('boardColumns', 2));
 });
 
-test('it groups by channel in the sidebar order and leaves drafts without a channel out', function () {
+test('it groups by channel in the sidebar order and leaves drafts without a channel out', function (): void {
     $second = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::X,
@@ -241,7 +241,7 @@ test('it groups by channel in the sidebar order and leaves drafts without a chan
             ->has('boardColumns', 1));
 });
 
-test('it builds no column for a workspace without channels', function () {
+test('it builds no column for a workspace without channels', function (): void {
     $this->channel->delete();
     Post::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -261,7 +261,7 @@ test('it builds no column for a workspace without channels', function () {
         });
 });
 
-test('it shows no tag column for a label filter naming no label of the workspace', function () {
+test('it shows no tag column for a label filter naming no label of the workspace', function (): void {
     WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)
@@ -270,7 +270,7 @@ test('it shows no tag column for a label filter naming no label of the workspace
         ->assertInertia(fn (Assert $page) => $page->where('boardColumns', []));
 });
 
-test('it falls back to status for group=channel on a channel page', function () {
+test('it falls back to status for group=channel on a channel page', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.channels.board', ['account' => $this->channel, 'group' => 'channel']))
         ->assertOk()
@@ -284,7 +284,7 @@ test('it falls back to status for group=channel on a channel page', function () 
         ->assertInertia(fn (Assert $page) => $page->where('group', 'status'));
 });
 
-test('it shows a member who needs approval only their own pending posts', function () {
+test('it shows a member who needs approval only their own pending posts', function (): void {
     $requester = workspaceMember($this->workspace, 'approval');
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $own = boardPost($this->channel, 'pendingApproval', ['user_id' => $requester->id, 'approval_requested_by' => $requester->id]);
@@ -311,7 +311,7 @@ test('it shows a member who needs approval only their own pending posts', functi
             ->loadDeferredProps(fn (Assert $reload) => expect(boardColumnIds($reload->where("columns.channel_{$this->channel->id}.total", 1), "channel_{$this->channel->id}"))->toBe([$own->id])));
 });
 
-test('it never shows another workspace\'s posts or labels', function () {
+test('it never shows another workspace\'s posts or labels', function (): void {
     $otherWorkspace = Workspace::factory()->create(['account_id' => $this->user->account_id, 'user_id' => $this->user->id]);
     $otherChannel = SocialAccount::factory()->create(['workspace_id' => $otherWorkspace->id, 'platform' => Platform::X]);
     $otherLabel = WorkspaceLabel::factory()->create(['workspace_id' => $otherWorkspace->id]);
@@ -338,7 +338,7 @@ test('it never shows another workspace\'s posts or labels', function () {
         ->assertInertia(fn (Assert $page) => $page->where('boardColumns', []));
 });
 
-test('it pages a column with its own page name', function () {
+test('it pages a column with its own page name', function (): void {
     config(['app.pagination.default' => 2]);
 
     $oldest = boardPost($this->channel, 'draft', ['created_at' => now()->subHours(3)]);
@@ -356,7 +356,7 @@ test('it pages a column with its own page name', function () {
             }));
 });
 
-test('it loads only the requested column on a partial reload of columns', function () {
+test('it loads only the requested column on a partial reload of columns', function (): void {
     $other = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X, 'position' => 2]);
     $post = boardPost($this->channel, 'draft');
     boardPost($other, 'draft');
@@ -368,7 +368,7 @@ test('it loads only the requested column on a partial reload of columns', functi
         ->and($response)->not->toHaveKey('boardColumns');
 });
 
-test('a partial reload of a column builds no column for another workspace\'s label or channel or an unknown key', function () {
+test('a partial reload of a column builds no column for another workspace\'s label or channel or an unknown key', function (): void {
     $otherWorkspace = Workspace::factory()->create(['account_id' => $this->user->account_id, 'user_id' => $this->user->id]);
     $otherChannel = SocialAccount::factory()->create(['workspace_id' => $otherWorkspace->id, 'platform' => Platform::X]);
     $otherLabel = WorkspaceLabel::factory()->create(['workspace_id' => $otherWorkspace->id]);
@@ -381,7 +381,7 @@ test('a partial reload of a column builds no column for another workspace\'s lab
         ->and(data_get($channel, 'columns', []))->toBe([]);
 });
 
-test('a group or a time zone sent as a list in the url opens the board on status in the user zone instead of failing', function () {
+test('a group or a time zone sent as a list in the url opens the board on status in the user zone instead of failing', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.posts.board', ['group' => ['tag'], 'tz' => ['Asia/Tokyo']]))
         ->assertOk()
@@ -390,7 +390,7 @@ test('a group or a time zone sent as a list in the url opens the board on status
             ->etc());
 });
 
-test('a time zone sent as a list in the url opens the list and the calendar in the user zone instead of failing', function () {
+test('a time zone sent as a list in the url opens the list and the calendar in the user zone instead of failing', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.posts.index', ['tz' => ['Asia/Tokyo']]))
         ->assertOk();

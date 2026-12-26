@@ -54,7 +54,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Mail::fake();
     Event::fake();
     Sleep::fake();
@@ -141,7 +141,7 @@ dataset('network limit refusals', [
     'google business RESOURCE_EXHAUSTED' => [Platform::GoogleBusiness, GoogleBusinessPublisher::class, fn (): SocialPublishException => GoogleBusinessPublishException::fromApiResponse(limitRetryResponse(429, ['error' => ['status' => 'RESOURCE_EXHAUSTED', 'message' => 'Quota exceeded']]))],
 ]);
 
-test('a network limit waits an hour instead of failing', function (Platform $platform, string $publisherClass, Closure $refusal) {
+test('a network limit waits an hour instead of failing', function (Platform $platform, string $publisherClass, Closure $refusal): void {
     Queue::fake();
     $target = limitRetryTarget($this, $platform);
     $exception = $refusal();
@@ -160,7 +160,7 @@ test('a network limit waits an hour instead of failing', function (Platform $pla
     Queue::assertNotPushed(SendNotification::class);
 })->with('network limit refusals');
 
-test('a limit retries after 1h, 2h and 4h through the scheduler, then fails with the network message and notifies once', function () {
+test('a limit retries after 1h, 2h and 4h through the scheduler, then fails with the network message and notifies once', function (): void {
     Queue::fake();
     $target = limitRetryTarget($this, Platform::LinkedIn);
     limitRetryPublisherThrows(LinkedInPublisher::class, LinkedInPublishException::fromApiResponse(limitRetryResponse(429, ['message' => 'Throttled'])));
@@ -193,7 +193,7 @@ test('a limit retries after 1h, 2h and 4h through the scheduler, then fails with
     Queue::assertPushed(SendNotification::class, fn (SendNotification $job): bool => $job->type === Type::PostFailed);
 });
 
-test('a limit that lifts publishes on the next attempt', function () {
+test('a limit that lifts publishes on the next attempt', function (): void {
     Queue::fake();
     $target = limitRetryTarget($this, Platform::LinkedIn);
     $publisher = Mockery::mock(LinkedInPublisher::class);
@@ -213,7 +213,7 @@ test('a limit that lifts publishes on the next attempt', function () {
     Queue::assertPushed(SendNotification::class, fn (SendNotification $job): bool => $job->type === Type::PostPublished);
 });
 
-test('a later reset time from the network wins over the backoff, capped at 24 hours', function (array $headers, array $body, int $expectedSeconds) {
+test('a later reset time from the network wins over the backoff, capped at 24 hours', function (array $headers, array $body, int $expectedSeconds): void {
     Queue::fake();
     $target = limitRetryTarget($this, Platform::LinkedIn);
     limitRetryPublisherThrows(LinkedInPublisher::class, LinkedInPublishException::fromApiResponse(limitRetryResponse(429, $body, $headers)));
@@ -232,7 +232,7 @@ test('a later reset time from the network wins over the backoff, capped at 24 ho
     'Meta BUC regain access' => [['X-Business-Use-Case-Usage' => json_encode(['123' => [['type' => 'pages', 'call_count' => 100, 'estimated_time_to_regain_access' => 300]]])], [], 18000],
 ]);
 
-test('a bluesky 429 retries when the pds RateLimit-Reset says the limit lifts', function () {
+test('a bluesky 429 retries when the pds RateLimit-Reset says the limit lifts', function (): void {
     Queue::fake();
     $target = limitRetryTarget($this, Platform::Bluesky);
     $resetAt = now()->addHours(3)->startOfSecond();
@@ -249,7 +249,7 @@ test('a bluesky 429 retries when the pds RateLimit-Reset says the limit lifts', 
         ->and($target->fresh()->retry_at->toIso8601String())->toBe($resetAt->toIso8601String());
 });
 
-test('a permanent refusal still fails at once', function (Platform $platform, string $publisherClass, Closure $refusal) {
+test('a permanent refusal still fails at once', function (Platform $platform, string $publisherClass, Closure $refusal): void {
     Queue::fake();
     $target = limitRetryTarget($this, $platform);
     limitRetryPublisherThrows($publisherClass, $refusal());
@@ -267,7 +267,7 @@ test('a permanent refusal still fails at once', function (Platform $platform, st
     'instagram media format' => [Platform::Instagram, InstagramPublisher::class, fn (): SocialPublishException => InstagramPublishException::fromApiResponse(limitRetryResponse(400, ['error' => ['code' => 36003, 'error_subcode' => 2207009, 'message' => 'Aspect ratio']]))],
 ]);
 
-test('a job that runs before retry_at does nothing', function () {
+test('a job that runs before retry_at does nothing', function (): void {
     $target = limitRetryTarget($this, Platform::LinkedIn, [
         'publish_status' => PlatformStatus::Retrying,
         'retry_at' => now()->addHour(),
@@ -283,7 +283,7 @@ test('a job that runs before retry_at does nothing', function () {
     expect($target->fresh()->publish_status)->toBe(PlatformStatus::Retrying);
 });
 
-test('a due retry survives a worker restart: the scheduler dispatches it once from the database', function () {
+test('a due retry survives a worker restart: the scheduler dispatches it once from the database', function (): void {
     Queue::fake();
     $target = limitRetryTarget($this, Platform::LinkedIn, [
         'publish_status' => PlatformStatus::Retrying,
@@ -305,7 +305,7 @@ test('a due retry survives a worker restart: the scheduler dispatches it once fr
         ->and($notDue->fresh()->retry_at)->not->toBeNull();
 });
 
-test('recovering stuck posts never fails a target waiting for a limit', function () {
+test('recovering stuck posts never fails a target waiting for a limit', function (): void {
     $target = limitRetryTarget($this, Platform::LinkedIn, [
         'publish_status' => PlatformStatus::Retrying,
         'retry_at' => now()->addHours(3),
@@ -319,7 +319,7 @@ test('recovering stuck posts never fails a target waiting for a limit', function
         ->and($target->fresh()->status)->toBe(PostStatus::Publishing);
 });
 
-test('a claimed retry whose worker died is timed out by recover after an hour', function () {
+test('a claimed retry whose worker died is timed out by recover after an hour', function (): void {
     Queue::fake();
     $target = limitRetryTarget($this, Platform::LinkedIn, [
         'publish_status' => PlatformStatus::Retrying,
@@ -336,7 +336,7 @@ test('a claimed retry whose worker died is timed out by recover after an hour', 
         ->and($target->fresh()->status)->toBe(PostStatus::Failed);
 });
 
-test('a thread refused for a limit midway resumes after the live segments without posting them again', function () {
+test('a thread refused for a limit midway resumes after the live segments without posting them again', function (): void {
     Queue::fake();
     $target = limitRetryTarget($this, Platform::Mastodon, [
         'content' => 'Root',
@@ -372,7 +372,7 @@ test('a thread refused for a limit midway resumes after the live segments withou
         ->and(Http::recorded(fn ($request): bool => data_get($request->data(), 'status') === 'Two'))->toHaveCount(1);
 });
 
-test('a refused tiktok publish_id is dropped so the retry starts a new publish', function () {
+test('a refused tiktok publish_id is dropped so the retry starts a new publish', function (): void {
     Queue::fake();
     $target = limitRetryTarget($this, Platform::TikTok, [
         'error_context' => [
@@ -389,7 +389,7 @@ test('a refused tiktok publish_id is dropped so the retry starts a new publish',
         ->and(data_get($target->fresh()->error_context, PublishCheckpoint::TIKTOK_STATUS))->toBeNull();
 });
 
-test('a limit wait drops the x media and alt text checkpoints so the retry uploads the media again', function () {
+test('a limit wait drops the x media and alt text checkpoints so the retry uploads the media again', function (): void {
     Queue::fake();
     $threadProgress = [['id' => '1', 'hash' => 'root-hash']];
     $target = limitRetryTarget($this, Platform::X, [

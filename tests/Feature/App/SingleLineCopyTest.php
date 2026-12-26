@@ -21,7 +21,7 @@ function singleLineCopyLength(string $translation): int
         ->max();
 }
 
-test('single-line copy stays within its length in every locale', function (string $locale) {
+test('single-line copy stays within its length in every locale', function (string $locale): void {
     $budgets = require base_path('tests/fixtures/single-line-copy.php');
     $files = [];
     $tooLong = [];

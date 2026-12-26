@@ -10,7 +10,7 @@ function slotsBetweenMondayWednesdaySchedule(): PostingSchedule
     return PostingSchedule::empty()->withTime(1, '09:00')->withTime(3, '09:00');
 }
 
-test('returns every slot inside the range in ascending UTC order', function () {
+test('returns every slot inside the range in ascending UTC order', function (): void {
     $slots = slotsBetweenMondayWednesdaySchedule()->slotsBetween(
         CarbonImmutable::parse('2026-10-05 00:00', 'UTC'),
         CarbonImmutable::parse('2026-10-18 23:59', 'UTC'),
@@ -25,7 +25,7 @@ test('returns every slot inside the range in ascending UTC order', function () {
     ]);
 });
 
-test('an until before after returns nothing', function () {
+test('an until before after returns nothing', function (): void {
     $slots = slotsBetweenMondayWednesdaySchedule()->slotsBetween(
         CarbonImmutable::parse('2026-10-10 00:00', 'UTC'),
         CarbonImmutable::parse('2026-10-05 00:00', 'UTC'),
@@ -35,7 +35,7 @@ test('an until before after returns nothing', function () {
     expect($slots)->toBe([]);
 });
 
-test('an empty schedule returns nothing', function () {
+test('an empty schedule returns nothing', function (): void {
     $slots = PostingSchedule::empty()->slotsBetween(
         CarbonImmutable::parse('2026-10-05 00:00', 'UTC'),
         CarbonImmutable::parse('2026-10-18 00:00', 'UTC'),
@@ -45,7 +45,7 @@ test('an empty schedule returns nothing', function () {
     expect($slots)->toBe([]);
 });
 
-test('a far future until stops at the 2037 ceiling', function () {
+test('a far future until stops at the 2037 ceiling', function (): void {
     $slots = PostingSchedule::empty()->withTime(1, '09:00')->slotsBetween(
         CarbonImmutable::parse('2026-10-05 00:00', 'UTC'),
         CarbonImmutable::parse('2040-01-01 00:00', 'UTC'),
@@ -56,7 +56,7 @@ test('a far future until stops at the 2037 ceiling', function () {
         ->and(end($slots)->lessThanOrEqualTo(CarbonImmutable::parse(PostingSchedule::MAX_INSTANT, 'UTC')))->toBeTrue();
 });
 
-test('a slot exactly at until is included and one exactly at after is excluded', function () {
+test('a slot exactly at until is included and one exactly at after is excluded', function (): void {
     $slots = slotsBetweenMondayWednesdaySchedule()->slotsBetween(
         CarbonImmutable::parse('2026-10-05 09:00', 'UTC'),
         CarbonImmutable::parse('2026-10-07 09:00', 'UTC'),

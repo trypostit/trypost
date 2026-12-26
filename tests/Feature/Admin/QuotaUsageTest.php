@@ -10,7 +10,7 @@ use App\Support\Admin\Quota\YouTubeQuota;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set('admin.quotas.youtube', [
         'enabled' => true,
         'project_id' => 'trypost-test',
@@ -20,7 +20,7 @@ beforeEach(function () {
     config()->set('admin.quotas.x', ['enabled' => true, 'bearer_token' => 'x-bearer']);
 });
 
-test('the cards show the latest readings, each YouTube quota with its daily limit and label', function () {
+test('the cards show the latest readings, each YouTube quota with its daily limit and label', function (): void {
     $youtube = ['quotas' => [['metric' => 'youtube.googleapis.com/video_insert', 'usage' => 25, 'limits' => [['name' => 'defaultVideoInsertPerDayPerProject', 'value' => 100]]]], 'since' => now('America/Los_Angeles')->startOfDay()->utc()->toIso8601String()];
     $x = ['credits' => ['total_balance' => 54.2], 'usage' => ['project_usage' => 12254]];
     QuotaSnapshot::put(QuotaSource::YouTube, $youtube);
@@ -36,7 +36,7 @@ test('the cards show the latest readings, each YouTube quota with its daily limi
         ->and($cards['youtube'])->not->toHaveKey('uploads_today');
 });
 
-test('the x card estimates the cost of every day of the range', function () {
+test('the x card estimates the cost of every day of the range', function (): void {
     $today = now('UTC')->toDateString();
     $yesterday = now('UTC')->subDay()->toDateString();
     QuotaSnapshot::put(QuotaSource::X, ['usage' => ['daily_project_usage' => [
@@ -52,7 +52,7 @@ test('the x card estimates the cost of every day of the range', function () {
         ->and($x['prices'])->toBe(['read_micros' => 5_000, 'plain_micros' => 15_000, 'with_link_micros' => 200_000]);
 });
 
-test('the x daily usage is cut to the chosen range', function () {
+test('the x daily usage is cut to the chosen range', function (): void {
     $today = now('UTC')->toDateString();
     $old = now('UTC')->subDays(40)->toDateString();
     QuotaSnapshot::put(QuotaSource::X, ['usage' => ['project_usage' => 1, 'daily_project_usage' => [
@@ -69,7 +69,7 @@ test('the x daily usage is cut to the chosen range', function () {
         ->and($cards['x']['estimate'])->toHaveCount(7);
 });
 
-test('the quotas page shows 7, 30, 60 or 90 days of X, 30 by default', function () {
+test('the quotas page shows 7, 30, 60 or 90 days of X, 30 by default', function (): void {
     $this->actingAs(admin());
 
     $this->get(route('admin.quotas.index'))
@@ -84,7 +84,7 @@ test('the quotas page shows 7, 30, 60 or 90 days of X, 30 by default', function 
         ->assertSessionHasErrors('range');
 });
 
-test('a source that is off reads as not configured', function () {
+test('a source that is off reads as not configured', function (): void {
     config()->set('admin.quotas.youtube.enabled', false);
     config()->set('admin.quotas.x.bearer_token', null);
 
@@ -94,7 +94,7 @@ test('a source that is off reads as not configured', function () {
         ->and($cards['x']['configured'])->toBeFalse();
 });
 
-test('the admin quotas page renders both cards', function () {
+test('the admin quotas page renders both cards', function (): void {
     $this->actingAs(admin())
         ->get(route('admin.quotas.index'))
         ->assertOk()
@@ -105,7 +105,7 @@ test('the admin quotas page renders both cards', function () {
         );
 });
 
-test('a youtube quota without a limit named per day takes its highest limit, and an unknown quota is named from its metric', function () {
+test('a youtube quota without a limit named per day takes its highest limit, and an unknown quota is named from its metric', function (): void {
     expect(YouTubeQuota::present(['metric' => 'youtube.googleapis.com/channels_list', 'usage' => 3, 'limits' => [['name' => 'perMinute', 'value' => 10], ['name' => 'perHour', 'value' => 60]]]))
         ->toBe(['key' => 'channels_list', 'label' => 'Channels List', 'usage' => 3, 'daily_limit' => 60])
         ->and(YouTubeQuota::present(['metric' => 'youtube.googleapis.com/default', 'usage' => 0, 'limits' => []]))

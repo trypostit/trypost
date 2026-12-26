@@ -13,7 +13,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('medias', function (Blueprint $table) {
+        Schema::create('medias', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('group_id')->nullable()->index();
             $table->uuidMorphs('mediable');

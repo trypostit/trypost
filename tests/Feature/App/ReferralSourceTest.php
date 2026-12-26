@@ -10,7 +10,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Bus;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->user = User::factory()->create(['referral_source' => null, 'created_at' => now()->subDays(2)]);
@@ -23,7 +23,7 @@ beforeEach(function () {
     subscribeAccount($this->user->account);
 });
 
-test('a user inside the app who has not answered is asked where they found us', function () {
+test('a user inside the app who has not answered is asked where they found us', function (): void {
     $this->actingAs($this->user->fresh())
         ->get(route('app.calendar'))
         ->assertOk()
@@ -33,7 +33,7 @@ test('a user inside the app who has not answered is asked where they found us', 
         ));
 });
 
-test('the question is not shared once answered, on self-hosted, before app access or in the first hour', function (Closure $setup) {
+test('the question is not shared once answered, on self-hosted, before app access or in the first hour', function (Closure $setup): void {
     $setup($this->user);
 
     $this->actingAs($this->user->fresh())
@@ -48,7 +48,7 @@ test('the question is not shared once answered, on self-hosted, before app acces
     'signed up less than an hour ago' => [fn (User $user) => $user->forceFill(['created_at' => now()->subMinutes(59)])->save()],
 ]);
 
-test('the question shows on the first page after subscribing, though Welcome was seen without app access', function (Closure $access) {
+test('the question shows on the first page after subscribing, though Welcome was seen without app access', function (Closure $access): void {
     $this->user->account->subscriptions()->delete();
 
     $this->actingAs($this->user->fresh())
@@ -69,7 +69,7 @@ test('the question shows on the first page after subscribing, though Welcome was
     'subscription' => [fn (Account $account) => subscribeAccount($account)],
 ]);
 
-test('whether to ask is cached for five minutes', function () {
+test('whether to ask is cached for five minutes', function (): void {
     $this->user->forceFill(['created_at' => now()->subMinutes(58)])->save();
 
     $this->actingAs($this->user->fresh())
@@ -89,7 +89,7 @@ test('whether to ask is cached for five minutes', function () {
         ->assertInertia(fn ($page) => $page->whereNotNull('referralSources'));
 });
 
-test('answering stores the source, mirrors it to PostHog and goes back', function () {
+test('answering stores the source, mirrors it to PostHog and goes back', function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test']);
     Bus::fake();
 
@@ -112,7 +112,7 @@ test('answering stores the source, mirrors it to PostHog and goes back', functio
         ->assertInertia(fn ($page) => $page->where('referralSources', null));
 });
 
-test('answering requires a valid source', function (array $payload) {
+test('answering requires a valid source', function (array $payload): void {
     $this->actingAs($this->user->fresh())
         ->post(route('app.referral-source.store'), $payload)
         ->assertSessionHasErrors('referral_source');

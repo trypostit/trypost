@@ -14,7 +14,7 @@ use App\Services\PostHogService;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
 
     $this->account = Account::factory()->create();
@@ -26,13 +26,13 @@ beforeEach(function () {
     ]);
 });
 
-test('job is queued on the posthog queue', function () {
+test('job is queued on the posthog queue', function (): void {
     $job = new IdentifyConnectedPlatforms((string) Str::uuid());
 
     expect($job->queue)->toBe('posthog');
 });
 
-test('handle identifies the owner and groups with connected platforms', function () {
+test('handle identifies the owner and groups with connected platforms', function (): void {
     Queue::fake();
 
     SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
@@ -58,7 +58,7 @@ test('handle identifies the owner and groups with connected platforms', function
     });
 });
 
-test('handle keeps the account union when another workspace connects', function () {
+test('handle keeps the account union when another workspace connects', function (): void {
     Queue::fake();
 
     SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
@@ -96,7 +96,7 @@ test('handle keeps the account union when another workspace connects', function 
     });
 });
 
-test('handle identifies the owner without disconnected platforms', function () {
+test('handle identifies the owner without disconnected platforms', function (): void {
     Queue::fake();
 
     SocialAccount::factory()->linkedin()->create([
@@ -123,7 +123,7 @@ test('handle identifies the owner without disconnected platforms', function () {
     });
 });
 
-test('handle returns silently when the workspace does not exist', function () {
+test('handle returns silently when the workspace does not exist', function (): void {
     Queue::fake();
 
     (new IdentifyConnectedPlatforms((string) Str::uuid()))->handle(app(PostHogService::class));
@@ -131,7 +131,7 @@ test('handle returns silently when the workspace does not exist', function () {
     Queue::assertNothingPushed();
 });
 
-test('handle does not push when PostHog is disabled', function () {
+test('handle does not push when PostHog is disabled', function (): void {
     config(['services.posthog.api_key' => null]);
     Queue::fake();
 

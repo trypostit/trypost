@@ -6,12 +6,12 @@ use App\Models\Account;
 use App\Models\Offer;
 use App\Models\User;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set('trypost.self_hosted', false);
     $this->offer = Offer::factory()->create(['slug' => 'black-friday-2026']);
 });
 
-test('an offer opened on the register page survives a trip to login and back to signup', function () {
+test('an offer opened on the register page survives a trip to login and back to signup', function (): void {
     $page = visit(route('register', ['offer' => 'black-friday-2026']));
     waitFor($page, '@register-log-in-link');
 
@@ -35,7 +35,7 @@ test('an offer opened on the register page survives a trip to login and back to 
         ->toBe([$this->offer->id]);
 });
 
-test('an offer opened on the login page survives a trip to signup and back to login', function () {
+test('an offer opened on the login page survives a trip to signup and back to login', function (): void {
     $account = Account::factory()->create();
     $owner = User::factory()->create(['account_id' => $account->id, 'email' => 'returning@example.com']);
     $account->update(['owner_id' => $owner->id]);
@@ -61,7 +61,7 @@ test('an offer opened on the login page survives a trip to signup and back to lo
     expect($account->offers()->pluck('offers.id')->all())->toBe([$this->offer->id]);
 });
 
-test('a link to an unknown offer signs the visitor up without one', function () {
+test('a link to an unknown offer signs the visitor up without one', function (): void {
     $page = visit(route('register', ['offer' => 'no-such-offer']));
     waitFor($page, '@register-name');
 

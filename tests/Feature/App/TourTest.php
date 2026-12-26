@@ -10,7 +10,7 @@ use App\Models\Workspace;
 use App\Services\PostHogService;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create([
         'account_id' => $this->user->account_id,
@@ -21,7 +21,7 @@ beforeEach(function () {
     subscribeAccount($this->user->account);
 });
 
-test('how a tour ended is tracked for the workspace account, with the step reached', function (string $outcome, TourEvent $event, int $step) {
+test('how a tour ended is tracked for the workspace account, with the step reached', function (string $outcome, TourEvent $event, int $step): void {
     enablePostHog();
     Queue::fake([CaptureAccountEvent::class]);
 
@@ -38,7 +38,7 @@ test('how a tour ended is tracked for the workspace account, with the step reach
     'skipped' => ['skipped', TourEvent::Skipped, 2],
 ]);
 
-test('an unknown tour or outcome, or a step past the last, is refused and tracks nothing', function (array $payload, string $field) {
+test('an unknown tour or outcome, or a step past the last, is refused and tracks nothing', function (array $payload, string $field): void {
     enablePostHog();
     Queue::fake([CaptureAccountEvent::class]);
 
@@ -55,7 +55,7 @@ test('an unknown tour or outcome, or a step past the last, is refused and tracks
     'no step' => [['step' => 0], 'step'],
 ]);
 
-test('the queued job hands the end of a tour to PostHog for the user and their account', function (string $outcome, string $event, int $step) {
+test('the queued job hands the end of a tour to PostHog for the user and their account', function (string $outcome, string $event, int $step): void {
     enablePostHog();
 
     $this->mock(PostHogService::class)

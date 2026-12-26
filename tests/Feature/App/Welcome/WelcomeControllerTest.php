@@ -24,18 +24,18 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Route;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
     $this->user = User::factory()->create();
 });
 
-test('welcome redirects to the persona step', function () {
+test('welcome redirects to the persona step', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.welcome'))
         ->assertRedirect(route('app.welcome.persona'));
 });
 
-test('persona renders for an unsubscribed account', function () {
+test('persona renders for an unsubscribed account', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.welcome.persona'))
         ->assertOk()
@@ -45,7 +45,7 @@ test('persona renders for an unsubscribed account', function () {
         );
 });
 
-test('persona requires a valid selection', function (array $payload) {
+test('persona requires a valid selection', function (array $payload): void {
     $this->actingAs($this->user)
         ->post(route('app.welcome.persona.store'), $payload)
         ->assertSessionHasErrors('persona');
@@ -56,7 +56,7 @@ test('persona requires a valid selection', function (array $payload) {
     'invalid' => [['persona' => 'not-a-persona']],
 ]);
 
-test('persona store saves the selection mirrors it to PostHog and advances to goals', function () {
+test('persona store saves the selection mirrors it to PostHog and advances to goals', function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test']);
     Bus::fake();
 
@@ -71,13 +71,13 @@ test('persona store saves the selection mirrors it to PostHog and advances to go
         && data_get($event->payload, 'properties.persona') === Persona::Agency->value);
 });
 
-test('goals redirects to persona until a persona is selected', function () {
+test('goals redirects to persona until a persona is selected', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.welcome.goals'))
         ->assertRedirect(route('app.welcome.persona'));
 });
 
-test('goals renders after a persona is selected', function () {
+test('goals renders after a persona is selected', function (): void {
     $this->user->update(['persona' => Persona::Agency->value]);
 
     $this->actingAs($this->user->fresh())
@@ -89,7 +89,7 @@ test('goals renders after a persona is selected', function () {
         );
 });
 
-test('goals requires at least one valid goal', function (array $goals, string $error) {
+test('goals requires at least one valid goal', function (array $goals, string $error): void {
     $this->user->update(['persona' => Persona::Agency->value]);
 
     $this->actingAs($this->user->fresh())
@@ -102,7 +102,7 @@ test('goals requires at least one valid goal', function (array $goals, string $e
     'invalid' => [['not-a-goal'], 'goals.0'],
 ]);
 
-test('goals store saves choices mirrors them to PostHog and advances to software', function () {
+test('goals store saves choices mirrors them to PostHog and advances to software', function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test']);
     Bus::fake();
     $this->user->update(['persona' => Persona::Creator->value]);
@@ -119,7 +119,7 @@ test('goals store saves choices mirrors them to PostHog and advances to software
         && data_get($event->payload, 'properties.goals') === $goals);
 });
 
-test('software redirects to goals until a goal is selected', function () {
+test('software redirects to goals until a goal is selected', function (): void {
     $this->user->update(['persona' => Persona::Agency->value]);
 
     $this->actingAs($this->user->fresh())
@@ -127,7 +127,7 @@ test('software redirects to goals until a goal is selected', function () {
         ->assertRedirect(route('app.welcome.goals'));
 });
 
-test('software renders after goals are selected', function () {
+test('software renders after goals are selected', function (): void {
     completeWelcomeThroughGoals($this->user);
 
     $this->actingAs($this->user->fresh())
@@ -142,7 +142,7 @@ test('software renders after goals are selected', function () {
         );
 });
 
-test('software requires a valid selection', function (array $payload) {
+test('software requires a valid selection', function (array $payload): void {
     completeWelcomeThroughGoals($this->user);
 
     $this->actingAs($this->user->fresh())
@@ -155,7 +155,7 @@ test('software requires a valid selection', function (array $payload) {
     'invalid' => [['previous_software' => 'not-a-tool']],
 ]);
 
-test('software store saves the selection, mirrors it to PostHog and advances to plan', function (PreviousSoftware $software) {
+test('software store saves the selection, mirrors it to PostHog and advances to plan', function (PreviousSoftware $software): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test']);
     Bus::fake();
     completeWelcomeThroughGoals($this->user);
@@ -176,7 +176,7 @@ test('software store saves the selection, mirrors it to PostHog and advances to 
     'no tool yet' => [PreviousSoftware::None],
 ]);
 
-test('plan redirects to software until a tool is selected', function () {
+test('plan redirects to software until a tool is selected', function (): void {
     completeWelcomeThroughGoals($this->user);
 
     $this->actingAs($this->user->fresh())
@@ -188,7 +188,7 @@ test('plan redirects to software until a tool is selected', function () {
         ->assertRedirect(route('app.welcome.software'));
 });
 
-test('plan shows the Socials plan', function () {
+test('plan shows the Socials plan', function (): void {
     completeWelcomeThroughSoftware($this->user);
 
     $this->actingAs($this->user->fresh())
@@ -201,7 +201,7 @@ test('plan shows the Socials plan', function () {
         );
 });
 
-test('plan sends a claimed trial offer only to an account that may use it', function (Closure $setup, bool $claims, bool $offered) {
+test('plan sends a claimed trial offer only to an account that may use it', function (Closure $setup, bool $claims, bool $offered): void {
     $trial = Offer::factory()->freeTrial()->create();
     completeWelcomeThroughSoftware($this->user);
     $setup($this->user);
@@ -236,7 +236,7 @@ test('plan sends a claimed trial offer only to an account that may use it', func
     ]), true, false],
 ]);
 
-test('plan store sends the owner to Stripe checkout on the Socials monthly price', function () {
+test('plan store sends the owner to Stripe checkout on the Socials monthly price', function (): void {
     completeWelcomeThroughSoftware($this->user);
     $socials = Plan::where('slug', Slug::Socials)->firstOrFail();
     $socials->update([
@@ -258,7 +258,7 @@ test('plan store sends the owner to Stripe checkout on the Socials monthly price
         ->assertRedirect('https://checkout.stripe.test/session');
 });
 
-test('plan store fails loudly when the Socials price is not configured', function () {
+test('plan store fails loudly when the Socials price is not configured', function (): void {
     completeWelcomeThroughSoftware($this->user);
     Plan::where('slug', Slug::Socials)->update(['stripe_monthly_price_id' => null]);
 
@@ -269,7 +269,7 @@ test('plan store fails loudly when the Socials price is not configured', functio
         ->assertStatus(500);
 });
 
-test('a welcome step stores a locale change and stays on the page', function () {
+test('a welcome step stores a locale change and stays on the page', function (): void {
     completeWelcomeThroughGoals($this->user);
 
     $this->actingAs($this->user->fresh())
@@ -281,7 +281,7 @@ test('a welcome step stores a locale change and stays on the page', function () 
     expect($this->user->fresh()->locale)->toBe(Locale::PortugueseBrazil);
 });
 
-test('completed welcome steps remain reachable when going back', function () {
+test('completed welcome steps remain reachable when going back', function (): void {
     attachCurrentWorkspace($this->user);
     $this->user->update([
         'persona' => Persona::Agency->value,
@@ -310,7 +310,7 @@ test('completed welcome steps remain reachable when going back', function () {
         ->assertInertia(fn ($page) => $page->component('app/welcome/Plan', false));
 });
 
-test('welcome funnel captures every step up to the plan, in order', function () {
+test('welcome funnel captures every step up to the plan, in order', function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test']);
     Bus::fake();
     $workspace = attachCurrentWorkspace($this->user);
@@ -354,7 +354,7 @@ test('welcome funnel captures every step up to the plan, in order', function () 
     expect($captured)->toBe($funnel);
 });
 
-test('welcome steps no longer share a workspace summary', function () {
+test('welcome steps no longer share a workspace summary', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.welcome.persona'))
         ->assertInertia(fn ($page) => $page
@@ -363,7 +363,7 @@ test('welcome steps no longer share a workspace summary', function () {
         );
 });
 
-test('welcome steps redirect to calendar for subscribed accounts', function (string $routeName, string $method, array $payload = []) {
+test('welcome steps redirect to calendar for subscribed accounts', function (string $routeName, string $method, array $payload = []): void {
     subscribeAccount($this->user->account);
 
     $this->actingAs($this->user->fresh());
@@ -384,7 +384,7 @@ test('welcome steps redirect to calendar for subscribed accounts', function (str
     'plan store' => ['app.welcome.plan.store', 'post'],
 ]);
 
-test('welcome steps redirect to calendar in self hosted mode', function (string $routeName, string $method, array $payload = []) {
+test('welcome steps redirect to calendar in self hosted mode', function (string $routeName, string $method, array $payload = []): void {
     config(['trypost.self_hosted' => true]);
 
     $this->actingAs($this->user);
@@ -405,7 +405,7 @@ test('welcome steps redirect to calendar in self hosted mode', function (string 
     'plan store' => ['app.welcome.plan.store', 'post'],
 ]);
 
-test('old onboarding routes are not registered', function (string $routeName) {
+test('old onboarding routes are not registered', function (string $routeName): void {
     expect(Route::has($routeName))->toBeFalse();
 })->with([
     'index' => 'app.onboarding',
@@ -424,7 +424,7 @@ test('old onboarding routes are not registered', function (string $routeName) {
     'checkout' => 'app.onboarding.checkout',
 ]);
 
-test('members cannot start Stripe checkout from welcome', function (bool $withWorkspace) {
+test('members cannot start Stripe checkout from welcome', function (bool $withWorkspace): void {
     $member = User::factory()->create(['account_id' => $this->user->account_id]);
     completeWelcomeThroughGoals($member);
 
@@ -442,7 +442,7 @@ test('members cannot start Stripe checkout from welcome', function (bool $withWo
     'with empty workspace' => [true],
 ]);
 
-test('members without app access are held on the subscription required screen', function (string $routeName, string $method, array $payload = []) {
+test('members without app access are held on the subscription required screen', function (string $routeName, string $method, array $payload = []): void {
     $member = User::factory()->create(['account_id' => $this->user->account_id]);
 
     $this->actingAs($member->fresh());
@@ -463,7 +463,7 @@ test('members without app access are held on the subscription required screen', 
     'plan store' => ['app.welcome.plan.store', 'post'],
 ]);
 
-test('subscription required screen renders for members without app access', function () {
+test('subscription required screen renders for members without app access', function (): void {
     $member = User::factory()->create(['account_id' => $this->user->account_id]);
 
     $this->actingAs($member->fresh())
@@ -475,13 +475,13 @@ test('subscription required screen renders for members without app access', func
         );
 });
 
-test('subscription required screen sends owners back to the welcome flow', function () {
+test('subscription required screen sends owners back to the welcome flow', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.welcome.subscription-required'))
         ->assertRedirect(route('app.welcome.plan'));
 });
 
-test('subscription required screen sends subscribed users to the calendar', function () {
+test('subscription required screen sends subscribed users to the calendar', function (): void {
     subscribeAccount($this->user->account);
 
     $this->actingAs($this->user->fresh())
@@ -489,7 +489,7 @@ test('subscription required screen sends subscribed users to the calendar', func
         ->assertRedirect(route('app.calendar'));
 });
 
-test('subscription required screen sends members with app access to the calendar', function () {
+test('subscription required screen sends members with app access to the calendar', function (): void {
     ['owner' => $owner, 'member' => $member] = strandedMemberOnSharedAccount();
     subscribeAccount($owner->account);
 
@@ -498,7 +498,7 @@ test('subscription required screen sends members with app access to the calendar
         ->assertRedirect(route('app.calendar'));
 });
 
-test('subscription required screen redirects to calendar in self hosted mode', function () {
+test('subscription required screen redirects to calendar in self hosted mode', function (): void {
     config(['trypost.self_hosted' => true]);
 
     $member = User::factory()->create(['account_id' => $this->user->account_id]);
@@ -508,7 +508,7 @@ test('subscription required screen redirects to calendar in self hosted mode', f
         ->assertRedirect(route('app.calendar'));
 });
 
-test('welcome sends members with app access to the calendar', function () {
+test('welcome sends members with app access to the calendar', function (): void {
     ['owner' => $owner, 'member' => $member] = strandedMemberOnSharedAccount();
     subscribeAccount($owner->account);
 
@@ -529,7 +529,7 @@ function attachCurrentWorkspace(User $user): Workspace
     return $workspace;
 }
 
-test('the plan step sends the current offer', function () {
+test('the plan step sends the current offer', function (): void {
     completeWelcomeThroughSoftware($this->user);
     $offer = Offer::factory()->create(['slug' => 'black-friday-2026']);
     $this->user->account->offers()->attach($offer, ['claimed_at' => now()]);
@@ -544,7 +544,7 @@ test('the plan step sends the current offer', function () {
         );
 });
 
-test('the plan step sends no offer once it expired', function () {
+test('the plan step sends no offer once it expired', function (): void {
     completeWelcomeThroughSoftware($this->user);
     $offer = Offer::factory()->create(['ends_at' => now()->addHour()]);
     $this->user->account->offers()->attach($offer, ['claimed_at' => now()]);
@@ -559,7 +559,7 @@ test('the plan step sends no offer once it expired', function () {
         );
 });
 
-test('plan store hands checkout the offer it tracked', function () {
+test('plan store hands checkout the offer it tracked', function (): void {
     completeWelcomeThroughSoftware($this->user);
     Plan::where('slug', Slug::Socials)->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
     $offer = Offer::factory()->create();
@@ -576,7 +576,7 @@ test('plan store hands checkout the offer it tracked', function () {
         ->assertRedirect('https://checkout.stripe.test/session');
 });
 
-test('an owner who arrived without an offer link sees the default on the plan step and checks out with it', function () {
+test('an owner who arrived without an offer link sees the default on the plan step and checks out with it', function (): void {
     completeWelcomeThroughSoftware($this->user);
     Plan::where('slug', Slug::Socials)->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
     $default = Offer::factory()->firstMonth()->asDefault()->create();
@@ -596,7 +596,7 @@ test('an owner who arrived without an offer link sees the default on the plan st
         ->assertRedirect('https://checkout.stripe.test/session');
 });
 
-test('the plan step sends the banner only for an offer that shows one', function () {
+test('the plan step sends the banner only for an offer that shows one', function (): void {
     app('translator')->addLines([
         'offers.black_friday_2026.name' => 'Black Friday',
         'offers.black_friday_2026.headline' => '50% off your first 3 months',
@@ -609,7 +609,7 @@ test('the plan step sends the banner only for an offer that shows one', function
         ->assertInertia(fn ($page) => $page->where('offer.has_banner', false));
 });
 
-test('the plan step sends the offer copy only when it exists in the user\'s language', function (string $locale, bool $hasCopy) {
+test('the plan step sends the offer copy only when it exists in the user\'s language', function (string $locale, bool $hasCopy): void {
     app('translator')->addLines([
         'offers.black_friday_2026.name' => 'Black Friday',
         'offers.black_friday_2026.headline' => '50% off your first 3 months',
@@ -634,7 +634,7 @@ test('the plan step sends the offer copy only when it exists in the user\'s lang
     'english copy only for a portuguese user' => ['pt-BR', false],
 ]);
 
-test('a trial without a card starts in the app, without Stripe', function () {
+test('a trial without a card starts in the app, without Stripe', function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test']);
     Bus::fake();
     completeWelcomeThroughSoftware($this->user);
@@ -662,7 +662,7 @@ test('a trial without a card starts in the app, without Stripe', function () {
     Bus::assertNotDispatched(CaptureAccountEvent::class, fn (CaptureAccountEvent $job): bool => $job->event === CheckoutEvent::Started);
 });
 
-test('a second submit does not start the trial without a card again', function () {
+test('a second submit does not start the trial without a card again', function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test']);
     Bus::fake();
     completeWelcomeThroughSoftware($this->user);
@@ -677,7 +677,7 @@ test('a second submit does not start the trial without a card again', function (
     Bus::assertDispatchedTimes(CaptureAccountEvent::class, 1);
 });
 
-test('a trial without a card whose last place went opens the full price checkout instead of a free trial', function () {
+test('a trial without a card whose last place went opens the full price checkout instead of a free trial', function (): void {
     completeWelcomeThroughSoftware($this->user);
     Plan::where('slug', Slug::Socials)->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
     $offer = Offer::factory()->trial(7)->withoutCard()->limitedTo(1)->create();
@@ -698,7 +698,7 @@ test('a trial without a card whose last place went opens the full price checkout
         ->and($this->user->account->fresh()->hasAppAccess())->toBeFalse();
 });
 
-test('an offer that ends before the plan is submitted opens the full price checkout', function () {
+test('an offer that ends before the plan is submitted opens the full price checkout', function (): void {
     completeWelcomeThroughSoftware($this->user);
     Plan::where('slug', Slug::Socials)->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
     $offer = Offer::factory()->create(['ends_at' => now()->addHour()]);
@@ -717,7 +717,7 @@ test('an offer that ends before the plan is submitted opens the full price check
         ->assertRedirect('https://checkout.stripe.test/session');
 });
 
-test('when a trial without a card ends the owner loses access and is back at the plan step', function () {
+test('when a trial without a card ends the owner loses access and is back at the plan step', function (): void {
     completeWelcomeThroughSoftware($this->user);
     $socials = Plan::where('slug', Slug::Socials)->firstOrFail();
     $offer = Offer::factory()->trial(7)->withoutCard()->create();
@@ -737,7 +737,7 @@ test('when a trial without a card ends the owner loses access and is back at the
         ->assertInertia(fn ($page) => $page->where('offer', null));
 });
 
-test('an owner on a trial without a card never reaches checkout or a second trial from Welcome', function () {
+test('an owner on a trial without a card never reaches checkout or a second trial from Welcome', function (): void {
     completeWelcomeThroughSoftware($this->user);
     $socials = Plan::where('slug', Slug::Socials)->firstOrFail();
     $socials->update(['stripe_monthly_price_id' => 'price_socials_monthly']);

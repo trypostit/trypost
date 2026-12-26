@@ -5,13 +5,13 @@ declare(strict_types=1);
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
-test('uploadFromUrl returns null for null url', function () {
+test('uploadFromUrl returns null for null url', function (): void {
     $result = uploadFromUrl(null);
 
     expect($result)->toBeNull();
 });
 
-test('uploadFromUrl returns null for failed request', function () {
+test('uploadFromUrl returns null for failed request', function (): void {
     Http::fake([
         '*' => Http::response('Not Found', 404),
     ]);
@@ -21,7 +21,7 @@ test('uploadFromUrl returns null for failed request', function () {
     expect($result)->toBeNull();
 });
 
-test('uploadFromUrl uploads image and returns path', function () {
+test('uploadFromUrl uploads image and returns path', function (): void {
     Storage::fake();
 
     Http::fake([
@@ -36,7 +36,7 @@ test('uploadFromUrl uploads image and returns path', function () {
     Storage::assertExists($result);
 });
 
-test('uploadFromUrl detects png content type', function () {
+test('uploadFromUrl detects png content type', function (): void {
     Storage::fake();
 
     Http::fake([
@@ -48,7 +48,7 @@ test('uploadFromUrl detects png content type', function () {
     expect($result)->toEndWith('.png');
 });
 
-test('uploadFromUrl detects gif content type', function () {
+test('uploadFromUrl detects gif content type', function (): void {
     Storage::fake();
 
     Http::fake([
@@ -60,7 +60,7 @@ test('uploadFromUrl detects gif content type', function () {
     expect($result)->toEndWith('.gif');
 });
 
-test('uploadFromUrl detects webp content type', function () {
+test('uploadFromUrl detects webp content type', function (): void {
     Storage::fake();
 
     Http::fake([
@@ -72,7 +72,7 @@ test('uploadFromUrl detects webp content type', function () {
     expect($result)->toEndWith('.webp');
 });
 
-test('uploadFromUrl uses custom directory', function () {
+test('uploadFromUrl uses custom directory', function (): void {
     Storage::fake();
 
     Http::fake([
@@ -84,8 +84,8 @@ test('uploadFromUrl uses custom directory', function () {
     expect($result)->toContain('avatars/');
 });
 
-test('uploadFromUrl handles exceptions gracefully', function () {
-    Http::fake(function () {
+test('uploadFromUrl handles exceptions gracefully', function (): void {
+    Http::fake(function (): void {
         throw new Exception('Network error');
     });
 
@@ -94,7 +94,7 @@ test('uploadFromUrl handles exceptions gracefully', function () {
     expect($result)->toBeNull();
 });
 
-test('uploadFromUrl returns null for a private-network url and never requests it', function () {
+test('uploadFromUrl returns null for a private-network url and never requests it', function (): void {
     Http::fake();
 
     $result = uploadFromUrl('http://127.0.0.1/evil.jpg');
@@ -103,7 +103,7 @@ test('uploadFromUrl returns null for a private-network url and never requests it
     Http::assertNothingSent();
 });
 
-test('uploadFromUrl attempts the internal fetch when allow_private_network is enabled', function () {
+test('uploadFromUrl attempts the internal fetch when allow_private_network is enabled', function (): void {
     config(['trypost.security.allow_private_network' => true]);
     Storage::fake();
 
@@ -117,7 +117,7 @@ test('uploadFromUrl attempts the internal fetch when allow_private_network is en
     Http::assertSent(fn ($request) => str_contains($request->url(), '127.0.0.1'));
 });
 
-test('uploadFromUrl requests the image uncompressed', function () {
+test('uploadFromUrl requests the image uncompressed', function (): void {
     Storage::fake();
 
     Http::fake([

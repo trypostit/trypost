@@ -30,7 +30,7 @@ function localizedOwner(Locale $locale): User
     return $user;
 }
 
-test('an email is rendered in the recipient locale, not the app default', function () {
+test('an email is rendered in the recipient locale, not the app default', function (): void {
     Mail::fake();
 
     $user = localizedOwner(Locale::PortugueseBrazil);
@@ -50,7 +50,7 @@ test('an email is rendered in the recipient locale, not the app default', functi
     });
 });
 
-test('each recipient gets their own locale for the same mailable', function () {
+test('each recipient gets their own locale for the same mailable', function (): void {
     Mail::fake();
 
     foreach ([Locale::Japanese, Locale::German] as $locale) {
@@ -75,7 +75,7 @@ test('each recipient gets their own locale for the same mailable', function () {
     }
 });
 
-test('the subject and body of a rendered mailable are actually translated', function () {
+test('the subject and body of a rendered mailable are actually translated', function (): void {
     $user = localizedOwner(Locale::PortugueseBrazil);
     $account = SocialAccount::factory()->create([
         'workspace_id' => $user->current_workspace_id,
@@ -96,7 +96,7 @@ test('the subject and body of a rendered mailable are actually translated', func
     $mailable->assertDontSeeInHtml(__('mail.account_disconnected.heading', [], 'en'));
 });
 
-test('an invite is sent in the locale of whoever sent it', function () {
+test('an invite is sent in the locale of whoever sent it', function (): void {
     Mail::fake();
 
     $inviter = localizedOwner(Locale::Spanish);
@@ -113,7 +113,7 @@ test('an invite is sent in the locale of whoever sent it', function () {
     );
 });
 
-test('a paused webhook is reported in the account owner locale', function () {
+test('a paused webhook is reported in the account owner locale', function (): void {
     Mail::fake();
 
     $owner = localizedOwner(Locale::Turkish);

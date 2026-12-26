@@ -13,7 +13,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('social_accounts', function (Blueprint $table) {
+        Schema::create('social_accounts', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('workspace_id');
             $table->string('platform');

@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $this->user = User::factory()->create();
@@ -48,7 +48,7 @@ function destinationPayload(SocialAccount $account): array
     ];
 }
 
-test('the index lists the workspace repurposes', function () {
+test('the index lists the workspace repurposes', function (): void {
     Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -64,7 +64,7 @@ test('the index lists the workspace repurposes', function () {
             ->has('sourceAccounts', 1));
 });
 
-test('only networks we can download from are offered as a source', function () {
+test('only networks we can download from are offered as a source', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.repurposes.index'))
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -72,7 +72,7 @@ test('only networks we can download from are offered as a source', function () {
             ->where('sourceAccounts.0.id', $this->source->id));
 });
 
-test('storing creates a draft and redirects to its page', function () {
+test('storing creates a draft and redirects to its page', function (): void {
     $response = $this->actingAs($this->user)
         ->post(route('app.repurposes.store'), ['source_social_account_id' => $this->source->id]);
 
@@ -83,7 +83,7 @@ test('storing creates a draft and redirects to its page', function () {
     expect($repurpose->status)->toBe(Status::Draft);
 });
 
-test('storing for an account that already has a repurpose redirects to the existing one', function () {
+test('storing for an account that already has a repurpose redirects to the existing one', function (): void {
     $existing = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -96,7 +96,7 @@ test('storing for an account that already has a repurpose redirects to the exist
     expect(Repurpose::count())->toBe(1);
 });
 
-test('the show page renders the repurpose, its destinations and its items', function () {
+test('the show page renders the repurpose, its destinations and its items', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -112,7 +112,7 @@ test('the show page renders the repurpose, its destinations and its items', func
             ->has('items'));
 });
 
-test('updating saves destinations with their platform meta', function () {
+test('updating saves destinations with their platform meta', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -127,7 +127,7 @@ test('updating saves destinations with their platform meta', function () {
     expect($repurpose->fresh()->destinations)->toEqual([$destination]);
 });
 
-test('the status transitions are exposed', function () {
+test('the status transitions are exposed', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -147,7 +147,7 @@ test('the status transitions are exposed', function () {
     expect($repurpose->fresh()->status)->toBe(Status::Disabled);
 });
 
-test('activating without a destination fails validation', function () {
+test('activating without a destination fails validation', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -158,7 +158,7 @@ test('activating without a destination fails validation', function () {
         ->assertSessionHasErrors('destinations');
 });
 
-test('deleting removes the repurpose', function () {
+test('deleting removes the repurpose', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -171,7 +171,7 @@ test('deleting removes the repurpose', function () {
     expect(Repurpose::count())->toBe(0);
 });
 
-test('a member who needs approval cannot create a repurpose', function () {
+test('a member who needs approval cannot create a repurpose', function (): void {
     $requester = User::factory()->create([
         'account_id' => $this->user->account_id,
         'current_workspace_id' => $this->workspace->id,
@@ -183,7 +183,7 @@ test('a member who needs approval cannot create a repurpose', function () {
         ->assertForbidden();
 });
 
-test('a repurpose from another workspace is not reachable', function () {
+test('a repurpose from another workspace is not reachable', function (): void {
     $stranger = Repurpose::factory()->create();
 
     $this->actingAs($this->user)
@@ -191,7 +191,7 @@ test('a repurpose from another workspace is not reachable', function () {
         ->assertNotFound();
 });
 
-test('an account from another workspace cannot become a source', function () {
+test('an account from another workspace cannot become a source', function (): void {
     $stranger = SocialAccount::factory()->create(['platform' => Platform::Instagram]);
 
     $this->actingAs($this->user)
@@ -201,7 +201,7 @@ test('an account from another workspace cannot become a source', function () {
     expect(Repurpose::count())->toBe(0);
 });
 
-test('an account from another workspace cannot become a destination', function () {
+test('an account from another workspace cannot become a destination', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -221,7 +221,7 @@ test('an account from another workspace cannot become a destination', function (
     expect($repurpose->fresh()->destinations)->toBe([]);
 });
 
-test('the source account token never reaches the page', function () {
+test('the source account token never reaches the page', function (): void {
     $this->source->update(['meta' => ['user_token' => 'EAAG-secret-token', 'page_id' => '1']]);
 
     $repurpose = Repurpose::factory()->create([
@@ -234,7 +234,7 @@ test('the source account token never reaches the page', function () {
     }
 });
 
-test('an account from another workspace cannot be set as the source on update', function () {
+test('an account from another workspace cannot be set as the source on update', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -249,7 +249,7 @@ test('an account from another workspace cannot be set as the source on update', 
     expect($repurpose->fresh()->source_social_account_id)->toBe($this->source->id);
 });
 
-test('destination meta errors read as friendly names, not raw array paths', function () {
+test('destination meta errors read as friendly names, not raw array paths', function (): void {
     $pinterest = SocialAccount::factory()->for($this->workspace)->create(['platform' => Platform::Pinterest]);
 
     $repurpose = Repurpose::factory()->create([
@@ -273,7 +273,7 @@ test('destination meta errors read as friendly names, not raw array paths', func
         ]);
 });
 
-test('the destination settings props load once and stay out of scroll pages', function () {
+test('the destination settings props load once and stay out of scroll pages', function (): void {
     Http::fake(['*' => Http::response(['data' => []])]);
 
     $repurpose = Repurpose::factory()->create([
@@ -304,7 +304,7 @@ test('the destination settings props load once and stay out of scroll pages', fu
         ->not->toHaveKey('tiktokCreatorInfos');
 });
 
-test('the index scrolls instead of loading every repurpose at once', function () {
+test('the index scrolls instead of loading every repurpose at once', function (): void {
     config()->set('app.pagination.default', 1);
 
     $second = SocialAccount::factory()->for($this->workspace)->create(['platform' => Platform::Facebook]);
@@ -329,7 +329,7 @@ test('the index scrolls instead of loading every repurpose at once', function ()
             ->where('repurposes.meta.total', 2));
 });
 
-test('every per-platform meta key the web surface accepts is stored, not stripped', function () {
+test('every per-platform meta key the web surface accepts is stored, not stripped', function (): void {
     $discord = SocialAccount::factory()->for($this->workspace)->create(['platform' => Platform::Discord]);
 
     $repurpose = Repurpose::factory()->create([
@@ -356,7 +356,7 @@ test('every per-platform meta key the web surface accepts is stored, not strippe
     expect(data_get($repurpose->fresh()->destinations, '0.meta'))->toEqual($meta);
 });
 
-test('each destination is told which content type to start on', function () {
+test('each destination is told which content type to start on', function (): void {
     $youtube = SocialAccount::factory()->for($this->workspace)->create(['platform' => Platform::YouTube]);
 
     $repurpose = Repurpose::factory()->create([
@@ -372,7 +372,7 @@ test('each destination is told which content type to start on', function () {
             ->where("recommendedFormats.{$youtube->id}", ContentType::YouTubeShort->value));
 });
 
-test('the publishing mode is offered on the page and saved', function () {
+test('the publishing mode is offered on the page and saved', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -396,7 +396,7 @@ test('the publishing mode is offered on the page and saved', function () {
     expect($repurpose->fresh()->publish_mode)->toBe(PublishMode::Draft);
 });
 
-test('the source account can be changed from the edit page', function () {
+test('the source account can be changed from the edit page', function (): void {
 
     $other = SocialAccount::factory()->for($this->workspace)->create(['platform' => Platform::Facebook]);
 
@@ -424,7 +424,7 @@ test('the source account can be changed from the edit page', function () {
         ->and($fresh->activated_at->isToday())->toBeTrue();
 });
 
-test('the edit page does not offer an account we cannot download from as a source', function () {
+test('the edit page does not offer an account we cannot download from as a source', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -437,7 +437,7 @@ test('the edit page does not offer an account we cannot download from as a sourc
             ->where('sourceAccounts.0.id', $this->source->id));
 });
 
-test('every connected account is sent so the page can exclude whichever becomes the source', function () {
+test('every connected account is sent so the page can exclude whichever becomes the source', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -445,7 +445,7 @@ test('every connected account is sent so the page can exclude whichever becomes 
 
     $this->actingAs($this->user)
         ->get(route('app.repurposes.show', $repurpose))
-        ->assertInertia(function (AssertableInertia $page) {
+        ->assertInertia(function (AssertableInertia $page): void {
             $ids = collect($page->toArray()['props']['destinationAccounts'])->pluck('id');
 
             expect($ids)->toContain($this->source->id)
@@ -453,7 +453,7 @@ test('every connected account is sent so the page can exclude whichever becomes 
         });
 });
 
-test('activity is ordered by when the original was posted, which is what it shows', function () {
+test('activity is ordered by when the original was posted, which is what it shows', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -476,7 +476,7 @@ test('activity is ordered by when the original was posted, which is what it show
             ->where('items.data.1.id', $older->id));
 });
 
-test('the activity item carries both the moment we acted and the original date', function () {
+test('the activity item carries both the moment we acted and the original date', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -495,7 +495,7 @@ test('the activity item carries both the moment we acted and the original date',
             ->where('items.data.0.source_created_at', $item->source_created_at->toIso8601String()));
 });
 
-test('the activity list exposes each replicated post status', function () {
+test('the activity list exposes each replicated post status', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -525,7 +525,7 @@ test('the activity list exposes each replicated post status', function () {
                 ->all() === [PublishStatus::Failed->value, PublishStatus::Published->value]));
 });
 
-test('google business is never a repurpose destination', function () {
+test('google business is never a repurpose destination', function (): void {
     $googleBusiness = SocialAccount::factory()->for($this->workspace)->create(['platform' => Platform::GoogleBusiness]);
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -549,7 +549,7 @@ test('google business is never a repurpose destination', function () {
     expect($repurpose->fresh()->destinations)->toBe([]);
 });
 
-test('the list and the edit page send the source account with its avatar', function () {
+test('the list and the edit page send the source account with its avatar', function (): void {
     $this->source->update(['avatar_url' => 'avatars/source.jpg']);
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -568,7 +568,7 @@ test('the list and the edit page send the source account with its avatar', funct
             ->where('repurpose.source_account.avatar_url', Storage::url('avatars/source.jpg')));
 });
 
-test('the public api keeps its own source account shape', function () {
+test('the public api keeps its own source account shape', function (): void {
     $this->source->update(['avatar_url' => 'avatars/source.jpg']);
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
