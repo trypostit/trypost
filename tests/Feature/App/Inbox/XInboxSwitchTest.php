@@ -43,7 +43,7 @@ test('the owner turns the X inbox on and off', function () {
 
     $this->actingAs($this->owner)
         ->put(route('app.channels.x-inbox.update', $this->channel), ['enabled' => true])
-        ->assertStatus(303);
+        ->assertNoContent();
 
     expect($this->channel->fresh()->x_inbox_enabled_at)->not->toBeNull();
     Bus::assertDispatched(TrackXInboxToggled::class, fn (TrackXInboxToggled $job): bool => $job->enabled
@@ -52,7 +52,7 @@ test('the owner turns the X inbox on and off', function () {
 
     $this->actingAs($this->owner)
         ->put(route('app.channels.x-inbox.update', $this->channel), ['enabled' => false])
-        ->assertStatus(303);
+        ->assertNoContent();
 
     expect($this->channel->fresh()->x_inbox_enabled_at)->toBeNull();
     Bus::assertDispatched(TrackXInboxToggled::class, fn (TrackXInboxToggled $job): bool => ! $job->enabled);

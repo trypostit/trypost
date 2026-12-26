@@ -1,14 +1,17 @@
-import { router } from '@inertiajs/vue3';
+import { router, useHttp } from '@inertiajs/vue3';
 import { trans } from 'laravel-vue-i18n';
-import { ref, watch } from 'vue';
+import { computed, watch } from 'vue';
 import { toast } from 'vue-sonner';
 
 import { update } from '@/routes/app/channels/x-inbox';
 import type { XInboxChannel } from '@/types/app/x-inbox';
 
 export const useXInbox = (channel: () => XInboxChannel) => {
-    const enabled = ref(channel().x_inbox_enabled);
-    const isSaving = ref(false);
+    const http = useHttp<{ enabled: boolean }>({
+        enabled: channel().x_inbox_enabled,
+    });
+    const enabled = computed(() => http.enabled);
+    const isSaving = computed(() => http.processing);
 
     watch(
         () => channel().x_inbox_enabled,
@@ -17,41 +20,34 @@ export const useXInbox = (channel: () => XInboxChannel) => {
                 return;
             }
 
-            enabled.value = stored;
+            http.enabled = stored;
         },
     );
 
-    const setEnabled = (next: boolean): void => {
+    /** Which reads a poll needs depends on the switch, so the server decides the balance notice again. */
+    const reloadUnfunded = (): void => {
+        router.reload({ only: ['xInboxReadsUnfunded'] });
+    };
+
+    const setEnabled = async (next: boolean): Promise<boolean> => {
         if (isSaving.value) {
-            return;
+            return false;
         }
 
-        const previous = enabled.value;
-        let saved = false;
-        enabled.value = next;
-        isSaving.value = true;
+        const previous = http.enabled;
+        http.enabled = next;
 
-        router.put(
-            update.url(channel().id),
-            { enabled: next },
-            {
-                preserveScroll: true,
-                preserveState: true,
-                onSuccess: () => {
-                    saved = true;
-                },
-                onFinish: () => {
-                    isSaving.value = false;
+        try {
+            await http.put(update.url(channel().id));
+            reloadUnfunded();
 
-                    if (saved) {
-                        return;
-                    }
+            return true;
+        } catch {
+            http.enabled = previous;
+            toast.error(trans('channels.x_inbox.save_failed'));
 
-                    enabled.value = previous;
-                    toast.error(trans('channels.x_inbox.save_failed'));
-                },
-            },
-        );
+            return false;
+        }
     };
 
     return { enabled, isSaving, setEnabled };
