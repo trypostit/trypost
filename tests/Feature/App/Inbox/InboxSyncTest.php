@@ -60,6 +60,22 @@ test('a sync stores the messages and the cursor', function () {
         ->and($state->next_sync_at->isFuture())->toBeTrue();
 });
 
+test('a backfill of a network that does not bill its reads reads the backfill window again instead of its stored cursor', function (bool $backfill, ?string $cursor) {
+    Queue::fake([SyncInboxAccount::class]);
+    $account = SocialAccount::factory()->bluesky()->create();
+    InboxSyncState::factory()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment, 'cursor' => 'c-old', 'backfilled_at' => now()->subDay()]);
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+        ->shouldReceive('poll')->once()->withArgs(fn (SocialAccount $polled, ConversationKind $kind, ?string $polledCursor): bool => $polledCursor === $cursor)
+        ->andReturn(new PollResult([], 'c-new'));
+
+    (new SyncInboxAccount($account->id, ConversationKind::Comment, $backfill))->handle();
+
+    expect(InboxSyncState::query()->sole()->cursor)->toBe('c-new');
+})->with([
+    'a backfill' => [true, null],
+    'a poll' => [false, 'c-old'],
+]);
+
 test('a sync that stopped at the network limit keeps what it read and comes back when the limit lifts', function () {
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();

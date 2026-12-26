@@ -655,6 +655,33 @@ test('a send whose worker died after it went out is unconfirmed and cannot be re
     'a direct message' => [fn (object $test): InboxMessage => xInboxDirectMessageSending($test->directMessages, 'Hello there')],
 ]);
 
+test('a retry clears the attempt of the send before it, so a worker dying before the next send leaves it retryable', function (Closure $sending, string $path): void {
+    Http::fake([config('trypost.platforms.x.api').$path => Http::response(['title' => 'Invalid Request', 'type' => 'https://api.x.com/2/problems/invalid-request'], 400)]);
+    $message = $sending($this);
+    SendInboxReply::dispatchSync($message->id);
+
+    expect($message->fresh()->delivery_error)->toBe(InboxMessage::REPLY_FAILED)
+        ->and($message->fresh()->delivery_attempted_at)->not->toBeNull();
+
+    Queue::fake([SendInboxReply::class, CheckWalletBalance::class]);
+    RetryInboxReply::execute($message->fresh());
+
+    expect($message->fresh()->delivery_attempted_at)->toBeNull();
+
+    (new SendInboxReply($message->id))->failed(new RuntimeException('The worker was killed.'));
+
+    $message->refresh();
+    expect($message->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($message->delivery_error)->toBe(InboxMessage::REPLY_FAILED)
+        ->and($message->canRetry())->toBeTrue()
+        ->and(walletRefunds()->sole()->refunded_transaction_id)->toBe(walletCharges()->sole()->id)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+})->with([
+    'a reply' => [fn (object $test): InboxMessage => xInboxSending($test->parent, 'Thanks!'), '/tweets'],
+    'a direct message' => [fn (object $test): InboxMessage => xInboxDirectMessageSending($test->directMessages, 'Hello there'), '/dm_conversations/with/9/messages'],
+]);
+
 test('a send whose worker died before it went out can be retried', function (): void {
     $message = xInboxSending($this->parent, 'Thanks!');
 

@@ -51,6 +51,11 @@ function xSyncMentionsPage(array $ids, ?string $nextToken = null): array
     ];
 }
 
+function xSyncDmEvent(string $id): array
+{
+    return ['id' => $id, 'event_type' => 'MessageCreate', 'text' => "Hello {$id}", 'sender_id' => '9', 'dm_conversation_id' => '1-9', 'participant_ids' => ['1', '9'], 'created_at' => now()->subMinute()->toIso8601ZuluString()];
+}
+
 function xSyncState(SocialAccount $account, ConversationKind $kind): InboxSyncState
 {
     return InboxSyncState::query()->where('social_account_id', $account->id)->where('kind', $kind)->sole();
@@ -243,6 +248,47 @@ test('turning the inbox off and on during a poll keeps the cursor it cleared, so
         ->and($request['start_time'])->toBe($this->account->fresh()->x_inbox_enabled_at->toIso8601ZuluString())
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
+
+test('an x backfill whose second page fails stays unfinished and keeps the posts already paid for', function (): void {
+    InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Comment, 'cursor' => '900', 'backfilled_at' => null]);
+    Http::fake(["{$this->api}/users/1/mentions*" => Http::sequence()
+        ->push(xSyncMentionsPage(['1002', '1001'], 'page-2'))
+        ->push(['title' => 'Service Unavailable'], 503)]);
+
+    SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::Comment, true);
+
+    $state = xSyncState($this->account, ConversationKind::Comment);
+    expect(InboxMessage::query()->where('social_account_id', $this->account->id)->orderBy('platform_message_id')->pluck('platform_message_id')->all())->toBe(['1001', '1002'])
+        ->and($state->backfilled_at)->toBeNull()
+        ->and($state->cursor)->toBe('900')
+        ->and($state->consecutive_failures)->toBe(1)
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100, 100])
+        ->and(walletRefundedMicros())->toBe(98 * 5_000 + 100 * 5_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a dead token on a later page stores what was read, keeps the cursor and expires the channel', function (ConversationKind $kind, string $path, Closure $pages, string $cursor, int $refundedMicros, int $spentMicros): void {
+    InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => $kind, 'cursor' => $cursor]);
+    Http::fake([config('trypost.platforms.x.api').$path => $pages()->push(['title' => 'Unauthorized'], 401)]);
+
+    SyncInboxAccount::dispatchSync($this->account->id, $kind);
+
+    $state = xSyncState($this->account, $kind);
+    expect(InboxMessage::query()->where('social_account_id', $this->account->id)->count())->toBe(2)
+        ->and($state->cursor)->toBe($cursor)
+        ->and($state->last_synced_at->equalTo(now()))->toBeTrue()
+        ->and($this->account->fresh()->status)->toBe(Status::TokenExpired)
+        ->and(walletCharges()->last()->refundedMicros())->toBe(-walletCharges()->last()->amount_micros)
+        ->and(walletRefundedMicros())->toBe($refundedMicros)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - $spentMicros)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+})->with([
+    'mentions' => [ConversationKind::Comment, '/users/1/mentions*', fn () => Http::sequence()->push(xSyncMentionsPage(['1002', '1001'], 'page-2')), '900', 98 * 5_000 + 100 * 5_000, 2 * 5_000],
+    'direct messages' => [ConversationKind::DirectMessage, '/dm_events*', fn () => Http::sequence()
+        ->push(['data' => [xSyncDmEvent('5002')], 'includes' => ['users' => [['id' => '9', 'name' => 'Fan', 'username' => 'fan']]], 'meta' => ['result_count' => 1]])
+        ->push(['data' => [xSyncDmEvent('5002'), xSyncDmEvent('5001')], 'includes' => ['users' => [['id' => '9', 'name' => 'Fan', 'username' => 'fan']]], 'meta' => ['result_count' => 2, 'next_token' => 'older']]), '5000', 9 * 10_000 + 100 * 10_000, 2 * 10_000],
+]);
 
 test('direct messages refused after the first page store the messages already paid for and show messages as unavailable', function (): void {
     InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::DirectMessage, 'cursor' => '5000']);

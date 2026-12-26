@@ -9,6 +9,7 @@ use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\Operation;
 use App\Exceptions\Inbox\DirectMessagesUnavailableException;
 use App\Exceptions\Inbox\XInboxReadFailed;
+use App\Exceptions\TokenExpiredException;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\XInboxDriver;
@@ -430,6 +431,7 @@ test('a later page that fails keeps the messages already paid for, refunds the f
     'a refusal' => [fn (ResponseSequence $pages): ResponseSequence => $pages->push(['title' => 'Bad Request'], 400), XInboxReadFailed::class],
     'a lost connection' => [fn (ResponseSequence $pages): ResponseSequence => $pages->pushFailedConnection(), ConnectionException::class],
     'direct messages refused' => [fn (ResponseSequence $pages): ResponseSequence => $pages->push(['title' => 'Forbidden'], 403), DirectMessagesUnavailableException::class],
+    'a dead token' => [fn (ResponseSequence $pages): ResponseSequence => $pages->push(['title' => 'Unauthorized'], 401), TokenExpiredException::class],
 ]);
 
 test('a one to one event without participants takes the participant from the conversation id', function (): void {
