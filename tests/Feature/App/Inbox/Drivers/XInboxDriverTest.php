@@ -604,7 +604,7 @@ test('a comment shows its root post\'s first media as the thumbnail', function (
 
 test('turning the inbox off during a poll keeps the pages read and does not wait for funds', function (): void {
     Http::fake([xMentionsUrl() => function () {
-        $this->account->x_inbox_enabled_at = null;
+        SocialAccount::query()->findOrFail($this->account->id)->forceFill(['x_inbox_enabled_at' => null])->save();
 
         return Http::response(xMentionsPage([xTweet('1002'), xTweet('1001')], ['next_token' => 'page-2']));
     }]);

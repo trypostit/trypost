@@ -95,10 +95,10 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         $completesBackfill = $this->backfill && ! $result->partial && blank($result->failure);
 
         $state->forceFill([
-            'cursor' => $result->cursor,
+            ...$this->movedCursor($account, $result),
             'last_synced_at' => now(),
             'backfilled_at' => $completesBackfill ? now() : $state->backfilled_at,
-        ]);
+        ])->save();
 
         if (filled($result->failure)) {
             $this->recordPollFailure($account, $state, $result->failure);
@@ -117,6 +117,21 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         if ($completesBackfill && $driver instanceof ReceivesInboxWebhooks) {
             SubscribeInboxWebhooks::dispatch($account->id);
         }
+    }
+
+    /**
+     * Turning the X Inbox on while it polled clears the cursor, and that wins
+     * over the cursor of a read that started before.
+     *
+     * @return array{cursor?: string|null}
+     */
+    private function movedCursor(SocialAccount $account, PollResult $result): array
+    {
+        if (! $account->isInboxStillEnabledAsLoaded()) {
+            return [];
+        }
+
+        return ['cursor' => $result->cursor];
     }
 
     /**
@@ -144,7 +159,6 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
     private function recordPollFailure(SocialAccount $account, InboxSyncState $state, Throwable $exception): void
     {
         if ($exception instanceof TokenExpiredException) {
-            $state->save();
             $account->markAsTokenExpired($exception->getMessage());
 
             return;

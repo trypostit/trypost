@@ -688,6 +688,23 @@ class SocialAccount extends Model
         return filled($this->x_inbox_enabled_at);
     }
 
+    /**
+     * Reads the switch again from the database: the owner may turn it off, or
+     * off and on, while a job holds this model.
+     */
+    public function isInboxStillEnabledAsLoaded(): bool
+    {
+        if (! $this->isInboxEnabled()) {
+            return false;
+        }
+
+        if (! $this->billsXReads()) {
+            return true;
+        }
+
+        return static::query()->whereKey($this->getKey())->where('x_inbox_enabled_at', $this->x_inbox_enabled_at)->exists();
+    }
+
     public function firstAnalyticsReadSince(): ?CarbonInterface
     {
         if (! $this->billsXReads()) {
