@@ -8,8 +8,10 @@ use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Jobs\Wallet\CheckWalletBalance;
+use App\Models\InboxMessage;
 use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
+use Illuminate\Http\Client\ResponseSequence;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
@@ -111,4 +113,74 @@ test('a mentions read x limits is refunded and comes back when the limit resets'
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Exceptions::assertNothingReported();
+});
+
+test('a later mentions page that fails stores the posts already paid for and records the failure', function (Closure $fail): void {
+    InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Comment, 'cursor' => '900']);
+    Http::fake(["{$this->api}/users/1/mentions*" => $fail(Http::sequence()->push([
+        'data' => [
+            ['id' => '1002', 'text' => '@brand hi', 'author_id' => '9', 'conversation_id' => '1002', 'created_at' => now()->subMinute()->toIso8601ZuluString()],
+            ['id' => '1001', 'text' => '@brand hey', 'author_id' => '9', 'conversation_id' => '1001', 'created_at' => now()->subMinutes(2)->toIso8601ZuluString()],
+        ],
+        'includes' => ['users' => [['id' => '9', 'name' => 'Fan', 'username' => 'fan']]],
+        'meta' => ['result_count' => 2, 'newest_id' => '1002', 'next_token' => 'page-2'],
+    ]))]);
+
+    SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::Comment);
+
+    $state = xSyncState($this->account, ConversationKind::Comment);
+    expect(InboxMessage::query()->where('social_account_id', $this->account->id)->orderBy('platform_message_id')->pluck('platform_message_id')->all())->toBe(['1001', '1002'])
+        ->and($state->cursor)->toBe('900')
+        ->and($state->consecutive_failures)->toBe(1)
+        ->and($state->last_error)->not->toBeNull()
+        ->and($state->last_error)->not->toBe(InboxSyncState::UNFUNDED)
+        ->and($state->next_sync_at->equalTo(now()->addMinutes(2)))->toBeTrue()
+        ->and(walletRefundedMicros())->toBe(98 * 5_000 + 100 * 5_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+})->with([
+    'a server error' => [fn (ResponseSequence $pages): ResponseSequence => $pages->push(['title' => 'Service Unavailable'], 503)],
+    'a lost connection' => [fn (ResponseSequence $pages): ResponseSequence => $pages->pushFailedConnection()],
+]);
+
+test('direct messages refused after the first page store the messages already paid for and show messages as unavailable', function (): void {
+    InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::DirectMessage, 'cursor' => '5000']);
+    $event = fn (string $id): array => ['id' => $id, 'event_type' => 'MessageCreate', 'text' => "Hello {$id}", 'sender_id' => '9', 'dm_conversation_id' => '1-9', 'participant_ids' => ['1', '9'], 'created_at' => now()->subMinute()->toIso8601ZuluString()];
+    $users = ['users' => [['id' => '9', 'name' => 'Fan', 'username' => 'fan']]];
+    Http::fake(["{$this->api}/dm_events*" => Http::sequence()
+        ->push(['data' => [$event('5002')], 'includes' => $users, 'meta' => ['result_count' => 1]])
+        ->push(['data' => [$event('5002'), $event('5001')], 'includes' => $users, 'meta' => ['result_count' => 2, 'next_token' => 'older']])
+        ->push(['title' => 'Forbidden'], 403)]);
+
+    SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::DirectMessage);
+
+    $state = xSyncState($this->account, ConversationKind::DirectMessage);
+    expect(InboxMessage::query()->where('social_account_id', $this->account->id)->orderBy('platform_message_id')->pluck('platform_message_id')->all())->toBe(['5001', '5002'])
+        ->and($state->cursor)->toBe('5000')
+        ->and($state->syncError())->toBe(SyncError::MessagesUnavailable)
+        ->and(walletRefundedMicros())->toBe(9 * 10_000 + 100 * 10_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 10_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Exceptions::assertNothingReported();
+});
+
+test('a reconnect backfill of x reads from the stored cursors instead of buying the backfill window again', function (): void {
+    InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Comment, 'cursor' => '900', 'backfilled_at' => now()->subDay()]);
+    InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::DirectMessage, 'cursor' => '5000', 'backfilled_at' => now()->subDay()]);
+    Http::fake([
+        "{$this->api}/users/1/mentions*" => Http::response(['meta' => ['result_count' => 0]]),
+        "{$this->api}/dm_events*" => Http::response(['data' => [['id' => '5000', 'event_type' => 'MessageCreate', 'sender_id' => '9', 'dm_conversation_id' => '1-9', 'created_at' => now()->subDay()->toIso8601ZuluString()]]]),
+    ]);
+
+    SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::Comment, true);
+    SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::DirectMessage, true);
+
+    expect(recordedRequests('/users/1/mentions')->sole()['since_id'])->toBe('900')
+        ->and(recordedRequests('/users/1/mentions')->sole()->data())->not->toHaveKey('start_time')
+        ->and(recordedRequests('/dm_events')->sole()['max_results'])->toBe(1)
+        ->and(xSyncState($this->account, ConversationKind::Comment)->cursor)->toBe('900')
+        ->and(xSyncState($this->account, ConversationKind::DirectMessage)->cursor)->toBe('5000')
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100, 1])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });

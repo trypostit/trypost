@@ -19,12 +19,15 @@ use App\Exceptions\TokenExpiredException;
 use App\Models\InboxMessage;
 use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
+use App\Services\Inbox\Contracts\InboxDriver;
+use App\Services\Inbox\Contracts\KeepsCursorOnBackfill;
 use App\Services\Inbox\Contracts\ReceivesInboxWebhooks;
 use App\Services\Inbox\InboxDrivers;
 use App\Services\Inbox\PollBudget;
 use App\Services\Social\Meta\GraphError;
 use App\Support\Analytics\AnalyticsRateLimits;
 use App\Support\Inbox\RedactedError;
+use Carbon\CarbonInterface;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -73,30 +76,9 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         app(PollBudget::class);
 
         try {
-            $result = $driver->poll($account, $this->kind, $this->backfill && ! $resumesBackfill ? null : $state->cursor, $since);
-        } catch (TokenExpiredException $exception) {
-            $account->markAsTokenExpired($exception->getMessage());
-
-            return;
-        } catch (DirectMessagesUnavailableException) {
-            $this->recordMessagesUnavailable($account, $state);
-
-            return;
-        } catch (PlatformUnavailableException $exception) {
-            $this->recordFailure($state, $exception);
-
-            return;
-        } catch (SocialPublishException $exception) {
-            $this->recordFailure($state, $exception, self::errorCategory($account, $exception));
-
-            if (! $exception->isLimit()) {
-                RedactedError::report($exception);
-            }
-
-            return;
+            $result = $driver->poll($account, $this->kind, $this->pollCursor($driver, $state, $resumesBackfill), $since);
         } catch (Throwable $exception) {
-            $this->recordFailure($state, $exception, self::errorCategory($account, $exception));
-            RedactedError::report($exception);
+            $this->recordPollFailure($account, $state, $exception);
 
             return;
         }
@@ -110,21 +92,95 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
             return;
         }
 
+        $completesBackfill = $this->backfill && ! $result->partial && blank($result->failure);
+
         $state->forceFill([
             'cursor' => $result->cursor,
             'last_synced_at' => now(),
-            'next_sync_at' => $result->retryAt ?? ($result->partial ? now() : now()->addMinutes(self::pollMinutes($account, $this->kind, $state))),
-            'last_error' => self::lastErrorOf($result),
-            'error_category' => null,
-            'consecutive_failures' => 0,
-            'backfilled_at' => $this->backfill && ! $result->partial ? now() : $state->backfilled_at,
-        ])->save();
+            'backfilled_at' => $completesBackfill ? now() : $state->backfilled_at,
+        ]);
+
+        if (filled($result->failure)) {
+            $this->recordPollFailure($account, $state, $result->failure);
+        } else {
+            $state->forceFill([
+                'next_sync_at' => $this->nextSyncAt($account, $state, $result),
+                'last_error' => self::lastErrorOf($result),
+                'error_category' => null,
+                'consecutive_failures' => 0,
+            ])->save();
+        }
 
         $touched->each(fn (string $conversationId) => InboxUpdated::dispatch($account->workspace_id, $conversationId));
 
-        if ($this->backfill && ! $result->partial && $driver instanceof ReceivesInboxWebhooks) {
+        if ($completesBackfill && $driver instanceof ReceivesInboxWebhooks) {
             SubscribeInboxWebhooks::dispatch($account->id);
         }
+    }
+
+    /**
+     * A backfill reads the backfill window again, unless it resumes one a
+     * poll budget cut short or the network has no webhooks, so its polls
+     * already read everything since the cursor.
+     */
+    private function pollCursor(InboxDriver $driver, InboxSyncState $state, bool $resumesBackfill): ?string
+    {
+        if (! $this->backfill || $resumesBackfill) {
+            return $state->cursor;
+        }
+
+        if ($driver instanceof KeepsCursorOnBackfill) {
+            return $state->cursor;
+        }
+
+        return null;
+    }
+
+    /**
+     * A failed poll, whether it read nothing or kept the pages it read before
+     * failing, is recorded by what failed it.
+     */
+    private function recordPollFailure(SocialAccount $account, InboxSyncState $state, Throwable $exception): void
+    {
+        if ($exception instanceof TokenExpiredException) {
+            $state->save();
+            $account->markAsTokenExpired($exception->getMessage());
+
+            return;
+        }
+
+        if ($exception instanceof DirectMessagesUnavailableException) {
+            $this->recordMessagesUnavailable($account, $state);
+
+            return;
+        }
+
+        if ($exception instanceof PlatformUnavailableException) {
+            $this->recordFailure($state, $exception);
+
+            return;
+        }
+
+        $this->recordFailure($state, $exception, self::errorCategory($account, $exception));
+
+        if ($exception instanceof SocialPublishException && $exception->isLimit()) {
+            return;
+        }
+
+        RedactedError::report($exception);
+    }
+
+    private function nextSyncAt(SocialAccount $account, InboxSyncState $state, PollResult $result): CarbonInterface
+    {
+        if (filled($result->retryAt)) {
+            return $result->retryAt;
+        }
+
+        if ($result->partial) {
+            return now();
+        }
+
+        return now()->addMinutes(self::pollMinutes($account, $this->kind, $state));
     }
 
     private static function lastErrorOf(PollResult $result): ?string
