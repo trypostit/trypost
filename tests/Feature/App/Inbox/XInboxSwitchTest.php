@@ -58,15 +58,18 @@ test('the owner turns the X inbox on and off', function () {
     Bus::assertDispatched(TrackXInboxToggled::class, fn (TrackXInboxToggled $job): bool => ! $job->enabled);
 });
 
-test('the toggle is captured with the channel, the workspace and the new state', function () {
+test('turning the inbox on or off is captured as its own event with the channel and the workspace', function (bool $enabled, XInboxEvent $event) {
     enablePostHog();
     $postHog = $this->mock(PostHogService::class);
-    $postHog->shouldReceive('capture')->once()->withArgs(fn (string $userId, string $event, array $properties): bool => $userId === $this->owner->id
-        && $event === XInboxEvent::Toggled->value
-        && $properties === ['social_account_id' => $this->channel->id, 'workspace_id' => $this->workspace->id, 'enabled' => true]);
+    $postHog->shouldReceive('capture')->once()->withArgs(fn (string $userId, string $captured, array $properties): bool => $userId === $this->owner->id
+        && $captured === $event->value
+        && $properties === ['social_account_id' => $this->channel->id, 'workspace_id' => $this->workspace->id]);
 
-    (new TrackXInboxToggled($this->owner->id, $this->channel->id, true))->handle($postHog);
-});
+    (new TrackXInboxToggled($this->owner->id, $this->channel->id, $enabled))->handle($postHog);
+})->with([
+    'on' => [true, XInboxEvent::Enabled],
+    'off' => [false, XInboxEvent::Disabled],
+]);
 
 test('a member cannot', function () {
     $admin = workspaceMember($this->workspace, 'admin');

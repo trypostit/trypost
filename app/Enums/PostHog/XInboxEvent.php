@@ -6,5 +6,6 @@ namespace App\Enums\PostHog;
 
 enum XInboxEvent: string
 {
-    case Toggled = 'x_inbox.toggled';
+    case Enabled = 'x_inbox.enabled';
+    case Disabled = 'x_inbox.disabled';
 }

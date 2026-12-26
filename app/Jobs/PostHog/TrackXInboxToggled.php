@@ -29,6 +29,15 @@ class TrackXInboxToggled implements ShouldQueue
         $this->onQueue('posthog');
     }
 
+    public function event(): XInboxEvent
+    {
+        if ($this->enabled) {
+            return XInboxEvent::Enabled;
+        }
+
+        return XInboxEvent::Disabled;
+    }
+
     public function handle(PostHogService $postHog): void
     {
         if (! PostHogService::isEnabled()) {
@@ -43,11 +52,10 @@ class TrackXInboxToggled implements ShouldQueue
 
         $postHog->capture(
             $this->userId,
-            XInboxEvent::Toggled->value,
+            $this->event()->value,
             [
                 'social_account_id' => $channel->id,
                 'workspace_id' => $channel->workspace_id,
-                'enabled' => $this->enabled,
             ],
             $channel->workspace->account,
         );
