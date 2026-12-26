@@ -136,6 +136,23 @@ test('a read that throws is refunded in full and rethrown', function (): void {
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
+test('a read that throws keeps its own exception when the refund fails too, and leaves the charge unsettled', function (): void {
+    Http::fake([$this->mentionsUrl => Http::failedConnection()]);
+    $this->mock(SettleWalletCharge::class)
+        ->shouldReceive('execute')
+        ->with(Mockery::any(), ChargeOutcome::Failed)
+        ->andThrow(new RuntimeException('Refund failed.'));
+
+    expect(fn () => xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 100, $this->mentionsUrl))
+        ->toThrow(ConnectionException::class);
+
+    expect(walletCharges()->sole()->fresh()->settled_at)->toBeNull()
+        ->and(walletRefundedMicros())->toBe(0)
+        ->and(XBilledResource::query()->count())->toBe(0)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 500_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
 test('with the switch off nothing is sent or charged', function (): void {
     Http::fake();
     $this->channel->forceFill(['x_inbox_enabled_at' => null])->save();

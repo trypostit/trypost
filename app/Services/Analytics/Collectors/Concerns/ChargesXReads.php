@@ -5,18 +5,15 @@ declare(strict_types=1);
 namespace App\Services\Analytics\Collectors\Concerns;
 
 use App\Actions\Wallet\ChargeXRead;
-use App\Enums\Wallet\ChargeOutcome;
+use App\Dto\Wallet\XReadSettlement;
 use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\XBilledResourceType;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Exceptions\Wallet\InsufficientBalanceException;
-use App\Jobs\Wallet\SettleWalletCharge;
 use App\Models\SocialAccount;
-use App\Models\WalletTransaction;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Client\Response;
-use Throwable;
 
 trait ChargesXReads
 {
@@ -38,19 +35,7 @@ trait ChargesXReads
         int $quantity = 1,
         ?Model $chargeable = null,
     ): Response {
-        $charge = $this->chargeRead($account, $operation, $quantity, $chargeable);
-
-        try {
-            $response = $read();
-        } catch (Throwable $exception) {
-            $this->refundRead($charge);
-
-            throw $exception;
-        }
-
-        $this->settleRead($charge, $returnedQuantity($response));
-
-        return $response;
+        return $this->sendChargedRead($account, $operation, $quantity, $chargeable, $read, XReadSettlement::onReturnedQuantity($returnedQuantity));
     }
 
     /**
@@ -63,15 +48,7 @@ trait ChargesXReads
      */
     protected function chargedPostRead(SocialAccount $account, Closure $read, int $quantity = 1, ?Model $chargeable = null): Response
     {
-        if (! $account->isAnalyticsEnabled()) {
-            throw AnalyticsCollectionException::skipped('X analytics is off for this channel.');
-        }
-
-        try {
-            return app(ChargeXRead::class)->send($account, Operation::XPostRead, XBilledResourceType::Post, $quantity, $chargeable ?? $account, $read);
-        } catch (InsufficientBalanceException) {
-            throw AnalyticsCollectionException::skipped('The wallet cannot cover this X read.');
-        }
+        return $this->sendChargedRead($account, Operation::XPostRead, $quantity, $chargeable, $read, XReadSettlement::onResources(XBilledResourceType::Post));
     }
 
     protected function returnedOneResource(Response $response): int
@@ -84,42 +61,20 @@ trait ChargesXReads
     }
 
     /**
+     * @param  Closure(): Response  $read
+     *
      * @throws AnalyticsCollectionException
      */
-    private function chargeRead(SocialAccount $account, Operation $operation, int $quantity, ?Model $chargeable): ?WalletTransaction
+    private function sendChargedRead(SocialAccount $account, Operation $operation, int $quantity, ?Model $chargeable, Closure $read, XReadSettlement $settlement): Response
     {
         if (! $account->isAnalyticsEnabled()) {
             throw AnalyticsCollectionException::skipped('X analytics is off for this channel.');
         }
 
         try {
-            return app(ChargeXRead::class)->hold($account, $operation, $quantity, $chargeable ?? $account);
+            return app(ChargeXRead::class)->send($account, $operation, $quantity, $chargeable ?? $account, $read, $settlement);
         } catch (InsufficientBalanceException) {
             throw AnalyticsCollectionException::skipped('The wallet cannot cover this X read.');
         }
-    }
-
-    private function settleRead(?WalletTransaction $charge, int $returnedQuantity): void
-    {
-        if (blank($charge)) {
-            return;
-        }
-
-        if ($returnedQuantity >= $charge->quantity) {
-            SettleWalletCharge::dispatch($charge, ChargeOutcome::Succeeded);
-
-            return;
-        }
-
-        SettleWalletCharge::dispatch($charge, ChargeOutcome::Partial, $returnedQuantity);
-    }
-
-    private function refundRead(?WalletTransaction $charge): void
-    {
-        if (blank($charge)) {
-            return;
-        }
-
-        SettleWalletCharge::dispatch($charge, ChargeOutcome::Failed);
     }
 }

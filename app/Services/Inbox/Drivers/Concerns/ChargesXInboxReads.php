@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Inbox\Drivers\Concerns;
 
 use App\Actions\Wallet\ChargeXRead;
+use App\Dto\Wallet\XReadSettlement;
 use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\XBilledResourceType;
 use App\Exceptions\Inbox\XInboxReadSkipped;
@@ -27,7 +28,7 @@ trait ChargesXInboxReads
         }
 
         try {
-            return app(ChargeXRead::class)->send($account, $operation, $type, $quantity, $account, $read);
+            return app(ChargeXRead::class)->send($account, $operation, $quantity, $account, $read, XReadSettlement::onResources($type));
         } catch (InsufficientBalanceException) {
             throw XInboxReadSkipped::insufficientBalance();
         }
