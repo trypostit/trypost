@@ -227,22 +227,27 @@ test('the first poll reads from the backfill window when the inbox was turned on
     expect(recordedRequests('/users/1/mentions')->sole()['start_time'])->toBe($this->since->toIso8601ZuluString());
 });
 
-test('with comments off, mentions still arrive and comments are dropped', function (): void {
+test('with comments off, a reply to a root the channel is known to have written is a mention and no root is read', function (Closure $knownRoot): void {
     switchInboxOnlyOn(Platform::X, InboxTab::Mentions);
-    Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => '500']);
-    Http::fake([xMentionsUrl() => Http::response(xMentionsPage([xReply('600', '500', '500', '1'), xTweet('590')]))]);
+    $knownRoot($this->account);
+    Http::fake([xMentionsUrl() => Http::response(xMentionsPage([xReply('600', '500', '500', '1'), xReply('595', '850', '850', '1'), xTweet('590')]))]);
 
     $comment = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since);
     $mention = app(XInboxDriver::class)->poll($this->account, ConversationKind::Mention, null, $this->since);
 
     expect($comment->messages)->toBe([])
-        ->and($mention->messages)->toHaveCount(1)
-        ->and($mention->messages[0]->kind)->toBe(ConversationKind::Mention)
-        ->and($mention->messages[0]->platformMessageId)->toBe('590')
-        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
+        ->and(collect($mention->messages)->pluck('platformMessageId')->all())->toBe(['600', '595', '590'])
+        ->and(collect($mention->messages)->pluck('kind')->unique()->all())->toBe([ConversationKind::Mention])
+        ->and($mention->cursor)->toBe('600')
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 3 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSentCount(1);
-});
+    expect(recordedRequests('/tweets/'))->toBeEmpty();
+})->with([
+    'a published post' => [fn (SocialAccount $account) => Post::factory()->forAccount($account)->published()->create(['platform_post_id' => '500'])],
+    'an analytics publication' => [fn (SocialAccount $account) => analyticsPublicationFor($account, ['remote_id' => '500'])],
+]);
 
 test('only one mentions read per cycle', function (): void {
     Http::fake([xMentionsUrl() => Http::response(xMentionsPage([xTweet('800')]))]);

@@ -108,7 +108,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, KeepsCursorOnBac
             return $this->pollDirectMessages($account, $cursor, $since);
         }
 
-        $kinds = app(InboxDrivers::class)->kindsFor($account);
+        $kinds = collect(app(InboxDrivers::class)->kindsFor($account));
 
         if (! $this->readsMentions($kinds, $kind)) {
             return new PollResult([], $cursor);
@@ -434,10 +434,10 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, KeepsCursorOnBac
         }
     }
 
-    /** @param list<ConversationKind> $kinds */
-    private function readsMentions(array $kinds, ConversationKind $kind): bool
+    /** @param Collection<int, ConversationKind> $kinds */
+    private function readsMentions(Collection $kinds, ConversationKind $kind): bool
     {
-        $reader = collect($kinds)->first(fn (ConversationKind $synced): bool => in_array($synced, self::MENTION_KINDS, true));
+        $reader = $kinds->first(fn (ConversationKind $synced): bool => collect(self::MENTION_KINDS)->contains($synced));
 
         return $reader === $kind;
     }
@@ -465,12 +465,12 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, KeepsCursorOnBac
      * reads again from it (the posts already paid for that UTC day are
      * refunded).
      *
-     * @param  list<ConversationKind>  $kinds
+     * @param  Collection<int, ConversationKind>  $kinds
      *
      * @throws XInboxReadSkipped
      * @throws XInboxReadFailed
      */
-    private function pollMentions(SocialAccount $account, ConversationKind $kind, array $kinds, ?string $cursor, CarbonImmutable $since): PollResult
+    private function pollMentions(SocialAccount $account, ConversationKind $kind, Collection $kinds, ?string $cursor, CarbonImmutable $since): PollResult
     {
         [$responses, $stopped] = $this->readPages(
             fn (int $page, ?string $paginationToken): Response => $this->mentionsPage($account, $cursor, $since, $paginationToken),
@@ -563,24 +563,22 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, KeepsCursorOnBac
      * channel's, so its replies are filed as mentions; a root that could not
      * be read for now (no balance, a limit, a server error, a refusal of the
      * account rather than of the post) is left unread. With comments off no
-     * root is read: a reply whose root is not stored yet is filed as a mention.
+     * root is looked up: a reply on X mentions the channel, so every reply is
+     * filed as a mention.
      *
-     * @param  list<ConversationKind>  $kinds
+     * @param  Collection<int, ConversationKind>  $kinds
      * @return array{known: array<string, bool>, publications: array<string, DiscoveredPublication|null>, unread: Collection<int, string>, unfunded: bool}
      */
-    private function classifyRoots(SocialAccount $account, XMentionMapper $mapper, array $kinds): array
+    private function classifyRoots(SocialAccount $account, XMentionMapper $mapper, Collection $kinds): array
     {
-        $replies = $mapper->tweets->reject(fn (array $tweet): bool => XMentionMapper::isRoot($tweet));
-        $roots = [
-            'known' => $this->roots->known($account, $replies->map(XMentionMapper::conversationId(...))->values()->all()),
-            'publications' => [],
-            'unread' => collect(),
-            'unfunded' => false,
-        ];
+        $roots = ['known' => [], 'publications' => [], 'unread' => collect(), 'unfunded' => false];
 
-        if (! in_array(ConversationKind::Comment, $kinds, true)) {
+        if (! $kinds->contains(ConversationKind::Comment)) {
             return $roots;
         }
+
+        $replies = $mapper->tweets->reject(fn (array $tweet): bool => XMentionMapper::isRoot($tweet));
+        $roots['known'] = $this->roots->known($account, $replies->map(XMentionMapper::conversationId(...))->values()->all());
 
         foreach ($this->unknownChannelRoots($account, $replies, $roots['known']) as $conversationId) {
             try {
@@ -633,10 +631,10 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, KeepsCursorOnBac
     /**
      * @param  Collection<int, array<string, mixed>>  $tweets
      * @param  array{known: array<string, bool>, publications: array<string, DiscoveredPublication|null>}  $roots
-     * @param  list<ConversationKind>  $kinds
+     * @param  Collection<int, ConversationKind>  $kinds
      * @return list<IncomingMessage>
      */
-    private function messages(XMentionMapper $mapper, Collection $tweets, array $roots, array $kinds): array
+    private function messages(XMentionMapper $mapper, Collection $tweets, array $roots, Collection $kinds): array
     {
         return $tweets
             ->map(function (array $tweet) use ($mapper, $roots): IncomingMessage {
@@ -648,7 +646,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, KeepsCursorOnBac
 
                 return $mapper->mention($tweet);
             })
-            ->filter(fn (IncomingMessage $message): bool => in_array($message->kind, $kinds, true))
+            ->filter(fn (IncomingMessage $message): bool => $kinds->contains($message->kind))
             ->values()
             ->all();
     }
