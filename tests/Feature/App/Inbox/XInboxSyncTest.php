@@ -61,6 +61,44 @@ function xSyncState(SocialAccount $account, ConversationKind $kind): InboxSyncSt
     return InboxSyncState::query()->where('social_account_id', $account->id)->where('kind', $kind)->sole();
 }
 
+test('a mentions poll moves its cursor to the newest post and the next poll reads from there', function (): void {
+    InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Comment, 'cursor' => '900']);
+    Http::fake(["{$this->api}/users/1/mentions*" => Http::sequence()
+        ->push(xSyncMentionsPage(['1002', '1001']))
+        ->push(xSyncMentionsPage([]))]);
+
+    SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::Comment);
+
+    expect(xSyncState($this->account, ConversationKind::Comment)->cursor)->toBe('1002');
+
+    SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::Comment);
+
+    expect(recordedRequests('/users/1/mentions')->pluck('since_id')->all())->toBe(['900', '1002'])
+        ->and(xSyncState($this->account, ConversationKind::Comment)->cursor)->toBe('1002')
+        ->and(InboxMessage::query()->where('social_account_id', $this->account->id)->count())->toBe(2)
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100, 100])
+        ->and(walletRefundedMicros())->toBe(98 * 5_000 + 100 * 5_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a direct message poll moves its cursor to the newest event', function (): void {
+    InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::DirectMessage, 'cursor' => '5000']);
+    $users = ['users' => [['id' => '9', 'name' => 'Fan', 'username' => 'fan']]];
+    Http::fake(["{$this->api}/dm_events*" => Http::sequence()
+        ->push(['data' => [xSyncDmEvent('5003')], 'includes' => $users, 'meta' => ['result_count' => 1]])
+        ->push(['data' => [xSyncDmEvent('5003'), xSyncDmEvent('5002'), xSyncDmEvent('5001'), xSyncDmEvent('5000')], 'includes' => $users, 'meta' => ['result_count' => 4]])]);
+
+    SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::DirectMessage);
+
+    expect(xSyncState($this->account, ConversationKind::DirectMessage)->cursor)->toBe('5003')
+        ->and(InboxMessage::query()->where('social_account_id', $this->account->id)->orderBy('platform_message_id')->pluck('platform_message_id')->all())->toBe(['5001', '5002', '5003'])
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([1, 10])
+        ->and(walletRefundedMicros())->toBe(7 * 10_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 4 * 10_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
 test('a poll the balance cannot cover is marked as waiting for funds', function (): void {
     setWalletBalanceThroughLedger($this->wallet, 1_000);
     Http::fake();

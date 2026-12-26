@@ -19,6 +19,9 @@ use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
+use App\Services\Inbox\Drivers\X\XConversationRoots;
+use App\Services\Inbox\Drivers\XInboxDriver;
+use Carbon\CarbonImmutable;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\Request as GuzzleRequest;
 use Illuminate\Http\Client\ConnectionException;
@@ -614,6 +617,22 @@ test('a send that cannot be marked as attempted is refunded and never goes out',
     Http::assertNothingSent();
 });
 
+function closeXReplyWindow(): void
+{
+    app()->instance(XInboxDriver::class, new class(app(XConversationRoots::class)) extends XInboxDriver
+    {
+        public function hasReplyWindow(): bool
+        {
+            return true;
+        }
+
+        public function replyWindowEndsAt(?CarbonImmutable $lastInboundAt): ?CarbonImmutable
+        {
+            return now()->subMinute()->toImmutable();
+        }
+    });
+}
+
 test('a send refused before it goes out is not marked as attempted and can be retried', function (Closure $sending, Closure $refuse, string $error): void {
     Http::fake();
     $message = $sending($this);
@@ -635,6 +654,7 @@ test('a send refused before it goes out is not marked as attempted and can be re
     'a reply the balance cannot cover' => [fn (object $test): InboxMessage => xInboxSending($test->parent, 'Thanks!'), fn (object $test) => setWalletBalanceThroughLedger($test->wallet, 1_000), InboxMessage::INSUFFICIENT_BALANCE],
     'a direct message the balance cannot cover' => [fn (object $test): InboxMessage => xInboxDirectMessageSending($test->directMessages, 'Hello there'), fn (object $test) => setWalletBalanceThroughLedger($test->wallet, 1_000), InboxMessage::INSUFFICIENT_BALANCE],
     'a direct message with messages switched off' => [fn (object $test): InboxMessage => xInboxDirectMessageSending($test->directMessages, 'Hello there'), fn () => switchInboxOnlyOn(Platform::X, InboxTab::Comments, InboxTab::Mentions), InboxMessage::MESSAGES_UNAVAILABLE],
+    'a direct message whose reply window closed' => [fn (object $test): InboxMessage => xInboxDirectMessageSending($test->directMessages, 'Hello there'), fn () => closeXReplyWindow(), InboxMessage::WINDOW_CLOSED],
 ]);
 
 test('a send whose worker died after it went out is unconfirmed and cannot be retried', function (Closure $sending): void {

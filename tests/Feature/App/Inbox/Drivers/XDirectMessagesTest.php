@@ -135,6 +135,22 @@ test('a stored cursor after a long gap stops at the backfill window and leaves o
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
+test('a probe after a long gap whose newest message predates the backfill window reads nothing more and moves the cursor to it', function (): void {
+    $this->account->forceFill(['x_inbox_enabled_at' => now()->subMonths(3)])->save();
+    Http::fake([xDmUrl() => Http::sequence()
+        ->push(xDmPage([xDmEvent('5003', ['created_at' => $this->since->subDay()->toIso8601ZuluString()])]))
+        ->push(xDmPage([xDmEvent('5003'), xDmEvent('5002')]))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '4000', $this->since);
+
+    expect($result->messages)->toBe([])
+        ->and($result->cursor)->toBe('5003')
+        ->and(recordedRequests('/dm_events')->map(fn (Request $request): mixed => $request['max_results'])->all())->toBe([1])
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([1])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
 test('the first read stops at the moment the inbox was turned on', function (): void {
     Http::fake([xDmUrl() => Http::sequence()
         ->push(xDmPage([xDmEvent('5003')]))
