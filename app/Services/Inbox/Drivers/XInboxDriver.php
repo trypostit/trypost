@@ -105,7 +105,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, KeepsCursorOnBac
     public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): PollResult
     {
         if ($kind === ConversationKind::DirectMessage) {
-            return $this->pollDirectMessages($account, $cursor, $since);
+            return $this->firstPageOrStopped($account, $kind, $cursor, fn (): PollResult => $this->readDirectMessages($account, $cursor, $since));
         }
 
         $kinds = collect(app(InboxDrivers::class)->kindsFor($account));
@@ -116,11 +116,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, KeepsCursorOnBac
 
         $cursor = $this->sharedCursor($account, $kind, $cursor);
 
-        try {
-            return $this->pollMentions($account, $kind, $kinds, $cursor, $since);
-        } catch (XInboxReadSkipped $skipped) {
-            return $this->skippedPoll($account, $kind, $cursor, [], $skipped);
-        }
+        return $this->firstPageOrStopped($account, $kind, $cursor, fn (): PollResult => $this->pollMentions($account, $kind, $kinds, $cursor, $since));
     }
 
     /**
@@ -286,18 +282,27 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, KeepsCursorOnBac
         return [$responses, null];
     }
 
-    private function pollDirectMessages(SocialAccount $account, ?string $cursor, CarbonImmutable $since): PollResult
+    /**
+     * The first page stopped by the balance, the owner's switch or a limit
+     * reads nothing and comes back like a later page would; any other failure
+     * fails the poll.
+     *
+     * @param  Closure(): PollResult  $read
+     *
+     * @throws XInboxReadFailed
+     */
+    private function firstPageOrStopped(SocialAccount $account, ConversationKind $kind, ?string $cursor, Closure $read): PollResult
     {
         try {
-            return $this->readDirectMessages($account, $cursor, $since);
+            return $read();
         } catch (XInboxReadSkipped $skipped) {
-            return $this->skippedPoll($account, ConversationKind::DirectMessage, $cursor, [], $skipped);
+            return $this->stoppedPoll($account, $kind, $cursor, [], $skipped);
         } catch (XInboxReadFailed $exception) {
             if (! $exception->isLimit()) {
                 throw $exception;
             }
 
-            return new PollResult([], $cursor, retryAt: $this->limitLiftsAt($exception));
+            return $this->stoppedPoll($account, $kind, $cursor, [], $exception);
         }
     }
 

@@ -99,7 +99,8 @@ test('a read x refuses with 401 is refunded and expires the channel', function (
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
-test('a mentions read x limits is refunded and comes back when the limit resets', function (): void {
+test('a mentions read x limits is refunded and comes back when the limit resets without counting a failure', function (): void {
+    InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Comment, 'cursor' => '900']);
     $resetAt = now()->addMinutes(40);
     $limited = ['x-rate-limit-reset' => (string) $resetAt->getTimestamp()];
     Http::fake(["{$this->api}/users/1/mentions*" => Http::response(['title' => 'Too Many Requests'], 429, $limited)]);
@@ -108,7 +109,9 @@ test('a mentions read x limits is refunded and comes back when the limit resets'
 
     $state = xSyncState($this->account, ConversationKind::Comment);
     expect($state->next_sync_at->getTimestamp())->toBe($resetAt->getTimestamp())
-        ->and($state->last_error)->not->toBe(InboxSyncState::UNFUNDED)
+        ->and($state->cursor)->toBe('900')
+        ->and($state->consecutive_failures)->toBe(0)
+        ->and($state->last_error)->toBeNull()
         ->and(walletRefundedMicros())->toBe(500_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
