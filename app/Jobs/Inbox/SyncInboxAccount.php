@@ -78,7 +78,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         try {
             $result = $driver->poll($account, $this->kind, $this->pollCursor($driver, $state, $resumesBackfill), $since);
         } catch (Throwable $exception) {
-            $this->recordPollFailure($account, $state, $exception);
+            $this->recordPollFailure($account, $state, $exception, ! $account->inboxSwitchUnchanged());
 
             return;
         }
@@ -93,23 +93,33 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         }
 
         $completesBackfill = $this->backfill && ! $result->partial && blank($result->failure);
-        $switchedDuringPoll = $this->switchedDuringPoll($account, $state);
+        $switchedDuringPoll = ! $account->inboxSwitchUnchanged();
 
         $state->forceFill([
-            ...$this->movedCursor($switchedDuringPoll, $result),
             'last_synced_at' => now(),
             'backfilled_at' => $completesBackfill ? now() : $state->backfilled_at,
-        ])->save();
+        ]);
+
+        if (! $switchedDuringPoll) {
+            $state->cursor = $result->cursor;
+        }
+
+        $state->save();
 
         if (filled($result->failure)) {
-            $this->recordPollFailure($account, $state, $result->failure, $result->unfunded);
+            $this->recordPollFailure($account, $state, $result->failure, $switchedDuringPoll, $result->unfunded);
         } else {
             $state->forceFill([
-                ...$this->movedNextSync($switchedDuringPoll, $account, $state, $result),
                 'last_error' => self::lastErrorOf($result),
                 'error_category' => null,
                 'consecutive_failures' => 0,
-            ])->save();
+            ]);
+
+            if (! $switchedDuringPoll) {
+                $state->next_sync_at = $this->nextSyncAt($account, $state, $result);
+            }
+
+            $state->save();
         }
 
         $touched->each(fn (string $conversationId) => InboxUpdated::dispatch($account->workspace_id, $conversationId));
@@ -117,48 +127,6 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         if ($completesBackfill && $driver instanceof ReceivesInboxWebhooks) {
             SubscribeInboxWebhooks::dispatch($account->id);
         }
-    }
-
-    /**
-     * Turning the X Inbox on clears the cursor and the next sync. The switch
-     * is stored to the second, so turning it off and on within the second the
-     * poll loaded it is told by the state row the switch cleared.
-     */
-    private function switchedDuringPoll(SocialAccount $account, InboxSyncState $state): bool
-    {
-        if (! $account->inboxSwitchUnchanged()) {
-            return true;
-        }
-
-        if (! $account->billsXReads()) {
-            return false;
-        }
-
-        if (blank($state->cursor) && blank($state->next_sync_at)) {
-            return false;
-        }
-
-        return InboxSyncState::query()->whereKey($state->getKey())->whereNull('cursor')->whereNull('next_sync_at')->exists();
-    }
-
-    /** @return array{cursor?: string|null} */
-    private function movedCursor(bool $switchedDuringPoll, PollResult $result): array
-    {
-        if ($switchedDuringPoll) {
-            return [];
-        }
-
-        return ['cursor' => $result->cursor];
-    }
-
-    /** @return array{next_sync_at?: CarbonInterface} */
-    private function movedNextSync(bool $switchedDuringPoll, SocialAccount $account, InboxSyncState $state, PollResult $result): array
-    {
-        if ($switchedDuringPoll) {
-            return [];
-        }
-
-        return ['next_sync_at' => $this->nextSyncAt($account, $state, $result)];
     }
 
     /**
@@ -177,13 +145,18 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
 
     /**
      * A failed poll, whether it read nothing or kept the pages it read before
-     * failing, is recorded by what failed it.
+     * failing, is recorded by what failed it. A poll the X Inbox switch was
+     * turned during leaves the sync state as the switch left it.
      */
-    private function recordPollFailure(SocialAccount $account, InboxSyncState $state, Throwable $exception, bool $unfunded = false): void
+    private function recordPollFailure(SocialAccount $account, InboxSyncState $state, Throwable $exception, bool $switchedDuringPoll, bool $unfunded = false): void
     {
         if ($exception instanceof TokenExpiredException) {
             $account->markAsTokenExpired($exception->getMessage());
 
+            return;
+        }
+
+        if ($switchedDuringPoll) {
             return;
         }
 
@@ -221,6 +194,10 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         return now()->addMinutes(self::pollMinutes($account, $this->kind, $state));
     }
 
+    /**
+     * A failed poll that also could not pay for a read keeps the waiting for
+     * funds mark, so a credit brings it forward; the failure is still counted.
+     */
     private static function failureError(Throwable $exception, bool $unfunded): string
     {
         if ($unfunded) {
@@ -327,10 +304,6 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         return GraphError::isPermissionDenied(is_array($body) ? $body : null) ? SyncError::Permission : null;
     }
 
-    /**
-     * A failed poll that also could not pay for a read keeps the waiting for
-     * funds mark, so a credit brings it forward; the failure is still counted.
-     */
     private function recordFailure(InboxSyncState $state, Throwable $exception, ?SyncError $category = null, bool $unfunded = false): void
     {
         $failures = $state->consecutive_failures + 1;

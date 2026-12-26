@@ -135,6 +135,22 @@ test('turning it on twice keeps the first timestamp', function () {
         ->and($state->fresh()->cursor)->toBe('kept');
 });
 
+test('every change of the switch moves its version and turning it on again does not', function () {
+    app(UpdateChannelXInbox::class)->execute($this->channel, true, $this->owner);
+    app(UpdateChannelXInbox::class)->execute($this->channel->fresh(), true, $this->owner);
+
+    expect($this->channel->fresh()->x_inbox_switch_version)->toBe(1);
+
+    app(UpdateChannelXInbox::class)->execute($this->channel->fresh(), false, $this->owner);
+    app(UpdateChannelXInbox::class)->execute($this->channel->fresh(), false, $this->owner);
+
+    expect($this->channel->fresh()->x_inbox_switch_version)->toBe(2);
+
+    app(UpdateChannelXInbox::class)->execute($this->channel->fresh(), true, $this->owner);
+
+    expect($this->channel->fresh()->x_inbox_switch_version)->toBe(3);
+});
+
 test('turning it on clears the cursors of that channel only', function () {
     $state = InboxSyncState::factory()->create(['social_account_id' => $this->channel->id, 'kind' => ConversationKind::Comment, 'cursor' => 'old', 'next_sync_at' => now()->addDay()]);
     $other = InboxSyncState::factory()->create([

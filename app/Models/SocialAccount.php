@@ -69,6 +69,7 @@ class SocialAccount extends Model
      */
     protected $attributes = [
         'timezone' => Timezone::DEFAULT,
+        'x_inbox_switch_version' => 0,
     ];
 
     protected $fillable = [
@@ -119,6 +120,7 @@ class SocialAccount extends Model
             'stored_data_expires_at' => 'datetime',
             'x_analytics_enabled_at' => 'datetime',
             'x_inbox_enabled_at' => 'datetime',
+            'x_inbox_switch_version' => 'integer',
             'scopes' => 'array',
             'meta' => 'array',
             'position' => 'integer',
@@ -698,7 +700,11 @@ class SocialAccount extends Model
             return true;
         }
 
-        return static::query()->whereKey($this->getKey())->where('x_inbox_enabled_at', $this->x_inbox_enabled_at)->exists();
+        return static::query()
+            ->whereKey($this->getKey())
+            ->whereNotNull('x_inbox_enabled_at')
+            ->where('x_inbox_switch_version', $this->x_inbox_switch_version)
+            ->exists();
     }
 
     public function firstAnalyticsReadSince(): ?CarbonInterface

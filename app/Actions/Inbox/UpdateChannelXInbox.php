@@ -23,7 +23,10 @@ class UpdateChannelXInbox
                 return false;
             }
 
-            $account->forceFill(['x_inbox_enabled_at' => $enabled ? now() : null])->save();
+            $account->forceFill([
+                'x_inbox_enabled_at' => $enabled ? now() : null,
+                'x_inbox_switch_version' => $account->x_inbox_switch_version + 1,
+            ])->save();
 
             if ($enabled) {
                 $account->inboxSyncStates()->update(['cursor' => null, 'next_sync_at' => null]);
