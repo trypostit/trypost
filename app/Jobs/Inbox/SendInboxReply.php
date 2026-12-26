@@ -26,7 +26,7 @@ use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
-use App\Services\Inbox\Contracts\NeverResendsUnconfirmed;
+use App\Services\Inbox\Contracts\PaysPerRequest;
 use App\Services\Inbox\InboxDrivers;
 use App\Support\Inbox\RedactedError;
 use Illuminate\Bus\Queueable;
@@ -97,8 +97,8 @@ class SendInboxReply implements ShouldQueue
 
     private function send(InboxDriver $driver, InboxMessage $message): SentReply
     {
-        if ($driver instanceof NeverResendsUnconfirmed) {
-            $message->forceFill(['delivery_attempted_at' => now()])->save();
+        if ($driver instanceof PaysPerRequest) {
+            $driver = $driver->beforeSending(fn () => $message->forceFill(['delivery_attempted_at' => now()])->save());
         }
 
         if ($message->conversation?->isFlat()) {

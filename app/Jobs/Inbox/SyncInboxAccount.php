@@ -20,7 +20,7 @@ use App\Models\InboxMessage;
 use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Contracts\InboxDriver;
-use App\Services\Inbox\Contracts\KeepsCursorOnBackfill;
+use App\Services\Inbox\Contracts\PaysPerRequest;
 use App\Services\Inbox\Contracts\ReceivesInboxWebhooks;
 use App\Services\Inbox\InboxDrivers;
 use App\Services\Inbox\PollBudget;
@@ -136,16 +136,12 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
 
     /**
      * A backfill reads the backfill window again, unless it resumes one a
-     * poll budget cut short or the network has no webhooks, so its polls
+     * poll budget cut short or the network bills every read, whose polls
      * already read everything since the cursor.
      */
     private function pollCursor(InboxDriver $driver, InboxSyncState $state, bool $resumesBackfill): ?string
     {
-        if (! $this->backfill || $resumesBackfill) {
-            return $state->cursor;
-        }
-
-        if ($driver instanceof KeepsCursorOnBackfill) {
+        if (! $this->backfill || $resumesBackfill || $driver instanceof PaysPerRequest) {
             return $state->cursor;
         }
 

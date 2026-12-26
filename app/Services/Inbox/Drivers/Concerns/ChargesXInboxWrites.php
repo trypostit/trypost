@@ -21,9 +21,20 @@ use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
+use Throwable;
 
 trait ChargesXInboxWrites
 {
+    private ?Closure $beforeSending = null;
+
+    public function beforeSending(Closure $markAttempted): static
+    {
+        $copy = clone $this;
+        $copy->beforeSending = $markAttempted;
+
+        return $copy;
+    }
+
     /**
      * Charges the write right before it goes out and settles it like a
      * publishing write: a refusal, or a request that never left, is refunded
@@ -59,6 +70,14 @@ trait ChargesXInboxWrites
             $account->workspace,
             idempotencyKey: $idempotencyKey,
         );
+
+        try {
+            $this->markAttempted();
+        } catch (Throwable $exception) {
+            $this->settleInboxWrite($charge, ChargeOutcome::Failed);
+
+            throw $exception;
+        }
 
         try {
             $response = $send();
@@ -97,6 +116,15 @@ trait ChargesXInboxWrites
         $this->settleInboxWrite($charge, ChargeOutcome::Succeeded, $id);
 
         return $id;
+    }
+
+    private function markAttempted(): void
+    {
+        if (blank($this->beforeSending)) {
+            return;
+        }
+
+        ($this->beforeSending)();
     }
 
     /**

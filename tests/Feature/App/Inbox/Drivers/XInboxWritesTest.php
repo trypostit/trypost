@@ -7,6 +7,7 @@ use App\Actions\Inbox\RetryInboxReply;
 use App\Actions\Inbox\SendInboxDirectMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryStatus;
+use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Post\Origin;
 use App\Enums\SocialAccount\Platform;
@@ -575,22 +576,74 @@ test('a send that went out but could not be stored is unconfirmed and cannot be 
     'a direct message' => [fn (object $test): InboxMessage => xInboxDirectMessageSending($test->directMessages, 'Hello there'), '/dm_conversations/with/9/messages', ['data' => ['dm_event_id' => '888']]],
 ]);
 
-test('a send is marked as attempted before it goes out', function (): void {
-    $message = xInboxSending($this->parent, 'Thanks!');
+test('a send is marked as attempted after it is charged and before it goes out', function (Closure $sending, string $path, array $answer): void {
+    $message = $sending($this);
     $attemptedWhenSent = null;
-    Http::fake([$this->tweetsUrl => function () use ($message, &$attemptedWhenSent) {
+    $chargesWhenSent = null;
+    Http::fake([config('trypost.platforms.x.api').$path => function () use ($message, $answer, &$attemptedWhenSent, &$chargesWhenSent) {
         $attemptedWhenSent = $message->fresh()->delivery_attempted_at;
+        $chargesWhenSent = walletCharges()->count();
 
-        return Http::response(['data' => ['id' => '777']], 201);
+        return Http::response($answer, 201);
     }]);
 
     SendInboxReply::dispatchSync($message->id);
 
     expect($attemptedWhenSent)->not->toBeNull()
+        ->and($chargesWhenSent)->toBe(1)
         ->and($message->fresh()->delivery_status)->toBe(DeliveryStatus::Sent)
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+})->with([
+    'a reply' => [fn (object $test): InboxMessage => xInboxSending($test->parent, 'Thanks!'), '/tweets', ['data' => ['id' => '777']]],
+    'a direct message' => [fn (object $test): InboxMessage => xInboxDirectMessageSending($test->directMessages, 'Hello there'), '/dm_conversations/with/9/messages', ['data' => ['dm_event_id' => '888']]],
+]);
+
+test('a send that cannot be marked as attempted is refunded and never goes out', function (): void {
+    Exceptions::fake();
+    Http::fake();
+    $message = xInboxSending($this->parent, 'Thanks!');
+    InboxMessage::saving(function (InboxMessage $saving): void {
+        if ($saving->delivery_status === DeliveryStatus::Sending && $saving->isDirty('delivery_attempted_at')) {
+            throw new RuntimeException('The database went away.');
+        }
+    });
+
+    SendInboxReply::dispatchSync($message->id);
+
+    $message->refresh();
+    expect($message->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($message->delivery_error)->toBe(InboxMessage::REPLY_FAILED)
+        ->and($message->canRetry())->toBeTrue()
+        ->and(walletCharges()->sole()->amount_micros)->toBe(-15_000)
+        ->and(walletRefundedMicros())->toBe(15_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertNothingSent();
 });
+
+test('a send refused before it goes out is not marked as attempted and can be retried', function (Closure $sending, Closure $refuse, string $error): void {
+    Http::fake();
+    $message = $sending($this);
+    $refuse($this);
+
+    SendInboxReply::dispatchSync($message->id);
+
+    $message->refresh();
+    expect($message->delivery_attempted_at)->toBeNull()
+        ->and($message->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($message->delivery_error)->toBe($error)
+        ->and($message->canRetry())->toBeTrue()
+        ->and(walletCharges())->toBeEmpty()
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertNothingSent();
+})->with([
+    'a reply with the inbox off' => [fn (object $test): InboxMessage => xInboxSending($test->parent, 'Thanks!'), fn (object $test) => $test->account->forceFill(['x_inbox_enabled_at' => null])->save(), InboxMessage::INBOX_OFF],
+    'a direct message with the inbox off' => [fn (object $test): InboxMessage => xInboxDirectMessageSending($test->directMessages, 'Hello there'), fn (object $test) => $test->account->forceFill(['x_inbox_enabled_at' => null])->save(), InboxMessage::INBOX_OFF],
+    'a reply the balance cannot cover' => [fn (object $test): InboxMessage => xInboxSending($test->parent, 'Thanks!'), fn (object $test) => setWalletBalanceThroughLedger($test->wallet, 1_000), InboxMessage::INSUFFICIENT_BALANCE],
+    'a direct message the balance cannot cover' => [fn (object $test): InboxMessage => xInboxDirectMessageSending($test->directMessages, 'Hello there'), fn (object $test) => setWalletBalanceThroughLedger($test->wallet, 1_000), InboxMessage::INSUFFICIENT_BALANCE],
+    'a direct message with messages switched off' => [fn (object $test): InboxMessage => xInboxDirectMessageSending($test->directMessages, 'Hello there'), fn () => switchInboxOnlyOn(Platform::X, InboxTab::Comments, InboxTab::Mentions), InboxMessage::MESSAGES_UNAVAILABLE],
+]);
 
 test('a send whose worker died after it went out is unconfirmed and cannot be retried', function (Closure $sending): void {
     $message = $sending($this);
