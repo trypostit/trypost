@@ -258,7 +258,10 @@ test('turning the inbox off and on within the same second during a poll keeps th
         app(UpdateChannelXInbox::class)->execute(SocialAccount::query()->findOrFail($this->account->id), false, $owner);
         app(UpdateChannelXInbox::class)->execute(SocialAccount::query()->findOrFail($this->account->id), true, $owner);
 
-        return Http::response(xSyncMentionsPage(['1002', '1001']));
+        return Http::response(['data' => [
+            ['id' => '1002', 'text' => '@brand hi', 'author_id' => '9', 'conversation_id' => '1002', 'created_at' => now()->toIso8601ZuluString()],
+            ['id' => '1001', 'text' => '@brand hey', 'author_id' => '9', 'conversation_id' => '1001', 'created_at' => now()->toIso8601ZuluString()],
+        ], 'includes' => ['users' => [['id' => '9', 'name' => 'Fan', 'username' => 'fan']]], 'meta' => ['result_count' => 2, 'newest_id' => '1002']]);
     }]);
 
     SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::Comment);
@@ -313,6 +316,33 @@ test('a dead token on a later page stores what was read, keeps the cursor and ex
         ->push(['data' => [xSyncDmEvent('5002')], 'includes' => ['users' => [['id' => '9', 'name' => 'Fan', 'username' => 'fan']]], 'meta' => ['result_count' => 1]])
         ->push(['data' => [xSyncDmEvent('5002'), xSyncDmEvent('5001')], 'includes' => ['users' => [['id' => '9', 'name' => 'Fan', 'username' => 'fan']]], 'meta' => ['result_count' => 2, 'next_token' => 'older']]), '5000', 9 * 10_000 + 100 * 10_000, 2 * 10_000],
 ]);
+
+test('a dead token on a root read stores the mentions already paid for, keeps the cursor and expires the channel', function (): void {
+    InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Comment, 'cursor' => '900']);
+    Http::fake([
+        "{$this->api}/users/1/mentions*" => Http::response([
+            'data' => [
+                ['id' => '1002', 'text' => '@brand hi', 'author_id' => '9', 'conversation_id' => '850', 'in_reply_to_user_id' => '1', 'referenced_tweets' => [['type' => 'replied_to', 'id' => '850']], 'created_at' => now()->subMinute()->toIso8601ZuluString()],
+                ['id' => '1001', 'text' => '@brand hey', 'author_id' => '9', 'conversation_id' => '1001', 'created_at' => now()->subMinutes(2)->toIso8601ZuluString()],
+            ],
+            'includes' => ['users' => [['id' => '9', 'name' => 'Fan', 'username' => 'fan']]],
+            'meta' => ['result_count' => 2, 'newest_id' => '1002'],
+        ]),
+        "{$this->api}/tweets/850*" => Http::response(['title' => 'Unauthorized'], 401),
+    ]);
+
+    SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::Comment);
+
+    $state = xSyncState($this->account, ConversationKind::Comment);
+    expect(InboxMessage::query()->where('social_account_id', $this->account->id)->pluck('platform_message_id')->all())->toBe(['1001'])
+        ->and($state->cursor)->toBe('900')
+        ->and($state->last_synced_at->equalTo(now()))->toBeTrue()
+        ->and($this->account->fresh()->status)->toBe(Status::TokenExpired)
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100, 1])
+        ->and(walletRefundedMicros())->toBe(98 * 5_000 + 5_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
 
 test('direct messages refused after the first page store the messages already paid for and show messages as unavailable', function (): void {
     InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::DirectMessage, 'cursor' => '5000']);

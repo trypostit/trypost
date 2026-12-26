@@ -672,3 +672,54 @@ test('a later mentions page that fails keeps the posts already paid for, refunds
     'a lost connection' => [fn (ResponseSequence $pages): ResponseSequence => $pages->pushFailedConnection(), ConnectionException::class],
     'a dead token' => [fn (ResponseSequence $pages): ResponseSequence => $pages->push(['title' => 'Unauthorized'], 401), TokenExpiredException::class],
 ]);
+
+test('a dead token on a root read keeps the posts already paid for, holds its replies back and hands the expiry back', function (): void {
+    Http::fake([
+        xMentionsUrl() => Http::response(xMentionsPage([xReply('901', '850', '850', '1'), xTweet('800')])),
+        "{$this->api}/tweets/850*" => Http::response(['title' => 'Unauthorized'], 401),
+    ]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '700', $this->since);
+
+    expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['800'])
+        ->and($result->cursor)->toBe('700')
+        ->and($result->failure)->toBeInstanceOf(TokenExpiredException::class)
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100, 1])
+        ->and(walletRefundedMicros())->toBe(98 * 5_000 + 5_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
+        ->and(app(XConversationRoots::class)->known($this->account, ['850']))->toBe([])
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a dead token on a root read reads no other root', function (): void {
+    Http::fake([
+        xMentionsUrl() => Http::response(xMentionsPage([xReply('902', '860', '860', '1'), xReply('901', '850', '850', '1'), xTweet('800')])),
+        "{$this->api}/tweets/*" => Http::response(['title' => 'Unauthorized'], 401),
+    ]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '700', $this->since);
+
+    expect(recordedRequests('/tweets/'))->toHaveCount(1)
+        ->and(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['800'])
+        ->and($result->failure)->toBeInstanceOf(TokenExpiredException::class)
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100, 1])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 3 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('mentions older than the read floor are dropped and stop the read even when x ignores start_time', function (): void {
+    Http::fake([xMentionsUrl() => Http::sequence()
+        ->push(xMentionsPage([xTweet('1002'), xTweet('950', ['created_at' => $this->enabledAt->subMinute()->toIso8601ZuluString()])], ['next_token' => 'page-2']))
+        ->push(xMentionsPage([xTweet('940', ['created_at' => $this->enabledAt->subHour()->toIso8601ZuluString()])]))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '900', $this->since);
+
+    expect(recordedRequests('/users/1/mentions'))->toHaveCount(1)
+        ->and(recordedRequests('/users/1/mentions')->sole()['start_time'])->toBe($this->enabledAt->toIso8601ZuluString())
+        ->and(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['1002'])
+        ->and($result->cursor)->toBe('1002')
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100])
+        ->and(walletRefundedMicros())->toBe(98 * 5_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
