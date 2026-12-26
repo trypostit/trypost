@@ -6,12 +6,10 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\SyncError;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
-use App\Enums\Wallet\TransactionType;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
-use App\Models\WalletTransaction;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Notification;
@@ -40,11 +38,6 @@ beforeEach(function (): void {
 function xSyncState(SocialAccount $account, ConversationKind $kind): InboxSyncState
 {
     return InboxSyncState::query()->where('social_account_id', $account->id)->where('kind', $kind)->sole();
-}
-
-function xSyncRefundedMicros(): int
-{
-    return (int) WalletTransaction::query()->where('type', TransactionType::Refund)->sum('amount_micros');
 }
 
 test('a poll the balance cannot cover is marked as waiting for funds', function (): void {
@@ -87,7 +80,7 @@ test('x refusing direct messages for good shows messages as unavailable without 
     expect($state->syncError())->toBe(SyncError::MessagesUnavailable)
         ->and($state->consecutive_failures)->toBe(0)
         ->and($state->next_sync_at->equalTo(now()->addMinutes(5)))->toBeTrue()
-        ->and(xSyncRefundedMicros())->toBe(10_000)
+        ->and(walletRefundedMicros())->toBe(10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Exceptions::assertNothingReported();
@@ -99,7 +92,7 @@ test('a read x refuses with 401 is refunded and expires the channel', function (
     SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::Comment);
 
     expect($this->account->fresh()->status)->toBe(Status::TokenExpired)
-        ->and(xSyncRefundedMicros())->toBe(500_000)
+        ->and(walletRefundedMicros())->toBe(500_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -114,7 +107,7 @@ test('a mentions read x limits is refunded and comes back when the limit resets'
     $state = xSyncState($this->account, ConversationKind::Comment);
     expect($state->next_sync_at->getTimestamp())->toBe($resetAt->getTimestamp())
         ->and($state->last_error)->not->toBe(InboxSyncState::UNFUNDED)
-        ->and(xSyncRefundedMicros())->toBe(500_000)
+        ->and(walletRefundedMicros())->toBe(500_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Exceptions::assertNothingReported();

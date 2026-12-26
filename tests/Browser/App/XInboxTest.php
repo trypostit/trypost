@@ -41,7 +41,7 @@ function xInboxComment(SocialAccount $channel): InboxMessage
         'platform_message_hash' => InboxConversation::hashOf('501'),
         'author_username' => 'fan',
         'body' => 'Love it',
-        'platform_url' => 'https://x.com/fan/status/501',
+        'platform_url' => config('trypost.platforms.x.web').'/fan/status/501',
     ]);
     RecountInboxConversation::execute($conversation);
 
@@ -71,7 +71,7 @@ test('the owner turns the X inbox off from the channel settings', function () {
 
     $page->click('@x-inbox-toggle-switch');
     waitForState($page, '@x-inbox-toggle-switch', "element.getAttribute('aria-checked') === 'false'");
-    waitForDatabase($page, fn (): bool => $this->channel->fresh()->x_inbox_enabled_at === null);
+    waitForDatabase($page, fn (): bool => blank($this->channel->fresh()->x_inbox_enabled_at));
 
     $page->assertNoJavaScriptErrors();
 });
@@ -270,20 +270,14 @@ test('a toggle the server never saves goes back and says so', function () {
 
     $page = visit(route('app.channels.settings', $this->channel));
     waitFor($page, '@x-inbox-toggle-switch');
-    $page->script(<<<'JS'
-        (() => {
-            const open = XMLHttpRequest.prototype.open;
-            XMLHttpRequest.prototype.open = function (method, url, ...rest) {
-                return open.call(this, method, method.toUpperCase() === 'PUT' ? 'http://127.0.0.1:9/' : url, ...rest);
-            };
-        })()
-    JS);
+    failNextPut($page);
 
     $page->click('@x-inbox-toggle-switch');
     waitForText($page, '[data-sonner-toast]', __('channels.x_inbox.save_failed'));
     waitForState($page, '@x-inbox-toggle-switch', "element.getAttribute('aria-checked') === 'false' && !element.disabled");
 
     expect($this->channel->fresh()->x_inbox_enabled_at)->toBeNull();
+    $page->assertNoJavaScriptErrors();
 });
 
 test('an unconfirmed direct message offers no retry', function () {

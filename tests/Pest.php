@@ -511,6 +511,41 @@ function walletLedgerFailedChecks(Wallet $wallet): array
     return app(VerifyWalletLedger::class)->failedChecks($wallet->fresh());
 }
 
+/**
+ * @return Collection<int, WalletTransaction>
+ */
+function walletCharges(): Collection
+{
+    return WalletTransaction::query()->where('type', TransactionType::Charge)->orderBy('id')->get();
+}
+
+function walletRefundedMicros(): int
+{
+    return (int) WalletTransaction::query()->where('type', TransactionType::Refund)->sum('amount_micros');
+}
+
+/**
+ * @return Collection<int, HttpClientRequest>
+ */
+function recordedRequests(string $path): Collection
+{
+    return Http::recorded(fn (HttpClientRequest $request): bool => str_contains($request->url(), $path))
+        ->map(fn (array $pair): HttpClientRequest => $pair[0])
+        ->values();
+}
+
+function failNextPut(mixed $page): void
+{
+    $page->script(<<<'JS'
+        (() => {
+            const open = XMLHttpRequest.prototype.open;
+            XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+                return open.call(this, method, method.toUpperCase() === 'PUT' ? 'http://127.0.0.1:9/' : url, ...rest);
+            };
+        })()
+    JS);
+}
+
 function putOnGenericTrial(Account $account): void
 {
     $account->subscriptions()->delete();

@@ -10,14 +10,14 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('social_accounts', function (Blueprint $table) {
+        Schema::table('social_accounts', function (Blueprint $table): void {
             $table->timestamp('x_inbox_enabled_at')->nullable();
         });
     }
 
     public function down(): void
     {
-        Schema::table('social_accounts', function (Blueprint $table) {
+        Schema::table('social_accounts', function (Blueprint $table): void {
             $table->dropColumn('x_inbox_enabled_at');
         });
     }

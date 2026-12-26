@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Actions\Wallet\SettleWalletCharge;
 use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\Operation;
-use App\Enums\Wallet\TransactionType;
 use App\Exceptions\Inbox\XInboxReadSkipped;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\SocialAccount;
@@ -15,7 +14,6 @@ use App\Services\Inbox\Drivers\Concerns\ChargesXInboxReads;
 use App\Support\Wallet\XBilledResources;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
@@ -54,27 +52,17 @@ function xInboxPosts(int $count, int $offset = 0): array
     return ['data' => collect(range(1, $count))->map(fn (int $index): array => ['id' => (string) (1_900_000 + $offset + $index)])->all()];
 }
 
-function xInboxCharges(): Collection
-{
-    return WalletTransaction::query()->where('type', TransactionType::Charge)->orderBy('id')->get();
-}
-
-function xInboxRefundedMicros(): int
-{
-    return (int) WalletTransaction::query()->where('type', TransactionType::Refund)->sum('amount_micros');
-}
-
 test('charges only the resources x returned', function (): void {
     Http::fake([$this->mentionsUrl => Http::response(xInboxPosts(3))]);
 
     xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResources::POST, 100, $this->mentionsUrl);
 
-    $charge = xInboxCharges()->sole();
+    $charge = walletCharges()->sole();
     expect($charge->operation)->toBe(Operation::XPostRead)
         ->and($charge->quantity)->toBe(100)
         ->and($charge->amount_micros)->toBe(-500_000)
         ->and($charge->fresh()->settled_at)->not->toBeNull()
-        ->and(xInboxRefundedMicros())->toBe(97 * 5_000)
+        ->and(walletRefundedMicros())->toBe(97 * 5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 3 * 5_000)
         ->and(XBilledResource::query()->where('wallet_id', $this->wallet->id)->count())->toBe(3)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
@@ -85,11 +73,11 @@ test('a read that returns every resource held is not refunded', function (): voi
 
     xInboxReader()->read($this->channel, Operation::XDmEventRead, XBilledResources::DM_EVENT, 2, $this->mentionsUrl);
 
-    $charge = xInboxCharges()->sole();
+    $charge = walletCharges()->sole();
     expect($charge->operation)->toBe(Operation::XDmEventRead)
         ->and($charge->amount_micros)->toBe(-20_000)
         ->and($charge->fresh()->settled_at)->not->toBeNull()
-        ->and(xInboxRefundedMicros())->toBe(0)
+        ->and(walletRefundedMicros())->toBe(0)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 20_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -99,8 +87,8 @@ test('an empty read costs nothing', function (): void {
 
     xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResources::POST, 100, $this->mentionsUrl);
 
-    expect(xInboxCharges()->sole()->fresh()->settled_at)->not->toBeNull()
-        ->and(xInboxRefundedMicros())->toBe(500_000)
+    expect(walletCharges()->sole()->fresh()->settled_at)->not->toBeNull()
+        ->and(walletRefundedMicros())->toBe(500_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -113,10 +101,10 @@ test('the same resources read twice the same day are charged once', function ():
     xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResources::POST, 100, $this->mentionsUrl);
     xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResources::POST, 100, $this->mentionsUrl);
 
-    expect(xInboxCharges())->toHaveCount(2)
-        ->and(xInboxCharges()->every(fn (WalletTransaction $charge): bool => filled($charge->fresh()->settled_at)))->toBeTrue()
+    expect(walletCharges())->toHaveCount(2)
+        ->and(walletCharges()->every(fn (WalletTransaction $charge): bool => filled($charge->fresh()->settled_at)))->toBeTrue()
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 4 * 5_000)
-        ->and(xInboxRefundedMicros())->toBe(97 * 5_000 + 99 * 5_000)
+        ->and(walletRefundedMicros())->toBe(97 * 5_000 + 99 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
@@ -138,7 +126,7 @@ test('a resource paid for as a post is still charged as a direct message event',
     xInboxReader()->read($this->channel, Operation::XDmEventRead, XBilledResources::DM_EVENT, 1, $this->mentionsUrl);
 
     expect($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000 - 10_000)
-        ->and(xInboxRefundedMicros())->toBe(0)
+        ->and(walletRefundedMicros())->toBe(0)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
@@ -148,8 +136,8 @@ test('a read that throws is refunded in full and rethrown', function (): void {
     expect(fn () => xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResources::POST, 100, $this->mentionsUrl))
         ->toThrow(ConnectionException::class);
 
-    expect(xInboxCharges()->sole()->fresh()->settled_at)->not->toBeNull()
-        ->and(xInboxRefundedMicros())->toBe(500_000)
+    expect(walletCharges()->sole()->fresh()->settled_at)->not->toBeNull()
+        ->and(walletRefundedMicros())->toBe(500_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
         ->and(XBilledResource::query()->count())->toBe(0)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
@@ -163,7 +151,7 @@ test('with the switch off nothing is sent or charged', function (): void {
         ->toThrow(XInboxReadSkipped::class);
 
     Http::assertNothingSent();
-    expect(xInboxCharges())->toBeEmpty()
+    expect(walletCharges())->toBeEmpty()
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -176,7 +164,7 @@ test('without balance nothing is sent and the read is skipped', function (): voi
         ->toThrow(XInboxReadSkipped::class);
 
     Http::assertNothingSent();
-    expect(xInboxCharges())->toBeEmpty()
+    expect(walletCharges())->toBeEmpty()
         ->and($this->wallet->fresh()->balance_micros)->toBe(4_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -190,7 +178,7 @@ test('with the wallet off the read is sent and nothing is charged', function ():
 
     Http::assertSentCount(1);
     expect($response->json('data'))->toHaveCount(3)
-        ->and(xInboxCharges())->toBeEmpty()
+        ->and(walletCharges())->toBeEmpty()
         ->and(XBilledResource::query()->count())->toBe(0)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
@@ -202,8 +190,8 @@ test('a read that returns more resources than it held claims only the ones it pa
     xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResources::POST, 3, $this->mentionsUrl);
 
     expect(XBilledResource::query()->orderBy('resource_id')->pluck('resource_id')->all())->toBe(['1900001', '1900002', '1900003'])
-        ->and(xInboxCharges()->sole()->fresh()->settled_at)->not->toBeNull()
-        ->and(xInboxRefundedMicros())->toBe(0)
+        ->and(walletCharges()->sole()->fresh()->settled_at)->not->toBeNull()
+        ->and(walletRefundedMicros())->toBe(0)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 3 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -219,8 +207,8 @@ test('a settlement that fails leaves no resource claimed and the charge unsettle
         ->toThrow(RuntimeException::class, 'Settlement failed.');
 
     expect(XBilledResource::query()->count())->toBe(0)
-        ->and(xInboxCharges()->sole()->fresh()->settled_at)->toBeNull()
-        ->and(xInboxRefundedMicros())->toBe(0)
+        ->and(walletCharges()->sole()->fresh()->settled_at)->toBeNull()
+        ->and(walletRefundedMicros())->toBe(0)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 500_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });

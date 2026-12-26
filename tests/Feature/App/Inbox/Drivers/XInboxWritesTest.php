@@ -76,11 +76,6 @@ beforeEach(function (): void {
     $this->dmUrl = config('trypost.platforms.x.api').'/dm_conversations/with/9/messages';
 });
 
-function xInboxWriteCharges(): Collection
-{
-    return WalletTransaction::query()->where('type', TransactionType::Charge)->orderBy('id')->get();
-}
-
 function xInboxWriteRefunds(): Collection
 {
     return WalletTransaction::query()->where('type', TransactionType::Refund)->orderBy('id')->get();
@@ -114,7 +109,7 @@ test('a reply is charged 0.015 and sent', function (): void {
 
     $reply = ReplyToInboxMessage::execute($this->parent, $this->user, 'Thanks!')->fresh();
 
-    $charge = xInboxWriteCharges()->sole();
+    $charge = walletCharges()->sole();
     expect($reply->delivery_status)->toBe(DeliveryStatus::Sent)
         ->and($reply->platform_message_id)->toBe('777')
         ->and($reply->platform_url)->toBe(config('trypost.platforms.x.web').'/brand/status/777')
@@ -135,7 +130,7 @@ test('a reply with a link is charged 0.20', function (): void {
 
     ReplyToInboxMessage::execute($this->parent, $this->user, 'See https://trypost.it');
 
-    $charge = xInboxWriteCharges()->sole();
+    $charge = walletCharges()->sole();
     expect($charge->operation)->toBe(Operation::XPostCreateWithLink)
         ->and($charge->amount_micros)->toBe(-200_000)
         ->and($charge->settled_at)->not->toBeNull()
@@ -153,7 +148,7 @@ test('a refused reply is refunded and says why', function (): void {
 
     $reply = ReplyToInboxMessage::execute($this->parent, $this->user, 'Thanks!')->fresh();
 
-    $charge = xInboxWriteCharges()->sole();
+    $charge = walletCharges()->sole();
     $refund = xInboxWriteRefunds()->sole();
     expect($reply->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($reply->delivery_error)->toBe(InboxMessage::REPLY_NOT_ALLOWED)
@@ -191,7 +186,7 @@ test('a reply that never reached X is refunded and can be retried', function (in
 
     expect($reply->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($reply->delivery_error)->toBe(InboxMessage::REPLY_FAILED)
-        ->and(xInboxWriteCharges()->sole()->settled_at)->not->toBeNull()
+        ->and(walletCharges()->sole()->settled_at)->not->toBeNull()
         ->and(xInboxWriteRefunds()->sole()->amount_micros)->toBe(15_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
         ->and(InboxMessageResource::make($reply)->resolve(HttpRequest::create('/'))['can_retry'])->toBeTrue()
@@ -200,7 +195,7 @@ test('a reply that never reached X is refunded and can be retried', function (in
     $reachesX = true;
     RetryInboxReply::execute($reply);
 
-    $charges = xInboxWriteCharges();
+    $charges = walletCharges();
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Sent)
         ->and($charges)->toHaveCount(2)
         ->and($charges->last()->attempt)->toBe(2)
@@ -216,7 +211,7 @@ test('an unanswered reply keeps its charge and cannot be retried for free', func
 
     $reply = ReplyToInboxMessage::execute($this->parent, $this->user, 'Thanks!')->fresh();
 
-    $charge = xInboxWriteCharges()->sole();
+    $charge = walletCharges()->sole();
     expect($reply->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($reply->delivery_error)->toBe(InboxMessage::UNCONFIRMED)
         ->and($charge->unconfirmed_at)->not->toBeNull()
@@ -241,7 +236,7 @@ test('a direct message is charged 0.015', function (): void {
 
     $message = SendInboxDirectMessage::execute($this->directMessages, $this->user, 'Hello there')->fresh();
 
-    $charge = xInboxWriteCharges()->sole();
+    $charge = walletCharges()->sole();
     expect($message->delivery_status)->toBe(DeliveryStatus::Sent)
         ->and($message->platform_message_id)->toBe('801')
         ->and($charge->operation)->toBe(Operation::XDmCreate)
@@ -258,7 +253,7 @@ test('a direct message with a link is still charged 0.015', function (): void {
 
     SendInboxDirectMessage::execute($this->directMessages, $this->user, 'See https://trypost.it');
 
-    expect(xInboxWriteCharges()->sole()->amount_micros)->toBe(-15_000)
+    expect(walletCharges()->sole()->amount_micros)->toBe(-15_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -268,7 +263,7 @@ test('an unanswered direct message keeps its charge', function (): void {
 
     $message = SendInboxDirectMessage::execute($this->directMessages, $this->user, 'Hello there')->fresh();
 
-    $charge = xInboxWriteCharges()->sole();
+    $charge = walletCharges()->sole();
     expect($message->delivery_error)->toBe(InboxMessage::UNCONFIRMED)
         ->and($charge->operation)->toBe(Operation::XDmCreate)
         ->and($charge->unconfirmed_at)->not->toBeNull()
@@ -282,7 +277,7 @@ test('a direct message that times out keeps its charge and cannot be retried for
 
     $message = SendInboxDirectMessage::execute($this->directMessages, $this->user, 'Hello there')->fresh();
 
-    $charge = xInboxWriteCharges()->sole();
+    $charge = walletCharges()->sole();
     expect($message->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($message->delivery_error)->toBe(InboxMessage::UNCONFIRMED)
         ->and($charge->operation)->toBe(Operation::XDmCreate)
@@ -304,7 +299,7 @@ test('without balance the reply is refused before it is queued and nothing is ch
         ->toThrow(ValidationException::class, __('inbox.errors.insufficient_balance'));
 
     expect(InboxMessage::query()->where('direction', MessageDirection::Outbound)->exists())->toBeFalse()
-        ->and(xInboxWriteCharges())->toBeEmpty()
+        ->and(walletCharges())->toBeEmpty()
         ->and($this->wallet->fresh()->balance_micros)->toBe(14_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Queue::assertNotPushed(SendInboxReply::class);
@@ -332,7 +327,7 @@ test('without balance the direct message is refused before it is queued', functi
         ->toThrow(ValidationException::class, __('inbox.errors.insufficient_balance'));
 
     expect(InboxMessage::query()->where('direction', MessageDirection::Outbound)->exists())->toBeFalse()
-        ->and(xInboxWriteCharges())->toBeEmpty();
+        ->and(walletCharges())->toBeEmpty();
     Queue::assertNotPushed(SendInboxReply::class);
 });
 
@@ -345,7 +340,7 @@ test('a balance spent after queuing fails the reply without sending it', functio
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($reply->fresh()->delivery_error)->toBe(InboxMessage::INSUFFICIENT_BALANCE)
-        ->and(xInboxWriteCharges())->toBeEmpty()
+        ->and(walletCharges())->toBeEmpty()
         ->and($this->wallet->fresh()->balance_micros)->toBe(0)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertNothingSent();
@@ -359,7 +354,7 @@ test('with the wallet off a reply is sent and nothing is charged', function (): 
     $reply = ReplyToInboxMessage::execute($this->parent, $this->user, 'Thanks!')->fresh();
 
     expect($reply->delivery_status)->toBe(DeliveryStatus::Sent)
-        ->and(xInboxWriteCharges())->toBeEmpty()
+        ->and(walletCharges())->toBeEmpty()
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000);
 });
 
@@ -374,7 +369,7 @@ test('with the inbox off a reply and a direct message are refused before they ar
         ->toThrow(ValidationException::class, __('inbox.errors.inbox_off'));
 
     expect(InboxMessage::query()->where('direction', MessageDirection::Outbound)->exists())->toBeFalse()
-        ->and(xInboxWriteCharges())->toBeEmpty();
+        ->and(walletCharges())->toBeEmpty();
     Queue::assertNotPushed(SendInboxReply::class);
 });
 
@@ -387,7 +382,7 @@ test('a reply queued before the inbox was turned off is neither charged nor sent
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($reply->fresh()->delivery_error)->toBe(InboxMessage::INBOX_OFF)
-        ->and(xInboxWriteCharges())->toBeEmpty()
+        ->and(walletCharges())->toBeEmpty()
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertNothingSent();
@@ -407,7 +402,7 @@ test('a reply failed for balance is retried only once the balance covers it', fu
     RetryInboxReply::execute($reply->fresh());
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Sent)
-        ->and(xInboxWriteCharges()->sole()->amount_micros)->toBe(-15_000)
+        ->and(walletCharges()->sole()->amount_micros)->toBe(-15_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(0)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -431,7 +426,7 @@ test('a refused direct message is refunded and can be retried', function (): voi
 
     $message = SendInboxDirectMessage::execute($this->directMessages, $this->user, 'Hello there')->fresh();
 
-    $charge = xInboxWriteCharges()->sole();
+    $charge = walletCharges()->sole();
     expect($message->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($message->delivery_error)->toBe(InboxMessage::REPLY_FAILED)
         ->and($charge->operation)->toBe(Operation::XDmCreate)
@@ -462,7 +457,7 @@ test('a direct message that never reached X is refunded and its retry pays a sec
     $reachesX = true;
     RetryInboxReply::execute($message);
 
-    $charges = xInboxWriteCharges();
+    $charges = walletCharges();
     expect($message->fresh()->delivery_status)->toBe(DeliveryStatus::Sent)
         ->and($charges)->toHaveCount(2)
         ->and($charges->pluck('operation')->unique()->all())->toBe([Operation::XDmCreate])
@@ -480,7 +475,7 @@ test('a balance spent after queuing fails the direct message without sending it'
 
     expect($message->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($message->fresh()->delivery_error)->toBe(InboxMessage::INSUFFICIENT_BALANCE)
-        ->and(xInboxWriteCharges())->toBeEmpty()
+        ->and(walletCharges())->toBeEmpty()
         ->and($this->wallet->fresh()->balance_micros)->toBe(0)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertNothingSent();
@@ -515,7 +510,7 @@ test('a write x limits is refunded and sending it later pays a new attempt', fun
 
     RetryInboxReply::execute($reply);
 
-    $charges = xInboxWriteCharges();
+    $charges = walletCharges();
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Sent)
         ->and($charges)->toHaveCount(2)
         ->and($charges->last()->attempt)->toBe(2)
@@ -532,7 +527,7 @@ test('a failed reply is not retried once the inbox is off', function (): void {
         ->toThrow(ValidationException::class, __('inbox.errors.inbox_off'));
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
-        ->and(xInboxWriteCharges())->toHaveCount(1)
+        ->and(walletCharges())->toHaveCount(1)
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -547,8 +542,8 @@ test('a failed direct message with a link is retried at the direct message price
     RetryInboxReply::execute($message);
 
     expect($message->fresh()->delivery_status)->toBe(DeliveryStatus::Sent)
-        ->and(xInboxWriteCharges()->pluck('operation')->unique()->all())->toBe([Operation::XDmCreate])
-        ->and(xInboxWriteCharges()->last()->amount_micros)->toBe(-15_000)
+        ->and(walletCharges()->pluck('operation')->unique()->all())->toBe([Operation::XDmCreate])
+        ->and(walletCharges()->last()->amount_micros)->toBe(-15_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(0)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });

@@ -7,14 +7,11 @@ use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\Operation;
-use App\Enums\Wallet\TransactionType;
 use App\Exceptions\Inbox\DirectMessagesUnavailableException;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\SocialAccount;
-use App\Models\WalletTransaction;
 use App\Services\Inbox\Drivers\XInboxDriver;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
@@ -66,23 +63,6 @@ function xDmUrl(): string
     return config('trypost.platforms.x.api').'/dm_events*';
 }
 
-function xDmRequests(): Collection
-{
-    return Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/dm_events'))
-        ->map(fn (array $pair): Request => $pair[0])
-        ->values();
-}
-
-function xDmCharges(): Collection
-{
-    return WalletTransaction::query()->where('type', TransactionType::Charge)->orderBy('id')->get();
-}
-
-function xDmRefundedMicros(): int
-{
-    return (int) WalletTransaction::query()->where('type', TransactionType::Refund)->sum('amount_micros');
-}
-
 test('no new message costs one probe the first time and nothing on the next poll the same day', function (): void {
     Http::fake([xDmUrl() => Http::response(xDmPage([xDmEvent('5000')]))]);
 
@@ -93,12 +73,12 @@ test('no new message costs one probe the first time and nothing on the next poll
         ->and($first->cursor)->toBe('5000')
         ->and($second->messages)->toBe([])
         ->and($second->cursor)->toBe('5000')
-        ->and(xDmRequests()->map(fn (Request $request): mixed => $request['max_results'])->all())->toBe([1, 1])
-        ->and(xDmRequests()->first()['event_types'])->toBe('MessageCreate')
-        ->and(xDmRequests()->first()['dm_event.fields'])->toBe('created_at,dm_conversation_id,sender_id,participant_ids,attachments,text')
-        ->and(xDmCharges()->pluck('operation')->unique()->all())->toBe([Operation::XDmEventRead])
-        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1, 1])
-        ->and(xDmRefundedMicros())->toBe(10_000)
+        ->and(recordedRequests('/dm_events')->map(fn (Request $request): mixed => $request['max_results'])->all())->toBe([1, 1])
+        ->and(recordedRequests('/dm_events')->first()['event_types'])->toBe('MessageCreate')
+        ->and(recordedRequests('/dm_events')->first()['dm_event.fields'])->toBe('created_at,dm_conversation_id,sender_id,participant_ids,attachments,text')
+        ->and(walletCharges()->pluck('operation')->unique()->all())->toBe([Operation::XDmEventRead])
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([1, 1])
+        ->and(walletRefundedMicros())->toBe(10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -122,9 +102,9 @@ test('new messages are read back to the cursor and charged once each', function 
         ->and($message->authorPlatformId)->toBe('9')
         ->and($message->authorUsername)->toBe('fan')
         ->and($message->body)->toBe('Hello 5003')
-        ->and(xDmRequests()->map(fn (Request $request): mixed => $request['max_results'])->all())->toBe([1, 10])
-        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1, 10])
-        ->and(xDmRefundedMicros())->toBe(7 * 10_000)
+        ->and(recordedRequests('/dm_events')->map(fn (Request $request): mixed => $request['max_results'])->all())->toBe([1, 10])
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([1, 10])
+        ->and(walletRefundedMicros())->toBe(7 * 10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 4 * 10_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSentCount(2);
@@ -143,8 +123,8 @@ test('the first read stops at the moment the inbox was turned on', function (): 
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['5003', '5002'])
         ->and($result->cursor)->toBe('5003')
-        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1, 10])
-        ->and(xDmRefundedMicros())->toBe(8 * 10_000)
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([1, 10])
+        ->and(walletRefundedMicros())->toBe(8 * 10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 3 * 10_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSentCount(2);
@@ -160,8 +140,8 @@ test('a first read whose newest message predates turning the inbox on reads noth
 
     expect($result->messages)->toBe([])
         ->and($result->cursor)->toBe('5100')
-        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1])
-        ->and(xDmRefundedMicros())->toBe(0)
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([1])
+        ->and(walletRefundedMicros())->toBe(0)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSentCount(1);
@@ -176,9 +156,9 @@ test('one new message among old ones costs the probe and a small page', function
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['5003'])
         ->and($result->cursor)->toBe('5003')
-        ->and(xDmRequests()->map(fn (Request $request): mixed => $request['max_results'])->all())->toBe([1, 10])
-        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1, 10])
-        ->and(xDmRefundedMicros())->toBe(10_000)
+        ->and(recordedRequests('/dm_events')->map(fn (Request $request): mixed => $request['max_results'])->all())->toBe([1, 10])
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([1, 10])
+        ->and(walletRefundedMicros())->toBe(10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10 * 10_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSentCount(2);
@@ -194,10 +174,10 @@ test('a small page of only new messages goes on with full pages', function (): v
 
     expect($result->messages)->toHaveCount(20)
         ->and($result->cursor)->toBe('5020')
-        ->and(xDmRequests()->map(fn (Request $request): mixed => $request['max_results'])->all())->toBe([1, 10, 100])
-        ->and(xDmRequests()->last()['pagination_token'])->toBe('older')
-        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1, 10, 100])
-        ->and(xDmRefundedMicros())->toBe((1 + 89) * 10_000)
+        ->and(recordedRequests('/dm_events')->map(fn (Request $request): mixed => $request['max_results'])->all())->toBe([1, 10, 100])
+        ->and(recordedRequests('/dm_events')->last()['pagination_token'])->toBe('older')
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([1, 10, 100])
+        ->and(walletRefundedMicros())->toBe((1 + 89) * 10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 21 * 10_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSentCount(3);
@@ -245,8 +225,8 @@ test('a group conversation is left out when x lists no participants', function (
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['5001'])
         ->and($result->cursor)->toBe('5002')
-        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1, 10])
-        ->and(xDmRefundedMicros())->toBe(8 * 10_000)
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([1, 10])
+        ->and(walletRefundedMicros())->toBe(8 * 10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 3 * 10_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -267,8 +247,8 @@ test('a 429 is refunded and retried at the reset time', function (): void {
     expect($result->messages)->toBe([])
         ->and($result->cursor)->toBe('5000')
         ->and($result->retryAt?->getTimestamp())->toBe($resetAt->getTimestamp())
-        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1, 10])
-        ->and(xDmRefundedMicros())->toBe(10 * 10_000)
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([1, 10])
+        ->and(walletRefundedMicros())->toBe(10 * 10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -283,7 +263,7 @@ test('a wallet that cannot cover the probe skips the cycle quietly', function ()
     expect($result->messages)->toBe([])
         ->and($result->cursor)->toBe('5000')
         ->and($result->retryAt?->equalTo(now()->addMinutes(5)))->toBeTrue()
-        ->and(xDmCharges())->toHaveCount(0)
+        ->and(walletCharges())->toHaveCount(0)
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertNothingSent();
@@ -312,8 +292,8 @@ test('a balance that runs out after the first page keeps the messages already pa
         ->and($result->cursor)->toBe('5000')
         ->and($result->unfunded)->toBeTrue()
         ->and($result->retryAt?->equalTo(now()->addMinutes(5)))->toBeTrue()
-        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1, 10])
-        ->and(xDmRefundedMicros())->toBe(10_000)
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([1, 10])
+        ->and(walletRefundedMicros())->toBe(10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(200_000 - 10 * 10_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSentCount(2);
@@ -348,7 +328,7 @@ test('the cursor never moves back when the newest message is older than it', fun
 
     expect($result->messages)->toBe([])
         ->and($result->cursor)->toBe('5005')
-        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1])
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([1])
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSentCount(1);
@@ -360,8 +340,8 @@ test('x refusing direct messages for good says messages are unavailable and refu
     expect(fn () => app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since))
         ->toThrow(DirectMessagesUnavailableException::class);
 
-    expect(xDmCharges()->pluck('quantity')->all())->toBe([1])
-        ->and(xDmRefundedMicros())->toBe(10_000)
+    expect(walletCharges()->pluck('quantity')->all())->toBe([1])
+        ->and(walletRefundedMicros())->toBe(10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -377,8 +357,8 @@ test('a direct message read stops after the newest event and eight pages, each c
 
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '1000', $this->since);
 
-    expect(xDmRequests())->toHaveCount(9)
-        ->and(xDmCharges()->pluck('quantity')->all())->toBe([1, 10, 100, 100, 100, 100, 100, 100, 100])
+    expect(recordedRequests('/dm_events'))->toHaveCount(9)
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([1, 10, 100, 100, 100, 100, 100, 100, 100])
         ->and($result->messages)->toHaveCount(710)
         ->and($result->cursor)->toBe('9000')
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 710 * 10_000)

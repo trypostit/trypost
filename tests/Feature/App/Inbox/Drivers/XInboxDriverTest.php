@@ -7,18 +7,15 @@ use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\Operation;
-use App\Enums\Wallet\TransactionType;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\InboxConversation;
 use App\Models\InboxSyncState;
 use App\Models\Post;
 use App\Models\SocialAccount;
-use App\Models\WalletTransaction;
 use App\Services\Inbox\Drivers\X\XConversationRoots;
 use App\Services\Inbox\Drivers\XInboxDriver;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
@@ -75,22 +72,6 @@ function xMentionsUrl(): string
     return config('trypost.platforms.x.api').'/users/1/mentions*';
 }
 
-function xDriverCharges(): Collection
-{
-    return WalletTransaction::query()->where('type', TransactionType::Charge)->orderBy('id')->get();
-}
-
-function xDriverRefundedMicros(): int
-{
-    return (int) WalletTransaction::query()->where('type', TransactionType::Refund)->sum('amount_micros');
-}
-
-function xMentionRequests(): Collection
-{
-    return Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/users/1/mentions'))
-        ->map(fn (array $pair): Request => $pair[0]);
-}
-
 test('a reply to the channel\'s post is a comment on it', function (): void {
     Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => '500']);
     Http::fake([xMentionsUrl() => Http::response(xMentionsPage([xReply('600', '500', '500', '1')]))]);
@@ -109,11 +90,11 @@ test('a reply to the channel\'s post is a comment on it', function (): void {
         ->and($message->authorUsername)->toBe('fan')
         ->and($message->authorAvatarUrl)->toBe('https://pbs.example/fan.png')
         ->and($message->body)->toBe('@brand hello')
-        ->and($message->platformUrl)->toBe('https://x.com/fan/status/600')
+        ->and($message->platformUrl)->toBe(config('trypost.platforms.x.web').'/fan/status/600')
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000)
-        ->and(xDriverCharges()->sole()->operation)->toBe(Operation::XPostRead)
-        ->and(xDriverCharges()->sole()->quantity)->toBe(100)
-        ->and(xDriverRefundedMicros())->toBe(99 * 5_000)
+        ->and(walletCharges()->sole()->operation)->toBe(Operation::XPostRead)
+        ->and(walletCharges()->sole()->quantity)->toBe(100)
+        ->and(walletRefundedMicros())->toBe(99 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSentCount(1);
 });
@@ -132,9 +113,9 @@ test('a reply deep in the thread of the channel\'s post is a comment on that pos
     expect($message->kind)->toBe(ConversationKind::Comment)
         ->and($message->subject->platformId)->toBe('500')
         ->and($message->platformParentId)->toBe('650')
-        ->and(xDriverCharges()->sole()->operation)->toBe(Operation::XPostRead)
-        ->and(xDriverCharges()->sole()->quantity)->toBe(100)
-        ->and(xDriverRefundedMicros())->toBe(99 * 5_000)
+        ->and(walletCharges()->sole()->operation)->toBe(Operation::XPostRead)
+        ->and(walletCharges()->sole()->quantity)->toBe(100)
+        ->and(walletRefundedMicros())->toBe(99 * 5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSentCount(1);
@@ -148,7 +129,7 @@ test('a post that only mentions the channel is a mention', function (): void {
     expect($message->kind)->toBe(ConversationKind::Mention)
         ->and($message->subject->platformId)->toBe('800')
         ->and($message->subject->text)->toBe('@brand hello')
-        ->and($message->subject->url)->toBe('https://x.com/fan/status/800')
+        ->and($message->subject->url)->toBe(config('trypost.platforms.x.web').'/fan/status/800')
         ->and($message->subject->participantUsername)->toBe('fan')
         ->and($message->subject->participantName)->toBe('Fan')
         ->and($message->platformParentId)->toBeNull()
@@ -169,8 +150,8 @@ test('an unknown root is read once and charged one post', function (): void {
         ->and($result->messages[0]->subject->platformId)->toBe('850')
         ->and($result->messages[0]->subject->publication?->providerPostId)->toBe('850')
         ->and($result->messages[0]->subject->publication?->excerpt)->toBe('Our launch')
-        ->and($result->messages[0]->subject->publication?->permalink)->toBe('https://x.com/brand/status/850')
-        ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100, 1])
+        ->and($result->messages[0]->subject->publication?->permalink)->toBe(config('trypost.platforms.x.web').'/brand/status/850')
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100, 1])
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 3 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSentCount(2);
@@ -205,7 +186,7 @@ test('the cursor moves to the newest id and the next poll sends since_id', funct
     $first = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since);
     $second = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, $first->cursor, $this->since);
 
-    $request = xMentionRequests()->last();
+    $request = recordedRequests('/users/1/mentions')->last();
 
     expect($first->cursor)->toBe('1001')
         ->and($second->cursor)->toBe('1001')
@@ -220,7 +201,7 @@ test('the first poll after turning it on sends start_time and no since_id', func
 
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since);
 
-    $request = xMentionRequests()->sole();
+    $request = recordedRequests('/users/1/mentions')->sole();
 
     expect($request['start_time'])->toBe($this->enabledAt->toIso8601ZuluString())
         ->and($request->data())->not->toHaveKey('since_id')
@@ -241,7 +222,7 @@ test('the first poll reads from the backfill window when the inbox was turned on
 
     app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since);
 
-    expect(xMentionRequests()->sole()['start_time'])->toBe($this->since->toIso8601ZuluString());
+    expect(recordedRequests('/users/1/mentions')->sole()['start_time'])->toBe($this->since->toIso8601ZuluString());
 });
 
 test('with comments off, mentions still arrive and comments are dropped', function (): void {
@@ -270,7 +251,7 @@ test('only one mentions read per cycle', function (): void {
     expect($comment->messages)->toHaveCount(1)
         ->and($mention->messages)->toBe([])
         ->and($mention->cursor)->toBe('777')
-        ->and(xDriverCharges())->toHaveCount(1)
+        ->and(walletCharges())->toHaveCount(1)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSentCount(1);
@@ -285,10 +266,10 @@ test('a second page is read and charged on its own', function (): void {
 
     expect($result->messages)->toHaveCount(3)
         ->and($result->cursor)->toBe('1002')
-        ->and(xMentionRequests()->last()['pagination_token'])->toBe('page-2')
-        ->and(xMentionRequests()->last()['since_id'])->toBe('900')
-        ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100, 100])
-        ->and(xDriverRefundedMicros())->toBe(98 * 5_000 + 99 * 5_000)
+        ->and(recordedRequests('/users/1/mentions')->last()['pagination_token'])->toBe('page-2')
+        ->and(recordedRequests('/users/1/mentions')->last()['since_id'])->toBe('900')
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100, 100])
+        ->and(walletRefundedMicros())->toBe(98 * 5_000 + 99 * 5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 3 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -303,7 +284,7 @@ test('a wallet that cannot cover the read skips the cycle quietly', function ():
     expect($result->messages)->toBe([])
         ->and($result->cursor)->toBe('900')
         ->and($result->retryAt?->equalTo(now()->addMinutes(5)))->toBeTrue()
-        ->and(xDriverCharges())->toHaveCount(0)
+        ->and(walletCharges())->toHaveCount(0)
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertNothingSent();
@@ -316,8 +297,8 @@ test('with the wallet off nothing is charged and the first read starts at the ba
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since);
 
     expect($result->messages)->toHaveCount(1)
-        ->and(xMentionRequests()->sole()['start_time'])->toBe($this->since->toIso8601ZuluString())
-        ->and(xDriverCharges())->toHaveCount(0)
+        ->and(recordedRequests('/users/1/mentions')->sole()['start_time'])->toBe($this->since->toIso8601ZuluString())
+        ->and(walletCharges())->toHaveCount(0)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -333,8 +314,8 @@ test('a root x refuses does not block the other mentions and its replies are fil
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['901', '800'])
         ->and(collect($result->messages)->pluck('kind')->unique()->all())->toBe([ConversationKind::Mention])
         ->and($result->cursor)->toBe('901')
-        ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100, 1])
-        ->and(xDriverRefundedMicros())->toBe(98 * 5_000 + 5_000)
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100, 1])
+        ->and(walletRefundedMicros())->toBe(98 * 5_000 + 5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 })->with([
@@ -353,8 +334,8 @@ test('a root refused for the account rather than the post holds its replies back
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['800'])
         ->and($result->cursor)->toBe('900')
-        ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100, 1])
-        ->and(xDriverRefundedMicros())->toBe(98 * 5_000 + 5_000)
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100, 1])
+        ->and(walletRefundedMicros())->toBe(98 * 5_000 + 5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
         ->and(app(XConversationRoots::class)->known($this->account, ['850']))->toBe([])
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
@@ -375,8 +356,8 @@ test('a root read that fails for now holds its replies back and refunds the root
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['800'])
         ->and($result->cursor)->toBe('900')
-        ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100, 1])
-        ->and(xDriverRefundedMicros())->toBe(98 * 5_000 + 5_000)
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100, 1])
+        ->and(walletRefundedMicros())->toBe(98 * 5_000 + 5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
         ->and(app(XConversationRoots::class)->known($this->account, ['850']))->toBe([])
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
@@ -403,12 +384,12 @@ test('a root that cannot be read for now holds its replies back and the next pol
 
     $second = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, $first->cursor, $this->since);
 
-    expect(xMentionRequests()->last()['since_id'])->toBe('900')
+    expect(recordedRequests('/users/1/mentions')->last()['since_id'])->toBe('900')
         ->and($second->messages)->toHaveCount(1)
         ->and($second->messages[0]->kind)->toBe(ConversationKind::Comment)
         ->and($second->messages[0]->subject->platformId)->toBe('850')
         ->and($second->cursor)->toBe('901')
-        ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100, 1, 100, 1])
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100, 1, 100, 1])
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 3 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -421,8 +402,8 @@ test('the read keeps its cursor when mentions take over from comments', function
 
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Mention, null, $this->since);
 
-    expect(xMentionRequests()->sole()['since_id'])->toBe('1500')
-        ->and(xMentionRequests()->sole()->data())->not->toHaveKey('start_time')
+    expect(recordedRequests('/users/1/mentions')->sole()['since_id'])->toBe('1500')
+        ->and(recordedRequests('/users/1/mentions')->sole()->data())->not->toHaveKey('start_time')
         ->and($result->cursor)->toBe('1500')
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -446,8 +427,8 @@ test('a balance that runs out after the first page keeps the posts already paid 
         ->and($result->cursor)->toBe('900')
         ->and($result->unfunded)->toBeTrue()
         ->and($result->retryAt?->equalTo(now()->addMinutes(5)))->toBeTrue()
-        ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100])
-        ->and(xDriverRefundedMicros())->toBe(98 * 5_000)
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100])
+        ->and(walletRefundedMicros())->toBe(98 * 5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(505_000 - 2 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSentCount(1);
@@ -470,8 +451,8 @@ test('a rate limit after the first page keeps the posts already paid for and wai
         ->and($result->cursor)->toBe('900')
         ->and($result->unfunded)->toBeFalse()
         ->and($result->retryAt?->getTimestamp())->toBe($resetAt->getTimestamp())
-        ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100, 100])
-        ->and(xDriverRefundedMicros())->toBe(98 * 5_000 + 100 * 5_000)
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100, 100])
+        ->and(walletRefundedMicros())->toBe(98 * 5_000 + 100 * 5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -488,11 +469,11 @@ test('the next poll after a short balance reads the same posts again without cha
     fundWalletThroughLedger($this->wallet, 1_000_000);
     $second = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, $first->cursor, $this->since);
 
-    expect(xMentionRequests()->get(1)['since_id'])->toBe('900')
+    expect(recordedRequests('/users/1/mentions')->get(1)['since_id'])->toBe('900')
         ->and(collect($second->messages)->pluck('platformMessageId')->all())->toBe(['1002', '1001', '1000'])
         ->and($second->cursor)->toBe('1002')
         ->and($second->unfunded)->toBeFalse()
-        ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100, 100, 100])
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100, 100, 100])
         ->and($this->wallet->fresh()->balance_micros)->toBe(505_000 + 1_000_000 - 3 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -505,10 +486,10 @@ test('the mentions read sends only options x takes and leaves retweets out while
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['1002'])
         ->and($result->cursor)->toBe('1003')
-        ->and(xMentionRequests()->sole()->data())->not->toHaveKey('exclude')
-        ->and(xMentionRequests()->sole()['tweet.fields'])->toContain('referenced_tweets')
-        ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100])
-        ->and(xDriverRefundedMicros())->toBe(98 * 5_000)
+        ->and(recordedRequests('/users/1/mentions')->sole()->data())->not->toHaveKey('exclude')
+        ->and(recordedRequests('/users/1/mentions')->sole()['tweet.fields'])->toContain('referenced_tweets')
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100])
+        ->and(walletRefundedMicros())->toBe(98 * 5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -529,8 +510,8 @@ test('a mentions read stops after eight pages, each charged on its own', functio
 
     expect($result->messages)->toHaveCount(8)
         ->and($result->cursor)->toBe('1008')
-        ->and(xMentionRequests())->toHaveCount(8)
-        ->and(xDriverCharges()->pluck('quantity')->all())->toBe(array_fill(0, 8, 100))
+        ->and(recordedRequests('/users/1/mentions'))->toHaveCount(8)
+        ->and(walletCharges()->pluck('quantity')->all())->toBe(array_fill(0, 8, 100))
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 8 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -548,7 +529,7 @@ test('a root the balance cannot cover holds its reply back below the cursor and 
     expect($result->messages)->toHaveCount(99)
         ->and(collect($result->messages)->pluck('platformMessageId')->contains('1050'))->toBeFalse()
         ->and($result->cursor)->toBe('1049')
-        ->and(xDriverCharges()->pluck('quantity')->all())->toBe([100])
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100])
         ->and(app(XConversationRoots::class)->known($this->account, ['850']))->toBe([])
         ->and($this->wallet->fresh()->balance_micros)->toBe(4_999)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
