@@ -43,6 +43,14 @@ trait MetaGraphRequests
         return $this->graphResult($this->reach(fn (): Response => $this->socialHttp()->asForm()->post($url, $parameters)));
     }
 
+    /** @return array<string, mixed> */
+    protected function graphDelete(SocialAccount $account, string $url): array
+    {
+        $parameters = $this->withToken($account, []);
+
+        return $this->graphResult($this->reach(fn (): Response => $this->socialHttp()->withQueryParameters($parameters)->delete($url)));
+    }
+
     /**
      * Subscribes the app to a Page's webhook fields without dropping the
      * fields it already has there: a POST replaces the whole list, and the

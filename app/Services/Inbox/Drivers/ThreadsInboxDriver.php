@@ -22,6 +22,7 @@ use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Concerns\MetaGraphRequests;
 use App\Services\Inbox\Concerns\ScansRecentPublications;
+use App\Services\Inbox\Contracts\DeletesOwnReplies;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\ReceivesInboxWebhooks;
 use App\Services\Social\ThreadsPublisher;
@@ -36,7 +37,7 @@ use Illuminate\Http\Client\Response;
  * @see https://developers.facebook.com/documentation/threads/retrieve-and-manage-replies/replies-and-conversations.md
  * @see https://developers.facebook.com/docs/threads/retrieve-and-manage-replies
  */
-class ThreadsInboxDriver implements InboxDriver, ReceivesInboxWebhooks
+class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInboxWebhooks
 {
     use MetaGraphRequests, ScansRecentPublications;
 
@@ -276,6 +277,22 @@ class ThreadsInboxDriver implements InboxDriver, ReceivesInboxWebhooks
             platformUrl: data_get($published, 'url'),
             platformCreatedAt: CarbonImmutable::now(),
         );
+    }
+
+    /**
+     * Threads deletes only what the connected user wrote, at most 100 a day
+     * per account (threads_delete).
+     *
+     * @see https://developers.facebook.com/documentation/threads/posts/delete-posts
+     */
+    public function deleteReply(SocialAccount $account, string $platformMessageId): void
+    {
+        $graph = config('trypost.platforms.threads.graph_api');
+        $deleted = $this->graphDelete($account, "{$graph}/{$platformMessageId}");
+
+        if (data_get($deleted, 'success') !== true) {
+            throw new ThreadsPublishException(userMessage: 'Threads did not delete the reply.', category: ErrorCategory::Unknown);
+        }
     }
 
     public function replyLength(SocialAccount $account): int

@@ -227,6 +227,10 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
         ->whereUuid('message')
         ->middleware('throttle:inbox-send')
         ->name('app.inbox.replies.retry');
+    Route::delete('inbox/messages/{message}', [InboxReplyController::class, 'destroy'])
+        ->whereUuid('message')
+        ->middleware('throttle:inbox-send')
+        ->name('app.inbox.replies.destroy');
     Route::post('inbox/resolutions', [InboxResolutionController::class, 'store'])->name('app.inbox.resolutions.store');
     Route::delete('inbox/messages/{message}/resolution', [InboxResolutionController::class, 'destroy'])
         ->whereUuid('message')

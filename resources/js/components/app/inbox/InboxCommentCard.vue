@@ -7,7 +7,7 @@ import {
     IconLink,
     IconRefresh,
 } from '@tabler/icons-vue';
-import { computed } from 'vue';
+import { computed, ref } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import InboxCardFooter from '@/components/app/inbox/InboxCardFooter.vue';
@@ -15,6 +15,7 @@ import InboxMessageRow from '@/components/app/inbox/InboxMessageRow.vue';
 import InboxReplyBox from '@/components/app/inbox/InboxReplyBox.vue';
 import InboxSubjectCard from '@/components/app/inbox/InboxSubjectCard.vue';
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
+import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
 import { Button } from '@/components/ui/button';
 import {
     DropdownMenu,
@@ -23,11 +24,14 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
+import { useInboxDeletes } from '@/composables/app/inbox/useInboxDeletes';
 import { useInboxReplies } from '@/composables/app/inbox/useInboxReplies';
 import { useInboxResolutions } from '@/composables/app/inbox/useInboxResolutions';
+import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { inboxChannelName, type InboxThread } from '@/lib/app/inbox';
 import { safeHref } from '@/lib/app/safeHref';
 import { copyToClipboard } from '@/lib/utils';
+import { destroy as destroyReply } from '@/routes/app/inbox/replies';
 import type {
     InboxChannel,
     InboxConversation,
@@ -54,6 +58,10 @@ const emit = defineEmits<{
 
 const { retry, isSending, errorFor } = useInboxReplies();
 const { toggleResolved, isPending } = useInboxResolutions();
+const { deleteReply } = useInboxDeletes();
+
+const deleteModal = ref<InstanceType<typeof ConfirmDeleteModal> | null>(null);
+const networkLabel = computed(() => getPlatformLabel(props.platform));
 
 const root = computed(() => props.thread.root);
 const rootUrl = computed(() => safeHref(root.value.platform_url));
@@ -149,6 +157,13 @@ const retryFailedReply = (): void => {
     }
 };
 
+const openDeleteDialog = (message: InboxMessage): void => {
+    deleteModal.value?.open({
+        url: destroyReply.url(message.id),
+        request: () => deleteReply(message.id),
+    });
+};
+
 const toggleResolve = (): void => {
     toggleResolved(root.value);
 };
@@ -203,6 +218,7 @@ const moveReply = (direction: -1 | 1): void => {
                             :rating="ratingFor(message)"
                             :hides-actions="message.id === root.id"
                             @retry="retryReply"
+                            @delete="openDeleteDialog"
                         />
                     </div>
                 </div>
@@ -297,5 +313,13 @@ const moveReply = (direction: -1 | 1): void => {
                 </DropdownMenu>
             </InboxCardFooter>
         </article>
+        <ConfirmDeleteModal
+            ref="deleteModal"
+            :title="$t('inbox.comment.delete_title')"
+            :description="$t('inbox.comment.delete_description', { network: networkLabel })"
+            :action="$t('inbox.comment.delete_action')"
+            :cancel="$t('common.cancel')"
+            action-test-id="inbox-delete-reply-confirm"
+        />
     </div>
 </template>

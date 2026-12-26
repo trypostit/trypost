@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\Api;
 
+use App\Actions\Inbox\DeleteInboxReply;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReviewRejectionReason;
@@ -104,6 +105,7 @@ class InboxMessageResource extends JsonResource
                 ? __("inbox.errors.{$this->delivery_error}", ['network' => $this->resource->loadMissing('socialAccount')->socialAccount?->platform->label()])
                 : null,
             'can_retry' => $this->canRetry(),
+            'can_delete' => DeleteInboxReply::allows($this->resource, $this->channel($request)),
             'review_reply_state' => $this->review_reply_state?->value,
             'policy_violation' => data_get($this->meta, 'policy_violation'),
             'rejection_reason' => $this->review_reply_state === ReviewReplyState::Rejected

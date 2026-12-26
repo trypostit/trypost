@@ -202,6 +202,7 @@ return [
     'inbox.comment.see_more' => 15,
     'inbox.comment.see_less' => 16,
     'inbox.comment.try_again' => 16,
+    'inbox.comment.delete_action' => 11,
     'inbox.comment.resolved' => 11,
     'inbox.comment.view.comment' => 19,
     'inbox.comment.view.review' => 19,

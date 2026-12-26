@@ -20,6 +20,11 @@ class InboxMessagePolicy
         return $this->act($user, $message);
     }
 
+    public function delete(User $user, InboxMessage $message): Response|bool
+    {
+        return $this->act($user, $message);
+    }
+
     private function act(User $user, InboxMessage $message): Response|bool
     {
         $conversation = $message->conversation;

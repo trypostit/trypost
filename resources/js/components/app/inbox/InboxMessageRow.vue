@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { IconCheck, IconExternalLink, IconEyeOff, IconLink, IconLoader } from '@tabler/icons-vue';
+import { IconCheck, IconExternalLink, IconEyeOff, IconLink, IconLoader, IconTrash } from '@tabler/icons-vue';
 import { useResizeObserver } from '@vueuse/core';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 
@@ -28,6 +28,7 @@ const props = defineProps<{
 
 const emit = defineEmits<{
     retry: [message: InboxMessage];
+    delete: [message: InboxMessage];
 }>();
 
 const bodyEl = useTemplateRef<HTMLElement>('bodyEl');
@@ -52,6 +53,26 @@ const canRetry = computed((): boolean => {
     }
 
     return props.message.can_retry;
+});
+
+const canDelete = computed((): boolean => {
+    if (!props.canReply) {
+        return false;
+    }
+
+    return props.message.can_delete;
+});
+
+const showsActions = computed((): boolean => {
+    if (props.hidesActions) {
+        return false;
+    }
+
+    if (platformUrl.value) {
+        return true;
+    }
+
+    return canDelete.value;
 });
 
 const isAnonymousReviewer = computed(
@@ -102,6 +123,10 @@ onBeforeUnmount(() => window.clearTimeout(copiedTimer));
 
 const retryReply = (): void => {
     emit('retry', props.message);
+};
+
+const deleteReply = (): void => {
+    emit('delete', props.message);
 };
 </script>
 
@@ -183,11 +208,11 @@ const retryReply = (): void => {
                     data-testid="inbox-message-sending"
                 />
                 <span
-                    v-if="platformUrl && !hidesActions"
+                    v-if="showsActions"
                     class="ms-auto flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-focus-within/message:opacity-100 group-hover/message:opacity-100 [@media(hover:none)]:opacity-100"
                     data-testid="inbox-message-actions"
                 >
-                    <InboxTooltip :label="$t('inbox.comment.view.comment')">
+                    <InboxTooltip v-if="platformUrl" :label="$t('inbox.comment.view.comment')">
                     <a
                         :href="platformUrl"
                         target="_blank"
@@ -200,7 +225,7 @@ const retryReply = (): void => {
                         <IconExternalLink class="size-4" />
                     </a>
                     </InboxTooltip>
-                    <InboxTooltip :label="$t('inbox.comment.copy_link')">
+                    <InboxTooltip v-if="platformUrl" :label="$t('inbox.comment.copy_link')">
                     <button
                         type="button"
                         class="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-control hover:bg-accent hover:text-foreground"
@@ -211,6 +236,17 @@ const retryReply = (): void => {
                     >
                         <IconCheck v-if="isLinkCopied" class="size-4" />
                         <IconLink v-else class="size-4" />
+                    </button>
+                    </InboxTooltip>
+                    <InboxTooltip v-if="canDelete" :label="$t('inbox.comment.delete')">
+                    <button
+                        type="button"
+                        class="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-control hover:bg-accent hover:text-destructive"
+                        :aria-label="$t('inbox.comment.delete')"
+                        data-testid="inbox-message-delete"
+                        @click.stop="deleteReply"
+                    >
+                        <IconTrash class="size-4" />
                     </button>
                     </InboxTooltip>
                 </span>

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\App;
 
+use App\Actions\Inbox\DeleteInboxReply;
 use App\Actions\Inbox\ReplyToInboxMessage;
 use App\Actions\Inbox\RetryInboxReply;
 use App\Enums\SocialAccount\Platform;
@@ -31,6 +32,19 @@ class InboxReplyController extends Controller
         $this->authorize('reply', $message->parent ?? $message);
 
         RetryInboxReply::execute($message);
+
+        return back();
+    }
+
+    public function destroy(Request $request, InboxMessage $message): RedirectResponse
+    {
+        abort_unless(Platform::inboxModuleEnabled(), HttpResponse::HTTP_NOT_FOUND);
+        $this->authorize('createPost', $request->user()->currentWorkspace);
+        abort_unless($message->conversation->workspace_id === $request->user()->currentWorkspace?->id, HttpResponse::HTTP_NOT_FOUND);
+
+        $this->authorize('delete', $message);
+
+        DeleteInboxReply::execute($message);
 
         return back();
     }

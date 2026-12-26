@@ -11,6 +11,7 @@ use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\Post;
 use App\Models\SocialAccount;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
@@ -844,4 +845,40 @@ test('a channel opens its own inbox from the sidebar, with its open count, and s
     $page->click('@inbox-view-list');
     waitForPath($page, parse_url(route('app.channels.inbox.messages', $channel), PHP_URL_PATH));
     $page->assertSee('Love it')->assertDontSee('Elsewhere')->assertNoJavaScriptErrors();
+});
+
+test('the channel deletes its own Threads reply from the inbox after confirming', function () {
+    $graph = config('trypost.platforms.threads.graph_api');
+    Http::fake(["{$graph}/threads-reply-1*" => Http::response(['success' => true, 'deleted_id' => 'threads-reply-1'])]);
+    $threads = SocialAccount::factory()->threads()->withInboxScopes()->create([
+        'workspace_id' => $this->conversation->workspace_id,
+        'token_expires_at' => now()->addDays(30),
+    ]);
+    $conversation = InboxConversation::factory()->create([
+        'social_account_id' => $threads->id,
+        'workspace_id' => $threads->workspace_id,
+        'subject_text' => 'My Threads post',
+    ]);
+    $comment = InboxMessage::factory()->for($conversation, 'conversation')->answered()->create(['body' => 'Nice one']);
+    $reply = InboxMessage::factory()->for($conversation, 'conversation')->sentFromTryPost()->create([
+        'platform_message_id' => 'threads-reply-1',
+        'platform_message_hash' => InboxConversation::hashOf('threads-reply-1'),
+        'parent_id' => $comment->id,
+        'root_id' => $comment->id,
+        'body' => 'Thanks a lot',
+        'platform_created_at' => now(),
+    ]);
+    RecountInboxConversation::execute($conversation);
+
+    $page = visit(route('app.inbox.conversations.show', $conversation));
+    waitForState($page, '@inbox-message-delete', inViewport());
+    $page->click('@inbox-message-delete');
+    waitForOpen($page, '@confirm-delete-modal');
+    $page->assertSeeIn('@confirm-delete-modal', __('inbox.comment.delete_title'));
+    $page->click('@inbox-delete-reply-confirm');
+    waitForGone($page, '@confirm-delete-modal');
+    waitForGone($page, '@inbox-message-delete');
+    $page->assertDontSee('Thanks a lot')->assertNoJavaScriptErrors();
+
+    expect($reply->fresh()->removed_at)->not->toBeNull();
 });
