@@ -193,7 +193,7 @@ test('the cursor moves to the newest id and the next poll sends since_id', funct
     expect($first->cursor)->toBe('1001')
         ->and($second->cursor)->toBe('1001')
         ->and($request['since_id'])->toBe('1001')
-        ->and($request->data())->not->toHaveKey('start_time')
+        ->and($request['start_time'])->toBe($this->enabledAt->toIso8601ZuluString())
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -225,6 +225,20 @@ test('the first poll reads from the backfill window when the inbox was turned on
     app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since);
 
     expect(recordedRequests('/users/1/mentions')->sole()['start_time'])->toBe($this->since->toIso8601ZuluString());
+});
+
+test('a stored cursor after a long gap still reads no further back than the backfill window', function (): void {
+    $this->account->forceFill(['x_inbox_enabled_at' => now()->subMonths(3)])->save();
+    Http::fake([xMentionsUrl() => Http::response(xMentionsPage([]))]);
+
+    app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, '900', $this->since);
+
+    $request = recordedRequests('/users/1/mentions')->sole();
+
+    expect($request['since_id'])->toBe('900')
+        ->and($request['start_time'])->toBe($this->since->toIso8601ZuluString())
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
 test('with comments off, a reply to a root the channel is known to have written is a mention and no root is read', function (Closure $knownRoot): void {
@@ -410,7 +424,7 @@ test('the read keeps its cursor when mentions take over from comments', function
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Mention, null, $this->since);
 
     expect(recordedRequests('/users/1/mentions')->sole()['since_id'])->toBe('1500')
-        ->and(recordedRequests('/users/1/mentions')->sole()->data())->not->toHaveKey('start_time')
+        ->and(recordedRequests('/users/1/mentions')->sole()['start_time'])->toBe($this->enabledAt->toIso8601ZuluString())
         ->and($result->cursor)->toBe('1500')
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });

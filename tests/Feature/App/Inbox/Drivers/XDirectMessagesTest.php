@@ -113,6 +113,27 @@ test('new messages are read back to the cursor and charged once each', function 
     Http::assertSentCount(2);
 });
 
+test('a stored cursor after a long gap stops at the backfill window and leaves older messages out', function (): void {
+    $this->account->forceFill(['x_inbox_enabled_at' => now()->subMonths(3)])->save();
+    Http::fake([xDmUrl() => Http::sequence()
+        ->push(xDmPage([xDmEvent('5003')]))
+        ->push(xDmPage([
+            xDmEvent('5003'),
+            xDmEvent('5002', ['created_at' => $this->since->subMinute()->toIso8601ZuluString()]),
+            xDmEvent('5001', ['created_at' => $this->since->subDay()->toIso8601ZuluString()]),
+        ], ['next_token' => 'older']))
+        ->push(xDmPage([xDmEvent('5000', ['created_at' => $this->since->subDays(2)->toIso8601ZuluString()])]))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '4000', $this->since);
+
+    expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['5003'])
+        ->and($result->cursor)->toBe('5003')
+        ->and(recordedRequests('/dm_events')->map(fn (Request $request): mixed => $request['max_results'])->all())->toBe([1, 10])
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([1, 10])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 3 * 10_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
 test('the first read stops at the moment the inbox was turned on', function (): void {
     Http::fake([xDmUrl() => Http::sequence()
         ->push(xDmPage([xDmEvent('5003')]))

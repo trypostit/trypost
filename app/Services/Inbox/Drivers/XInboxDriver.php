@@ -376,14 +376,23 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, KeepsCursorOnBac
         return self::PAGE_SIZE;
     }
 
-    /** @param array<string, mixed> $event */
+    /**
+     * New means newer than the cursor and never older than the read's floor,
+     * so a cursor left from a long gap does not buy history before it.
+     *
+     * @param  array<string, mixed>  $event
+     */
     private function isNewDirectMessage(array $event, ?string $cursor, CarbonImmutable $stopAt): bool
     {
-        if (filled($cursor)) {
-            return (int) data_get($event, 'id') > (int) $cursor;
+        if (CarbonImmutable::parse((string) data_get($event, 'created_at'))->lt($stopAt)) {
+            return false;
         }
 
-        return CarbonImmutable::parse((string) data_get($event, 'created_at'))->gte($stopAt);
+        if (blank($cursor)) {
+            return true;
+        }
+
+        return (int) data_get($event, 'id') > (int) $cursor;
     }
 
     private function readsSince(SocialAccount $account, CarbonImmutable $since): CarbonImmutable
@@ -517,14 +526,19 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, KeepsCursorOnBac
         );
     }
 
-    /** @return array<string, string> */
+    /**
+     * The cursor alone would read back through a long gap; the start time
+     * keeps every read inside the backfill window and after the Inbox was
+     * turned on.
+     *
+     * @return array<string, string|null>
+     */
     private function lowerBound(SocialAccount $account, ?string $cursor, CarbonImmutable $since): array
     {
-        if (filled($cursor)) {
-            return ['since_id' => $cursor];
-        }
-
-        return ['start_time' => $this->readsSince($account, $since)->utc()->toIso8601ZuluString()];
+        return [
+            'since_id' => $cursor,
+            'start_time' => $this->readsSince($account, $since)->utc()->toIso8601ZuluString(),
+        ];
     }
 
     /**

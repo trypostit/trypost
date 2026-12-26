@@ -179,7 +179,7 @@ test('a reconnect backfill of x reads from the stored cursors instead of buying 
     SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::DirectMessage, true);
 
     expect(recordedRequests('/users/1/mentions')->sole()['since_id'])->toBe('900')
-        ->and(recordedRequests('/users/1/mentions')->sole()->data())->not->toHaveKey('start_time')
+        ->and(recordedRequests('/users/1/mentions')->sole()['start_time'])->toBe(now()->subHour()->toIso8601ZuluString())
         ->and(recordedRequests('/dm_events')->sole()['max_results'])->toBe(1)
         ->and(xSyncState($this->account, ConversationKind::Comment)->cursor)->toBe('900')
         ->and(xSyncState($this->account, ConversationKind::DirectMessage)->cursor)->toBe('5000')
