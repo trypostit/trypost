@@ -245,13 +245,17 @@ test('a direct message is charged 0.015', function (): void {
     Http::assertSent(fn (Request $request): bool => $request->url() === $this->dmUrl && $request['text'] === 'Hello there');
 });
 
-test('a direct message with a link is still charged 0.015', function (): void {
+test('a direct message with a link is checked and charged as a direct message', function (): void {
+    setWalletBalanceThroughLedger($this->wallet, 100_000);
     Http::fake([$this->dmUrl => Http::response(['data' => ['dm_conversation_id' => '1-9', 'dm_event_id' => '802']], 201)]);
 
     SendInboxDirectMessage::execute($this->directMessages, $this->user, 'See https://trypost.it');
 
-    expect(walletCharges()->sole()->amount_micros)->toBe(-15_000)
-        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
+    $charge = walletCharges()->sole();
+    expect($charge->operation)->toBe(Operation::XDmCreate)
+        ->and($charge->amount_micros)->toBe(-15_000)
+        ->and(walletRefunds())->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(100_000 - 15_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
