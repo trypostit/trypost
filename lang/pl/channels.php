@@ -317,7 +317,7 @@ return [
         'title' => 'Insights',
         'enable' => 'Włącz Insights',
         'description' => 'Śledź rozwój profilu i wyniki postów. Szacowany koszt: :followers_per_month miesięcznie za wzrost obserwujących oraz :per_post za każdy post.',
-        'history_cost' => 'Za pierwszym razem importowane są ostatnie posty (:count), koszt: maksymalnie :cost.',
+        'history_cost' => 'Za pierwszym razem importowane są ostatnie posty (:count), koszt: około :cost.',
         'empty_title' => 'Insights są wyłączone dla tego kanału',
         'empty_description' => 'Włącz je, aby śledzić rozwój profilu i wyniki postów. Szacowany koszt: :followers_per_month miesięcznie za wzrost obserwujących oraz :per_post za każdy post.',
         'notice' => 'Insights są wyłączone dla tego kanału, więc te liczby kończą się na ostatniej aktualizacji.',

@@ -317,7 +317,7 @@ return [
         'title' => 'Insights',
         'enable' => 'Insights aktivieren',
         'description' => 'Verfolge das Wachstum deines Profils und wie deine Beiträge ankommen. Geschätzte Kosten: :followers_per_month im Monat für das Follower-Wachstum, plus :per_post pro Beitrag.',
-        'history_cost' => 'Beim ersten Mal werden deine letzten :count Beiträge für höchstens :cost importiert.',
+        'history_cost' => 'Beim ersten Mal werden deine letzten :count Beiträge für etwa :cost importiert.',
         'empty_title' => 'Insights sind für diesen Kanal aus',
         'empty_description' => 'Aktiviere sie, um das Wachstum deines Profils und die Wirkung deiner Beiträge zu verfolgen. Geschätzte Kosten: :followers_per_month im Monat für das Follower-Wachstum, plus :per_post pro Beitrag.',
         'notice' => 'Insights sind für diesen Kanal aus, deshalb enden diese Zahlen beim letzten Update.',

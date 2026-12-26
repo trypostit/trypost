@@ -317,7 +317,7 @@ return [
         'title' => 'Insights',
         'enable' => 'Insights 켜기',
         'description' => '프로필 성장과 게시물 성과를 확인하세요. 예상 비용: 팔로워 증가 추적에 월 :followers_per_month, 게시물당 :per_post.',
-        'history_cost' => '처음 한 번, 최근 게시물 :count개를 최대 :cost에 가져옵니다.',
+        'history_cost' => '처음 한 번, 최근 게시물 :count개를 약 :cost에 가져옵니다.',
         'empty_title' => '이 채널의 Insights가 꺼져 있습니다',
         'empty_description' => '켜면 프로필 성장과 게시물 성과를 확인할 수 있습니다. 예상 비용: 팔로워 증가 추적에 월 :followers_per_month, 게시물당 :per_post.',
         'notice' => '이 채널의 Insights가 꺼져 있어 이 수치는 마지막 업데이트에서 멈춰 있습니다.',

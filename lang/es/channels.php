@@ -317,7 +317,7 @@ return [
         'title' => 'Insights',
         'enable' => 'Activar Insights',
         'description' => 'Sigue el crecimiento de tu perfil y el rendimiento de tus publicaciones. Coste estimado: :followers_per_month al mes por el crecimiento de seguidores, más :per_post por publicación.',
-        'history_cost' => 'La primera vez, se importan tus últimas :count publicaciones por un máximo de :cost.',
+        'history_cost' => 'La primera vez, se importan tus últimas :count publicaciones por unos :cost.',
         'empty_title' => 'Los Insights están desactivados en este canal',
         'empty_description' => 'Actívalos para seguir el crecimiento de tu perfil y el rendimiento de tus publicaciones. Coste estimado: :followers_per_month al mes por el crecimiento de seguidores, más :per_post por publicación.',
         'notice' => 'Los Insights están desactivados en este canal, así que estas cifras se quedan en la última actualización.',

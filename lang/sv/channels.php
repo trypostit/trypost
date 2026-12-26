@@ -317,7 +317,7 @@ return [
         'title' => 'Insikter',
         'enable' => 'Aktivera Insikter',
         'description' => 'Följ profilens tillväxt och hur dina inlägg går. Beräknad kostnad: :followers_per_month per månad för följartillväxt, plus :per_post per inlägg.',
-        'history_cost' => 'Första gången importeras dina senaste :count inlägg för upp till :cost.',
+        'history_cost' => 'Första gången importeras dina senaste :count inlägg för ungefär :cost.',
         'empty_title' => 'Insikter är av för den här kanalen',
         'empty_description' => 'Aktivera dem för att följa profilens tillväxt och hur dina inlägg går. Beräknad kostnad: :followers_per_month per månad för följartillväxt, plus :per_post per inlägg.',
         'notice' => 'Insikter är av för den här kanalen, så de här siffrorna stannar vid senaste uppdateringen.',

@@ -317,7 +317,7 @@ return [
         'title' => 'Insights',
         'enable' => 'Insightsをオンにする',
         'description' => 'プロフィールの成長と投稿のパフォーマンスを確認できます。費用の目安: フォロワーの推移で月:followers_per_month、投稿1件ごとに:per_post。',
-        'history_cost' => '初回のみ、最新の投稿:count件を最大:costで取り込みます。',
+        'history_cost' => '初回のみ、最新の投稿:count件を約:costで取り込みます。',
         'empty_title' => 'このチャンネルのInsightsはオフです',
         'empty_description' => 'オンにすると、プロフィールの成長と投稿のパフォーマンスを確認できます。費用の目安: フォロワーの推移で月:followers_per_month、投稿1件ごとに:per_post。',
         'notice' => 'このチャンネルのInsightsはオフのため、これらの数値は最後の更新時点で止まっています。',

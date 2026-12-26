@@ -317,7 +317,7 @@ return [
         'title' => 'Insights',
         'enable' => 'Attiva Insights',
         'description' => 'Segui la crescita del tuo profilo e il rendimento dei tuoi post. Costo stimato: :followers_per_month al mese per la crescita dei follower, più :per_post per post.',
-        'history_cost' => 'La prima volta vengono importati i tuoi ultimi :count post per un massimo di :cost.',
+        'history_cost' => 'La prima volta vengono importati i tuoi ultimi :count post per circa :cost.',
         'empty_title' => 'Gli Insights sono disattivati per questo canale',
         'empty_description' => 'Attivali per seguire la crescita del tuo profilo e il rendimento dei tuoi post. Costo stimato: :followers_per_month al mese per la crescita dei follower, più :per_post per post.',
         'notice' => 'Gli Insights sono disattivati per questo canale, quindi questi numeri si fermano all\'ultimo aggiornamento.',
