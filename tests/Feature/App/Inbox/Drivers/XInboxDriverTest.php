@@ -16,7 +16,6 @@ use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\X\XConversationRoots;
 use App\Services\Inbox\Drivers\XInboxDriver;
 use Illuminate\Http\Client\ConnectionException;
-use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\ResponseSequence;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -157,7 +156,7 @@ test('an unknown root is read once and charged one post', function (): void {
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 3 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSentCount(2);
-    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/tweets/850'));
+    expect(recordedRequests('/tweets/850'))->not->toBeEmpty();
 });
 
 test('an unknown root written by someone else is a mention and is not read again', function (): void {
@@ -555,7 +554,7 @@ test('a root the balance cannot cover holds its reply back below the cursor, is 
         ->and(app(XConversationRoots::class)->known($this->account, ['850']))->toBe([])
         ->and($this->wallet->fresh()->balance_micros)->toBe(4_999)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
-    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/tweets/850'));
+    expect(recordedRequests('/tweets/850'))->toBeEmpty();
 });
 
 test('photos show their url, videos and gifs their preview, and media with neither is left out', function (): void {
@@ -632,7 +631,7 @@ test('with comments off an unknown root is not read and its reply does not hold 
         ->and(walletCharges()->pluck('quantity')->all())->toBe([100])
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
-    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/tweets/850'));
+    expect(recordedRequests('/tweets/850'))->toBeEmpty();
 });
 
 test('a root known only from analytics makes its reply a comment without reading the root', function (): void {
@@ -648,7 +647,7 @@ test('a root known only from analytics makes its reply a comment without reading
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSentCount(1);
-    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/tweets/850'));
+    expect(recordedRequests('/tweets/850'))->toBeEmpty();
 });
 
 test('a later mentions page that fails keeps the posts already paid for, refunds the failed page and hands the failure back', function (Closure $fail, string $failure): void {

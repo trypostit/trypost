@@ -61,6 +61,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\Request as HttpClientRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
@@ -519,6 +520,14 @@ function walletCharges(): Collection
     return WalletTransaction::query()->where('type', TransactionType::Charge)->orderBy('id')->get();
 }
 
+/**
+ * @return Collection<int, WalletTransaction>
+ */
+function walletRefunds(): Collection
+{
+    return WalletTransaction::query()->where('type', TransactionType::Refund)->orderBy('id')->get();
+}
+
 function walletRefundedMicros(): int
 {
     return (int) WalletTransaction::query()->where('type', TransactionType::Refund)->sum('amount_micros');
@@ -529,8 +538,8 @@ function walletRefundedMicros(): int
  */
 function recordedRequests(string $path): Collection
 {
-    return Http::recorded(fn (HttpClientRequest $request): bool => str_contains($request->url(), $path))
-        ->map(fn (array $pair): HttpClientRequest => $pair[0])
+    return Http::recorded(fn (HttpClientRequest $request): bool => Str::contains($request->url(), $path))
+        ->map(fn (array $pair): HttpClientRequest => Arr::first($pair))
         ->values();
 }
 

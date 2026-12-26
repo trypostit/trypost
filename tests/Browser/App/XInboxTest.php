@@ -57,7 +57,7 @@ test('the owner turns the X inbox on from the channel settings', function () {
 
     $page->click('@x-inbox-toggle-switch');
     waitForState($page, '@x-inbox-toggle-switch', "element.getAttribute('aria-checked') === 'true'");
-    waitForDatabase($page, fn (): bool => $this->channel->fresh()->x_inbox_enabled_at !== null);
+    waitForDatabase($page, fn (): bool => filled($this->channel->fresh()->x_inbox_enabled_at));
 
     $page->assertNoJavaScriptErrors();
 });

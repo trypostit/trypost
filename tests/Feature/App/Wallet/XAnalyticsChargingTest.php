@@ -51,11 +51,6 @@ beforeEach(function (): void {
     $this->wallet = fundWalletThroughLedger($this->channel->workspace->account->wallet, 10_000_000);
 });
 
-function xReadCharge(): WalletTransaction
-{
-    return WalletTransaction::query()->where('type', TransactionType::Charge)->sole();
-}
-
 /**
  * @return Collection<int, string>
  */
@@ -111,7 +106,7 @@ test('a metrics read of a post with two reply polls charges three posts and refu
 
     CollectPublicationMetrics::dispatchSync($publication->id, now('UTC')->toDateString());
 
-    $charge = xReadCharge();
+    $charge = walletCharges()->sole();
     expect($charge->operation)->toBe(Operation::XPostRead)
         ->and($charge->quantity)->toBe(3)
         ->and($charge->amount_micros)->toBe(-15_000)
@@ -131,7 +126,7 @@ test('a metrics read of a single post charges one post read and refunds it when 
 
     rescue(fn () => CollectPublicationMetrics::dispatchSync($publication->id, now('UTC')->toDateString()), report: false);
 
-    $charge = xReadCharge();
+    $charge = walletCharges()->sole();
     expect($charge->operation)->toBe(Operation::XPostRead)
         ->and($charge->quantity)->toBe(1)
         ->and($charge->amount_micros)->toBe(-5_000)
@@ -152,7 +147,7 @@ test('a follower read charges one user read', function (): void {
 
     CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString());
 
-    $charge = xReadCharge();
+    $charge = walletCharges()->sole();
     expect($charge->operation)->toBe(Operation::XUserRead)
         ->and($charge->amount_micros)->toBe(-10_000)
         ->and($charge->chargeable->is($this->channel))->toBeTrue()
@@ -181,7 +176,7 @@ test('a follower read x answers with an error is refunded', function (): void {
 
     CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString());
 
-    expect(xReadCharge()->amount_micros)->toBe(-10_000)
+    expect(walletCharges()->sole()->amount_micros)->toBe(-10_000)
         ->and(walletRefundedMicros())->toBe(10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
@@ -192,7 +187,7 @@ test('a follower read x answers without a user is refunded and stores no snapsho
 
     CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString());
 
-    expect(xReadCharge()->amount_micros)->toBe(-10_000)
+    expect(walletCharges()->sole()->amount_micros)->toBe(-10_000)
         ->and(walletRefundedMicros())->toBe(10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
         ->and(AnalyticsAccountDailySnapshot::query()->count())->toBe(0)
@@ -225,7 +220,7 @@ test('a discovery page charges the page size and refunds the posts x did not ret
 
     DiscoverAccountPublications::dispatchSync($this->channel->id, $state->id);
 
-    $charge = xReadCharge();
+    $charge = walletCharges()->sole();
     expect($charge->quantity)->toBe(100)
         ->and($charge->amount_micros)->toBe(-500_000)
         ->and($charge->chargeable->is($this->channel))->toBeTrue()
@@ -241,7 +236,7 @@ test('a discovery page shrinks to what the balance covers', function (): void {
     $page = app(XPublicationCollector::class)->page($this->channel, null, now('UTC')->subDays(7)->toImmutable());
 
     expect($page->publications)->toHaveCount(10)
-        ->and(xReadCharge()->quantity)->toBe(10)
+        ->and(walletCharges()->sole()->quantity)->toBe(10)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSent(fn (Request $request): bool => (int) $request['max_results'] === 10);
 });
@@ -340,7 +335,7 @@ test('a follower read that fails on the way to X or back is refunded in full', f
 
     rescue(fn () => CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString()), report: false);
 
-    expect(xReadCharge()->fresh()->settled_at)->not->toBeNull()
+    expect(walletCharges()->sole()->fresh()->settled_at)->not->toBeNull()
         ->and(walletRefundedMicros())->toBe(10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
         ->and(AnalyticsAccountDailySnapshot::query()->count())->toBe(0)
@@ -360,7 +355,7 @@ test('a balance of exactly one read pays it down to zero, and the next read is s
     CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString());
     CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->addDay()->toDateString());
 
-    expect(xReadCharge()->refundedMicros())->toBe(0)
+    expect(walletCharges()->sole()->refundedMicros())->toBe(0)
         ->and($this->wallet->fresh()->balance_micros)->toBe(0)
         ->and(Http::recorded())->toHaveCount(1)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
@@ -399,7 +394,7 @@ test('a post its metrics read already paid for today is not charged again by the
     CollectPublicationMetrics::dispatchSync($publication->id, now('UTC')->toDateString());
     app(XInboxDriver::class)->poll($this->channel, ConversationKind::Comment, '1', now()->subDays(7)->toImmutable());
 
-    expect(WalletTransaction::query()->where('type', TransactionType::Charge)->count())->toBe(2)
+    expect(walletCharges()->count())->toBe(2)
         ->and(walletRefundedMicros())->toBe(100 * 5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);

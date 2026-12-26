@@ -13,20 +13,17 @@ use App\Enums\Post\Origin;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
 use App\Enums\Wallet\Operation;
-use App\Enums\Wallet\TransactionType;
 use App\Http\Resources\Api\InboxMessageResource;
 use App\Jobs\Inbox\SendInboxReply;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
-use App\Models\WalletTransaction;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\Request as GuzzleRequest;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Request as HttpRequest;
-use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -78,11 +75,6 @@ beforeEach(function (): void {
     $this->dmUrl = config('trypost.platforms.x.api').'/dm_conversations/with/9/messages';
 });
 
-function xInboxWriteRefunds(): Collection
-{
-    return WalletTransaction::query()->where('type', TransactionType::Refund)->orderBy('id')->get();
-}
-
 function xInboxNeverSent(int $errno): ConnectionException
 {
     $previous = new ConnectException("cURL error {$errno}", new GuzzleRequest('POST', config('trypost.platforms.x.api').'/tweets'), null, ['errno' => $errno]);
@@ -119,7 +111,7 @@ test('a reply is charged 0.015 and sent', function (): void {
         ->and($charge->amount_micros)->toBe(-15_000)
         ->and($charge->settled_at)->not->toBeNull()
         ->and($charge->idempotency_key)->toBe("x-inbox-reply:{$this->parent->id}:".sha1('Thanks!'))
-        ->and(xInboxWriteRefunds())->toBeEmpty()
+        ->and(walletRefunds())->toBeEmpty()
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSent(fn (Request $request): bool => $request->url() === $this->tweetsUrl
@@ -136,7 +128,7 @@ test('a reply with a link is charged 0.20', function (): void {
     expect($charge->operation)->toBe(Operation::XPostCreateWithLink)
         ->and($charge->amount_micros)->toBe(-200_000)
         ->and($charge->settled_at)->not->toBeNull()
-        ->and(xInboxWriteRefunds())->toBeEmpty()
+        ->and(walletRefunds())->toBeEmpty()
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 200_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -151,7 +143,7 @@ test('a refused reply is refunded and says why', function (): void {
     $reply = ReplyToInboxMessage::execute($this->parent, $this->user, 'Thanks!')->fresh();
 
     $charge = walletCharges()->sole();
-    $refund = xInboxWriteRefunds()->sole();
+    $refund = walletRefunds()->sole();
     expect($reply->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($reply->delivery_error)->toBe(InboxMessage::REPLY_NOT_ALLOWED)
         ->and($charge->settled_at)->not->toBeNull()
@@ -168,7 +160,7 @@ test('another refusal is refunded and can be retried', function (): void {
 
     expect($reply->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($reply->delivery_error)->toBe(InboxMessage::REPLY_FAILED)
-        ->and(xInboxWriteRefunds()->sole()->amount_micros)->toBe(15_000)
+        ->and(walletRefunds()->sole()->amount_micros)->toBe(15_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
         ->and(InboxMessageResource::make($reply)->resolve(HttpRequest::create('/'))['can_retry'])->toBeTrue()
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
@@ -189,7 +181,7 @@ test('a reply that never reached X is refunded and can be retried', function (in
     expect($reply->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($reply->delivery_error)->toBe(InboxMessage::REPLY_FAILED)
         ->and(walletCharges()->sole()->settled_at)->not->toBeNull()
-        ->and(xInboxWriteRefunds()->sole()->amount_micros)->toBe(15_000)
+        ->and(walletRefunds()->sole()->amount_micros)->toBe(15_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
         ->and(InboxMessageResource::make($reply)->resolve(HttpRequest::create('/'))['can_retry'])->toBeTrue()
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
@@ -218,7 +210,7 @@ test('an unanswered reply keeps its charge and cannot be retried for free', func
         ->and($reply->delivery_error)->toBe(InboxMessage::UNCONFIRMED)
         ->and($charge->unconfirmed_at)->not->toBeNull()
         ->and($charge->settled_at)->toBeNull()
-        ->and(xInboxWriteRefunds())->toBeEmpty()
+        ->and(walletRefunds())->toBeEmpty()
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
         ->and(InboxMessageResource::make($reply)->resolve(HttpRequest::create('/'))['can_retry'])->toBeFalse()
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
@@ -244,7 +236,7 @@ test('a direct message is charged 0.015', function (): void {
         ->and($charge->operation)->toBe(Operation::XDmCreate)
         ->and($charge->amount_micros)->toBe(-15_000)
         ->and($charge->settled_at)->not->toBeNull()
-        ->and(xInboxWriteRefunds())->toBeEmpty()
+        ->and(walletRefunds())->toBeEmpty()
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSent(fn (Request $request): bool => $request->url() === $this->dmUrl && $request['text'] === 'Hello there');
@@ -269,7 +261,7 @@ test('an unanswered direct message keeps its charge', function (): void {
     expect($message->delivery_error)->toBe(InboxMessage::UNCONFIRMED)
         ->and($charge->operation)->toBe(Operation::XDmCreate)
         ->and($charge->unconfirmed_at)->not->toBeNull()
-        ->and(xInboxWriteRefunds())->toBeEmpty()
+        ->and(walletRefunds())->toBeEmpty()
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -285,7 +277,7 @@ test('a direct message that times out keeps its charge and cannot be retried for
         ->and($charge->operation)->toBe(Operation::XDmCreate)
         ->and($charge->unconfirmed_at)->not->toBeNull()
         ->and($charge->settled_at)->toBeNull()
-        ->and(xInboxWriteRefunds())->toBeEmpty()
+        ->and(walletRefunds())->toBeEmpty()
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     expect(fn () => RetryInboxReply::execute($message))
@@ -433,8 +425,8 @@ test('a refused direct message is refunded and can be retried', function (): voi
         ->and($message->delivery_error)->toBe(InboxMessage::REPLY_FAILED)
         ->and($charge->operation)->toBe(Operation::XDmCreate)
         ->and($charge->settled_at)->not->toBeNull()
-        ->and(xInboxWriteRefunds()->sole()->refunded_transaction_id)->toBe($charge->id)
-        ->and(xInboxWriteRefunds()->sole()->amount_micros)->toBe(15_000)
+        ->and(walletRefunds()->sole()->refunded_transaction_id)->toBe($charge->id)
+        ->and(walletRefunds()->sole()->amount_micros)->toBe(15_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
         ->and(InboxMessageResource::make($message)->resolve(HttpRequest::create('/'))['can_retry'])->toBeTrue()
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
@@ -453,7 +445,7 @@ test('a direct message that never reached X is refunded and its retry pays a sec
     $message = SendInboxDirectMessage::execute($this->directMessages, $this->user, 'Hello there')->fresh();
 
     expect($message->delivery_error)->toBe(InboxMessage::REPLY_FAILED)
-        ->and(xInboxWriteRefunds()->sole()->amount_micros)->toBe(15_000)
+        ->and(walletRefunds()->sole()->amount_micros)->toBe(15_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000);
 
     $reachesX = true;
@@ -490,7 +482,7 @@ test('a write x refuses with 401 is refunded and expires the channel', function 
 
     expect($reply->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($this->account->fresh()->status)->toBe(Status::TokenExpired)
-        ->and(xInboxWriteRefunds()->sole()->amount_micros)->toBe(15_000)
+        ->and(walletRefunds()->sole()->amount_micros)->toBe(15_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -507,7 +499,7 @@ test('a write x limits is refunded and sending it later pays a new attempt', fun
     $reply = ReplyToInboxMessage::execute($this->parent, $this->user, 'Thanks!')->fresh();
 
     expect($reply->delivery_status)->toBe(DeliveryStatus::Failed)
-        ->and(xInboxWriteRefunds()->sole()->amount_micros)->toBe(15_000)
+        ->and(walletRefunds()->sole()->amount_micros)->toBe(15_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000);
 
     RetryInboxReply::execute($reply);
@@ -567,7 +559,7 @@ test('a send that went out but could not be stored is unconfirmed and cannot be 
         ->and($message->delivery_error)->toBe(InboxMessage::UNCONFIRMED)
         ->and($message->canRetry())->toBeFalse()
         ->and(walletCharges()->sole()->amount_micros)->toBe(-15_000)
-        ->and(xInboxWriteRefunds())->toBeEmpty()
+        ->and(walletRefunds())->toBeEmpty()
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Exceptions::assertReported(RuntimeException::class);

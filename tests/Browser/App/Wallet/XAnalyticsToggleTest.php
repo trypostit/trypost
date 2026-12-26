@@ -44,7 +44,7 @@ test('the owner turns X analytics on from the channel settings', function () {
 
     $page->click('@x-analytics-toggle');
     waitForState($page, '@x-analytics-toggle', "element.getAttribute('aria-checked') === 'true'");
-    waitForDatabase($page, fn (): bool => $this->channel->fresh()->x_analytics_enabled_at !== null);
+    waitForDatabase($page, fn (): bool => filled($this->channel->fresh()->x_analytics_enabled_at));
 
     $page->assertNoJavaScriptErrors();
 });
@@ -69,7 +69,7 @@ test('insights of an X channel that never had a read offers to turn analytics on
 
     $page->click('@x-analytics-enable');
     waitForGone($page, '@x-analytics-empty');
-    waitForDatabase($page, fn (): bool => $this->channel->fresh()->x_analytics_enabled_at !== null);
+    waitForDatabase($page, fn (): bool => filled($this->channel->fresh()->x_analytics_enabled_at));
 
     $page->assertNoJavaScriptErrors();
 });
@@ -164,7 +164,7 @@ test('the insights notice turns X analytics on and goes away', function () {
 
     $page->click('@x-analytics-notice-enable');
     waitForGone($page, '@x-analytics-notice');
-    waitForDatabase($page, fn (): bool => $this->channel->fresh()->x_analytics_enabled_at !== null);
+    waitForDatabase($page, fn (): bool => filled($this->channel->fresh()->x_analytics_enabled_at));
 
     $page->assertMissing('@x-analytics-empty')->assertNoJavaScriptErrors();
 });
