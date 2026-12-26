@@ -12,6 +12,7 @@ use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
+use App\Http\Resources\App\XAnalyticsEstimateResource;
 use App\Jobs\Analytics\BackfillAccountPublications;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
@@ -19,20 +20,24 @@ use App\Jobs\Analytics\CollectPublicationMetrics;
 use App\Jobs\Analytics\DiscoverAccountPublications;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\AnalyticsAccountDailySnapshot;
+use App\Models\AnalyticsPublication;
 use App\Models\AnalyticsSyncState;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\WalletTransaction;
 use App\Services\Analytics\Collectors\Publications\XPublicationCollector;
 use App\Services\Inbox\Drivers\XInboxDriver;
+use App\Support\Wallet\Micros;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
+use Illuminate\Support\Str;
 
 beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CheckWalletBalance::class]);
@@ -399,3 +404,78 @@ test('a post its metrics read already paid for today is not charged again by the
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
+
+test('importing the history costs what the estimate names', function (): void {
+    Queue::fake([CollectPublicationMetrics::class, DiscoverAccountPublications::class, BootstrapAccountAnalytics::class, CheckWalletBalance::class]);
+    config()->set('trypost.analytics.x_backfill_limit', 5);
+    $state = AnalyticsSyncState::factory()->forAccount($this->channel)->create([
+        'collector' => SyncCollector::PublicationBackfill,
+        'status' => SyncStatus::Pending,
+        'checkpoint' => ['cursor' => null, 'revision' => 0],
+    ]);
+    $timeline = xTimelineResponse(5);
+    Http::fake([
+        config('trypost.platforms.x.api')."/users/{$this->channel->platform_user_id}/tweets*" => Http::response($timeline),
+        config('trypost.platforms.x.api').'/tweets*' => function (Request $request) use ($timeline): array {
+            $id = Str::afterLast(Str::before($request->url(), '?'), '/');
+
+            return ['data' => collect($timeline['data'])->firstWhere('id', $id) + ['public_metrics' => ['impression_count' => 10]]];
+        },
+    ]);
+
+    BackfillAccountPublications::dispatchSync($this->channel->id, $state->id);
+    $firstReads = Queue::pushed(CollectPublicationMetrics::class);
+    $firstReads->each(fn (CollectPublicationMetrics $job) => dispatch_sync($job));
+
+    $estimate = (new XAnalyticsEstimateResource($this->channel, true))->resolve(HttpRequest::create('/'));
+    expect($firstReads)->toHaveCount(5)
+        ->and(Micros::format(10_000_000 - $this->wallet->fresh()->balance_micros))->toBe($estimate['history']['cost'])
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a post the inbox read as a root today is refunded when discovery returns it', function (): void {
+    Queue::fake([CollectPublicationMetrics::class, BootstrapAccountAnalytics::class, CheckWalletBalance::class]);
+    $root = xTimelineResponse(1)['data'][0];
+    xInboxReadsRootAndDiscoveryReturnsIt($this->channel, $root);
+    $state = xDiscoveryState($this->channel);
+
+    app(XInboxDriver::class)->poll($this->channel, ConversationKind::Comment, '1', now()->subDays(7)->toImmutable());
+    DiscoverAccountPublications::dispatchSync($this->channel->id, $state->id);
+
+    expect(walletCharges()->pluck('quantity')->all())->toBe([100, 1, 100])
+        ->and(walletRefundedMicros())->toBe(99 * 5_000 + 100 * 5_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a post discovery returned today is not charged again when the inbox reads it as a root', function (): void {
+    Queue::fake([CollectPublicationMetrics::class, BootstrapAccountAnalytics::class, CheckWalletBalance::class]);
+    $root = xTimelineResponse(1)['data'][0];
+    xInboxReadsRootAndDiscoveryReturnsIt($this->channel, $root);
+    $state = xDiscoveryState($this->channel);
+
+    DiscoverAccountPublications::dispatchSync($this->channel->id, $state->id);
+    AnalyticsPublication::query()->where('social_account_id', $this->channel->id)->delete();
+    app(XInboxDriver::class)->poll($this->channel, ConversationKind::Comment, '1', now()->subDays(7)->toImmutable());
+
+    expect(walletCharges()->pluck('quantity')->all())->toBe([100, 100, 1])
+        ->and(walletRefundedMicros())->toBe(99 * 5_000 + 99 * 5_000 + 5_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), "/tweets/{$root['id']}"));
+});
+
+/**
+ * @param  array<string, mixed>  $root
+ */
+function xInboxReadsRootAndDiscoveryReturnsIt(SocialAccount $channel, array $root): void
+{
+    switchInboxOnlyOn(Platform::X);
+    $channel->forceFill(['x_inbox_enabled_at' => now()->subHour()])->save();
+    $reply = ['id' => '2900000000000000001', 'text' => '@example nice', 'author_id' => '9', 'conversation_id' => $root['id'], 'in_reply_to_user_id' => $channel->platform_user_id, 'created_at' => now()->subMinute()->toIso8601ZuluString()];
+    Http::fake([
+        config('trypost.platforms.x.api')."/users/{$channel->platform_user_id}/mentions*" => Http::response(['data' => [$reply], 'meta' => ['result_count' => 1, 'newest_id' => $reply['id']]]),
+        config('trypost.platforms.x.api')."/users/{$channel->platform_user_id}/tweets*" => Http::response(['data' => [$root], 'meta' => ['result_count' => 1]]),
+        config('trypost.platforms.x.api')."/tweets/{$root['id']}*" => Http::response(['data' => $root + ['author_id' => $channel->platform_user_id]]),
+    ]);
+}

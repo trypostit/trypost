@@ -190,7 +190,7 @@ test('the estimate names the cost of importing the history', function () {
         ->get(route('app.channels.settings', $this->channel))
         ->assertInertia(fn ($page) => $page
             ->where('xAnalyticsEstimate.history.count', 80)
-            ->where('xAnalyticsEstimate.history.cost', '$0.80'));
+            ->where('xAnalyticsEstimate.history.cost', '$0.40'));
 });
 
 test('the estimate names no import once it is done', function (SyncStatus $status, ?string $reason) {
