@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Jobs\PostHog;
 
+use App\Enums\PostHog\XChannelSwitchEvent;
 use App\Models\SocialAccount;
 use App\Services\PostHogService;
-use BackedEnum;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Bus\Dispatchable;
@@ -24,7 +24,7 @@ class TrackChannelSwitchToggled implements ShouldQueue
     public function __construct(
         public string $userId,
         public string $socialAccountId,
-        public BackedEnum $event,
+        public XChannelSwitchEvent $event,
     ) {
         $this->onQueue('posthog');
     }
@@ -43,7 +43,7 @@ class TrackChannelSwitchToggled implements ShouldQueue
 
         $postHog->capture(
             $this->userId,
-            (string) $this->event->value,
+            $this->event->value,
             [
                 'social_account_id' => $channel->id,
                 'workspace_id' => $channel->workspace_id,

@@ -1624,6 +1624,7 @@ Jobs, mails and broadcasts queued by the pre-2.0 `main` release are still in the
 - `App\Enums\Notification\Type::PostReady` and `Type::MentionedInComment`.
 - `App\Events\NotificationCreated`, `App\Events\PostCommentCreated`, `App\Events\Ai\PostCreationReady` and `App\Events\Ai\PostMediaRegenerated` (queued broadcasts that finish without broadcasting).
 - `App\Mail\MentionedInComment` (dropped without sending).
+- `App\Jobs\PostHog\TrackXAnalyticsToggled` (captures its `x_analytics.*` event through `TrackChannelSwitchToggled`).
 
 No new code may use them. The two `Type` cases never appear in a user-facing list (preferences UI, validation rules, `cases()` iteration) and `User::wantsEmailFor()` answers `false` for them; `tests/Feature/App/Jobs/LegacyQueuedPayloadsTest.php` covers both. Remove all of it one release after 2.0, once the queues hold no main-era payloads.
 

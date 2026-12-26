@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Inbox\UpdateChannelXInbox;
 use App\Enums\Inbox\ConversationKind;
-use App\Enums\PostHog\XInboxEvent;
+use App\Enums\PostHog\XChannelSwitchEvent;
 use App\Enums\SocialAccount\Platform;
 use App\Jobs\PostHog\TrackChannelSwitchToggled;
 use App\Models\InboxSyncState;
@@ -46,7 +46,7 @@ test('the owner turns the X inbox on and off', function () {
         ->assertNoContent();
 
     expect($this->channel->fresh()->x_inbox_enabled_at)->not->toBeNull();
-    Bus::assertDispatched(TrackChannelSwitchToggled::class, fn (TrackChannelSwitchToggled $job): bool => $job->event === XInboxEvent::Enabled
+    Bus::assertDispatched(TrackChannelSwitchToggled::class, fn (TrackChannelSwitchToggled $job): bool => $job->event === XChannelSwitchEvent::InboxEnabled
         && $job->socialAccountId === $this->channel->id
         && $job->userId === $this->owner->id);
 
@@ -55,20 +55,20 @@ test('the owner turns the X inbox on and off', function () {
         ->assertNoContent();
 
     expect($this->channel->fresh()->x_inbox_enabled_at)->toBeNull();
-    Bus::assertDispatched(TrackChannelSwitchToggled::class, fn (TrackChannelSwitchToggled $job): bool => $job->event === XInboxEvent::Disabled);
+    Bus::assertDispatched(TrackChannelSwitchToggled::class, fn (TrackChannelSwitchToggled $job): bool => $job->event === XChannelSwitchEvent::InboxDisabled);
 });
 
-test('turning the inbox on or off is captured as its own event with the channel and the workspace', function (XInboxEvent $event) {
+test('turning the inbox on or off is captured as its own event with the channel and the workspace', function (XChannelSwitchEvent $event, string $name) {
     enablePostHog();
     $postHog = $this->mock(PostHogService::class);
     $postHog->shouldReceive('capture')->once()->withArgs(fn (string $userId, string $captured, array $properties): bool => $userId === $this->owner->id
-        && $captured === $event->value
+        && $captured === $name
         && $properties === ['social_account_id' => $this->channel->id, 'workspace_id' => $this->workspace->id]);
 
     (new TrackChannelSwitchToggled($this->owner->id, $this->channel->id, $event))->handle($postHog);
 })->with([
-    'on' => [XInboxEvent::Enabled],
-    'off' => [XInboxEvent::Disabled],
+    'on' => [XChannelSwitchEvent::InboxEnabled, 'x_inbox.enabled'],
+    'off' => [XChannelSwitchEvent::InboxDisabled, 'x_inbox.disabled'],
 ]);
 
 test('a member cannot', function () {

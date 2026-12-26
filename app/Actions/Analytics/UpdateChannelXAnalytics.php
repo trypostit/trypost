@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Analytics;
 
 use App\Enums\Analytics\SyncCollector;
-use App\Enums\PostHog\XAnalyticsEvent;
+use App\Enums\PostHog\XChannelSwitchEvent;
 use App\Jobs\PostHog\TrackChannelSwitchToggled;
 use App\Models\AnalyticsSyncState;
 use App\Models\SocialAccount;
@@ -45,7 +45,7 @@ class UpdateChannelXAnalytics
         }
 
         rescue(function () use ($account, $enabled, $actor): void {
-            TrackChannelSwitchToggled::dispatchIf(PostHogService::isEnabled(), $actor->id, $account->id, XAnalyticsEvent::toggled($enabled));
+            TrackChannelSwitchToggled::dispatchIf(PostHogService::isEnabled(), $actor->id, $account->id, XChannelSwitchEvent::analytics($enabled));
         });
     }
 

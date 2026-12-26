@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Actions\Analytics\UpdateChannelXAnalytics;
 use App\Enums\Analytics\SyncCollector;
 use App\Enums\Analytics\SyncStatus;
-use App\Enums\PostHog\XAnalyticsEvent;
+use App\Enums\PostHog\XChannelSwitchEvent;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
 use App\Jobs\PostHog\TrackChannelSwitchToggled;
@@ -44,7 +44,7 @@ test('the owner turns X analytics on and the import of its history starts', func
 
     Queue::assertPushedTimes(BootstrapAccountAnalytics::class, 1);
     Queue::assertPushed(BootstrapAccountAnalytics::class, fn (BootstrapAccountAnalytics $job): bool => $job->socialAccountId === $this->channel->id);
-    Bus::assertDispatched(TrackChannelSwitchToggled::class, fn (TrackChannelSwitchToggled $job): bool => $job->event === XAnalyticsEvent::Enabled
+    Bus::assertDispatched(TrackChannelSwitchToggled::class, fn (TrackChannelSwitchToggled $job): bool => $job->event === XChannelSwitchEvent::AnalyticsEnabled
         && $job->socialAccountId === $this->channel->id
         && $job->userId === $this->owner->id);
 });
@@ -120,7 +120,7 @@ test('the owner turns it off', function () {
         ->assertNoContent();
 
     expect($this->channel->fresh()->x_analytics_enabled_at)->toBeNull();
-    Bus::assertDispatched(TrackChannelSwitchToggled::class, fn (TrackChannelSwitchToggled $job): bool => $job->event === XAnalyticsEvent::Disabled);
+    Bus::assertDispatched(TrackChannelSwitchToggled::class, fn (TrackChannelSwitchToggled $job): bool => $job->event === XChannelSwitchEvent::AnalyticsDisabled);
 });
 
 test('tracking is skipped when PostHog is off', function () {

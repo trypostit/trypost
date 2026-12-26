@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Inbox;
 
-use App\Enums\PostHog\XInboxEvent;
+use App\Enums\PostHog\XChannelSwitchEvent;
 use App\Jobs\PostHog\TrackChannelSwitchToggled;
 use App\Models\SocialAccount;
 use App\Models\User;
@@ -37,7 +37,7 @@ class UpdateChannelXInbox
         }
 
         rescue(function () use ($account, $enabled, $actor): void {
-            TrackChannelSwitchToggled::dispatchIf(PostHogService::isEnabled(), $actor->id, $account->id, XInboxEvent::toggled($enabled));
+            TrackChannelSwitchToggled::dispatchIf(PostHogService::isEnabled(), $actor->id, $account->id, XChannelSwitchEvent::inbox($enabled));
         });
     }
 }
