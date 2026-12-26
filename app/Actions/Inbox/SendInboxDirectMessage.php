@@ -8,7 +8,6 @@ use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\Post\Origin;
-use App\Enums\Wallet\Operation;
 use App\Exceptions\Inbox\ReplyWindowClosedException;
 use App\Jobs\Inbox\SendInboxReply;
 use App\Models\InboxConversation;
@@ -44,7 +43,7 @@ class SendInboxDirectMessage
                 : __('inbox.errors.message_too_long', ['max' => $limit->max])]);
         }
 
-        AssertXInboxWrite::execute($account, Operation::XDmCreate);
+        AssertXInboxWrite::execute($account, $conversation, $text);
 
         $message = DB::transaction(fn (): InboxMessage => InboxMessage::query()->create([
             'inbox_conversation_id' => $conversation->id,

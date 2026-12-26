@@ -21,7 +21,7 @@ class RetryInboxReply
                 throw ValidationException::withMessages(['message' => self::refusal($message)]);
             }
 
-            AssertXInboxWrite::execute($message->socialAccount, AssertXInboxWrite::operationFor($message->conversation, $message->body), 'message');
+            AssertXInboxWrite::execute($message->socialAccount, $message->conversation, $message->body, 'message');
 
             if ($message->conversation?->isFlat()) {
                 SendInboxDirectMessage::assertWindowOpen($message->conversation);

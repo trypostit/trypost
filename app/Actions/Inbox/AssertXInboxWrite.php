@@ -21,8 +21,10 @@ class AssertXInboxWrite
      *
      * @throws ValidationException
      */
-    public static function execute(SocialAccount $account, Operation $operation, string $field = 'text'): void
+    public static function execute(SocialAccount $account, ?InboxConversation $conversation, string $text, string $field = 'text'): void
     {
+        $operation = self::operationFor($conversation, $text);
+
         if (! $account->billsXReads()) {
             return;
         }
