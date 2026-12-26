@@ -123,14 +123,32 @@ test('the switch is disabled while a save is in flight', function () {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.channels.settings', $this->channel));
-    rememberElement($page, '@x-inbox-toggle-switch', 'toggle');
-    $page->script("window.__remembered.toggle.addEventListener('click', () => { window.__disabledAfterClick = null; setTimeout(() => { window.__disabledAfterClick = window.__remembered.toggle.disabled; }, 0); })");
+
+    assertDisabledRightAfterClick($page, '@x-inbox-toggle-switch');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a server value that arrives while a save runs does not move the switch', function () {
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.settings', $this->channel));
+    waitForState($page, '@x-inbox-toggle-switch', "element.getAttribute('aria-checked') === 'false'");
+    holdPuts($page);
 
     $page->click('@x-inbox-toggle-switch');
-    waitForCondition($page, 'window.__disabledAfterClick === true || window.__disabledAfterClick === false');
+    waitForState($page, '@x-inbox-toggle-switch', "element.getAttribute('aria-checked') === 'true' && element.disabled");
+    $this->channel->forceFill(['x_inbox_enabled_at' => now()])->save();
+    reloadPageProps($page, ['channel']);
+    $this->channel->forceFill(['x_inbox_enabled_at' => null])->save();
+    reloadPageProps($page, ['channel']);
 
-    $page->assertScript('window.__disabledAfterClick', true)
-        ->assertNoJavaScriptErrors();
+    $page->assertAttribute('@x-inbox-toggle-switch', 'aria-checked', 'true');
+
+    releaseHeldPuts($page);
+    waitForState($page, '@x-inbox-toggle-switch', "element.getAttribute('aria-checked') === 'true' && !element.disabled");
+    waitForDatabase($page, fn (): bool => filled($this->channel->fresh()->x_inbox_enabled_at));
+
+    $page->assertAttribute('@x-inbox-toggle-switch', 'aria-checked', 'true')->assertNoJavaScriptErrors();
 });
 
 test('a save the server refuses puts the switch back and says so', function () {
@@ -139,6 +157,21 @@ test('a save the server refuses puts the switch back and says so', function () {
     $page = visit(route('app.channels.settings', $this->channel));
     waitFor($page, '@x-inbox-toggle-switch');
     $this->channel->forceFill(['platform' => Platform::LinkedIn])->save();
+
+    $page->click('@x-inbox-toggle-switch');
+    waitForText($page, '[data-sonner-toast]', __('channels.x_inbox.save_failed'));
+    waitForState($page, '@x-inbox-toggle-switch', "element.getAttribute('aria-checked') === 'false' && !element.disabled");
+
+    expect($this->channel->fresh()->x_inbox_enabled_at)->toBeNull();
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a save that never reaches the server puts the switch back and says so', function () {
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.settings', $this->channel));
+    waitFor($page, '@x-inbox-toggle-switch');
+    failNextPut($page);
 
     $page->click('@x-inbox-toggle-switch');
     waitForText($page, '[data-sonner-toast]', __('channels.x_inbox.save_failed'));

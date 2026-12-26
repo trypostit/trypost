@@ -575,6 +575,57 @@ function holdGets(mixed $page): void
     JS);
 }
 
+function holdPuts(mixed $page): void
+{
+    $page->script(<<<'JS'
+        (() => {
+            const open = XMLHttpRequest.prototype.open;
+            const send = XMLHttpRequest.prototype.send;
+            window.__heldPuts = [];
+            XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+                this.__method = method.toUpperCase();
+                return open.call(this, method, url, ...rest);
+            };
+            XMLHttpRequest.prototype.send = function (...args) {
+                if (this.__method === 'PUT') {
+                    window.__heldPuts.push(() => send.apply(this, args));
+                    return;
+                }
+                return send.apply(this, args);
+            };
+        })()
+    JS);
+}
+
+function releaseHeldPuts(mixed $page): void
+{
+    waitForCondition($page, 'window.__heldPuts.length > 0');
+
+    $page->script('window.__heldPuts.splice(0).forEach((send) => send())');
+}
+
+/**
+ * @param  list<string>  $only
+ */
+function reloadPageProps(mixed $page, array $only): void
+{
+    $props = json_encode($only);
+
+    $page->script("(() => { window.__propsReloaded = false; document.getElementById('app').__vue_app__.config.globalProperties.\$inertia.reload({ only: {$props}, onFinish: () => { window.__propsReloaded = true; } }); })()");
+    waitForCondition($page, 'window.__propsReloaded === true');
+}
+
+function assertDisabledRightAfterClick(mixed $page, string $selector): void
+{
+    rememberElement($page, $selector, 'clicked');
+    $page->script("window.__remembered.clicked.addEventListener('click', () => { window.__disabledAfterClick = null; setTimeout(() => { window.__disabledAfterClick = window.__remembered.clicked.disabled; }, 0); })");
+
+    $page->click($selector);
+    waitForCondition($page, 'window.__disabledAfterClick === true || window.__disabledAfterClick === false');
+
+    $page->assertScript('window.__disabledAfterClick', true);
+}
+
 function putOnGenericTrial(Account $account): void
 {
     $account->subscriptions()->delete();

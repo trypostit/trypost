@@ -131,14 +131,9 @@ test('the toggle is disabled while a save is in flight', function () {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.channels.settings', $this->channel));
-    rememberElement($page, '@x-analytics-toggle', 'toggle');
-    $page->script("window.__remembered.toggle.addEventListener('click', () => { window.__disabledAfterClick = null; setTimeout(() => { window.__disabledAfterClick = window.__remembered.toggle.disabled; }, 0); })");
 
-    $page->click('@x-analytics-toggle');
-    waitForCondition($page, 'window.__disabledAfterClick === true || window.__disabledAfterClick === false');
-
-    $page->assertScript('window.__disabledAfterClick', true)
-        ->assertNoJavaScriptErrors();
+    assertDisabledRightAfterClick($page, '@x-analytics-toggle');
+    $page->assertNoJavaScriptErrors();
 });
 
 test('the owner turns X analytics off from the channel settings', function () {
