@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Console\Commands\Wallet\PruneXBilledResources;
+use App\Enums\Wallet\XBilledResourceType;
 use App\Models\Account;
 use App\Models\Wallet;
 use App\Models\XBilledResource;
@@ -11,9 +12,9 @@ use App\Support\Wallet\XBilledResources;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 
-function claimXResources(Wallet $wallet, array $ids, string $type = XBilledResources::POST): array
+function claimXResources(Wallet $wallet, array $ids, XBilledResourceType $type = XBilledResourceType::Post): array
 {
-    return WalletLock::run($wallet->id, fn (Wallet $locked): array => XBilledResources::claimUnbilled($locked, $type, $ids));
+    return WalletLock::run($wallet->id, fn (Wallet $locked): array => XBilledResources::claimUnbilled($locked, $type, $ids, now()));
 }
 
 beforeEach(function () {
@@ -31,7 +32,7 @@ test('claims only the ids not billed today', function () {
 test('keeps resource types apart', function () {
     claimXResources($this->wallet, ['1']);
 
-    expect(claimXResources($this->wallet, ['1'], XBilledResources::DM_EVENT))->toBe(['1']);
+    expect(claimXResources($this->wallet, ['1'], XBilledResourceType::DmEvent))->toBe(['1']);
 });
 
 test('bills again on the next UTC day', function () {
@@ -51,7 +52,7 @@ test('keeps wallets apart', function () {
 test('refuses to claim outside a transaction', function () {
     DB::shouldReceive('transactionLevel')->once()->andReturn(0);
 
-    XBilledResources::claimUnbilled($this->wallet, XBilledResources::POST, ['1']);
+    XBilledResources::claimUnbilled($this->wallet, XBilledResourceType::Post, ['1'], now());
 })->throws(LogicException::class);
 
 test('prune removes rows older than two days', function () {

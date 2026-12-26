@@ -7,16 +7,15 @@ namespace App\Services\Analytics\Collectors\Concerns;
 use App\Actions\Wallet\ChargeXRead;
 use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\Operation;
+use App\Enums\Wallet\XBilledResourceType;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Jobs\Wallet\SettleWalletCharge;
 use App\Models\SocialAccount;
 use App\Models\WalletTransaction;
-use App\Support\Wallet\XBilledResources;
 use Closure;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Client\Response;
-use Illuminate\Support\Arr;
 use Throwable;
 
 trait ChargesXReads
@@ -56,7 +55,7 @@ trait ChargesXReads
 
     /**
      * A post read settles on the posts X returned that this wallet has not
-     * paid for today, so a post the inbox already read costs nothing here.
+     * paid for that UTC day, so a post the inbox already read costs nothing here.
      *
      * @param  Closure(): Response  $read
      *
@@ -64,40 +63,15 @@ trait ChargesXReads
      */
     protected function chargedPostRead(SocialAccount $account, Closure $read, int $quantity = 1, ?Model $chargeable = null): Response
     {
-        $charge = $this->chargeRead($account, Operation::XPostRead, $quantity, $chargeable);
+        if (! $account->isAnalyticsEnabled()) {
+            throw AnalyticsCollectionException::skipped('X analytics is off for this channel.');
+        }
 
         try {
-            $response = $read();
-        } catch (Throwable $exception) {
-            $this->refundRead($charge);
-
-            throw $exception;
+            return app(ChargeXRead::class)->send($account, Operation::XPostRead, XBilledResourceType::Post, $quantity, $chargeable ?? $account, $read);
+        } catch (InsufficientBalanceException) {
+            throw AnalyticsCollectionException::skipped('The wallet cannot cover this X read.');
         }
-
-        app(ChargeXRead::class)->settleOnResources($charge, XBilledResources::POST, $this->returnedPostIds($response));
-
-        return $response;
-    }
-
-    /**
-     * A lookup by id answers one post in `data`; a list answers several.
-     *
-     * @return list<string>
-     */
-    private function returnedPostIds(Response $response): array
-    {
-        $posts = (array) $response->json('data', []);
-
-        if (! Arr::isList($posts)) {
-            $posts = [$posts];
-        }
-
-        return collect($posts)
-            ->pluck('id')
-            ->filter()
-            ->map(fn (mixed $id): string => (string) $id)
-            ->values()
-            ->all();
     }
 
     protected function returnedOneResource(Response $response): int
