@@ -32,3 +32,10 @@ test('the next cursor is the page while pages remain and the newest time once ca
         ->and($cursor->next(null, $newest))->toBe('2026-10-16T11:00:00+00:00')
         ->and($cursor->next(null, null))->toBe('2026-10-16T10:00:00+00:00');
 });
+
+test('a cursor stopped inside a page keeps the time each conversation it read whole had', function () {
+    $cursor = ResumableCursor::from('2026-10-16T10:00:00+00:00')->next(null, null, [], ['conv-1' => '2026-10-16T11:00:00+00:00']);
+
+    expect(ResumableCursor::from($cursor)->seen)->toBe(['conv-1' => '2026-10-16T11:00:00+00:00'])
+        ->and(json_decode((string) $cursor, true))->not->toHaveKey('done');
+});

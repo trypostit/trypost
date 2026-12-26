@@ -9,8 +9,9 @@ use Carbon\CarbonImmutable;
 /**
  * A conversation poll's place: the time it reads back to and, when it
  * stopped at its budget, the page to resume from, the newest time seen so
- * far and the items of that page already read. Stored as a plain time once
- * the poll caught up.
+ * far, the items of that page already read and, for each conversation of
+ * that page already read whole, the time it had then. Stored as a plain
+ * time once the poll caught up.
  */
 final readonly class ResumableCursor
 {
@@ -20,6 +21,8 @@ final readonly class ResumableCursor
         public ?CarbonImmutable $newest = null,
         /** @var list<string> */
         public array $done = [],
+        /** @var array<string, string> */
+        public array $seen = [],
     ) {}
 
     public static function from(?string $cursor): self
@@ -32,6 +35,7 @@ final readonly class ResumableCursor
                 transform(data_get($decoded, 'after'), fn (mixed $after): string => (string) $after),
                 filled(data_get($decoded, 'newest')) ? CarbonImmutable::parse((string) data_get($decoded, 'newest')) : null,
                 array_values(array_map(strval(...), (array) data_get($decoded, 'done', []))),
+                array_map(strval(...), (array) data_get($decoded, 'seen', [])),
             );
         }
 
@@ -48,17 +52,22 @@ final readonly class ResumableCursor
      * of it already read), or the newest time once every page was read.
      *
      * @param  list<string>  $done
+     * @param  array<string, string>  $seen
      */
-    public function next(?string $after, ?CarbonImmutable $newest, array $done = []): ?string
+    public function next(?string $after, ?CarbonImmutable $newest, array $done = [], array $seen = []): ?string
     {
-        if (filled($after) || $done !== []) {
-            $place = [
+        if (filled($after) || filled($done) || filled($seen)) {
+            $place = array_filter([
+                'done' => $done,
+                'seen' => $seen,
+            ], filled(...));
+
+            return (string) json_encode([
                 'watermark' => $this->watermark?->toIso8601String(),
                 'after' => $after,
                 'newest' => $newest?->toIso8601String(),
-            ];
-
-            return (string) json_encode($done === [] ? $place : [...$place, 'done' => $done]);
+                ...$place,
+            ]);
         }
 
         return ($newest ?? $this->watermark)?->toIso8601String();

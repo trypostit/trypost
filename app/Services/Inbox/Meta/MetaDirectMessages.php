@@ -64,8 +64,8 @@ class MetaDirectMessages
      * Reads conversation pages newest first and, inside them, each message on
      * its own. The budget is checked before every conversation and every
      * message once something was read, so a large inbox stops in time and
-     * resumes on the same page, skipping the conversations and messages it
-     * already read there.
+     * resumes on the same page, skipping the messages it already read there
+     * and the conversations it read whole, unless one got a message since.
      */
     public function poll(SocialAccount $account, ?string $cursor, CarbonImmutable $since): PollResult
     {
@@ -78,6 +78,7 @@ class MetaDirectMessages
         $newest = $place->newest;
         $after = $place->after;
         $done = $place->done;
+        $seen = $place->seen;
         $hasRead = false;
 
         for ($page = 0; $page < self::CONVERSATION_PAGES; $page++) {
@@ -91,30 +92,33 @@ class MetaDirectMessages
 
             foreach ($fresh as $conversation) {
                 $conversationId = (string) data_get($conversation, 'id');
+                $updated = self::time(data_get($conversation, 'updated_time'));
+                $readUpTo = self::time(data_get($seen, $conversationId));
 
-                if (in_array($conversationId, $done, true) || count((array) data_get($conversation, 'participants.data', [])) > 2) {
+                if (in_array($conversationId, $done, true) || $updated->lte($readUpTo ?? $stopAt) || count((array) data_get($conversation, 'participants.data', [])) > 2) {
                     continue;
                 }
 
                 if ($hasRead && $budget->exhausted()) {
-                    return new PollResult($messages, $place->next($after, $newest, $done), partial: true);
+                    return new PollResult($messages, $place->next($after, $newest, $done, $seen), partial: true);
                 }
 
-                $read = $this->conversationMessages($account, $endpoint, $conversationId, $stopAt, $done, $hasRead);
+                $read = $this->conversationMessages($account, $endpoint, $conversationId, $readUpTo ?? $stopAt, $done, $hasRead);
                 $messages = [...$messages, ...$read['messages']];
                 $hasRead = true;
 
                 if (! $read['complete']) {
-                    return new PollResult($messages, $place->next($after, $newest, [...$done, ...$read['read']]), partial: true);
+                    return new PollResult($messages, $place->next($after, $newest, [...$done, ...$read['read']], $seen), partial: true);
                 }
 
-                $done = [...array_values(array_diff($done, $read['read'])), $conversationId];
-                $updated = self::time(data_get($conversation, 'updated_time'));
+                $done = array_values(array_diff($done, $read['read']));
+                $seen[$conversationId] = $updated->toIso8601String();
                 $newest = $newest === null || $updated->gt($newest) ? $updated : $newest;
             }
 
             $after = $fresh->count() === count($listed) && filled(data_get($body, 'paging.next')) ? data_get($body, 'paging.cursors.after') : null;
             $done = [];
+            $seen = [];
 
             if (blank($after) || $budget->exhausted()) {
                 break;

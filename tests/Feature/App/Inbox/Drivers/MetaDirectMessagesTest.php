@@ -319,3 +319,33 @@ test('a large inbox stops at the poll budget inside a page and resumes without r
         ->and($details)->toHaveCount(150)
         ->and($cursor)->toBe('2026-10-16T10:00:00+00:00');
 });
+
+test('a conversation read earlier in an unfinished page is read again when a new message arrives in it', function (string $updatedTime, array $expectedDetails) {
+    $details = [];
+    Http::fake(function (Request $request) use ($updatedTime, &$details) {
+        $node = basename((string) parse_url($request->url(), PHP_URL_PATH));
+
+        return match ($node) {
+            'conversations' => Http::response(['data' => [['id' => 'conv-1', 'updated_time' => $updatedTime]]]),
+            'conv-1' => Http::response(['messages' => ['data' => [
+                ['id' => 'mid-new', 'created_time' => '2026-10-16T11:00:00+0000'],
+                ['id' => 'mid-old', 'created_time' => '2026-10-16T10:00:00+0000'],
+            ]]]),
+            'igsid-fan' => Http::response(['name' => 'Fan', 'username' => 'fan']),
+            default => (function () use ($node, &$details) {
+                $details[] = $node;
+
+                return Http::response(['id' => $node, 'created_time' => '2026-10-16T11:00:00+0000', 'from' => ['id' => 'igsid-fan'], 'to' => ['data' => [['id' => 'ig-me']]], 'message' => 'Awesome!']);
+            })(),
+        };
+    });
+    $cursor = (string) json_encode(['watermark' => null, 'after' => null, 'newest' => '2026-10-16T10:00:00+00:00', 'seen' => ['conv-1' => '2026-10-16T10:00:00+00:00']]);
+
+    $result = $this->service->poll($this->instagram, $cursor, CarbonImmutable::parse('2026-09-16'));
+
+    expect($details)->toBe($expectedDetails)
+        ->and(collect($result->messages)->pluck('platformMessageId')->all())->toBe($expectedDetails);
+})->with([
+    'a new message' => ['2026-10-16T11:00:00+0000', ['mid-new']],
+    'nothing new' => ['2026-10-16T10:00:00+0000', []],
+]);
