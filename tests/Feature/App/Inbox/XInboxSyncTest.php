@@ -319,7 +319,7 @@ test('turning the inbox off and on within the same second during a poll keeps th
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
-test('turning the inbox off and on while a later page of a poll fails keeps the next sync it cleared and counts no failure', function (): void {
+test('turning the inbox off and on while a later page of a poll fails keeps the next sync it cleared, counts no failure and still reports the error', function (): void {
     InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Comment, 'cursor' => '900', 'consecutive_failures' => 4]);
     $owner = $this->account->workspace->account->owner;
     Http::fake(["{$this->api}/users/1/mentions*" => function () use ($owner) {
@@ -345,6 +345,7 @@ test('turning the inbox off and on while a later page of a poll fails keeps the 
         ->and(walletRefundedMicros())->toBe(98 * 5_000 + 100 * 5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Exceptions::assertReported(XInboxReadFailed::class);
 });
 
 test('a try again or a reconnect during the first direct message poll keeps the cursor and the next sync it found', function (Closure $clearWaits): void {

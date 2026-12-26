@@ -157,6 +157,8 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         }
 
         if ($switchedDuringPoll) {
+            $this->reportUnexpected($exception);
+
             return;
         }
 
@@ -173,6 +175,14 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         }
 
         $this->recordFailure($state, $exception, self::errorCategory($account, $exception), $unfunded);
+        $this->reportUnexpected($exception);
+    }
+
+    private function reportUnexpected(Throwable $exception): void
+    {
+        if ($exception instanceof DirectMessagesUnavailableException || $exception instanceof PlatformUnavailableException) {
+            return;
+        }
 
         if ($exception instanceof SocialPublishException && $exception->isLimit()) {
             return;
