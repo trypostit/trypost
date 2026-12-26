@@ -239,6 +239,7 @@ test('turning the inbox off and on during a poll keeps the cursor it cleared, so
     SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::Comment);
 
     expect(xSyncState($this->account, ConversationKind::Comment)->cursor)->toBeNull()
+        ->and(xSyncState($this->account, ConversationKind::Comment)->next_sync_at)->toBeNull()
         ->and(recordedRequests('/users/1/mentions'))->toHaveCount(1);
 
     SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::Comment);
@@ -246,6 +247,29 @@ test('turning the inbox off and on during a poll keeps the cursor it cleared, so
     $request = recordedRequests('/users/1/mentions')->last();
     expect($request->data())->not->toHaveKey('since_id')
         ->and($request['start_time'])->toBe($this->account->fresh()->x_inbox_enabled_at->toIso8601ZuluString())
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('turning the inbox off and on within the same second during a poll keeps the cursor and the next sync it cleared', function (): void {
+    $this->account->forceFill(['x_inbox_enabled_at' => now()])->save();
+    InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Comment, 'cursor' => '900', 'next_sync_at' => now()->subMinute()]);
+    $owner = $this->account->workspace->account->owner;
+    Http::fake(["{$this->api}/users/1/mentions*" => function () use ($owner) {
+        app(UpdateChannelXInbox::class)->execute(SocialAccount::query()->findOrFail($this->account->id), false, $owner);
+        app(UpdateChannelXInbox::class)->execute(SocialAccount::query()->findOrFail($this->account->id), true, $owner);
+
+        return Http::response(xSyncMentionsPage(['1002', '1001']));
+    }]);
+
+    SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::Comment);
+
+    $state = xSyncState($this->account, ConversationKind::Comment);
+    expect($this->account->fresh()->x_inbox_enabled_at->equalTo(now()))->toBeTrue()
+        ->and($state->cursor)->toBeNull()
+        ->and($state->next_sync_at)->toBeNull()
+        ->and(InboxMessage::query()->where('social_account_id', $this->account->id)->count())->toBe(2)
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
