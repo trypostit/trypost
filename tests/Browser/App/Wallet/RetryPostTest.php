@@ -29,7 +29,7 @@ beforeEach(function (): void {
     $this->wallet = Wallet::factory()->withBalance(1_000_000)->create(['account_id' => $this->owner->account_id]);
 });
 
-test('Retry shows on a post blocked for balance only, and queues it once the wallet is funded', function () {
+test('Retry shows on a post blocked for balance only, and queues it once the wallet is funded', function (): void {
     $blocked = failedXPostWithCategory($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
     $other = failedXPostWithCategory($this->channel, $this->owner->id, ErrorCategory::Timeout);
 
@@ -47,7 +47,7 @@ test('Retry shows on a post blocked for balance only, and queues it once the wal
     $page->assertNoJavaScriptErrors();
 });
 
-test('a wallet that still cannot cover the post toasts the refusal and keeps the button', function () {
+test('a wallet that still cannot cover the post toasts the refusal and keeps the button', function (): void {
     $this->wallet->forceFill(['balance_micros' => 1_000])->save();
     $blocked = failedXPostWithCategory($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
 
@@ -63,7 +63,7 @@ test('a wallet that still cannot cover the post toasts the refusal and keeps the
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
-test('Retry shows on the board card and in the post details of a post blocked for balance only', function () {
+test('Retry shows on the board card and in the post details of a post blocked for balance only', function (): void {
     $fromCard = failedXPostWithCategory($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
     $fromDetails = failedXPostWithCategory($this->channel, $this->owner->id, ErrorCategory::InsufficientBalance);
     $other = failedXPostWithCategory($this->channel, $this->owner->id, ErrorCategory::Timeout);

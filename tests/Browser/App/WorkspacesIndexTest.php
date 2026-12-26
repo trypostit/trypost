@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Models\Workspace;
 
-test('back on the workspaces list returns to the app', function () {
+test('back on the workspaces list returns to the app', function (): void {
     config(['trypost.self_hosted' => true]);
 
     $user = User::factory()->create();

@@ -22,7 +22,7 @@ function boardInsideViewport(): string
     return 'element.getBoundingClientRect().width > 0 && element.getBoundingClientRect().top >= 0 && element.getBoundingClientRect().left >= 0 && element.getBoundingClientRect().right <= window.innerWidth + 1 && element.getBoundingClientRect().bottom <= window.innerHeight + 1';
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create(['timezone' => 'UTC', 'locale' => Locale::DEFAULT]);
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id, 'account_id' => $this->user->account_id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
@@ -39,7 +39,7 @@ beforeEach(function () {
     $this->draft = Post::factory()->forAccount($this->channel)->draft()->create(['user_id' => $this->user->id]);
 });
 
-test('the list links to the board and the board groups by status', function () {
+test('the list links to the board and the board groups by status', function (): void {
     $this->actingAs($this->user);
 
     $page = visit(route('app.posts.index'))->resize(1280, 900);
@@ -61,7 +61,7 @@ test('the list links to the board and the board groups by status', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('group by tag shows a post in each of its tags', function () {
+test('group by tag shows a post in each of its tags', function (): void {
     $alpha = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Alpha', 'color' => '#16a34a']);
     $beta = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Beta']);
     $this->draft->labels()->attach([$alpha->id, $beta->id]);
@@ -90,7 +90,7 @@ test('group by tag shows a post in each of its tags', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a card opens the post details', function () {
+test('a card opens the post details', function (): void {
     $this->actingAs($this->user);
 
     $page = visit(route('app.posts.board'))->resize(1280, 900);
@@ -105,7 +105,7 @@ test('a card opens the post details', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('on a phone the group menu is a bottom sheet', function () {
+test('on a phone the group menu is a bottom sheet', function (): void {
     $channelTwo = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Mastodon,
@@ -135,7 +135,7 @@ test('on a phone the group menu is a bottom sheet', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the channel filter, the label filter and a card menu open inside the viewport', function () {
+test('the channel filter, the label filter and a card menu open inside the viewport', function (): void {
     WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Alpha']);
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -167,7 +167,7 @@ test('the channel filter, the label filter and a card menu open inside the viewp
     $page->assertNoJavaScriptErrors();
 });
 
-test('a card action reloads the columns, so a tagged card moves to its tag', function () {
+test('a card action reloads the columns, so a tagged card moves to its tag', function (): void {
     $alpha = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Alpha']);
 
     $this->actingAs($this->user);
@@ -188,7 +188,7 @@ test('a card action reloads the columns, so a tagged card moves to its tag', fun
     $page->assertNoJavaScriptErrors();
 });
 
-test('a card action brings a tag created meanwhile in as a column and drops a deleted one', function () {
+test('a card action brings a tag created meanwhile in as a column and drops a deleted one', function (): void {
     $alpha = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Alpha']);
     $gone = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Gone']);
 
@@ -212,7 +212,7 @@ test('a card action brings a tag created meanwhile in as a column and drops a de
     $page->assertNoJavaScriptErrors();
 });
 
-test('an approver approves a pending post from its board card', function () {
+test('an approver approves a pending post from its board card', function (): void {
     $pending = Post::factory()->forAccount($this->channel)->pendingApproval()->create([
         'user_id' => $this->user->id,
         'content' => '<p>Ready for review</p>',
@@ -234,7 +234,7 @@ test('an approver approves a pending post from its board card', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a pending card reads Pending and splits its approval buttons across the row', function () {
+test('a pending card reads Pending and splits its approval buttons across the row', function (): void {
     $pending = Post::factory()->forAccount($this->channel)->pendingApproval()->create([
         'user_id' => $this->user->id,
         'scheduled_at' => now()->addDays(2),
@@ -270,7 +270,7 @@ test('a pending card reads Pending and splits its approval buttons across the ro
         ->assertNoJavaScriptErrors();
 });
 
-test('an approver rejects a pending post from its board card', function () {
+test('an approver rejects a pending post from its board card', function (): void {
     $pending = Post::factory()->forAccount($this->channel)->pendingApproval()->create(['user_id' => $this->user->id]);
 
     $this->actingAs($this->user);
@@ -289,7 +289,7 @@ test('an approver rejects a pending post from its board card', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a label filter matching no column says so instead of an empty board', function () {
+test('a label filter matching no column says so instead of an empty board', function (): void {
     $this->actingAs($this->user);
 
     $page = visit(route('app.posts.board', ['group' => 'tag', 'labels' => [(string) str()->uuid()]]))->resize(1280, 900);
@@ -299,7 +299,7 @@ test('a label filter matching no column says so instead of an empty board', func
         ->assertNoJavaScriptErrors();
 });
 
-test('moving a scheduled post to drafts from its board card menu reloads the columns in place', function () {
+test('moving a scheduled post to drafts from its board card menu reloads the columns in place', function (): void {
     $scheduled = Post::factory()->forAccount($this->channel)->scheduled()->create([
         'user_id' => $this->user->id,
         'scheduled_at' => now()->addDays(2),
@@ -322,7 +322,7 @@ test('moving a scheduled post to drafts from its board card menu reloads the col
     $page->assertNoJavaScriptErrors();
 });
 
-test('deleting a card from its menu reloads the columns in place', function () {
+test('deleting a card from its menu reloads the columns in place', function (): void {
     $this->actingAs($this->user);
 
     $page = visit(route('app.posts.board'))->resize(1280, 900);
@@ -343,7 +343,7 @@ test('deleting a card from its menu reloads the columns in place', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('publishing now from a board card\'s details reloads the columns in place', function () {
+test('publishing now from a board card\'s details reloads the columns in place', function (): void {
     Queue::fake([PublishPost::class]);
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $scheduled = Post::factory()->forAccount($this->channel)->scheduled()->create([
@@ -370,7 +370,7 @@ test('publishing now from a board card\'s details reloads the columns in place',
     $page->assertNoJavaScriptErrors();
 });
 
-test('a draft without a time reads No time like the list, a dated one shows its time', function () {
+test('a draft without a time reads No time like the list, a dated one shows its time', function (): void {
     $this->draft->update(['scheduled_at' => null]);
     $dated = Post::factory()->forAccount($this->channel)->draft()->create([
         'user_id' => $this->user->id,
@@ -389,7 +389,7 @@ test('a draft without a time reads No time like the list, a dated one shows its 
         ->assertNoJavaScriptErrors();
 });
 
-test('a video thumbnail loads only once its card comes near the screen', function () {
+test('a video thumbnail loads only once its card comes near the screen', function (): void {
     $video = Post::factory()->forAccount($this->channel)->failed()->create([
         'user_id' => $this->user->id,
         'media' => [['id' => (string) str()->uuid(), 'path' => 'media/clip.mp4', 'url' => 'https://cdn.test/clip.mp4', 'type' => 'video', 'mime_type' => 'video/mp4']],
@@ -408,7 +408,7 @@ test('a video thumbnail loads only once its card comes near the screen', functio
     $page->assertNoJavaScriptErrors();
 });
 
-test('a thousand posts or more show as a short count on the board column and the list tab, the same in every language', function () {
+test('a thousand posts or more show as a short count on the board column and the list tab, the same in every language', function (): void {
     $this->user->update(['locale' => Locale::PortugueseBrazil]);
     $published = Post::factory()->forAccount($this->channel)->published()->create(['user_id' => $this->user->id]);
     $row = Arr::except((array) DB::table('posts')->where('id', $published->id)->first(), ['id']);
@@ -434,7 +434,7 @@ test('a thousand posts or more show as a short count on the board column and the
         ->assertNoJavaScriptErrors();
 });
 
-test('a post created, published or deleted elsewhere reaches the open board and the sidebar counts without a reload', function () {
+test('a post created, published or deleted elsewhere reaches the open board and the sidebar counts without a reload', function (): void {
     $scheduled = Post::factory()->forAccount($this->channel)->scheduled()->create(['user_id' => $this->user->id]);
 
     $this->actingAs($this->user);
@@ -466,7 +466,7 @@ test('a post created, published or deleted elsewhere reaches the open board and 
         ->assertNoJavaScriptErrors();
 });
 
-test('a column loads its next posts as it scrolls', function () {
+test('a column loads its next posts as it scrolls', function (): void {
     config()->set('app.pagination.default', 8);
     Post::factory()->forAccount($this->channel)->draft()->count(17)->create(['user_id' => $this->user->id]);
 
@@ -488,7 +488,7 @@ test('a column loads its next posts as it scrolls', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a card opens its details from the keyboard', function () {
+test('a card opens its details from the keyboard', function (): void {
     $this->actingAs($this->user);
 
     $page = visit(route('app.posts.board'))->resize(1280, 900);
@@ -501,7 +501,7 @@ test('a card opens its details from the keyboard', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('approving from a board card shows the button waiting until the answer lands', function () {
+test('approving from a board card shows the button waiting until the answer lands', function (): void {
     $pending = Post::factory()->forAccount($this->channel)->pendingApproval()->create([
         'user_id' => $this->user->id,
         'content' => '<p>Ready for review</p>',
@@ -539,7 +539,7 @@ test('approving from a board card shows the button waiting until the answer land
     $page->assertNoJavaScriptErrors();
 });
 
-test('the recurrence opened for another channel of the post from its details reads that channel\'s time zone', function () {
+test('the recurrence opened for another channel of the post from its details reads that channel\'s time zone', function (): void {
     $newYork = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -572,7 +572,7 @@ test('the recurrence opened for another channel of the post from its details rea
     $page->assertNoJavaScriptErrors();
 });
 
-test('compose on the board opens the composer there and closing it stays on the board with its grouping', function () {
+test('compose on the board opens the composer there and closing it stays on the board with its grouping', function (): void {
     $this->actingAs($this->user);
 
     $page = visit(route('app.posts.board', ['compose' => 1, 'group' => 'tag']))->resize(1280, 900);
@@ -590,7 +590,7 @@ test('compose on the board opens the composer there and closing it stays on the 
     expect($page->script('location.search'))->toContain('group=tag');
 });
 
-test('editing a post from its board card lands back on the board after closing or saving', function (string $leave) {
+test('editing a post from its board card lands back on the board after closing or saving', function (string $leave): void {
     $this->actingAs($this->user);
     $before = route('app.settings.preferences', absolute: false);
     $boardPath = route('app.posts.board', absolute: false);
@@ -619,7 +619,7 @@ test('editing a post from its board card lands back on the board after closing o
     'saving' => '@composer-save-draft',
 ]);
 
-test('tab moves through a card\'s controls in reading order, then to the next card', function () {
+test('tab moves through a card\'s controls in reading order, then to the next card', function (): void {
     $scheduled = Post::factory()->forAccount($this->channel)->scheduled()->create(['user_id' => $this->user->id]);
 
     $this->actingAs($this->user);

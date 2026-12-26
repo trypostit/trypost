@@ -84,7 +84,7 @@ function switchAccountPath(string $route, mixed ...$parameters): string
     return (string) parse_url(route($route, ...$parameters), PHP_URL_PATH);
 }
 
-test('switch account shows how to use another account and back returns to the selection', function () {
+test('switch account shows how to use another account and back returns to the selection', function (): void {
     $this->actingAs(switchAccountAdmin());
     $parameters = [];
     stubSwitchAccountFacebook($parameters);
@@ -116,7 +116,7 @@ test('switch account shows how to use another account and back returns to the se
         ->assertNoJavaScriptErrors();
 });
 
-test('connect restarts the login with the switch flag, the account chooser and the same return page', function () {
+test('connect restarts the login with the switch flag, the account chooser and the same return page', function (): void {
     $this->actingAs(switchAccountAdmin());
     $parameters = [];
     stubSwitchAccountFacebook($parameters);
@@ -143,7 +143,7 @@ test('connect restarts the login with the switch flag, the account chooser and t
         ->assertNoJavaScriptErrors();
 });
 
-test('switch account on bluesky returns to its form with empty fields', function () {
+test('switch account on bluesky returns to its form with empty fields', function (): void {
     $this->actingAs(switchAccountAdmin());
     $service = config('trypost.platforms.bluesky.default_service');
 
@@ -182,7 +182,7 @@ test('switch account on bluesky returns to its form with empty fields', function
     $page->assertMissing('@connect-switch-state')->assertNoJavaScriptErrors();
 });
 
-test('on a phone switch account shows a short label next to the logos', function () {
+test('on a phone switch account shows a short label next to the logos', function (): void {
     $this->actingAs(switchAccountAdmin());
     $parameters = [];
     stubSwitchAccountFacebook($parameters);

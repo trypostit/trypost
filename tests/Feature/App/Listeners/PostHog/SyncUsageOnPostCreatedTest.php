@@ -11,7 +11,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Bus;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
 
     $this->account = Account::factory()->create();
@@ -23,7 +23,7 @@ beforeEach(function () {
     ]);
 });
 
-test('listener dispatches SyncAccountUsage with the account and workspace ids', function () {
+test('listener dispatches SyncAccountUsage with the account and workspace ids', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -39,7 +39,7 @@ test('listener dispatches SyncAccountUsage with the account and workspace ids', 
     });
 });
 
-test('listener is wired to the PostCreated event via auto-discovery', function () {
+test('listener is wired to the PostCreated event via auto-discovery', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -52,7 +52,7 @@ test('listener is wired to the PostCreated event via auto-discovery', function (
     Bus::assertDispatched(SyncAccountUsage::class);
 });
 
-test('listener does not dispatch when PostHog is disabled', function () {
+test('listener does not dispatch when PostHog is disabled', function (): void {
     config(['services.posthog.enabled' => false]);
 
     $post = Post::factory()->create([

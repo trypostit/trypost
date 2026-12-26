@@ -19,7 +19,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
-test('youtube description checks effective web metadata before scheduling or publishing', function (string $patch, bool $allowed, string $status) {
+test('youtube description checks effective web metadata before scheduling or publishing', function (string $patch, bool $allowed, string $status): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->youtube()->create([
         'user_id' => $this->user->id,
@@ -60,7 +60,7 @@ test('youtube description checks effective web metadata before scheduling or pub
     'cleared description' => ['clear', true],
 ])->with([Status::Scheduled->value, Status::Publishing->value]);
 
-test('youtube description is validated and persisted on a draft', function () {
+test('youtube description is validated and persisted on a draft', function (): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->youtube()->create(['user_id' => $this->user->id, 'meta' => []]);
 
@@ -77,7 +77,7 @@ test('youtube description is validated and persisted on a draft', function () {
         ->and($post->fresh()->content)->toBe('Short title');
 });
 
-test('youtube description update reports one validation message', function (bool $hasSubmittedError) {
+test('youtube description update reports one validation message', function (bool $hasSubmittedError): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->youtube()->create([
         'user_id' => $this->user->id,
@@ -107,7 +107,7 @@ test('youtube description update reports one validation message', function (bool
     'submitted invalid description' => [true],
 ]);
 
-test('youtube description validation rolls back the edit', function () {
+test('youtube description validation rolls back the edit', function (): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->youtube()->create([
         'user_id' => $this->user->id,
@@ -128,7 +128,7 @@ test('youtube description validation rolls back the edit', function () {
         ->and($post->fresh()->scheduled_at)->toBeNull();
 });
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $this->user = User::factory()->create();
@@ -152,7 +152,7 @@ beforeEach(function () {
     ]);
 });
 
-test('publishing a tiktok post without privacy_level is rejected', function () {
+test('publishing a tiktok post without privacy_level is rejected', function (): void {
     $response = $this->actingAs($this->user)
         ->put(route('app.posts.update', $this->post), [
             'status' => Status::Publishing->value,
@@ -164,7 +164,7 @@ test('publishing a tiktok post without privacy_level is rejected', function () {
     $response->assertSessionHasErrors('meta.privacy_level');
 });
 
-test('publishing a tiktok post with privacy_level passes privacy_level validation', function () {
+test('publishing a tiktok post with privacy_level passes privacy_level validation', function (): void {
     $response = $this->actingAs($this->user)
         ->put(route('app.posts.update', $this->post), [
             'status' => Status::Publishing->value,
@@ -176,7 +176,7 @@ test('publishing a tiktok post with privacy_level passes privacy_level validatio
     $response->assertSessionDoesntHaveErrors(['meta.privacy_level']);
 });
 
-test('scheduling a bluesky post with a mov video is not rejected on format', function () {
+test('scheduling a bluesky post with a mov video is not rejected on format', function (): void {
     $blueskyAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Bluesky,
@@ -205,7 +205,7 @@ test('scheduling a bluesky post with a mov video is not rejected on format', fun
     $response->assertSessionDoesntHaveErrors(['content_type']);
 });
 
-test('publishing a bluesky post with an oversized video is rejected server-side', function () {
+test('publishing a bluesky post with an oversized video is rejected server-side', function (): void {
     $blueskyAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Bluesky,
@@ -237,7 +237,7 @@ test('publishing a bluesky post with an oversized video is rejected server-side'
     ]);
 });
 
-test('publishing a bluesky post with a video over the duration cap is rejected server-side', function () {
+test('publishing a bluesky post with a video over the duration cap is rejected server-side', function (): void {
     $blueskyAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Bluesky,
@@ -267,7 +267,7 @@ test('publishing a bluesky post with a video over the duration cap is rejected s
     $response->assertSessionHasErrors(['content_type' => 'Video is 10min 2s long, but this post type allows up to 10min.']);
 });
 
-test('saving a draft does not enforce media compatibility', function () {
+test('saving a draft does not enforce media compatibility', function (): void {
     $blueskyAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Bluesky,
@@ -295,7 +295,7 @@ test('saving a draft does not enforce media compatibility', function () {
     $response->assertSessionDoesntHaveErrors(['content_type']);
 });
 
-test('publishing a pinterest post without board_id is rejected', function () {
+test('publishing a pinterest post without board_id is rejected', function (): void {
     $pinterestAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Pinterest,
@@ -327,7 +327,7 @@ test('publishing a pinterest post without board_id is rejected', function () {
     $response->assertSessionHasErrors('meta.board_id');
 });
 
-test('publishing a pinterest post with board_id passes board validation', function () {
+test('publishing a pinterest post with board_id passes board validation', function (): void {
     $pinterestAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Pinterest,
@@ -359,7 +359,7 @@ test('publishing a pinterest post with board_id passes board validation', functi
     $response->assertSessionDoesntHaveErrors(['meta.board_id']);
 });
 
-test('scheduling a pinterest post without board_id is rejected', function () {
+test('scheduling a pinterest post without board_id is rejected', function (): void {
     $pinterestAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Pinterest,
@@ -392,7 +392,7 @@ test('scheduling a pinterest post without board_id is rejected', function () {
     $response->assertSessionHasErrors('meta.board_id');
 });
 
-test('publishing a pinterest carousel without board_id is rejected', function () {
+test('publishing a pinterest carousel without board_id is rejected', function (): void {
     $pinterestAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Pinterest,
@@ -432,7 +432,7 @@ test('publishing a pinterest carousel without board_id is rejected', function ()
     $response->assertSessionHasErrors('meta.board_id');
 });
 
-test('publishing a pinterest video pin without board_id is rejected', function () {
+test('publishing a pinterest video pin without board_id is rejected', function (): void {
     $pinterestAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Pinterest,
@@ -453,7 +453,7 @@ test('publishing a pinterest video pin without board_id is rejected', function (
     $response->assertSessionHasErrors('meta.board_id');
 });
 
-test('saving a pinterest post as draft without board_id skips the board rule', function () {
+test('saving a pinterest post as draft without board_id skips the board rule', function (): void {
     $pinterestAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Pinterest,
@@ -473,7 +473,7 @@ test('saving a pinterest post as draft without board_id skips the board rule', f
     $response->assertSessionDoesntHaveErrors(['meta.board_id']);
 });
 
-test('publishing a tiktok post with an unknown privacy_level is rejected', function () {
+test('publishing a tiktok post with an unknown privacy_level is rejected', function (): void {
     $response = $this->actingAs($this->user)
         ->put(route('app.posts.update', $this->post), [
             'status' => Status::Publishing->value,
@@ -485,7 +485,7 @@ test('publishing a tiktok post with an unknown privacy_level is rejected', funct
     $response->assertSessionHasErrors('meta.privacy_level');
 });
 
-test('publishing a tiktok post as self only branded content is rejected', function () {
+test('publishing a tiktok post as self only branded content is rejected', function (): void {
     $response = $this->actingAs($this->user)
         ->put(route('app.posts.update', $this->post), [
             'status' => Status::Publishing->value,
@@ -500,7 +500,7 @@ test('publishing a tiktok post as self only branded content is rejected', functi
     $response->assertSessionHasErrors(['meta.privacy_level' => trans('posts.form.tiktok.privacy.private_disabled_branded')]);
 });
 
-test('saving a tiktok post as draft without privacy_level skips the privacy_level rule', function () {
+test('saving a tiktok post as draft without privacy_level skips the privacy_level rule', function (): void {
     $response = $this->actingAs($this->user)
         ->put(route('app.posts.update', $this->post), [
             'status' => Status::Draft->value,
@@ -511,7 +511,7 @@ test('saving a tiktok post as draft without privacy_level skips the privacy_leve
     $response->assertSessionDoesntHaveErrors(['meta.privacy_level']);
 });
 
-test('scheduling a threads post over 500 chars is rejected with the platform name', function () {
+test('scheduling a threads post over 500 chars is rejected with the platform name', function (): void {
     $threadsAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Threads,
@@ -536,7 +536,7 @@ test('scheduling a threads post over 500 chars is rejected with the platform nam
         ->toContain('37'); // over by 37
 });
 
-test('scheduling a threads post within 500 chars passes content-length validation', function () {
+test('scheduling a threads post within 500 chars passes content-length validation', function (): void {
     $threadsAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Threads,
@@ -557,7 +557,7 @@ test('scheduling a threads post within 500 chars passes content-length validatio
     $response->assertSessionDoesntHaveErrors('content');
 });
 
-test('saving an over-limit threads post as draft skips the content-length rule', function () {
+test('saving an over-limit threads post as draft skips the content-length rule', function (): void {
     $threadsAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Threads,
@@ -577,7 +577,7 @@ test('saving an over-limit threads post as draft skips the content-length rule',
     $response->assertSessionDoesntHaveErrors('content');
 });
 
-test('draft save accepts media source metadata for ai regeneration', function () {
+test('draft save accepts media source metadata for ai regeneration', function (): void {
     $asset = Media::factory()->stored()->temporaryUpload($this->workspace)->create([
         'path' => 'ai-images/generated.webp',
         'original_filename' => 'generated.webp',
@@ -610,7 +610,7 @@ test('draft save accepts media source metadata for ai regeneration', function ()
     expect(data_get($this->post->media, '0.source_meta.title'))->toBe('Fix ECP typo');
 });
 
-test('the web update accepts a compatible type change for the fixed account', function () {
+test('the web update accepts a compatible type change for the fixed account', function (): void {
     $this->socialAccount->update(['platform' => Platform::Instagram]);
     $this->post->update([
         'platform' => Platform::Instagram,
@@ -632,7 +632,7 @@ test('the web update accepts a compatible type change for the fixed account', fu
         ->and($this->post->fresh()->content)->toBe('Reel atualizado');
 });
 
-test('instagram_carousel is rejected as a content_type — carousel is a feed post with multiple images', function () {
+test('instagram_carousel is rejected as a content_type — carousel is a feed post with multiple images', function (): void {
     $response = $this->actingAs($this->user)
         ->put(route('app.posts.update', $this->post), [
             'status' => Status::Draft->value,
@@ -643,7 +643,7 @@ test('instagram_carousel is rejected as a content_type — carousel is a feed po
     $response->assertSessionHasErrors('content_type');
 });
 
-test('publishing a discord post without a channel is rejected', function () {
+test('publishing a discord post without a channel is rejected', function (): void {
     $account = SocialAccount::factory()->discord()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->create([
         'user_id' => $this->user->id,
@@ -661,7 +661,7 @@ test('publishing a discord post without a channel is rejected', function () {
         ->assertSessionHasErrors('meta.channel_id');
 });
 
-test('saving a discord draft without a channel is allowed', function () {
+test('saving a discord draft without a channel is allowed', function (): void {
     $account = SocialAccount::factory()->discord()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->create([
         'user_id' => $this->user->id,
@@ -679,7 +679,7 @@ test('saving a discord draft without a channel is allowed', function () {
         ->assertSessionDoesntHaveErrors('meta.channel_id');
 });
 
-test('saving a pinterest draft persists title and link meta', function () {
+test('saving a pinterest draft persists title and link meta', function (): void {
     $pinterestAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Pinterest,
@@ -709,7 +709,7 @@ test('saving a pinterest draft persists title and link meta', function () {
         ->and(array_key_exists('description', $meta))->toBeFalse();
 });
 
-test('clearing pinterest title and link removes the meta keys', function () {
+test('clearing pinterest title and link removes the meta keys', function (): void {
     $pinterestAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Pinterest,
@@ -742,7 +742,7 @@ test('clearing pinterest title and link removes the meta keys', function () {
         ->and(array_key_exists('link', $meta))->toBeFalse();
 });
 
-test('pinterest rejects invalid link when scheduling', function () {
+test('pinterest rejects invalid link when scheduling', function (): void {
     $pinterestAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Pinterest,
@@ -780,7 +780,7 @@ test('pinterest rejects invalid link when scheduling', function () {
         ]);
 });
 
-test('pinterest meta title and link validation bounds are enforced', function () {
+test('pinterest meta title and link validation bounds are enforced', function (): void {
     $pinterestAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Pinterest,
@@ -805,7 +805,7 @@ test('pinterest meta title and link validation bounds are enforced', function ()
         ]);
 });
 
-test('saving a google business event title over the api length is rejected', function () {
+test('saving a google business event title over the api length is rejected', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->googleBusiness()->create([
         'user_id' => $this->user->id,
@@ -826,7 +826,7 @@ test('saving a google business event title over the api length is rejected', fun
         ]);
 });
 
-test('saving a google business coupon longer than the event title cap is accepted', function () {
+test('saving a google business coupon longer than the event title cap is accepted', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->googleBusiness()->create([
         'user_id' => $this->user->id,
@@ -848,7 +848,7 @@ test('saving a google business coupon longer than the event title cap is accepte
         ->toBe(str_repeat('C', TopicType::TITLE_MAX_LENGTH + 20));
 });
 
-test('publishing a google business event post without event fields is rejected', function () {
+test('publishing a google business event post without event fields is rejected', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->googleBusiness()->create([
         'user_id' => $this->user->id,
@@ -865,7 +865,7 @@ test('publishing a google business event post without event fields is rejected',
     $response->assertSessionHasErrors('meta.event.title');
 });
 
-test('publishing a google business offer post round-trips topic_type and offer meta', function () {
+test('publishing a google business offer post round-trips topic_type and offer meta', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->googleBusiness()->create([
         'user_id' => $this->user->id,
@@ -893,7 +893,7 @@ test('publishing a google business offer post round-trips topic_type and offer m
         ->and(data_get($meta, 'offer.coupon_code'))->toBe('SAVE10');
 });
 
-test('publishing a google business offer post requires the event title', function () {
+test('publishing a google business offer post requires the event title', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->googleBusiness()->create([
         'user_id' => $this->user->id,
@@ -915,7 +915,7 @@ test('publishing a google business offer post requires the event title', functio
     ]);
 });
 
-test('publishing a google business offer post without dates is rejected', function () {
+test('publishing a google business offer post without dates is rejected', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->googleBusiness()->create([
         'user_id' => $this->user->id,
@@ -935,7 +935,7 @@ test('publishing a google business offer post without dates is rejected', functi
     $response->assertSessionHasErrors('meta.event.start_date');
 });
 
-test('publishing a google business event with the end date before the start is rejected', function () {
+test('publishing a google business event with the end date before the start is rejected', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->googleBusiness()->create([
         'user_id' => $this->user->id,
@@ -955,7 +955,7 @@ test('publishing a google business event with the end date before the start is r
     $response->assertSessionHasErrors('meta.event.end_date');
 });
 
-test('publishing a google business event with a same-day end time before start is rejected', function () {
+test('publishing a google business event with a same-day end time before start is rejected', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->googleBusiness()->create([
         'user_id' => $this->user->id,
@@ -983,7 +983,7 @@ test('publishing a google business event with a same-day end time before start i
     ]);
 });
 
-test('publishing a google business event persists start and end times', function () {
+test('publishing a google business event persists start and end times', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->googleBusiness()->create([
         'user_id' => $this->user->id,
@@ -1015,7 +1015,7 @@ test('publishing a google business event persists start and end times', function
         ->and(data_get($meta, 'event.end_time'))->toBe('17:00');
 });
 
-test('publishing a google business post with a url-needing cta and no url is rejected', function () {
+test('publishing a google business post with a url-needing cta and no url is rejected', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->googleBusiness()->create([
         'user_id' => $this->user->id,
@@ -1035,7 +1035,7 @@ test('publishing a google business post with a url-needing cta and no url is rej
     $response->assertSessionHasErrors('meta.call_to_action.url');
 });
 
-test('scheduling a channel post without content_type keeps its stored type', function () {
+test('scheduling a channel post without content_type keeps its stored type', function (): void {
     $account = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->create([
         'user_id' => $this->user->id,

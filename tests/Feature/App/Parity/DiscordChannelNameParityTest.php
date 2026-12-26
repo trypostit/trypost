@@ -16,7 +16,7 @@ use App\Support\PostingSchedule;
 use Illuminate\Support\Facades\Http;
 use Mockery\MockInterface;
 
-beforeEach(function () {
+beforeEach(function (): void {
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
     $this->discord = SocialAccount::factory()->discord()->create(['workspace_id' => $this->workspace->id]);
 });
@@ -54,7 +54,7 @@ function discordChannelNameUpdate(string $surface, Post $post, array $meta): voi
     };
 }
 
-test('a discord post created or edited with only the channel id stores its name on the web, api and mcp', function (string $surface) {
+test('a discord post created or edited with only the channel id stores its name on the web, api and mcp', function (string $surface): void {
     $this->mock(DiscordClient::class, function (MockInterface $discord): void {
         $discord->shouldReceive('cachedChannels')->andReturn([
             ['id' => '111', 'name' => 'general'],
@@ -71,7 +71,7 @@ test('a discord post created or edited with only the channel id stores its name 
     expect(data_get($post->fresh()->meta, 'channel_name'))->toBe('announcements');
 })->with(['web', 'api', 'mcp']);
 
-test('a discord channel name sent by the client is never stored on the web, api and mcp', function (string $surface, ?array $cached, ?string $stored) {
+test('a discord channel name sent by the client is never stored on the web, api and mcp', function (string $surface, ?array $cached, ?string $stored): void {
     $this->mock(DiscordClient::class)->shouldReceive('cachedChannels')->andReturn($cached);
 
     $post = discordChannelNameCreate($surface, ['channel_id' => '111', 'channel_name' => 'sent-by-client']);
@@ -82,7 +82,7 @@ test('a discord channel name sent by the client is never stored on the web, api 
     'no cached list' => [null, null],
 ]);
 
-test('without the channel in the cached list a discord post stores no channel name, even for the same channel', function (string $surface, ?array $cached) {
+test('without the channel in the cached list a discord post stores no channel name, even for the same channel', function (string $surface, ?array $cached): void {
     $this->mock(DiscordClient::class, function (MockInterface $discord) use ($cached): void {
         $discord->shouldReceive('cachedChannels')->andReturn($cached);
         $discord->shouldNotReceive('channels');
@@ -102,7 +102,7 @@ test('without the channel in the cached list a discord post stores no channel na
     'no cached list' => [null],
 ]);
 
-test('only discord posts look up a channel name', function () {
+test('only discord posts look up a channel name', function (): void {
     $this->mock(DiscordClient::class)->shouldNotReceive('cachedChannels');
     $linkedin = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn]);
 
@@ -115,7 +115,7 @@ test('only discord posts look up a channel name', function () {
     ])->assertCreated();
 });
 
-test('the channel list the web loads is the one a later save reads the name from', function () {
+test('the channel list the web loads is the one a later save reads the name from', function (): void {
     config(['trypost.platforms.discord.bot_token' => 'BOTTOKEN', 'services.discord.client_id' => '999000111']);
     $guild = (string) $this->discord->platform_user_id;
     $api = config('trypost.platforms.discord.api');
@@ -135,7 +135,7 @@ test('the channel list the web loads is the one a later save reads the name from
     Http::assertNothingSent();
 });
 
-test('approving, moving to drafts or adding to the queue keeps a discord post channel name while the channel list is cached and drops it without', function (string $action, ?array $cached, ?string $stored) {
+test('approving, moving to drafts or adding to the queue keeps a discord post channel name while the channel list is cached and drops it without', function (string $action, ?array $cached, ?string $stored): void {
     $this->mock(DiscordClient::class, function (MockInterface $discord) use ($cached): void {
         $discord->shouldReceive('cachedChannels')->andReturn($cached);
         $discord->shouldNotReceive('channels');

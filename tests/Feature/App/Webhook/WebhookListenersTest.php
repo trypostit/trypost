@@ -21,7 +21,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([DispatchWebhook::class]);
 
     $this->user = User::factory()->create();
@@ -33,7 +33,7 @@ beforeEach(function () {
     ]);
 });
 
-test('SendPostCreatedWebhook dispatches a webhook', function () {
+test('SendPostCreatedWebhook dispatches a webhook', function (): void {
     $post = Post::factory()->createQuietly([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -47,7 +47,7 @@ test('SendPostCreatedWebhook dispatches a webhook', function () {
     });
 });
 
-test('SendPostDeletedWebhook dispatches a webhook with ids only', function () {
+test('SendPostDeletedWebhook dispatches a webhook with ids only', function (): void {
     $post = Post::factory()->createQuietly([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -64,7 +64,7 @@ test('SendPostDeletedWebhook dispatches a webhook with ids only', function () {
     });
 });
 
-test('SendPostDeletedWebhook skips when workspace is missing', function () {
+test('SendPostDeletedWebhook skips when workspace is missing', function (): void {
     app(SendPostDeletedWebhook::class)->handle(new PostDeleted(
         '00000000-0000-4000-a000-000000000000',
         '00000000-0000-4000-a000-000000000000',
@@ -73,7 +73,7 @@ test('SendPostDeletedWebhook skips when workspace is missing', function () {
     Queue::assertNotPushed(DispatchWebhook::class);
 });
 
-test('SendPostStatusWebhook dispatches for known post statuses', function (PostStatus $status, EventType $event) {
+test('SendPostStatusWebhook dispatches for known post statuses', function (PostStatus $status, EventType $event): void {
     $post = Post::factory()->createQuietly([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -91,7 +91,7 @@ test('SendPostStatusWebhook dispatches for known post statuses', function (PostS
     [PostStatus::Failed, EventType::PostFailed],
 ]);
 
-test('SendPostStatusWebhook skips draft status', function () {
+test('SendPostStatusWebhook skips draft status', function (): void {
     $post = Post::factory()->createQuietly([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -103,7 +103,7 @@ test('SendPostStatusWebhook skips draft status', function () {
     Queue::assertNotPushed(DispatchWebhook::class);
 });
 
-test('SendPostStatusWebhook dispatches post.unscheduled when a scheduled post becomes a draft', function () {
+test('SendPostStatusWebhook dispatches post.unscheduled when a scheduled post becomes a draft', function (): void {
     $post = Post::factory()->createQuietly([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -117,7 +117,7 @@ test('SendPostStatusWebhook dispatches post.unscheduled when a scheduled post be
     });
 });
 
-test('SendPostStatusWebhook skips a draft that did not come from scheduled', function () {
+test('SendPostStatusWebhook skips a draft that did not come from scheduled', function (): void {
     $post = Post::factory()->createQuietly([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -129,7 +129,7 @@ test('SendPostStatusWebhook skips a draft that did not come from scheduled', fun
     Queue::assertNotPushed(DispatchWebhook::class);
 });
 
-test('creating a post dispatches PostCreated via the observer', function () {
+test('creating a post dispatches PostCreated via the observer', function (): void {
     Event::fake([PostCreated::class]);
 
     $post = Post::factory()->create([
@@ -143,7 +143,7 @@ test('creating a post dispatches PostCreated via the observer', function () {
     );
 });
 
-test('changing post status dispatches PostStatusChanged via the observer', function () {
+test('changing post status dispatches PostStatusChanged via the observer', function (): void {
     Event::fake([PostStatusChanged::class]);
 
     $post = Post::factory()->create([
@@ -162,7 +162,7 @@ test('changing post status dispatches PostStatusChanged via the observer', funct
     );
 });
 
-test('unscheduling dispatches PostStatusChanged with the previous scheduled status', function () {
+test('unscheduling dispatches PostStatusChanged with the previous scheduled status', function (): void {
     $post = Post::factory()->scheduled()->createQuietly([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -179,7 +179,7 @@ test('unscheduling dispatches PostStatusChanged with the previous scheduled stat
     );
 });
 
-test('deleting a post dispatches the deleted webhook', function () {
+test('deleting a post dispatches the deleted webhook', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -193,7 +193,7 @@ test('deleting a post dispatches the deleted webhook', function () {
     });
 });
 
-test('a post deleted on the network sends its webhook and refreshes open schedules', function () {
+test('a post deleted on the network sends its webhook and refreshes open schedules', function (): void {
     $post = Post::factory()->published()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -208,7 +208,7 @@ test('a post deleted on the network sends its webhook and refreshes open schedul
     Event::assertDispatched(PostStatusUpdated::class, fn (PostStatusUpdated $event): bool => $event->post->is($post));
 });
 
-test('a post the network lists again sends post.restored, never post.published', function () {
+test('a post the network lists again sends post.restored, never post.published', function (): void {
     $post = Post::factory()->deletedOnNetwork()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -223,7 +223,7 @@ test('a post the network lists again sends post.restored, never post.published',
     Event::assertDispatched(PostStatusUpdated::class, fn (PostStatusUpdated $event): bool => $event->post->is($post));
 });
 
-test('a post imported from the network sends no webhook when deleted or listed again there, but still refreshes open schedules', function () {
+test('a post imported from the network sends no webhook when deleted or listed again there, but still refreshes open schedules', function (): void {
     $post = Post::factory()->imported()->createQuietly(['workspace_id' => $this->workspace->id]);
     Event::fake([PostStatusUpdated::class]);
 
@@ -234,7 +234,7 @@ test('a post imported from the network sends no webhook when deleted or listed a
     Event::assertDispatchedTimes(PostStatusUpdated::class, 2);
 });
 
-test('post created listener is wired via auto-discovery', function () {
+test('post created listener is wired via auto-discovery', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,

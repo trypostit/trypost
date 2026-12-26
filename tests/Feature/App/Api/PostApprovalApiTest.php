@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Symfony\Component\HttpFoundation\Response;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     $this->owner = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['account_id' => $this->owner->account_id, 'user_id' => $this->owner->id]);
@@ -48,7 +48,7 @@ function approvalApiRequest(object $test): Post
     ])->sole();
 }
 
-test('an approver approves and rejects through the api', function () {
+test('an approver approves and rejects through the api', function (): void {
     $approved = approvalApiRequest($this);
     $rejected = approvalApiRequest($this);
 
@@ -64,7 +64,7 @@ test('an approver approves and rejects through the api', function () {
         ->assertJsonPath('status', PostStatus::Draft->value);
 });
 
-test('a member who needs approval cannot approve through the api', function () {
+test('a member who needs approval cannot approve through the api', function (): void {
     $request = approvalApiRequest($this);
 
     $this->withHeaders($this->requesterHeaders)
@@ -74,7 +74,7 @@ test('a member who needs approval cannot approve through the api', function () {
     expect($request->fresh()->status)->toBe(PostStatus::PendingApproval);
 });
 
-test('approving a post that is not pending is unprocessable', function () {
+test('approving a post that is not pending is unprocessable', function (): void {
     $request = approvalApiRequest($this);
     $this->withHeaders($this->ownerHeaders)->postJson(route('api.posts.reject', $request))->assertOk();
 
@@ -84,7 +84,7 @@ test('approving a post that is not pending is unprocessable', function () {
         ->assertJsonValidationErrors('post');
 });
 
-test('approving while another approval holds the post is a conflict', function () {
+test('approving while another approval holds the post is a conflict', function (): void {
     $request = approvalApiRequest($this);
     $lock = Mockery::mock(Lock::class);
     $lock->shouldReceive('block')->andThrow(new LockTimeoutException);
@@ -98,7 +98,7 @@ test('approving while another approval holds the post is a conflict', function (
     expect($request->fresh()->status)->toBe(PostStatus::PendingApproval);
 });
 
-test('rejecting while another approval holds the post is a conflict', function () {
+test('rejecting while another approval holds the post is a conflict', function (): void {
     $request = approvalApiRequest($this);
     $lock = Mockery::mock(Lock::class);
     $lock->shouldReceive('block')->andThrow(new LockTimeoutException);

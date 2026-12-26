@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     setInboxNetworksEnabled(true);
     config()->set('services.facebook.client_secret', 'fb-secret');
@@ -77,27 +77,27 @@ function fakeFacebookPost(string $graph): void
     Http::fake(["{$graph}/page-1_post-1*" => Http::response(['id' => 'page-1_post-1', 'message' => 'Our news', 'permalink_url' => 'https://www.facebook.com/page-1/posts/1'])]);
 }
 
-test('the verification echoes the challenge', function () {
+test('the verification echoes the challenge', function (): void {
     $this->get(route('webhooks.meta.verify').'?hub.mode=subscribe&hub.verify_token=verify-me&hub.challenge=1158201444')
         ->assertOk()
         ->assertContent('1158201444');
 });
 
-test('a wrong verify token is refused', function () {
+test('a wrong verify token is refused', function (): void {
     $this->get(route('webhooks.meta.verify').'?hub.mode=subscribe&hub.verify_token=nope&hub.challenge=1')->assertForbidden();
 });
 
-test('a verification that is not a subscribe is refused even with the right token', function () {
+test('a verification that is not a subscribe is refused even with the right token', function (): void {
     $this->get(route('webhooks.meta.verify', ['hub.mode' => 'unsubscribe', 'hub.verify_token' => 'verify-me', 'hub.challenge' => '1']))->assertForbidden();
 });
 
-test('an unset verify token refuses everything', function () {
+test('an unset verify token refuses everything', function (): void {
     config()->set('trypost.inbox.webhooks.meta_verify_token', null);
 
     $this->get(route('webhooks.meta.verify').'?hub.mode=subscribe&hub.verify_token=&hub.challenge=1')->assertForbidden();
 });
 
-test('a validly signed delivery queues HandleMetaWebhook on the inbox queue', function () {
+test('a validly signed delivery queues HandleMetaWebhook on the inbox queue', function (): void {
     Queue::fake();
 
     postMetaWebhook($this, metaFixture('facebook-feed-comment'), 'fb-secret')->assertOk();
@@ -105,7 +105,7 @@ test('a validly signed delivery queues HandleMetaWebhook on the inbox queue', fu
     Queue::assertPushedOn('inbox', HandleMetaWebhook::class);
 });
 
-test('a delivery starts no session and sets no cookie', function () {
+test('a delivery starts no session and sets no cookie', function (): void {
     Queue::fake();
     config()->set('session.driver', 'database');
 
@@ -116,7 +116,7 @@ test('a delivery starts no session and sets no cookie', function () {
     Queue::assertPushedOn('inbox', HandleMetaWebhook::class);
 });
 
-test('the verification starts no session and sets no cookie', function () {
+test('the verification starts no session and sets no cookie', function (): void {
     config()->set('session.driver', 'database');
 
     $response = $this->get(route('webhooks.meta.verify').'?hub.mode=subscribe&hub.verify_token=verify-me&hub.challenge=1')->assertOk();
@@ -125,7 +125,7 @@ test('the verification starts no session and sets no cookie', function () {
     $this->assertDatabaseCount('sessions', 0);
 });
 
-test('deliveries signed with any configured meta app secret are accepted', function (string $fixture, string $secret) {
+test('deliveries signed with any configured meta app secret are accepted', function (string $fixture, string $secret): void {
     Queue::fake();
 
     postMetaWebhook($this, metaFixture($fixture), $secret)->assertOk();
@@ -136,7 +136,7 @@ test('deliveries signed with any configured meta app secret are accepted', funct
     'threads' => ['threads-reply', 'th-secret'],
 ]);
 
-test('a bad signature is 401 and queues nothing', function () {
+test('a bad signature is 401 and queues nothing', function (): void {
     Queue::fake();
 
     postMetaWebhook($this, metaFixture('facebook-feed-comment'), 'wrong')->assertUnauthorized();
@@ -144,7 +144,7 @@ test('a bad signature is 401 and queues nothing', function () {
     Queue::assertNothingPushed();
 });
 
-test('a delivery signed with an empty key is 401 while an app secret is unset', function () {
+test('a delivery signed with an empty key is 401 while an app secret is unset', function (): void {
     Queue::fake();
     config()->set('services.threads.client_secret', '');
 
@@ -153,7 +153,7 @@ test('a delivery signed with an empty key is 401 while an app secret is unset', 
     Queue::assertNothingPushed();
 });
 
-test('a missing signature is 401', function () {
+test('a missing signature is 401', function (): void {
     Queue::fake();
 
     postMetaWebhook($this, metaFixture('facebook-feed-comment'), null)->assertUnauthorized();
@@ -161,7 +161,7 @@ test('a missing signature is 401', function () {
     Queue::assertNothingPushed();
 });
 
-test('the signature covers the raw body', function () {
+test('the signature covers the raw body', function (): void {
     Queue::fake();
     $body = str_replace('Great news', 'Café news', metaFixture('facebook-feed-comment'));
 
@@ -170,7 +170,7 @@ test('the signature covers the raw body', function () {
     Queue::assertPushed(HandleMetaWebhook::class);
 });
 
-test('irrelevant deliveries are acknowledged without a job', function () {
+test('irrelevant deliveries are acknowledged without a job', function (): void {
     Queue::fake();
     $body = (string) json_encode(metaPayload('facebook-feed-comment', ['entry' => [['changes' => [['value' => ['item' => 'like']]]]]]));
 
@@ -179,7 +179,7 @@ test('irrelevant deliveries are acknowledged without a job', function () {
     Queue::assertNothingPushed();
 });
 
-test('an install with no inbox network still answers the verification and stores no event', function () {
+test('an install with no inbox network still answers the verification and stores no event', function (): void {
     facebookInboxPage();
     fakeFacebookPost($this->graph);
     useInboxFeatureClass();
@@ -194,7 +194,7 @@ test('an install with no inbox network still answers the verification and stores
     expect(InboxMessage::query()->count())->toBe(0);
 });
 
-test('a facebook comment lands in the page inbox', function () {
+test('a facebook comment lands in the page inbox', function (): void {
     $account = facebookInboxPage();
     fakeFacebookPost($this->graph);
 
@@ -209,7 +209,7 @@ test('a facebook comment lands in the page inbox', function () {
         ->and($message->conversation->subject()->text)->toBe('Our news');
 });
 
-test('a delivery fans out to every workspace that connected the page', function () {
+test('a delivery fans out to every workspace that connected the page', function (): void {
     $first = facebookInboxPage();
     $second = facebookInboxPage();
     fakeFacebookPost($this->graph);
@@ -220,7 +220,7 @@ test('a delivery fans out to every workspace that connected the page', function 
         ->and(InboxConversation::query()->distinct()->pluck('workspace_id')->all())->toHaveCount(2);
 });
 
-test('an instagram login channel is matched by its professional account id', function () {
+test('an instagram login channel is matched by its professional account id', function (): void {
     $account = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create([
         'platform_user_id' => 'app-scoped-1',
         'token_expires_at' => now()->addDays(30),
@@ -233,7 +233,7 @@ test('an instagram login channel is matched by its professional account id', fun
     expect(InboxMessage::query()->sole()->social_account_id)->toBe($account->id);
 });
 
-test('an instagram channel connected through facebook is matched by its platform id', function () {
+test('an instagram channel connected through facebook is matched by its platform id', function (): void {
     $account = SocialAccount::factory()->instagramFacebook()->withInboxCommentScopes()->create([
         'platform_user_id' => '17841400000000001',
         'token_expires_at' => null,
@@ -246,7 +246,7 @@ test('an instagram channel connected through facebook is matched by its platform
     expect(InboxMessage::query()->sole()->social_account_id)->toBe($account->id);
 });
 
-test('a page feed comment never reaches an instagram channel of the same page', function () {
+test('a page feed comment never reaches an instagram channel of the same page', function (): void {
     SocialAccount::factory()->instagramFacebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     Http::fake();
 
@@ -255,7 +255,7 @@ test('a page feed comment never reaches an instagram channel of the same page', 
     expect(InboxMessage::query()->count())->toBe(0);
 });
 
-test('a threads reply lands in the post owner inbox', function () {
+test('a threads reply lands in the post owner inbox', function (): void {
     $account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root-1']);
     Http::fake();
@@ -265,7 +265,7 @@ test('a threads reply lands in the post owner inbox', function () {
     expect(InboxMessage::query()->sole()->social_account_id)->toBe($account->id);
 });
 
-test('a threads delete removes the reply from every channel that keeps a copy', function () {
+test('a threads delete removes the reply from every channel that keeps a copy', function (): void {
     $author = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-2', 'token_expires_at' => now()->addDays(30)]);
     $answered = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-1', 'token_expires_at' => now()->addDays(30)]);
     $bystander = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-3', 'token_expires_at' => now()->addDays(30)]);
@@ -284,7 +284,7 @@ test('a threads delete removes the reply from every channel that keeps a copy', 
     Http::assertNothingSent();
 });
 
-test('a feed comment reaches no channel without inbox access, with the inbox disabled, disconnected or without app access', function (Closure $setup) {
+test('a feed comment reaches no channel without inbox access, with the inbox disabled, disconnected or without app access', function (Closure $setup): void {
     $account = facebookInboxPage();
     $setup($account);
     fakeFacebookPost($this->graph);
@@ -299,7 +299,7 @@ test('a feed comment reaches no channel without inbox access, with the inbox dis
     'without app access' => [fn (SocialAccount $account) => removeAppAccess($account->workspace->account)],
 ]);
 
-test('a facebook remove deletes the stored comment from the open count', function () {
+test('a facebook remove deletes the stored comment from the open count', function (): void {
     facebookInboxPage();
     fakeFacebookPost($this->graph);
     HandleMetaWebhook::dispatchSync(metaPayload('facebook-feed-comment'));
@@ -312,7 +312,7 @@ test('a facebook remove deletes the stored comment from the open count', functio
         ->and($message->conversation->fresh()->open_count)->toBe(0);
 });
 
-test('a page hiding a comment marks it hidden and showing it again clears it, keeping its author and its place in the open count', function () {
+test('a page hiding a comment marks it hidden and showing it again clears it, keeping its author and its place in the open count', function (): void {
     facebookInboxPage();
     fakeFacebookPost($this->graph);
     HandleMetaWebhook::dispatchSync(metaPayload('facebook-feed-comment'));
@@ -330,7 +330,7 @@ test('a page hiding a comment marks it hidden and showing it again clears it, ke
     expect($message->fresh()->hidden_at)->toBeNull();
 });
 
-test('a later read that does not say whether a comment is hidden keeps it hidden', function () {
+test('a later read that does not say whether a comment is hidden keeps it hidden', function (): void {
     facebookInboxPage();
     fakeFacebookPost($this->graph);
     HandleMetaWebhook::dispatchSync(metaPayload('facebook-feed-comment'));
@@ -344,7 +344,7 @@ test('a later read that does not say whether a comment is hidden keeps it hidden
         ->and($message->hidden_at)->not->toBeNull();
 });
 
-test('a repeated delivery stores one message', function () {
+test('a repeated delivery stores one message', function (): void {
     facebookInboxPage();
     fakeFacebookPost($this->graph);
 
@@ -355,14 +355,14 @@ test('a repeated delivery stores one message', function () {
     Http::assertNothingSent();
 });
 
-test('one failing channel does not stop the others', function () {
+test('one failing channel does not stop the others', function (): void {
     $attributes = ['token_expires_at' => now()->addDays(30), 'meta' => ['ig_user_id' => '17841400000000001']];
     $failing = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create($attributes);
     $working = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create($attributes);
     Http::fake();
     $real = new InstagramLoginInboxDriver;
 
-    $this->partialMock(InstagramLoginInboxDriver::class, function ($mock) use ($failing, $real) {
+    $this->partialMock(InstagramLoginInboxDriver::class, function ($mock) use ($failing, $real): void {
         $mock->shouldReceive('webhookEvents')->andReturnUsing(function (SocialAccount $account, array $value, int $time) use ($failing, $real) {
             if ($account->is($failing)) {
                 throw new TokenExpiredException('expired');
@@ -378,7 +378,7 @@ test('one failing channel does not stop the others', function () {
         ->and($failing->fresh()->status)->toBe(Status::TokenExpired);
 });
 
-test('a comment on a post not imported yet reads that post once with the channel token', function () {
+test('a comment on a post not imported yet reads that post once with the channel token', function (): void {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class, ImportExternalPostMedia::class]);
     $account = facebookInboxPage(withPost: false);
     Http::fake(["{$this->graph}/page-1_post-1*" => Http::response(['id' => 'page-1_post-1', 'message' => 'Our news', 'created_time' => inboxTime('10:00', -1)->format('Y-m-d\TH:i:sO'), 'permalink_url' => 'https://www.facebook.com/page-1/posts/1', 'from' => ['id' => 'page-1']])]);
@@ -390,7 +390,7 @@ test('a comment on a post not imported yet reads that post once with the channel
     Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization', "Bearer {$account->access_token}"));
 });
 
-test('a comment on a visitor post in the Page feed is dropped without importing that post', function () {
+test('a comment on a visitor post in the Page feed is dropped without importing that post', function (): void {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class, ImportExternalPostMedia::class]);
     $account = facebookInboxPage(withPost: false);
     Http::fake(["{$this->graph}/page-1_post-1*" => Http::response(['id' => 'page-1_post-1', 'message' => 'Hi page!', 'created_time' => inboxTime('10:00', -1)->format('Y-m-d\TH:i:sO'), 'from' => ['id' => 'visitor-9']])]);
@@ -403,20 +403,20 @@ test('a comment on a visitor post in the Page feed is dropped without importing 
     Http::assertSent(fn (Request $request): bool => str_contains((string) data_get($request->data(), 'fields'), 'from{id}'));
 });
 
-test('an outage on every channel is left to the job retries', function () {
+test('an outage on every channel is left to the job retries', function (): void {
     facebookInboxPage();
     $this->mock(FacebookInboxDriver::class)->shouldReceive('webhookEvents')->andThrow(new PlatformUnavailableException('down'));
 
     HandleMetaWebhook::dispatchSync(metaPayload('facebook-feed-comment'));
 })->throws(PlatformUnavailableException::class);
 
-test('an outage on one channel retries the delivery for that channel only', function () {
+test('an outage on one channel retries the delivery for that channel only', function (): void {
     $failing = facebookInboxPage();
     $working = facebookInboxPage();
     fakeFacebookPost($this->graph);
     $real = new FacebookInboxDriver;
 
-    $this->partialMock(FacebookInboxDriver::class, function ($mock) use ($failing, $real) {
+    $this->partialMock(FacebookInboxDriver::class, function ($mock) use ($failing, $real): void {
         $mock->shouldReceive('webhookEvents')->andReturnUsing(function (SocialAccount $account, array $value) use ($failing, $real) {
             if ($account->is($failing)) {
                 throw new PlatformUnavailableException('down');
@@ -434,7 +434,7 @@ test('an outage on one channel retries the delivery for that channel only', func
     Queue::assertPushed(HandleMetaWebhook::class, fn (HandleMetaWebhook $job): bool => $job->retriedAccountIds === [$failing->id] && $job->payload === metaPayload('facebook-feed-comment'));
 });
 
-test('a delivery retried for one channel stores it for that channel only', function () {
+test('a delivery retried for one channel stores it for that channel only', function (): void {
     $retried = facebookInboxPage();
     facebookInboxPage();
     fakeFacebookPost($this->graph);
@@ -444,7 +444,7 @@ test('a delivery retried for one channel stores it for that channel only', funct
     expect(InboxMessage::query()->sole()->social_account_id)->toBe($retried->id);
 });
 
-test('rejected signatures are logged as an error once an hour and never at another level', function () {
+test('rejected signatures are logged as an error once an hour and never at another level', function (): void {
     Log::spy();
 
     postMetaWebhook($this, metaFixture('facebook-feed-comment'), 'wrong')->assertUnauthorized();
@@ -455,7 +455,7 @@ test('rejected signatures are logged as an error once an hour and never at anoth
     Log::shouldNotHaveReceived('debug');
 });
 
-test('webhook deliveries start no session and set no cookie', function () {
+test('webhook deliveries start no session and set no cookie', function (): void {
     $body = metaFixture('facebook-feed-comment');
 
     $delivery = postMetaWebhook($this, $body, 'fb-secret')->assertOk();
@@ -465,14 +465,14 @@ test('webhook deliveries start no session and set no cookie', function () {
         ->and($check->headers->getCookies())->toBe([]);
 });
 
-test('a verification with array query values is refused, not a server error', function (array $query) {
+test('a verification with array query values is refused, not a server error', function (array $query): void {
     $this->get(route('webhooks.meta.verify', $query))->assertForbidden();
 })->with([
     'token' => [['hub.mode' => 'subscribe', 'hub.verify_token' => ['verify-me'], 'hub.challenge' => 'abc']],
     'challenge' => [['hub.mode' => 'subscribe', 'hub.verify_token' => 'verify-me', 'hub.challenge' => ['abc']]],
 ]);
 
-test('a channel that fails for an unexpected reason is reported without its token and the others still store theirs', function () {
+test('a channel that fails for an unexpected reason is reported without its token and the others still store theirs', function (): void {
     Exceptions::fake();
     $attributes = ['token_expires_at' => now()->addDays(30), 'meta' => ['ig_user_id' => '17841400000000001']];
     $failing = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create($attributes);
@@ -480,7 +480,7 @@ test('a channel that fails for an unexpected reason is reported without its toke
     Http::fake();
     $real = new InstagramLoginInboxDriver;
 
-    $this->partialMock(InstagramLoginInboxDriver::class, function ($mock) use ($failing, $real) {
+    $this->partialMock(InstagramLoginInboxDriver::class, function ($mock) use ($failing, $real): void {
         $mock->shouldReceive('webhookEvents')->andReturnUsing(function (SocialAccount $account, array $value, int $time) use ($failing, $real) {
             if ($account->is($failing)) {
                 throw new RuntimeException('Read failed for ?access_token=secret-token');
@@ -498,7 +498,7 @@ test('a channel that fails for an unexpected reason is reported without its toke
         && ! str_contains($exception->getMessage(), 'secret-token'));
 });
 
-test('a threads delete of a reply still waiting for its post drops it and keeps it from landing later', function () {
+test('a threads delete of a reply still waiting for its post drops it and keeps it from landing later', function (): void {
     $account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
     InboxPendingMessage::factory()->create([
         'social_account_id' => $account->id,
@@ -521,7 +521,7 @@ test('a threads delete of a reply still waiting for its post drops it and keeps 
     'a lost connection' => ['SQLSTATE[08006]: server closed the connection unexpectedly'],
 ]);
 
-test('a threads delivery without a time is observed when it arrives', function () {
+test('a threads delivery without a time is observed when it arrives', function (): void {
     $this->freezeSecond();
     $account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root-1']);
@@ -534,7 +534,7 @@ test('a threads delivery without a time is observed when it arrives', function (
     expect(InboxMessage::query()->sole()->observed_at?->equalTo(now()))->toBeTrue();
 });
 
-test('a messaging entry for an object that is neither a page nor instagram reaches no channel', function () {
+test('a messaging entry for an object that is neither a page nor instagram reaches no channel', function (): void {
     $page = facebookInboxPage(withPost: false);
     $page->forceFill(['scopes' => SocialAccount::factory()->facebook()->withDirectMessageScopes()->make()->scopes])->save();
     Http::preventStrayRequests();
@@ -549,7 +549,7 @@ test('a messaging entry for an object that is neither a page nor instagram reach
     expect(InboxMessage::query()->count())->toBe(0);
 });
 
-test('a removal the database fails to store is left to the job retries instead of being lost', function (string $error) {
+test('a removal the database fails to store is left to the job retries instead of being lost', function (string $error): void {
     facebookInboxPage();
     fakeFacebookPost($this->graph);
     HandleMetaWebhook::dispatchSync(metaPayload('facebook-feed-comment'));
@@ -574,7 +574,7 @@ test('a removal the database fails to store is left to the job retries instead o
     'a lost connection' => ['SQLSTATE[08006]: server closed the connection unexpectedly'],
 ]);
 
-test('a live comment delivery lands like a comment, and only on a channel with inbox access', function (Closure $access, int $stored) {
+test('a live comment delivery lands like a comment, and only on a channel with inbox access', function (Closure $access, int $stored): void {
     $account = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create([
         'platform_user_id' => 'app-scoped-1',
         'token_expires_at' => now()->addDays(30),

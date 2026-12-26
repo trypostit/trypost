@@ -28,17 +28,17 @@ function mediaSourceEnabled(): array
     return array_map(fn (Source $source): string => $source->value, array_values(array_filter(Source::pickerSources(), fn (Source $source): bool => $source->isEnabled())));
 }
 
-test('the picker sources are listed in menu order', function () {
+test('the picker sources are listed in menu order', function (): void {
     expect(Source::pickerSources())->toBe([Source::Canva, Source::Giphy, Source::GoogleDrive, Source::GooglePhotos, Source::Unsplash]);
 });
 
-test('no picker source is enabled when every key is empty', function () {
+test('no picker source is enabled when every key is empty', function (): void {
     mediaSourceConfigure();
 
     expect(mediaSourceEnabled())->toBe([]);
 });
 
-test('the login and business google credentials enable nothing', function () {
+test('the login and business google credentials enable nothing', function (): void {
     mediaSourceConfigure([
         'services.google.client_id' => 'login-id',
         'services.google_business.client_id' => 'business-id',
@@ -47,7 +47,7 @@ test('the login and business google credentials enable nothing', function () {
     expect(mediaSourceEnabled())->toBe([]);
 });
 
-test('each source needs its flag and every one of its keys', function () {
+test('each source needs its flag and every one of its keys', function (): void {
     mediaSourceConfigure(['services.unsplash.access_key' => 'u']);
     expect(mediaSourceEnabled())->toBe(['unsplash']);
 
@@ -91,7 +91,7 @@ test('each source needs its flag and every one of its keys', function () {
     expect(mediaSourceEnabled())->toBe([]);
 });
 
-test('labels, download hosts and public config', function () {
+test('labels, download hosts and public config', function (): void {
     mediaSourceConfigure(['services.google_media.client_id' => 'cid', 'services.google_media.client_secret' => 'secret', 'services.google_media.redirect' => 'https://trypost.example/integrations/google/callback', 'services.google_media.api_key' => 'key', 'services.google_media.app_id' => 'app']);
     config()->set('trypost.media_sources.canva.download_hosts', ' *.canva.com , export.example.com ');
 

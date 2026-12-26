@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Stripe\Exception\ApiConnectionException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->owner = User::factory()->create();
@@ -30,7 +30,7 @@ beforeEach(function () {
     SocialAccount::factory()->count(5)->create(['workspace_id' => $workspace->id]);
 });
 
-test('the channels are stored while no other connection of the account can count them', function () {
+test('the channels are stored while no other connection of the account can count them', function (): void {
     $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once();
 
     $lockedDuringConnect = app(ReserveChannels::class)->execute(
@@ -44,7 +44,7 @@ test('the channels are stored while no other connection of the account can count
     expect($lockedDuringConnect)->toBeTrue();
 });
 
-test('the new channels are counted while no other connection of the account can store one', function () {
+test('the new channels are counted while no other connection of the account can store one', function (): void {
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
     $countedUnderLock = null;
 
@@ -63,7 +63,7 @@ test('the new channels are counted while no other connection of the account can 
     expect($countedUnderLock)->toBeTrue();
 });
 
-test('a telegram code counts its channel while no other connection of the account can store one', function () {
+test('a telegram code counts its channel while no other connection of the account can store one', function (): void {
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
     $countedUnderLock = null;
 
@@ -80,7 +80,7 @@ test('a telegram code counts its channel while no other connection of the accoun
     expect($countedUnderLock)->toBeTrue();
 });
 
-test('a connection that fails after the charge gives the channel back', function () {
+test('a connection that fails after the charge gives the channel back', function (): void {
     Queue::fake([ShrinkChannelQuantity::class]);
     $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once();
 
@@ -95,7 +95,7 @@ test('a connection that fails after the charge gives the channel back', function
     Queue::assertPushed(ShrinkChannelQuantity::class, fn (ShrinkChannelQuantity $job): bool => $job->accountId === $this->account->id);
 });
 
-test('a charge Stripe stops answering midway gives the channel back, in case the quantity went up', function () {
+test('a charge Stripe stops answering midway gives the channel back, in case the quantity went up', function (): void {
     Queue::fake([ShrinkChannelQuantity::class]);
     $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
         ->andThrow(new ApiConnectionException('Could not connect to Stripe.'));
@@ -111,7 +111,7 @@ test('a charge Stripe stops answering midway gives the channel back, in case the
     Queue::assertPushed(ShrinkChannelQuantity::class, fn (ShrinkChannelQuantity $job): bool => $job->accountId === $this->account->id);
 });
 
-test('a refused charge queues nothing to give back', function () {
+test('a refused charge queues nothing to give back', function (): void {
     Queue::fake([ShrinkChannelQuantity::class]);
     $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
         ->andThrow(ChannelChargeRefused::chargeRefused());
@@ -127,7 +127,7 @@ test('a refused charge queues nothing to give back', function () {
     Queue::assertNotPushed(ShrinkChannelQuantity::class);
 });
 
-test('a free channel that fails to connect leaves Stripe alone', function () {
+test('a free channel that fails to connect leaves Stripe alone', function (): void {
     Queue::fake([ShrinkChannelQuantity::class]);
     $this->account->socialAccounts()->first()->delete();
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
@@ -143,7 +143,7 @@ test('a free channel that fails to connect leaves Stripe alone', function () {
     Queue::assertNotPushed(ShrinkChannelQuantity::class);
 });
 
-test('an admin impersonating the owner cannot charge the card', function () {
+test('an admin impersonating the owner cannot charge the card', function (): void {
     session([Impersonation::SESSION_KEY => admin()->id]);
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
 

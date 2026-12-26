@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Support\Facades\Schema;
 
-test('the inbox tree, prune and publication lookups are indexed on every engine', function (string $table, array $columns) {
+test('the inbox tree, prune and publication lookups are indexed on every engine', function (string $table, array $columns): void {
     expect(Schema::hasIndex($table, $columns))->toBeTrue();
 })->with([
     'message parent' => ['inbox_messages', ['parent_id']],

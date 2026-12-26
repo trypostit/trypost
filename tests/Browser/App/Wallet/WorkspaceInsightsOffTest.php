@@ -17,7 +17,7 @@ beforeEach(function (): void {
     connectAiTo($this->owner->fresh());
 });
 
-test('with only an X channel whose insights are off the owner is sent to turn them on', function () {
+test('with only an X channel whose insights are off the owner is sent to turn them on', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.insights'));
@@ -30,7 +30,7 @@ test('with only an X channel whose insights are off the owner is sent to turn th
     $page->assertNoJavaScriptErrors();
 });
 
-test('a workspace admin is told who can turn the insights on', function () {
+test('a workspace admin is told who can turn the insights on', function (): void {
     $admin = workspaceMember($this->workspace, 'admin');
     connectAiTo($admin);
     $this->actingAs($admin);
@@ -42,7 +42,7 @@ test('a workspace admin is told who can turn the insights on', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the channel filter shows an X channel whose insights are off as a disabled row that sends the owner to its settings', function () {
+test('the channel filter shows an X channel whose insights are off as a disabled row that sends the owner to its settings', function (): void {
     $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     $this->actingAs($this->owner->fresh());
 
@@ -70,7 +70,7 @@ test('the channel filter shows an X channel whose insights are off as a disabled
     $page->assertNoJavaScriptErrors();
 });
 
-test('a workspace admin sees in the channel filter that only the account owner can turn the insights on', function () {
+test('a workspace admin sees in the channel filter that only the account owner can turn the insights on', function (): void {
     SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     $admin = workspaceMember($this->workspace, 'admin');
     connectAiTo($admin);

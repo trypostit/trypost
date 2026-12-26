@@ -11,7 +11,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
@@ -32,7 +32,7 @@ beforeEach(function () {
     ]);
 });
 
-test('attaches the uploaded Media to the post', function () {
+test('attaches the uploaded Media to the post', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(AttachMediaFromUploadTool::class, [
             'post_id' => $this->post->id,
@@ -43,7 +43,7 @@ test('attaches the uploaded Media to the post', function () {
     expect($this->post->fresh()->media)->toHaveCount(1);
 });
 
-test('attaches an uploaded Media with alt text stored in meta', function () {
+test('attaches an uploaded Media with alt text stored in meta', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(AttachMediaFromUploadTool::class, [
             'post_id' => $this->post->id,
@@ -55,7 +55,7 @@ test('attaches an uploaded Media with alt text stored in meta', function () {
     expect(data_get($this->post->fresh()->media, '0.meta.alt_text'))->toBe('A scenic mountain view');
 });
 
-test('stores alt text on a video upload', function () {
+test('stores alt text on a video upload', function (): void {
     $video = Media::factory()->stored()->video()->create([
         'mediable_type' => (new Workspace)->getMorphClass(),
         'mediable_id' => $this->workspace->id,
@@ -76,7 +76,7 @@ test('stores alt text on a video upload', function () {
         ->and(data_get($this->post->fresh()->media, '0.meta.alt_text'))->toBe('a cyclist crossing a bridge');
 });
 
-test('rejects alt text over the max length', function () {
+test('rejects alt text over the max length', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(AttachMediaFromUploadTool::class, [
             'post_id' => $this->post->id,
@@ -87,7 +87,7 @@ test('rejects alt text over the max length', function () {
     $response->assertHasErrors();
 });
 
-test('rejects a token from a different workspace', function () {
+test('rejects a token from a different workspace', function (): void {
     $other = User::factory()->create();
     $otherWs = Workspace::factory()->create(['user_id' => $other->id]);
 
@@ -109,7 +109,7 @@ test('rejects a token from a different workspace', function () {
     expect($this->post->fresh()->media)->toHaveCount(0);
 });
 
-test('rejects an unknown upload_token', function () {
+test('rejects an unknown upload_token', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(AttachMediaFromUploadTool::class, [
             'post_id' => $this->post->id,
@@ -119,7 +119,7 @@ test('rejects an unknown upload_token', function () {
     $response->assertHasErrors();
 });
 
-test('rejects a post from another workspace', function () {
+test('rejects a post from another workspace', function (): void {
     $other = User::factory()->create();
     $otherWs = Workspace::factory()->create(['user_id' => $other->id]);
     $otherPost = Post::factory()->create([

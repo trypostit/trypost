@@ -7,7 +7,7 @@ use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\AbstractProvider;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
-test('authenticated user can hit the connect-provider route for github', function () {
+test('authenticated user can hit the connect-provider route for github', function (): void {
     config(['trypost.github_auth_enabled' => true]);
     $user = User::factory()->create();
 
@@ -21,7 +21,7 @@ test('authenticated user can hit the connect-provider route for github', functio
         ->assertRedirect('https://github.com/login/oauth/authorize');
 });
 
-test('authenticated user can hit the connect-provider route for google', function () {
+test('authenticated user can hit the connect-provider route for google', function (): void {
     config(['trypost.google_auth_enabled' => true]);
     $user = User::factory()->create();
 
@@ -34,7 +34,7 @@ test('authenticated user can hit the connect-provider route for google', functio
         ->assertRedirect('https://accounts.google.com/o/oauth2/auth');
 });
 
-test('connect-provider route rejects unknown provider', function () {
+test('connect-provider route rejects unknown provider', function (): void {
     $user = User::factory()->create();
 
     $this->actingAs($user)
@@ -42,7 +42,7 @@ test('connect-provider route rejects unknown provider', function () {
         ->assertNotFound();
 });
 
-test('connect-provider route 404s when the provider is disabled', function () {
+test('connect-provider route 404s when the provider is disabled', function (): void {
     config(['trypost.github_auth_enabled' => false]);
     $user = User::factory()->create();
 
@@ -51,12 +51,12 @@ test('connect-provider route 404s when the provider is disabled', function () {
         ->assertNotFound();
 });
 
-test('connect-provider route requires authentication', function () {
+test('connect-provider route requires authentication', function (): void {
     $this->get(route('app.profile.connected-accounts.connect', 'github'))
         ->assertRedirect(route('login'));
 });
 
-test('authenticated callback connects github to the current user', function () {
+test('authenticated callback connects github to the current user', function (): void {
     $user = User::factory()->create([
         'email' => 'me@example.com',
         'google_id' => 'g-me',
@@ -80,7 +80,7 @@ test('authenticated callback connects github to the current user', function () {
     expect($user->fresh()->github_id)->toBe('gh-me');
 });
 
-test('authenticated callback links github by current user, not by email', function () {
+test('authenticated callback links github by current user, not by email', function (): void {
     $user = User::factory()->create([
         'email' => 'work@example.com',
         'google_id' => 'g-me',
@@ -106,7 +106,7 @@ test('authenticated callback links github by current user, not by email', functi
     $this->assertAuthenticatedAs($user);
 });
 
-test('authenticated callback rejects when github account is already linked to another user', function () {
+test('authenticated callback rejects when github account is already linked to another user', function (): void {
     User::factory()->create(['github_id' => 'gh-taken']);
 
     $me = User::factory()->create(['email' => 'me@example.com', 'github_id' => null]);
@@ -129,7 +129,7 @@ test('authenticated callback rejects when github account is already linked to an
     $this->assertAuthenticatedAs($me);
 });
 
-test('authenticated callback connects google to the current user', function () {
+test('authenticated callback connects google to the current user', function (): void {
     $user = User::factory()->create([
         'email' => 'me@example.com',
         'github_id' => 'gh-me',
@@ -153,7 +153,7 @@ test('authenticated callback connects google to the current user', function () {
     expect($user->fresh()->google_id)->toBe('g-me');
 });
 
-test('authenticated callback rejects when google account is already linked to another user', function () {
+test('authenticated callback rejects when google account is already linked to another user', function (): void {
     User::factory()->create(['google_id' => 'g-taken']);
 
     $me = User::factory()->create(['email' => 'me@example.com', 'google_id' => null]);

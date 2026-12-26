@@ -37,7 +37,7 @@ const GOOGLE_MEDIA_DRIVE_SCOPE = 'https://www.googleapis.com/auth/drive.file';
 
 const GOOGLE_MEDIA_PHOTOS_SCOPE = 'https://www.googleapis.com/auth/photospicker.mediaitems.readonly';
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 
     $this->account = Account::factory()->create();
@@ -149,7 +149,7 @@ function assertGoogleMediaFailedPopup(mixed $response, string $source, ?string $
             ->where('message', __($messageKey)));
 }
 
-test('start redirects to the configured google authorize endpoint with the source scope, pkce, state and the configured redirect uri', function (string $source, string $scope) {
+test('start redirects to the configured google authorize endpoint with the source scope, pkce, state and the configured redirect uri', function (string $source, string $scope): void {
     Http::fake();
 
     $response = $this->actingAs($this->user)
@@ -191,7 +191,7 @@ test('start redirects to the configured google authorize endpoint with the sourc
     'photos' => ['google_photos', GOOGLE_MEDIA_PHOTOS_SCOPE],
 ]);
 
-test('start rejects an unknown or disabled source and a malformed nonce', function (array $query, string $error) {
+test('start rejects an unknown or disabled source and a malformed nonce', function (array $query, string $error): void {
     config()->set('trypost.media_sources.google_photos.enabled', false);
 
     $this->actingAs($this->user)
@@ -208,7 +208,7 @@ test('start rejects an unknown or disabled source and a malformed nonce', functi
     'unsafe nonce' => [['source' => 'google_drive', 'nonce' => 'composer nonce/../0123456'], 'nonce'],
 ]);
 
-test('a user outside the workspace cannot start, finish or claim a google sign-in', function () {
+test('a user outside the workspace cannot start, finish or claim a google sign-in', function (): void {
     Http::fake();
     $outsider = workspaceOutsider($this->workspace);
 
@@ -227,7 +227,7 @@ test('a user outside the workspace cannot start, finish or claim a google sign-i
     Http::assertNothingSent();
 });
 
-test('a callback whose state does not match renders a failed popup and exchanges nothing', function () {
+test('a callback whose state does not match renders a failed popup and exchanges nothing', function (): void {
     fakeGoogleMediaApis();
     startGoogleMediaSignIn($this->user, 'google_drive');
 
@@ -239,7 +239,7 @@ test('a callback whose state does not match renders a failed popup and exchanges
     Http::assertNothingSent();
 });
 
-test('a replayed callback is refused: the pending sign-in is single use', function () {
+test('a replayed callback is refused: the pending sign-in is single use', function (): void {
     fakeGoogleMediaApis();
     $query = startGoogleMediaSignIn($this->user, 'google_drive');
 
@@ -252,7 +252,7 @@ test('a replayed callback is refused: the pending sign-in is single use', functi
     Http::assertSentCount(1);
 });
 
-test('a callback is refused for another user or after switching workspace', function (string $case) {
+test('a callback is refused for another user or after switching workspace', function (string $case): void {
     fakeGoogleMediaApis();
     $query = startGoogleMediaSignIn($this->user, 'google_drive');
 
@@ -272,7 +272,7 @@ test('a callback is refused for another user or after switching workspace', func
     Http::assertNothingSent();
 })->with(['other user', 'other workspace']);
 
-test('a denied consent renders a failed popup that says why', function () {
+test('a denied consent renders a failed popup that says why', function (): void {
     fakeGoogleMediaApis();
     $query = startGoogleMediaSignIn($this->user, 'google_photos');
 
@@ -282,7 +282,7 @@ test('a denied consent renders a failed popup that says why', function () {
     Http::assertNothingSent();
 });
 
-test('a token without the source scope is refused and nothing is kept', function (string $source, string $grantedScope) {
+test('a token without the source scope is refused and nothing is kept', function (string $source, string $grantedScope): void {
     fakeGoogleMediaApis(['access_token' => GOOGLE_MEDIA_TEST_TOKEN, 'expires_in' => 3599, 'scope' => $grantedScope]);
     $query = startGoogleMediaSignIn($this->user, $source);
 
@@ -298,7 +298,7 @@ test('a token without the source scope is refused and nothing is kept', function
     'drive with a comma inside the granted scope' => ['google_drive', GOOGLE_MEDIA_DRIVE_SCOPE.','.GOOGLE_MEDIA_PHOTOS_SCOPE],
 ]);
 
-test('a failed code exchange renders a failed popup', function () {
+test('a failed code exchange renders a failed popup', function (): void {
     fakeGoogleMediaApis(['error' => 'invalid_grant'], tokenStatus: 400);
     $query = startGoogleMediaSignIn($this->user, 'google_drive');
 
@@ -307,7 +307,7 @@ test('a failed code exchange renders a failed popup', function () {
     assertGoogleMediaFailedPopup($response, 'google_drive', GOOGLE_MEDIA_TEST_NONCE, 'posts.composer.media_sources.errors.google_connect_failed');
 });
 
-test('a source switched off between start and callback is refused', function () {
+test('a source switched off between start and callback is refused', function (): void {
     fakeGoogleMediaApis();
     $query = startGoogleMediaSignIn($this->user, 'google_photos');
     config()->set('trypost.media_sources.google_photos.enabled', false);
@@ -318,7 +318,7 @@ test('a source switched off between start and callback is refused', function () 
     Http::assertNothingSent();
 });
 
-test('drive: the code is exchanged server-side and the composer claims the token once', function () {
+test('drive: the code is exchanged server-side and the composer claims the token once', function (): void {
     fakeGoogleMediaApis();
     $query = startGoogleMediaSignIn($this->user, 'google_drive');
     $verifier = Crypt::decryptString((string) Cache::get(googleMediaVerifierKey($this->user, $query['state'])));
@@ -374,7 +374,7 @@ test('drive: the code is exchanged server-side and the composer claims the token
         ->assertNotFound();
 });
 
-test('drive: an unclaimed token is gone after ten minutes', function () {
+test('drive: an unclaimed token is gone after ten minutes', function (): void {
     fakeGoogleMediaApis();
     $query = startGoogleMediaSignIn($this->user, 'google_drive');
     googleMediaCallback($this->user, ['code' => 'auth-code', 'state' => $query['state']]);
@@ -386,7 +386,7 @@ test('drive: an unclaimed token is gone after ten minutes', function () {
         ->assertNotFound();
 });
 
-test('photos: the callback opens the picker session with the token it keeps and hands the composer only the session', function () {
+test('photos: the callback opens the picker session with the token it keeps and hands the composer only the session', function (): void {
     fakeGoogleMediaApis();
     $query = startGoogleMediaSignIn($this->user, 'google_photos');
 
@@ -419,7 +419,7 @@ test('photos: the callback opens the picker session with the token it keeps and 
     expect($claim->getContent())->not->toContain(GOOGLE_MEDIA_TEST_TOKEN);
 });
 
-test('photos: the picker session lets the user pick as many items as configured, never more than a tray holds', function (int $configured, int $sent) {
+test('photos: the picker session lets the user pick as many items as configured, never more than a tray holds', function (int $configured, int $sent): void {
     fakeGoogleMediaApis();
     config()->set('trypost.media_sources.google_photos.max_items', $configured);
     $query = startGoogleMediaSignIn($this->user, 'google_photos');
@@ -435,7 +435,7 @@ test('photos: the picker session lets the user pick as many items as configured,
     'zero' => [0, 1],
 ]);
 
-test('photos: a picker api failure or a non-https picker uri renders a failed popup and keeps no token', function (int $sessionStatus, string $pickerUri) {
+test('photos: a picker api failure or a non-https picker uri renders a failed popup and keeps no token', function (int $sessionStatus, string $pickerUri): void {
     fakeGoogleMediaApis(sessionStatus: $sessionStatus, pickerUri: $pickerUri);
     $query = startGoogleMediaSignIn($this->user, 'google_photos');
 
@@ -450,7 +450,7 @@ test('photos: a picker api failure or a non-https picker uri renders a failed po
     'javascript picker uri' => [200, 'javascript:alert(1)'],
 ]);
 
-test('the token is in no queued payload, database table or plaintext cache write', function (string $source) {
+test('the token is in no queued payload, database table or plaintext cache write', function (string $source): void {
     fakeGoogleMediaApis();
     config()->set('queue.default', 'database');
 
@@ -483,7 +483,7 @@ test('the token is in no queued payload, database table or plaintext cache write
     expect($rows)->not->toContain(GOOGLE_MEDIA_TEST_TOKEN);
 })->with(['google_drive', 'google_photos']);
 
-test('the claim route is throttled', function () {
+test('the claim route is throttled', function (): void {
     foreach (range(1, 60) as $attempt) {
         $this->actingAs($this->user)
             ->postJson(route('app.integrations.google.returns.claim', GOOGLE_MEDIA_TEST_NONCE))
@@ -495,7 +495,7 @@ test('the claim route is throttled', function () {
         ->assertTooManyRequests();
 });
 
-test('telescope masks the google token exchange secrets in recorded client requests', function () {
+test('telescope masks the google token exchange secrets in recorded client requests', function (): void {
     $hiddenParameters = Telescope::$hiddenRequestParameters;
     $hiddenResponseParameters = Telescope::$hiddenResponseParameters;
     $hiddenHeaders = Telescope::$hiddenRequestHeaders;
@@ -556,7 +556,7 @@ test('telescope masks the google token exchange secrets in recorded client reque
     }
 });
 
-test('the pkce verifier is single use and a callback without it exchanges nothing', function () {
+test('the pkce verifier is single use and a callback without it exchanges nothing', function (): void {
     fakeGoogleMediaApis();
     $query = startGoogleMediaSignIn($this->user, 'google_drive');
 
@@ -577,7 +577,7 @@ test('the pkce verifier is single use and a callback without it exchanges nothin
         && data_get($request->data(), 'code_verifier') !== null);
 });
 
-test('the verifier of a refused callback is dropped', function () {
+test('the verifier of a refused callback is dropped', function (): void {
     fakeGoogleMediaApis();
     $query = startGoogleMediaSignIn($this->user, 'google_drive');
 
@@ -586,7 +586,7 @@ test('the verifier of a refused callback is dropped', function () {
     expect(Cache::has(googleMediaVerifierKey($this->user, $query['state'])))->toBeFalse();
 });
 
-test('the callback is throttled per user', function () {
+test('the callback is throttled per user', function (): void {
     fakeGoogleMediaApis();
     config()->set('trypost.media_sources.imports_per_user_per_minute', 2);
 

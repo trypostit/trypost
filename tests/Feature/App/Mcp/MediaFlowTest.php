@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\Fluent\AssertableJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     Storage::fake(null, ['url' => 'https://cdn.example.com']);
     Cache::flush();
@@ -101,7 +101,7 @@ function mediaFlowAttachArguments(object $test, Post $post, string $tool): array
     return ['post_id' => $post->id, 'urls' => [['url' => 'https://example.com/photo.png']]];
 }
 
-test('an agent uploads a file through the signed url, schedules an x post with it and x receives that file with its alt text', function () {
+test('an agent uploads a file through the signed url, schedules an x post with it and x receives that file with its alt text', function (): void {
     $token = mediaFlowUpload($this, mediaFlowPng());
 
     TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
@@ -147,7 +147,7 @@ test('an agent uploads a file through the signed url, schedules an x post with i
         && data_get($request->data(), 'media.media_ids') === ['uploaded-media']);
 });
 
-test('a heic photo sent to the signed upload url reaches the post as a jpeg', function () {
+test('a heic photo sent to the signed upload url reaches the post as a jpeg', function (): void {
     HeicConverter::flush();
 
     if (! HeicConverter::available()) {
@@ -169,7 +169,7 @@ test('a heic photo sent to the signed upload url reaches the post as a jpeg', fu
         ->and(getimagesizefromstring(Storage::get(data_get($item, 'path')))[2])->toBe(IMAGETYPE_JPEG);
 });
 
-test('carousel files keep the order the agent gives them', function () {
+test('carousel files keep the order the agent gives them', function (): void {
     $tokens = [
         mediaFlowUpload($this, mediaFlowPng('first.png')),
         mediaFlowUpload($this, mediaFlowPng('second.png')),
@@ -186,7 +186,7 @@ test('carousel files keep the order the agent gives them', function () {
     expect(array_column(Post::query()->sole()->media, 'original_filename'))->toBe(['first.png', 'second.png', 'third.png']);
 });
 
-test('a reply file by upload token is checked against the network at save', function (string $surface) {
+test('a reply file by upload token is checked against the network at save', function (string $surface): void {
     $token = mediaFlowUpload($this, mediaFlowPdf());
     $payload = [
         'content' => 'Root',
@@ -209,7 +209,7 @@ test('a reply file by upload token is checked against the network at save', func
         ->and(Media::query()->sole()->upload_token)->toBe($token);
 })->with(['mcp', 'api']);
 
-test('a reply file by media id is checked against the network when a post is scheduled', function () {
+test('a reply file by media id is checked against the network when a post is scheduled', function (): void {
     $post = mediaFlowPost($this, $this->x, ContentType::XPost);
     $document = Media::factory()->ownedByPost($post)->document()->stored()->create();
 
@@ -224,7 +224,7 @@ test('a reply file by media id is checked against the network when a post is sch
     expect($post->fresh()->status)->toBe(PostStatus::Draft);
 });
 
-test('a reply image by upload token is accepted, owned by the post and stored whole', function () {
+test('a reply image by upload token is accepted, owned by the post and stored whole', function (): void {
     $token = mediaFlowUpload($this, mediaFlowPng());
 
     TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
@@ -245,7 +245,7 @@ test('a reply image by upload token is accepted, owned by the post and stored wh
         ->and($row->upload_token)->toBeNull();
 });
 
-test('a member who needs approval schedules a post with an uploaded file and it waits for approval with the file', function () {
+test('a member who needs approval schedules a post with an uploaded file and it waits for approval with the file', function (): void {
     $requester = workspaceMember($this->workspace, 'approval');
     $token = mediaFlowUpload($this, mediaFlowPng(), $requester);
 
@@ -264,7 +264,7 @@ test('a member who needs approval schedules a post with an uploaded file and it 
         ->and(Media::query()->sole()->post_id)->toBe($post->id);
 });
 
-test('the attach tools answer the busy message while the post lock is held', function (string $tool) {
+test('the attach tools answer the busy message while the post lock is held', function (string $tool): void {
     $post = mediaFlowPost($this, $this->linkedin, ContentType::LinkedInPost);
     $arguments = mediaFlowAttachArguments($this, $post, $tool);
 
@@ -281,7 +281,7 @@ test('the attach tools answer the busy message while the post lock is held', fun
     'from url' => [AttachMediaFromUrlTool::class],
 ]);
 
-test('attaching to a post that is publishing or published is refused and attaches nothing', function (PostStatus $status, string $tool) {
+test('attaching to a post that is publishing or published is refused and attaches nothing', function (PostStatus $status, string $tool): void {
     $post = mediaFlowPost($this, $this->linkedin, ContentType::LinkedInPost, $status);
 
     TryPostServer::actingAs($this->user)->tool($tool, mediaFlowAttachArguments($this, $post, $tool))->assertHasErrors();
@@ -296,7 +296,7 @@ test('attaching to a post that is publishing or published is refused and attache
     'from url' => [AttachMediaFromUrlTool::class],
 ]);
 
-test('media null is refused and an empty list removes every file', function (string $surface) {
+test('media null is refused and an empty list removes every file', function (string $surface): void {
     $token = mediaFlowUpload($this, mediaFlowPng());
     TryPostServer::actingAs($this->user)->tool(CreatePostTool::class, [
         'content' => 'Root',
@@ -321,7 +321,7 @@ test('media null is refused and an empty list removes every file', function (str
         ->and(Media::query()->count())->toBe(0);
 })->with(['mcp', 'api']);
 
-test('a url that cannot be hosted says why, on create and on attach', function () {
+test('a url that cannot be hosted says why, on create and on attach', function (): void {
     config()->set('trypost.media.max_size_mb.image', 1);
     Http::fake([
         'example.com/huge.png' => fn () => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')).str_repeat("\0", 2 * 1024 * 1024), 200),
@@ -360,7 +360,7 @@ test('a url that cannot be hosted says why, on create and on attach', function (
     expect(Media::query()->count())->toBe(0);
 });
 
-test('a plain multipart client gets json errors from the signed upload url and the api', function () {
+test('a plain multipart client gets json errors from the signed upload url and the api', function (): void {
     $issued = [];
     TryPostServer::actingAs($this->user)->tool(RequestMediaUploadTool::class, [])
         ->assertStructuredContent(function (AssertableJson $json) use (&$issued): void {
@@ -381,7 +381,7 @@ test('a plain multipart client gets json errors from the signed upload url and t
     expect(Media::query()->count())->toBe(0);
 });
 
-test('list-content-types-tool shows every media rule a save enforces', function () {
+test('list-content-types-tool shows every media rule a save enforces', function (): void {
     $rows = [];
     TryPostServer::actingAs($this->user)->tool(ListContentTypesTool::class, [])
         ->assertOk()

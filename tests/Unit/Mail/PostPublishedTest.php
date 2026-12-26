@@ -7,7 +7,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
 
-test('published email falls back to the page display name when facebook has no username', function () {
+test('published email falls back to the page display name when facebook has no username', function (): void {
     $workspace = Workspace::factory()->create(['name' => 'InboxPlacement.io']);
     $account = SocialAccount::factory()->facebook()->create([
         'workspace_id' => $workspace->id,
@@ -26,7 +26,7 @@ test('published email falls back to the page display name when facebook has no u
     $mail->assertSeeInHtml('https://www.facebook.com/permalink.php?story_fbid=pfbid0&id=61592851040951');
 });
 
-test('published email uses the username when the display name is empty', function () {
+test('published email uses the username when the display name is empty', function (): void {
     $workspace = Workspace::factory()->create(['name' => 'InboxPlacement.io']);
     $account = SocialAccount::factory()->bluesky()->create([
         'workspace_id' => $workspace->id,
@@ -42,7 +42,7 @@ test('published email uses the username when the display name is empty', functio
     $mail->assertDontSeeInHtml('Bluesky (@)');
 });
 
-test('published email omits empty parentheses when both identifiers are missing', function () {
+test('published email omits empty parentheses when both identifiers are missing', function (): void {
     $workspace = Workspace::factory()->create(['name' => 'InboxPlacement.io']);
     $account = SocialAccount::factory()->facebook()->create([
         'workspace_id' => $workspace->id,

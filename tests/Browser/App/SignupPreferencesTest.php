@@ -11,7 +11,7 @@ use Illuminate\Support\Uri;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
-test('the register form sends the zone, week start and clock the browser reports', function (string $locale, string $timezone, string $weekStart, string $timeFormat) {
+test('the register form sends the zone, week start and clock the browser reports', function (string $locale, string $timezone, string $weekStart, string $timeFormat): void {
     config()->set('trypost.self_hosted', false);
 
     $page = visit(route('register'))->withLocale($locale)->withTimezone($timezone);
@@ -26,7 +26,7 @@ test('the register form sends the zone, week start and clock the browser reports
     'Germany' => ['de-DE', 'Europe/Berlin', 'monday', '24h'],
 ]);
 
-test('the google and github buttons carry the detected preferences to the OAuth start', function () {
+test('the google and github buttons carry the detected preferences to the OAuth start', function (): void {
     config()->set('trypost.google_auth_enabled', true);
     config()->set('trypost.github_auth_enabled', true);
 
@@ -41,7 +41,7 @@ test('the google and github buttons carry the detected preferences to the OAuth 
     $page->assertNoJavaScriptErrors();
 });
 
-test('the register form signs up in the browser language when the visitor picks none', function (string $browserLocale, string $expected) {
+test('the register form signs up in the browser language when the visitor picks none', function (string $browserLocale, string $expected): void {
     config()->set('trypost.self_hosted', false);
 
     $page = visit(route('register'))->withLocale($browserLocale);
@@ -56,7 +56,7 @@ test('the register form signs up in the browser language when the visitor picks 
     'unsupported falls back to the default' => ['fi-FI', 'en'],
 ]);
 
-test('the google and github buttons carry the browser language to the OAuth start', function () {
+test('the google and github buttons carry the browser language to the OAuth start', function (): void {
     config()->set('trypost.self_hosted', false);
     config()->set('trypost.google_auth_enabled', true);
     config()->set('trypost.github_auth_enabled', true);
@@ -71,7 +71,7 @@ test('the google and github buttons carry the browser language to the OAuth star
     $page->assertNoJavaScriptErrors();
 });
 
-test('a language picked on the register page wins over the browser language', function () {
+test('a language picked on the register page wins over the browser language', function (): void {
     config()->set('trypost.self_hosted', false);
     config()->set('trypost.google_auth_enabled', true);
     config()->set('trypost.github_auth_enabled', true);
@@ -93,7 +93,7 @@ test('a language picked on the register page wins over the browser language', fu
     $page->assertNoJavaScriptErrors();
 });
 
-test('signing up with the email form creates the account in the browser language', function () {
+test('signing up with the email form creates the account in the browser language', function (): void {
     config()->set('trypost.self_hosted', false);
     fakePwnedPasswords();
 
@@ -110,7 +110,7 @@ test('signing up with the email form creates the account in the browser language
     $page->assertNoJavaScriptErrors();
 });
 
-test('a new person who starts on the login page signs up with google or github in the browser language', function (string $network, string $driver) {
+test('a new person who starts on the login page signs up with google or github in the browser language', function (string $network, string $driver): void {
     config()->set('trypost.self_hosted', false);
     config()->set('trypost.google_auth_enabled', true);
     config()->set('trypost.github_auth_enabled', true);
@@ -138,7 +138,7 @@ test('a new person who starts on the login page signs up with google or github i
     'github' => ['github', 'github'],
 ]);
 
-test('the register page opened from an invite sends the browser language with the invite', function () {
+test('the register page opened from an invite sends the browser language with the invite', function (): void {
     config()->set('trypost.google_auth_enabled', true);
     config()->set('trypost.github_auth_enabled', true);
 
@@ -166,7 +166,7 @@ test('the register page opened from an invite sends the browser language with th
     $page->assertNoJavaScriptErrors();
 });
 
-test('with several browser languages the first one TryPost supports wins', function (array $browserLanguages, string $expected) {
+test('with several browser languages the first one TryPost supports wins', function (array $browserLanguages, string $expected): void {
     config()->set('trypost.self_hosted', false);
 
     $page = visit(route('login'))->withLocale('en-US');

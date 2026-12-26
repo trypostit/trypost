@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 });
 
@@ -30,7 +30,7 @@ function shrinkingAccount(Slug $slug, int $channels, int $quantity): Account
     return $account->fresh();
 }
 
-test('the subscription follows the channels left', function () {
+test('the subscription follows the channels left', function (): void {
     $account = shrinkingAccount(Slug::Channels, 7, quantity: 9);
     $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
         ->withArgs(fn (Account $charged, int $channels): bool => $charged->is($account) && $channels === 7);
@@ -38,7 +38,7 @@ test('the subscription follows the channels left', function () {
     (new ShrinkChannelQuantity($account->id))->handle(app(ApplyChannelCount::class));
 });
 
-test('a shrink waits while channels are being reserved, so it never lowers one just paid for', function () {
+test('a shrink waits while channels are being reserved, so it never lowers one just paid for', function (): void {
     $account = shrinkingAccount(Slug::Channels, 7, quantity: 9);
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
     $reservation = Cache::lock(ReserveChannels::lockKey($account->id), 60);
@@ -51,17 +51,17 @@ test('a shrink waits while channels are being reserved, so it never lowers one j
     $reservation->release();
 });
 
-test('a shrink released while channels are reserved keeps being retried past the single try of its queue', function () {
+test('a shrink released while channels are reserved keeps being retried past the single try of its queue', function (): void {
     $job = new ShrinkChannelQuantity('account-id');
 
     expect($job->retryUntil()->isAfter(now()->addMinutes(ShrinkChannelQuantity::RETRY_MINUTES - 1)))->toBeTrue();
 });
 
-test('a shrink that Stripe refuses fails at once instead of calling Stripe again until its retry window ends', function () {
+test('a shrink that Stripe refuses fails at once instead of calling Stripe again until its retry window ends', function (): void {
     expect((new ShrinkChannelQuantity('account-id'))->maxExceptions)->toBe(1);
 });
 
-test('a charge that fails to connect lowers the quantity after the reservation is released', function () {
+test('a charge that fails to connect lowers the quantity after the reservation is released', function (): void {
     $owner = workspaceOwner();
     $owner->account->update(['plan_id' => Plan::where('slug', Slug::Channels)->value('id')]);
     subscribeAccount($owner->account, ['quantity' => 6]);
@@ -79,21 +79,21 @@ test('a charge that fails to connect lowers the quantity after the reservation i
     expect($applied)->toBe([7, 6]);
 });
 
-test('nothing changes when the subscription already matches', function () {
+test('nothing changes when the subscription already matches', function (): void {
     $account = shrinkingAccount(Slug::Channels, 7, quantity: 7);
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
 
     (new ShrinkChannelQuantity($account->id))->handle(app(ApplyChannelCount::class));
 });
 
-test('a legacy plan has no quantity to lower', function () {
+test('a legacy plan has no quantity to lower', function (): void {
     $account = shrinkingAccount(Slug::Socials, 3, quantity: 1);
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
 
     (new ShrinkChannelQuantity($account->id))->handle(app(ApplyChannelCount::class));
 });
 
-test('disconnecting a channel queues the shrink for its account', function () {
+test('disconnecting a channel queues the shrink for its account', function (): void {
     Queue::fake([ShrinkChannelQuantity::class]);
     $owner = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $owner->id, 'account_id' => $owner->account_id]);
@@ -106,7 +106,7 @@ test('disconnecting a channel queues the shrink for its account', function () {
     Queue::assertPushed(ShrinkChannelQuantity::class, fn (ShrinkChannelQuantity $job): bool => $job->accountId === $owner->account_id);
 });
 
-test('purging a workspace queues the shrink for its account', function () {
+test('purging a workspace queues the shrink for its account', function (): void {
     Queue::fake([ShrinkChannelQuantity::class]);
     $workspace = Workspace::factory()->create();
 
@@ -115,7 +115,7 @@ test('purging a workspace queues the shrink for its account', function () {
     Queue::assertPushed(ShrinkChannelQuantity::class, fn (ShrinkChannelQuantity $job): bool => $job->accountId === $workspace->account_id);
 });
 
-test('a self-hosted install never queues a shrink', function () {
+test('a self-hosted install never queues a shrink', function (): void {
     config(['trypost.self_hosted' => true]);
     Queue::fake();
 
@@ -124,7 +124,7 @@ test('a self-hosted install never queues a shrink', function () {
     Queue::assertNotPushed(ShrinkChannelQuantity::class);
 });
 
-test('an account deleted before the shrink runs changes nothing', function () {
+test('an account deleted before the shrink runs changes nothing', function (): void {
     $account = shrinkingAccount(Slug::Channels, 2, quantity: 5);
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
     $id = $account->id;
@@ -135,7 +135,7 @@ test('an account deleted before the shrink runs changes nothing', function () {
     (new ShrinkChannelQuantity($id))->handle(app(ApplyChannelCount::class));
 });
 
-test('a channel removed while a shrink runs queues another, so the quantity ends on what is left', function () {
+test('a channel removed while a shrink runs queues another, so the quantity ends on what is left', function (): void {
     config(['queue.default' => 'sync']);
     $account = shrinkingAccount(Slug::Channels, 7, quantity: 9);
     $this->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
@@ -149,7 +149,7 @@ test('a channel removed while a shrink runs queues another, so the quantity ends
     Queue::assertPushed(ShrinkChannelQuantity::class, 1);
 });
 
-test('a shrink that gives up reports the account whose subscription still bills the removed channels', function () {
+test('a shrink that gives up reports the account whose subscription still bills the removed channels', function (): void {
     Log::spy();
 
     (new ShrinkChannelQuantity('account-id'))->failed(new RuntimeException('Stripe is down.'));

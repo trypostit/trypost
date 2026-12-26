@@ -16,7 +16,7 @@ use App\Support\PostingSchedule;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $this->owner = User::factory()->create();
@@ -25,7 +25,7 @@ beforeEach(function () {
 
 // ---- needsProactiveTokenRefresh ----
 
-test('needsProactiveTokenRefresh: rotating platforms refresh only when expired, extension platforms while still valid', function () {
+test('needsProactiveTokenRefresh: rotating platforms refresh only when expired, extension platforms while still valid', function (): void {
     // Rotating (X): a still-valid token that is merely expiring soon is NOT refreshed.
     $xValid = SocialAccount::factory()->x()->create([
         'workspace_id' => $this->workspace->id,
@@ -52,7 +52,7 @@ test('needsProactiveTokenRefresh: rotating platforms refresh only when expired, 
 
 // ---- markAsTokenExpired ----
 
-test('markAsTokenExpired updates status and dispatches notification when transitioning from connected', function () {
+test('markAsTokenExpired updates status and dispatches notification when transitioning from connected', function (): void {
     Queue::fake();
 
     $account = SocialAccount::factory()->x()->create([
@@ -73,7 +73,7 @@ test('markAsTokenExpired updates status and dispatches notification when transit
     });
 });
 
-test('markAsTokenExpired does not dispatch notification when already token expired', function () {
+test('markAsTokenExpired does not dispatch notification when already token expired', function (): void {
     Queue::fake();
 
     $account = SocialAccount::factory()->x()->create([
@@ -87,7 +87,7 @@ test('markAsTokenExpired does not dispatch notification when already token expir
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('markAsTokenExpired does not dispatch notification when account is disconnected', function () {
+test('markAsTokenExpired does not dispatch notification when account is disconnected', function (): void {
     Queue::fake();
 
     $account = SocialAccount::factory()->x()->create([
@@ -101,7 +101,7 @@ test('markAsTokenExpired does not dispatch notification when account is disconne
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('markAsTokenExpired respects notify=false flag', function () {
+test('markAsTokenExpired respects notify=false flag', function (): void {
     Queue::fake();
 
     $account = SocialAccount::factory()->x()->create([
@@ -116,7 +116,7 @@ test('markAsTokenExpired respects notify=false flag', function () {
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('markAsTokenExpired preserves existing disconnected_at value', function () {
+test('markAsTokenExpired preserves existing disconnected_at value', function (): void {
     Queue::fake();
 
     $earlier = now()->subDays(3);
@@ -132,7 +132,7 @@ test('markAsTokenExpired preserves existing disconnected_at value', function () 
         ->toBe($earlier->toIso8601String());
 });
 
-test('markAsTokenExpired emails the workspace owner', function () {
+test('markAsTokenExpired emails the workspace owner', function (): void {
     Mail::fake();
 
     $account = SocialAccount::factory()->x()->create([
@@ -149,7 +149,7 @@ test('markAsTokenExpired emails the workspace owner', function () {
 
 // ---- markAsDisconnected ----
 
-test('markAsDisconnected updates status and dispatches notification when transitioning from connected', function () {
+test('markAsDisconnected updates status and dispatches notification when transitioning from connected', function (): void {
     Queue::fake();
 
     $account = SocialAccount::factory()->x()->create([
@@ -170,7 +170,7 @@ test('markAsDisconnected updates status and dispatches notification when transit
     });
 });
 
-test('markAsDisconnected does not dispatch notification when already disconnected', function () {
+test('markAsDisconnected does not dispatch notification when already disconnected', function (): void {
     Queue::fake();
 
     $account = SocialAccount::factory()->x()->create([
@@ -184,7 +184,7 @@ test('markAsDisconnected does not dispatch notification when already disconnecte
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('markAsDisconnected emails the workspace owner', function () {
+test('markAsDisconnected emails the workspace owner', function (): void {
     Mail::fake();
 
     $account = SocialAccount::factory()->x()->create([
@@ -201,7 +201,7 @@ test('markAsDisconnected emails the workspace owner', function () {
 
 // ---- profile_url ----
 
-test('profile_url for google business prefers the Maps listing when stored', function () {
+test('profile_url for google business prefers the Maps listing when stored', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create([
         'workspace_id' => $this->workspace->id,
         'meta' => [
@@ -213,7 +213,7 @@ test('profile_url for google business prefers the Maps listing when stored', fun
     expect($account->profile_url)->toBe('https://maps.google.com/?cid=123');
 });
 
-test('profile_url for google business falls back to the location dashboard', function () {
+test('profile_url for google business falls back to the location dashboard', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -221,7 +221,7 @@ test('profile_url for google business falls back to the location dashboard', fun
     expect($account->profile_url)->toBe('https://business.google.com/dashboard/l/u987654321');
 });
 
-test('profile_url for google business is null without a stored location', function () {
+test('profile_url for google business is null without a stored location', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create([
         'workspace_id' => $this->workspace->id,
         'meta' => ['google_user_id' => 'google-user-123'],
@@ -230,7 +230,7 @@ test('profile_url for google business is null without a stored location', functi
     expect($account->profile_url)->toBeNull();
 });
 
-test('hasPostingSchedule is true only when the schedule yields an upcoming slot', function (?PostingSchedule $schedule, bool $expected) {
+test('hasPostingSchedule is true only when the schedule yields an upcoming slot', function (?PostingSchedule $schedule, bool $expected): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'timezone' => 'America/Sao_Paulo',
@@ -245,7 +245,7 @@ test('hasPostingSchedule is true only when the schedule yields an upcoming slot'
     'an enabled time' => [fn () => PostingSchedule::empty()->withTime(2, '09:00'), true],
 ]);
 
-test('inbox access needs every inbox scope of the platform', function (string $state, array $granted, bool $expected) {
+test('inbox access needs every inbox scope of the platform', function (string $state, array $granted, bool $expected): void {
     $account = SocialAccount::factory()->{$state}()->create(['workspace_id' => $this->workspace->id, 'scopes' => $granted]);
 
     expect($account->hasInboxCommentAccess())->toBe($expected);
@@ -262,13 +262,13 @@ test('inbox access needs every inbox scope of the platform', function (string $s
     'no stored grant' => ['facebook', [], false],
 ]);
 
-test('the inbox scopes factory state grants what the inbox needs', function (string $state) {
+test('the inbox scopes factory state grants what the inbox needs', function (string $state): void {
     $account = SocialAccount::factory()->{$state}()->withInboxCommentScopes()->create(['workspace_id' => $this->workspace->id]);
 
     expect($account->hasInboxCommentAccess())->toBeTrue();
 })->with(['instagram', 'instagramFacebook', 'facebook', 'threads']);
 
-test('the instagram account id is public for webhook routing', function () {
+test('the instagram account id is public for webhook routing', function (): void {
     $direct = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id, 'meta' => ['ig_user_id' => 17841400000000001]]);
     $viaFacebook = SocialAccount::factory()->instagramFacebook()->create(['workspace_id' => $this->workspace->id, 'platform_user_id' => '1784']);
 

@@ -13,7 +13,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('analytics_publication_daily_snapshots', function (Blueprint $table) {
+        Schema::create('analytics_publication_daily_snapshots', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('publication_id');
             $table->date('date');

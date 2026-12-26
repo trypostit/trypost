@@ -9,7 +9,7 @@ use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     setInboxNetworksEnabled(true);
     $this->conversation = InboxConversation::factory()->create(['subject_text' => 'My launch post']);
@@ -25,7 +25,7 @@ beforeEach(function () {
     $this->actingAs($this->user->fresh());
 });
 
-test('copy link in the card menu copies the comment address', function (int $width) {
+test('copy link in the card menu copies the comment address', function (int $width): void {
     $page = visit(route('app.inbox.index'))->resize($width, 900);
 
     waitForState($page, '@inbox-comment-menu', inViewport());
@@ -38,7 +38,7 @@ test('copy link in the card menu copies the comment address', function (int $wid
     $page->assertScript('window.__copied', $this->comment->platform_url)->assertNoJavaScriptErrors();
 })->with(['desktop' => 1280, 'mobile' => 390]);
 
-test('view comment opens the comment on its network in a new tab', function (int $width) {
+test('view comment opens the comment on its network in a new tab', function (int $width): void {
     $page = visit(route('app.inbox.index'))->resize($width, 900);
 
     waitForState($page, '@inbox-comment-view', inViewport());
@@ -50,7 +50,7 @@ test('view comment opens the comment on its network in a new tab', function (int
         ->assertNoJavaScriptErrors();
 })->with(['desktop' => 1280, 'mobile' => 390]);
 
-test('see more opens a long comment and see less closes it', function () {
+test('see more opens a long comment and see less closes it', function (): void {
     $this->comment->update(['body' => implode("\n", array_fill(0, 8, 'A long line of a long comment'))]);
 
     $page = visit(route('app.inbox.index'));
@@ -65,7 +65,7 @@ test('see more opens a long comment and see less closes it', function () {
     $page->assertSeeIn('@inbox-message-see-more', __('inbox.message.see_more'))->assertNoJavaScriptErrors();
 });
 
-test('the sort menu changes the date range and resets every filter', function () {
+test('the sort menu changes the date range and resets every filter', function (): void {
     $page = visit(route('app.inbox.index', ['status' => 'resolved', 'sort' => 'oldest']));
 
     waitForState($page, '@inbox-filters-menu', inViewport());
@@ -82,7 +82,7 @@ test('the sort menu changes the date range and resets every filter', function ()
     $page->assertNoJavaScriptErrors();
 });
 
-test('resetting the filters of a channel inbox stays on that channel', function () {
+test('resetting the filters of a channel inbox stays on that channel', function (): void {
     $channelInbox = route('app.channels.inbox', ['account' => $this->conversation->social_account_id], absolute: false);
     $page = visit(route('app.channels.inbox', ['account' => $this->conversation->social_account_id, 'status' => 'resolved', 'sort' => 'oldest']));
 
@@ -94,7 +94,7 @@ test('resetting the filters of a channel inbox stays on that channel', function 
     $page->assertPathIs($channelInbox)->assertNoJavaScriptErrors();
 });
 
-test('resetting the filters keeps every post on screen', function () {
+test('resetting the filters keeps every post on screen', function (): void {
     $page = visit(route('app.inbox.index', ['posts' => 'all', 'status' => 'resolved', 'sort' => 'oldest']));
 
     waitForState($page, '@inbox-filters-menu', inViewport());
@@ -105,7 +105,7 @@ test('resetting the filters keeps every post on screen', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('resetting the filters from the empty list keeps every post on screen', function () {
+test('resetting the filters from the empty list keeps every post on screen', function (): void {
     $page = visit(route('app.inbox.index', ['posts' => 'all', 'status' => 'answered']));
 
     waitForState($page, '@inbox-empty-reset', inViewport());
@@ -114,7 +114,7 @@ test('resetting the filters from the empty list keeps every post on screen', fun
     $page->assertNoJavaScriptErrors();
 });
 
-test('the listening state offers no action of its own', function () {
+test('the listening state offers no action of its own', function (): void {
     InboxMessage::query()->delete();
     InboxConversation::query()->delete();
 
@@ -126,7 +126,7 @@ test('the listening state offers no action of its own', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('when every channel of the inbox needs reconnecting the empty state asks to reconnect instead of listening', function () {
+test('when every channel of the inbox needs reconnecting the empty state asks to reconnect instead of listening', function (): void {
     InboxMessage::query()->delete();
     InboxConversation::query()->delete();
     $this->conversation->socialAccount->forceFill(['status' => Status::TokenExpired])->saveQuietly();
@@ -140,7 +140,7 @@ test('when every channel of the inbox needs reconnecting the empty state asks to
         ->assertNoJavaScriptErrors();
 });
 
-test('a member whose channels need reconnecting is told a workspace admin needs to reconnect them', function () {
+test('a member whose channels need reconnecting is told a workspace admin needs to reconnect them', function (): void {
     InboxMessage::query()->delete();
     InboxConversation::query()->delete();
     $this->conversation->socialAccount->forceFill(['status' => Status::TokenExpired])->saveQuietly();
@@ -156,7 +156,7 @@ test('a member whose channels need reconnecting is told a workspace admin needs 
         ->assertNoJavaScriptErrors();
 });
 
-test('connect a channel in the first-use state opens the connect dialog', function () {
+test('connect a channel in the first-use state opens the connect dialog', function (): void {
     InboxMessage::query()->delete();
     InboxConversation::query()->delete();
     SocialAccount::query()->delete();
@@ -169,7 +169,7 @@ test('connect a channel in the first-use state opens the connect dialog', functi
     $page->assertNoJavaScriptErrors();
 });
 
-test('a comment that arrives on the open post shows in place under the new comments divider', function () {
+test('a comment that arrives on the open post shows in place under the new comments divider', function (): void {
     $older = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Older comment', 'platform_created_at' => now()->subHours(3)]);
     RecountInboxConversation::execute($this->conversation);
 
@@ -186,7 +186,7 @@ test('a comment that arrives on the open post shows in place under the new comme
     $page->assertNoJavaScriptErrors();
 });
 
-test('resolving on the post the index opened keeps that post and only its comments', function () {
+test('resolving on the post the index opened keeps that post and only its comments', function (): void {
     $this->conversation->update(['last_message_at' => now()->subHours(2)]);
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Second on launch', 'platform_created_at' => now()->subHours(2)]);
     RecountInboxConversation::execute($this->conversation);
@@ -207,7 +207,7 @@ test('resolving on the post the index opened keeps that post and only its commen
         ->assertNoJavaScriptErrors();
 });
 
-test('on mobile next loads the next page of posts', function () {
+test('on mobile next loads the next page of posts', function (): void {
     config()->set('app.pagination.default', 1);
     $second = createSecondInboxConversation($this->conversation);
     $second->update(['open_count' => 0, 'last_message_at' => now()->subDay()]);
@@ -220,7 +220,7 @@ test('on mobile next loads the next page of posts', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a comment card picked with the keyboard opens its reply box', function () {
+test('a comment card picked with the keyboard opens its reply box', function (): void {
     $second = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Another comment', 'platform_created_at' => now()->subHours(2)]);
     RecountInboxConversation::execute($this->conversation);
 
@@ -234,7 +234,7 @@ test('a comment card picked with the keyboard opens its reply box', function () 
     $page->assertNoJavaScriptErrors();
 });
 
-test('coming back to comments from mentions opens the view the user had', function () {
+test('coming back to comments from mentions opens the view the user had', function (): void {
     createInboxMention($this->conversation);
 
     $page = visit(route('app.inbox.index'));
@@ -250,7 +250,7 @@ test('coming back to comments from mentions opens the view the user had', functi
     $page->assertPathIs(route('app.inbox.index', absolute: false))->assertNoJavaScriptErrors();
 });
 
-test('the list says all caught up only when nothing is open in the tab', function () {
+test('the list says all caught up only when nothing is open in the tab', function (): void {
     config()->set('app.pagination.default', 1);
     $this->comment->update(['platform_created_at' => now()->subDays(2)]);
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Answered', 'platform_created_at' => now(), 'answered_at' => now()]);
@@ -262,7 +262,7 @@ test('the list says all caught up only when nothing is open in the tab', functio
     $page->assertMissing('@inbox-caught-up')->assertNoJavaScriptErrors();
 });
 
-test('the status filter names what the tab shows', function () {
+test('the status filter names what the tab shows', function (): void {
     createInboxMention($this->conversation);
 
     $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
@@ -271,7 +271,7 @@ test('the status filter names what the tab shows', function () {
     $page->assertAttribute('@inbox-status-filter', 'aria-label', __('inbox.filters.status_label_mentions').': '.__('inbox.filters.status.all'))->assertNoJavaScriptErrors();
 });
 
-test('a facebook page that must be reconnected is named without an at sign', function () {
+test('a facebook page that must be reconnected is named without an at sign', function (): void {
     $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create([
         'workspace_id' => $this->conversation->workspace_id,
         'display_name' => 'Acme Coffee',
@@ -287,7 +287,7 @@ test('a facebook page that must be reconnected is named without an at sign', fun
         ->assertNoJavaScriptErrors();
 });
 
-test('a member who needs approval reads the inbox without reply, resolve or bulk controls', function () {
+test('a member who needs approval reads the inbox without reply, resolve or bulk controls', function (): void {
     $member = workspaceMember($this->conversation->workspace, 'approval');
     $member->update(['current_workspace_id' => $this->conversation->workspace_id]);
     connectAiTo($member->fresh());
@@ -305,7 +305,7 @@ test('a member who needs approval reads the inbox without reply, resolve or bulk
     $page->assertMissing('@inbox-reply-input')->assertNoJavaScriptErrors();
 });
 
-test('a member who cannot reconnect a channel is told who can, without a reconnect button', function () {
+test('a member who cannot reconnect a channel is told who can, without a reconnect button', function (): void {
     $this->conversation->socialAccount->forceFill(['status' => Status::TokenExpired])->saveQuietly();
     $member = workspaceMember($this->conversation->workspace);
     connectAiTo($member);
@@ -320,7 +320,7 @@ test('a member who cannot reconnect a channel is told who can, without a reconne
         ->assertNoJavaScriptErrors();
 });
 
-test('the copy link button of a reply copies that reply, shows it was copied and leaves the reply box where it was', function () {
+test('the copy link button of a reply copies that reply, shows it was copied and leaves the reply box where it was', function (): void {
     $reply = InboxMessage::factory()->answered()->for($this->conversation, 'conversation')->create([
         'parent_id' => $this->comment->id,
         'root_id' => $this->comment->id,
@@ -348,7 +348,7 @@ test('the copy link button of a reply copies that reply, shows it was copied and
     $page->assertNoJavaScriptErrors();
 });
 
-test('coming back to comments from mentions keeps all posts', function () {
+test('coming back to comments from mentions keeps all posts', function (): void {
     createInboxMention($this->conversation);
 
     $page = visit(route('app.inbox.index', ['posts' => 'all']));

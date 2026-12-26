@@ -7,7 +7,7 @@ use App\Enums\Admin\ActionType;
 use App\Models\Activity;
 use App\Models\User;
 
-test('it records who did what to whom', function () {
+test('it records who did what to whom', function (): void {
     $admin = User::factory()->create();
     $user = User::factory()->create();
 
@@ -23,7 +23,7 @@ test('it records who did what to whom', function () {
         ->and($activity->getProperty('ip'))->toBe('127.0.0.1');
 });
 
-test('the admin stays the causer while another user is signed in', function () {
+test('the admin stays the causer while another user is signed in', function (): void {
     $admin = User::factory()->create();
     $impersonated = User::factory()->create();
 
@@ -34,7 +34,7 @@ test('the admin stays the causer while another user is signed in', function () {
     expect(Activity::query()->sole()->causer->is($admin))->toBeTrue();
 });
 
-test('activities are listed for a subject, newest first', function () {
+test('activities are listed for a subject, newest first', function (): void {
     $admin = User::factory()->create();
     $user = User::factory()->create();
     $action = app(RecordAction::class);

@@ -6,7 +6,7 @@ use App\Actions\Workspace\CreateWorkspace;
 use App\Models\Account;
 use App\Models\User;
 
-test('CreateWorkspace persists the name', function () {
+test('CreateWorkspace persists the name', function (): void {
     $account = Account::factory()->create();
     $user = User::factory()->create(['account_id' => $account->id]);
 
@@ -17,7 +17,7 @@ test('CreateWorkspace persists the name', function () {
     expect($workspace->user_id)->toBe($user->id);
 });
 
-test('CreateWorkspace switches user current workspace and attaches as admin', function () {
+test('CreateWorkspace switches user current workspace and attaches as admin', function (): void {
     $account = Account::factory()->create();
     $user = User::factory()->create(['account_id' => $account->id, 'current_workspace_id' => null]);
 
@@ -31,7 +31,7 @@ test('CreateWorkspace switches user current workspace and attaches as admin', fu
     expect((bool) $member?->pivot->is_admin)->toBeTrue();
 });
 
-test('CreateWorkspace ignores unknown extra keys like logo_url', function () {
+test('CreateWorkspace ignores unknown extra keys like logo_url', function (): void {
     $account = Account::factory()->create();
     $user = User::factory()->create(['account_id' => $account->id]);
 

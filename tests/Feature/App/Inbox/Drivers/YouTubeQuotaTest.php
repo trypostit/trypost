@@ -13,7 +13,7 @@ use App\Support\Inbox\PlatformIdHash;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set('trypost.inbox.youtube.daily_units', 100);
     config()->set('trypost.inbox.youtube.reply_reserve_units', 50);
     $this->travelTo(inboxTime('18:00'));
@@ -26,7 +26,7 @@ function pacificMidnightAfterInboxDay(): CarbonImmutable
     return CarbonImmutable::parse(inboxDay(1)->toDateString(), 'America/Los_Angeles')->utc();
 }
 
-test('polls stop at the poll ceiling and replies keep the reserve', function () {
+test('polls stop at the poll ceiling and replies keep the reserve', function (): void {
     $this->quota->spendOnPoll(50, $this->channel);
 
     expect(fn () => $this->quota->spendOnPoll(1, $this->channel))->toThrow(YouTubePublishException::class);
@@ -36,7 +36,7 @@ test('polls stop at the poll ceiling and replies keep the reserve', function () 
         ->and(fn () => $this->quota->spendOnReply(1))->toThrow(YouTubePublishException::class);
 });
 
-test('a spent quota refuses as a rate limit that lifts at Pacific midnight', function () {
+test('a spent quota refuses as a rate limit that lifts at Pacific midnight', function (): void {
     $this->quota->exhaust();
 
     try {
@@ -50,7 +50,7 @@ test('a spent quota refuses as a rate limit that lifts at Pacific midnight', fun
     expect($exception ?? null)->not->toBeNull();
 });
 
-test('the count starts again on the next pacific day', function () {
+test('the count starts again on the next pacific day', function (): void {
     $this->quota->exhaust();
     $this->travelTo(pacificMidnightAfterInboxDay()->addSecond());
 
@@ -59,7 +59,7 @@ test('the count starts again on the next pacific day', function () {
     expect($this->quota->used())->toBe(1);
 });
 
-test('each connected youtube channel gets an equal share of the poll units', function () {
+test('each connected youtube channel gets an equal share of the poll units', function (): void {
     $first = SocialAccount::factory()->youtube()->create();
     SocialAccount::factory()->youtube()->create();
 
@@ -71,7 +71,7 @@ test('each connected youtube channel gets an equal share of the poll units', fun
     expect($this->quota->withinShare($first))->toBeFalse();
 });
 
-test('the share counts only channels that may read their comments, once an hour', function () {
+test('the share counts only channels that may read their comments, once an hour', function (): void {
     SocialAccount::factory()->youtube()->create();
     SocialAccount::factory()->youtube()->create(['scopes' => ['https://www.googleapis.com/auth/youtube.upload']]);
 
@@ -86,11 +86,11 @@ test('the share counts only channels that may read their comments, once an hour'
     expect($this->quota->channelShare())->toBe(25);
 });
 
-test('the youtube inbox polls every 30 minutes by default', function () {
+test('the youtube inbox polls every 30 minutes by default', function (): void {
     expect(config('trypost.inbox.poll_minutes.youtube'))->toBe(30);
 });
 
-test('a youtube channel past its daily share still reads one page per poll', function () {
+test('a youtube channel past its daily share still reads one page per poll', function (): void {
     config()->set('trypost.inbox.youtube.daily_units', 150);
     $api = config('trypost.platforms.youtube.data_api');
     $account = SocialAccount::factory()->youtube()->create(['platform_user_id' => 'UCme', 'token_expires_at' => now()->addHour()]);
@@ -109,7 +109,7 @@ test('a youtube channel past its daily share still reads one page per poll', fun
     Http::assertSentCount(2);
 });
 
-test('a thread read past the daily share stores only the replies it read, so a later poll fetches the rest', function () {
+test('a thread read past the daily share stores only the replies it read, so a later poll fetches the rest', function (): void {
     config()->set('trypost.inbox.youtube.daily_units', 150);
     $api = config('trypost.platforms.youtube.data_api');
     $account = SocialAccount::factory()->youtube()->create(['platform_user_id' => 'UCme', 'token_expires_at' => now()->addDays(3)]);
@@ -147,7 +147,7 @@ test('a thread read past the daily share stores only the replies it read, so a l
     Http::assertSent(fn ($request): bool => str_contains($request->url(), '/comments?'));
 });
 
-test('a day google ended refuses a reply too, until midnight pacific', function () {
+test('a day google ended refuses a reply too, until midnight pacific', function (): void {
     $this->quota->exhaust();
 
     expect(fn () => $this->quota->spendOnReply(50))
@@ -155,7 +155,7 @@ test('a day google ended refuses a reply too, until midnight pacific', function 
     expect($this->quota->used())->toBe(100);
 });
 
-test('the quota resets at pacific midnight on both sides of the clock change', function () {
+test('the quota resets at pacific midnight on both sides of the clock change', function (): void {
     $clockChange = CarbonImmutable::parse('second sunday of march '.(now()->year + 1), 'America/Los_Angeles');
     $this->travelTo($clockChange->subDay()->setTime(18, 0));
 
@@ -168,6 +168,6 @@ test('the quota resets at pacific midnight on both sides of the clock change', f
         ->and($this->quota->resetsAt()->hour)->toBe(7);
 });
 
-test('with no channel able to read its comments one channel gets every poll unit', function () {
+test('with no channel able to read its comments one channel gets every poll unit', function (): void {
     expect($this->quota->channelShare())->toBe(50);
 });

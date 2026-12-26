@@ -11,7 +11,7 @@ use App\Models\SocialAccount;
 use App\Models\Workspace;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     $this->conversation = InboxConversation::factory()->create();
     InboxMessage::factory()->for($this->conversation, 'conversation')->create();
@@ -23,7 +23,7 @@ beforeEach(function () {
     InboxMessage::factory()->for($this->other, 'conversation')->create();
 });
 
-test('a channel inbox lists only that channel, holds it in the URL and offers no channel filter', function (string $route, string $list, string $channelKey) {
+test('a channel inbox lists only that channel, holds it in the URL and offers no channel filter', function (string $route, string $list, string $channelKey): void {
     $this->actingAs($this->user)->get(route($route, $this->channel))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->component('app/inbox/Index', false)
@@ -38,17 +38,17 @@ test('a channel inbox lists only that channel, holds it in the URL and offers no
     'list' => ['app.channels.inbox.list', 'messages', 'conversation.channel.id'],
 ]);
 
-test('the workspace inbox keeps every channel and no channel scope', function () {
+test('the workspace inbox keeps every channel and no channel scope', function (): void {
     $this->actingAs($this->user)->get(route('app.inbox.index'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('filters.channel', null)->has('inboxChannels', 2)->has('conversations.data', 2));
 });
 
-test('a channel inbox opened by post on the mentions tab redirects to that channel\'s list view', function () {
+test('a channel inbox opened by post on the mentions tab redirects to that channel\'s list view', function (): void {
     $this->actingAs($this->user)->get(route('app.channels.inbox', [$this->channel, 'tab' => 'mentions']))
         ->assertRedirect(route('app.channels.inbox.list', [$this->channel, 'tab' => 'mentions']));
 });
 
-test('a conversation opens under its own channel only', function () {
+test('a conversation opens under its own channel only', function (): void {
     $this->actingAs($this->user)->get(route('app.channels.inbox.conversations.show', [$this->channel, $this->conversation]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->where('filters.channel', $this->channel->id)->where('conversation.id', $this->conversation->id));
@@ -56,7 +56,7 @@ test('a conversation opens under its own channel only', function () {
     $this->actingAs($this->user)->get(route('app.channels.inbox.conversations.show', [$this->channel, $this->other]))->assertNotFound();
 });
 
-test('a channel conversation link of another workspace the user belongs to switches to it and opens on that channel', function () {
+test('a channel conversation link of another workspace the user belongs to switches to it and opens on that channel', function (): void {
     $other = Workspace::factory()->create(['account_id' => $this->user->account_id, 'user_id' => $this->user->id]);
     $other->members()->attach($this->user->id, membershipPivot('admin'));
     $this->workspace->members()->syncWithoutDetaching([$this->user->id => membershipPivot('admin')]);
@@ -72,21 +72,21 @@ test('a channel conversation link of another workspace the user belongs to switc
         ->assertInertia(fn (AssertableInertia $page) => $page->where('filters.channel', $this->channel->id)->where('conversation.id', $this->conversation->id));
 });
 
-test('the channel list view on the messages tab goes to that channel inbox', function () {
+test('the channel list view on the messages tab goes to that channel inbox', function (): void {
     $channel = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)->get(route('app.channels.inbox.list', [$channel, 'tab' => 'messages']))
         ->assertRedirect(route('app.channels.inbox', [$channel, 'tab' => 'messages']));
 });
 
-test('a channel without an inbox or of another workspace has no inbox page', function (Closure $channel) {
+test('a channel without an inbox or of another workspace has no inbox page', function (Closure $channel): void {
     $this->actingAs($this->user)->get(route('app.channels.inbox', $channel($this->workspace)))->assertNotFound();
 })->with([
     'no inbox on its network' => [fn (Workspace $workspace) => SocialAccount::factory()->tiktok()->create(['workspace_id' => $workspace->id])],
     'another workspace' => [fn () => SocialAccount::factory()->bluesky()->create()],
 ]);
 
-test('a channel inbox shows only the tabs its channel has', function () {
+test('a channel inbox shows only the tabs its channel has', function (): void {
     $youtube = SocialAccount::factory()->youtube()->withInboxCommentScopes()->create(['workspace_id' => $this->workspace->id]);
     InboxConversation::factory()->create(['workspace_id' => $this->workspace->id, 'social_account_id' => $youtube->id, 'kind' => ConversationKind::Comment]);
 
@@ -94,7 +94,7 @@ test('a channel inbox shows only the tabs its channel has', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->where('visibleTabs', [['tab' => 'comments', 'count' => 0]]));
 });
 
-test('a channel inbox keeps the messages tab of a channel that has not granted it, so it can ask for the permission', function () {
+test('a channel inbox keeps the messages tab of a channel that has not granted it, so it can ask for the permission', function (): void {
     $x = SocialAccount::factory()->x()->withInboxCommentScopes()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)->get(route('app.channels.inbox', $x))
@@ -103,7 +103,7 @@ test('a channel inbox keeps the messages tab of a channel that has not granted i
             ->where('inboxChannels.0.direct_messages.has_access', false));
 });
 
-test('the sidebar channels say which ones have an inbox', function () {
+test('the sidebar channels say which ones have an inbox', function (): void {
     $tiktok = SocialAccount::factory()->tiktok()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)->get(route('app.inbox.index'))
@@ -112,7 +112,7 @@ test('the sidebar channels say which ones have an inbox', function () {
                 && collect($channels)->firstWhere('id', $tiktok->id)['has_inbox'] === false));
 });
 
-test('an x channel whose inbox switch is off opens its inbox page with nothing syncing', function () {
+test('an x channel whose inbox switch is off opens its inbox page with nothing syncing', function (): void {
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
     enableInboxOnlyFor(Platform::X);
     subscribeAccount($this->workspace->account);
@@ -136,7 +136,7 @@ test('an x channel whose inbox switch is off opens its inbox page with nothing s
             ->where('visibleTabs', [['tab' => 'comments', 'count' => 0], ['tab' => 'mentions', 'count' => 0], ['tab' => 'messages', 'count' => 0]]));
 });
 
-test('a channel inbox never opens a conversation or post of another channel', function (string $query) {
+test('a channel inbox never opens a conversation or post of another channel', function (string $query): void {
     $otherPost = Post::factory()->forAccount($this->other->socialAccount)->published()->create(['published_at' => now()->subHour()]);
     $this->other->update(['post_id' => $otherPost->id]);
     $parameters = ['open_conversation' => ['open_conversation' => $this->other->id], 'post' => ['post' => $otherPost->id]][$query];
@@ -146,7 +146,7 @@ test('a channel inbox never opens a conversation or post of another channel', fu
         ->assertInertia(fn (AssertableInertia $page) => $page->where('conversation.id', $this->conversation->id));
 })->with(['open_conversation', 'post']);
 
-test('a mention or review opened on its channel inbox goes to that channel list view', function (string $network, ConversationKind $kind, array $query) {
+test('a mention or review opened on its channel inbox goes to that channel list view', function (string $network, ConversationKind $kind, array $query): void {
     $channel = match ($network) {
         'bluesky' => $this->channel,
         'google business' => SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]),

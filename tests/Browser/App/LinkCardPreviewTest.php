@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Pest\Browser\Execution;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 });
 
@@ -68,7 +68,7 @@ function seedLinkCardPreviewPost(
     return [$post, $account];
 }
 
-test('facebook linkedin and mastodon previews render fetched link cards', function (Platform $platform) {
+test('facebook linkedin and mastodon previews render fetched link cards', function (Platform $platform): void {
     $url = "https://93.184.216.34/{$platform->value}";
     Http::fake([$url => Http::response('<meta property="og:title" content="Article card">')]);
 
@@ -95,7 +95,7 @@ test('facebook linkedin and mastodon previews render fetched link cards', functi
     'Facebook' => Platform::Facebook,
 ]);
 
-test('removing a url removes its visible card', function () {
+test('removing a url removes its visible card', function (): void {
     Http::fake(['https://93.184.216.34/*' => Http::response('<meta property="og:title" content="Article card">')]);
     [$post, $account] = seedLinkCardPreviewPost(Platform::LinkedIn, 'https://93.184.216.34/article');
 
@@ -112,7 +112,7 @@ test('removing a url removes its visible card', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a failed fetch clears the previous card and a later url can recover', function () {
+test('a failed fetch clears the previous card and a later url can recover', function (): void {
     Http::fake([
         'https://93.184.216.34/article' => Http::response('<meta property="og:title" content="Article card">'),
         'https://93.184.216.34/broken' => Http::response('', 500),
@@ -139,7 +139,7 @@ test('a failed fetch clears the previous card and a later url can recover', func
         ->assertNoJavaScriptErrors();
 });
 
-test('a pending response cannot overwrite a newer card or revive a removed url', function (bool $removeUrl) {
+test('a pending response cannot overwrite a newer card or revive a removed url', function (bool $removeUrl): void {
     $release = new DeferredFuture;
     $started = false;
     Http::fake(function ($request) use ($release, &$started) {
@@ -159,7 +159,7 @@ test('a pending response cannot overwrite a newer card or revive a removed url',
         waitForOpen($page, '@post-composer-dialog');
         waitFor($page, "@composer-caption-{$account->id}");
 
-        Execution::instance()->waitForExpectation(function () use (&$started) {
+        Execution::instance()->waitForExpectation(function () use (&$started): void {
             expect($started)->toBeTrue();
         });
 
@@ -187,7 +187,7 @@ test('a pending response cannot overwrite a newer card or revive a removed url',
     $page->assertNoJavaScriptErrors();
 })->with(['newer url' => false, 'removed url' => true]);
 
-test('attached media suppresses fetching until it is removed', function () {
+test('attached media suppresses fetching until it is removed', function (): void {
     Http::fake(['https://93.184.216.34/*' => Http::response('<meta property="og:title" content="Article card">')]);
     [$post, $account] = seedLinkCardPreviewPost(Platform::LinkedIn, 'https://93.184.216.34/article', [[
         'id' => 'image-1',
@@ -216,7 +216,7 @@ test('attached media suppresses fetching until it is removed', function () {
     Http::assertSentCount(1);
 });
 
-test('the editor link card can be dropped and the post saves without it', function (Platform $platform) {
+test('the editor link card can be dropped and the post saves without it', function (Platform $platform): void {
     $url = 'https://93.184.216.34/article';
     Http::fake([$url => Http::response('<meta property="og:title" content="Article card"><meta property="og:description" content="A great read">')]);
     [$post, $account] = seedLinkCardPreviewPost($platform, "Read {$url}");
@@ -242,7 +242,7 @@ test('the editor link card can be dropped and the post saves without it', functi
     'Facebook' => Platform::Facebook,
 ]);
 
-test('the threads link card cannot be dropped because threads always shows it', function () {
+test('the threads link card cannot be dropped because threads always shows it', function (): void {
     $url = 'https://93.184.216.34/article';
     Http::fake([$url => Http::response('<meta property="og:title" content="Article card">')]);
     [$post, $account] = seedLinkCardPreviewPost(Platform::Threads, "Read {$url}");
@@ -257,7 +257,7 @@ test('the threads link card cannot be dropped because threads always shows it', 
         ->assertNoJavaScriptErrors();
 });
 
-test('a threads poll fetches no link card for a link in its question', function () {
+test('a threads poll fetches no link card for a link in its question', function (): void {
     $url = 'https://93.184.216.34/article';
     Http::fake([$url => Http::response('<meta property="og:title" content="Article card">')]);
     [$post, $account] = seedLinkCardPreviewPost(Platform::Threads, "Best tool? {$url}");
@@ -281,7 +281,7 @@ test('a threads poll fetches no link card for a link in its question', function 
     Http::assertNothingSent();
 });
 
-test('replacing the link card with media attaches the card image once, however fast it is clicked', function () {
+test('replacing the link card with media attaches the card image once, however fast it is clicked', function (): void {
     $url = 'https://93.184.216.34/article';
     $fake = UploadedFile::fake()->image('card.jpg', 1200, 630);
     $image = file_get_contents($fake->getPathname());
@@ -313,7 +313,7 @@ test('replacing the link card with media attaches the card image once, however f
         ->and(data_get($post->fresh()->media, '0.id'))->toBe($media->id);
 });
 
-test('the shared step editor shows no link card and the network card does', function () {
+test('the shared step editor shows no link card and the network card does', function (): void {
     $url = 'https://93.184.216.34/article';
     Http::fake([$url => Http::response('<meta property="og:title" content="Article card">')]);
     [, $facebook] = seedLinkCardPreviewPost(Platform::Facebook);
@@ -346,7 +346,7 @@ test('the shared step editor shows no link card and the network card does', func
         ->assertNoJavaScriptErrors();
 });
 
-test('a dropped link card comes back when the link changes', function () {
+test('a dropped link card comes back when the link changes', function (): void {
     $url = 'https://93.184.216.34/article';
     $other = 'https://93.184.216.34/other';
     Http::fake([

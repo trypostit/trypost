@@ -9,7 +9,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 
-test('dispatches the job once per workspace with at-risk posts, even with multiple posts', function () {
+test('dispatches the job once per workspace with at-risk posts, even with multiple posts', function (): void {
     Event::fake();
     Queue::fake();
 
@@ -28,7 +28,7 @@ test('dispatches the job once per workspace with at-risk posts, even with multip
     Queue::assertPushed(VerifyUpcomingPostConnections::class, fn ($job) => $job->workspaceId === $workspace->id);
 });
 
-test('dispatches nothing when no workspace has posts in the window', function () {
+test('dispatches nothing when no workspace has posts in the window', function (): void {
     Event::fake();
     Queue::fake();
 
@@ -43,7 +43,7 @@ test('dispatches nothing when no workspace has posts in the window', function ()
     Queue::assertNothingPushed();
 });
 
-test('dispatches nothing when the only at-risk post was already warned today', function () {
+test('dispatches nothing when the only at-risk post was already warned today', function (): void {
     Event::fake();
     Queue::fake();
 
@@ -60,7 +60,7 @@ test('dispatches nothing when the only at-risk post was already warned today', f
     Queue::assertNothingPushed();
 });
 
-test('dispatches nothing when the only at-risk post is still a draft', function () {
+test('dispatches nothing when the only at-risk post is still a draft', function (): void {
     Event::fake();
     Queue::fake();
 
@@ -76,7 +76,7 @@ test('dispatches nothing when the only at-risk post is still a draft', function 
     Queue::assertNothingPushed();
 });
 
-test('dispatches one job per distinct workspace when multiple workspaces have at-risk posts', function () {
+test('dispatches one job per distinct workspace when multiple workspaces have at-risk posts', function (): void {
     Event::fake();
     Queue::fake();
 

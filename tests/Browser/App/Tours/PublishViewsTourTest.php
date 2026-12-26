@@ -13,7 +13,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.tours.enabled' => true]);
 
     $this->user = User::factory()->create(['timezone' => 'UTC', 'locale' => Locale::DEFAULT]);
@@ -40,7 +40,7 @@ function tourTracked(User $user, TourEvent $event, int $step): bool
         && $job->properties['steps'] === 1)->isNotEmpty();
 }
 
-test('the views tour opens over a dark page once: "Got it" completes it on every page that has the view switch', function () {
+test('the views tour opens over a dark page once: "Got it" completes it on every page that has the view switch', function (): void {
     enablePostHog();
     Queue::fake([CaptureAccountEvent::class]);
 
@@ -70,7 +70,7 @@ test('the views tour opens over a dark page once: "Got it" completes it on every
     $page->assertNoJavaScriptErrors();
 });
 
-test('closing the tour with Escape skips it for good', function () {
+test('closing the tour with Escape skips it for good', function (): void {
     enablePostHog();
     Queue::fake([CaptureAccountEvent::class]);
 
@@ -90,7 +90,7 @@ test('closing the tour with Escape skips it for good', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('using the control the tour points at works and completes the tour', function () {
+test('using the control the tour points at works and completes the tour', function (): void {
     $page = visit(route('app.posts.index'))->resize(1280, 900);
     waitForOpen($page, '@tour-publish-views-views-content');
 
@@ -103,7 +103,7 @@ test('using the control the tour points at works and completes the tour', functi
     $page->assertNoJavaScriptErrors();
 });
 
-test('a click elsewhere on the page leaves the tour open', function () {
+test('a click elsewhere on the page leaves the tour open', function (): void {
     $page = visit(route('app.posts.index'))->resize(1280, 900);
     waitForOpen($page, '@tour-publish-views-views-content');
 
@@ -117,7 +117,7 @@ test('a click elsewhere on the page leaves the tour open', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the tour stays closed on a channel\'s Instagram grid, whose switch has a fourth view, and opens on the list of all channels', function () {
+test('the tour stays closed on a channel\'s Instagram grid, whose switch has a fourth view, and opens on the list of all channels', function (): void {
     $instagram = SocialAccount::factory()->create([
         'workspace_id' => $this->user->current_workspace_id,
         'platform' => Platform::Instagram,
@@ -133,7 +133,7 @@ test('the tour stays closed on a channel\'s Instagram grid, whose switch has a f
     $page->assertNoJavaScriptErrors();
 });
 
-test('the tour waits while a post opens in the composer, and opens once it closes', function () {
+test('the tour waits while a post opens in the composer, and opens once it closes', function (): void {
     $channel = SocialAccount::factory()->create([
         'workspace_id' => $this->user->current_workspace_id,
         'platform' => Platform::LinkedIn,
@@ -155,7 +155,7 @@ test('the tour waits while a post opens in the composer, and opens once it close
     $page->assertNoJavaScriptErrors();
 });
 
-test('the tour waits while the user is asked where they found us, and opens once they answer', function () {
+test('the tour waits while the user is asked where they found us, and opens once they answer', function (): void {
     config(['trypost.self_hosted' => false]);
     $this->user->forceFill(['referral_source' => null, 'created_at' => now()->subDays(2)])->save();
 
@@ -172,7 +172,7 @@ test('the tour waits while the user is asked where they found us, and opens once
     $page->assertNoJavaScriptErrors();
 });
 
-test('closing the tour in another tab closes it here at once', function () {
+test('closing the tour in another tab closes it here at once', function (): void {
     $page = visit(route('app.posts.index'))->resize(1280, 900);
     waitForOpen($page, '@tour-publish-views-views-content');
 
@@ -185,7 +185,7 @@ test('closing the tour in another tab closes it here at once', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('tours stay closed when they are turned off', function () {
+test('tours stay closed when they are turned off', function (): void {
     config(['trypost.tours.enabled' => false]);
 
     $page = visit(route('app.posts.index'))->resize(1280, 900);

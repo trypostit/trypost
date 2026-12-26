@@ -11,7 +11,7 @@ use App\Models\Account;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Bus;
 
-test('CreateUser creates the owner a default workspace and sets it as current', function () {
+test('CreateUser creates the owner a default workspace and sets it as current', function (): void {
     $user = CreateUser::execute([
         'name' => 'Jane Doe',
         'email' => 'jane@example.com',
@@ -30,7 +30,7 @@ test('CreateUser creates the owner a default workspace and sets it as current', 
     expect($user->fresh()->current_workspace_id)->toBe($workspace->id);
 });
 
-test('CreateUser sets account owner_id to the new user', function () {
+test('CreateUser sets account owner_id to the new user', function (): void {
     $user = CreateUser::execute([
         'name' => 'Jane Doe',
         'email' => 'jane2@example.com',
@@ -40,7 +40,7 @@ test('CreateUser sets account owner_id to the new user', function () {
     expect($user->account->owner_id)->toBe($user->id);
 });
 
-test('CreateUser starts the account at the signed_up lifecycle stage', function () {
+test('CreateUser starts the account at the signed_up lifecycle stage', function (): void {
     enablePostHog();
     $this->freezeTime();
 
@@ -55,7 +55,7 @@ test('CreateUser starts the account at the signed_up lifecycle stage', function 
         ->and($user->account->activated_at)->toBeNull();
 });
 
-test('CreateUser leaves the lifecycle stage empty when PostHog is disabled', function () {
+test('CreateUser leaves the lifecycle stage empty when PostHog is disabled', function (): void {
     config(['services.posthog.enabled' => false]);
 
     $user = CreateUser::execute([
@@ -68,7 +68,7 @@ test('CreateUser leaves the lifecycle stage empty when PostHog is disabled', fun
         ->and($user->account->lifecycle_stage_changed_at)->toBeNull();
 });
 
-test('CreateUser invite-style still creates user without workspace (workspace assignment happens via invite acceptance)', function () {
+test('CreateUser invite-style still creates user without workspace (workspace assignment happens via invite acceptance)', function (): void {
     $user = CreateUser::execute([
         'name' => 'Invited',
         'email' => 'invited@example.com',
@@ -80,7 +80,7 @@ test('CreateUser invite-style still creates user without workspace (workspace as
     expect(Workspace::count())->toBe(0);
 });
 
-test('CreateUser dispatches SyncUser with the new user id when PostHog is enabled', function () {
+test('CreateUser dispatches SyncUser with the new user id when PostHog is enabled', function (): void {
     enablePostHog();
     Bus::fake([SyncUser::class]);
 
@@ -96,7 +96,7 @@ test('CreateUser dispatches SyncUser with the new user id when PostHog is enable
     );
 });
 
-test('CreateUser does not dispatch SyncUser when PostHog is disabled', function () {
+test('CreateUser does not dispatch SyncUser when PostHog is disabled', function (): void {
     config(['services.posthog.enabled' => false]);
     Bus::fake([SyncUser::class]);
 
@@ -109,7 +109,7 @@ test('CreateUser does not dispatch SyncUser when PostHog is disabled', function 
     Bus::assertNotDispatched(SyncUser::class);
 });
 
-test('CreateUser does not dispatch SyncUser when PostHog is disabled in production', function () {
+test('CreateUser does not dispatch SyncUser when PostHog is disabled in production', function (): void {
     app()->detectEnvironment(fn () => 'production');
     config(['services.posthog.enabled' => false, 'services.posthog.api_key' => null]);
     Bus::fake([SyncUser::class]);
@@ -123,7 +123,7 @@ test('CreateUser does not dispatch SyncUser when PostHog is disabled in producti
     Bus::assertNotDispatched(SyncUser::class);
 });
 
-test('CreateUser dispatches SyncUser in the local environment even when PostHog is disabled', function () {
+test('CreateUser dispatches SyncUser in the local environment even when PostHog is disabled', function (): void {
     app()->detectEnvironment(fn () => 'local');
     config(['services.posthog.enabled' => false, 'services.posthog.api_key' => null]);
     Bus::fake([SyncUser::class]);
@@ -137,7 +137,7 @@ test('CreateUser dispatches SyncUser in the local environment even when PostHog 
     Bus::assertDispatched(SyncUser::class, fn (SyncUser $job) => $job->userId === (string) $user->id);
 });
 
-test('CreateUser captures user.signed_up with the auth provider when PostHog is enabled', function () {
+test('CreateUser captures user.signed_up with the auth provider when PostHog is enabled', function (): void {
     enablePostHog();
     Bus::fake([SendEvent::class]);
 
@@ -154,7 +154,7 @@ test('CreateUser captures user.signed_up with the auth provider when PostHog is 
         && data_get($event->payload, 'properties.auth_provider') === 'google');
 });
 
-test('CreateUser defaults the auth provider to email when no OAuth id is present', function () {
+test('CreateUser defaults the auth provider to email when no OAuth id is present', function (): void {
     enablePostHog();
     Bus::fake([SendEvent::class]);
 
@@ -170,7 +170,7 @@ test('CreateUser defaults the auth provider to email when no OAuth id is present
     );
 });
 
-test('CreateUser does not capture user.signed_up for invite registrations', function () {
+test('CreateUser does not capture user.signed_up for invite registrations', function (): void {
     enablePostHog();
     Bus::fake([SendEvent::class]);
 
@@ -191,7 +191,7 @@ test('CreateUser does not capture user.signed_up for invite registrations', func
     );
 });
 
-test('CreateUser does not capture user.signed_up when PostHog is disabled', function () {
+test('CreateUser does not capture user.signed_up when PostHog is disabled', function (): void {
     config(['services.posthog.enabled' => false]);
     Bus::fake([SendEvent::class]);
 
@@ -204,7 +204,7 @@ test('CreateUser does not capture user.signed_up when PostHog is disabled', func
     Bus::assertNotDispatched(SendEvent::class);
 });
 
-test('CreateUser does not capture user.signed_up when PostHog is disabled in production', function () {
+test('CreateUser does not capture user.signed_up when PostHog is disabled in production', function (): void {
     app()->detectEnvironment(fn () => 'production');
     config(['services.posthog.enabled' => false, 'services.posthog.api_key' => null]);
     Bus::fake([SendEvent::class, SyncUser::class]);

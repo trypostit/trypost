@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
     config(['trypost.self_hosted' => false]);
 
@@ -26,7 +26,7 @@ beforeEach(function () {
     $this->account->update(['owner_id' => $this->user->id]);
 });
 
-test('handle is a no-op when api key is unset', function () {
+test('handle is a no-op when api key is unset', function (): void {
     config(['services.posthog.api_key' => null]);
     Queue::fake();
 
@@ -35,7 +35,7 @@ test('handle is a no-op when api key is unset', function () {
     Queue::assertNothingPushed();
 });
 
-test('handle returns silently when account does not exist', function () {
+test('handle returns silently when account does not exist', function (): void {
     Queue::fake();
 
     (new SyncAccountUsage((string) Str::uuid()))->handle(app(PostHogService::class));
@@ -43,7 +43,7 @@ test('handle returns silently when account does not exist', function () {
     Queue::assertNothingPushed();
 });
 
-test('handle group-identifies the account with usage metrics', function () {
+test('handle group-identifies the account with usage metrics', function (): void {
     $workspace = Workspace::factory()->create([
         'account_id' => $this->account->id,
         'user_id' => $this->user->id,
@@ -74,7 +74,7 @@ test('handle group-identifies the account with usage metrics', function () {
     });
 });
 
-test('handle sends the active subscription state from the account', function () {
+test('handle sends the active subscription state from the account', function (): void {
     $this->account->subscriptions()->create([
         'type' => Account::SUBSCRIPTION_NAME,
         'stripe_id' => 'sub_test',
@@ -93,7 +93,7 @@ test('handle sends the active subscription state from the account', function () 
     });
 });
 
-test('handle group-identifies the workspace when workspaceId is provided', function () {
+test('handle group-identifies the workspace when workspaceId is provided', function (): void {
     $workspace = Workspace::factory()->create([
         'account_id' => $this->account->id,
         'user_id' => $this->user->id,
@@ -113,7 +113,7 @@ test('handle group-identifies the workspace when workspaceId is provided', funct
     });
 });
 
-test('handle skips workspace group identify when workspaceId is null', function () {
+test('handle skips workspace group identify when workspaceId is null', function (): void {
     Queue::fake();
 
     (new SyncAccountUsage((string) $this->account->id))->handle(app(PostHogService::class));
@@ -123,7 +123,7 @@ test('handle skips workspace group identify when workspaceId is null', function 
     });
 });
 
-test('handle invalidates the posts_count cache before reading usage', function () {
+test('handle invalidates the posts_count cache before reading usage', function (): void {
     $workspace = Workspace::factory()->create([
         'account_id' => $this->account->id,
         'user_id' => $this->user->id,
@@ -147,7 +147,7 @@ test('handle invalidates the posts_count cache before reading usage', function (
     });
 });
 
-test('job is queued on the posthog connection queue', function () {
+test('job is queued on the posthog connection queue', function (): void {
     $job = new SyncAccountUsage((string) $this->account->id);
 
     expect($job->queue)->toBe('posthog');

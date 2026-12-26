@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('changelog_entries', function (Blueprint $table) {
+        Schema::create('changelog_entries', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('slug')->unique();
             $table->string('title');

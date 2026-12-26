@@ -6,7 +6,7 @@ use App\Actions\Auth\LogoutAndInvalidateSession;
 use App\Models\User;
 use Illuminate\Support\Facades\Auth;
 
-test('logout invalidates the session and can reflash a banner', function () {
+test('logout invalidates the session and can reflash a banner', function (): void {
     $user = User::factory()->create();
 
     $this->actingAs($user);

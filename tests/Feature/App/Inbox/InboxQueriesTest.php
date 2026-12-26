@@ -20,7 +20,7 @@ use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     $this->open = InboxConversation::factory()->create(['last_message_at' => now()->subHour()]);
     $this->workspace = $this->open->workspace;
@@ -32,19 +32,19 @@ beforeEach(function () {
     RecountInboxConversation::execute($this->answered);
 });
 
-test('unanswered first lists open conversations before newer answered ones', function () {
+test('unanswered first lists open conversations before newer answered ones', function (): void {
     $ids = ListInboxConversations::execute($this->workspace, inboxFilters([]), InboxTab::Comments->conversationKinds())->pluck('id')->all();
 
     expect($ids)->toBe([$this->open->id, $this->answered->id]);
 });
 
-test('the status filter narrows the list', function (StatusFilter $status, string $expected) {
+test('the status filter narrows the list', function (StatusFilter $status, string $expected): void {
     $ids = ListInboxConversations::execute($this->workspace, inboxFilters(['status' => $status->value]), InboxTab::Comments->conversationKinds())->pluck('id')->all();
 
     expect($ids)->toBe([$this->{$expected}->id]);
 })->with([[StatusFilter::Unanswered, 'open'], [StatusFilter::Answered, 'answered']]);
 
-test('unanswered first lists every open conversation newest first, whatever its open count, before the answered ones', function () {
+test('unanswered first lists every open conversation newest first, whatever its open count, before the answered ones', function (): void {
     $busier = InboxConversation::factory()->create(['social_account_id' => $this->open->social_account_id]);
     InboxMessage::factory()->count(11)->for($busier, 'conversation')->create();
     RecountInboxConversation::execute($busier);
@@ -55,7 +55,7 @@ test('unanswered first lists every open conversation newest first, whatever its 
     expect($ids)->toBe([$this->open->id, $busier->id, $this->answered->id]);
 });
 
-test('newest and oldest order the conversations by their last message', function (Sort $sort, array $expected) {
+test('newest and oldest order the conversations by their last message', function (Sort $sort, array $expected): void {
     $this->open->update(['last_message_at' => now()->subHour()]);
     $this->answered->update(['last_message_at' => now()]);
 
@@ -67,7 +67,7 @@ test('newest and oldest order the conversations by their last message', function
     'oldest' => [Sort::Oldest, ['open', 'answered']],
 ]);
 
-test('the resolved filter lists only conversations with a resolved comment', function () {
+test('the resolved filter lists only conversations with a resolved comment', function (): void {
     $resolved = InboxConversation::factory()->create(['social_account_id' => $this->open->social_account_id, 'last_message_at' => now()]);
     InboxMessage::factory()->for($resolved, 'conversation')->resolved()->create();
 
@@ -76,7 +76,7 @@ test('the resolved filter lists only conversations with a resolved comment', fun
     expect($ids)->toBe([$resolved->id]);
 });
 
-test('the message list puts comments of open conversations first, or orders them by time', function (Sort $sort, array $expected) {
+test('the message list puts comments of open conversations first, or orders them by time', function (Sort $sort, array $expected): void {
     $openComment = InboxMessage::query()->where('inbox_conversation_id', $this->open->id)->sole();
     $answeredComment = InboxMessage::query()->where('inbox_conversation_id', $this->answered->id)->sole();
     $openComment->update(['platform_created_at' => now()->subHours(2)]);
@@ -92,7 +92,7 @@ test('the message list puts comments of open conversations first, or orders them
     'oldest' => [Sort::Oldest, ['open', 'answered']],
 ]);
 
-test('the message list lists comments of open conversations newest first, whatever their open count', function () {
+test('the message list lists comments of open conversations newest first, whatever their open count', function (): void {
     $busier = InboxConversation::factory()->create(['social_account_id' => $this->open->social_account_id]);
     $busierComments = InboxMessage::factory()->count(3)->for($busier, 'conversation')->create(['platform_created_at' => now()->subDays(6)]);
     RecountInboxConversation::execute($busier);
@@ -108,7 +108,7 @@ test('the message list lists comments of open conversations newest first, whatev
         ->and($ids[4])->toBe($answeredComment->id);
 });
 
-test('the page of a comment the filtered list hides is null', function () {
+test('the page of a comment the filtered list hides is null', function (): void {
     $answeredComment = InboxMessage::query()->where('inbox_conversation_id', $this->answered->id)->sole();
     $openComment = InboxMessage::query()->where('inbox_conversation_id', $this->open->id)->sole();
     $unanswered = inboxFilters(['status' => StatusFilter::Unanswered->value]);
@@ -117,7 +117,7 @@ test('the page of a comment the filtered list hides is null', function () {
         ->and(ListInboxMessages::pageOf($this->workspace, $unanswered, $openComment->id))->toBe(1);
 });
 
-test('the page of a comment matches its place in the list in every sort without reading the whole list', function (Sort $sort) {
+test('the page of a comment matches its place in the list in every sort without reading the whole list', function (Sort $sort): void {
     config(['app.pagination.default' => 2]);
     $busier = InboxConversation::factory()->create(['social_account_id' => $this->open->social_account_id]);
     $sameTime = now()->subDays(6)->startOfSecond();
@@ -137,7 +137,7 @@ test('the page of a comment matches its place in the list in every sort without 
         ->and($queries->filter(fn (string $sql): bool => Str::contains(Str::lower($sql), 'count(*)')))->toHaveCount(6);
 })->with([Sort::UnansweredFirst, Sort::Newest, Sort::Oldest]);
 
-test('the default range shows the last 7 days and a longer one reaches older conversations', function () {
+test('the default range shows the last 7 days and a longer one reaches older conversations', function (): void {
     $old = InboxConversation::factory()->create([
         'social_account_id' => $this->open->social_account_id,
         'last_message_at' => now()->subDays(8),
@@ -151,27 +151,27 @@ test('the default range shows the last 7 days and a longer one reaches older con
         ->and($week)->toHaveCount(2);
 });
 
-test('the inbox switch off hides every list and count', function () {
+test('the inbox switch off hides every list and count', function (): void {
     setInboxNetworksEnabled(false);
 
     expect(ListInboxConversations::execute($this->workspace, inboxFilters([]), InboxTab::Comments->conversationKinds())->count())->toBe(0)
         ->and(CountOpenInboxMessages::forSidebar($this->workspace)['total'])->toBe(0);
 });
 
-test('another workspace never shows up', function () {
+test('another workspace never shows up', function (): void {
     InboxConversation::factory()->create();
 
     expect(ListInboxConversations::execute($this->workspace, inboxFilters([]), InboxTab::Comments->conversationKinds())->count())->toBe(2);
 });
 
-test('the open count is per channel and total', function () {
+test('the open count is per channel and total', function (): void {
     $counts = CountOpenInboxMessages::forSidebar($this->workspace);
 
     expect($counts['total'])->toBe(1)
         ->and($counts['channels'])->toBe([$this->open->social_account_id => 1]);
 });
 
-test('the message list returns only top-level inbound messages', function () {
+test('the message list returns only top-level inbound messages', function (): void {
     $top = InboxMessage::query()->where('inbox_conversation_id', $this->open->id)->first();
     $reply = InboxMessage::factory()->for($this->open, 'conversation')->outbound()->create(['parent_id' => $top->id, 'root_id' => $top->id, 'platform_created_at' => now()->subMinutes(2)]);
     $nested = InboxMessage::factory()->for($this->open, 'conversation')->create(['parent_id' => $reply->id, 'root_id' => $top->id, 'platform_created_at' => now()->subMinute()]);
@@ -186,7 +186,7 @@ test('the message list returns only top-level inbound messages', function () {
         ->and($messages->first()->threadMessages->first()->relationLoaded('sentBy'))->toBeTrue();
 });
 
-test('showing a conversation loads its channel and replied count, not its messages', function () {
+test('showing a conversation loads its channel and replied count, not its messages', function (): void {
     $shown = ShowInboxConversation::execute($this->open);
 
     expect($shown->relationLoaded('socialAccount'))->toBeTrue()
@@ -194,7 +194,7 @@ test('showing a conversation loads its channel and replied count, not its messag
         ->and($shown->answered_count)->toBe(0);
 });
 
-test('a conversation pages its top-level comments newest first with their reply trees', function () {
+test('a conversation pages its top-level comments newest first with their reply trees', function (): void {
     config()->set('app.pagination.default', 2);
     $older = InboxMessage::factory()->for($this->open, 'conversation')->create(['platform_created_at' => now()->subDays(3)]);
     $reply = InboxMessage::factory()->for($this->open, 'conversation')->create(['parent_id' => $older->id, 'root_id' => $older->id, 'platform_created_at' => now()->subDays(2)]);
@@ -209,7 +209,7 @@ test('a conversation pages its top-level comments newest first with their reply 
         ->and(collect($second->items())->first()->threadMessages->pluck('id')->all())->toBe([$reply->id]);
 });
 
-test('a message the network removed is never listed, in a conversation or the message list', function () {
+test('a message the network removed is never listed, in a conversation or the message list', function (): void {
     $standing = InboxMessage::factory()->for($this->open, 'conversation')->create(['platform_created_at' => now()->subMinutes(30)]);
     $reply = InboxMessage::factory()->for($this->open, 'conversation')->outbound()->create(['parent_id' => $standing->id, 'root_id' => $standing->id, 'removed_at' => now()]);
     $removed = InboxMessage::factory()->for($this->open, 'conversation')->create(['platform_created_at' => now(), 'removed_at' => now()]);
@@ -224,7 +224,7 @@ test('a message the network removed is never listed, in a conversation or the me
         ->and(ListConversationThreads::pageOf($this->open, $standing->id))->toBe(1);
 });
 
-test('by post leaves reviews to the list view', function () {
+test('by post leaves reviews to the list view', function (): void {
     $review = InboxConversation::factory()->create([
         'social_account_id' => SocialAccount::factory()->googleBusiness()->for($this->workspace)->create(),
         'kind' => ConversationKind::Review,
@@ -236,7 +236,7 @@ test('by post leaves reviews to the list view', function () {
         ->and(ListInboxConversations::execute($this->workspace, $filters, $filters->tab->conversationKinds())->pluck('id'))->toContain($review->id);
 });
 
-test('the message list finds an open follow-up under an answered comment', function () {
+test('the message list finds an open follow-up under an answered comment', function (): void {
     $answered = InboxMessage::query()->where('inbox_conversation_id', $this->answered->id)->sole();
     InboxMessage::factory()->for($this->answered, 'conversation')->create(['parent_id' => $answered->id, 'root_id' => $answered->id, 'platform_created_at' => now()]);
 
@@ -245,7 +245,7 @@ test('the message list finds an open follow-up under an answered comment', funct
     expect($unanswered)->toContain($answered->id)->toHaveCount(2);
 });
 
-test('the message list status and range filters match the comment or a message under it', function (StatusFilter $status, array $followUp) {
+test('the message list status and range filters match the comment or a message under it', function (StatusFilter $status, array $followUp): void {
     $root = InboxMessage::factory()->for($this->open, 'conversation')->create(['platform_created_at' => now()->subDays(20)]);
     InboxMessage::factory()->for($this->open, 'conversation')->create([...$followUp, 'parent_id' => $root->id, 'root_id' => $root->id, 'platform_created_at' => now()->subDay()]);
 
@@ -259,7 +259,7 @@ test('the message list status and range filters match the comment or a message u
     'all' => [StatusFilter::All, []],
 ]);
 
-test('the message list leaves out a thread with nothing in the range or status', function () {
+test('the message list leaves out a thread with nothing in the range or status', function (): void {
     $root = InboxMessage::factory()->for($this->open, 'conversation')->answered()->create(['platform_created_at' => now()->subDays(20)]);
     InboxMessage::factory()->for($this->open, 'conversation')->answered()->create(['parent_id' => $root->id, 'root_id' => $root->id, 'platform_created_at' => now()->subDays(19)]);
 

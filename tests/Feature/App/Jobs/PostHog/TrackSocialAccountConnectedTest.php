@@ -14,7 +14,7 @@ use App\Services\PostHogService;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     enablePostHog();
 
     $this->account = Account::factory()->create();
@@ -26,7 +26,7 @@ beforeEach(function () {
     ]);
 });
 
-test('job is queued on the posthog queue with retries and a timeout', function () {
+test('job is queued on the posthog queue with retries and a timeout', function (): void {
     $job = new TrackSocialAccountConnected((string) Str::uuid(), (string) Str::uuid(), 'app.workspace.channels');
 
     expect($job->queue)->toBe('posthog')
@@ -34,7 +34,7 @@ test('job is queued on the posthog queue with retries and a timeout', function (
         ->and($job->timeout)->toBe(30);
 });
 
-test('handle captures social_account.connected with the channel properties', function () {
+test('handle captures social_account.connected with the channel properties', function (): void {
     Queue::fake();
 
     $socialAccount = SocialAccount::factory()->linkedinPage()->create(['workspace_id' => $this->workspace->id]);
@@ -54,7 +54,7 @@ test('handle captures social_account.connected with the channel properties', fun
         && $job->payload['properties']['$groups']['account'] === (string) $this->account->id);
 });
 
-test('handle attributes a connect without a user to the account owner', function () {
+test('handle attributes a connect without a user to the account owner', function (): void {
     Queue::fake();
 
     $socialAccount = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -66,7 +66,7 @@ test('handle attributes a connect without a user to the account owner', function
         && $job->payload['properties']['source'] === TrackSocialAccountConnected::SOURCE_TELEGRAM);
 });
 
-test('nth_channel counts channels across every workspace of the account', function () {
+test('nth_channel counts channels across every workspace of the account', function (): void {
     Queue::fake();
 
     $otherWorkspace = Workspace::factory()->create([
@@ -87,7 +87,7 @@ test('nth_channel counts channels across every workspace of the account', functi
     Queue::assertPushed(SendEvent::class, fn (SendEvent $job): bool => $job->payload['properties']['nth_channel'] === 3);
 });
 
-test('handle returns silently when the channel is gone', function () {
+test('handle returns silently when the channel is gone', function (): void {
     Queue::fake();
 
     (new TrackSocialAccountConnected((string) Str::uuid(), (string) $this->user->id, 'app.workspace.channels'))
@@ -96,7 +96,7 @@ test('handle returns silently when the channel is gone', function () {
     Queue::assertNothingPushed();
 });
 
-test('handle returns silently when PostHog is disabled', function () {
+test('handle returns silently when PostHog is disabled', function (): void {
     config(['services.posthog.enabled' => false]);
     Queue::fake();
 
@@ -108,7 +108,7 @@ test('handle returns silently when PostHog is disabled', function () {
     Queue::assertNothingPushed();
 });
 
-test('nth_channel breaks a created_at tie by id', function () {
+test('nth_channel breaks a created_at tie by id', function (): void {
     Queue::fake();
 
     $at = now()->startOfSecond();

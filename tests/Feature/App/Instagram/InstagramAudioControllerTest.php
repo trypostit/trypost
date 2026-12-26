@@ -10,7 +10,7 @@ use App\Support\Social\InstagramAudio;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['account_id' => $this->user->account_id, 'user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
@@ -27,7 +27,7 @@ beforeEach(function () {
     $this->graph = config('trypost.platforms.instagram-facebook.graph_api');
 });
 
-test('searches instagram music for an account connected through facebook', function () {
+test('searches instagram music for an account connected through facebook', function (): void {
     Http::fake([
         "{$this->graph}/ig_audio*" => Http::response(['audio' => [[
             'audio_id' => '1234567890',
@@ -60,7 +60,7 @@ test('searches instagram music for an account connected through facebook', funct
         && $request['access_token'] === 'page-token');
 });
 
-test('lists original sounds by their creator when music is unavailable', function () {
+test('lists original sounds by their creator when music is unavailable', function (): void {
     Http::fake([
         "{$this->graph}/ig_audio?audio_type=music*" => Http::response(['error' => ['code' => 10]], 400),
         "{$this->graph}/ig_audio?audio_type=original_sound*" => Http::response(['audio' => [[
@@ -86,7 +86,7 @@ test('lists original sounds by their creator when music is unavailable', functio
         ]]);
 });
 
-test('lists trending music without a search', function () {
+test('lists trending music without a search', function (): void {
     Http::fake(["{$this->graph}/ig_audio*" => Http::response(['audio' => []])]);
 
     $this->actingAs($this->user)
@@ -97,7 +97,7 @@ test('lists trending music without a search', function () {
     Http::assertSent(fn (Request $request): bool => ! str_contains($request->url(), 'search_query'));
 });
 
-test('reports a failed instagram music search', function () {
+test('reports a failed instagram music search', function (): void {
     Http::fake(["{$this->graph}/ig_audio*" => Http::response(['error' => ['code' => 10]], 400)]);
 
     $this->actingAs($this->user)
@@ -106,7 +106,7 @@ test('reports a failed instagram music search', function () {
         ->assertJsonValidationErrors(['q' => __('posts.form.instagram.music.search_failed')]);
 });
 
-test('asks an instagram account connected without facebook to link it', function () {
+test('asks an instagram account connected without facebook to link it', function (): void {
     $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     Http::fake();
 
@@ -118,7 +118,7 @@ test('asks an instagram account connected without facebook to link it', function
     Http::assertNothingSent();
 });
 
-test('offers no audio to an account of another network', function () {
+test('offers no audio to an account of another network', function (): void {
     $linkedIn = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn]);
     Http::fake();
 
@@ -127,7 +127,7 @@ test('offers no audio to an account of another network', function () {
     Http::assertNothingSent();
 });
 
-test('serves a repeated search from the cache', function () {
+test('serves a repeated search from the cache', function (): void {
     Http::fake(["{$this->graph}/ig_audio*" => Http::response(['audio' => [['audio_id' => 'music-1', 'title' => 'Track', 'audio_type' => 'music']]])]);
 
     $this->actingAs($this->user)->getJson(route('app.instagram.audio.index', ['account' => $this->account, 'q' => ' Track ']))->assertOk();
@@ -139,7 +139,7 @@ test('serves a repeated search from the cache', function () {
     Http::assertSentCount(2);
 });
 
-test('searches one catalogue when a type is given', function () {
+test('searches one catalogue when a type is given', function (): void {
     Http::fake(["{$this->graph}/ig_audio*" => Http::response(['audio' => []])]);
 
     $this->actingAs($this->user)
@@ -150,7 +150,7 @@ test('searches one catalogue when a type is given', function () {
     Http::assertSent(fn (Request $request): bool => $request['audio_type'] === 'music');
 });
 
-test('returns one audio asset with fresh links and keeps it for an hour', function () {
+test('returns one audio asset with fresh links and keeps it for an hour', function (): void {
     Http::fake(["{$this->graph}/846373660299207*" => Http::response([
         'audio_id' => '846373660299207',
         'title' => 'Grudge',
@@ -179,7 +179,7 @@ test('returns one audio asset with fresh links and keeps it for an hour', functi
     Http::assertSentCount(1);
 });
 
-test('refuses lookups past the workspace allowance without calling instagram', function () {
+test('refuses lookups past the workspace allowance without calling instagram', function (): void {
     Http::fake(["{$this->graph}/*" => Http::response(['audio' => []])]);
 
     foreach (range(1, InstagramAudio::LOOKUPS_PER_MINUTE) as $lookup) {
@@ -195,7 +195,7 @@ test('refuses lookups past the workspace allowance without calling instagram', f
     Http::assertSentCount(InstagramAudio::LOOKUPS_PER_MINUTE * 2);
 });
 
-test('hides an account from another workspace', function () {
+test('hides an account from another workspace', function (): void {
     $foreign = SocialAccount::factory()->create(['platform' => Platform::InstagramFacebook]);
     Http::fake();
 
@@ -206,7 +206,7 @@ test('hides an account from another workspace', function () {
     Http::assertNothingSent();
 });
 
-test('a search keeps only the music naming the searched words, before original sounds', function () {
+test('a search keeps only the music naming the searched words, before original sounds', function (): void {
     Http::fake([
         "{$this->graph}/ig_audio?audio_type=music*" => Http::response(['audio' => [
             ['audio_id' => 'unrelated', 'title' => 'Grudge', 'display_artist' => 'Tash'],
@@ -225,7 +225,7 @@ test('a search keeps only the music naming the searched words, before original s
         ->assertJsonPath('1.id', 'sound-1');
 });
 
-test('an original sound shows its creator picture as the cover', function () {
+test('an original sound shows its creator picture as the cover', function (): void {
     Http::fake([
         "{$this->graph}/ig_audio?audio_type=music*" => Http::response(['audio' => []]),
         "{$this->graph}/ig_audio?audio_type=original_sound*" => Http::response(['audio' => [
@@ -246,7 +246,7 @@ test('an original sound shows its creator picture as the cover', function () {
     Http::assertSentCount(3);
 });
 
-test('looks up creator pictures for the first ten original sounds and remembers a failed lookup', function () {
+test('looks up creator pictures for the first ten original sounds and remembers a failed lookup', function (): void {
     $sounds = collect(range(1, 12))->map(fn (int $i): array => ['audio_id' => "sound-{$i}", 'title' => "Sound {$i}", 'ig_username' => "creator{$i}"])->all();
 
     Http::fake([
@@ -261,7 +261,7 @@ test('looks up creator pictures for the first ten original sounds and remembers 
     Http::assertSentCount(2 + 10 + 2);
 });
 
-test('keeps a search missing a catalogue for a minute only', function () {
+test('keeps a search missing a catalogue for a minute only', function (): void {
     Http::fake([
         "{$this->graph}/ig_audio?audio_type=music*" => Http::response(['error' => ['code' => 2]], 500),
         "{$this->graph}/ig_audio?audio_type=original_sound*" => Http::response(['audio' => []]),
@@ -276,7 +276,7 @@ test('keeps a search missing a catalogue for a minute only', function () {
     Http::assertSentCount(4);
 });
 
-test('a failed creator picture lookup is skipped only by the account whose lookup failed', function () {
+test('a failed creator picture lookup is skipped only by the account whose lookup failed', function (): void {
     $other = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::InstagramFacebook,
@@ -300,7 +300,7 @@ test('a failed creator picture lookup is skipped only by the account whose looku
         ->assertJsonPath('0.cover_url', 'https://example.com/creator.jpg');
 });
 
-test('a search in a script without latin letters keeps only the music naming it', function (string $query, string $match) {
+test('a search in a script without latin letters keeps only the music naming it', function (string $query, string $match): void {
     Http::fake([
         "{$this->graph}/ig_audio?audio_type=music*" => Http::response(['audio' => [
             ['audio_id' => 'unrelated', 'title' => 'Grudge', 'display_artist' => 'Tash'],

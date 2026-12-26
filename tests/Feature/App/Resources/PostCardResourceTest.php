@@ -16,7 +16,7 @@ use App\Services\Social\InstagramPublisher;
 use App\Support\Social\FacebookAiLabel;
 use App\Support\Social\FacebookCover;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['account_id' => $this->user->account_id, 'user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
@@ -50,7 +50,7 @@ function postCardAsBefore(Post $post): array
     return $card;
 }
 
-test('a card keeps the shape of the post with its channel, labels and a short author', function () {
+test('a card keeps the shape of the post with its channel, labels and a short author', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $first = Post::factory()->forAccount($this->channel)->scheduled()->create(['user_id' => $this->user->id]);
     $second = Post::factory()->forAccount($this->channel)->failed()->create([
@@ -76,7 +76,7 @@ test('a card keeps the shape of the post with its channel, labels and a short au
         ->and($posts->first()->getHidden())->not->toContain('user', 'socialAccount');
 });
 
-test('a card without its relations loaded leaves them out', function () {
+test('a card without its relations loaded leaves them out', function (): void {
     $post = Post::factory()->forAccount($this->channel)->draft()->create(['user_id' => $this->user->id]);
 
     $card = PostCardResource::make($post->fresh())->resolve();
@@ -85,7 +85,7 @@ test('a card without its relations loaded leaves them out', function () {
         ->and($card)->toEqual([...$post->fresh()->toArray(), 'failure' => null, 'youtube_thumbnail_warning' => null, 'instagram_comment_skipped' => false, 'facebook_cover_warning' => false, 'facebook_ai_label_warning' => false]);
 });
 
-test('a rejected post keeps its failure when its context has no category', function () {
+test('a rejected post keeps its failure when its context has no category', function (): void {
     $post = Post::factory()->forAccount($this->channel)->failed()->create([
         'user_id' => $this->user->id,
         'error_context' => ['provider_state' => 'REJECTED', 'youtube_thumbnail_warning' => 'forbidden'],
@@ -97,7 +97,7 @@ test('a rejected post keeps its failure when its context has no category', funct
         ->and($card['youtube_thumbnail_warning'])->toBe('forbidden');
 });
 
-test('an instagram post published without its first comment shows the warning, not a failure', function () {
+test('an instagram post published without its first comment shows the warning, not a failure', function (): void {
     $post = Post::factory()->forAccount($this->channel)->published()->create(['user_id' => $this->user->id]);
     $post->writePublication(['error_context' => [InstagramPublisher::COMMENT_SKIPPED => true]]);
 
@@ -107,7 +107,7 @@ test('an instagram post published without its first comment shows the warning, n
         ->and($card['instagram_comment_skipped'])->toBeTrue();
 });
 
-test('a facebook video published without its cover shows the warning, not a failure', function () {
+test('a facebook video published without its cover shows the warning, not a failure', function (): void {
     $post = Post::factory()->forAccount($this->channel)->published()->create(['user_id' => $this->user->id]);
     FacebookCover::recordWarning($post, FacebookCover::failure(CoverFailure::Refused));
 
@@ -117,7 +117,7 @@ test('a facebook video published without its cover shows the warning, not a fail
         ->and($card['facebook_cover_warning'])->toBeTrue();
 });
 
-test('a facebook post published without its AI label shows the warning, not a failure', function () {
+test('a facebook post published without its AI label shows the warning, not a failure', function (): void {
     $post = Post::factory()->forAccount($this->channel)->published()->create(['user_id' => $this->user->id]);
     FacebookAiLabel::recordWarning($post, AiLabelFailure::Refused, ['category' => ErrorCategory::Permission->value]);
 
@@ -127,7 +127,7 @@ test('a facebook post published without its AI label shows the warning, not a fa
         ->and($card['facebook_ai_label_warning'])->toBeTrue();
 });
 
-test('a failure category the app does not know reads as no category', function () {
+test('a failure category the app does not know reads as no category', function (): void {
     $post = Post::factory()->forAccount($this->channel)->failed()->create([
         'user_id' => $this->user->id,
         'error_context' => ['category' => 'review_unconfirmed', 'failed_at' => now()->toIso8601String()],

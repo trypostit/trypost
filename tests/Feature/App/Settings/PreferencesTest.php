@@ -12,7 +12,7 @@ use App\Models\User;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
-test('the preferences page renders with the time zone options', function () {
+test('the preferences page renders with the time zone options', function (): void {
     $user = User::factory()->create();
 
     $this->actingAs($user)
@@ -23,11 +23,11 @@ test('the preferences page renders with the time zone options', function () {
             ->has('timezones'));
 });
 
-test('guests cannot open the preferences page', function () {
+test('guests cannot open the preferences page', function (): void {
     $this->get(route('app.settings.preferences'))->assertRedirect(route('login'));
 });
 
-test('new users get the default preferences', function () {
+test('new users get the default preferences', function (): void {
     $user = User::factory()->create()->fresh();
 
     expect($user->theme)->toBe(Theme::System)
@@ -36,7 +36,7 @@ test('new users get the default preferences', function () {
         ->and($user->default_post_action)->toBe(DefaultPostAction::Next);
 });
 
-test('each preference saves on its own', function (string $field, string $value, mixed $expected) {
+test('each preference saves on its own', function (string $field, string $value, mixed $expected): void {
     $user = User::factory()->create(['timezone' => 'Europe/Warsaw']);
 
     $this->actingAs($user)
@@ -57,7 +57,7 @@ test('each preference saves on its own', function (string $field, string $value,
     'time zone' => ['timezone', 'America/Sao_Paulo', 'America/Sao_Paulo'],
 ]);
 
-test('a JSON request saves one preference and answers with no content', function () {
+test('a JSON request saves one preference and answers with no content', function (): void {
     $user = User::factory()->create(['theme' => Theme::Dark]);
 
     $this->actingAs($user)
@@ -70,7 +70,7 @@ test('a JSON request saves one preference and answers with no content', function
         ->and($user->theme)->toBe(Theme::Dark);
 });
 
-test('a JSON request with an invalid value gets a 422', function () {
+test('a JSON request with an invalid value gets a 422', function (): void {
     $user = User::factory()->create();
 
     $this->actingAs($user)
@@ -81,7 +81,7 @@ test('a JSON request with an invalid value gets a 422', function () {
     expect($user->refresh()->default_post_action)->toBe(DefaultPostAction::Next);
 });
 
-test('invalid preference values are rejected', function (string $field, string $value) {
+test('invalid preference values are rejected', function (string $field, string $value): void {
     $user = User::factory()->create();
 
     $this->actingAs($user)
@@ -96,7 +96,7 @@ test('invalid preference values are rejected', function (string $field, string $
     ['theme', ''],
 ]);
 
-test('a new account reads the clock of its language', function (string $locale, string $email, TimeFormat $expected) {
+test('a new account reads the clock of its language', function (string $locale, string $email, TimeFormat $expected): void {
     config()->set('trypost.self_hosted', false);
 
     $this->post(route('register.store'), [
@@ -113,7 +113,7 @@ test('a new account reads the clock of its language', function (string $locale, 
     'portuguese' => ['pt-BR', 'ana-pt@example.com', TimeFormat::TwentyFourHour],
 ]);
 
-test('the shared time format is the stored one whatever the language', function () {
+test('the shared time format is the stored one whatever the language', function (): void {
     $user = User::factory()->timeFormat(TimeFormat::TwentyFourHour)->create(['locale' => Locale::English]);
 
     $this->actingAs($user)
@@ -121,7 +121,7 @@ test('the shared time format is the stored one whatever the language', function 
         ->assertInertia(fn (AssertableInertia $page) => $page->where('auth.user.time_format', '24h'));
 });
 
-test('the shared auth user exposes the preferences', function () {
+test('the shared auth user exposes the preferences', function (): void {
     $user = User::factory()
         ->theme(Theme::Dark)
         ->weekStartsOn(WeekStart::Sunday)
@@ -137,7 +137,7 @@ test('the shared auth user exposes the preferences', function () {
             ->where('auth.user.default_post_action', 'custom'));
 });
 
-test('the root view renders the dark class only for the dark theme', function (Theme $theme, bool $dark) {
+test('the root view renders the dark class only for the dark theme', function (Theme $theme, bool $dark): void {
     $user = User::factory()->theme($theme)->create();
 
     $html = $this->actingAs($user)->get(route('app.settings.preferences'))->getContent();
@@ -150,7 +150,7 @@ test('the root view renders the dark class only for the dark theme', function (T
     [Theme::System, false],
 ]);
 
-test('changing the language from preferences still syncs PostHog', function () {
+test('changing the language from preferences still syncs PostHog', function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
     Queue::fake();
 

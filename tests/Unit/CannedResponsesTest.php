@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-test('canned response variables fill the username as a mention, fall back to the handle, then to nothing, and leave any other braces as typed', function () {
+test('canned response variables fill the username as a mention, fall back to the handle, then to nothing, and leave any other braces as typed', function (): void {
     $content = 'Hi {name} ({first_name}, {username}) {unknown} { name }';
 
     $filled = callTypeScript('lib/app/cannedResponses', 'fillCannedResponse', [
@@ -20,7 +20,7 @@ test('canned response variables fill the username as a mention, fall back to the
     ]);
 });
 
-test('a canned response replaces the selected text, goes at the caret, or at the end without a field', function () {
+test('a canned response replaces the selected text, goes at the caret, or at the end without a field', function (): void {
     $inserted = callTypeScript('lib/app/cannedResponses', 'insertAtSelection', [
         ['Hello world!', 'there', ['selectionStart' => 6, 'selectionEnd' => 11]],
         ['Hello world!', 'big ', ['selectionStart' => 6, 'selectionEnd' => 6]],
@@ -34,7 +34,7 @@ test('a canned response replaces the selected text, goes at the caret, or at the
     ]);
 });
 
-test('only the known variables of a canned response are ranges', function () {
+test('only the known variables of a canned response are ranges', function (): void {
     expect(callTypeScript('lib/app/cannedResponses', 'cannedResponseVariableRanges', [
         ['Hi {first_name}! {foo} {name}'],
         ['No variables { name }'],
@@ -44,7 +44,7 @@ test('only the known variables of a canned response are ranges', function () {
     ]);
 });
 
-test('a caret inside a canned response variable snaps to its nearest edge', function () {
+test('a caret inside a canned response variable snaps to its nearest edge', function (): void {
     $content = 'Hi {first_name}! {foo}';
 
     expect(callTypeScript('lib/app/cannedResponses', 'snapCannedResponseCaret', [
@@ -52,7 +52,7 @@ test('a caret inside a canned response variable snaps to its nearest edge', func
     ]))->toBe([3, 3, 3, 15, 15, 19]);
 });
 
-test('a selection touching a canned response variable widens over all of it', function () {
+test('a selection touching a canned response variable widens over all of it', function (): void {
     $content = 'Hi {first_name} and {name}!';
 
     expect(callTypeScript('lib/app/cannedResponses', 'expandCannedResponseSelection', [
@@ -68,7 +68,7 @@ test('a selection touching a canned response variable widens over all of it', fu
     ]);
 });
 
-test('an arrow key jumps over a whole canned response variable and moves as usual elsewhere', function () {
+test('an arrow key jumps over a whole canned response variable and moves as usual elsewhere', function (): void {
     $content = 'Hi {name}!';
 
     expect(callTypeScript('lib/app/cannedResponses', 'cannedResponseCaretJump', [
@@ -77,7 +77,7 @@ test('an arrow key jumps over a whole canned response variable and moves as usua
     ]))->toBe([3, 9, 3, 9, null, null, null]);
 });
 
-test('deleting next to, inside or across a canned response variable removes all of it', function () {
+test('deleting next to, inside or across a canned response variable removes all of it', function (): void {
     $content = 'Hi {name}! {foo}';
     $caret = fn (int $offset): array => ['start' => $offset, 'end' => $offset];
 

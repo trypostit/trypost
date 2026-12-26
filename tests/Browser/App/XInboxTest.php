@@ -50,7 +50,7 @@ function xInboxComment(SocialAccount $channel): InboxMessage
     return $comment;
 }
 
-test('the owner turns the X inbox on from the channel settings', function () {
+test('the owner turns the X inbox on from the channel settings', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.channels.settings', $this->channel));
@@ -64,7 +64,7 @@ test('the owner turns the X inbox on from the channel settings', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the owner turns the X inbox off from the channel settings', function () {
+test('the owner turns the X inbox off from the channel settings', function (): void {
     $this->channel->forceFill(['x_inbox_enabled_at' => now()])->save();
     $this->actingAs($this->owner->fresh());
 
@@ -78,7 +78,7 @@ test('the owner turns the X inbox off from the channel settings', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('turning the X inbox on with an empty balance tells the owner the reads need funds', function () {
+test('turning the X inbox on with an empty balance tells the owner the reads need funds', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.channels.settings', $this->channel));
@@ -91,7 +91,7 @@ test('turning the X inbox on with an empty balance tells the owner the reads nee
     $page->assertVisible('@x-inbox-unfunded-top-up')->assertNoJavaScriptErrors();
 });
 
-test('the X inbox balance notice goes away once funds land and the owner comes back', function () {
+test('the X inbox balance notice goes away once funds land and the owner comes back', function (): void {
     $this->channel->forceFill(['x_inbox_enabled_at' => now()])->save();
     $this->actingAs($this->owner->fresh());
 
@@ -105,7 +105,7 @@ test('the X inbox balance notice goes away once funds land and the owner comes b
     $page->assertNoJavaScriptErrors();
 });
 
-test('the X inbox balance notice goes away as soon as the owner turns the inbox off', function () {
+test('the X inbox balance notice goes away as soon as the owner turns the inbox off', function (): void {
     $this->channel->forceFill(['x_inbox_enabled_at' => now()])->save();
     $this->actingAs($this->owner->fresh());
 
@@ -121,7 +121,7 @@ test('the X inbox balance notice goes away as soon as the owner turns the inbox 
     $page->assertMissing('@x-inbox-unfunded-top-up')->assertNoJavaScriptErrors();
 });
 
-test('the switch is disabled while a save is in flight', function () {
+test('the switch is disabled while a save is in flight', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.channels.settings', $this->channel));
@@ -135,7 +135,7 @@ test('the switch is disabled while a save is in flight', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a server value that arrives while a save runs does not move the switch', function () {
+test('a server value that arrives while a save runs does not move the switch', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.channels.settings', $this->channel));
@@ -158,7 +158,7 @@ test('a server value that arrives while a save runs does not move the switch', f
     $page->assertNoJavaScriptErrors();
 });
 
-test('a save the server refuses puts the switch back and says so', function () {
+test('a save the server refuses puts the switch back and says so', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.channels.settings', $this->channel));
@@ -173,7 +173,7 @@ test('a save the server refuses puts the switch back and says so', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a save that never reaches the server puts the switch back and says so', function () {
+test('a save that never reaches the server puts the switch back and says so', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.channels.settings', $this->channel));
@@ -188,7 +188,7 @@ test('a save that never reaches the server puts the switch back and says so', fu
     $page->assertNoJavaScriptErrors();
 });
 
-test('a member sees who can turn it on', function () {
+test('a member sees who can turn it on', function (): void {
     $admin = workspaceMember($this->workspace, 'admin');
     connectAiTo($admin);
     $this->actingAs($admin);
@@ -201,7 +201,7 @@ test('a member sees who can turn it on', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the switch is hidden with the wallet off', function () {
+test('the switch is hidden with the wallet off', function (): void {
     config()->set('trypost.wallet.enabled', false);
     $this->actingAs($this->owner->fresh());
 
@@ -211,7 +211,7 @@ test('the switch is hidden with the wallet off', function () {
     $page->assertMissing('@x-inbox-toggle')->assertNoJavaScriptErrors();
 });
 
-test('the switch is hidden while every X inbox tab is off', function () {
+test('the switch is hidden while every X inbox tab is off', function (): void {
     setInboxNetworksEnabled(false);
     $this->actingAs($this->owner->fresh());
 
@@ -221,7 +221,7 @@ test('the switch is hidden while every X inbox tab is off', function () {
     $page->assertMissing('@x-inbox-toggle')->assertNoJavaScriptErrors();
 });
 
-test('the reply box of an X conversation is disabled with the balance warning when the wallet cannot cover a reply', function () {
+test('the reply box of an X conversation is disabled with the balance warning when the wallet cannot cover a reply', function (): void {
     xInboxComment($this->channel);
     $this->actingAs($this->owner->fresh());
 
@@ -234,7 +234,7 @@ test('the reply box of an X conversation is disabled with the balance warning wh
     $page->assertVisible('@inbox-reply-x-balance-top-up')->assertNoJavaScriptErrors();
 });
 
-test('a funded reply box sends and warns about the price of a link', function () {
+test('a funded reply box sends and warns about the price of a link', function (): void {
     xInboxComment($this->channel);
     $this->actingAs($this->owner->fresh());
     setSignedInWalletBalance(1_000_000);
@@ -251,7 +251,7 @@ test('a funded reply box sends and warns about the price of a link', function ()
     $page->assertNoJavaScriptErrors();
 });
 
-test('a member reads who can add funds in the reply box', function () {
+test('a member reads who can add funds in the reply box', function (): void {
     xInboxComment($this->channel);
     $admin = workspaceMember($this->workspace, 'admin');
     connectAiTo($admin);
@@ -263,7 +263,7 @@ test('a member reads who can add funds in the reply box', function () {
     $page->assertMissing('@inbox-reply-x-balance-top-up')->assertNoJavaScriptErrors();
 });
 
-test('the message box of an X conversation is disabled with the balance warning when the wallet cannot cover a message', function () {
+test('the message box of an X conversation is disabled with the balance warning when the wallet cannot cover a message', function (): void {
     $this->channel->forceFill(['x_inbox_enabled_at' => now()->subHour()])->save();
     $conversation = InboxConversation::factory()->create([
         'social_account_id' => $this->channel->id,
@@ -290,7 +290,7 @@ test('the message box of an X conversation is disabled with the balance warning 
     $page->assertNoJavaScriptErrors();
 });
 
-test('an unconfirmed reply offers no retry', function () {
+test('an unconfirmed reply offers no retry', function (): void {
     $comment = xInboxComment($this->channel);
     InboxMessage::factory()->outbound()->for($comment->conversation, 'conversation')->create([
         'parent_id' => $comment->id,
@@ -311,7 +311,7 @@ test('an unconfirmed reply offers no retry', function () {
     $page->assertMissing('@inbox-comment-retry')->assertNoJavaScriptErrors();
 });
 
-test('a channel inbox shows its messages tab and asks to reconnect when the channel has not granted direct messages', function () {
+test('a channel inbox shows its messages tab and asks to reconnect when the channel has not granted direct messages', function (): void {
     $channel = SocialAccount::factory()->x()->withInboxCommentScopes()->create([
         'workspace_id' => $this->workspace->id,
         'username' => 'nodms',
@@ -350,7 +350,7 @@ function xInboxDirectConversation(SocialAccount $channel): InboxConversation
     return $conversation;
 }
 
-test('a toggle the server never saves goes back and says so', function () {
+test('a toggle the server never saves goes back and says so', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.channels.settings', $this->channel));
@@ -365,7 +365,7 @@ test('a toggle the server never saves goes back and says so', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('an unconfirmed direct message offers no retry', function () {
+test('an unconfirmed direct message offers no retry', function (): void {
     $conversation = xInboxDirectConversation($this->channel);
     InboxMessage::factory()->outbound()->for($conversation, 'conversation')->create([
         'delivery_status' => DeliveryStatus::Failed,
@@ -380,7 +380,7 @@ test('an unconfirmed direct message offers no retry', function () {
     $page->assertMissing('@inbox-direct-message-retry')->assertNoJavaScriptErrors();
 });
 
-test('the reply box warning goes away once funds land and the owner comes back', function () {
+test('the reply box warning goes away once funds land and the owner comes back', function (): void {
     xInboxComment($this->channel);
     $this->actingAs($this->owner->fresh());
 
@@ -396,7 +396,7 @@ test('the reply box warning goes away once funds land and the owner comes back',
     $page->assertNoJavaScriptErrors();
 });
 
-test('the reply box warning goes away once funds land while the owner stays on the page', function () {
+test('the reply box warning goes away once funds land while the owner stays on the page', function (): void {
     xInboxComment($this->channel);
     $this->actingAs($this->owner->fresh());
 
@@ -409,7 +409,7 @@ test('the reply box warning goes away once funds land while the owner stays on t
     $page->assertNoJavaScriptErrors();
 });
 
-test('the message box warning goes away once funds land and the owner comes back', function () {
+test('the message box warning goes away once funds land and the owner comes back', function (): void {
     xInboxDirectConversation($this->channel);
     $this->actingAs($this->owner->fresh());
 
@@ -423,7 +423,7 @@ test('the message box warning goes away once funds land and the owner comes back
     $page->assertNoJavaScriptErrors();
 });
 
-test('an owner on the trial without a card is asked to subscribe in the reply box', function () {
+test('an owner on the trial without a card is asked to subscribe in the reply box', function (): void {
     xInboxComment($this->channel);
     $this->workspace->account->subscriptions()->delete();
     $this->workspace->account->forceFill(['trial_ends_at' => now()->addDays(5)])->save();
@@ -437,7 +437,7 @@ test('an owner on the trial without a card is asked to subscribe in the reply bo
         ->assertNoJavaScriptErrors();
 });
 
-test('coming back to the channel settings with both X notices short of funds reads the balance once', function () {
+test('coming back to the channel settings with both X notices short of funds reads the balance once', function (): void {
     $this->channel->forceFill(['x_inbox_enabled_at' => now(), 'x_analytics_enabled_at' => now()])->save();
     $this->actingAs($this->owner->fresh());
 

@@ -110,7 +110,7 @@ function publishListPost(User $user, Workspace $workspace, SocialAccount $channe
     ]);
 }
 
-test('each tab shows the skeleton, never the empty state, until its cards arrive', function () {
+test('each tab shows the skeleton, never the empty state, until its cards arrive', function (): void {
     [$user, $workspace, $channel] = publishListSetup();
     $posts = collect(['queue', 'approvals', 'drafts', 'sent'])
         ->mapWithKeys(fn (string $tab): array => [$tab => publishListPost($user, $workspace, $channel, $tab)]);
@@ -146,7 +146,7 @@ test('each tab shows the skeleton, never the empty state, until its cards arrive
     $page->assertNoJavaScriptErrors();
 });
 
-test('a tab without data shows its empty state and never the skeleton', function (string $scope) {
+test('a tab without data shows its empty state and never the skeleton', function (string $scope): void {
     [$user, , $channel] = publishListSetup();
     $channel->update(['posting_schedule' => PostingSchedule::empty()]);
     $url = fn (string $tab): string => $scope === 'channel'
@@ -170,7 +170,7 @@ test('a tab without data shows its empty state and never the skeleton', function
     $page->assertNoJavaScriptErrors();
 })->with(['all', 'channel']);
 
-test('the channel queue skeleton is a plain list while the posting times are hidden', function () {
+test('the channel queue skeleton is a plain list while the posting times are hidden', function (): void {
     [$user, $workspace, $channel] = publishListSetup();
     $post = publishListPost($user, $workspace, $channel, 'queue');
     $this->actingAs($user);
@@ -194,7 +194,7 @@ test('the channel queue skeleton is a plain list while the posting times are hid
     $page->assertVisible("@post-card-{$post->id}")->assertNoJavaScriptErrors();
 });
 
-test('the deferred list keeps appending pages on scroll', function () {
+test('the deferred list keeps appending pages on scroll', function (): void {
     [$user, $workspace, $channel] = publishListSetup();
     $perPage = (int) config('app.pagination.default');
 
@@ -221,7 +221,7 @@ test('the deferred list keeps appending pages on scroll', function () {
     $page->assertMissing('@publish-list-skeleton-drafts')->assertNoJavaScriptErrors();
 });
 
-test('deleting a draft keeps the list on screen without the skeleton', function () {
+test('deleting a draft keeps the list on screen without the skeleton', function (): void {
     [$user, $workspace, $channel] = publishListSetup();
     $deleted = publishListPost($user, $workspace, $channel, 'drafts');
     $kept = publishListPost($user, $workspace, $channel, 'drafts');

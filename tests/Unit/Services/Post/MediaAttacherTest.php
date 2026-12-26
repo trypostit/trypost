@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Storage;
 // Public IP literals let SafeHttpFetcher's SSRF guard pass without a real DNS
 // lookup; Http::fake intercepts the request before any network I/O.
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 
     $this->user = User::factory()->create();
@@ -25,7 +25,7 @@ beforeEach(function () {
     ]);
 });
 
-test('attaches a media item downloaded from a public url', function () {
+test('attaches a media item downloaded from a public url', function (): void {
     Http::fake([
         'https://93.184.216.34/photo.png' => Http::response(
             file_get_contents(__DIR__.'/../../../fixtures/1x1.png'),
@@ -45,7 +45,7 @@ test('attaches a media item downloaded from a public url', function () {
         ->and(Media::query()->temporaryUploads()->count())->toBe(0);
 });
 
-test('blocks a private-network url and never requests it', function () {
+test('blocks a private-network url and never requests it', function (): void {
     Http::fake();
 
     $result = app(MediaAttacher::class)->attachFromUrls($this->post, [
@@ -59,7 +59,7 @@ test('blocks a private-network url and never requests it', function () {
     expect(Media::where('mediable_id', $this->workspace->id)->count())->toBe(0);
 });
 
-test('attempts the internal fetch when allow_private_network is enabled', function () {
+test('attempts the internal fetch when allow_private_network is enabled', function (): void {
     config(['trypost.security.allow_private_network' => true]);
 
     Http::fake([
@@ -80,7 +80,7 @@ test('attempts the internal fetch when allow_private_network is enabled', functi
     Http::assertSent(fn ($request) => str_contains($request->url(), '127.0.0.1'));
 });
 
-test('downloads are requested uncompressed and a compressed body is rejected without leaving a temp file', function () {
+test('downloads are requested uncompressed and a compressed body is rejected without leaving a temp file', function (): void {
     $body = gzencode(str_repeat('0', 4096));
     Http::fake(['https://93.184.216.34/photo.png' => Http::response($body, 200, ['Content-Type' => 'image/png', 'Content-Encoding' => 'gzip'])]);
     $before = glob(sys_get_temp_dir().'/media_*') ?: [];
@@ -98,7 +98,7 @@ test('downloads are requested uncompressed and a compressed body is rejected wit
         ->and($leftovers)->toBe([]);
 });
 
-test('a url that redirects is refused and the redirect target is never requested', function () {
+test('a url that redirects is refused and the redirect target is never requested', function (): void {
     Http::fake([
         'https://93.184.216.34/photo.png' => Http::response('', 302, ['Location' => 'https://93.184.216.35/photo.png']),
         'https://93.184.216.35/*' => Http::response(file_get_contents(__DIR__.'/../../../fixtures/1x1.png')),
@@ -114,7 +114,7 @@ test('a url that redirects is refused and the redirect target is never requested
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '93.184.216.35'));
 });
 
-test('an rss image follows a redirect', function () {
+test('an rss image follows a redirect', function (): void {
     Http::fake([
         'https://93.184.216.34/photo.png' => Http::response('', 302, ['Location' => 'https://93.184.216.35/photo.png']),
         'https://93.184.216.35/*' => Http::response(file_get_contents(__DIR__.'/../../../fixtures/1x1.png')),

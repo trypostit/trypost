@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     setInboxNetworksEnabled(true);
     Http::fake(['*' => Http::response([])]);
@@ -44,14 +44,14 @@ beforeEach(function () {
     ]]];
 });
 
-test('every Meta driver sends direct messages', function (Platform $platform) {
+test('every Meta driver sends direct messages', function (Platform $platform): void {
     $driver = app(InboxDrivers::class)->forPlatform($platform);
 
     expect($driver)->toBeInstanceOf(DirectMessageDriver::class)
         ->and($driver->conversationKinds())->toContain(ConversationKind::DirectMessage);
 })->with([Platform::Instagram, Platform::InstagramFacebook, Platform::Facebook]);
 
-test('a messaging webhook event lands as a direct message and its echo as outbound', function () {
+test('a messaging webhook event lands as a direct message and its echo as outbound', function (): void {
     expect(HandleMetaWebhook::isRelevant($this->messaging))->toBeTrue();
 
     HandleMetaWebhook::dispatchSync($this->messaging);
@@ -64,7 +64,7 @@ test('a messaging webhook event lands as a direct message and its echo as outbou
         ->and($conversation->open_count)->toBe(0);
 });
 
-test('a webhook share, story reply and unsupported message are stored with what they carry', function () {
+test('a webhook share, story reply and unsupported message are stored with what they carry', function (): void {
     $event = fn (string $mid, array $message): array => ['sender' => ['id' => 'igsid-9'], 'recipient' => ['id' => 'ig-me'], 'timestamp' => 1760608800000, 'message' => ['mid' => $mid, ...$message]];
 
     HandleMetaWebhook::dispatchSync(['object' => 'instagram', 'entry' => [['id' => 'ig-me', 'time' => 1760608800000, 'messaging' => [
@@ -79,7 +79,7 @@ test('a webhook share, story reply and unsupported message are stored with what 
         ->and(InboxMessage::query()->where('platform_message_id', 'mid-story')->value('body'))->toBe('Love it');
 });
 
-test('a reaction webhook lands on the message it is about and an unreact removes it', function () {
+test('a reaction webhook lands on the message it is about and an unreact removes it', function (): void {
     HandleMetaWebhook::dispatchSync($this->messaging);
     $reaction = fn (string $action): array => ['object' => 'instagram', 'entry' => [['id' => 'ig-me', 'time' => 1760608800000, 'messaging' => [
         ['sender' => ['id' => 'igsid-9'], 'recipient' => ['id' => 'ig-me'], 'timestamp' => 1760608900000, 'reaction' => ['mid' => 'mid-2', 'action' => $action, 'reaction' => 'love', 'emoji' => '❤️']],
@@ -96,7 +96,7 @@ test('a reaction webhook lands on the message it is about and an unreact removes
     expect(InboxMessage::query()->where('platform_message_id', 'mid-2')->sole()->reactions)->toBeNull();
 });
 
-test('a reaction delivered after a newer event of the same person never undoes it', function (array $deliveries, ?array $expected) {
+test('a reaction delivered after a newer event of the same person never undoes it', function (array $deliveries, ?array $expected): void {
     HandleMetaWebhook::dispatchSync($this->messaging);
     $reactedAt = now()->subMinutes(5);
 
@@ -111,7 +111,7 @@ test('a reaction delivered after a newer event of the same person never undoes i
     'a reaction after an older unreact' => [[[0, 'unreact', null], [1, 'react', '❤️']], [['emoji' => '❤️', 'user_id' => 'igsid-9']]],
 ]);
 
-test('a reaction without its own timestamp is timed by its entry, in milliseconds, so a later unreact still removes it', function () {
+test('a reaction without its own timestamp is timed by its entry, in milliseconds, so a later unreact still removes it', function (): void {
     $this->freezeTime();
     HandleMetaWebhook::dispatchSync($this->messaging);
     $untimed = metaReactionWebhook('igsid-9', now()->subMinute(), 'react', '❤️');
@@ -127,7 +127,7 @@ test('a reaction without its own timestamp is timed by its entry, in millisecond
         ->and(data_get($message->reaction_times, 'igsid-9'))->toBe(now()->getTimestampMs());
 });
 
-test('reactions of two people delivered separately both land, each written under the message lock', function () {
+test('reactions of two people delivered separately both land, each written under the message lock', function (): void {
     HandleMetaWebhook::dispatchSync($this->messaging);
     $lockedReads = collect();
     DB::listen(function (QueryExecuted $query) use ($lockedReads): void {
@@ -145,7 +145,7 @@ test('reactions of two people delivered separately both land, each written under
     ])->and($lockedReads)->toHaveCount(2);
 });
 
-test('a Messenger event reaches the Page', function () {
+test('a Messenger event reaches the Page', function (): void {
     $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     $page->update(['scopes' => [...$page->scopes, 'pages_messaging']]);
 
@@ -158,7 +158,7 @@ test('a Messenger event reaches the Page', function () {
         ->platform_conversation_id->toBe('psid-1');
 });
 
-test('messaging events are ignored while the inbox is disabled or the scope is missing', function () {
+test('messaging events are ignored while the inbox is disabled or the scope is missing', function (): void {
     setInboxNetworksEnabled(false);
     Http::fake();
 
@@ -174,7 +174,7 @@ test('messaging events are ignored while the inbox is disabled or the scope is m
     Http::assertNothingSent();
 });
 
-test('the connect flow asks for direct message scopes only while the inbox is enabled', function (string $route, string $network, string $scope) {
+test('the connect flow asks for direct message scopes only while the inbox is enabled', function (string $route, string $network, string $scope): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $user->update(['current_workspace_id' => $workspace->id]);
@@ -192,7 +192,7 @@ test('the connect flow asks for direct message scopes only while the inbox is en
     'facebook' => ['app.social.facebook.connect', 'facebook', 'pages_messaging'],
 ]);
 
-test('the webhook subscription adds the message fields once direct messages are granted', function () {
+test('the webhook subscription adds the message fields once direct messages are granted', function (): void {
     $graph = config('trypost.platforms.facebook.graph_api');
     $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     Http::fake([
@@ -211,7 +211,7 @@ test('the webhook subscription adds the message fields once direct messages are 
     Http::assertSent(fn (Request $request) => $request->method() === 'POST' && str_contains($request->url(), '/me/subscribed_apps') && $request['subscribed_fields'] === 'comments,live_comments,messages,message_reactions');
 });
 
-test('a Page subscription keeps the fields the app already has there', function (Platform $platform, array $existing, string $expected) {
+test('a Page subscription keeps the fields the app already has there', function (Platform $platform, array $existing, string $expected): void {
     config()->set('services.facebook.client_id', 'our-app');
     $graph = config('trypost.platforms.facebook.graph_api');
     $account = $platform === Platform::Facebook
@@ -233,7 +233,7 @@ test('a Page subscription keeps the fields the app already has there', function 
     'instagram via facebook keeps the Page messages' => [Platform::InstagramFacebook, ['messages', 'message_echoes'], 'messages,message_echoes,feed'],
 ]);
 
-test('the webhook subscription leaves the message fields out while the Messages tab is off, even when direct messages are granted', function () {
+test('the webhook subscription leaves the message fields out while the Messages tab is off, even when direct messages are granted', function (): void {
     $graph = config('trypost.platforms.facebook.graph_api');
     $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     $page->update(['scopes' => [...$page->scopes, 'pages_messaging']]);

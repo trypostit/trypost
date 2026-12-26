@@ -16,7 +16,7 @@ function notificationPreferencesUser(): User
     return $user->fresh();
 }
 
-test('a switch saves on its own, survives a reload, and there is no save button', function () {
+test('a switch saves on its own, survives a reload, and there is no save button', function (): void {
     $user = notificationPreferencesUser();
     $this->actingAs($user);
 
@@ -37,7 +37,7 @@ test('a switch saves on its own, survives a reload, and there is no save button'
         ->assertNoJavaScriptErrors();
 });
 
-test('two switches toggled quickly both persist', function () {
+test('two switches toggled quickly both persist', function (): void {
     $user = notificationPreferencesUser();
     $this->actingAs($user);
 
@@ -53,7 +53,7 @@ test('two switches toggled quickly both persist', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the comments and reviews switch shows with the inbox on and saves on its own', function () {
+test('the comments and reviews switch shows with the inbox on and saves on its own', function (): void {
     setInboxNetworksEnabled(true);
     $user = notificationPreferencesUser();
     $this->actingAs($user);
@@ -69,7 +69,7 @@ test('the comments and reviews switch shows with the inbox on and saves on its o
     $page->assertNoJavaScriptErrors();
 });
 
-test('the comments and reviews switch is hidden while the inbox is disabled', function () {
+test('the comments and reviews switch is hidden while the inbox is disabled', function (): void {
     useInboxFeatureClass();
     $user = notificationPreferencesUser();
     $this->actingAs($user);

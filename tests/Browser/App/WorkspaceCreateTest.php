@@ -7,7 +7,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
 
-test('a workspace is created from its name alone', function () {
+test('a workspace is created from its name alone', function (): void {
     config(['trypost.self_hosted' => true]);
 
     $user = User::factory()->create();
@@ -27,7 +27,7 @@ test('a workspace is created from its name alone', function () {
     expect(Workspace::where('name', 'Second')->exists())->toBeTrue();
 });
 
-test('a legacy subscriber opens new workspace from the menu and creates a second one', function () {
+test('a legacy subscriber opens new workspace from the menu and creates a second one', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $user = User::factory()->create();

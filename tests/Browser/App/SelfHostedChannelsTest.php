@@ -14,7 +14,7 @@ use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use Stripe\Subscription as StripeSubscription;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => true]);
     test()->mock(PreviewChannelCharge::class)->shouldNotReceive('execute');
     test()->mock(ApplyChannelCount::class)->shouldNotReceive('execute', 'movePlan');
@@ -63,7 +63,7 @@ function selfHostedFacebookPage(): void
     ]);
 }
 
-test('a self-hosted install past every plan opens the app with no review and no payment notice', function () {
+test('a self-hosted install past every plan opens the app with no review and no payment notice', function (): void {
     $this->actingAs(selfHostedOwnerPastEveryCap());
 
     $page = visit(route('app.calendar'));
@@ -74,7 +74,7 @@ test('a self-hosted install past every plan opens the app with no review and no 
         ->assertNoJavaScriptErrors();
 });
 
-test('a self-hosted install past every plan opens the networks without asking to pay', function () {
+test('a self-hosted install past every plan opens the networks without asking to pay', function (): void {
     $this->actingAs(selfHostedOwnerPastEveryCap());
 
     $page = visit(route('app.workspace.channels'));
@@ -85,7 +85,7 @@ test('a self-hosted install past every plan opens the networks without asking to
     $page->assertMissing('@channel-charge-dialog')->assertNoJavaScriptErrors();
 });
 
-test('a self-hosted install past every plan gets the telegram code without asking to pay', function () {
+test('a self-hosted install past every plan gets the telegram code without asking to pay', function (): void {
     config()->set('trypost.platforms.telegram.bot_username', 'TryPost_Bot');
     $this->actingAs(selfHostedOwnerPastEveryCap());
 
@@ -101,7 +101,7 @@ test('a self-hosted install past every plan gets the telegram code without askin
         ->assertNoJavaScriptErrors();
 });
 
-test('a self-hosted install past every plan connects straight from the network login', function () {
+test('a self-hosted install past every plan connects straight from the network login', function (): void {
     $owner = selfHostedOwnerPastEveryCap();
     $this->actingAs($owner);
     selfHostedFacebookPage();

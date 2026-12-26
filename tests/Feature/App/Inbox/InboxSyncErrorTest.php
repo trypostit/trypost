@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     Exceptions::fake();
@@ -45,7 +45,7 @@ function failCommentSync(SocialAccount $account, array $error, int $status = 403
     return InboxSyncState::query()->where('social_account_id', $account->id)->where('kind', ConversationKind::Comment)->sole();
 }
 
-test('a Meta permission error is a permission sync error, read by its code', function (array $error) {
+test('a Meta permission error is a permission sync error, read by its code', function (array $error): void {
     $state = failCommentSync(facebookInboxChannel(), $error);
 
     expect($state->sync_error)->toBe(SyncError::PermissionMissing)
@@ -57,7 +57,7 @@ test('a Meta permission error is a permission sync error, read by its code', fun
     'end of the range' => [['message' => '(#299) Missing permission', 'type' => 'OAuthException', 'code' => 299]],
 ]);
 
-test('a Meta permission error while reading comments is read by its code', function () {
+test('a Meta permission error while reading comments is read by its code', function (): void {
     $account = facebookInboxChannel();
     Http::fake([
         "{$this->graph}/page-1/published_posts*" => Http::response(['data' => [['id' => 'page-1_post-1', 'created_time' => now()->subDay()->toIso8601String()]]]),
@@ -76,7 +76,7 @@ dataset('meta comment channels', [
     'threads' => [fn (): SocialAccount => SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['token_expires_at' => null])],
 ]);
 
-test('a publications list refusing the token marks the channel expired and counts no sync failure', function (Closure $channel) {
+test('a publications list refusing the token marks the channel expired and counts no sync failure', function (Closure $channel): void {
     $account = $channel();
 
     failCommentSync($account, ['message' => 'Error validating access token', 'type' => 'OAuthException', 'code' => 190], 400);
@@ -86,7 +86,7 @@ test('a publications list refusing the token marks the channel expired and count
     Exceptions::assertNotReported(AnalyticsCollectionException::class);
 })->with('meta comment channels');
 
-test('a publications list that is rate limited or down defers the sync as a passing failure', function (Closure $channel, array $error, int $status) {
+test('a publications list that is rate limited or down defers the sync as a passing failure', function (Closure $channel, array $error, int $status): void {
     $account = $channel();
 
     $state = failCommentSync($account, $error, $status);
@@ -103,14 +103,14 @@ test('a publications list that is rate limited or down defers the sync as a pass
     'server error' => [['message' => 'An unexpected error has occurred', 'type' => 'OAuthException', 'code' => 2], 500],
 ]);
 
-test('an error whose text speaks of permissions is not a permission error without the code', function () {
+test('an error whose text speaks of permissions is not a permission error without the code', function (): void {
     $state = failCommentSync(facebookInboxChannel(), ['message' => 'Missing permission to read this object', 'type' => 'GraphMethodException', 'code' => 100], 400);
 
     expect($state->sync_error)->toBeNull()
         ->and($state->syncError())->toBeNull();
 });
 
-test('a permission error on a network outside Meta is not read as one', function () {
+test('a permission error on a network outside Meta is not read as one', function (): void {
     $account = SocialAccount::factory()->bluesky()->create();
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->andThrow(new BlueskyPublishException(
@@ -122,7 +122,7 @@ test('a permission error on a network outside Meta is not read as one', function
     expect(InboxSyncState::query()->sole()->syncError())->toBeNull();
 });
 
-test('three failures in a row read as failing and a good sync clears every error', function () {
+test('three failures in a row read as failing and a good sync clears every error', function (): void {
     $account = SocialAccount::factory()->bluesky()->create();
     $driver = $this->mock(BlueskyInboxDriver::class);
     $driver->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment]);
@@ -145,7 +145,7 @@ test('three failures in a row read as failing and a good sync clears every error
         ->and($state->last_synced_at)->not->toBeNull();
 });
 
-test('messages turned off by the account owner read as messages unavailable', function () {
+test('messages turned off by the account owner read as messages unavailable', function (): void {
     Http::fake([config('trypost.platforms.instagram-facebook.graph_api').'/*' => Http::response(['error' => [
         'message' => '(#200) The account owner has disabled access to instagram direct messages.',
         'type' => 'OAuthException', 'code' => 200, 'error_subcode' => 2534041,
@@ -157,7 +157,7 @@ test('messages turned off by the account owner read as messages unavailable', fu
     expect(InboxSyncState::query()->where('social_account_id', $account->id)->sole()->syncError())->toBe(SyncError::MessagesUnavailable);
 });
 
-test('the inbox page gives every channel the sync state of each kind it syncs', function () {
+test('the inbox page gives every channel the sync state of each kind it syncs', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -178,7 +178,7 @@ test('the inbox page gives every channel the sync state of each kind it syncs', 
             ]));
 });
 
-test('a Bluesky read refused for a dead session expires the channel and keeps the cursor', function () {
+test('a Bluesky read refused for a dead session expires the channel and keeps the cursor', function (): void {
     Http::fake([
         config('trypost.platforms.bluesky.public_appview').'/*' => Http::response([]),
         config('trypost.platforms.bluesky.default_service').'/xrpc/*' => Http::response(['error' => 'ExpiredToken', 'message' => 'Token has expired'], 400),
@@ -195,7 +195,7 @@ test('a Bluesky read refused for a dead session expires the channel and keeps th
     Exceptions::assertNothingReported();
 });
 
-test('a Bluesky rate limit waits for its reset without being reported and keeps the cursor', function () {
+test('a Bluesky rate limit waits for its reset without being reported and keeps the cursor', function (): void {
     $this->freezeSecond();
     Http::fake([
         config('trypost.platforms.bluesky.public_appview').'/*' => Http::response([]),
@@ -216,7 +216,7 @@ test('a Bluesky rate limit waits for its reset without being reported and keeps 
     Exceptions::assertNothingReported();
 });
 
-test('a post whose comments Graph refuses fails the whole comment sync and stores none of the comments read before it', function () {
+test('a post whose comments Graph refuses fails the whole comment sync and stores none of the comments read before it', function (): void {
     $account = facebookInboxChannel();
     Http::fake([
         "{$this->graph}/page-1/published_posts*" => Http::response(['data' => [

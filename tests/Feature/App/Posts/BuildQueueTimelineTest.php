@@ -13,7 +13,7 @@ use App\Models\WorkspaceLabel;
 use App\Support\PostingSchedule;
 use Carbon\CarbonImmutable;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-05 10:00:00', 'UTC'));
 
     $this->user = User::factory()->create();
@@ -68,7 +68,7 @@ function buildTimelineSummary(array $groups): array
     );
 }
 
-test('an empty channel shows its slots grouped by day', function () {
+test('an empty channel shows its slots grouped by day', function (): void {
     $groups = buildTimeline($this);
 
     expect(array_column($groups, 'date'))->toBe(['2026-10-05', '2026-10-06', '2026-10-07'])
@@ -80,7 +80,7 @@ test('an empty channel shows its slots grouped by day', function () {
         ]);
 });
 
-test('a queued post replaces the slot it occupies', function () {
+test('a queued post replaces the slot it occupies', function (): void {
     $post = buildTimelinePost($this->channel, '2026-10-05 12:00:00');
 
     $monday = buildTimeline($this)[0];
@@ -90,19 +90,19 @@ test('a queued post replaces the slot it occupies', function () {
         ->and($monday['items'][0]['channel_id'])->toBe($this->channel->id);
 });
 
-test('a custom post on a slot instant occupies that slot', function () {
+test('a custom post on a slot instant occupies that slot', function (): void {
     buildTimelinePost($this->channel, '2026-10-05 12:00:00', ['schedule_mode' => ScheduleMode::Custom]);
 
     expect(buildTimelineSummary([buildTimeline($this)[0]])[0]['2026-10-05'])->toBe(['post@12:00', 'slot@18:00']);
 });
 
-test('a queued post off the slot grid keeps its own time and both slots remain', function () {
+test('a queued post off the slot grid keeps its own time and both slots remain', function (): void {
     buildTimelinePost($this->channel, '2026-10-05 13:37:00');
 
     expect(buildTimelineSummary([buildTimeline($this)[0]])[0]['2026-10-05'])->toBe(['slot@12:00', 'post@13:37', 'slot@18:00']);
 });
 
-test('days are grouped in the display time zone', function () {
+test('days are grouped in the display time zone', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-05 00:00:00', 'UTC'));
     $channel = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -118,14 +118,14 @@ test('days are grouped in the display time zone', function () {
         ->and($groups[0]['items'][0]['at'])->toBe('2026-10-06T06:00:00+00:00');
 });
 
-test('a channel without a schedule shows posts and no slots', function () {
+test('a channel without a schedule shows posts and no slots', function (): void {
     $this->channel->update(['posting_schedule' => null]);
     buildTimelinePost($this->channel, '2026-10-06 09:00:00');
 
     expect(buildTimelineSummary(buildTimeline($this)))->toBe([['2026-10-06' => ['post@09:00']]]);
 });
 
-test('a label filter returns only labelled posts and no slots', function () {
+test('a label filter returns only labelled posts and no slots', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $labelled = buildTimelinePost($this->channel, '2026-10-06 09:00:00');
     buildTimelinePost($this->channel, '2026-10-06 10:00:00');
@@ -138,7 +138,7 @@ test('a label filter returns only labelled posts and no slots', function () {
         ->and($groups[0]['items'][0]['post_id'])->toBe($labelled->id);
 });
 
-test('drafts and published posts never appear', function () {
+test('drafts and published posts never appear', function (): void {
     $this->channel->update(['posting_schedule' => null]);
     buildTimelinePost($this->channel, '2026-10-06 09:00:00', ['status' => PostStatus::Draft]);
     buildTimelinePost($this->channel, '2026-10-06 10:00:00', ['status' => PostStatus::Published]);
@@ -146,7 +146,7 @@ test('drafts and published posts never appear', function () {
     expect(buildTimeline($this))->toBe([]);
 });
 
-test('posts on other channels, other workspaces or after until are excluded', function () {
+test('posts on other channels, other workspaces or after until are excluded', function (): void {
     $this->channel->update(['posting_schedule' => null]);
     $otherChannel = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'timezone' => 'UTC']);
     $otherWorkspace = Workspace::factory()->create(['user_id' => $this->user->id]);

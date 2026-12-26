@@ -16,7 +16,7 @@ use Laravel\Ai\Exceptions\ProviderOverloadedException;
 use Laravel\Ai\Prompts\AgentPrompt;
 use Symfony\Component\HttpFoundation\Response;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->user = User::factory()->create();
@@ -43,7 +43,7 @@ function generateIdeaFake(): void
     IdeaGenerator::fake([['title' => 'Behind the kiln', 'body' => 'Show the firing process.']]);
 }
 
-test('returns one generated idea without storing it', function () {
+test('returns one generated idea without storing it', function (): void {
     generateIdeaFake();
 
     $this->actingAs($this->user)
@@ -54,7 +54,7 @@ test('returns one generated idea without storing it', function () {
     expect(Idea::count())->toBe(0);
 });
 
-test('the agent is prompted exactly once per request', function () {
+test('the agent is prompted exactly once per request', function (): void {
     generateIdeaFake();
 
     $this->actingAs($this->user)->postJson(route('app.create.ideas.generate'), generateIdeaPayload())->assertOk();
@@ -68,7 +68,7 @@ test('the agent is prompted exactly once per request', function () {
     expect($prompted)->toBe(1);
 });
 
-test('a denied AI gate returns 402 and never calls the model', function () {
+test('a denied AI gate returns 402 and never calls the model', function (): void {
     IdeaGenerator::fake();
     Gate::before(fn (User $user, string $ability): ?AuthResponse => $ability === 'useAi'
         ? AuthResponse::deny(__('billing.flash.subscription_required'))
@@ -82,7 +82,7 @@ test('a denied AI gate returns 402 and never calls the model', function () {
     IdeaGenerator::assertNeverPrompted();
 });
 
-test('the audience and the business are required', function (string $field) {
+test('the audience and the business are required', function (string $field): void {
     IdeaGenerator::fake();
 
     $this->actingAs($this->user)->postJson(route('app.create.ideas.generate'), generateIdeaPayload([$field => null]))
@@ -91,7 +91,7 @@ test('the audience and the business are required', function (string $field) {
     IdeaGenerator::assertNeverPrompted();
 })->with(['business', 'audience']);
 
-test('notes are optional and bounded', function () {
+test('notes are optional and bounded', function (): void {
     generateIdeaFake();
 
     $this->actingAs($this->user)->postJson(route('app.create.ideas.generate'), generateIdeaPayload(['notes' => str_repeat('a', AiPromptRules::PROMPT_MAX_LENGTH + 1)]))
@@ -105,7 +105,7 @@ test('notes are optional and bounded', function () {
         && str_contains($prompt->agent->instructions(), 'Launch next week'));
 });
 
-test('the prompt uses the requesters language and only their answers', function () {
+test('the prompt uses the requesters language and only their answers', function (): void {
     generateIdeaFake();
     $this->user->update(['locale' => Locale::PortugueseBrazil]);
 
@@ -122,7 +122,7 @@ test('the prompt uses the requesters language and only their answers', function 
     expect($parameters->contains(Workspace::class))->toBeFalse();
 });
 
-test('a user outside the workspace cannot generate ideas', function () {
+test('a user outside the workspace cannot generate ideas', function (): void {
     IdeaGenerator::fake();
     $outsider = workspaceOutsider($this->workspace);
 
@@ -130,7 +130,7 @@ test('a user outside the workspace cannot generate ideas', function () {
     IdeaGenerator::assertNeverPrompted();
 });
 
-test('user data reaches the model unescaped', function () {
+test('user data reaches the model unescaped', function (): void {
     $instructions = (new IdeaGenerator(Locale::English, "Joe's R&D <lab>", 'Q&A "fans"', "Don't use &"))->instructions();
 
     expect($instructions)->toContain("Joe's R&D <lab>")
@@ -138,7 +138,7 @@ test('user data reaches the model unescaped', function () {
         ->toContain("Don't use &");
 });
 
-test('model output is bounded', function () {
+test('model output is bounded', function (): void {
     IdeaGenerator::fake([['title' => str_repeat('x', 400), 'body' => str_repeat('y', 12000)]]);
 
     $response = $this->actingAs($this->user)->postJson(route('app.create.ideas.generate'), generateIdeaPayload())->assertOk();
@@ -147,7 +147,7 @@ test('model output is bounded', function () {
         ->and(mb_strlen($response->json('body')))->toBe(AiPromptRules::PROMPT_MAX_LENGTH);
 });
 
-test('an empty title from the model fails with a message', function () {
+test('an empty title from the model fails with a message', function (): void {
     IdeaGenerator::fake([['title' => '   ', 'body' => 'b']]);
 
     $this->actingAs($this->user)->postJson(route('app.create.ideas.generate'), generateIdeaPayload())
@@ -157,7 +157,7 @@ test('an empty title from the model fails with a message', function () {
     expect(Idea::count())->toBe(0);
 });
 
-test('a failing provider is reported and returns a translated bad gateway', function (Throwable $failure) {
+test('a failing provider is reported and returns a translated bad gateway', function (Throwable $failure): void {
     Exceptions::fake();
     IdeaGenerator::fake([fn () => throw $failure]);
 

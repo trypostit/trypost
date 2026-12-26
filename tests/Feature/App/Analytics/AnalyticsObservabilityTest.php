@@ -18,7 +18,7 @@ use App\Support\Analytics\AnalyticsJobLog;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Log;
 
-test('horizon supervises every analytics job on a dedicated queue', function () {
+test('horizon supervises every analytics job on a dedicated queue', function (): void {
     $composer = json_decode(file_get_contents(base_path('composer.json')), true, 512, JSON_THROW_ON_ERROR);
 
     expect(config('horizon.defaults.analytics.queue'))->toBe(['analytics'])
@@ -52,7 +52,7 @@ test('horizon supervises every analytics job on a dedicated queue', function () 
     }
 });
 
-test('redis queue visibility outlasts analytics job timeouts', function () {
+test('redis queue visibility outlasts analytics job timeouts', function (): void {
     $longestAnalyticsJob = max(
         (new BackfillAccountPublications('account', 'state'))->timeout,
         (new CollectAccountDailySnapshot('account', '2026-09-23'))->timeout,
@@ -63,7 +63,7 @@ test('redis queue visibility outlasts analytics job timeouts', function () {
     expect(config('queue.connections.redis.retry_after'))->toBeGreaterThan($longestAnalyticsJob);
 });
 
-test('analytics log contexts identify the work without exposing credentials or raw responses', function () {
+test('analytics log contexts identify the work without exposing credentials or raw responses', function (): void {
     Bus::fake();
     $account = SocialAccount::factory()->instagram()->create([
         'access_token' => 'secret-access-token',

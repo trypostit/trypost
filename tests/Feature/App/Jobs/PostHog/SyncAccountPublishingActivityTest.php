@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     enablePostHog();
 
     $this->account = Account::factory()->create();
@@ -23,7 +23,7 @@ beforeEach(function () {
     $this->account->update(['owner_id' => $this->user->id]);
 });
 
-test('handle sends the latest confirmed account publication directly to PostHog', function () {
+test('handle sends the latest confirmed account publication directly to PostHog', function (): void {
     $job = new SyncAccountPublishingActivity((string) $this->account->id);
     $olderWorkspace = Workspace::factory()->create([
         'account_id' => $this->account->id,
@@ -70,7 +70,7 @@ test('handle sends the latest confirmed account publication directly to PostHog'
     $job->handle($postHog);
 });
 
-test('a post the network deleted after publishing still counts as the latest publication and for the lifecycle', function () {
+test('a post the network deleted after publishing still counts as the latest publication and for the lifecycle', function (): void {
     $workspace = Workspace::factory()->create([
         'account_id' => $this->account->id,
         'user_id' => $this->user->id,
@@ -91,7 +91,7 @@ test('a post the network deleted after publishing still counts as the latest pub
     expect(Account::query()->withLifecycleActivity()->find($this->account->id)->last_published_at)->not->toBeNull();
 });
 
-test('handle clears publishing activity when the account has no confirmed publication', function () {
+test('handle clears publishing activity when the account has no confirmed publication', function (): void {
     $workspace = Workspace::factory()->create([
         'account_id' => $this->account->id,
         'user_id' => $this->user->id,
@@ -113,7 +113,7 @@ test('handle clears publishing activity when the account has no confirmed public
     (new SyncAccountPublishingActivity((string) $this->account->id))->handle($postHog);
 });
 
-test('handle is a no-op when PostHog is disabled', function () {
+test('handle is a no-op when PostHog is disabled', function (): void {
     config(['services.posthog.enabled' => false]);
 
     $postHog = Mockery::mock(PostHogService::class);
@@ -122,14 +122,14 @@ test('handle is a no-op when PostHog is disabled', function () {
     (new SyncAccountPublishingActivity((string) $this->account->id))->handle($postHog);
 });
 
-test('handle returns silently when the account no longer exists', function () {
+test('handle returns silently when the account no longer exists', function (): void {
     $postHog = Mockery::mock(PostHogService::class);
     $postHog->shouldNotReceive('groupIdentifyNow');
 
     (new SyncAccountPublishingActivity((string) Str::uuid()))->handle($postHog);
 });
 
-test('job is unique while delayed and serializes sends per account', function () {
+test('job is unique while delayed and serializes sends per account', function (): void {
     $job = new SyncAccountPublishingActivity((string) $this->account->id);
     $middleware = $job->middleware();
 
@@ -145,7 +145,7 @@ test('job is unique while delayed and serializes sends per account', function ()
         ->and($middleware[0]->expiresAfter)->toBe($job->timeout + 30);
 });
 
-test('unique lock drops duplicate pending syncs for the same account', function () {
+test('unique lock drops duplicate pending syncs for the same account', function (): void {
     Bus::fake([SyncAccountPublishingActivity::class]);
 
     SyncAccountPublishingActivity::dispatch((string) $this->account->id)->delay(now()->addMinutes(5));
@@ -154,7 +154,7 @@ test('unique lock drops duplicate pending syncs for the same account', function 
     Bus::assertDispatchedTimes(SyncAccountPublishingActivity::class, 1);
 });
 
-test('unique lock allows pending syncs for different accounts', function () {
+test('unique lock allows pending syncs for different accounts', function (): void {
     $otherAccount = Account::factory()->create();
     Bus::fake([SyncAccountPublishingActivity::class]);
 
@@ -164,7 +164,7 @@ test('unique lock allows pending syncs for different accounts', function () {
     Bus::assertDispatchedTimes(SyncAccountPublishingActivity::class, 2);
 });
 
-test('overlap lock serializes processing for the same account', function () {
+test('overlap lock serializes processing for the same account', function (): void {
     $runningJob = new SyncAccountPublishingActivity((string) $this->account->id);
     $overlappingJob = (new SyncAccountPublishingActivity((string) $this->account->id))
         ->withFakeQueueInteractions();
@@ -193,7 +193,7 @@ test('overlap lock serializes processing for the same account', function () {
     expect($handled)->toBeTrue();
 });
 
-test('an imported network post never becomes the account latest publication', function (bool $hasTryPostPost) {
+test('an imported network post never becomes the account latest publication', function (bool $hasTryPostPost): void {
     $workspace = Workspace::factory()->create([
         'account_id' => $this->account->id,
         'user_id' => $this->user->id,

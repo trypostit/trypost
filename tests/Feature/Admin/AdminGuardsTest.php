@@ -12,11 +12,11 @@ use Illuminate\Support\Facades\Route;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->admin = admin();
 });
 
-test('every admin route needs a signed-in admin on Cloud', function () {
+test('every admin route needs a signed-in admin on Cloud', function (): void {
     $routes = collect(Route::getRoutes()->getRoutes())
         ->filter(fn (RoutingRoute $route): bool => $route->named('admin.*') && ! $route->named('admin.impersonation.destroy'));
 
@@ -26,13 +26,13 @@ test('every admin route needs a signed-in admin on Cloud', function () {
         ->toContain('auth', EnsureAdminEnabled::class, EnsureCanAccessAdmin::class));
 });
 
-test('stopping an impersonation needs a signed-in user on Cloud, who is the impersonated one', function () {
+test('stopping an impersonation needs a signed-in user on Cloud, who is the impersonated one', function (): void {
     expect(Route::getRoutes()->getByName('admin.impersonation.destroy')->gatherMiddleware())
         ->toContain('auth', EnsureAdminEnabled::class)
         ->not->toContain(EnsureCanAccessAdmin::class);
 });
 
-test('a user who is not an admin cannot block, unblock or view the app as someone', function () {
+test('a user who is not an admin cannot block, unblock or view the app as someone', function (): void {
     $someone = User::factory()->create();
     $blocked = User::factory()->blocked()->create();
     $target = workspaceOwner();
@@ -54,7 +54,7 @@ test('a user who is not an admin cannot block, unblock or view the app as someon
         ->and(Activity::query()->exists())->toBeFalse();
 });
 
-test('a blocked user cannot use the MCP server', function () {
+test('a blocked user cannot use the MCP server', function (): void {
     $user = workspaceOwner();
     $token = mcpBearerToken($user, $user->currentWorkspace)['plain_token'];
     $user->forceFill(['blocked_at' => now(), 'blocked_reason' => 'Spam'])->save();
@@ -65,7 +65,7 @@ test('a blocked user cannot use the MCP server', function () {
         ->assertJsonPath('message', __('auth.blocked'));
 });
 
-test('a blocked user signing in with Google or GitHub sees the suspension screen', function (string $driver, string $callback) {
+test('a blocked user signing in with Google or GitHub sees the suspension screen', function (string $driver, string $callback): void {
     config([
         'trypost.google_auth_enabled' => true,
         'trypost.github_auth_enabled' => true,
@@ -91,7 +91,7 @@ test('a blocked user signing in with Google or GitHub sees the suspension screen
     'github' => ['github', 'auth.github.callback'],
 ]);
 
-test('stopping after the admin account was deleted signs the person out instead of leaving them in as the customer', function () {
+test('stopping after the admin account was deleted signs the person out instead of leaving them in as the customer', function (): void {
     $user = workspaceOwner();
     $adminId = $this->admin->id;
     $this->admin->delete();

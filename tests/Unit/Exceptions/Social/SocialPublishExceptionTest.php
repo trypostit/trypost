@@ -27,7 +27,7 @@ class TestPlatformException extends SocialPublishException
     }
 }
 
-test('context returns correct data', function () {
+test('context returns correct data', function (): void {
     $exception = new TestPlatformException(
         userMessage: 'Your image is too large for Instagram.',
         category: ErrorCategory::MediaFormat,
@@ -44,7 +44,7 @@ test('context returns correct data', function () {
     ]);
 });
 
-test('context returns null for optional fields when not provided', function () {
+test('context returns null for optional fields when not provided', function (): void {
     $exception = new TestPlatformException(
         userMessage: 'Something went wrong.',
         category: ErrorCategory::Unknown,
@@ -59,7 +59,7 @@ test('context returns null for optional fields when not provided', function () {
     ]);
 });
 
-test('platform unavailable context includes http status and checkpoint keys', function () {
+test('platform unavailable context includes http status and checkpoint keys', function (): void {
     $exception = new PlatformUnavailableException(
         message: 'TikTok is still processing publish_id pub_stuck',
         httpStatus: 503,
@@ -76,7 +76,7 @@ test('platform unavailable context includes http status and checkpoint keys', fu
     ]);
 });
 
-test('token expired context includes the platform error code', function () {
+test('token expired context includes the platform error code', function (): void {
     $exception = new TokenExpiredException('Token expired', '190');
 
     expect($exception->context())->toBe([
@@ -84,7 +84,7 @@ test('token expired context includes the platform error code', function () {
     ]);
 });
 
-test('exception message matches user message', function () {
+test('exception message matches user message', function (): void {
     $exception = new TestPlatformException(
         userMessage: 'Rate limit exceeded.',
         category: ErrorCategory::RateLimit,
@@ -93,7 +93,7 @@ test('exception message matches user message', function () {
     expect($exception->getMessage())->toBe('Rate limit exceeded.');
 });
 
-test('fromApiResponse creates exception from response', function () {
+test('fromApiResponse creates exception from response', function (): void {
     $exception = TestPlatformException::fromApiResponse(['error' => 'test']);
 
     expect($exception)
@@ -103,7 +103,7 @@ test('fromApiResponse creates exception from response', function () {
         ->and($exception->rawResponse)->toBe('{"error":"test"}');
 });
 
-test('error category enum has all expected cases', function () {
+test('error category enum has all expected cases', function (): void {
     expect(ErrorCategory::cases())->toHaveCount(14)
         ->and(ErrorCategory::MediaFormat->value)->toBe('media_format')
         ->and(ErrorCategory::RateLimit->value)->toBe('rate_limit')
@@ -121,7 +121,7 @@ test('error category enum has all expected cases', function () {
         ->and(ErrorCategory::ChannelOverPlan->value)->toBe('channel_over_plan');
 });
 
-test('error category marks only in-flight interruptions as resumable', function (ErrorCategory $category, bool $resumable) {
+test('error category marks only in-flight interruptions as resumable', function (ErrorCategory $category, bool $resumable): void {
     expect($category->isResumable())->toBe($resumable);
 })->with([
     'platform unavailable' => [ErrorCategory::PlatformUnavailable, true],
@@ -136,7 +136,7 @@ test('error category marks only in-flight interruptions as resumable', function 
     'unknown' => [ErrorCategory::Unknown, false],
 ]);
 
-test('error category tryFromContext reads a stored category', function (?array $context, ?ErrorCategory $expected) {
+test('error category tryFromContext reads a stored category', function (?array $context, ?ErrorCategory $expected): void {
     expect(ErrorCategory::tryFromContext($context))->toBe($expected);
 })->with([
     'resumable' => [['category' => 'token_expired'], ErrorCategory::TokenExpired],
@@ -145,7 +145,7 @@ test('error category tryFromContext reads a stored category', function (?array $
     'null context' => [null, null],
 ]);
 
-test('a code the mapper lists as caused by the user is marked only when its category needs the user', function (ErrorCategory $category, bool $marked) {
+test('a code the mapper lists as caused by the user is marked only when its category needs the user', function (ErrorCategory $category, bool $marked): void {
     $exception = (new TestPlatformException(userMessage: 'Rejected.', category: $category))->asNetworkRejectionIf(true);
 
     expect($exception->isNetworkRejection())->toBe($marked);
@@ -158,7 +158,7 @@ test('a code the mapper lists as caused by the user is marked only when its cate
     'server error' => [ErrorCategory::ServerError, false],
 ]);
 
-test('a code the mapper does not list as caused by the user is never marked', function () {
+test('a code the mapper does not list as caused by the user is never marked', function (): void {
     $exception = (new TestPlatformException(userMessage: 'Rejected.', category: ErrorCategory::Permission))->asNetworkRejectionIf(false);
 
     expect($exception->isNetworkRejection())->toBeFalse();

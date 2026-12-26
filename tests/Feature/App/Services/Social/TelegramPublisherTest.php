@@ -11,7 +11,7 @@ use App\Models\Workspace;
 use App\Services\Social\Telegram\TelegramPublisher;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.platforms.telegram.bot_token' => 'TESTTOKEN']);
 
     $this->user = User::factory()->create();
@@ -36,7 +36,7 @@ function telegramOk(array $result): array
     return ['ok' => true, 'result' => $result];
 }
 
-test('telegram publisher sends a text-only message', function () {
+test('telegram publisher sends a text-only message', function (): void {
     Http::fake([
         '*/botTESTTOKEN/sendMessage' => Http::response(telegramOk(['message_id' => 42]), 200),
     ]);
@@ -54,7 +54,7 @@ test('telegram publisher sends a text-only message', function () {
     });
 });
 
-test('telegram publisher sends a single image with caption', function () {
+test('telegram publisher sends a single image with caption', function (): void {
     $this->post->update([
         'content' => 'A photo',
         'media' => [[
@@ -80,7 +80,7 @@ test('telegram publisher sends a single image with caption', function () {
     });
 });
 
-test('telegram publisher sends a single video', function () {
+test('telegram publisher sends a single video', function (): void {
     $this->post->update([
         'content' => 'A clip',
         'media' => [[
@@ -105,7 +105,7 @@ test('telegram publisher sends a single video', function () {
     });
 });
 
-test('telegram publisher sends a non-image, non-video file as a document', function () {
+test('telegram publisher sends a non-image, non-video file as a document', function (): void {
     $this->post->update([
         'content' => 'A file',
         'media' => [[
@@ -129,7 +129,7 @@ test('telegram publisher sends a non-image, non-video file as a document', funct
     });
 });
 
-test('telegram publisher sends multiple media as an album', function () {
+test('telegram publisher sends multiple media as an album', function (): void {
     $this->post->update([
         'content' => 'Album',
         'media' => [
@@ -159,7 +159,7 @@ test('telegram publisher sends multiple media as an album', function () {
     });
 });
 
-test('telegram publisher sends long text as its own message after media', function () {
+test('telegram publisher sends long text as its own message after media', function (): void {
     $longText = str_repeat('x', 1500); // over the 1024 caption limit
 
     $this->post->update([
@@ -181,7 +181,7 @@ test('telegram publisher sends long text as its own message after media', functi
     Http::assertSent(fn ($request) => str_contains($request->url(), '/sendMessage') && $request['text'] === $longText);
 });
 
-test('telegram publisher rejects content over the 4096 limit', function () {
+test('telegram publisher rejects content over the 4096 limit', function (): void {
     $this->post->update(['content' => str_repeat('x', 4097)]);
 
     Http::fake();
@@ -191,7 +191,7 @@ test('telegram publisher rejects content over the 4096 limit', function () {
     Http::assertNothingSent();
 });
 
-test('telegram publisher throws on a non-ok response', function () {
+test('telegram publisher throws on a non-ok response', function (): void {
     Http::fake([
         '*/botTESTTOKEN/sendMessage' => Http::response(['ok' => false, 'error_code' => 403, 'description' => 'Forbidden: bot is not a member of the channel chat'], 403),
     ]);
@@ -199,7 +199,7 @@ test('telegram publisher throws on a non-ok response', function () {
     expect(fn () => $this->publisher->publish($this->post))->toThrow(TelegramPublishException::class);
 });
 
-test('telegram publisher builds a private-channel url when there is no username', function () {
+test('telegram publisher builds a private-channel url when there is no username', function (): void {
     $this->socialAccount->update(['username' => null, 'meta' => ['chat_id' => '-1009876543210', 'type' => 'channel']]);
 
     Http::fake([
@@ -211,7 +211,7 @@ test('telegram publisher builds a private-channel url when there is no username'
     expect($result['url'])->toBe('https://t.me/c/9876543210/99');
 });
 
-test('telegram publisher keeps links intact', function () {
+test('telegram publisher keeps links intact', function (): void {
 
     $this->post->update(['content' => 'New post: https://acme.com/blog']);
 

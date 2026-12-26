@@ -30,7 +30,7 @@ use Laravel\Telescope\Telescope;
 
 const GOOGLE_DRIVE_TEST_TOKEN = 'ya29.drive-file-only-token';
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 
     $this->account = Account::factory()->create();
@@ -78,7 +78,7 @@ function fakeGoogleDriveDownload(): string
     return $api;
 }
 
-test('a file id that is not a plain drive id is rejected', function (string $fileId) {
+test('a file id that is not a plain drive id is rejected', function (string $fileId): void {
     Queue::fake();
 
     $this->actingAs($this->user)
@@ -89,7 +89,7 @@ test('a file id that is not a plain drive id is rejected', function (string $fil
     Queue::assertNotPushed(ImportRemoteMedia::class);
 })->with(['a/b', '..', '../abc', 'abc?alt=json', 'abc def', 'abc%2F', '']);
 
-test('a files array is rejected', function () {
+test('a files array is rejected', function (): void {
     Queue::fake();
 
     $this->actingAs($this->user)
@@ -102,7 +102,7 @@ test('a files array is rejected', function () {
     Queue::assertNotPushed(ImportRemoteMedia::class);
 });
 
-test('the token and file are required and bounded', function (array $payload, string $error) {
+test('the token and file are required and bounded', function (array $payload, string $error): void {
     Queue::fake();
 
     $this->actingAs($this->user)
@@ -119,7 +119,7 @@ test('the token and file are required and bounded', function (array $payload, st
     'name too long' => [['source' => 'google_drive', 'access_token' => 'token', 'file' => ['id' => 'abc', 'name' => str_repeat('a', 256)]], 'file.name'],
 ]);
 
-test('a picked file is downloaded with the bearer token from the configured drive host into a temporary upload', function () {
+test('a picked file is downloaded with the bearer token from the configured drive host into a temporary upload', function (): void {
     $api = fakeGoogleDriveDownload();
 
     $importId = $this->actingAs($this->user)
@@ -154,7 +154,7 @@ function googleDriveTableRows(): string
         ->implode("\n");
 }
 
-test('the access token stays out of the response, the queued job, every table and the cache once used', function () {
+test('the access token stays out of the response, the queued job, every table and the cache once used', function (): void {
     $api = fakeGoogleDriveDownload();
     config()->set('queue.default', 'database');
 
@@ -194,7 +194,7 @@ test('the access token stays out of the response, the queued job, every table an
         ->and(googleDriveTableRows())->not->toContain(GOOGLE_DRIVE_TEST_TOKEN);
 });
 
-test('the stashed token is dropped when the import fails', function () {
+test('the stashed token is dropped when the import fails', function (): void {
     $api = config('trypost.media_sources.google_drive.api');
     Http::fake(["{$api}/files/*" => Http::response('', 500)]);
 
@@ -207,7 +207,7 @@ test('the stashed token is dropped when the import fails', function () {
         ->and(Cache::has(MediaImportHeaders::key($importId)))->toBeFalse();
 });
 
-test('the stashed token is dropped when the job fails or the user lost access', function () {
+test('the stashed token is dropped when the job fails or the user lost access', function (): void {
     Queue::fake();
     $file = GoogleDriveFiles::toRemoteFile(GOOGLE_DRIVE_TEST_TOKEN, ['id' => 'abc', 'name' => 'a.png']);
 
@@ -223,7 +223,7 @@ test('the stashed token is dropped when the job fails or the user lost access', 
     Http::assertNothingSent();
 });
 
-test('the bearer token is not forwarded on a redirect to googleusercontent', function () {
+test('the bearer token is not forwarded on a redirect to googleusercontent', function (): void {
     $api = config('trypost.media_sources.google_drive.api');
 
     Http::fake([
@@ -246,7 +246,7 @@ test('the bearer token is not forwarded on a redirect to googleusercontent', fun
         && $request->hasHeader('Authorization'));
 });
 
-test('telescope never records the access token', function () {
+test('telescope never records the access token', function (): void {
     $job = new ImportRemoteMedia('import-id', $this->workspace->id, $this->user->id, GoogleDriveFiles::toRemoteFile(GOOGLE_DRIVE_TEST_TOKEN, ['id' => 'abc', 'name' => 'a.png']), MediaType::cases());
 
     expect(json_encode(ExtractProperties::from($job)))->not->toContain(GOOGLE_DRIVE_TEST_TOKEN)
@@ -267,7 +267,7 @@ test('telescope never records the access token', function () {
     }
 });
 
-test('google drive is not importable or offered when its flag is off, even with the keys set', function () {
+test('google drive is not importable or offered when its flag is off, even with the keys set', function (): void {
     Queue::fake();
     config()->set('trypost.media_sources.google_drive.enabled', false);
 
@@ -280,7 +280,7 @@ test('google drive is not importable or offered when its flag is off, even with 
     Queue::assertNotPushed(ImportRemoteMedia::class);
 });
 
-test('google drive is not importable or offered with only the login google client', function () {
+test('google drive is not importable or offered with only the login google client', function (): void {
     Queue::fake();
     config()->set([
         'services.google.client_id' => 'login-client-id',
@@ -299,7 +299,7 @@ test('google drive is not importable or offered with only the login google clien
     Queue::assertNotPushed(ImportRemoteMedia::class);
 });
 
-test('the drive url is built only from the configured host and a plain id', function () {
+test('the drive url is built only from the configured host and a plain id', function (): void {
     config()->set('trypost.media_sources.google_drive.api', data_get(
         configWith('trypost', ['GOOGLE_DRIVE_API_URL' => 'https://drive.example.test/drive/v3/']),
         'media_sources.google_drive.api',

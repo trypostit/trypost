@@ -13,7 +13,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 });
 
@@ -37,7 +37,7 @@ function analyticsPresetUserWithSnapshot(string $date): User
     return $user;
 }
 
-test('month presets follow the user calendar day rather than the UTC day', function () {
+test('month presets follow the user calendar day rather than the UTC day', function (): void {
     $firstOfNextMonth = now('UTC')->addMonthNoOverflow()->startOfMonth();
     $this->travelTo($firstOfNextMonth->setTime(2, 30));
     $saoPauloToday = $firstOfNextMonth->subDay();
@@ -46,7 +46,7 @@ test('month presets follow the user calendar day rather than the UTC day', funct
         ->toBe(['start' => $saoPauloToday->startOfMonth()->toDateString(), 'end' => $saoPauloToday->toDateString()]);
 });
 
-test('a viewer stored with an alias missing from PHP\'s list still opens insights', function () {
+test('a viewer stored with an alias missing from PHP\'s list still opens insights', function (): void {
     $user = analyticsPresetUserWithSnapshot(now('UTC')->subDay()->toDateString());
     $user->update(['timezone' => 'Canada/East-Saskatchewan']);
 
@@ -56,7 +56,7 @@ test('a viewer stored with an alias missing from PHP\'s list still opens insight
         ->assertInertia(fn (Assert $page) => $page->component('app/insights/Index'));
 });
 
-test('an unknown preset is rejected', function () {
+test('an unknown preset is rejected', function (): void {
     $user = analyticsPresetUserWithSnapshot('2026-09-20');
 
     $this->actingAs($user)
@@ -64,7 +64,7 @@ test('an unknown preset is rejected', function () {
         ->assertSessionHasErrors('range');
 });
 
-test('custom requires both dates', function () {
+test('custom requires both dates', function (): void {
     $user = analyticsPresetUserWithSnapshot('2026-09-20');
 
     $this->actingAs($user)
@@ -72,7 +72,7 @@ test('custom requires both dates', function () {
         ->assertSessionHasErrors(['start', 'end']);
 });
 
-test('a preset resolves in the user time zone and is not clamped to the available data', function () {
+test('a preset resolves in the user time zone and is not clamped to the available data', function (): void {
     $this->travelTo('2026-09-30 12:00 UTC');
     $user = analyticsPresetUserWithSnapshot('2026-09-28');
 
@@ -89,7 +89,7 @@ test('a preset resolves in the user time zone and is not clamped to the availabl
             ->etc());
 });
 
-test('a custom range is still clamped to the available data', function () {
+test('a custom range is still clamped to the available data', function (): void {
     $user = analyticsPresetUserWithSnapshot('2026-09-20');
 
     $this->actingAs($user)
@@ -102,7 +102,7 @@ test('a custom range is still clamped to the available data', function () {
             ->etc());
 });
 
-test('no range resolves through the default preset in the user time zone', function () {
+test('no range resolves through the default preset in the user time zone', function (): void {
     $this->travelTo('2026-10-01 02:00 UTC');
     $user = analyticsPresetUserWithSnapshot('2026-09-20');
     $user->update(['timezone' => 'America/Sao_Paulo']);
@@ -117,7 +117,7 @@ test('no range resolves through the default preset in the user time zone', funct
             ->etc());
 });
 
-test('empty dates with a preset range are ignored instead of rejected', function () {
+test('empty dates with a preset range are ignored instead of rejected', function (): void {
     $this->travelTo('2026-09-30 12:00 UTC');
     $user = analyticsPresetUserWithSnapshot('2026-09-20');
 

@@ -62,7 +62,7 @@ function approvalsBrowserRequest(Workspace $workspace, User $author, SocialAccou
     ])->sole();
 }
 
-test('an approver adds a queue request to the queue and rejects another', function () {
+test('an approver adds a queue request to the queue and rejects another', function (): void {
     [$owner, $workspace, $channel, $requester] = approvalsBrowserSetup();
     $queued = approvalsBrowserRequest($workspace, $requester, $channel);
     $timed = approvalsBrowserRequest($workspace, $requester, $channel, [
@@ -93,7 +93,7 @@ test('an approver adds a queue request to the queue and rejects another', functi
         ->assertNoJavaScriptErrors();
 });
 
-test('a request whose time has passed asks for a new time or publish now', function () {
+test('a request whose time has passed asks for a new time or publish now', function (): void {
     Queue::fake([PublishPost::class]);
     [$owner, $workspace, $channel, $requester] = approvalsBrowserSetup();
     $late = Post::factory()->forAccount($channel)->pendingApproval()->create([
@@ -118,7 +118,7 @@ test('a request whose time has passed asks for a new time or publish now', funct
     $page->assertNoJavaScriptErrors();
 });
 
-test('a requester sees only their own requests and can revert them', function () {
+test('a requester sees only their own requests and can revert them', function (): void {
     [, $workspace, $channel, $requester] = approvalsBrowserSetup();
     $own = approvalsBrowserRequest($workspace, $requester, $channel);
     $others = approvalsBrowserRequest($workspace, workspaceMember($workspace, 'approval'), $channel);
@@ -138,7 +138,7 @@ test('a requester sees only their own requests and can revert them', function ()
     $page->assertNoJavaScriptErrors();
 });
 
-test('a requester adding a draft to the queue is told it awaits approval', function () {
+test('a requester adding a draft to the queue is told it awaits approval', function (): void {
     [, $workspace, $channel, $requester] = approvalsBrowserSetup();
     $draft = approvalsBrowserRequest($workspace, $requester, $channel, ['status' => 'draft', 'queue' => null]);
     $this->actingAs($requester);
@@ -155,7 +155,7 @@ test('a requester adding a draft to the queue is told it awaits approval', funct
     expect($draft->fresh()->status)->toBe(PostStatus::PendingApproval);
 });
 
-test('a new time for a late request is typed in the channel zone', function () {
+test('a new time for a late request is typed in the channel zone', function (): void {
     [$owner, $workspace, $channel, $requester] = approvalsBrowserSetup();
     $owner->update(['timezone' => 'Asia/Tokyo', 'time_format' => TimeFormat::TwentyFourHour]);
     $channel->update(['timezone' => 'America/Sao_Paulo']);
@@ -191,7 +191,7 @@ test('a new time for a late request is typed in the channel zone', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a request for the top of the queue says so where the time goes', function () {
+test('a request for the top of the queue says so where the time goes', function (): void {
     [$owner, $workspace, $channel, $requester] = approvalsBrowserSetup();
     $top = approvalsBrowserRequest($workspace, $requester, $channel, ['queue' => 'top']);
     $this->actingAs($owner);

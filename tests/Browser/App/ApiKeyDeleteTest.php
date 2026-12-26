@@ -6,7 +6,7 @@ use App\Models\AccessToken;
 use App\Models\User;
 use App\Models\Workspace;
 
-test('api key deletion requires the translated delete keyword, not the key name', function () {
+test('api key deletion requires the translated delete keyword, not the key name', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -39,7 +39,7 @@ test('api key deletion requires the translated delete keyword, not the key name'
     expect($token->fresh()->revoked)->toBeTrue();
 });
 
-test('regenerating an api key asks for confirmation and shows the new key', function () {
+test('regenerating an api key asks for confirmation and shows the new key', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,

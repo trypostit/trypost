@@ -8,7 +8,7 @@ use App\Models\Workspace;
 use App\Services\Social\ConnectionVerifier;
 use Illuminate\Support\Facades\Http;
 
-test('bluesky refresh posts refreshSession with no request body', function () {
+test('bluesky refresh posts refreshSession with no request body', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $account = SocialAccount::factory()->bluesky()->create([

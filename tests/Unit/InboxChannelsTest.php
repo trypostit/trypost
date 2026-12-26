@@ -17,7 +17,7 @@ function inboxLibChannel(string $id, string $platform, array $attributes = []): 
     ];
 }
 
-test('a selection is review only when every channel in it has reviews and no comments', function () {
+test('a selection is review only when every channel in it has reviews and no comments', function (): void {
     $reviews = inboxLibChannel('reviews', 'google_business', ['kinds' => ['review']]);
     $comments = inboxLibChannel('comments', 'instagram');
     $both = inboxLibChannel('both', 'google_business', ['kinds' => ['review', 'comment']]);
@@ -36,7 +36,7 @@ test('a selection is review only when every channel in it has reviews and no com
     expect($reviewOnly)->toBe([false, true, false, false, false, false, true]);
 });
 
-test('a selection has a platform only when every selected channel is on the same one', function () {
+test('a selection has a platform only when every selected channel is on the same one', function (): void {
     $channels = [
         inboxLibChannel('ig-1', 'instagram'),
         inboxLibChannel('ig-2', 'instagram'),
@@ -54,7 +54,7 @@ test('a selection has a platform only when every selected channel is on the same
     expect($platforms)->toBe(['instagram', 'instagram', null, null, null]);
 });
 
-test('a tab shows the sync error of its own kind, reviews on comments, and none for a channel the tab leaves out', function () {
+test('a tab shows the sync error of its own kind, reviews on comments, and none for a channel the tab leaves out', function (): void {
     $reviewError = ['kind' => 'review', 'sync_error' => 'failing', 'last_synced_at' => null];
     $mentionError = ['kind' => 'mention', 'sync_error' => 'failing', 'last_synced_at' => null];
     $messageError = ['kind' => 'direct_message', 'sync_error' => 'messages_unavailable', 'last_synced_at' => null];

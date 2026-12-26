@@ -16,14 +16,14 @@ use Illuminate\Support\Facades\Log;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
 });
 
-test('instagram authorize url forces reauth so a second account is reachable', function () {
+test('instagram authorize url forces reauth so a second account is reachable', function (): void {
     $response = $this->actingAs($this->user)->get(route('app.social.instagram.connect'));
 
     expect($response->headers->get('Location'))
@@ -31,7 +31,7 @@ test('instagram authorize url forces reauth so a second account is reachable', f
         ->toContain('force_reauth=true');
 });
 
-test('instagram connect redirects to oauth provider', function () {
+test('instagram connect redirects to oauth provider', function (): void {
     $driverMock = Mockery::mock();
     $driverMock->shouldReceive('scopes')->andReturnSelf();
     $driverMock->shouldReceive('redirect')->andReturn(Mockery::mock([
@@ -52,7 +52,7 @@ test('instagram connect redirects to oauth provider', function () {
     expect(PendingConnection::current()?->workspaceId())->toBe($this->workspace->id);
 });
 
-test('instagram oauth callback creates account', function () {
+test('instagram oauth callback creates account', function (): void {
     startSocialConnect($this->workspace->id, Platform::Instagram);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -86,7 +86,7 @@ test('instagram oauth callback creates account', function () {
     ]);
 });
 
-test('instagram callback fails with expired session', function () {
+test('instagram callback fails with expired session', function (): void {
     $response = $this->actingAs($this->user)->get(route('app.social.instagram.callback'));
 
     $response->assertRedirect(route('app.social.connect.show', Platform::Instagram));
@@ -94,7 +94,7 @@ test('instagram callback fails with expired session', function () {
     expect(socialConnectFailure())->toBeNull();
 });
 
-test('user can connect multiple instagram accounts', function () {
+test('user can connect multiple instagram accounts', function (): void {
 
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -129,7 +129,7 @@ test('user can connect multiple instagram accounts', function () {
     expect($this->workspace->socialAccounts()->where('platform', Platform::Instagram)->count())->toBe(2);
 });
 
-test('instagram callback handles oauth errors gracefully', function () {
+test('instagram callback handles oauth errors gracefully', function (): void {
     startSocialConnect($this->workspace->id, Platform::Instagram);
 
     $mock = Mockery::mock();
@@ -146,7 +146,7 @@ test('instagram callback handles oauth errors gracefully', function () {
     expect(socialConnectFailure())->toBe('error_connecting');
 });
 
-test('instagram connect redirects to create workspace if none exists', function () {
+test('instagram connect redirects to create workspace if none exists', function (): void {
     $this->user->update(['current_workspace_id' => null]);
 
     $response = $this->actingAs($this->user)->get(route('app.social.instagram.connect'));
@@ -154,7 +154,7 @@ test('instagram connect redirects to create workspace if none exists', function 
     $response->assertRedirect(route('app.workspaces.create'));
 });
 
-test('instagram callback refuses an identity already connected via the facebook variant', function () {
+test('instagram callback refuses an identity already connected via the facebook variant', function (): void {
 
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -190,7 +190,7 @@ test('instagram callback refuses an identity already connected via the facebook 
     expect($this->workspace->socialAccounts()->where('platform_user_id', 'shared-ig-id')->count())->toBe(1);
 });
 
-test('instagram callback refuses an account seated through facebook under its professional account id', function () {
+test('instagram callback refuses an account seated through facebook under its professional account id', function (): void {
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::InstagramFacebook,
@@ -220,7 +220,7 @@ test('instagram callback refuses an account seated through facebook under its pr
         ->and($this->workspace->socialAccounts()->count())->toBe(1);
 });
 
-test('instagram callback reconnects the original card', function () {
+test('instagram callback reconnects the original card', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -258,7 +258,7 @@ test('instagram callback reconnects the original card', function () {
         ->and($account->fresh()->status)->toBe(Status::Connected);
 });
 
-test('instagram reconnect that authorizes another account says so instead of connecting', function () {
+test('instagram reconnect that authorizes another account says so instead of connecting', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -293,7 +293,7 @@ test('instagram reconnect that authorizes another account says so instead of con
         ->and($account->fresh()->username)->toBe('old');
 });
 
-test('a connect racing another on the same network says it is busy without filing an error', function () {
+test('a connect racing another on the same network says it is busy without filing an error', function (): void {
     Log::spy();
 
     startSocialConnect($this->workspace->id, Platform::Instagram);
@@ -333,7 +333,7 @@ test('a connect racing another on the same network says it is busy without filin
     Log::shouldNotHaveReceived('error');
 });
 
-test('instagram callback stores the professional account id', function () {
+test('instagram callback stores the professional account id', function (): void {
     startSocialConnect($this->workspace->id, Platform::Instagram);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -355,7 +355,7 @@ test('instagram callback stores the professional account id', function () {
         ->toEqual(['account_type' => 'BUSINESS', 'ig_user_id' => '17841400000000001']);
 });
 
-test('instagram callback moves a card connected through facebook back to instagram login', function () {
+test('instagram callback moves a card connected through facebook back to instagram login', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::InstagramFacebook,

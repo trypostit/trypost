@@ -7,7 +7,7 @@ use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     setInboxNetworksEnabled(true);
     $this->conversation = InboxConversation::factory()->create(['subject_text' => 'My launch post']);
@@ -19,7 +19,7 @@ beforeEach(function () {
     $this->actingAs($this->user->fresh());
 });
 
-test('a resolve the server refuses says so and leaves the comment open without the error page', function () {
+test('a resolve the server refuses says so and leaves the comment open without the error page', function (): void {
     $page = visit(route('app.inbox.index'));
 
     waitForState($page, '@inbox-resolve', inViewport());
@@ -32,7 +32,7 @@ test('a resolve the server refuses says so and leaves the comment open without t
     $page->assertNoJavaScriptErrors();
 });
 
-test('a bulk resolve the server refuses says so and leaves the conversation open without the error page', function () {
+test('a bulk resolve the server refuses says so and leaves the conversation open without the error page', function (): void {
     $page = visit(route('app.inbox.index'));
 
     waitForState($page, '@inbox-bulk-resolve', inViewport());

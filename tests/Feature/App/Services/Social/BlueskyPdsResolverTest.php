@@ -13,7 +13,7 @@ dataset('did web documents', [
     'an encoded port' => ['did:web:localhost%3A8080:ana', 'https://localhost:8080/ana/did.json'],
 ]);
 
-test('a did:web account reads its PDS from the document its DID names', function (string $did, string $documentUrl) {
+test('a did:web account reads its PDS from the document its DID names', function (string $did, string $documentUrl): void {
     $account = SocialAccount::factory()->bluesky()->create(['platform_user_id' => $did]);
     Http::fake([
         $documentUrl => Http::response(['service' => [['id' => '#atproto_pds', 'type' => 'AtprotoPersonalDataServer', 'serviceEndpoint' => 'https://pds.example.net']]]),

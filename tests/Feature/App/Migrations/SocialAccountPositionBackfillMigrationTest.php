@@ -12,7 +12,7 @@ function socialAccountPositionMigration(): object
     return require database_path('migrations/2026_09_30_185403_add_position_to_social_accounts_table.php');
 }
 
-test('the backfill numbers each workspace channels by created_at then id', function () {
+test('the backfill numbers each workspace channels by created_at then id', function (): void {
     Queue::fake();
     $workspace = Workspace::factory()->create();
     $other = Workspace::factory()->create();

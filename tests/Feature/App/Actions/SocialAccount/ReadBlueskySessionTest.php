@@ -6,7 +6,7 @@ use App\Actions\SocialAccount\ReadBlueskySession;
 use App\Dto\BlueskySession;
 use Illuminate\Support\Facades\Http;
 
-test('bluesky session maps the authentication response without coercing values', function (?bool $emailConfirmed) {
+test('bluesky session maps the authentication response without coercing values', function (?bool $emailConfirmed): void {
     $response = Http::fake(['*' => Http::response([
         'did' => 'did:plc:account',
         'handle' => 'account.bsky.social',
@@ -27,7 +27,7 @@ test('bluesky session maps the authentication response without coercing values',
 
 })->with([true, false, null]);
 
-test('bluesky session accepts a session lookup without tokens or email confirmation', function () {
+test('bluesky session accepts a session lookup without tokens or email confirmation', function (): void {
     $response = Http::fake(['*' => Http::response([
         'did' => 'did:plc:account',
         'handle' => 'account.bsky.social',
@@ -41,7 +41,7 @@ test('bluesky session accepts a session lookup without tokens or email confirmat
         ->and($session->hasTokens())->toBeFalse();
 });
 
-test('bluesky session rejects malformed fields instead of casting them', function (string $field, mixed $value) {
+test('bluesky session rejects malformed fields instead of casting them', function (string $field, mixed $value): void {
     $body = [
         'did' => 'did:plc:account',
         'handle' => 'account.bsky.social',
@@ -75,7 +75,7 @@ test('bluesky session rejects malformed fields instead of casting them', functio
     'blank refresh token' => ['refreshJwt', ''],
 ]);
 
-test('bluesky session rejects incomplete or unsuccessful responses', function (array|string $body, int $status) {
+test('bluesky session rejects incomplete or unsuccessful responses', function (array|string $body, int $status): void {
     $response = Http::fake(['*' => Http::response($body, $status)])
         ->get('https://bsky.social/xrpc/com.atproto.server.getSession');
 
@@ -89,7 +89,7 @@ test('bluesky session rejects incomplete or unsuccessful responses', function (a
     'unsuccessful response' => [['did' => 'did:plc:account', 'handle' => 'account.bsky.social', 'emailConfirmed' => true], 401],
 ]);
 
-test('bluesky session does not consider a partial token pair authenticated', function () {
+test('bluesky session does not consider a partial token pair authenticated', function (): void {
     $response = Http::fake(['*' => Http::response([
         'did' => 'did:plc:account',
         'handle' => 'account.bsky.social',

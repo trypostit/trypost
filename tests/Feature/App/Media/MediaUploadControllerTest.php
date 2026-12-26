@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     fakePublicDns();
 
@@ -59,7 +59,7 @@ function mediaUploadChunked(User $user, string $content, string $fileName): Test
     );
 }
 
-test('a chunked upload completes as a temporary upload with an upload token', function (string $fixture, string $fileName, MediaType $type) {
+test('a chunked upload completes as a temporary upload with an upload token', function (string $fixture, string $fileName, MediaType $type): void {
     $response = mediaUploadChunked($this->user, file_get_contents(base_path("tests/fixtures/{$fixture}")), $fileName)
         ->assertOk()
         ->assertJson(['done' => true, 'type' => $type->value]);
@@ -79,7 +79,7 @@ test('a chunked upload completes as a temporary upload with an upload token', fu
     'mp4' => ['sample.mp4', 'clip.mp4', MediaType::Video],
 ]);
 
-test('the uploaded tile is adopted by the post save that follows', function () {
+test('the uploaded tile is adopted by the post save that follows', function (): void {
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
     $tile = Arr::except(
         mediaUploadChunked($this->user, file_get_contents(base_path('tests/fixtures/1x1.png')), 'photo.png')->assertOk()->json(),
@@ -106,7 +106,7 @@ test('the uploaded tile is adopted by the post save that follows', function () {
         ->and(data_get($post->media, '0.id'))->toBe(data_get($tile, 'id'));
 });
 
-test('a chunked pdf completes as a temporary upload', function () {
+test('a chunked pdf completes as a temporary upload', function (): void {
     $response = mediaUploadChunked($this->user, "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n", 'deck.pdf')
         ->assertOk()
         ->assertJson(['done' => true, 'type' => MediaType::Document->value]);
@@ -116,7 +116,7 @@ test('a chunked pdf completes as a temporary upload', function () {
         ->upload_token->toBe($response->json('upload_token'));
 });
 
-test('an intermediate chunk reports progress and creates nothing', function () {
+test('an intermediate chunk reports progress and creates nothing', function (): void {
     test()->actingAs($this->user)->call(
         'POST',
         route('app.media.store-chunked'),
@@ -134,7 +134,7 @@ test('an intermediate chunk reports progress and creates nothing', function () {
     expect(Media::query()->count())->toBe(0);
 });
 
-test('a chunked upload with an unsupported extension is rejected', function () {
+test('a chunked upload with an unsupported extension is rejected', function (): void {
     mediaUploadChunked($this->user, str_repeat('x', 100), 'malware.exe')
         ->assertUnprocessable()
         ->assertJsonValidationErrors('file_name');
@@ -142,7 +142,7 @@ test('a chunked upload with an unsupported extension is rejected', function () {
     expect(Media::query()->count())->toBe(0);
 });
 
-test('a user outside the workspace cannot upload', function () {
+test('a user outside the workspace cannot upload', function (): void {
     $outsider = workspaceOutsider($this->workspace);
 
     mediaUploadChunked($outsider->fresh(), file_get_contents(base_path('tests/fixtures/1x1.png')), 'photo.png')
@@ -159,7 +159,7 @@ test('a user outside the workspace cannot upload', function () {
     expect(Media::query()->count())->toBe(0);
 });
 
-test('a chunked upload with an invalid content-range header is rejected', function () {
+test('a chunked upload with an invalid content-range header is rejected', function (): void {
     test()->actingAs($this->user)->call(
         'POST',
         route('app.media.store-chunked'),
@@ -179,7 +179,7 @@ test('a chunked upload with an invalid content-range header is rejected', functi
     expect(Media::query()->count())->toBe(0);
 });
 
-test('a guest cannot upload', function () {
+test('a guest cannot upload', function (): void {
     test()->call('POST', route('app.media.store-chunked'), [], [], [], ['HTTP_ACCEPT' => 'application/json'], 'x')
         ->assertUnauthorized();
 });
@@ -210,7 +210,7 @@ function unsplashImagesPattern(): string
     return Source::Unsplash->downloadHosts()[0].'/*';
 }
 
-test('an unsplash photo imports through the queue as a temporary upload and sends the tracking hit', function () {
+test('an unsplash photo imports through the queue as a temporary upload and sends the tracking hit', function (): void {
     config()->set('services.unsplash.access_key', 'unsplash-key');
     $fake = UploadedFile::fake()->image('photo.jpg', 800, 600);
     $image = file_get_contents($fake->getPathname());
@@ -254,7 +254,7 @@ test('an unsplash photo imports through the queue as a temporary upload and send
         && $request->hasHeader('Authorization', 'Client-ID unsplash-key'));
 });
 
-test('a url outside the configured download hosts is rejected before any request', function (string $url) {
+test('a url outside the configured download hosts is rejected before any request', function (string $url): void {
     config()->set('services.unsplash.access_key', 'unsplash-key');
     Http::fake();
 
@@ -272,7 +272,7 @@ test('a url outside the configured download hosts is rejected before any request
     'plain http' => ['http://images.unsplash.com/photo-test'],
 ]);
 
-test('the configured download hosts decide what is accepted', function () {
+test('the configured download hosts decide what is accepted', function (): void {
     config()->set([
         'services.unsplash.access_key' => 'unsplash-key',
         'trypost.media_sources.unsplash.download_hosts' => 'cdn.unsplash.example.test',
@@ -287,7 +287,7 @@ test('the configured download hosts decide what is accepted', function () {
     Http::assertNothingSent();
 });
 
-test('a download location on another host is rejected before any request', function (string $downloadLocation) {
+test('a download location on another host is rejected before any request', function (string $downloadLocation): void {
     config()->set('services.unsplash.access_key', 'unsplash-key');
     Http::fake();
 
@@ -304,7 +304,7 @@ test('a download location on another host is rejected before any request', funct
     'the image host' => ['https://images.unsplash.com/photos/test/download'],
 ]);
 
-test('the attribution is required and the author link stays on the unsplash website', function () {
+test('the attribution is required and the author link stays on the unsplash website', function (): void {
     config()->set('services.unsplash.access_key', 'unsplash-key');
     Http::fake();
 
@@ -316,7 +316,7 @@ test('the attribution is required and the author link stays on the unsplash webs
     Http::assertNothingSent();
 });
 
-test('unsplash picks are refused while unsplash is not configured', function () {
+test('unsplash picks are refused while unsplash is not configured', function (): void {
     config()->set('services.unsplash.access_key', null);
     Http::fake();
 
@@ -328,7 +328,7 @@ test('unsplash picks are refused while unsplash is not configured', function () 
     Http::assertNothingSent();
 });
 
-test('the media library routes and the in-request imports are gone while the upload routes remain', function () {
+test('the media library routes and the in-request imports are gone while the upload routes remain', function (): void {
     foreach ([
         'app.media.store-from-url',
         'app.media.giphy.store',
@@ -350,7 +350,7 @@ test('the media library routes and the in-request imports are gone while the upl
         ->and(Route::has('app.media.unsplash.search'))->toBeTrue();
 });
 
-test('an allowed host that redirects is refused and nothing is tracked', function () {
+test('an allowed host that redirects is refused and nothing is tracked', function (): void {
     config()->set('services.unsplash.access_key', 'unsplash-key');
     Http::fake([
         unsplashImagesPattern() => Http::response('', 302, ['Location' => 'http://127.0.0.1/internal']),
@@ -372,7 +372,7 @@ test('an allowed host that redirects is refused and nothing is tracked', functio
     expect(Media::query()->count())->toBe(0);
 });
 
-test('unsplash search and trending are served under media', function () {
+test('unsplash search and trending are served under media', function (): void {
     $unsplash = $this->mock(UnsplashService::class);
     $unsplash->shouldReceive('search')->with('nature', 1)->once()->andReturn(['results' => [['id' => 'abc']], 'total' => 1, 'total_pages' => 1]);
     $unsplash->shouldReceive('trending')->with(2)->once()->andReturn([['id' => 'xyz']]);
@@ -388,7 +388,7 @@ test('unsplash search and trending are served under media', function () {
         ->assertJsonPath('results.0.id', 'xyz');
 });
 
-test('the shared upload limits carry the three byte caps and the upload retention', function () {
+test('the shared upload limits carry the three byte caps and the upload retention', function (): void {
     config()->set([
         'trypost.media.max_size_mb.image' => 7,
         'trypost.media.max_size_mb.video' => 300,
@@ -416,7 +416,7 @@ test('the shared upload limits carry the three byte caps and the upload retentio
     ]);
 });
 
-test('the shared upload limits are absent for a guest', function () {
+test('the shared upload limits are absent for a guest', function (): void {
     test()->get(route('login'))->assertInertia(fn ($page) => $page->missing('mediaUploadLimits'));
 });
 
@@ -444,7 +444,7 @@ function mediaUploadPaddedPng(int $size): string
     return $png.str_repeat("\0", $size - strlen($png));
 }
 
-test('the chunked endpoint enforces exactly the cap the shared prop advertises for each type', function (MediaType $type, string $fileName) {
+test('the chunked endpoint enforces exactly the cap the shared prop advertises for each type', function (MediaType $type, string $fileName): void {
     config()->set([
         'trypost.media.max_size_mb.image' => 1,
         'trypost.media.max_size_mb.video' => 2,
@@ -467,7 +467,7 @@ test('the chunked endpoint enforces exactly the cap the shared prop advertises f
     'document' => [MediaType::Document, 'deck.pdf'],
 ]);
 
-test('an assembled file over the cap of the type its bytes are is rejected and deleted', function (string $fileName, string $declaredRange) {
+test('an assembled file over the cap of the type its bytes are is rejected and deleted', function (string $fileName, string $declaredRange): void {
     config()->set(['trypost.media.max_size_mb.image' => 1, 'trypost.media.max_size_mb.video' => 2]);
     $bytes = mediaUploadPaddedPng(MediaType::Image->maxSizeInBytes() + 1);
 
@@ -491,7 +491,7 @@ test('an assembled file over the cap of the type its bytes are is rejected and d
     'image bytes named as a video' => ['clip.mp4', 'full'],
 ]);
 
-test('a chunk carrying more bytes than its content-range declares is rejected and nothing is stored', function () {
+test('a chunk carrying more bytes than its content-range declares is rejected and nothing is stored', function (): void {
     test()->actingAs($this->user)->call(
         'POST',
         route('app.media.store-chunked'),
@@ -510,7 +510,7 @@ test('a chunk carrying more bytes than its content-range declares is rejected an
         ->and(Storage::allFiles())->toBe([]);
 });
 
-test('a user outside the workspace gets 403 before validation runs', function () {
+test('a user outside the workspace gets 403 before validation runs', function (): void {
     $outsider = workspaceOutsider($this->workspace);
 
     test()->actingAs($outsider->fresh())
@@ -526,7 +526,7 @@ test('a user outside the workspace gets 403 before validation runs', function ()
         ->assertForbidden();
 });
 
-test('an unsplash body that is not an image fails the import whatever its content type says', function () {
+test('an unsplash body that is not an image fails the import whatever its content type says', function (): void {
     config()->set('services.unsplash.access_key', 'unsplash-key');
     Http::fake([unsplashImagesPattern() => Http::response('<html>not an image</html>', 200, ['Content-Type' => 'image/png'])]);
     $this->mock(UnsplashService::class)->shouldReceive('trackDownload')->never();
@@ -544,7 +544,7 @@ test('an unsplash body that is not an image fails the import whatever its conten
         ->and(Storage::allFiles())->toBe([]);
 });
 
-test('a gif body labelled jpeg is stored as a gif', function () {
+test('a gif body labelled jpeg is stored as a gif', function (): void {
     config()->set('services.unsplash.access_key', 'unsplash-key');
     $gif = file_get_contents(base_path('tests/fixtures/1x1.gif'));
     Http::fake([
@@ -566,7 +566,7 @@ test('a gif body labelled jpeg is stored as a gif', function () {
         ->type->toBe(MediaType::Image);
 });
 
-test('an unsplash photo over the image cap is rejected and leaves no row or file', function () {
+test('an unsplash photo over the image cap is rejected and leaves no row or file', function (): void {
     config()->set(['services.unsplash.access_key' => 'unsplash-key', 'trypost.media.max_size_mb.image' => 1]);
     Http::fake([
         unsplashImagesPattern() => Http::response(mediaUploadPaddedPng(MediaType::Image->maxSizeInBytes() + 1), 200, ['Content-Type' => 'image/png']),
@@ -587,7 +587,7 @@ test('an unsplash photo over the image cap is rejected and leaves no row or file
         ->and(Storage::allFiles())->toBe([]);
 });
 
-test('a failed tracking hit does not undo the pick', function () {
+test('a failed tracking hit does not undo the pick', function (): void {
     config()->set('services.unsplash.access_key', 'unsplash-key');
     Http::fake([
         unsplashImagesPattern() => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')), 200, ['Content-Type' => 'image/png']),
@@ -606,7 +606,7 @@ test('a failed tracking hit does not undo the pick', function () {
     expect(Media::query()->count())->toBe(1);
 });
 
-test('unsplash results carry referral links for the photographer and unsplash', function () {
+test('unsplash results carry referral links for the photographer and unsplash', function (): void {
     config()->set([
         'services.unsplash.access_key' => 'unsplash-key',
         'trypost.media_sources.unsplash.website' => 'https://unsplash.example.test',
@@ -625,7 +625,7 @@ test('unsplash results carry referral links for the photographer and unsplash', 
         ->assertJsonPath('results.0.unsplash_url', 'https://unsplash.example.test/?utm_source=trypost&utm_medium=referral');
 });
 
-test('a photo without a photographer link keeps a null author link', function () {
+test('a photo without a photographer link keeps a null author link', function (): void {
     config()->set('services.unsplash.access_key', 'unsplash-key');
     Http::fake([config('trypost.media_sources.unsplash.api').'/photos*' => Http::response([[
         'id' => 'abc',
@@ -655,7 +655,7 @@ test('a photo without a photographer link keeps a null author link', function ()
         ->assertJsonPath('media.meta.source_meta.author_url', null);
 });
 
-test('trending pages are cached and shared while failures are not', function () {
+test('trending pages are cached and shared while failures are not', function (): void {
     config()->set('services.unsplash.access_key', 'unsplash-key');
     $api = config('trypost.media_sources.unsplash.api');
     Http::fakeSequence("{$api}/photos*")
@@ -673,7 +673,7 @@ test('trending pages are cached and shared while failures are not', function () 
     Http::assertSentCount(2);
 });
 
-test('an unsplash search failure is an error, not an empty result, and searches every orientation', function () {
+test('an unsplash search failure is an error, not an empty result, and searches every orientation', function (): void {
     config()->set('services.unsplash.access_key', 'unsplash-key');
     $api = config('trypost.media_sources.unsplash.api');
     Http::fakeSequence("{$api}/search/photos*")
@@ -694,7 +694,7 @@ test('an unsplash search failure is an error, not an empty result, and searches 
         && ! array_key_exists('orientation', $request->data()));
 });
 
-test('unsplash browsing is throttled per user', function () {
+test('unsplash browsing is throttled per user', function (): void {
     config()->set(['services.unsplash.access_key' => 'unsplash-key', 'trypost.media_sources.unsplash.requests_per_user_per_minute' => 2]);
     Http::fake([config('trypost.media_sources.unsplash.api').'/*' => Http::response([])]);
 
@@ -703,7 +703,7 @@ test('unsplash browsing is throttled per user', function () {
     test()->actingAs($this->user)->getJson(route('app.media.unsplash.trending', ['page' => 2]))->assertTooManyRequests();
 });
 
-test('unsplash picks share the media imports throttle', function () {
+test('unsplash picks share the media imports throttle', function (): void {
     config()->set(['services.unsplash.access_key' => 'unsplash-key', 'trypost.media_sources.imports_per_user_per_minute' => 1]);
     Http::fake([
         unsplashImagesPattern() => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')), 200, ['Content-Type' => 'image/png']),
@@ -716,7 +716,7 @@ test('unsplash picks share the media imports throttle', function () {
     expect(Media::query()->count())->toBe(1);
 });
 
-test('unsplash search and trending reject pages past the cap', function (string $routeName, array $query) {
+test('unsplash search and trending reject pages past the cap', function (string $routeName, array $query): void {
     config()->set('services.unsplash.access_key', 'unsplash-key');
     Http::fake();
 
@@ -731,7 +731,7 @@ test('unsplash search and trending reject pages past the cap', function (string 
     'trending' => ['app.media.unsplash.trending', []],
 ]);
 
-test('unsplash results are cached per query, page and page size', function () {
+test('unsplash results are cached per query, page and page size', function (): void {
     config()->set('services.unsplash.access_key', 'unsplash-key');
     $api = config('trypost.media_sources.unsplash.api');
     Http::fake(["{$api}/search/photos*" => Http::response(['results' => [], 'total' => 0, 'total_pages' => 0])]);

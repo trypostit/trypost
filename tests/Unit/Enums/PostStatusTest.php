@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Post\Status;
 
-test('post status has correct values', function () {
+test('post status has correct values', function (): void {
     expect(Status::Draft->value)->toBe('draft');
     expect(Status::Scheduled->value)->toBe('scheduled');
     expect(Status::Publishing->value)->toBe('publishing');
@@ -12,7 +12,7 @@ test('post status has correct values', function () {
     expect(Status::Failed->value)->toBe('failed');
 });
 
-test('post status has labels', function () {
+test('post status has labels', function (): void {
     expect(Status::Draft->label())->toBe('Draft');
     expect(Status::Scheduled->label())->toBe('Scheduled');
     expect(Status::Publishing->label())->toBe('Publishing');
@@ -20,7 +20,7 @@ test('post status has labels', function () {
     expect(Status::Failed->label())->toBe('Failed');
 });
 
-test('settled statuses are the ones finalize must not rewrite', function () {
+test('settled statuses are the ones finalize must not rewrite', function (): void {
     expect(Status::Draft->isSettled())->toBeFalse();
     expect(Status::Scheduled->isSettled())->toBeFalse();
     expect(Status::Publishing->isSettled())->toBeFalse();
@@ -28,7 +28,7 @@ test('settled statuses are the ones finalize must not rewrite', function () {
     expect(Status::Failed->isSettled())->toBeTrue();
 });
 
-test('post status has colors', function () {
+test('post status has colors', function (): void {
     expect(Status::Draft->color())->toBe('gray');
     expect(Status::Scheduled->color())->toBe('blue');
     expect(Status::Publishing->color())->toBe('yellow');

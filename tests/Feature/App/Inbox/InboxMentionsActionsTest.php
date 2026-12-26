@@ -19,13 +19,13 @@ use App\Models\User;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     Queue::fake();
     $this->account = SocialAccount::factory()->bluesky()->create(['platform_user_id' => 'did:plc:me']);
 });
 
-test('a mention stores the mentioning author on the conversation', function () {
+test('a mention stores the mentioning author on the conversation', function (): void {
     UpsertInboxMessage::execute($this->account, incomingMention('at://did:plc:fan/app.bsky.feed.post/m1'));
 
     $conversation = InboxConversation::query()->sole();
@@ -36,7 +36,7 @@ test('a mention stores the mentioning author on the conversation', function () {
         ->and($conversation->open_count)->toBe(1);
 });
 
-test('a reply joins its parent conversation whatever subject it carries', function () {
+test('a reply joins its parent conversation whatever subject it carries', function (): void {
     UpsertInboxMessage::execute($this->account, incomingMention('at://did:plc:fan/app.bsky.feed.post/m1'));
     UpsertInboxMessage::execute($this->account, incomingMention('at://did:plc:me/app.bsky.feed.post/r1', 'at://did:plc:fan/app.bsky.feed.post/m1', MessageDirection::Outbound, at: inboxTime('11:00')));
     UpsertInboxMessage::execute($this->account, incomingMention('at://did:plc:fan/app.bsky.feed.post/m2', 'at://did:plc:me/app.bsky.feed.post/r1', subjectId: 'at://did:plc:fan/app.bsky.feed.post/m2', at: inboxTime('12:00')));
@@ -49,7 +49,7 @@ test('a reply joins its parent conversation whatever subject it carries', functi
         ->and($conversation->fresh()->open_count)->toBe(1);
 });
 
-test('a mention whose parent is a stored comment stays in the comment conversation', function () {
+test('a mention whose parent is a stored comment stays in the comment conversation', function (): void {
     UpsertInboxMessage::execute($this->account, incomingComment('at://did:plc:fan/app.bsky.feed.post/c1'));
     UpsertInboxMessage::execute($this->account, incomingMention('at://did:plc:fan/app.bsky.feed.post/c2', 'at://did:plc:fan/app.bsky.feed.post/c1', subjectId: 'at://did:plc:fan/app.bsky.feed.post/c2'));
 
@@ -57,7 +57,7 @@ test('a mention whose parent is a stored comment stays in the comment conversati
         ->and(InboxMessage::query()->count())->toBe(2);
 });
 
-test('resolve all only touches the tab kinds', function () {
+test('resolve all only touches the tab kinds', function (): void {
     $user = User::factory()->create();
     $comment = InboxConversation::factory()->create(['social_account_id' => $this->account->id]);
     $mention = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Mention]);
@@ -76,7 +76,7 @@ test('resolve all only touches the tab kinds', function () {
         ->and($comment->fresh()->open_count)->toBe(0);
 });
 
-test('resolve older only touches the tab kinds', function () {
+test('resolve older only touches the tab kinds', function (): void {
     $user = User::factory()->create();
     $comment = InboxConversation::factory()->create(['social_account_id' => $this->account->id]);
     $mention = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Mention]);
@@ -87,7 +87,7 @@ test('resolve older only touches the tab kinds', function () {
         ->and(InboxMessage::query()->whereNull('resolved_at')->sole()->inbox_conversation_id)->toBe($mention->id);
 });
 
-test('the web resolution endpoint resolves only the tab it is sent from', function () {
+test('the web resolution endpoint resolves only the tab it is sent from', function (): void {
     $owner = $this->account->workspace->owner;
     $owner->update(['current_workspace_id' => $this->account->workspace_id]);
     $comment = InboxConversation::factory()->create(['social_account_id' => $this->account->id]);
@@ -102,7 +102,7 @@ test('the web resolution endpoint resolves only the tab it is sent from', functi
     $this->actingAs($owner)->post(route('app.inbox.resolutions.store'), ['scope' => 'all', 'tab' => 'dms'])->assertSessionHasErrors('tab');
 });
 
-test('mentions never trigger the activity email', function () {
+test('mentions never trigger the activity email', function (): void {
     UpsertInboxMessage::execute($this->account, incomingMention('at://did:plc:fan/app.bsky.feed.post/m1', at: now()->subMinutes(5)));
     InboxConversation::query()->update(['subject_published_at' => now()->subHour()]);
 
@@ -110,7 +110,7 @@ test('mentions never trigger the activity email', function () {
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('a message that moves to its parent conversation leaves the old one recounted', function () {
+test('a message that moves to its parent conversation leaves the old one recounted', function (): void {
     UpsertInboxMessage::execute($this->account, incomingMention('at://did:plc:fan/app.bsky.feed.post/m1'));
     UpsertInboxMessage::execute($this->account, incomingMention('at://did:plc:fan/app.bsky.feed.post/m2', subjectId: 'at://did:plc:fan/app.bsky.feed.post/m2', at: inboxTime('12:00')));
     $orphan = InboxConversation::query()->where('platform_conversation_id', 'at://did:plc:fan/app.bsky.feed.post/m2')->sole();
@@ -122,7 +122,7 @@ test('a message that moves to its parent conversation leaves the old one recount
         ->and(InboxConversation::query()->where('platform_conversation_id', 'at://did:plc:fan/app.bsky.feed.post/m1')->sole()->open_count)->toBe(2);
 });
 
-test('a later delivery without the parent keeps the known parent and conversation', function () {
+test('a later delivery without the parent keeps the known parent and conversation', function (): void {
     UpsertInboxMessage::execute($this->account, incomingMention('at://did:plc:fan/app.bsky.feed.post/m1'));
     UpsertInboxMessage::execute($this->account, incomingMention('at://did:plc:fan/app.bsky.feed.post/m2', 'at://did:plc:fan/app.bsky.feed.post/m1', subjectId: 'at://did:plc:fan/app.bsky.feed.post/m2'));
 
@@ -137,7 +137,7 @@ test('a later delivery without the parent keeps the known parent and conversatio
         ->and(InboxConversation::query()->count())->toBe(1);
 });
 
-test('a message that moves to its parent conversation takes its replies with it', function () {
+test('a message that moves to its parent conversation takes its replies with it', function (): void {
     UpsertInboxMessage::execute($this->account, incomingMention('at://did:plc:fan/app.bsky.feed.post/m1'));
     UpsertInboxMessage::execute($this->account, incomingMention('at://did:plc:fan/app.bsky.feed.post/m2', subjectId: 'at://did:plc:fan/app.bsky.feed.post/m2', at: inboxTime('12:00')));
     UpsertInboxMessage::execute($this->account, incomingMention('at://did:plc:fan/app.bsky.feed.post/m3', 'at://did:plc:fan/app.bsky.feed.post/m2', subjectId: 'at://did:plc:fan/app.bsky.feed.post/m2', at: inboxTime('13:00')));
@@ -154,7 +154,7 @@ test('a message that moves to its parent conversation takes its replies with it'
         ->and($orphan->fresh()->message_count)->toBe(0);
 });
 
-test('the conversation a moved message left is refreshed live', function () {
+test('the conversation a moved message left is refreshed live', function (): void {
     UpsertInboxMessage::execute($this->account, incomingMention('at://did:plc:fan/app.bsky.feed.post/m1'));
     UpsertInboxMessage::execute($this->account, incomingMention('at://did:plc:fan/app.bsky.feed.post/m2', subjectId: 'at://did:plc:fan/app.bsky.feed.post/m2'));
     $orphan = InboxConversation::query()->where('platform_conversation_id', 'at://did:plc:fan/app.bsky.feed.post/m2')->sole();

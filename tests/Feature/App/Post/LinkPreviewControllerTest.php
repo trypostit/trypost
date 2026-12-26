@@ -7,13 +7,13 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Http;
 use Symfony\Component\HttpFoundation\Response;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->user->update(['current_workspace_id' => $workspace->id]);
 });
 
-test('returns a link card for a valid url', function () {
+test('returns a link card for a valid url', function (): void {
     Http::fake([
         'https://example.com' => Http::response(
             '<html><head><meta property="og:title" content="Example">'
@@ -35,19 +35,19 @@ test('returns a link card for a valid url', function () {
         ]);
 });
 
-test('returns no content when there is no card', function () {
+test('returns no content when there is no card', function (): void {
     $this->actingAs($this->user)
         ->postJson(route('app.posts.link-preview'), ['url' => 'http://127.0.0.1/private'])
         ->assertNoContent();
 });
 
-test('validates that a url is required', function () {
+test('validates that a url is required', function (): void {
     $this->actingAs($this->user)
         ->postJson(route('app.posts.link-preview'), [])
         ->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY);
 });
 
-test('requires authentication', function () {
+test('requires authentication', function (): void {
     $this->postJson(route('app.posts.link-preview'), ['url' => 'https://example.com'])
         ->assertUnauthorized();
 });

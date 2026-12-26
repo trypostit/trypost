@@ -6,7 +6,7 @@ use App\Actions\Invite\RemoveMember;
 use App\Models\AccessToken;
 use App\Models\User;
 
-test('remove member clears current workspace when it was the removed membership', function () {
+test('remove member clears current workspace when it was the removed membership', function (): void {
     [
         'owner' => $owner,
         'member' => $member,
@@ -29,7 +29,7 @@ test('remove member clears current workspace when it was the removed membership'
     expect($token->fresh()->revoked)->toBeTrue();
 });
 
-test('remove member deletes a user who loses their last account workspace', function () {
+test('remove member deletes a user who loses their last account workspace', function (): void {
     [
         'member' => $member,
         'shared_workspaces' => [$workspace],
@@ -44,7 +44,7 @@ test('remove member deletes a user who loses their last account workspace', func
     expect(User::find($member->id))->toBeNull();
 });
 
-test('remove member prefers another workspace on the same account', function () {
+test('remove member prefers another workspace on the same account', function (): void {
     [
         'owner' => $owner,
         'member' => $member,
@@ -62,7 +62,7 @@ test('remove member prefers another workspace on the same account', function () 
     expect($member->current_workspace_id)->toBe($sharedB->id);
 });
 
-test('remove member keeps mcp oauth bound to another workspace', function () {
+test('remove member keeps mcp oauth bound to another workspace', function (): void {
     [
         'member' => $member,
         'shared_workspaces' => [$sharedA, $sharedB],
@@ -78,7 +78,7 @@ test('remove member keeps mcp oauth bound to another workspace', function () {
         ->and($member->fresh()->can('createPost', $sharedB))->toBeTrue();
 });
 
-test('remove member keeps mcp oauth on another workspace where the member still needs approval', function () {
+test('remove member keeps mcp oauth on another workspace where the member still needs approval', function (): void {
     [
         'member' => $member,
         'shared_workspaces' => [$sharedA, $sharedB],
@@ -96,7 +96,7 @@ test('remove member keeps mcp oauth on another workspace where the member still 
         ->and($member->fresh()->can('view', $sharedB))->toBeTrue();
 });
 
-test('remove member revokes workspace-scoped api keys and mcp oauth tokens', function () {
+test('remove member revokes workspace-scoped api keys and mcp oauth tokens', function (): void {
     [
         'member' => $member,
         'shared_workspaces' => [$workspace, $other],

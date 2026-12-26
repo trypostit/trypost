@@ -67,7 +67,7 @@ function runAspectRatioHarness(array $cases): array
     return json_decode($process->getOutput(), true, flags: JSON_THROW_ON_ERROR);
 }
 
-test('the composer checks and words an aspect ratio exactly like the server', function () {
+test('the composer checks and words an aspect ratio exactly like the server', function (): void {
     $cases = aspectRatioParityCases();
 
     $warnings = runAspectRatioHarness(array_map(function (array $case): array {

@@ -11,7 +11,7 @@ use App\Models\Workspace;
 use App\Support\PostingSchedule;
 use Illuminate\Support\Facades\Cache;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['account_id' => $this->user->account_id, 'user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
@@ -29,7 +29,7 @@ function schedulePayload(array $overrides = []): array
     ];
 }
 
-test('the settings page renders the channel, schedule, time zones and other channels', function () {
+test('the settings page renders the channel, schedule, time zones and other channels', function (): void {
     $other = SocialAccount::factory()->x()->create([
         'workspace_id' => $this->workspace->id,
         'posting_schedule' => PostingSchedule::empty()->withTime(0, '10:00'),
@@ -49,7 +49,7 @@ test('the settings page renders the channel, schedule, time zones and other chan
         );
 });
 
-test('members cannot open channel settings', function () {
+test('members cannot open channel settings', function (): void {
     $member = User::factory()->create();
     $this->workspace->members()->attach($member->id, membershipPivot('member'));
     $member->update(['current_workspace_id' => $this->workspace->id]);
@@ -58,7 +58,7 @@ test('members cannot open channel settings', function () {
     $this->actingAs($member)->putJson(route('app.channels.posting-schedule.update', $this->channel), schedulePayload())->assertForbidden();
 });
 
-test('updating saves time zone, goal and schedule', function () {
+test('updating saves time zone, goal and schedule', function (): void {
     $this->actingAs($this->user)
         ->putJson(route('app.channels.posting-schedule.update', $this->channel), schedulePayload())
         ->assertOk()
@@ -71,7 +71,7 @@ test('updating saves time zone, goal and schedule', function () {
         ->and($fresh->posting_schedule->toArray())->toEqual(schedulePayload()['posting_schedule']);
 });
 
-test('update rejects invalid input and saves nothing', function (array $overrides, string $errorKey) {
+test('update rejects invalid input and saves nothing', function (array $overrides, string $errorKey): void {
     $this->actingAs($this->user)
         ->putJson(route('app.channels.posting-schedule.update', $this->channel), schedulePayload($overrides))
         ->assertUnprocessable()
@@ -88,7 +88,7 @@ test('update rejects invalid input and saves nothing', function (array $override
     'duplicate day' => [['posting_schedule' => array_replace(PostingSchedule::empty()->toArray(), [2 => ['day' => 1, 'enabled' => true, 'times' => []]])], 'posting_schedule.2.day'],
 ]);
 
-test('generate from a goal saves the goal and a matching schedule', function () {
+test('generate from a goal saves the goal and a matching schedule', function (): void {
     $this->actingAs($this->user)
         ->postJson(route('app.channels.posting-schedule.generate', $this->channel), ['mode' => 'goal', 'goal' => 5])
         ->assertOk()
@@ -97,7 +97,7 @@ test('generate from a goal saves the goal and a matching schedule', function () 
     expect($this->channel->fresh()->posting_schedule->slotCount())->toBe(5);
 });
 
-test('an owner without app access can still generate during onboarding', function () {
+test('an owner without app access can still generate during onboarding', function (): void {
     config()->set('trypost.self_hosted', false);
 
     $this->actingAs($this->user)
@@ -112,7 +112,7 @@ test('an owner without app access can still generate during onboarding', functio
     expect($this->channel->fresh()->posting_schedule->slotCount())->toBe(4);
 });
 
-test('an owner without app access cannot update or copy a schedule', function () {
+test('an owner without app access cannot update or copy a schedule', function (): void {
     config()->set('trypost.self_hosted', false);
     $source = SocialAccount::factory()->x()->create([
         'workspace_id' => $this->workspace->id,
@@ -130,7 +130,7 @@ test('an owner without app access cannot update or copy a schedule', function ()
     expect($this->channel->fresh()->posting_schedule)->toBeNull();
 });
 
-test('generate recommended without a goal uses three', function () {
+test('generate recommended without a goal uses three', function (): void {
     $this->channel->update(['posting_goal' => null]);
 
     $this->actingAs($this->user)
@@ -140,7 +140,7 @@ test('generate recommended without a goal uses three', function () {
     expect($this->channel->fresh()->posting_schedule->slotCount())->toBe(3);
 });
 
-test('copy takes the schedule but not the time zone', function () {
+test('copy takes the schedule but not the time zone', function (): void {
     $source = SocialAccount::factory()->x()->create([
         'workspace_id' => $this->workspace->id,
         'timezone' => 'Asia/Tokyo',
@@ -156,7 +156,7 @@ test('copy takes the schedule but not the time zone', function () {
         ->and($fresh->timezone)->toBe('UTC');
 });
 
-test('copying from a channel without a schedule is rejected and keeps the target', function () {
+test('copying from a channel without a schedule is rejected and keeps the target', function (): void {
     $this->channel->update(['posting_schedule' => PostingSchedule::empty()->withTime(2, '08:00')]);
     $source = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
@@ -168,7 +168,7 @@ test('copying from a channel without a schedule is rejected and keeps the target
     expect($this->channel->fresh()->posting_schedule->slotCount())->toBe(1);
 });
 
-test('another workspace channel is not found as target or copy source', function () {
+test('another workspace channel is not found as target or copy source', function (): void {
     $foreign = SocialAccount::factory()->linkedin()->create(['posting_schedule' => PostingSchedule::empty()->withTime(0, '10:00')]);
 
     $this->actingAs($this->user)->get(route('app.channels.settings', $foreign))->assertNotFound();
@@ -182,7 +182,7 @@ test('another workspace channel is not found as target or copy source', function
         ->and($foreign->fresh()->timezone)->toBe('UTC');
 });
 
-test('the same time on different days is accepted', function () {
+test('the same time on different days is accepted', function (): void {
     $schedule = PostingSchedule::empty()->withTime(1, '18:30')->withTime(2, '18:30')->withTime(5, '18:30');
 
     $this->actingAs($this->user)
@@ -192,7 +192,7 @@ test('the same time on different days is accepted', function () {
     expect($this->channel->fresh()->posting_schedule->toArray())->toEqual($schedule->toArray());
 });
 
-test('a duplicate time within one day is rejected even when other days share it', function () {
+test('a duplicate time within one day is rejected even when other days share it', function (): void {
     $schedule = array_replace(PostingSchedule::empty()->withTime(2, '09:00')->toArray(), [
         1 => ['day' => 1, 'enabled' => true, 'times' => ['09:00', '10:00', '09:00']],
     ]);
@@ -204,7 +204,7 @@ test('a duplicate time within one day is rejected even when other days share it'
         ->assertJsonMissingValidationErrors(['posting_schedule.2.times.0']);
 });
 
-test('a busy queue fails the schedule update, saves nothing and keeps the queued times', function () {
+test('a busy queue fails the schedule update, saves nothing and keeps the queued times', function (): void {
     $time = now()->addDays(3)->startOfMinute();
     $post = Post::factory()->forAccount($this->channel)->create([
         'status' => PostStatus::Scheduled,
@@ -228,7 +228,7 @@ test('a busy queue fails the schedule update, saves nothing and keeps the queued
         ->and($post->refresh()->scheduled_at->equalTo($time))->toBeTrue();
 });
 
-test('a busy queue fails generate and copy without touching the schedule', function () {
+test('a busy queue fails generate and copy without touching the schedule', function (): void {
     $schedule = PostingSchedule::empty()->withTime(2, '08:00');
     $this->channel->update(['posting_schedule' => $schedule, 'posting_goal' => 1]);
     $source = SocialAccount::factory()->x()->create([
@@ -255,7 +255,7 @@ test('a busy queue fails generate and copy without touching the schedule', funct
         ->and($fresh->posting_schedule->toArray())->toEqual($schedule->toArray());
 });
 
-test('a time zone change saves the zone and moves queued posts together', function () {
+test('a time zone change saves the zone and moves queued posts together', function (): void {
     $this->travelTo(now()->startOfWeek()->addWeek()->setTime(6, 0));
     $schedule = PostingSchedule::empty()->withTime(3, '09:00');
     $this->channel->update(['timezone' => 'UTC', 'posting_schedule' => $schedule]);
@@ -277,7 +277,7 @@ test('a time zone change saves the zone and moves queued posts together', functi
         ->and($post->refresh()->scheduled_at->setTimezone('America/Sao_Paulo')->format('D H:i'))->toBe('Wed 09:00');
 });
 
-test('members without admin rights cannot change, generate or copy a schedule', function (string $access, string $routeName, string $method, Closure $payload) {
+test('members without admin rights cannot change, generate or copy a schedule', function (string $access, string $routeName, string $method, Closure $payload): void {
     $member = workspaceMember($this->workspace, $access);
     $source = SocialAccount::factory()->linkedin()->create([
         'workspace_id' => $this->workspace->id,
@@ -299,7 +299,7 @@ test('members without admin rights cannot change, generate or copy a schedule', 
     'copy' => ['app.channels.posting-schedule.copy', 'postJson', fn (SocialAccount $source): array => ['from' => $source->id]],
 ]);
 
-test('a time zone change keeps the instant of a post with a custom time', function () {
+test('a time zone change keeps the instant of a post with a custom time', function (): void {
     $this->travelTo(now()->startOfWeek()->addWeek()->setTime(6, 0));
     $schedule = PostingSchedule::empty()->withTime(3, '09:00');
     $this->channel->update(['timezone' => 'UTC', 'posting_schedule' => $schedule]);

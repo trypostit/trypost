@@ -81,7 +81,7 @@ function mediaLightboxSetup(array $media, string $state = 'published'): array
     return [$user, $post];
 }
 
-test('a single image opens without navigation and closes on escape', function () {
+test('a single image opens without navigation and closes on escape', function (): void {
     [$user, $post] = mediaLightboxSetup([mediaLightboxImage(1)], 'draft');
     $this->actingAs($user);
 
@@ -110,7 +110,7 @@ test('a single image opens without navigation and closes on escape', function ()
     $page->assertNoJavaScriptErrors();
 });
 
-test('five images open at the clicked one and move with the buttons and arrow keys', function () {
+test('five images open at the clicked one and move with the buttons and arrow keys', function (): void {
     [$user, $post] = mediaLightboxSetup(array_map(mediaLightboxImage(...), range(1, 5)));
     $this->actingAs($user);
 
@@ -226,7 +226,7 @@ test('five images open at the clicked one and move with the buttons and arrow ke
         ->assertNoJavaScriptErrors();
 });
 
-test('a video plays in the lightbox', function () {
+test('a video plays in the lightbox', function (): void {
     [$user, $post] = mediaLightboxSetup([mediaLightboxImage(1), mediaLightboxVideo()]);
     $this->actingAs($user);
 
@@ -245,7 +245,7 @@ test('a video plays in the lightbox', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the details dialog media strip opens the same lightbox', function () {
+test('the details dialog media strip opens the same lightbox', function (): void {
     [$user, $post] = mediaLightboxSetup(array_map(mediaLightboxImage(...), range(1, 3)));
     $this->actingAs($user);
 

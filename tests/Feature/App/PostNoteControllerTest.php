@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create([]);
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
@@ -32,7 +32,7 @@ beforeEach(function () {
     ]);
 });
 
-test('the publish page sends the notes of the post it has open, newest first and a page at a time by cursor', function () {
+test('the publish page sends the notes of the post it has open, newest first and a page at a time by cursor', function (): void {
     [$oldest, $middle, $newest] = collect([3, 2, 1])->map(fn (int $hours): PostNote => PostNote::factory()->create([
         'post_id' => $this->post->id,
         'user_id' => $this->user->id,
@@ -65,7 +65,7 @@ test('the publish page sends the notes of the post it has open, newest first and
         ->and(data_get($olderPage, 'meta.total'))->toBe(2);
 });
 
-test('store creates a comment', function () {
+test('store creates a comment', function (): void {
     Event::fake([PostNoteChanged::class]);
 
     $response = $this->actingAs($this->user)
@@ -88,7 +88,7 @@ test('store creates a comment', function () {
     );
 });
 
-test('every note change broadcasts to the post and its workspace, naming the note', function () {
+test('every note change broadcasts to the post and its workspace, naming the note', function (): void {
     Event::fake([PostNoteChanged::class]);
     $this->actingAs($this->user);
 
@@ -112,7 +112,7 @@ test('every note change broadcasts to the post and its workspace, naming the not
         ]);
 });
 
-test('store emails the post participants, not the rest of the workspace', function () {
+test('store emails the post participants, not the rest of the workspace', function (): void {
     Mail::fake();
 
     $writer = workspaceMember($this->workspace);
@@ -134,7 +134,7 @@ test('store emails the post participants, not the rest of the workspace', functi
     Mail::assertNotQueued(PostNoteAdded::class, fn (PostNoteAdded $mail) => $mail->hasTo($bystander->email));
 });
 
-test('a mentioned member gets the mention email instead of the note email', function () {
+test('a mentioned member gets the mention email instead of the note email', function (): void {
     Mail::fake();
 
     $writer = workspaceMember($this->workspace);
@@ -153,7 +153,7 @@ test('a mentioned member gets the mention email instead of the note email', func
     Mail::assertNotQueued(PostNoteAdded::class, fn (PostNoteAdded $mail) => $mail->hasTo($mentioned->email));
 });
 
-test('editing a note emails only the people it mentions for the first time', function () {
+test('editing a note emails only the people it mentions for the first time', function (): void {
     Mail::fake();
 
     $alreadyMentioned = workspaceMember($this->workspace);
@@ -174,7 +174,7 @@ test('editing a note emails only the people it mentions for the first time', fun
     Mail::assertQueued(PostNoteMentioned::class, fn (PostNoteMentioned $mail) => $mail->hasTo($newlyMentioned->email));
 });
 
-test('an edit that mentions yourself or someone outside the workspace emails nobody', function () {
+test('an edit that mentions yourself or someone outside the workspace emails nobody', function (): void {
     Mail::fake();
 
     $outsider = workspaceOutsider($this->workspace);
@@ -189,7 +189,7 @@ test('an edit that mentions yourself or someone outside the workspace emails nob
     Mail::assertNothingQueued();
 });
 
-test('the member who asked for approval of someone else post is a participant of its notes', function () {
+test('the member who asked for approval of someone else post is a participant of its notes', function (): void {
     Mail::fake();
 
     $requester = workspaceMember($this->workspace, 'approval');
@@ -210,7 +210,7 @@ test('the member who asked for approval of someone else post is a participant of
     Mail::assertQueued(PostNoteAdded::class, fn (PostNoteAdded $mail) => $mail->hasTo($this->user->email));
 });
 
-test('everyone in the workspace is listed on a draft, the viewer included, sorted by name ignoring case and accents (names without a Latin form first, by their own text), with their time zone', function () {
+test('everyone in the workspace is listed on a draft, the viewer included, sorted by name ignoring case and accents (names without a Latin form first, by their own text), with their time zone', function (): void {
     $this->user->update(['name' => 'Diego', 'timezone' => 'Europe/Lisbon']);
     $carla = workspaceMember($this->workspace, 'approval', ['name' => 'Carla']);
     $bruno = workspaceMember($this->workspace, 'member', ['name' => 'bruno', 'timezone' => 'Asia/Tokyo']);
@@ -232,7 +232,7 @@ test('everyone in the workspace is listed on a draft, the viewer included, sorte
         ]);
 });
 
-test('reactions go with their note and with the member who reacted', function () {
+test('reactions go with their note and with the member who reacted', function (): void {
     $teammate = workspaceMember($this->workspace);
     $note = PostNote::factory()->create(['post_id' => $this->post->id, 'user_id' => $this->user->id]);
     PostNoteReaction::factory()->create(['post_note_id' => $note->id, 'user_id' => $this->user->id]);
@@ -251,7 +251,7 @@ test('reactions go with their note and with the member who reacted', function ()
     expect(PostNoteReaction::query()->count())->toBe(0);
 });
 
-test('@all emails a mention to everyone who sees the post but the author, and no note email', function () {
+test('@all emails a mention to everyone who sees the post but the author, and no note email', function (): void {
     Mail::fake();
 
     $writer = workspaceMember($this->workspace);
@@ -268,7 +268,7 @@ test('@all emails a mention to everyone who sees the post but the author, and no
     Mail::assertNotQueued(PostNoteAdded::class);
 });
 
-test('@all on a pending request reaches only the approvers and the member who asked', function () {
+test('@all on a pending request reaches only the approvers and the member who asked', function (): void {
     Mail::fake();
 
     $requester = workspaceMember($this->workspace, 'approval');
@@ -291,7 +291,7 @@ test('@all on a pending request reaches only the approvers and the member who as
     Mail::assertNotQueued(PostNoteMentioned::class, fn (PostNoteMentioned $mail) => $mail->hasTo($bystander->email));
 });
 
-test('an edit that adds @all emails only the people it had not mentioned yet', function () {
+test('an edit that adds @all emails only the people it had not mentioned yet', function (): void {
     Mail::fake();
 
     $alreadyMentioned = workspaceMember($this->workspace);
@@ -310,7 +310,7 @@ test('an edit that adds @all emails only the people it had not mentioned yet', f
     Mail::assertQueued(PostNoteMentioned::class, fn (PostNoteMentioned $mail) => $mail->hasTo($newlyMentioned->email));
 });
 
-test('a note keeps only the mentions of people who see the post, and shows them with their current name', function () {
+test('a note keeps only the mentions of people who see the post, and shows them with their current name', function (): void {
     $teammate = workspaceMember($this->workspace, 'member', ['name' => 'Bia Lima']);
     $outsider = workspaceOutsider($this->workspace);
 
@@ -339,7 +339,7 @@ test('a note keeps only the mentions of people who see the post, and shows them 
     expect($note->mentions()->count())->toBe(0);
 });
 
-test('store emails the workspace owner when a member adds a note', function () {
+test('store emails the workspace owner when a member adds a note', function (): void {
     Mail::fake();
 
     $member = workspaceMember($this->workspace);
@@ -352,7 +352,7 @@ test('store emails the workspace owner when a member adds a note', function () {
     Mail::assertQueued(PostNoteAdded::class, fn (PostNoteAdded $mail) => $mail->hasTo($this->user->email));
 });
 
-test('a note on a pending request emails and mentions only the approvers and the requester', function () {
+test('a note on a pending request emails and mentions only the approvers and the requester', function (): void {
     Mail::fake();
 
     $requester = workspaceMember($this->workspace, 'approval');
@@ -377,7 +377,7 @@ test('a note on a pending request emails and mentions only the approvers and the
     Mail::assertNotQueued(PostNoteMentioned::class, fn (PostNoteMentioned $mail) => $mail->hasTo($bystander->email));
 });
 
-test('store respects a member who turned note emails off', function () {
+test('store respects a member who turned note emails off', function (): void {
     Mail::fake();
 
     $member = workspaceMember($this->workspace);
@@ -391,7 +391,7 @@ test('store respects a member who turned note emails off', function () {
     Mail::assertNothingQueued();
 });
 
-test('store sends nothing when the author is the only member', function () {
+test('store sends nothing when the author is the only member', function (): void {
     Queue::fake();
 
     $this->actingAs($this->user)
@@ -401,7 +401,7 @@ test('store sends nothing when the author is the only member', function () {
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('update and delete send no email', function () {
+test('update and delete send no email', function (): void {
     Queue::fake();
 
     $member = User::factory()->create(['current_workspace_id' => $this->workspace->id]);
@@ -423,7 +423,7 @@ test('update and delete send no email', function () {
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('update own comment', function () {
+test('update own comment', function (): void {
     $comment = PostNote::factory()->create([
         'post_id' => $this->post->id,
         'user_id' => $this->user->id,
@@ -444,7 +444,7 @@ test('update own comment', function () {
     ]);
 });
 
-test('cannot update other user comment', function () {
+test('cannot update other user comment', function (): void {
     $otherUser = User::factory()->create([]);
     $this->workspace->members()->attach($otherUser->id, membershipPivot('member'));
     $otherUser->update(['current_workspace_id' => $this->workspace->id]);
@@ -463,7 +463,7 @@ test('cannot update other user comment', function () {
     $response->assertForbidden();
 });
 
-test('an email about a note deleted before it goes out is dropped instead of failing', function (int $jobsBeforeDeleting) {
+test('an email about a note deleted before it goes out is dropped instead of failing', function (int $jobsBeforeDeleting): void {
     config()->set('queue.default', 'database');
     Queue::swap(Queue::getFacadeRoot()->queue);
     $worker = app('queue.worker');
@@ -491,7 +491,7 @@ test('an email about a note deleted before it goes out is dropped instead of fai
     'between the notification job and the email it queues' => [1],
 ]);
 
-test('a link with a malformed note or post id opens the page without a thread', function (mixed $notes, mixed $note) {
+test('a link with a malformed note or post id opens the page without a thread', function (mixed $notes, mixed $note): void {
     $page = $this->actingAs($this->user)
         ->get(route('app.posts.index', ['notes' => $notes, 'note' => $note]))
         ->assertOk();
@@ -505,7 +505,7 @@ test('a link with a malformed note or post id opens the page without a thread', 
     'a uuid of nothing' => [fn (): string => Str::uuid()->toString(), null],
 ]);
 
-test('a link to a note that is gone or on another post opens the thread without a highlight', function (Closure $noteId) {
+test('a link to a note that is gone or on another post opens the thread without a highlight', function (Closure $noteId): void {
     $page = $this->actingAs($this->user)
         ->get(route('app.posts.index', ['notes' => $this->post->id, 'note' => $noteId($this)]))
         ->assertOk();
@@ -525,7 +525,7 @@ test('a link to a note that is gone or on another post opens the thread without 
     ])->id],
 ]);
 
-test('an edit drops the mention of someone who no longer sees the post', function () {
+test('an edit drops the mention of someone who no longer sees the post', function (): void {
     $teammate = workspaceMember($this->workspace);
     $note = PostNote::factory()->create(['post_id' => $this->post->id, 'user_id' => $this->user->id, 'body' => "Ask @[user:{$teammate->id}]"]);
     $note->mentions()->attach($teammate);
@@ -540,7 +540,7 @@ test('an edit drops the mention of someone who no longer sees the post', functio
         ->and($note->mentions()->count())->toBe(0);
 });
 
-test('deleting a note takes its reactions and mentions with it', function () {
+test('deleting a note takes its reactions and mentions with it', function (): void {
     $teammate = workspaceMember($this->workspace);
     $note = PostNote::factory()->create(['post_id' => $this->post->id, 'user_id' => $this->user->id, 'body' => "Ask @[user:{$teammate->id}]"]);
     $note->mentions()->attach($teammate);
@@ -552,7 +552,7 @@ test('deleting a note takes its reactions and mentions with it', function () {
     $this->assertDatabaseCount('post_note_mentions', 0);
 });
 
-test('delete own comment', function () {
+test('delete own comment', function (): void {
     $comment = PostNote::factory()->create([
         'post_id' => $this->post->id,
         'user_id' => $this->user->id,
@@ -568,7 +568,7 @@ test('delete own comment', function () {
     ]);
 });
 
-test('cannot delete other user comment', function () {
+test('cannot delete other user comment', function (): void {
     $otherUser = User::factory()->create([]);
     $this->workspace->members()->attach($otherUser->id, membershipPivot('member'));
     $otherUser->update(['current_workspace_id' => $this->workspace->id]);
@@ -584,7 +584,7 @@ test('cannot delete other user comment', function () {
     $response->assertForbidden();
 });
 
-test('cannot comment on post from other workspace', function () {
+test('cannot comment on post from other workspace', function (): void {
     $otherUser = User::factory()->create([]);
     $otherWorkspace = Workspace::factory()->create(['user_id' => $otherUser->id]);
     $otherWorkspace->members()->attach($otherUser->id, membershipPivot('member'));
@@ -598,7 +598,7 @@ test('cannot comment on post from other workspace', function () {
     $response->assertNotFound();
 });
 
-test('notes expose only the author id, name and photo', function () {
+test('notes expose only the author id, name and photo', function (): void {
     $this->user->update([
         'registration_ip' => '203.0.113.7',
         'google_id' => 'google-123',
@@ -629,7 +629,7 @@ test('notes expose only the author id, name and photo', function () {
 
 });
 
-test('a member who needs approval cannot see notes of another member pending request', function () {
+test('a member who needs approval cannot see notes of another member pending request', function (): void {
     $requester = workspaceMember($this->workspace, 'approval');
     $other = workspaceMember($this->workspace, 'approval');
     $pending = Post::factory()->create([
@@ -648,7 +648,7 @@ test('a member who needs approval cannot see notes of another member pending req
     expect(PostNote::query()->count())->toBe(1);
 });
 
-test('a user outside the workspace cannot read or add notes', function () {
+test('a user outside the workspace cannot read or add notes', function (): void {
     $outsider = workspaceOutsider($this->workspace);
 
     $this->actingAs($outsider)->get(route('app.posts.index', ['notes' => $this->post->id]))->assertForbidden();

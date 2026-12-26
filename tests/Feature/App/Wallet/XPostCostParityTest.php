@@ -46,7 +46,7 @@ function composerSegments(Post $post): array
     ];
 }
 
-test('the composer prices an X post as the publisher charges it', function () {
+test('the composer prices an X post as the publisher charges it', function (): void {
     $account = SocialAccount::factory()->x()->create();
     $poll = ['options' => ['Red', 'Blue'], 'duration_minutes' => 60];
 
@@ -83,7 +83,7 @@ test('the composer prices an X post as the publisher charges it', function () {
         ->and($fromPhp)->toMatchArray(['plain' => 15_000, 'scheme' => 200_000, 'bare host' => 200_000, 'not a domain' => 15_000, 'alt text' => 20_000]);
 });
 
-test('the inbox prices an X reply as the server charges it', function () {
+test('the inbox prices an X reply as the server charges it', function (): void {
     $texts = ['plain' => '@fan thanks!', 'scheme' => '@fan read https://acme.com/post', 'bare host' => '@fan read acme.com', 'not a domain' => '@fan built with Node.js'];
 
     $prices = XPublishPricesResource::make(null)->resolve();
@@ -98,7 +98,7 @@ test('the inbox prices an X reply as the server charges it', function () {
         ->and($fromPhp)->toBe(['plain' => 15_000, 'scheme' => 200_000, 'bare host' => 200_000, 'not a domain' => 15_000]);
 });
 
-test('the inbox reads the X direct message price the server charges', function () {
+test('the inbox reads the X direct message price the server charges', function (): void {
     expect(XPublishPricesResource::make(null)->resolve()['direct_message_create_micros'])
         ->toBe(Operation::XDirectMessageCreate->priceMicros())
         ->toBe(15_000);

@@ -6,7 +6,7 @@ use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\ThreadsMediaContainerNotFoundException;
 use Illuminate\Support\Facades\Http;
 
-test('matches code 24 subcode 4279009', function () {
+test('matches code 24 subcode 4279009', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'The requested resource does not exist',
@@ -30,7 +30,7 @@ test('matches code 24 subcode 4279009', function () {
         ->and($exception->rawResponse)->toContain('4279009');
 });
 
-test('does not match code 24 without the missing media subcode', function () {
+test('does not match code 24 without the missing media subcode', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'Another media error',
@@ -45,7 +45,7 @@ test('does not match code 24 without the missing media subcode', function () {
     expect(ThreadsMediaContainerNotFoundException::matches($fakeResponse))->toBeFalse();
 });
 
-test('does not match the missing media payload outside an HTTP 400 response', function () {
+test('does not match the missing media payload outside an HTTP 400 response', function (): void {
     $response = Http::response([
         'error' => [
             'code' => 24,

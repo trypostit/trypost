@@ -6,7 +6,7 @@ use App\Models\User;
 use Illuminate\Routing\RouteCollection;
 use Illuminate\Support\Facades\Route;
 
-test('a configured well-known file is served as plain text, without a session', function () {
+test('a configured well-known file is served as plain text, without a session', function (): void {
     config()->set('trypost.well_known.openai-apps-challenge', 'challenge-token-123');
 
     $this->get(route('well-known', 'openai-apps-challenge'))
@@ -17,7 +17,7 @@ test('a configured well-known file is served as plain text, without a session', 
         ->assertHeaderMissing('Set-Cookie');
 });
 
-test('a configured well-known file is served to signed-in users too', function () {
+test('a configured well-known file is served to signed-in users too', function (): void {
     config()->set('trypost.well_known.openai-apps-challenge', 'challenge-token-123');
 
     $this->actingAs(User::factory()->create())
@@ -26,7 +26,7 @@ test('a configured well-known file is served to signed-in users too', function (
         ->assertContent('challenge-token-123');
 });
 
-test('a configured well-known file without a value is not found', function (?string $value) {
+test('a configured well-known file without a value is not found', function (?string $value): void {
     config()->set('trypost.well_known.openai-apps-challenge', $value);
 
     $this->get(route('well-known', 'openai-apps-challenge'))->assertNotFound();
@@ -36,7 +36,7 @@ test('a configured well-known file without a value is not found', function (?str
     'blank' => '   ',
 ]);
 
-test('a well-known path outside the configured names is not found', function (string $path) {
+test('a well-known path outside the configured names is not found', function (string $path): void {
     config()->set('trypost.well_known.openai-apps-challenge', 'challenge-token-123');
 
     $this->get($path)->assertNotFound();
@@ -47,7 +47,7 @@ test('a well-known path outside the configured names is not found', function (st
     'extension' => '/.well-known/openai-apps-challenge.txt',
 ]);
 
-test('the Muse challenge is served at the path that carries its token', function () {
+test('the Muse challenge is served at the path that carries its token', function (): void {
     config()->set('trypost.well_known', data_get(configWith('trypost', ['MUSE_CHALLENGE' => 'muse-challenge=abc123']), 'well_known'));
 
     $this->get(route('well-known', 'muse-challenge/cbb706488297205c60acb8134dfe5648dc6fc77308c1444f06879fdd835c8749'))
@@ -58,27 +58,27 @@ test('the Muse challenge is served at the path that carries its token', function
     $this->get('/.well-known/muse-challenge/another-token')->assertNotFound();
 });
 
-test('without its contents the Muse challenge is not found', function () {
+test('without its contents the Muse challenge is not found', function (): void {
     config()->set('trypost.well_known', data_get(configWith('trypost', ['MUSE_CHALLENGE' => '']), 'well_known'));
 
     $this->get(route('well-known', 'muse-challenge/cbb706488297205c60acb8134dfe5648dc6fc77308c1444f06879fdd835c8749'))->assertNotFound();
 });
 
-test('a well-known file only answers GET and HEAD', function () {
+test('a well-known file only answers GET and HEAD', function (): void {
     config()->set('trypost.well_known.openai-apps-challenge', 'challenge-token-123');
 
     $this->head(route('well-known', 'openai-apps-challenge'))->assertOk();
     $this->post(route('well-known', 'openai-apps-challenge'))->assertMethodNotAllowed();
 });
 
-test('a well-known route registered after this one still answers', function () {
+test('a well-known route registered after this one still answers', function (): void {
     Route::get('.well-known/security.txt', fn () => 'other')->name('test.well-known.security');
     Route::getRoutes()->refreshNameLookups();
 
     $this->get(route('test.well-known.security'))->assertOk()->assertContent('other');
 });
 
-test('the MCP OAuth discovery routes keep answering', function (string $name, array $parameters, string $key) {
+test('the MCP OAuth discovery routes keep answering', function (string $name, array $parameters, string $key): void {
     $this->get(route($name, $parameters))->assertOk()->assertJsonStructure([$key]);
 })->with([
     'authorization server' => ['mcp.oauth.authorization-server', [], 'issuer'],
@@ -87,7 +87,7 @@ test('the MCP OAuth discovery routes keep answering', function (string $name, ar
     'nested protected resource' => ['mcp.oauth.protected-resource.nested', ['path' => 'mcp/trypost'], 'resource'],
 ]);
 
-test('no well-known file configured registers no route', function () {
+test('no well-known file configured registers no route', function (): void {
     config()->set('trypost.well_known', []);
     Route::setRoutes(new RouteCollection);
 

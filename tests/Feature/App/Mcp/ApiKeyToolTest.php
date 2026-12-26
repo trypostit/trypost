@@ -14,7 +14,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\Fluent\AssertableJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create([
         'account_id' => $this->user->account_id,
@@ -34,7 +34,7 @@ function attachToken(User $user, Workspace $workspace): AccessToken
     return $token->refresh();
 }
 
-test('list api keys returns wrapped api_keys array with ApiKeyResource shape', function () {
+test('list api keys returns wrapped api_keys array with ApiKeyResource shape', function (): void {
     attachToken($this->user, $this->workspace);
     attachToken($this->user, $this->workspace);
 
@@ -42,8 +42,8 @@ test('list api keys returns wrapped api_keys array with ApiKeyResource shape', f
         ->tool(ListApiKeysTool::class, []);
 
     $response->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
-            $json->where('current_page', 1)->where('per_page', (int) config('app.pagination.default'))->etc()->has('api_keys', 2, function (AssertableJson $key) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
+            $json->where('current_page', 1)->where('per_page', (int) config('app.pagination.default'))->etc()->has('api_keys', 2, function (AssertableJson $key): void {
                 $key->hasAll(['id', 'name', 'last_used_at', 'expires_at', 'created_at'])
                     ->missing('token')
                     ->missing('user_id')
@@ -53,7 +53,7 @@ test('list api keys returns wrapped api_keys array with ApiKeyResource shape', f
         });
 });
 
-test('list api keys excludes workspace-bound MCP OAuth grants', function () {
+test('list api keys excludes workspace-bound MCP OAuth grants', function (): void {
     attachToken($this->user, $this->workspace);
 
     mcpAccessToken($this->user, mcpOauthClient('ChatGPT'), $this->workspace);
@@ -62,17 +62,17 @@ test('list api keys excludes workspace-bound MCP OAuth grants', function () {
         ->tool(ListApiKeysTool::class, []);
 
     $response->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->has('api_keys', 1)->etc();
         });
 });
 
-test('create api key returns plain token only at creation', function () {
+test('create api key returns plain token only at creation', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(CreateApiKeyTool::class, ['name' => 'My Key']);
 
     $response->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->has('plain_token')
                 ->has('token', fn (AssertableJson $token) => $token->where('name', 'My Key')
                     ->hasAll(['id', 'last_used_at', 'expires_at', 'created_at'])
@@ -86,7 +86,7 @@ test('create api key returns plain token only at creation', function () {
         ->count())->toBe(1);
 });
 
-test('workspace members cannot manage api keys through mcp', function () {
+test('workspace members cannot manage api keys through mcp', function (): void {
     $member = User::factory()->create(['account_id' => $this->user->account_id]);
     $this->workspace->members()->attach($member->id, membershipPivot('member'));
     $member->update(['current_workspace_id' => $this->workspace->id]);
@@ -108,14 +108,14 @@ test('workspace members cannot manage api keys through mcp', function () {
         ->and(AccessToken::where('user_id', $member->id)->count())->toBe(1);
 });
 
-test('create api key validates name required', function () {
+test('create api key validates name required', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(CreateApiKeyTool::class, []);
 
     $response->assertHasErrors();
 });
 
-test('create api key rejects expires_at in the past', function () {
+test('create api key rejects expires_at in the past', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(CreateApiKeyTool::class, [
             'name' => 'Past Key',
@@ -125,14 +125,14 @@ test('create api key rejects expires_at in the past', function () {
     $response->assertHasErrors();
 });
 
-test('create api key omits expiration when not provided', function () {
+test('create api key omits expiration when not provided', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(CreateApiKeyTool::class, [
             'name' => 'Never Expires',
         ]);
 
     $response->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->has('token', fn (AssertableJson $token) => $token->where('name', 'Never Expires')
                 ->where('expires_at', null)
                 ->etc())
@@ -147,7 +147,7 @@ test('create api key omits expiration when not provided', function () {
         ->expires_at)->toBeNull();
 });
 
-test('create api key stores expiration at end of day', function () {
+test('create api key stores expiration at end of day', function (): void {
     $expiresAt = now()->addDays(14)->startOfDay();
 
     $response = TryPostServer::actingAs($this->user)
@@ -168,7 +168,7 @@ test('create api key stores expiration at end of day', function () {
         ->and($token->expires_at->format('H:i:s'))->toBe('23:59:59');
 });
 
-test('create api key allows an expiration of today', function () {
+test('create api key allows an expiration of today', function (): void {
     $today = now()->toDateString();
 
     $response = TryPostServer::actingAs($this->user)
@@ -189,7 +189,7 @@ test('create api key allows an expiration of today', function () {
         ->and($token->expires_at->format('H:i:s'))->toBe('23:59:59');
 });
 
-test('delete api key marks revoked', function () {
+test('delete api key marks revoked', function (): void {
     $token = attachToken($this->user, $this->workspace);
 
     $response = TryPostServer::actingAs($this->user)
@@ -201,7 +201,7 @@ test('delete api key marks revoked', function () {
     expect($token->refresh()->revoked)->toBeTrue();
 });
 
-test('cannot delete api key from another user', function () {
+test('cannot delete api key from another user', function (): void {
     $otherUser = User::factory()->create();
     $otherWorkspace = Workspace::factory()->create([
         'account_id' => $otherUser->account_id,
@@ -215,7 +215,7 @@ test('cannot delete api key from another user', function () {
     $response->assertHasErrors(['API key not found.']);
 });
 
-test('cannot delete workspace-bound MCP OAuth through the api key tool', function () {
+test('cannot delete workspace-bound MCP OAuth through the api key tool', function (): void {
     $oauthToken = mcpAccessToken($this->user, mcpOauthClient('ChatGPT'), $this->workspace);
 
     $response = TryPostServer::actingAs($this->user)
@@ -225,14 +225,14 @@ test('cannot delete workspace-bound MCP OAuth through the api key tool', functio
     expect($oauthToken->refresh()->revoked)->toBeFalse();
 });
 
-test('delete api key validates api_key_id required', function () {
+test('delete api key validates api_key_id required', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(DeleteApiKeyTool::class, []);
 
     $response->assertHasErrors();
 });
 
-test('creating an api key through mcp tracks api_key.created', function () {
+test('creating an api key through mcp tracks api_key.created', function (): void {
     enablePostHog();
     Queue::fake([CaptureAccountEvent::class]);
 
@@ -245,7 +245,7 @@ test('creating an api key through mcp tracks api_key.created', function () {
         && $job->properties === ['workspace_id' => (string) $this->workspace->id]);
 });
 
-test('creating an api key through mcp still returns the plain token when tracking it fails', function () {
+test('creating an api key through mcp still returns the plain token when tracking it fails', function (): void {
     enablePostHog();
     failDispatchOf(CaptureAccountEvent::class);
 

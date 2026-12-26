@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([SendNotification::class]);
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
@@ -31,7 +31,7 @@ beforeEach(function () {
     ]);
 });
 
-test('it recovers posts stuck in publishing for over 1 hour', function () {
+test('it recovers posts stuck in publishing for over 1 hour', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
         'status' => PostStatus::Publishing,
@@ -52,7 +52,7 @@ test('it recovers posts stuck in publishing for over 1 hour', function () {
     expect($post->status)->toBe(PostStatus::Failed);
 });
 
-test('it broadcasts the timed out target so open publish pages move the post to sent', function () {
+test('it broadcasts the timed out target so open publish pages move the post to sent', function (): void {
     Event::fake([PostStatusUpdated::class]);
 
     $post = Post::factory()->forAccount($this->socialAccount)->create([
@@ -72,7 +72,7 @@ test('it broadcasts the timed out target so open publish pages move the post to 
     );
 });
 
-test('it fails a post without a channel left publishing for over 1 hour, notifying once', function () {
+test('it fails a post without a channel left publishing for over 1 hour, notifying once', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -88,7 +88,7 @@ test('it fails a post without a channel left publishing for over 1 hour, notifyi
     Queue::assertPushed(SendNotification::class, 1);
 });
 
-test('it does not touch posts publishing for less than 1 hour', function () {
+test('it does not touch posts publishing for less than 1 hour', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
         'status' => PostStatus::Publishing,
@@ -103,7 +103,7 @@ test('it does not touch posts publishing for less than 1 hour', function () {
     expect($post->publish_status)->toBe(PlatformStatus::Publishing);
 });
 
-test('it recovers platforms stuck in retrying for over 1 hour', function () {
+test('it recovers platforms stuck in retrying for over 1 hour', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
         'status' => PostStatus::Publishing,
@@ -122,7 +122,7 @@ test('it recovers platforms stuck in retrying for over 1 hour', function () {
         ->and($post->status)->toBe(PostStatus::Failed);
 });
 
-test('it keeps TikTok photo derivatives when recovering a stuck in-flight publish', function () {
+test('it keeps TikTok photo derivatives when recovering a stuck in-flight publish', function (): void {
     Storage::fake();
     $path = 'social-tiktok-photos/123e4567-e89b-12d3-a456-426614174000.jpg';
     Storage::put($path, 'image');
@@ -151,7 +151,7 @@ test('it keeps TikTok photo derivatives when recovering a stuck in-flight publis
     ]);
 });
 
-test('it prunes TikTok photo derivatives when recovering a stuck retry with no publish_id', function () {
+test('it prunes TikTok photo derivatives when recovering a stuck retry with no publish_id', function (): void {
     Storage::fake();
     $path = 'social-tiktok-photos/123e4567-e89b-12d3-a456-426614174000.jpg';
     Storage::put($path, 'image');
@@ -176,7 +176,7 @@ test('it prunes TikTok photo derivatives when recovering a stuck retry with no p
     expect($post->fresh()->error_context['category'] ?? null)->toBe('timeout');
 });
 
-test('it preserves an Instagram workflow when recovering a stuck retry', function () {
+test('it preserves an Instagram workflow when recovering a stuck retry', function (): void {
     $workflow = [
         'stage' => 'final_container',
         'container_id' => 'container-stuck',
@@ -205,7 +205,7 @@ test('it preserves an Instagram workflow when recovering a stuck retry', functio
         ]);
 });
 
-test('it does not finalize a post while a platform is still actively retrying', function () {
+test('it does not finalize a post while a platform is still actively retrying', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
         'status' => PostStatus::Publishing,
@@ -224,7 +224,7 @@ test('it does not finalize a post while a platform is still actively retrying', 
         ->and($post->status)->toBe(PostStatus::Publishing);
 });
 
-test('it does not fail a retry still waiting for its limit window', function () {
+test('it does not fail a retry still waiting for its limit window', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
         'status' => PostStatus::Publishing,
@@ -240,7 +240,7 @@ test('it does not fail a retry still waiting for its limit window', function () 
         ->and($post->fresh()->status)->toBe(PostStatus::Publishing);
 });
 
-test('it does not finalize a post while a platform is still actively pending or publishing', function (PlatformStatus $status) {
+test('it does not finalize a post while a platform is still actively pending or publishing', function (PlatformStatus $status): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
         'status' => PostStatus::Publishing,
@@ -261,7 +261,7 @@ test('it does not finalize a post while a platform is still actively pending or 
     PlatformStatus::Publishing,
 ]);
 
-test('it fails a google business review that outlived the review ceiling', function () {
+test('it fails a google business review that outlived the review ceiling', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -284,7 +284,7 @@ test('it fails a google business review that outlived the review ceiling', funct
     Queue::assertPushed(SendNotification::class);
 });
 
-test('it prunes the google business jpeg when a publish times out before review', function () {
+test('it prunes the google business jpeg when a publish times out before review', function (): void {
     Storage::fake();
     $account = SocialAccount::factory()->googleBusiness()->create([
         'workspace_id' => $this->workspace->id,
@@ -307,7 +307,7 @@ test('it prunes the google business jpeg when a publish times out before review'
         ->and($post->fresh()->status)->toBe(PostStatus::Failed);
 });
 
-test('recover then reconcile on an expired review notifies once and prunes the jpeg', function () {
+test('recover then reconcile on an expired review notifies once and prunes the jpeg', function (): void {
     Storage::fake();
     $account = SocialAccount::factory()->googleBusiness()->create([
         'workspace_id' => $this->workspace->id,
@@ -333,7 +333,7 @@ test('recover then reconcile on an expired review notifies once and prunes the j
     Queue::assertPushed(SendNotification::class, 1);
 });
 
-test('it prunes the google business jpeg when a review outlives the ceiling', function () {
+test('it prunes the google business jpeg when a review outlives the ceiling', function (): void {
     Storage::fake();
     $account = SocialAccount::factory()->googleBusiness()->create([
         'workspace_id' => $this->workspace->id,
@@ -356,7 +356,7 @@ test('it prunes the google business jpeg when a review outlives the ceiling', fu
     expect($post->fresh()->publish_status)->toBe(PlatformStatus::Rejected);
 });
 
-test('it does not fail a google business post still sitting in review', function () {
+test('it does not fail a google business post still sitting in review', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -374,7 +374,7 @@ test('it does not fail a google business post still sitting in review', function
         ->and($post->fresh()->status)->toBe(PostStatus::Publishing);
 });
 
-test('it does not fail a google business review whose submitted_at is still missing', function () {
+test('it does not fail a google business review whose submitted_at is still missing', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -395,7 +395,7 @@ test('it does not fail a google business review whose submitted_at is still miss
         ->and($post->fresh()->status)->toBe(PostStatus::Publishing);
 });
 
-test('delayed publish job no-ops after recover fails a stuck retrying platform', function () {
+test('delayed publish job no-ops after recover fails a stuck retrying platform', function (): void {
     Event::fake();
     Mail::fake();
 

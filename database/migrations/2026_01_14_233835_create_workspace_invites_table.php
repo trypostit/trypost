@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('invites', function (Blueprint $table) {
+        Schema::create('invites', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('account_id')->constrained()->cascadeOnDelete();
             $table->foreignUuid('invited_by')->nullable()->constrained('users')->nullOnDelete();

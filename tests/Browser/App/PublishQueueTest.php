@@ -80,7 +80,7 @@ function publishQueueVisitWithCleanStorage(string $url): mixed
     return $page->refresh();
 }
 
-test('a slot opens the composer at that slot and saving places the post there as a queue post', function () {
+test('a slot opens the composer at that slot and saving places the post there as a queue post', function (): void {
     [$user, , $channel] = publishQueueSetup();
     $user->update(['time_format' => TimeFormat::TwentyFourHour]);
     $slot = $channel->posting_schedule->nextSlots(now()->addMinute(), $channel->timezone, 2)[1];
@@ -113,7 +113,7 @@ test('a slot opens the composer at that slot and saving places the post there as
     $page->assertNoJavaScriptErrors();
 });
 
-test('a member whose posts need approval can still open the composer from an empty slot', function () {
+test('a member whose posts need approval can still open the composer from an empty slot', function (): void {
     [, $workspace, $channel] = publishQueueSetup();
     $requester = workspaceMember($workspace, 'approval', ['timezone' => 'UTC']);
     $slot = $channel->posting_schedule->nextSlots(now()->addMinute(), $channel->timezone, 1)[0];
@@ -134,7 +134,7 @@ test('a member whose posts need approval can still open the composer from an emp
         ->assertNoJavaScriptErrors();
 });
 
-test('scheduled posts replace the slots with a list of only those posts', function () {
+test('scheduled posts replace the slots with a list of only those posts', function (): void {
     [$user, , $channel] = publishQueueSetup();
     $queued = publishQueuePost($user, $channel);
     $custom = Post::factory()->forAccount($channel)->create([
@@ -158,7 +158,7 @@ test('scheduled posts replace the slots with a list of only those posts', functi
     $page->assertNoJavaScriptErrors();
 });
 
-test('move down from the card menu swaps a queued post with the next one', function () {
+test('move down from the card menu swaps a queued post with the next one', function (): void {
     [$user, , $channel] = publishQueueSetup();
     $a = publishQueuePost($user, $channel);
     $b = publishQueuePost($user, $channel);
@@ -175,7 +175,7 @@ test('move down from the card menu swaps a queued post with the next one', funct
     $page->assertNoJavaScriptErrors();
 });
 
-test('move down from the card menu moves a queued post into the free posting time after it', function () {
+test('move down from the card menu moves a queued post into the free posting time after it', function (): void {
     [$user, , $channel] = publishQueueSetup();
     $post = publishQueuePost($user, $channel);
     $post->update(['content' => 'Queued post']);
@@ -194,7 +194,7 @@ test('move down from the card menu moves a queued post into the free posting tim
     $page->assertNoJavaScriptErrors();
 });
 
-test('move up from the card menu moves a queued post into the free posting time before it', function () {
+test('move up from the card menu moves a queued post into the free posting time before it', function (): void {
     [$user, , $channel] = publishQueueSetup();
     $first = publishQueuePost($user, $channel);
     $post = publishQueuePost($user, $channel);
@@ -215,7 +215,7 @@ test('move up from the card menu moves a queued post into the free posting time 
     $page->assertNoJavaScriptErrors();
 });
 
-test('move to top is disabled for the first post of the queue and enabled below it', function () {
+test('move to top is disabled for the first post of the queue and enabled below it', function (): void {
     [$user, , $channel] = publishQueueSetup();
     $first = publishQueuePost($user, $channel);
     $second = publishQueuePost($user, $channel);
@@ -234,7 +234,7 @@ test('move to top is disabled for the first post of the queue and enabled below 
         ->assertNoJavaScriptErrors();
 });
 
-test('move to top is enabled when a free posting time comes before the post', function () {
+test('move to top is enabled when a free posting time comes before the post', function (): void {
     [$user, , $channel] = publishQueueSetup();
     $first = publishQueuePost($user, $channel);
     $post = publishQueuePost($user, $channel);
@@ -251,7 +251,7 @@ test('move to top is enabled when a free posting time comes before the post', fu
         ->assertNoJavaScriptErrors();
 });
 
-test('dragging a queued post above another reorders the queue', function () {
+test('dragging a queued post above another reorders the queue', function (): void {
     [$user, , $channel] = publishQueueSetup();
     $a = publishQueuePost($user, $channel);
     $b = publishQueuePost($user, $channel);
@@ -266,7 +266,7 @@ test('dragging a queued post above another reorders the queue', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a stale reorder is rolled back and reported', function () {
+test('a stale reorder is rolled back and reported', function (): void {
     [$user, , $channel] = publishQueueSetup();
     $a = publishQueuePost($user, $channel);
     $b = publishQueuePost($user, $channel);
@@ -288,7 +288,7 @@ test('a stale reorder is rolled back and reported', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the posting times toggle hides every slot and survives a reload', function () {
+test('the posting times toggle hides every slot and survives a reload', function (): void {
     [$user, , $channel] = publishQueueSetup();
     $queued = publishQueuePost($user, $channel);
     $slot = $channel->posting_schedule->nextSlots(now()->addMinute(), $channel->timezone, 2)[1];
@@ -313,7 +313,7 @@ test('the posting times toggle hides every slot and survives a reload', function
         ->assertNoJavaScriptErrors();
 });
 
-test('a far display time zone regroups slots under its own calendar day', function () {
+test('a far display time zone regroups slots under its own calendar day', function (): void {
     [$user, , $channel] = publishQueueSetup();
     $slot = now()->utc()->addDay()->setTime(18, 0);
     $slotKey = publishQueueSlotKey($channel, $slot);
@@ -338,7 +338,7 @@ test('a far display time zone regroups slots under its own calendar day', functi
     $page->assertNoJavaScriptErrors();
 });
 
-test('the time zone picked for the list is kept in the browser and shown again on the next load', function () {
+test('the time zone picked for the list is kept in the browser and shown again on the next load', function (): void {
     [$user] = publishQueueSetup();
     $this->actingAs($user);
 
@@ -363,7 +363,7 @@ test('the time zone picked for the list is kept in the browser and shown again o
         ->assertNoJavaScriptErrors();
 });
 
-test('changing the time zone keeps a tab that came from a notes link', function () {
+test('changing the time zone keeps a tab that came from a notes link', function (): void {
     [$user, , $channel] = publishQueueSetup();
     $draft = Post::factory()->forAccount($channel)->create([
         'user_id' => $user->id,
@@ -389,7 +389,7 @@ test('changing the time zone keeps a tab that came from a notes link', function 
     $page->assertVisible("@post-card-{$draft->id}")->assertNoJavaScriptErrors();
 });
 
-test('more times extends the queue range', function () {
+test('more times extends the queue range', function (): void {
     [$user] = publishQueueSetup();
     $farDay = now()->utc()->addDays(20)->format('Y-m-d');
     $this->actingAs($user);
@@ -404,7 +404,7 @@ test('more times extends the queue range', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a post the network kept refusing tells the user to duplicate it and shows the network message', function () {
+test('a post the network kept refusing tells the user to duplicate it and shows the network message', function (): void {
     [$user, , $channel] = publishQueueSetup();
     $failed = Post::factory()->forAccount($channel)->failed()->create([
         'error_message' => "Sorry! This site doesn't allow you to save Pins.",
@@ -425,7 +425,7 @@ test('a post the network kept refusing tells the user to duplicate it and shows 
         ->assertNoJavaScriptErrors();
 });
 
-test('a failed post is listed in sent with its failed badge and actions', function () {
+test('a failed post is listed in sent with its failed badge and actions', function (): void {
     [$user, $workspace, $channel] = publishQueueSetup();
     $failed = Post::factory()->forAccount($channel)->failed()->create([
         'error_message' => 'Video duration exceeds the 90 second limit.',
@@ -477,7 +477,7 @@ function publishQueueCustomPost(User $user, SocialAccount $channel, CarbonInterf
     return $post;
 }
 
-test('move up from the card menu moves a custom-time post into the free posting time before it', function () {
+test('move up from the card menu moves a custom-time post into the free posting time before it', function (): void {
     [$user, , $channel] = publishQueueSetup();
     [$freeAbove, $slot] = $channel->posting_schedule->nextSlots(now()->addMinute(), $channel->timezone, 2);
     $custom = publishQueueCustomPost($user, $channel, $slot);
@@ -513,7 +513,7 @@ function publishQueueMoveActions(mixed $page, Post $post): array
     return array_combine(['top', 'up', 'down'], $states);
 }
 
-test('move down from the card menu skips a custom-time post on the way to a free posting time', function () {
+test('move down from the card menu skips a custom-time post on the way to a free posting time', function (): void {
     [$user, , $channel] = publishQueueSetup();
     [, $customAt, $nextFree] = $channel->posting_schedule->nextSlots(now()->addMinute(), $channel->timezone, 3);
     $queued = publishQueuePost($user, $channel);
@@ -534,7 +534,7 @@ test('move down from the card menu skips a custom-time post on the way to a free
     $page->assertNoJavaScriptErrors();
 });
 
-test('with the posting times hidden, the ends of the queue cannot move past them', function () {
+test('with the posting times hidden, the ends of the queue cannot move past them', function (): void {
     [$user, , $channel] = publishQueueSetup();
     $first = publishQueuePost($user, $channel);
     $last = publishQueuePost($user, $channel);
@@ -552,7 +552,7 @@ test('with the posting times hidden, the ends of the queue cannot move past them
     $page->assertNoJavaScriptErrors();
 });
 
-test('on the list of all channels, the ends of the queue cannot move further and a custom-time post has no move actions', function () {
+test('on the list of all channels, the ends of the queue cannot move further and a custom-time post has no move actions', function (): void {
     [$user, , $channel] = publishQueueSetup();
     [, , $customAt] = $channel->posting_schedule->nextSlots(now()->addMinute(), $channel->timezone, 3);
     $first = publishQueuePost($user, $channel);
@@ -570,7 +570,7 @@ test('on the list of all channels, the ends of the queue cannot move further and
     $page->assertNoJavaScriptErrors();
 });
 
-test('move down from the card menu moves a custom-time post into the free posting time after it', function () {
+test('move down from the card menu moves a custom-time post into the free posting time after it', function (): void {
     [$user, , $channel] = publishQueueSetup();
     [$slot, $freeBelow] = $channel->posting_schedule->nextSlots(now()->addMinute(), $channel->timezone, 2);
     $custom = publishQueueCustomPost($user, $channel, $slot);
@@ -591,7 +591,7 @@ test('move down from the card menu moves a custom-time post into the free postin
     $page->assertNoJavaScriptErrors();
 });
 
-test('move to top from the card menu puts a custom-time post first in the queue', function () {
+test('move to top from the card menu puts a custom-time post first in the queue', function (): void {
     [$user, , $channel] = publishQueueSetup();
     [$freeAbove, $slot] = $channel->posting_schedule->nextSlots(now()->addMinute(), $channel->timezone, 2);
     $custom = publishQueueCustomPost($user, $channel, $slot);
@@ -609,7 +609,7 @@ test('move to top from the card menu puts a custom-time post first in the queue'
     $page->assertNoJavaScriptErrors();
 });
 
-test('with a label filter, move to top stays available on the first post shown', function () {
+test('with a label filter, move to top stays available on the first post shown', function (): void {
     [$user, $workspace, $channel] = publishQueueSetup();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id]);
     publishQueuePost($user, $channel);
@@ -634,7 +634,7 @@ function waitForPublishQueueMode(mixed $page, Post $post, ScheduleMode $mode): v
     waitForDatabase($page, fn () => $post->refresh()->schedule_mode === $mode);
 }
 
-test('a scheduled post sits between the free posting times and its drag handle shows in the gutter on hover', function () {
+test('a scheduled post sits between the free posting times and its drag handle shows in the gutter on hover', function (): void {
     [$user, , $channel] = publishQueueSetup();
     $queued = publishQueuePost($user, $channel);
     [, $nextFree] = $channel->posting_schedule->nextSlots(now()->addMinute(), $channel->timezone, 2);
@@ -668,7 +668,7 @@ test('a scheduled post sits between the free posting times and its drag handle s
     $page->assertNoJavaScriptErrors();
 });
 
-test('dragging a post with its own time onto a free slot queues it at that slot', function () {
+test('dragging a post with its own time onto a free slot queues it at that slot', function (): void {
     [$user, , $channel] = publishQueueSetup();
     publishQueuePost($user, $channel);
     $slots = $channel->posting_schedule->nextSlots(now()->addMinute(), $channel->timezone, 3);
@@ -689,7 +689,7 @@ test('dragging a post with its own time onto a free slot queues it at that slot'
         ->assertNoJavaScriptErrors();
 });
 
-test('dropping a post on a slot taken meanwhile is rolled back and reported', function () {
+test('dropping a post on a slot taken meanwhile is rolled back and reported', function (): void {
     [$user, , $channel] = publishQueueSetup();
     publishQueuePost($user, $channel);
     $slots = $channel->posting_schedule->nextSlots(now()->addMinute(), $channel->timezone, 2);
@@ -710,7 +710,7 @@ test('dropping a post on a slot taken meanwhile is rolled back and reported', fu
     $page->assertNoJavaScriptErrors();
 });
 
-test('a network failure restores the original queue slot and reports the failed move', function () {
+test('a network failure restores the original queue slot and reports the failed move', function (): void {
     [$user, , $channel] = publishQueueSetup();
     publishQueuePost($user, $channel);
     $slot = $channel->posting_schedule->nextSlots(now()->addMinute(), $channel->timezone, 3)[2];
@@ -741,7 +741,7 @@ test('a network failure restores the original queue slot and reports the failed 
     $page->assertVisible("@queue-slot-{$key}")->assertNoJavaScriptErrors();
 });
 
-test('dragging a queued post onto a later free slot keeps it there and leaves the others in place', function () {
+test('dragging a queued post onto a later free slot keeps it there and leaves the others in place', function (): void {
     [$user, , $channel] = publishQueueSetup();
     $first = publishQueuePost($user, $channel);
     $first->update(['content' => 'First queued post']);
@@ -766,7 +766,7 @@ test('dragging a queued post onto a later free slot keeps it there and leaves th
         ->assertNoJavaScriptErrors();
 });
 
-test('free slots follow the loaded posts beyond the default range', function () {
+test('free slots follow the loaded posts beyond the default range', function (): void {
     config()->set('app.pagination.default', 2);
     [$user, , $channel] = publishQueueSetup();
     publishQueuePost($user, $channel);
@@ -785,7 +785,7 @@ test('free slots follow the loaded posts beyond the default range', function () 
     $page->assertNoJavaScriptErrors();
 });
 
-test('the all channels queue keeps its drag handle inline before the time', function () {
+test('the all channels queue keeps its drag handle inline before the time', function (): void {
     [$user, , $channel] = publishQueueSetup();
     $first = publishQueuePost($user, $channel);
     publishQueuePost($user, $channel);
@@ -803,7 +803,7 @@ test('the all channels queue keeps its drag handle inline before the time', func
     $page->assertNoJavaScriptErrors();
 });
 
-test('a pending queue request shows at its reserved slot and approving it keeps it there as a queued post', function () {
+test('a pending queue request shows at its reserved slot and approving it keeps it there as a queued post', function (): void {
     [$user, $workspace, $channel] = publishQueueSetup();
     $requester = workspaceMember($workspace, 'approval');
     [$first, $reserved] = $channel->posting_schedule->nextSlots(now()->addMinute(), $channel->timezone, 2);
@@ -854,7 +854,7 @@ test('a pending queue request shows at its reserved slot and approving it keeps 
         ->assertNoJavaScriptErrors();
 });
 
-test('a publishing post waiting for a network limit shows when it retries', function () {
+test('a publishing post waiting for a network limit shows when it retries', function (): void {
     [$user, $workspace, $channel] = publishQueueSetup();
     $user->update(['time_format' => TimeFormat::TwentyFourHour]);
     $retryAt = now()->addHours(2)->startOfMinute();
@@ -880,7 +880,7 @@ test('a publishing post waiting for a network limit shows when it retries', func
         ->assertNoJavaScriptErrors();
 });
 
-test('a google business post waiting for review says google is reviewing it', function () {
+test('a google business post waiting for review says google is reviewing it', function (): void {
     [$user, $workspace] = publishQueueSetup();
     $channel = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $workspace->id]);
     $inReview = Post::factory()->forAccount($channel)->pendingReview()->create([
@@ -900,7 +900,7 @@ test('a google business post waiting for review says google is reviewing it', fu
         ->assertNoJavaScriptErrors();
 });
 
-test('linked post details follow publication updates without reopening after dismissal', function () {
+test('linked post details follow publication updates without reopening after dismissal', function (): void {
     [$user, $workspace, $channel] = publishQueueSetup();
     $post = Post::factory()->forAccount($channel)->publishing()->create(['user_id' => $user->id]);
     $this->actingAs($user);
@@ -923,7 +923,7 @@ test('linked post details follow publication updates without reopening after dis
     $page->assertMissing($details)->assertNoJavaScriptErrors();
 });
 
-test('a publishing post sits in its own queue group and moves to sent once it settles', function () {
+test('a publishing post sits in its own queue group and moves to sent once it settles', function (): void {
     [$user, $workspace, $channel] = publishQueueSetup();
     $scheduled = publishQueuePost($user, $channel);
     $publishing = Post::factory()->forAccount($channel)->create([
@@ -978,7 +978,7 @@ test('a publishing post sits in its own queue group and moves to sent once it se
         ->assertNoJavaScriptErrors();
 });
 
-test('moving a post to the top toasts with a link to its details, through the partial reload', function () {
+test('moving a post to the top toasts with a link to its details, through the partial reload', function (): void {
     [$user, , $channel] = publishQueueSetup();
     $first = publishQueuePost($user, $channel);
     $post = publishQueuePost($user, $channel);
@@ -996,7 +996,7 @@ test('moving a post to the top toasts with a link to its details, through the pa
         ->assertNoJavaScriptErrors();
 });
 
-test('an empty slot of a youtube channel shows the official youtube logo at least 12px high', function () {
+test('an empty slot of a youtube channel shows the official youtube logo at least 12px high', function (): void {
     [$user, $workspace, $linkedin] = publishQueueSetup();
     $channel = SocialAccount::factory()->youtube()->create([
         'workspace_id' => $workspace->id,

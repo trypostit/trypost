@@ -10,7 +10,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 
-test('an admin can open a user profile from the list', function () {
+test('an admin can open a user profile from the list', function (): void {
     $admin = admin(['name' => 'Admin']);
     $ada = User::factory()->create(['name' => 'Ada Lovelace']);
     $this->actingAs($admin);
@@ -25,7 +25,7 @@ test('an admin can open a user profile from the list', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the users list searches by name or email, keeps the search across tabs and clears it', function () {
+test('the users list searches by name or email, keeps the search across tabs and clears it', function (): void {
     $this->actingAs(admin(['name' => 'Admin']));
     $ada = User::factory()->blocked()->create(['name' => 'Ada Lovelace']);
     $grace = User::factory()->create(['name' => 'Grace Hopper', 'email' => 'grace@navy.test']);
@@ -49,7 +49,7 @@ test('the users list searches by name or email, keeps the search across tabs and
     $page->assertNoJavaScriptErrors();
 });
 
-test('the users list filters by plan inside the tab picked', function () {
+test('the users list filters by plan inside the tab picked', function (): void {
     $this->actingAs(admin(['name' => 'Admin']));
     $planId = Plan::where('slug', Slug::Socials)->value('id');
     $subscriber = User::factory()->create(['name' => 'Grace Hopper']);
@@ -74,7 +74,7 @@ test('the users list filters by plan inside the tab picked', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the subscriptions list filters by status and searches the owner', function () {
+test('the subscriptions list filters by status and searches the owner', function (): void {
     $this->actingAs(admin());
     $active = subscribeAccount(User::factory()->create(['name' => 'Active Owner'])->account, ['stripe_price' => 'price_socials_monthly']);
     $pastDue = subscribeAccount(User::factory()->create(['name' => 'Late Payer'])->account, ['stripe_price' => 'price_socials_monthly', 'stripe_status' => 'past_due']);
@@ -95,7 +95,7 @@ test('the subscriptions list filters by status and searches the owner', function
     $page->assertNoJavaScriptErrors();
 });
 
-test('the publishing page follows the period picked', function () {
+test('the publishing page follows the period picked', function (): void {
     $this->actingAs(admin());
 
     $page = visit(route('admin.posts.index'));
@@ -107,7 +107,7 @@ test('the publishing page follows the period picked', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the publishing chart groups a long period by week or month', function (int $days, string $title, string $firstTickFormat) {
+test('the publishing chart groups a long period by week or month', function (int $days, string $title, string $firstTickFormat): void {
     $this->actingAs(admin(['timezone' => 'UTC']));
     $today = CarbonImmutable::now('UTC');
     Post::factory()->forAccount(SocialAccount::factory()->create(['platform' => Platform::X]))->published()->create(['published_at' => $today->subDays(3), 'publication_updated_at' => $today->subDays(3)]);
@@ -123,7 +123,7 @@ test('the publishing chart groups a long period by week or month', function (int
     'monthly' => [300, 'Posts per month', 'M Y'],
 ]);
 
-test('the publishing chart keeps its dates readable', function (int $days, int $width) {
+test('the publishing chart keeps its dates readable', function (int $days, int $width): void {
     $this->actingAs(admin(['timezone' => 'UTC']));
     $today = CarbonImmutable::now('UTC');
     Post::factory()->forAccount(SocialAccount::factory()->create(['platform' => Platform::X]))->published()->create(['published_at' => $today->subDays(3), 'publication_updated_at' => $today->subDays(3)]);
@@ -133,7 +133,7 @@ test('the publishing chart keeps its dates readable', function (int $days, int $
     $page->assertNoJavaScriptErrors();
 })->with(['days' => 30, 'weeks' => 120, 'months' => 300])->with(['phone' => 390, 'desktop' => 1280]);
 
-test('the publishing chart names the whole week in its tooltip', function () {
+test('the publishing chart names the whole week in its tooltip', function (): void {
     $this->actingAs(admin(['timezone' => 'UTC']));
     $today = CarbonImmutable::now('UTC');
     $channel = SocialAccount::factory()->create(['platform' => Platform::X]);
@@ -150,7 +150,7 @@ test('the publishing chart names the whole week in its tooltip', function () {
     expect($page->text('@analytics-chart-tooltip'))->toMatch('/\d+ [A-Z][a-z]{2} – \d+ [A-Z][a-z]{2}/');
 });
 
-test('a daily chart of the networks page keeps its dates readable on a phone', function () {
+test('a daily chart of the networks page keeps its dates readable on a phone', function (): void {
     $this->actingAs(admin(['timezone' => 'UTC']));
     SocialAccount::factory()->create(['platform' => Platform::X]);
     $page = visit(route('admin.networks.index'))->resize(390, 844);
@@ -159,7 +159,7 @@ test('a daily chart of the networks page keeps its dates readable on a phone', f
     $page->assertNoJavaScriptErrors();
 });
 
-test('the networks table sorts by the column clicked and flips on a second click', function () {
+test('the networks table sorts by the column clicked and flips on a second click', function (): void {
     $this->actingAs(admin());
     SocialAccount::factory()->count(2)->create(['platform' => Platform::X]);
     SocialAccount::factory()->create(['platform' => Platform::LinkedIn]);
@@ -177,7 +177,7 @@ test('the networks table sorts by the column clicked and flips on a second click
     $page->assertNoJavaScriptErrors();
 });
 
-test('switching the networks tab keeps the period in the address', function () {
+test('switching the networks tab keeps the period in the address', function (): void {
     $this->actingAs(admin());
 
     $page = visit(route('admin.networks.index', ['range' => '7d']));
@@ -189,7 +189,7 @@ test('switching the networks tab keeps the period in the address', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('picking a network narrows the publishing numbers and keeps the period', function () {
+test('picking a network narrows the publishing numbers and keeps the period', function (): void {
     $this->actingAs(admin());
     channelPostAt(SocialAccount::factory()->create(['platform' => Platform::X]), now()->subHour());
     channelPostAt(SocialAccount::factory()->create(['platform' => Platform::LinkedIn]), now()->subHour());
@@ -208,7 +208,7 @@ test('picking a network narrows the publishing numbers and keeps the period', fu
     $page->assertNoJavaScriptErrors();
 });
 
-test('the custom range calendar opens from the presets\' side of the page', function () {
+test('the custom range calendar opens from the presets\' side of the page', function (): void {
     $this->actingAs(admin());
 
     $page = visit(route('admin.posts.index'))->resize(1440, 900);

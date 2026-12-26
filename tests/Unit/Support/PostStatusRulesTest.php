@@ -7,7 +7,7 @@ use App\Enums\Post\Status as PostStatus;
 use App\Models\Post;
 use App\Support\PostStatusRules;
 
-test('blocks editing for terminal statuses', function (PostStatus $status) {
+test('blocks editing for terminal statuses', function (PostStatus $status): void {
     $post = Post::factory()->make(['status' => $status]);
 
     expect(PostStatusRules::blocksEditing($post))->toBeTrue();
@@ -17,7 +17,7 @@ test('blocks editing for terminal statuses', function (PostStatus $status) {
     PostStatus::Failed,
 ]);
 
-test('allows editing for non terminal statuses', function (PostStatus $status) {
+test('allows editing for non terminal statuses', function (PostStatus $status): void {
     $post = Post::factory()->make(['status' => $status]);
 
     expect(PostStatusRules::blocksEditing($post))->toBeFalse();
@@ -26,7 +26,7 @@ test('allows editing for non terminal statuses', function (PostStatus $status) {
     PostStatus::Scheduled,
 ]);
 
-test('blocks deletion for sent and failed statuses', function (PostStatus $status) {
+test('blocks deletion for sent and failed statuses', function (PostStatus $status): void {
     $post = Post::factory()->make(['status' => $status]);
 
     expect(PostStatusRules::blocksDeletion($post))->toBeTrue();
@@ -36,7 +36,7 @@ test('blocks deletion for sent and failed statuses', function (PostStatus $statu
     PostStatus::Failed,
 ]);
 
-test('allows deletion for draft, scheduled and failed statuses', function (PostStatus $status) {
+test('allows deletion for draft, scheduled and failed statuses', function (PostStatus $status): void {
     $post = Post::factory()->make(['status' => $status]);
 
     expect(PostStatusRules::blocksDeletion($post))->toBeFalse();
@@ -45,7 +45,7 @@ test('allows deletion for draft, scheduled and failed statuses', function (PostS
     PostStatus::Scheduled,
 ]);
 
-test('requires explicit schedule when status is scheduled and post has no usable schedule', function (?string $scheduledAt, bool $expected) {
+test('requires explicit schedule when status is scheduled and post has no usable schedule', function (?string $scheduledAt, bool $expected): void {
     $post = Post::factory()->make([
         'scheduled_at' => $scheduledAt,
     ]);
@@ -57,14 +57,14 @@ test('requires explicit schedule when status is scheduled and post has no usable
     'future schedule' => [now()->addDay()->toDateTimeString(), false],
 ]);
 
-test('does not require explicit schedule for non scheduled statuses', function () {
+test('does not require explicit schedule for non scheduled statuses', function (): void {
     $post = Post::factory()->make(['scheduled_at' => null]);
 
     expect(PostStatusRules::requiresExplicitSchedule($post, PostStatus::Draft->value))->toBeFalse()
         ->and(PostStatusRules::requiresExplicitSchedule(null, PostStatus::Scheduled->value))->toBeTrue();
 });
 
-test('allows deleting a published post the network deleted, but not one still publishing', function (PostStatus $status, bool $blocked) {
+test('allows deleting a published post the network deleted, but not one still publishing', function (PostStatus $status, bool $blocked): void {
     $post = Post::factory()->make(['status' => $status, 'publish_status' => PublishStatus::Deleted]);
 
     expect(PostStatusRules::blocksDeletion($post))->toBe($blocked);

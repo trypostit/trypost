@@ -26,7 +26,7 @@ function referralSurveySheetLayout(mixed $page): array
     JS);
 }
 
-test('a user who has not said where they found us answers from the in-app card', function () {
+test('a user who has not said where they found us answers from the in-app card', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $user = User::factory()->create(['referral_source' => null, 'created_at' => now()->subDays(2)]);
@@ -55,7 +55,7 @@ test('a user who has not said where they found us answers from the in-app card',
     expect($user->fresh()->referral_source)->toBe(ReferralSource::ProductHunt);
 });
 
-test('on a phone the survey slides up as a bottom sheet and can be answered', function () {
+test('on a phone the survey slides up as a bottom sheet and can be answered', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $user = User::factory()->create(['referral_source' => null, 'created_at' => now()->subDays(2)]);

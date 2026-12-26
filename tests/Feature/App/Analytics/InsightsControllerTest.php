@@ -17,11 +17,11 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 });
 
-test('workspace dashboard reads local follower facts and clamps the selected date range', function () {
+test('workspace dashboard reads local follower facts and clamps the selected date range', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $user->update(['current_workspace_id' => $workspace->id]);
@@ -54,7 +54,7 @@ test('workspace dashboard reads local follower facts and clamps the selected dat
     Http::assertNothingSent();
 });
 
-test('dashboard rejects invalid dates and never renders an excluded account', function () {
+test('dashboard rejects invalid dates and never renders an excluded account', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $user->update(['current_workspace_id' => $workspace->id]);
@@ -92,7 +92,7 @@ test('dashboard rejects invalid dates and never renders an excluded account', fu
             ->etc());
 });
 
-test('dashboard keeps the default range inside available data when only one date is selected', function () {
+test('dashboard keeps the default range inside available data when only one date is selected', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $user->update(['current_workspace_id' => $workspace->id]);
@@ -127,7 +127,7 @@ test('dashboard keeps the default range inside available data when only one date
             ->etc());
 });
 
-test('empty dashboard ignores an unbounded requested date range', function () {
+test('empty dashboard ignores an unbounded requested date range', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $user->update(['current_workspace_id' => $workspace->id]);
@@ -142,7 +142,7 @@ test('empty dashboard ignores an unbounded requested date range', function () {
             ->etc());
 });
 
-test('a workspace without connected channels shows no past analytics', function () {
+test('a workspace without connected channels shows no past analytics', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $user->update(['current_workspace_id' => $workspace->id]);
@@ -168,7 +168,7 @@ test('a workspace without connected channels shows no past analytics', function 
             ->etc());
 });
 
-test('the dashboard defers the posting activity of the selected channels', function () {
+test('the dashboard defers the posting activity of the selected channels', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $user->update(['current_workspace_id' => $workspace->id]);
@@ -208,7 +208,7 @@ test('the dashboard defers the posting activity of the selected channels', funct
                 ->where('postingActivity.total', 3)));
 });
 
-test('loading the posting activity does not build the report again', function () {
+test('loading the posting activity does not build the report again', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $user->update(['current_workspace_id' => $workspace->id]);

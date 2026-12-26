@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 });
 
@@ -33,7 +33,7 @@ function verifyUpcomingSelectsFrom(string $sql, string $table): bool
     return str_starts_with($sql, 'select * from '.DB::getQueryGrammar()->wrapTable($table));
 }
 
-test('marks the account expired and queues a notification when verify throws TokenExpiredException', function () {
+test('marks the account expired and queues a notification when verify throws TokenExpiredException', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -62,7 +62,7 @@ test('marks the account expired and queues a notification when verify throws Tok
     });
 });
 
-test('emails the workspace owner with the dispatch-time post count', function () {
+test('emails the workspace owner with the dispatch-time post count', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -84,7 +84,7 @@ test('emails the workspace owner with the dispatch-time post count', function ()
         && $mail->hasTo($workspace->owner->email));
 });
 
-test('defers to the next run instead of warning when markAsTokenExpired loses the account status lock', function () {
+test('defers to the next run instead of warning when markAsTokenExpired loses the account status lock', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -117,7 +117,7 @@ test('defers to the next run instead of warning when markAsTokenExpired loses th
     }
 });
 
-test('verifies a distinct account only once even with multiple at-risk posts', function () {
+test('verifies a distinct account only once even with multiple at-risk posts', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -143,7 +143,7 @@ test('verifies a distinct account only once even with multiple at-risk posts', f
     Mail::assertQueued(PostAtRisk::class, fn ($mail) => count($mail->postIds) === 3);
 });
 
-test('ignores posts outside the 1-hour window', function () {
+test('ignores posts outside the 1-hour window', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -161,7 +161,7 @@ test('ignores posts outside the 1-hour window', function () {
     Mail::assertNothingQueued();
 });
 
-test('ignores draft posts even with a scheduled_at inside the window', function () {
+test('ignores draft posts even with a scheduled_at inside the window', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -179,7 +179,7 @@ test('ignores draft posts even with a scheduled_at inside the window', function 
     Mail::assertNothingQueued();
 });
 
-test('ignores posts already warned', function () {
+test('ignores posts already warned', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -198,7 +198,7 @@ test('ignores posts already warned', function () {
     Mail::assertNothingQueued();
 });
 
-test('does not re-verify an account already known token_expired, but still warns about new posts', function () {
+test('does not re-verify an account already known token_expired, but still warns about new posts', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -221,7 +221,7 @@ test('does not re-verify an account already known token_expired, but still warns
     Mail::assertQueued(PostAtRisk::class);
 });
 
-test('does not re-verify an account already known disconnected, but still warns about new posts', function () {
+test('does not re-verify an account already known disconnected, but still warns about new posts', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -244,7 +244,7 @@ test('does not re-verify an account already known disconnected, but still warns 
     Mail::assertQueued(PostAtRisk::class);
 });
 
-test('does not re-notify about an already-broken account within the cooldown, even for a brand-new at-risk post', function () {
+test('does not re-notify about an already-broken account within the cooldown, even for a brand-new at-risk post', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -277,7 +277,7 @@ test('does not re-notify about an already-broken account within the cooldown, ev
     Mail::assertNothingQueued();
 });
 
-test('re-notifies about an already-broken account once the cooldown has passed', function () {
+test('re-notifies about an already-broken account once the cooldown has passed', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -305,7 +305,7 @@ test('re-notifies about an already-broken account once the cooldown has passed',
     Mail::assertQueued(PostAtRisk::class);
 });
 
-test('skips notifying about a freshly-disconnected account to avoid a duplicate with AccountDisconnected', function () {
+test('skips notifying about a freshly-disconnected account to avoid a duplicate with AccountDisconnected', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -328,7 +328,7 @@ test('skips notifying about a freshly-disconnected account to avoid a duplicate 
     Mail::assertNothingQueued();
 });
 
-test('notifies about an already-broken account once the disconnection grace period has passed', function () {
+test('notifies about an already-broken account once the disconnection grace period has passed', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -351,7 +351,7 @@ test('notifies about an already-broken account once the disconnection grace peri
     Mail::assertQueued(PostAtRisk::class);
 });
 
-test('trusts a recently successful verification and does not re-verify within the same run window', function () {
+test('trusts a recently successful verification and does not re-verify within the same run window', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -373,7 +373,7 @@ test('trusts a recently successful verification and does not re-verify within th
     Mail::assertNothingQueued();
 });
 
-test('re-verifies an account once the last successful verification has aged out', function () {
+test('re-verifies an account once the last successful verification has aged out', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -395,7 +395,7 @@ test('re-verifies an account once the last successful verification has aged out'
     expect($account->fresh()->last_verified_at->isAfter(now()->subMinute()))->toBeTrue();
 });
 
-test('records last_verified_at after a successful verification', function () {
+test('records last_verified_at after a successful verification', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -417,7 +417,7 @@ test('records last_verified_at after a successful verification', function () {
     expect($account->fresh()->last_verified_at)->not->toBeNull();
 });
 
-test('defers verification until the post is within 30 minutes of publishing', function () {
+test('defers verification until the post is within 30 minutes of publishing', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -440,7 +440,7 @@ test('defers verification until the post is within 30 minutes of publishing', fu
     Mail::assertNothingQueued();
 });
 
-test('verifies once the nearest post in the group crosses the 30-minute lead, even if others are farther out', function () {
+test('verifies once the nearest post in the group crosses the 30-minute lead, even if others are farther out', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -468,7 +468,7 @@ test('verifies once the nearest post in the group crosses the 30-minute lead, ev
     expect($farPost->fresh())->not->toBeNull();
 });
 
-test('defers to the next run instead of duplicating AccountDisconnected when another process wins the race', function () {
+test('defers to the next run instead of duplicating AccountDisconnected when another process wins the race', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -481,7 +481,7 @@ test('defers to the next run instead of duplicating AccountDisconnected when ano
     ]);
 
     $verifier = mock(ConnectionVerifier::class);
-    $verifier->shouldReceive('verify')->once()->andReturnUsing(function () use ($account) {
+    $verifier->shouldReceive('verify')->once()->andReturnUsing(function () use ($account): void {
         // Simulate RefreshExpiringTokens/RefreshSocialToken discovering and
         // announcing the same break (its own AccountDisconnected email)
         // between when this job loaded the account as Connected and when
@@ -501,7 +501,7 @@ test('defers to the next run instead of duplicating AccountDisconnected when ano
     Mail::assertNothingQueued();
 });
 
-test('skips notifying when a concurrent run already claimed the warning window', function () {
+test('skips notifying when a concurrent run already claimed the warning window', function (): void {
     // This simulates the "other run" serially, inside the same process and
     // transaction, by mutating the row from within our own verify() mock —
     // it proves the claim query's WHERE clause excludes an already-claimed
@@ -521,7 +521,7 @@ test('skips notifying when a concurrent run already claimed the warning window',
     ]);
 
     $verifier = mock(ConnectionVerifier::class);
-    $verifier->shouldReceive('verify')->once()->andReturnUsing(function () use ($post) {
+    $verifier->shouldReceive('verify')->once()->andReturnUsing(function () use ($post): void {
         // Simulate a second, overlapping run of this same job (the
         // ShouldBeUnique lock's TTL matches the schedule cadence, so two
         // instances can briefly overlap if a run takes unusually long)
@@ -539,7 +539,7 @@ test('skips notifying when a concurrent run already claimed the warning window',
     Mail::assertNothingQueued();
 });
 
-test('narrows the notification to only the rows this run actually claimed when a concurrent run claims some but not all', function () {
+test('narrows the notification to only the rows this run actually claimed when a concurrent run claims some but not all', function (): void {
     // Same caveat as the test above: the "other run" is simulated serially
     // inside our own verify() mock, so this proves the post-claim narrowing
     // logic, not ->lockForUpdate()'s row-locking behavior under two genuinely
@@ -568,7 +568,7 @@ test('narrows the notification to only the rows this run actually claimed when a
     $verifier = mock(ConnectionVerifier::class);
     $verifier->shouldReceive('verify')
         ->once()
-        ->andReturnUsing(function () use ($claimedByOtherRunPost) {
+        ->andReturnUsing(function () use ($claimedByOtherRunPost): void {
             // Simulate a second, overlapping run of this same job claiming
             // one of this account's two posts — mid-call, between
             // this run's own read (already reflected in $atRisk) and its
@@ -588,7 +588,7 @@ test('narrows the notification to only the rows this run actually claimed when a
     });
 });
 
-test('does not crash when the account is deleted between being loaded and the TokenExpiredException being handled', function () {
+test('does not crash when the account is deleted between being loaded and the TokenExpiredException being handled', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -601,7 +601,7 @@ test('does not crash when the account is deleted between being loaded and the To
     ]);
 
     $verifier = mock(ConnectionVerifier::class);
-    $verifier->shouldReceive('verify')->once()->andReturnUsing(function () use ($account) {
+    $verifier->shouldReceive('verify')->once()->andReturnUsing(function () use ($account): void {
         // Simulate the user disconnecting (hard-deleting) the account in the
         // brief window between this job loading it and handling the
         // exception thrown here.
@@ -617,7 +617,7 @@ test('does not crash when the account is deleted between being loaded and the To
     Mail::assertNothingQueued();
 });
 
-test('a deleted account does not abort the run for other accounts in the same workspace', function () {
+test('a deleted account does not abort the run for other accounts in the same workspace', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -642,7 +642,7 @@ test('a deleted account does not abort the run for other accounts in the same wo
     $verifier->shouldReceive('verify')
         ->once()
         ->with(Mockery::on(fn ($account) => $account->id === $deletedAccount->id))
-        ->andReturnUsing(function () use ($deletedAccount) {
+        ->andReturnUsing(function () use ($deletedAccount): void {
             SocialAccount::where('id', $deletedAccount->id)->delete();
 
             throw new TokenExpiredException('Threads access token is invalid or expired');
@@ -665,7 +665,7 @@ test('a deleted account does not abort the run for other accounts in the same wo
     });
 });
 
-test('a post deleted right after the main query does not crash the run', function () {
+test('a post deleted right after the main query does not crash the run', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -682,7 +682,7 @@ test('a post deleted right after the main query does not crash the run', functio
         'scheduled_at' => now()->addMinutes(20),
     ]);
 
-    $listener = function ($query) use ($doomedPost) {
+    $listener = function ($query) use ($doomedPost): void {
         if (verifyUpcomingSelectsFrom($query->sql, 'posts')) {
             Post::where('id', $doomedPost->id)->delete();
         }
@@ -705,7 +705,7 @@ test('a post deleted right after the main query does not crash the run', functio
     });
 });
 
-test('does not crash or warn when the account is hard-deleted mid-run, after atRiskPosts() already selected its post', function () {
+test('does not crash or warn when the account is hard-deleted mid-run, after atRiskPosts() already selected its post', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -717,7 +717,7 @@ test('does not crash or warn when the account is hard-deleted mid-run, after atR
         'scheduled_at' => now()->addMinutes(20),
     ]);
 
-    $listener = function ($query) use ($account) {
+    $listener = function ($query) use ($account): void {
         if (verifyUpcomingSelectsFrom($query->sql, 'social_accounts')) {
             $account->delete();
         }
@@ -734,7 +734,7 @@ test('does not crash or warn when the account is hard-deleted mid-run, after atR
     Mail::assertNothingQueued();
 });
 
-test('does not warn and does not mark connection_warning_sent_at on PlatformUnavailableException', function () {
+test('does not warn and does not mark connection_warning_sent_at on PlatformUnavailableException', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -757,7 +757,7 @@ test('does not warn and does not mark connection_warning_sent_at on PlatformUnav
     Mail::assertNothingQueued();
 });
 
-test('does nothing when the account verifies successfully', function () {
+test('does nothing when the account verifies successfully', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -780,7 +780,7 @@ test('does nothing when the account verifies successfully', function () {
     Mail::assertNothingQueued();
 });
 
-test('an unexpected exception verifying one account does not abort the run for other accounts', function () {
+test('an unexpected exception verifying one account does not abort the run for other accounts', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -826,7 +826,7 @@ test('an unexpected exception verifying one account does not abort the run for o
     });
 });
 
-test('does not leak another workspace\'s at-risk posts into this workspace\'s notification', function () {
+test('does not leak another workspace\'s at-risk posts into this workspace\'s notification', function (): void {
     Mail::fake();
 
     $workspaceA = Workspace::factory()->create();
@@ -871,7 +871,7 @@ test('does not leak another workspace\'s at-risk posts into this workspace\'s no
     Mail::assertQueuedCount(1);
 });
 
-test('re-evaluates a post warned more than a day ago instead of skipping it forever', function () {
+test('re-evaluates a post warned more than a day ago instead of skipping it forever', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -896,7 +896,7 @@ test('re-evaluates a post warned more than a day ago instead of skipping it fore
     Mail::assertQueued(PostAtRisk::class);
 });
 
-test('still skips a post warned less than a day ago', function () {
+test('still skips a post warned less than a day ago', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -921,7 +921,7 @@ test('still skips a post warned less than a day ago', function () {
     Mail::assertNothingQueued();
 });
 
-test('does not re-warn a re-armed post when the account has since been reconnected', function () {
+test('does not re-warn a re-armed post when the account has since been reconnected', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -952,7 +952,7 @@ test('does not re-warn a re-armed post when the account has since been reconnect
     Mail::assertNothingQueued();
 });
 
-test('does not crash the run on a scheduled post without a channel', function () {
+test('does not crash the run on a scheduled post without a channel', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create();
@@ -985,7 +985,7 @@ test('does not crash the run on a scheduled post without a channel', function ()
     });
 });
 
-test('leaves posts unwarned and does not send an email when the workspace has no owner', function () {
+test('leaves posts unwarned and does not send an email when the workspace has no owner', function (): void {
     Mail::fake();
 
     $workspace = Workspace::factory()->create(['user_id' => null]);
@@ -1007,7 +1007,7 @@ test('leaves posts unwarned and does not send an email when the workspace has no
     Mail::assertNothingQueued();
 });
 
-test('job is unique per workspace with a window covering its timeout', function () {
+test('job is unique per workspace with a window covering its timeout', function (): void {
     $job = new VerifyUpcomingPostConnections('workspace-uuid');
 
     expect($job)->toBeInstanceOf(ShouldBeUnique::class)

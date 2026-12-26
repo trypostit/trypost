@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     $owner = User::factory()->create();
@@ -20,7 +20,7 @@ beforeEach(function () {
     subscribeAccount($owner->account);
 });
 
-test('the picker returns the library, team and own personal templates', function () {
+test('the picker returns the library, team and own personal templates', function (): void {
     $team = PostTemplate::factory()->team()->create(['workspace_id' => $this->workspace->id]);
     $personal = PostTemplate::factory()->personal($this->alice)->create(['workspace_id' => $this->workspace->id]);
 
@@ -38,7 +38,7 @@ test('the picker returns the library, team and own personal templates', function
     expect($response->json('library.0'))->toHaveKeys(['key', 'emoji', 'type', 'audiences', 'format', 'goal', 'featured', 'title', 'description', 'body']);
 });
 
-test('each scope is capped at the page size and flags has_more', function () {
+test('each scope is capped at the page size and flags has_more', function (): void {
     config(['app.pagination.default' => 3]);
     PostTemplate::factory()->team()->count(4)->create(['workspace_id' => $this->workspace->id]);
     PostTemplate::factory()->personal($this->alice)->count(3)->create(['workspace_id' => $this->workspace->id]);
@@ -50,7 +50,7 @@ test('each scope is capped at the page size and flags has_more', function () {
         ->assertJsonPath('has_more', ['team' => true, 'personal' => false]);
 });
 
-test('a teammate personal template is never listed', function () {
+test('a teammate personal template is never listed', function (): void {
     PostTemplate::factory()->personal($this->alice)->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->bob)->getJson(route('app.create.templates.picker'))
@@ -59,7 +59,7 @@ test('a teammate personal template is never listed', function () {
         ->assertJsonCount(0, 'team');
 });
 
-test('search filters the library, team and personal lists together', function () {
+test('search filters the library, team and personal lists together', function (): void {
     PostTemplate::factory()->team()->create(['workspace_id' => $this->workspace->id, 'title' => 'Zebra launch']);
     PostTemplate::factory()->team()->create(['workspace_id' => $this->workspace->id, 'title' => 'Other']);
     PostTemplate::factory()->personal($this->alice)->create(['workspace_id' => $this->workspace->id, 'title' => 'My ZEBRA idea']);
@@ -76,7 +76,7 @@ test('search filters the library, team and personal lists together', function ()
         ->assertJsonPath('library.0.key', 'quick_win');
 });
 
-test('a user outside the workspace is forbidden and a guest is unauthenticated', function () {
+test('a user outside the workspace is forbidden and a guest is unauthenticated', function (): void {
     $outsider = workspaceOutsider($this->workspace);
 
     $this->actingAs($outsider)->getJson(route('app.create.templates.picker'))->assertForbidden();
@@ -85,13 +85,13 @@ test('a user outside the workspace is forbidden and a guest is unauthenticated',
     $this->getJson(route('app.create.templates.picker'))->assertUnauthorized();
 });
 
-test('a search over 100 characters is truncated, not rejected', function () {
+test('a search over 100 characters is truncated, not rejected', function (): void {
     $this->actingAs($this->alice)->getJson(route('app.create.templates.picker', ['search' => str_repeat('a', 150)]))->assertOk();
 });
 
-test('query count does not grow with the number of templates', function () {
+test('query count does not grow with the number of templates', function (): void {
     $queries = 0;
-    DB::listen(function () use (&$queries) {
+    DB::listen(function () use (&$queries): void {
         $queries++;
     });
 

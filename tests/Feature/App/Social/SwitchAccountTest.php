@@ -10,7 +10,7 @@ use App\Support\Social\PendingConnection;
 use Illuminate\Support\Facades\Http;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
@@ -44,7 +44,7 @@ function offerSwitchAccountIdentity(Workspace $workspace, Platform $platform, ?S
     return $pending;
 }
 
-test('switching account asks the network for its login or account chooser', function (string $route, string $switchParameter) {
+test('switching account asks the network for its login or account chooser', function (string $route, string $switchParameter): void {
     expect(switchAccountAuthorizeUrl($route, ['switch' => '1']))->toContain($switchParameter)
         ->and(switchAccountAuthorizeUrl($route))->not->toContain($switchParameter);
 })->with([
@@ -53,7 +53,7 @@ test('switching account asks the network for its login or account chooser', func
     'instagram via facebook' => ['app.social.instagram-facebook.connect', 'auth_type=rerequest,reauthenticate'],
 ]);
 
-test('a plain connect keeps the parameters it always sends', function (string $route, string $parameter) {
+test('a plain connect keeps the parameters it always sends', function (string $route, string $parameter): void {
     expect(switchAccountAuthorizeUrl($route))->toContain($parameter)
         ->and(switchAccountAuthorizeUrl($route, ['switch' => '1']))->toContain($parameter);
 })->with([
@@ -65,7 +65,7 @@ test('a plain connect keeps the parameters it always sends', function (string $r
     'instagram always asks for the instagram login' => ['app.social.instagram.connect', 'force_reauth=true'],
 ]);
 
-test('networks without a documented account chooser get no extra parameter', function (string $route) {
+test('networks without a documented account chooser get no extra parameter', function (string $route): void {
     $url = switchAccountAuthorizeUrl($route, ['switch' => '1']);
 
     expect($url)
@@ -82,7 +82,7 @@ test('networks without a documented account chooser get no extra parameter', fun
     'discord' => 'app.social.discord.connect',
 ]);
 
-test('any value other than the exact flag is ignored', function (mixed $flag) {
+test('any value other than the exact flag is ignored', function (mixed $flag): void {
     $query = ['switch' => $flag];
 
     expect(switchAccountAuthorizeUrl('app.social.google-business.connect', $query))->not->toContain('select_account')
@@ -97,7 +97,7 @@ test('any value other than the exact flag is ignored', function (mixed $flag) {
     'array' => [['1']],
 ]);
 
-test('restarting from switch account discards the identities of the first login', function () {
+test('restarting from switch account discards the identities of the first login', function (): void {
     $reconnect = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id, 'platform_user_id' => 'first-login']);
     $returnTo = (string) parse_url(route('app.posts.index'), PHP_URL_PATH);
 
@@ -117,7 +117,7 @@ test('restarting from switch account discards the identities of the first login'
         ->and($pending->returnUrl())->toBe(route('app.posts.index'));
 });
 
-test('switching account on a form network returns to its empty form step', function (string $route, string $component, Platform $platform) {
+test('switching account on a form network returns to its empty form step', function (string $route, string $component, Platform $platform): void {
     offerSwitchAccountIdentity($this->workspace, $platform);
 
     $this->actingAs($this->user)
@@ -132,7 +132,7 @@ test('switching account on a form network returns to its empty form step', funct
     'mastodon' => ['app.social.mastodon.connect', 'app/accounts/MastodonConnect', Platform::Mastodon],
 ]);
 
-test('mastodon forces a new login on the instance only when switching account', function (bool $switching) {
+test('mastodon forces a new login on the instance only when switching account', function (bool $switching): void {
     fakePublicDns();
 
     Http::fake([
@@ -148,7 +148,7 @@ test('mastodon forces a new login on the instance only when switching account', 
     expect(str_contains($location, 'force_login=true'))->toBe($switching);
 })->with(['switching' => true, 'plain connect' => false]);
 
-test('the confirmation page links switch account to the start route with the same context', function () {
+test('the confirmation page links switch account to the start route with the same context', function (): void {
     $reconnect = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id, 'platform_user_id' => 'first-login']);
     $returnTo = (string) parse_url(route('app.posts.index'), PHP_URL_PATH);
 
@@ -161,7 +161,7 @@ test('the confirmation page links switch account to the start route with the sam
             ->where('switchUrl', route('app.social.x.connect', ['reconnect' => $reconnect->id, 'return_to' => $returnTo, 'switch' => '1'])));
 });
 
-test('switch account is offered only while there is an account to confirm', function () {
+test('switch account is offered only while there is an account to confirm', function (): void {
     startSocialConnect($this->workspace, Platform::X)->fail('cancelled');
 
     $this->actingAs($this->user)
@@ -169,7 +169,7 @@ test('switch account is offered only while there is an account to confirm', func
         ->assertInertia(fn (AssertableInertia $page) => $page->where('state', 'cancelled')->where('switchUrl', null));
 });
 
-test('google connects ask only for their own scopes, never the ones granted to other features of the same app', function (string $route, string $scope) {
+test('google connects ask only for their own scopes, never the ones granted to other features of the same app', function (string $route, string $scope): void {
     $url = urldecode(switchAccountAuthorizeUrl($route));
 
     expect($url)->toContain($scope)

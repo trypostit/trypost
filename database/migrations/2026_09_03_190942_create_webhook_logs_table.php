@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('webhook_logs', function (Blueprint $table) {
+        Schema::create('webhook_logs', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('webhook_id')->constrained('webhooks')->cascadeOnDelete();
             $table->string('event_type');

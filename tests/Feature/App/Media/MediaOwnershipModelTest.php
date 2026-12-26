@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-test('a media row with two owners cannot be saved', function () {
+test('a media row with two owners cannot be saved', function (): void {
     $post = Post::factory()->create();
     $idea = Idea::factory()->create(['workspace_id' => $post->workspace_id]);
 
@@ -24,7 +24,7 @@ test('a media row with two owners cannot be saved', function () {
         ->toThrow(MediaOwnershipViolation::class);
 });
 
-test('a media row with no owner cannot be saved', function () {
+test('a media row with no owner cannot be saved', function (): void {
     $workspace = Workspace::factory()->create();
 
     expect(fn () => Media::factory()->create([
@@ -34,7 +34,7 @@ test('a media row with no owner cannot be saved', function () {
     ]))->toThrow(MediaOwnershipViolation::class);
 });
 
-test('a media row without a workspace can only belong to a user', function () {
+test('a media row without a workspace can only belong to a user', function (): void {
     $post = Post::factory()->create();
     $user = User::factory()->create();
 
@@ -47,7 +47,7 @@ test('a media row without a workspace can only belong to a user', function () {
         ->and($avatar->ownerCount())->toBe(1);
 });
 
-test('workspace media created through HasMedia carries workspace_id', function () {
+test('workspace media created through HasMedia carries workspace_id', function (): void {
     Storage::fake();
     $workspace = Workspace::factory()->create();
 
@@ -56,14 +56,14 @@ test('workspace media created through HasMedia carries workspace_id', function (
     expect($media->workspace_id)->toBe($workspace->id);
 });
 
-test('deleting a post that still owns media fails on the foreign key', function () {
+test('deleting a post that still owns media fails on the foreign key', function (): void {
     $post = Post::factory()->create();
     Media::factory()->ownedByPost($post)->create();
 
     expect(fn () => $post->delete())->toThrow(QueryException::class);
 });
 
-test('owned media relations return rows in order', function () {
+test('owned media relations return rows in order', function (): void {
     $post = Post::factory()->create();
     $second = Media::factory()->ownedByPost($post)->create(['order' => 1]);
     $first = Media::factory()->ownedByPost($post)->create(['order' => 0]);
@@ -79,7 +79,7 @@ test('owned media relations return rows in order', function () {
         ->and($first->workspace->id)->toBe($post->workspace_id);
 });
 
-test('a feed item owns its image row', function () {
+test('a feed item owns its image row', function (): void {
     $item = RssFeedItem::factory()->create();
     $image = Media::factory()->ownedByFeedItem($item)->create();
 
@@ -89,7 +89,7 @@ test('a feed item owns its image row', function () {
         ->and($image->collection)->toBe(Media::COLLECTION_MEDIA);
 });
 
-test('the migration backfills workspace_id for workspace-owned rows and skips rows of deleted workspaces', function () {
+test('the migration backfills workspace_id for workspace-owned rows and skips rows of deleted workspaces', function (): void {
     $workspace = Workspace::factory()->create();
     $user = User::factory()->create();
     $row = fn (string $type, string $id): array => [
@@ -116,7 +116,7 @@ test('the migration backfills workspace_id for workspace-owned rows and skips ro
         ->and(DB::table('medias')->where('id', $deletedWorkspaceRow['id'])->value('workspace_id'))->toBeNull();
 });
 
-test('workspace-owned rows get their workspace_id from the mediable', function () {
+test('workspace-owned rows get their workspace_id from the mediable', function (): void {
     $workspace = Workspace::factory()->create();
 
     $media = $workspace->media()->create([
@@ -132,7 +132,7 @@ test('workspace-owned rows get their workspace_id from the mediable', function (
     expect($media->workspace_id)->toBe($workspace->id);
 });
 
-test('a media row whose workspace differs from its owner cannot be saved', function (string $owner) {
+test('a media row whose workspace differs from its owner cannot be saved', function (string $owner): void {
     $factory = match ($owner) {
         'post' => Media::factory()->ownedByPost(Post::factory()->create()),
         'idea' => Media::factory()->ownedByIdea(Idea::factory()->create()),
@@ -146,7 +146,7 @@ test('a media row whose workspace differs from its owner cannot be saved', funct
     expect(fn () => $factory->create(['workspace_id' => $other->id]))->toThrow(MediaOwnershipViolation::class);
 })->with(['post', 'idea', 'feed item', 'workspace', 'inbox message', 'inbox conversation']);
 
-test('moving a row to another workspace\'s post is rejected', function () {
+test('moving a row to another workspace\'s post is rejected', function (): void {
     $post = Post::factory()->create();
     $media = Media::factory()->ownedByPost($post)->create();
 
@@ -154,7 +154,7 @@ test('moving a row to another workspace\'s post is rejected', function () {
         ->toThrow(MediaOwnershipViolation::class);
 });
 
-test('the default factory row is owned by a workspace with a matching workspace_id', function () {
+test('the default factory row is owned by a workspace with a matching workspace_id', function (): void {
     $workspace = Workspace::factory()->create();
 
     $default = Media::factory()->create();
@@ -164,7 +164,7 @@ test('the default factory row is owned by a workspace with a matching workspace_
         ->and($overridden->workspace_id)->toBe($workspace->id);
 });
 
-test('temporary uploads are scoped by collection and carry an upload token', function () {
+test('temporary uploads are scoped by collection and carry an upload token', function (): void {
     $workspace = Workspace::factory()->create();
     $upload = Media::factory()->temporaryUpload($workspace)->create();
     Media::factory()->libraryAsset($workspace)->create();
@@ -173,7 +173,7 @@ test('temporary uploads are scoped by collection and carry an upload token', fun
         ->and($upload->upload_token)->toBeString();
 });
 
-test('issuing an upload token sets it once', function () {
+test('issuing an upload token sets it once', function (): void {
     $media = Media::factory()->libraryAsset(Workspace::factory()->create())->create(['upload_token' => null]);
 
     $media->issueUploadToken();
@@ -185,7 +185,7 @@ test('issuing an upload token sets it once', function () {
         ->and($media->fresh()->upload_token)->toBe($token);
 });
 
-test('moving an inbox media row to another workspace\'s message is rejected', function () {
+test('moving an inbox media row to another workspace\'s message is rejected', function (): void {
     $media = Media::factory()->ownedByInboxMessage(InboxMessage::factory()->create())->create();
 
     expect(fn () => $media->mediable()->associate(InboxMessage::factory()->create())->save())

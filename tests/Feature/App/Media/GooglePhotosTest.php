@@ -29,7 +29,7 @@ const GOOGLE_PHOTOS_TEST_TOKEN = 'ya29.photos-picker-only-token';
 
 const GOOGLE_PHOTOS_TEST_SESSION = 'a1b2c3d4-e5f6-7890-abcd-ef1234567890';
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 
     $this->account = Account::factory()->create();
@@ -142,7 +142,7 @@ function googlePhotosImportStatus(User $user, string $importId): array
         ->json();
 }
 
-test('polling a session reads it on the configured picker api with the stored token', function () {
+test('polling a session reads it on the configured picker api with the stored token', function (): void {
     fakeGooglePhotos();
     startGooglePhotosSession($this->user);
 
@@ -159,11 +159,11 @@ test('polling a session reads it on the configured picker api with the stored to
         && $request->hasHeader('Authorization', 'Bearer '.GOOGLE_PHOTOS_TEST_TOKEN));
 });
 
-test('the sessions store route is gone: sessions are only opened by the google sign-in callback', function () {
+test('the sessions store route is gone: sessions are only opened by the google sign-in callback', function (): void {
     expect(Route::has('app.media.google-photos.sessions.store'))->toBeFalse();
 });
 
-test('another user cannot poll or import a session', function () {
+test('another user cannot poll or import a session', function (): void {
     Queue::fake();
     fakeGooglePhotos([googlePhotosItem('item-1')]);
     startGooglePhotosSession($this->user);
@@ -184,7 +184,7 @@ test('another user cannot poll or import a session', function () {
     Queue::assertNotPushed(ImportRemoteMedia::class);
 });
 
-test('an unknown or malformed session id is rejected', function (string $sessionId) {
+test('an unknown or malformed session id is rejected', function (string $sessionId): void {
     Queue::fake();
 
     $this->actingAs($this->user)
@@ -195,7 +195,7 @@ test('an unknown or malformed session id is rejected', function (string $session
     Queue::assertNotPushed(ImportRemoteMedia::class);
 })->with(['unknown-session', '../sessions', 'a/b', '.', '..', '.hidden', '']);
 
-test('the token is cached encrypted for at most an hour', function (int $expiresIn, int $aliveSeconds) {
+test('the token is cached encrypted for at most an hour', function (int $expiresIn, int $aliveSeconds): void {
     fakeGooglePhotos();
     $key = GooglePhotosPicker::cacheKey($this->user->id, GOOGLE_PHOTOS_TEST_SESSION);
 
@@ -217,7 +217,7 @@ test('the token is cached encrypted for at most an hour', function (int $expires
     'long-lived token' => [7200, 3600],
 ]);
 
-test('the token is in no response, queued job or database table', function () {
+test('the token is in no response, queued job or database table', function (): void {
     fakeGooglePhotos([googlePhotosItem('item-1')]);
     config()->set('queue.default', 'database');
     startGooglePhotosSession($this->user);
@@ -250,7 +250,7 @@ test('the token is in no response, queued job or database table', function () {
     expect(serialize($job))->not->toContain(GOOGLE_PHOTOS_TEST_TOKEN);
 });
 
-test('a picked photo is downloaded with =d and the session is deleted and forgotten', function () {
+test('a picked photo is downloaded with =d and the session is deleted and forgotten', function (): void {
     fakeGooglePhotos([googlePhotosItem('item-1')]);
     startGooglePhotosSession($this->user);
 
@@ -285,7 +285,7 @@ test('a picked photo is downloaded with =d and the session is deleted and forgot
         ->assertNotFound();
 });
 
-test('a ready video is downloaded with =dv', function () {
+test('a ready video is downloaded with =dv', function (): void {
     fakeGooglePhotos([googlePhotosItem('video-1', 'VIDEO', 'https://lh3.googleusercontent.com/video-one', 'READY')]);
     startGooglePhotosSession($this->user);
 
@@ -296,7 +296,7 @@ test('a ready video is downloaded with =dv', function () {
     expect(Media::query()->sole()->original_filename)->toBe('clip.mp4');
 });
 
-test('an item that cannot be imported fails the import with a reason and still cleans up', function (array $item, string $reason) {
+test('an item that cannot be imported fails the import with a reason and still cleans up', function (array $item, string $reason): void {
     fakeGooglePhotos([$item]);
     startGooglePhotosSession($this->user);
 
@@ -319,7 +319,7 @@ test('an item that cannot be imported fails the import with a reason and still c
     'customer host under googleusercontent' => [googlePhotosItem('item-1', 'PHOTO', 'https://1.2.3.4.bc.googleusercontent.com/photo-one'), 'host_not_allowed'],
 ]);
 
-test('every picked item becomes its own import, in the order the user picked them', function () {
+test('every picked item becomes its own import, in the order the user picked them', function (): void {
     fakeGooglePhotos([
         googlePhotosItem('item-1'),
         googlePhotosItem('video-1', 'VIDEO', 'https://lh3.googleusercontent.com/video-one', 'READY'),
@@ -348,7 +348,7 @@ test('every picked item becomes its own import, in the order the user picked the
     Http::assertSent(fn (Request $request): bool => $request->method() === 'DELETE');
 });
 
-test('an item that cannot be imported fails only its own tile', function () {
+test('an item that cannot be imported fails only its own tile', function (): void {
     fakeGooglePhotos([
         googlePhotosItem('item-1'),
         googlePhotosItem('video-1', 'VIDEO', 'https://lh3.googleusercontent.com/video-one', 'PROCESSING'),
@@ -368,7 +368,7 @@ test('an item that cannot be imported fails only its own tile', function () {
     Http::assertSent(fn (Request $request): bool => $request->method() === 'DELETE');
 });
 
-test('the token and the session outlive the first finished item until the last one is done', function () {
+test('the token and the session outlive the first finished item until the last one is done', function (): void {
     Queue::fake();
     fakeGooglePhotos([googlePhotosItem('item-1'), googlePhotosItem('video-1', 'VIDEO', 'https://lh3.googleusercontent.com/video-one', 'READY')]);
     startGooglePhotosSession($this->user);
@@ -393,7 +393,7 @@ test('the token and the session outlive the first finished item until the last o
     Http::assertSent(fn (Request $request): bool => $request->method() === 'DELETE');
 });
 
-test('every page of picked items is read, up to the configured maximum', function () {
+test('every page of picked items is read, up to the configured maximum', function (): void {
     Queue::fake();
     config()->set('trypost.media_sources.google_photos.max_items', 3);
     $api = googlePhotosApi();
@@ -413,7 +413,7 @@ test('every page of picked items is read, up to the configured maximum', functio
     Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'pageToken') === 'page-2');
 });
 
-test('a session that cannot be read starts one failed import and is discarded', function () {
+test('a session that cannot be read starts one failed import and is discarded', function (): void {
     Queue::fake();
     fakeGooglePhotos([]);
     startGooglePhotosSession($this->user);
@@ -428,7 +428,7 @@ test('a session that cannot be read starts one failed import and is discarded', 
     Http::assertSent(fn (Request $request): bool => $request->method() === 'DELETE');
 });
 
-test('a session whose token expired before the job ran fails as expired', function () {
+test('a session whose token expired before the job ran fails as expired', function (): void {
     Queue::fake();
     fakeGooglePhotos([googlePhotosItem('item-1')]);
     startGooglePhotosSession($this->user);
@@ -450,7 +450,7 @@ test('a session whose token expired before the job ran fails as expired', functi
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'googleusercontent.com'));
 });
 
-test('google photos is hidden and its routes are missing when the flag is off, even with every google media key', function () {
+test('google photos is hidden and its routes are missing when the flag is off, even with every google media key', function (): void {
     Queue::fake();
     fakeGooglePhotos();
     config()->set('trypost.media_sources.google_photos.enabled', false);
@@ -476,7 +476,7 @@ test('google photos is hidden and its routes are missing when the flag is off, e
     Queue::assertNotPushed(ImportRemoteMedia::class);
 });
 
-test('the shipped config leaves google photos off and allows only the photos download hosts', function () {
+test('the shipped config leaves google photos off and allows only the photos download hosts', function (): void {
     $keys = ['GOOGLE_PHOTOS_ENABLED', 'GOOGLE_PHOTOS_DOWNLOAD_HOSTS'];
     $saved = collect($keys)->mapWithKeys(fn (string $key): array => [$key => [getenv($key), $_ENV[$key] ?? null, $_SERVER[$key] ?? null]]);
 
@@ -506,7 +506,7 @@ test('the shipped config leaves google photos off and allows only the photos dow
         ->toBe('lh3.googleusercontent.com,lh4.googleusercontent.com,lh5.googleusercontent.com,lh6.googleusercontent.com,video-downloads.googleusercontent.com');
 });
 
-test('a user outside the workspace cannot open, poll or discard a session', function (string $method, string $route) {
+test('a user outside the workspace cannot open, poll or discard a session', function (string $method, string $route): void {
     fakeGooglePhotos();
     $outsider = workspaceOutsider($this->workspace);
     GooglePhotosPicker::rememberToken($outsider->id, GOOGLE_PHOTOS_TEST_SESSION, GOOGLE_PHOTOS_TEST_TOKEN, 3599);
@@ -524,7 +524,7 @@ test('a user outside the workspace cannot open, poll or discard a session', func
     'destroy' => ['DELETE', 'destroy'],
 ]);
 
-test('a cancelled session is deleted at google and forgotten, and only by its owner', function () {
+test('a cancelled session is deleted at google and forgotten, and only by its owner', function (): void {
     fakeGooglePhotos();
     startGooglePhotosSession($this->user);
     $key = GooglePhotosPicker::cacheKey($this->user->id, GOOGLE_PHOTOS_TEST_SESSION);
@@ -550,7 +550,7 @@ test('a cancelled session is deleted at google and forgotten, and only by its ow
         && $request->hasHeader('Authorization', 'Bearer '.GOOGLE_PHOTOS_TEST_TOKEN));
 });
 
-test('polling a session is throttled per user', function () {
+test('polling a session is throttled per user', function (): void {
     fakeGooglePhotos(mediaItemsSet: false);
     config()->set('trypost.media_sources.google_photos.polls_per_user_per_minute', 2);
     startGooglePhotosSession($this->user);
@@ -566,7 +566,7 @@ test('polling a session is throttled per user', function () {
         ->assertTooManyRequests();
 });
 
-test('a job killed by its timeout still releases its item, and a double release counts once', function () {
+test('a job killed by its timeout still releases its item, and a double release counts once', function (): void {
     Queue::fake();
     fakeGooglePhotos([googlePhotosItem('item-1'), googlePhotosItem('video-1', 'VIDEO', 'https://lh3.googleusercontent.com/video-one', 'READY')]);
     startGooglePhotosSession($this->user);
@@ -587,7 +587,7 @@ test('a job killed by its timeout still releases its item, and a double release 
     Http::assertSent(fn (Request $request): bool => $request->method() === 'DELETE');
 });
 
-test('reading picked items stops at an empty page and never pages past the item cap', function (array $page, int $requests, int $imports) {
+test('reading picked items stops at an empty page and never pages past the item cap', function (array $page, int $requests, int $imports): void {
     Queue::fake();
     config()->set('trypost.media_sources.google_photos.max_items', 3);
     $api = googlePhotosApi();

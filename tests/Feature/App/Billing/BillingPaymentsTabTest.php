@@ -22,7 +22,7 @@ afterEach(function (): void {
     ApiRequestor::setHttpClient(null);
 });
 
-test('the payments tab lists the plan and balance payments of the account a page at a time, newest first', function () {
+test('the payments tab lists the plan and balance payments of the account a page at a time, newest first', function (): void {
     config()->set('app.pagination.default', 2);
     $topUp = Invoice::factory()->for($this->owner->account)->wallet()->create(['paid_at' => now()->subDay()]);
     $renewal = Invoice::factory()->for($this->owner->account)->create(['paid_at' => now()->subMonth(), 'amount_paid' => 1900]);
@@ -53,7 +53,7 @@ test('the payments tab lists the plan and balance payments of the account a page
         );
 });
 
-test('each payment says what it paid for, with its invoice number', function (array $attributes, string $description) {
+test('each payment says what it paid for, with its invoice number', function (array $attributes, string $description): void {
     Invoice::factory()->for($this->owner->account)->create(['number' => 'TP-0042', ...$attributes]);
 
     $this->actingAs($this->owner)
@@ -70,7 +70,7 @@ test('each payment says what it paid for, with its invoice number', function (ar
     'anything else' => [['billing_reason' => BillingReason::Manual], 'subscription'],
 ]);
 
-test('a refunded payment says so', function () {
+test('a refunded payment says so', function (): void {
     Invoice::factory()->for($this->owner->account)->create(['refunded_at' => now()]);
 
     $this->actingAs($this->owner)
@@ -78,7 +78,7 @@ test('a refunded payment says so', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->where('payments.data.0.refunded', true));
 });
 
-test('a payment in reais shows its amount in reais', function () {
+test('a payment in reais shows its amount in reais', function (): void {
     Invoice::factory()->for($this->owner->account)->create(['currency' => Currency::Brl, 'amount_paid' => 9900]);
 
     $this->actingAs($this->owner)
@@ -86,7 +86,7 @@ test('a payment in reais shows its amount in reais', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->where('payments.data.0.total', 'R$99.00'));
 });
 
-test('the payments tab is loaded only when it is opened', function () {
+test('the payments tab is loaded only when it is opened', function (): void {
     Invoice::factory()->for($this->owner->account)->create();
 
     $page = $this->actingAs($this->owner)
@@ -97,7 +97,7 @@ test('the payments tab is loaded only when it is opened', function () {
     expect(data_get($page, 'deferredProps'))->toBeNull();
 });
 
-test('opening an invoice goes to its page on Stripe', function () {
+test('opening an invoice goes to its page on Stripe', function (): void {
     $invoice = Invoice::factory()->for($this->owner->account)->create(['stripe_id' => 'in_download']);
     fakeStripeHostedInvoice('https://invoice.stripe.com/i/in_download');
 
@@ -106,7 +106,7 @@ test('opening an invoice goes to its page on Stripe', function () {
         ->assertRedirect('https://invoice.stripe.com/i/in_download');
 });
 
-test('an invoice Stripe has no page for is not found', function () {
+test('an invoice Stripe has no page for is not found', function (): void {
     $invoice = Invoice::factory()->for($this->owner->account)->create();
     fakeStripeHostedInvoice(null);
 
@@ -115,7 +115,7 @@ test('an invoice Stripe has no page for is not found', function () {
         ->assertNotFound();
 });
 
-test('an invoice Stripe no longer has is not found', function () {
+test('an invoice Stripe no longer has is not found', function (): void {
     $invoice = Invoice::factory()->for($this->owner->account)->create();
     fakeStripeHostedInvoice(null, Response::HTTP_NOT_FOUND);
 
@@ -124,7 +124,7 @@ test('an invoice Stripe no longer has is not found', function () {
         ->assertNotFound();
 });
 
-test('an invoice Stripe cannot give now sends the owner back to the payments with an error', function () {
+test('an invoice Stripe cannot give now sends the owner back to the payments with an error', function (): void {
     $invoice = Invoice::factory()->for($this->owner->account)->create();
     fakeStripeHostedInvoice(null, Response::HTTP_INTERNAL_SERVER_ERROR);
 
@@ -134,7 +134,7 @@ test('an invoice Stripe cannot give now sends the owner back to the payments wit
         ->assertSessionHas('flash.error', __('billing.payments.invoice_unavailable'));
 });
 
-test('another account\'s invoice is not found', function () {
+test('another account\'s invoice is not found', function (): void {
     $invoice = Invoice::factory()->create();
     fakeStripeHostedInvoice('https://invoice.stripe.com/i/in_other');
 
@@ -143,7 +143,7 @@ test('another account\'s invoice is not found', function () {
         ->assertNotFound();
 });
 
-test('only the account owner opens an invoice', function () {
+test('only the account owner opens an invoice', function (): void {
     $invoice = Invoice::factory()->for($this->owner->account)->create();
     $admin = workspaceMember($this->owner->currentWorkspace, 'admin');
 

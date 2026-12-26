@@ -6,7 +6,7 @@ use App\Enums\Billing\Interval;
 use App\Support\Billing\FirstFullCharge;
 use Carbon\CarbonImmutable;
 
-test('first renewal after a $1 month is the first full charge', function () {
+test('first renewal after a $1 month is the first full charge', function (): void {
     expect(FirstFullCharge::isFirst(
         CarbonImmutable::parse('2026-10-01'),
         CarbonImmutable::parse('2026-10-31'),
@@ -14,7 +14,7 @@ test('first renewal after a $1 month is the first full charge', function () {
     ))->toBeTrue();
 });
 
-test('second renewal is not', function () {
+test('second renewal is not', function (): void {
     expect(FirstFullCharge::isFirst(
         CarbonImmutable::parse('2026-09-01'),
         CarbonImmutable::parse('2026-10-31'),
@@ -22,7 +22,7 @@ test('second renewal is not', function () {
     ))->toBeFalse();
 });
 
-test('trial end is the first full charge', function () {
+test('trial end is the first full charge', function (): void {
     expect(FirstFullCharge::isFirst(
         CarbonImmutable::parse('2026-10-01'),
         CarbonImmutable::parse('2026-10-09'),
@@ -30,7 +30,7 @@ test('trial end is the first full charge', function () {
     ))->toBeTrue();
 });
 
-test('yearly first renewal', function () {
+test('yearly first renewal', function (): void {
     expect(FirstFullCharge::isFirst(
         CarbonImmutable::parse('2025-10-01'),
         CarbonImmutable::parse('2026-10-01'),
@@ -38,7 +38,7 @@ test('yearly first renewal', function () {
     ))->toBeTrue();
 });
 
-test('yearly second renewal is not', function () {
+test('yearly second renewal is not', function (): void {
     expect(FirstFullCharge::isFirst(
         CarbonImmutable::parse('2024-10-01'),
         CarbonImmutable::parse('2026-10-01'),

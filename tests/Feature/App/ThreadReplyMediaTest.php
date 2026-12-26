@@ -18,7 +18,7 @@ use App\Support\PostCompositionValidator;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
@@ -40,7 +40,7 @@ function threadReplyMediaPost(object $test, array $replies, array $media = [], s
     ])->sole();
 }
 
-test('a reply keeps its own media, owned by the post and apart from the root media', function () {
+test('a reply keeps its own media, owned by the post and apart from the root media', function (): void {
     $rootImage = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
     $replyImage = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
 
@@ -60,7 +60,7 @@ test('a reply keeps its own media, owned by the post and apart from the root med
         ->and($post->ownedMedia()->pluck('id')->all())->toEqualCanonicalizing([$rootImage->id, $replyImage->id]);
 });
 
-test('a reply with only media is valid and an empty reply is not', function () {
+test('a reply with only media is valid and an empty reply is not', function (): void {
     $image = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
 
     $post = threadReplyMediaPost($this, [['text' => '', 'media' => [MediaItem::fromMedia($image)->toArray()]]], status: 'scheduled');
@@ -71,7 +71,7 @@ test('a reply with only media is valid and an empty reply is not', function () {
         ->toThrow(ValidationException::class, __('posts.form.thread.reply_empty'));
 });
 
-test('a reply takes the media rules of a post on its network', function () {
+test('a reply takes the media rules of a post on its network', function (): void {
     $images = Media::factory()->stored()->temporaryUpload($this->workspace)->count(5)->create();
 
     try {
@@ -86,7 +86,7 @@ test('a reply takes the media rules of a post on its network', function () {
     }
 });
 
-test('editing a reply with a media that no longer exists fails on that reply item', function () {
+test('editing a reply with a media that no longer exists fails on that reply item', function (): void {
     $post = threadReplyMediaPost($this, ['Two']);
     $image = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
     $item = MediaItem::fromMedia($image)->toArray();
@@ -103,7 +103,7 @@ test('editing a reply with a media that no longer exists fails on that reply ite
     }
 });
 
-test('a reply media that no longer exists fails on that destination reply in a batch', function () {
+test('a reply media that no longer exists fails on that destination reply in a batch', function (): void {
     $image = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
     $item = MediaItem::fromMedia($image)->toArray();
     $image->delete();
@@ -116,7 +116,7 @@ test('a reply media that no longer exists fails on that destination reply in a b
     }
 });
 
-test('a single post keeps the reply media error under its own meta', function () {
+test('a single post keeps the reply media error under its own meta', function (): void {
     $image = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
     $item = MediaItem::fromMedia($image)->toArray();
     $image->delete();
@@ -129,7 +129,7 @@ test('a single post keeps the reply media error under its own meta', function ()
     }
 });
 
-test('removing a reply media deletes its row and appending to the root keeps the reply media', function () {
+test('removing a reply media deletes its row and appending to the root keeps the reply media', function (): void {
     $replyImage = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
     $post = threadReplyMediaPost($this, [['text' => 'Two', 'media' => [MediaItem::fromMedia($replyImage)->toArray()]]]);
 
@@ -148,7 +148,7 @@ test('removing a reply media deletes its row and appending to the root keeps the
         ->and(Media::query()->whereKey($rootImage->id)->exists())->toBeTrue();
 });
 
-test('a post created from another post copies its reply media and deleting the original deletes only its own', function () {
+test('a post created from another post copies its reply media and deleting the original deletes only its own', function (): void {
     $replyImage = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
     $post = threadReplyMediaPost($this, [['text' => 'Two', 'media' => [MediaItem::fromMedia($replyImage)->toArray()]]]);
 

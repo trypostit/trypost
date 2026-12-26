@@ -18,7 +18,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 
     $this->user = User::factory()->create();
@@ -82,7 +82,7 @@ function storeChannelAltTextComposition(object $test): void
     ])->assertRedirect(route('app.posts.index', ['tab' => 'drafts']));
 }
 
-test('the shared alt text reaches every channel and a channel override stays on its own post', function () {
+test('the shared alt text reaches every channel and a channel override stays on its own post', function (): void {
     storeChannelAltTextComposition($this);
 
     expect(data_get(channelAltTextPost($this->x)->media, '0.meta.alt_text'))->toBe('Shared description')
@@ -91,7 +91,7 @@ test('the shared alt text reaches every channel and a channel override stays on 
         ->and(Post::query()->count())->toBe(3);
 });
 
-test('editing one channel post changes only that channel alt text', function () {
+test('editing one channel post changes only that channel alt text', function (): void {
     storeChannelAltTextComposition($this);
     $post = channelAltTextPost($this->x);
 
@@ -104,7 +104,7 @@ test('editing one channel post changes only that channel alt text', function () 
         ->and(data_get(channelAltTextPost($this->mastodon)->media, '0.meta.alt_text'))->toBe('Shared description');
 });
 
-test('each publisher sends the alt text of its own channel', function () {
+test('each publisher sends the alt text of its own channel', function (): void {
     storeChannelAltTextComposition($this);
 
     $this->mock(LinkCardFetcher::class)->shouldReceive('fetch')->andReturn(null);

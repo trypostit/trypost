@@ -5,14 +5,14 @@ declare(strict_types=1);
 use App\Models\Workspace;
 use App\Models\WorkspaceLabel;
 
-test('workspace label belongs to workspace', function () {
+test('workspace label belongs to workspace', function (): void {
     $workspace = Workspace::factory()->create();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id]);
 
     expect($label->workspace->id)->toBe($workspace->id);
 });
 
-test('workspace label has fillable attributes', function () {
+test('workspace label has fillable attributes', function (): void {
     $workspace = Workspace::factory()->create();
     $label = WorkspaceLabel::factory()->create([
         'workspace_id' => $workspace->id,
@@ -24,7 +24,7 @@ test('workspace label has fillable attributes', function () {
     expect($label->color)->toBe('#ff0000');
 });
 
-test('workspace label uses soft deletes', function () {
+test('workspace label uses soft deletes', function (): void {
     $label = WorkspaceLabel::factory()->create();
     $labelId = $label->id;
 

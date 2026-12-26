@@ -68,7 +68,7 @@ function insightsChannelFilterFixture(): array
     return [$user, $accounts];
 }
 
-test('the channel filter scopes the dashboard and keeps the channel in the url', function () {
+test('the channel filter scopes the dashboard and keeps the channel in the url', function (): void {
     [$user, [$alpha]] = insightsChannelFilterFixture();
     $this->actingAs($user);
 
@@ -93,7 +93,7 @@ test('the channel filter scopes the dashboard and keeps the channel in the url',
         ->assertNoJavaScriptErrors();
 });
 
-test('the follower bar tooltip shows the verified mark of an X channel', function () {
+test('the follower bar tooltip shows the verified mark of an X channel', function (): void {
     [$user, $accounts] = insightsChannelFilterFixture();
     $accounts[0]->update(['platform' => Platform::X, 'meta' => ['x_verified_type' => 'blue']]);
     AnalyticsAccountDailySnapshot::query()->where('social_account_id', $accounts[0]->id)->update(['platform' => Platform::X, 'network' => Platform::X->network()]);
@@ -108,7 +108,7 @@ test('the follower bar tooltip shows the verified mark of an X channel', functio
         ->assertNoJavaScriptErrors();
 });
 
-test('the followers chart prints each channel’s number next to its bar or at the end of its line', function () {
+test('the followers chart prints each channel’s number next to its bar or at the end of its line', function (): void {
     [$user] = insightsChannelFilterFixture();
     $this->actingAs($user);
 
@@ -141,7 +141,7 @@ test('the followers chart prints each channel’s number next to its bar or at t
         ->assertNoJavaScriptErrors();
 });
 
-test('the follower bar tooltip lists where the channel started and the toolbar fits a 390px viewport', function () {
+test('the follower bar tooltip lists where the channel started and the toolbar fits a 390px viewport', function (): void {
     [$user] = insightsChannelFilterFixture();
     $this->actingAs($user);
 
@@ -172,7 +172,7 @@ test('the follower bar tooltip lists where the channel started and the toolbar f
         ->assertNoJavaScriptErrors();
 });
 
-test('a channel without data shows the filtered empty state and history navigation re-syncs the selection', function () {
+test('a channel without data shows the filtered empty state and history navigation re-syncs the selection', function (): void {
     [$user, [$alpha]] = insightsChannelFilterFixture();
     $silent = SocialAccount::factory()->create([
         'workspace_id' => $alpha->workspace_id,
@@ -207,7 +207,7 @@ test('a channel without data shows the filtered empty state and history navigati
         ->assertNoJavaScriptErrors();
 });
 
-test('a channel that lost followers reads as a loss in the tooltip, the Growth view and the headline', function () {
+test('a channel that lost followers reads as a loss in the tooltip, the Growth view and the headline', function (): void {
     [$user, $accounts] = insightsChannelFilterFixture();
     AnalyticsAccountDailySnapshot::query()
         ->where('social_account_id', $accounts[1]->id)
@@ -230,7 +230,7 @@ test('a channel that lost followers reads as a loss in the tooltip, the Growth v
         ->assertNoJavaScriptErrors();
 });
 
-test('the posts card heads with every channel’s posts and lists the channels only when stacked', function () {
+test('the posts card heads with every channel’s posts and lists the channels only when stacked', function (): void {
     [$user] = insightsChannelFilterFixture();
     $this->actingAs($user);
 
@@ -249,7 +249,7 @@ test('the posts card heads with every channel’s posts and lists the channels o
     $page->assertNoJavaScriptErrors();
 });
 
-test('on a phone the channel, label and post type filters open as sheets', function () {
+test('on a phone the channel, label and post type filters open as sheets', function (): void {
     [$user, $accounts] = insightsChannelFilterFixture();
     $this->actingAs($user);
 
@@ -278,7 +278,7 @@ test('on a phone the channel, label and post type filters open as sheets', funct
         ->assertNoJavaScriptErrors();
 });
 
-test('the followers line axis never prints two ticks alike when the counts are close', function () {
+test('the followers line axis never prints two ticks alike when the counts are close', function (): void {
     [$user, $accounts] = insightsChannelFilterFixture();
     AnalyticsAccountDailySnapshot::query()->where('social_account_id', $accounts[1]->id)->delete();
     $accounts[1]->delete();
@@ -298,7 +298,7 @@ test('the followers line axis never prints two ticks alike when the counts are c
     $page->assertNoJavaScriptErrors();
 });
 
-test('a channel without a follower reading in the period gets no label at the end of the lines', function () {
+test('a channel without a follower reading in the period gets no label at the end of the lines', function (): void {
     [$user, $accounts] = insightsChannelFilterFixture();
     AnalyticsAccountDailySnapshot::query()->where('social_account_id', $accounts[1]->id)->delete();
     $this->actingAs($user);
@@ -312,7 +312,7 @@ test('a channel without a follower reading in the period gets no label at the en
         ->assertNoJavaScriptErrors();
 });
 
-test('on a touch screen a tap on a line’s label, which never leaves it, fades no other line', function () {
+test('on a touch screen a tap on a line’s label, which never leaves it, fades no other line', function (): void {
     [$user] = insightsChannelFilterFixture();
     $this->actingAs($user);
 
@@ -340,7 +340,7 @@ test('on a touch screen a tap on a line’s label, which never leaves it, fades 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a follower change of a thousand or more reads short and signed, the same in every language', function () {
+test('a follower change of a thousand or more reads short and signed, the same in every language', function (): void {
     [$user, [$alpha]] = insightsChannelFilterFixture();
     $user->update(['locale' => Locale::PortugueseBrazil]);
     AnalyticsAccountDailySnapshot::query()
@@ -356,7 +356,7 @@ test('a follower change of a thousand or more reads short and signed, the same i
         ->assertNoJavaScriptErrors();
 });
 
-test('picking a label narrows the post metrics and keeps the label in the url', function () {
+test('picking a label narrows the post metrics and keeps the label in the url', function (): void {
     [$user, [$alpha]] = insightsChannelFilterFixture();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $alpha->workspace_id, 'name' => 'Launch']);
     $post = Post::factory()->forAccount($alpha)->published()->create(['user_id' => $user->id]);
@@ -376,7 +376,7 @@ test('picking a label narrows the post metrics and keeps the label in the url', 
     $page->assertNoJavaScriptErrors();
 });
 
-test('picking untagged counts only the posts without a label and clearing the filter brings every post back', function () {
+test('picking untagged counts only the posts without a label and clearing the filter brings every post back', function (): void {
     [$user, [$alpha]] = insightsChannelFilterFixture();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $alpha->workspace_id]);
     $post = Post::factory()->forAccount($alpha)->published()->create(['user_id' => $user->id]);
@@ -422,7 +422,7 @@ function pickInsightsLabel(mixed $page, WorkspaceLabel $label): void
     waitForGone($page, "@analytics-label-checkbox-{$label->id}");
 }
 
-test('a picked label stays through a range change and goes into the export links', function () {
+test('a picked label stays through a range change and goes into the export links', function (): void {
     [$user, $label] = insightsLabelledFixture();
     $this->actingAs($user);
 
@@ -442,7 +442,7 @@ test('a picked label stays through a range change and goes into the export links
     $page->assertNoJavaScriptErrors();
 });
 
-test('history back re-syncs the label filter of the workspace insights with the page', function () {
+test('history back re-syncs the label filter of the workspace insights with the page', function (): void {
     [$user, $label] = insightsLabelledFixture();
     $this->actingAs($user);
 
@@ -463,7 +463,7 @@ test('history back re-syncs the label filter of the workspace insights with the 
         ->assertNoJavaScriptErrors();
 });
 
-test('a deleted label in the url keeps the workspace insights open and matches no post', function () {
+test('a deleted label in the url keeps the workspace insights open and matches no post', function (): void {
     [$user, $label] = insightsLabelledFixture();
     $label->delete();
     $this->actingAs($user);
@@ -484,7 +484,7 @@ test('a deleted label in the url keeps the workspace insights open and matches n
     $page->assertNoJavaScriptErrors();
 });
 
-test('the follower bar tooltip shows the hovered channel once a larger one moves above it', function () {
+test('the follower bar tooltip shows the hovered channel once a larger one moves above it', function (): void {
     [$user, $accounts] = insightsChannelFilterFixture();
     AnalyticsAccountDailySnapshot::query()
         ->where('social_account_id', $accounts[1]->id)

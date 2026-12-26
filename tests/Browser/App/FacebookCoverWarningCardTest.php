@@ -13,7 +13,7 @@ use App\Models\Workspace;
 use App\Support\Social\FacebookCover;
 use Illuminate\Support\Facades\Queue;
 
-test('a reel whose cover Facebook did not take shows it under its time, with what to do in a popover', function () {
+test('a reel whose cover Facebook did not take shows it under its time, with what to do in a popover', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $user = User::factory()->create(['timezone' => 'UTC']);

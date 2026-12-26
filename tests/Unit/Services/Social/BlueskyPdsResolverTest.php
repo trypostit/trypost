@@ -7,7 +7,7 @@ use App\Services\Social\BlueskyPdsResolver;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
-test('a did:web account reads its DID document from its host', function (string $did, string $documentUrl) {
+test('a did:web account reads its DID document from its host', function (string $did, string $documentUrl): void {
     $account = SocialAccount::factory()->bluesky()->create(['platform_user_id' => $did]);
     Http::fake([$documentUrl => Http::response(['service' => [['id' => '#atproto_pds', 'type' => 'AtprotoPersonalDataServer', 'serviceEndpoint' => 'https://pds.example.com']]])]);
 
@@ -21,7 +21,7 @@ test('a did:web account reads its DID document from its host', function (string 
     'an encoded port' => ['did:web:localhost%3A8080', 'https://localhost:8080/.well-known/did.json'],
 ]);
 
-test('an account whose DID method has no document falls back to its stored service without a request', function () {
+test('an account whose DID method has no document falls back to its stored service without a request', function (): void {
     Http::fake();
     $account = SocialAccount::factory()->bluesky()->create(['platform_user_id' => 'did:key:z6Mk']);
 

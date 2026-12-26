@@ -14,7 +14,7 @@ use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use Illuminate\Support\Facades\DB;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     $this->comment = InboxConversation::factory()->create();
     $this->workspace = $this->comment->workspace;
@@ -28,7 +28,7 @@ beforeEach(function () {
     RecountInboxConversation::execute($this->mention);
 });
 
-test('each tab lists only its kinds', function () {
+test('each tab lists only its kinds', function (): void {
     $comments = ListInboxConversations::execute($this->workspace, inboxFilters([]), InboxTab::Comments->conversationKinds())->pluck('id')->all();
     $mentions = ListInboxConversations::execute($this->workspace, inboxFilters(['tab' => 'mentions']), InboxTab::Mentions->conversationKinds())->pluck('id')->all();
     $feed = ListInboxMessages::execute($this->workspace, inboxFilters(['tab' => 'mentions']))->pluck('inbox_conversation_id')->unique()->all();
@@ -38,18 +38,18 @@ test('each tab lists only its kinds', function () {
         ->and($feed)->toBe([$this->mention->id]);
 });
 
-test('counts are per tab and the badge adds them', function () {
+test('counts are per tab and the badge adds them', function (): void {
     expect(CountOpenInboxMessages::inTab($this->workspace, InboxTab::Comments, InboxDateRange::DEFAULT, ChannelSelection::every())['total'])->toBe(1)
         ->and(CountOpenInboxMessages::inTab($this->workspace, InboxTab::Mentions, InboxDateRange::DEFAULT, ChannelSelection::every())['total'])->toBe(2)
         ->and(CountOpenInboxMessages::forSidebar($this->workspace)['total'])->toBe(3);
 });
 
-test('the channel filter narrows a tab count', function () {
+test('the channel filter narrows a tab count', function (): void {
     expect(CountOpenInboxMessages::inTab($this->workspace, InboxTab::Mentions, InboxDateRange::DEFAULT, ChannelSelection::only([$this->comment->social_account_id]))['total'])->toBe(2)
         ->and(CountOpenInboxMessages::inTab($this->workspace, InboxTab::Mentions, InboxDateRange::DEFAULT, ChannelSelection::only([(string) str()->uuid()]))['total'])->toBe(0);
 });
 
-test('the sidebar badge counts every tab in one query without loading conversations', function () {
+test('the sidebar badge counts every tab in one query without loading conversations', function (): void {
     DB::enableQueryLog();
 
     CountOpenInboxMessages::forSidebar($this->workspace);

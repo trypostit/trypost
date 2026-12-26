@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\Fluent\AssertableJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     Cache::flush();
 
@@ -28,14 +28,14 @@ beforeEach(function () {
     ]);
 });
 
-test('agent can request URL, client uploads, agent attaches to post', function () {
+test('agent can request URL, client uploads, agent attaches to post', function (): void {
     $uploadUrl = null;
     $uploadToken = null;
 
     TryPostServer::actingAs($this->user)
         ->tool(RequestMediaUploadTool::class, [])
         ->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) use (&$uploadUrl, &$uploadToken) {
+        ->assertStructuredContent(function (AssertableJson $json) use (&$uploadUrl, &$uploadToken): void {
             $json->etc();
             $uploadUrl = $json->toArray()['upload_url'];
             $uploadToken = $json->toArray()['upload_token'];

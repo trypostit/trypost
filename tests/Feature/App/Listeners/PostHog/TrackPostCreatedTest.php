@@ -12,7 +12,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Bus;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
 
     $this->account = Account::factory()->create();
@@ -24,7 +24,7 @@ beforeEach(function () {
     ]);
 });
 
-test('listener dispatches TrackPost with the post id', function () {
+test('listener dispatches TrackPost with the post id', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -41,7 +41,7 @@ test('listener dispatches TrackPost with the post id', function () {
     );
 });
 
-test('listener is wired to the PostCreated event via auto-discovery', function () {
+test('listener is wired to the PostCreated event via auto-discovery', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -55,7 +55,7 @@ test('listener is wired to the PostCreated event via auto-discovery', function (
     Bus::assertDispatched(TrackPost::class);
 });
 
-test('listener does not dispatch when PostHog is disabled', function () {
+test('listener does not dispatch when PostHog is disabled', function (): void {
     config(['services.posthog.enabled' => false]);
 
     $post = Post::factory()->create([

@@ -6,7 +6,7 @@ use App\Enums\User\Locale;
 use App\Models\User;
 use App\Models\Workspace;
 
-test('the app renders in the user locale right after logging in', function () {
+test('the app renders in the user locale right after logging in', function (): void {
     $user = User::factory()->create(['locale' => Locale::Japanese]);
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,

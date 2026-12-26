@@ -16,7 +16,7 @@ function cropPresetRatio(string $preset): float
     return $width / $height;
 }
 
-test('every crop preset ratio sits inside the content type aspect ratio bounds', function (ContentType $type) {
+test('every crop preset ratio sits inside the content type aspect ratio bounds', function (ContentType $type): void {
     $bounds = $type->aspectRatioBounds(MediaType::Image);
 
     if ($bounds === null) {

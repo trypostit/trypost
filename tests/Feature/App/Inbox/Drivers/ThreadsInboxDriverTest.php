@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     Sleep::fake();
     $this->graph = config('trypost.platforms.threads.graph_api');
@@ -70,11 +70,11 @@ function fakeThreadsQuota(string $graph, int $usage): void
     ]);
 }
 
-test('threads uses the threads driver', function () {
+test('threads uses the threads driver', function (): void {
     expect(app(InboxDrivers::class)->forPlatform(Platform::Threads))->toBeInstanceOf(ThreadsInboxDriver::class);
 });
 
-test('a webhook reply to the post has no parent and only names the post', function () {
+test('a webhook reply to the post has no parent and only names the post', function (): void {
     Http::fake();
 
     $events = $this->driver->webhookEvents($this->account, threadsReplyValue());
@@ -91,25 +91,25 @@ test('a webhook reply to the post has no parent and only names the post', functi
     Http::assertNothingSent();
 });
 
-test('a webhook reply to a reply keeps its parent', function () {
+test('a webhook reply to a reply keeps its parent', function (): void {
     Http::fake();
 
     expect($this->driver->webhookEvents($this->account, threadsReplyValue(['replied_to' => ['id' => 'reply-0']]))->messages[0]->platformParentId)->toBe('reply-0');
 });
 
-test('our own reply from the webhook is outbound', function () {
+test('our own reply from the webhook is outbound', function (): void {
     Http::fake();
 
     expect($this->driver->webhookEvents($this->account, threadsReplyValue(['username' => 'brand']))->messages[0]->direction)->toBe(MessageDirection::Outbound);
 });
 
-test('a webhook reply on another owner post is ignored', function () {
+test('a webhook reply on another owner post is ignored', function (): void {
     Http::preventStrayRequests();
 
     expect($this->driver->webhookEvents($this->account, threadsReplyValue(['root_post' => ['owner_id' => 'someone-else']]))->messages)->toBe([]);
 });
 
-test('a webhook reply on a known post makes no request', function () {
+test('a webhook reply on a known post makes no request', function (): void {
     UpsertInboxMessage::execute($this->account, threadsReply('reply-0'));
     Http::preventStrayRequests();
     Http::fake();
@@ -118,7 +118,7 @@ test('a webhook reply on a known post makes no request', function () {
     Http::assertNothingSent();
 });
 
-test('poll reads the whole conversation of recent posts', function () {
+test('poll reads the whole conversation of recent posts', function (): void {
     Http::fake([
         "{$this->graph}/threads-user-1/threads*" => Http::response(['data' => [[
             'id' => 'root-1', 'media_type' => 'TEXT_POST', 'text' => 'Our post',
@@ -144,7 +144,7 @@ test('poll reads the whole conversation of recent posts', function () {
         && str_contains((string) data_get($request->data(), 'fields'), 'profile_picture_url'));
 });
 
-test('a reply the channel hid is hidden, not removed, and one shown again is not', function () {
+test('a reply the channel hid is hidden, not removed, and one shown again is not', function (): void {
     Http::fake([
         "{$this->graph}/threads-user-1/threads*" => Http::response(['data' => [[
             'id' => 'root-1', 'media_type' => 'TEXT_POST', 'text' => 'Our post', 'timestamp' => now()->subDays(2)->toIso8601String(),
@@ -165,7 +165,7 @@ test('a reply the channel hid is hidden, not removed, and one shown again is not
     Http::assertSent(fn (Request $request): bool => str_contains((string) data_get($request->data(), 'fields'), 'hide_status'));
 });
 
-test('reply checks the quota then publishes a reply container', function () {
+test('reply checks the quota then publishes a reply container', function (): void {
     fakeThreadsQuota($this->graph, 3);
     $parent = UpsertInboxMessage::execute($this->account, threadsReply('reply-1'));
 
@@ -178,7 +178,7 @@ test('reply checks the quota then publishes a reply container', function () {
         && $request['media_type'] === 'TEXT');
 });
 
-test('a reply on a token about to expire refreshes it and publishes with the new one', function () {
+test('a reply on a token about to expire refreshes it and publishes with the new one', function (): void {
     $this->account->update(['token_expires_at' => now()->addMinutes(5)]);
     fakeThreadsQuota($this->graph, 3);
     Http::fake([config('trypost.platforms.threads.auth_api').'/refresh_access_token*' => Http::response(['access_token' => 'fresh-token', 'expires_in' => 5_184_000])]);
@@ -192,7 +192,7 @@ test('a reply on a token about to expire refreshes it and publishes with the new
         && $request['access_token'] === 'fresh-token');
 });
 
-test('reply refuses when the daily quota is used up', function () {
+test('reply refuses when the daily quota is used up', function (): void {
     fakeThreadsQuota($this->graph, 1000);
     $parent = UpsertInboxMessage::execute($this->account, threadsReply('reply-1'));
 
@@ -206,14 +206,14 @@ test('reply refuses when the daily quota is used up', function () {
     Http::assertNotSent(fn (Request $request): bool => $request->url() === "{$this->graph}/threads-user-1/threads");
 });
 
-test('subscribing needs no request', function () {
+test('subscribing needs no request', function (): void {
     Http::preventStrayRequests();
 
     expect($this->driver->subscribeWebhooks($this->account))->toBeTrue()
         ->and($this->driver->prefillsMention())->toBeTrue();
 });
 
-test('a busy post pages its conversation and stops at the page cap', function () {
+test('a busy post pages its conversation and stops at the page cap', function (): void {
     $page = 0;
     Http::fake([
         "{$this->graph}/threads-user-1/threads*" => Http::response(['data' => [[
@@ -237,13 +237,13 @@ test('a busy post pages its conversation and stops at the page cap', function ()
     Http::assertNotSent(fn (Request $request): bool => data_get($request->data(), 'after') === 'after-10');
 });
 
-test('a webhook reply without its id is ignored', function () {
+test('a webhook reply without its id is ignored', function (): void {
     Http::preventStrayRequests();
 
     expect($this->driver->webhookEvents($this->account, array_replace(threadsReplyValue(), ['id' => null]))->messages)->toBe([]);
 });
 
-test('a quota read without the data wrapper still refuses a reply once used up', function () {
+test('a quota read without the data wrapper still refuses a reply once used up', function (): void {
     Http::fake(["{$this->graph}/threads-user-1/threads_publishing_limit*" => Http::response(['reply_quota_usage' => 1000, 'reply_config' => ['quota_total' => 1000]])]);
     $parent = UpsertInboxMessage::execute($this->account, threadsReply('reply-1'));
 
@@ -251,7 +251,7 @@ test('a quota read without the data wrapper still refuses a reply once used up',
     Http::assertNotSent(fn (Request $request): bool => $request->url() === "{$this->graph}/threads-user-1/threads");
 });
 
-test('a quota read without a total lets the reply go out', function () {
+test('a quota read without a total lets the reply go out', function (): void {
     Http::fake([
         "{$this->graph}/threads-user-1/threads_publishing_limit*" => Http::response(['data' => [['reply_quota_usage' => 5000]]]),
         "{$this->graph}/threads-user-1/threads" => Http::response(['id' => 'container-1']),

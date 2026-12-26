@@ -9,7 +9,7 @@ use App\Services\Social\Discord\DiscordClient;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Cache::flush(); // channel list is cached per guild — isolate between tests
     config([
         'trypost.platforms.discord.bot_token' => 'BOTTOKEN',
@@ -28,7 +28,7 @@ beforeEach(function () {
     ]);
 });
 
-test('lists only postable channels (text + announcement) the bot can send in', function () {
+test('lists only postable channels (text + announcement) the bot can send in', function (): void {
     Http::fake([
         config('trypost.platforms.discord.api').'/guilds/111222333/channels' => Http::response([
             ['id' => '1', 'name' => 'general', 'type' => 0],
@@ -51,7 +51,7 @@ test('lists only postable channels (text + announcement) the bot can send in', f
     expect(collect($response->json('channels'))->pluck('name')->all())->toBe(['general', 'news']);
 });
 
-test('excludes channels where the bot lacks send permission', function () {
+test('excludes channels where the bot lacks send permission', function (): void {
     Http::fake([
         config('trypost.platforms.discord.api').'/guilds/111222333/channels' => Http::response([
             ['id' => '1', 'name' => 'open', 'type' => 0],
@@ -73,7 +73,7 @@ test('excludes channels where the bot lacks send permission', function () {
     expect(collect($response->json('channels'))->pluck('name')->all())->toBe(['open']);
 });
 
-test('does not hide channels when the bot role lookup is unavailable', function () {
+test('does not hide channels when the bot role lookup is unavailable', function (): void {
     // A failed members lookup must not blank the picker — fall back to type filtering.
     Http::fake([
         config('trypost.platforms.discord.api').'/guilds/111222333/channels' => Http::response([
@@ -92,7 +92,7 @@ test('does not hide channels when the bot role lookup is unavailable', function 
     expect(collect($response->json('channels'))->pluck('name')->all())->toBe(['general']);
 });
 
-test('returns mention targets: specials, roles and members', function () {
+test('returns mention targets: specials, roles and members', function (): void {
     Http::fake([
         config('trypost.platforms.discord.api').'/guilds/111222333/roles' => Http::response([
             ['id' => '10', 'name' => 'moderators'],
@@ -110,7 +110,7 @@ test('returns mention targets: specials, roles and members', function () {
     expect($types)->toContain('role')->toContain('user');
 });
 
-test('degrades to specials only when the roles/members lookup fails', function () {
+test('degrades to specials only when the roles/members lookup fails', function (): void {
     // A failed Discord call returns an error OBJECT, which must not be iterated
     // into bogus mention rows.
     Http::fake([
@@ -126,7 +126,7 @@ test('degrades to specials only when the roles/members lookup fails', function (
     expect($types)->not->toContain('role')->not->toContain('user');
 });
 
-test('forbids looking up a discord account in another workspace', function () {
+test('forbids looking up a discord account in another workspace', function (): void {
     $other = SocialAccount::factory()->discord()->create([
         'workspace_id' => Workspace::factory()->create()->id,
     ]);
@@ -136,7 +136,7 @@ test('forbids looking up a discord account in another workspace', function () {
         ->assertForbidden();
 });
 
-test('the cached channel list is read without asking discord, and only after a lookup filled it', function () {
+test('the cached channel list is read without asking discord, and only after a lookup filled it', function (): void {
     Http::fake([
         config('trypost.platforms.discord.api').'/guilds/111222333/channels' => Http::response([['id' => '1', 'name' => 'general', 'type' => 0]], 200),
         config('trypost.platforms.discord.api').'/guilds/111222333/roles' => Http::response([['id' => '111222333', 'permissions' => '3072']], 200),

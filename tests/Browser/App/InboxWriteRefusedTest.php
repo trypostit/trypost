@@ -15,7 +15,7 @@ use App\Models\User;
 use App\Support\Inbox\PlatformIdHash;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     setInboxNetworksEnabled(true);
 });
@@ -45,7 +45,7 @@ function assertWriteRefusedWithoutErrorPage(mixed $page): void
     waitForGone($page, '#inertia-error-dialog');
 }
 
-test('a reply the server refuses says so, keeps the draft and leaves no error page', function () {
+test('a reply the server refuses says so, keeps the draft and leaves no error page', function (): void {
     $conversation = InboxConversation::factory()->create(['subject_text' => 'My launch post']);
     $comment = InboxMessage::factory()->for($conversation, 'conversation')->create(['body' => 'Love it', 'author_username' => 'fan.bsky.social']);
     RecountInboxConversation::execute($conversation);
@@ -63,7 +63,7 @@ test('a reply the server refuses says so, keeps the draft and leaves no error pa
     $page->assertNoJavaScriptErrors();
 });
 
-test('a retry the server refuses says so and leaves no error page', function () {
+test('a retry the server refuses says so and leaves no error page', function (): void {
     $conversation = InboxConversation::factory()->create(['subject_text' => 'My launch post']);
     $comment = InboxMessage::factory()->for($conversation, 'conversation')->create(['body' => 'Love it']);
     $failed = InboxMessage::factory()->outbound()->for($conversation, 'conversation')->create([
@@ -87,7 +87,7 @@ test('a retry the server refuses says so and leaves no error page', function () 
     $page->assertNoJavaScriptErrors();
 });
 
-test('deleting a reply the server refuses says so, keeps the dialog open and leaves no error page', function () {
+test('deleting a reply the server refuses says so, keeps the dialog open and leaves no error page', function (): void {
     $threads = SocialAccount::factory()->threads()->withInboxCommentScopes()->create([
         'scopes' => ['threads_basic', 'threads_delete'],
         'token_expires_at' => now()->addDays(30),
@@ -117,7 +117,7 @@ test('deleting a reply the server refuses says so, keeps the dialog open and lea
     $page->assertNoJavaScriptErrors();
 });
 
-test('a direct message the server refuses says so, keeps the draft and leaves no error page', function () {
+test('a direct message the server refuses says so, keeps the draft and leaves no error page', function (): void {
     $account = instagramMessagesAccount();
     UpsertInboxMessage::execute($account, incomingDirectMessage('m1', at: now()->subHour()));
     $conversation = InboxConversation::query()->sole();
@@ -136,7 +136,7 @@ test('a direct message the server refuses says so, keeps the draft and leaves no
     $page->assertNoJavaScriptErrors();
 });
 
-test('trying a sync again the server refuses says so and leaves no error page', function () {
+test('trying a sync again the server refuses says so and leaves no error page', function (): void {
     $account = instagramMessagesAccount();
     UpsertInboxMessage::execute($account, incomingDirectMessage('m1', at: now()->subHour()));
     $conversation = InboxConversation::query()->sole();

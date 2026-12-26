@@ -23,7 +23,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->account = SocialAccount::factory()->bluesky()->create([
         'platform_user_id' => 'did:plc:me',
         'username' => 'me.bsky.social',
@@ -67,7 +67,7 @@ function blueskyReplyNotification(string $rkey, string $parentUri, string $index
     ];
 }
 
-test('poll returns replies on the account posts newer than the cursor', function () {
+test('poll returns replies on the account posts newer than the cursor', function (): void {
     Http::fake([
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::response(['notifications' => [
             blueskyReplyNotification('c2', 'at://did:plc:fan/app.bsky.feed.post/c1', inboxTime('12:00')->toIso8601ZuluString()),
@@ -95,7 +95,7 @@ test('poll returns replies on the account posts newer than the cursor', function
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'updateSeen'));
 });
 
-test('a reply on the account post that mentions the account is a comment', function () {
+test('a reply on the account post that mentions the account is a comment', function (): void {
     $mention = blueskyReplyNotification('c1', 'at://did:plc:me/app.bsky.feed.post/root1', inboxTime('11:00')->toIso8601ZuluString());
     data_set($mention, 'reason', 'mention');
     Http::fake([
@@ -113,7 +113,7 @@ test('a reply on the account post that mentions the account is a comment', funct
         && str_contains((string) parse_url($request->url(), PHP_URL_QUERY), 'reasons=mention'));
 });
 
-test('poll skips replies on posts of other accounts', function () {
+test('poll skips replies on posts of other accounts', function (): void {
     $foreign = blueskyReplyNotification('c1', 'at://did:plc:other/app.bsky.feed.post/p', inboxTime('11:00')->toIso8601ZuluString());
     data_set($foreign, 'record.reply.root.uri', 'at://did:plc:other/app.bsky.feed.post/p');
     Http::fake(["{$this->service}/xrpc/*" => Http::response(['notifications' => [$foreign]])]);
@@ -123,7 +123,7 @@ test('poll skips replies on posts of other accounts', function () {
     expect($result->messages)->toBe([]);
 });
 
-test('reply posts under the parent with the root reference', function () {
+test('reply posts under the parent with the root reference', function (): void {
     $conversation = InboxConversation::factory()->create([
         'social_account_id' => $this->account->id,
         'platform_conversation_id' => 'at://did:plc:me/app.bsky.feed.post/root1',
@@ -160,7 +160,7 @@ function blueskyOwnReplyRecord(string $rkey, string $parentUri, string $createdA
     ];
 }
 
-test('poll asks for reply and mention notifications and posts in the repeated-key form atproto reads', function () {
+test('poll asks for reply and mention notifications and posts in the repeated-key form atproto reads', function (): void {
     Http::fake([
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::response(['notifications' => [
             blueskyReplyNotification('c1', 'at://did:plc:me/app.bsky.feed.post/root1', inboxTime('11:00')->toIso8601ZuluString()),
@@ -178,7 +178,7 @@ test('poll asks for reply and mention notifications and posts in the repeated-ke
     Http::assertNotSent(fn (Request $request): bool => str_contains(rawurldecode($request->url()), '[0]'));
 });
 
-test('poll drops notifications that are not replies', function () {
+test('poll drops notifications that are not replies', function (): void {
     $like = blueskyReplyNotification('l1', 'at://did:plc:me/app.bsky.feed.post/root1', inboxTime('11:00')->toIso8601ZuluString());
     $like['reason'] = 'like';
     Http::fake([
@@ -195,7 +195,7 @@ test('poll drops notifications that are not replies', function () {
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['at://did:plc:fan/app.bsky.feed.post/c1']);
 });
 
-test('poll picks up replies the account wrote in the Bluesky app', function () {
+test('poll picks up replies the account wrote in the Bluesky app', function (): void {
     Http::fake([
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::response(['notifications' => []]),
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_RECORDS.'*' => Http::response(['records' => [
@@ -219,7 +219,7 @@ test('poll picks up replies the account wrote in the Bluesky app', function () {
         && parse_url($request->url(), PHP_URL_QUERY) === 'repo='.rawurlencode('did:plc:me').'&collection=app.bsky.feed.post&limit=100');
 });
 
-test('a reply written in the Bluesky app marks the comment answered', function () {
+test('a reply written in the Bluesky app marks the comment answered', function (): void {
     $this->travelTo(inboxTime('12:00'));
     setInboxNetworksEnabled(true);
     Http::fake([
@@ -241,7 +241,7 @@ test('a reply written in the Bluesky app marks the comment answered', function (
         ->and($comment->conversation->open_count)->toBe(0);
 });
 
-test('the cursor never moves backwards', function () {
+test('the cursor never moves backwards', function (): void {
     Http::fake([
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::response(['notifications' => [
             blueskyReplyNotification('old', 'at://did:plc:me/app.bsky.feed.post/root1', inboxTime('09:00')->toIso8601ZuluString()),
@@ -257,7 +257,7 @@ test('the cursor never moves backwards', function () {
     expect(blueskyFeedWatermarks($result->cursor))->toBe(['notifications' => inboxTime('10:00')->toIso8601String(), 'records' => inboxTime('10:00')->toIso8601String()]);
 });
 
-test('an own reply dated ahead never moves the notifications past one not indexed yet', function () {
+test('an own reply dated ahead never moves the notifications past one not indexed yet', function (): void {
     Http::fake([
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::sequence()
             ->push(['notifications' => [blueskyReplyNotification('c1', 'at://did:plc:me/app.bsky.feed.post/root1', inboxTime('11:00')->toIso8601ZuluString())]])
@@ -279,7 +279,7 @@ test('an own reply dated ahead never moves the notifications past one not indexe
     expect(collect($second->messages)->pluck('platformMessageId')->all())->toContain('at://did:plc:fan/app.bsky.feed.post/late');
 });
 
-test('a poll that stops at its page limit resumes the older notifications before moving the watermark', function () {
+test('a poll that stops at its page limit resumes the older notifications before moving the watermark', function (): void {
     $page = fn (string $rkey, string $at, ?string $cursor): array => array_filter([
         'notifications' => [blueskyReplyNotification($rkey, 'at://did:plc:me/app.bsky.feed.post/root1', $at)],
         'cursor' => $cursor,
@@ -308,7 +308,7 @@ test('a poll that stops at its page limit resumes the older notifications before
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), BlueskyLexicon::LIST_NOTIFICATIONS) && str_contains($request->url(), 'cursor=p20'));
 });
 
-test('the Bluesky driver reads comments, mentions and direct messages, replies within 300 characters and returns nothing for reviews', function () {
+test('the Bluesky driver reads comments, mentions and direct messages, replies within 300 characters and returns nothing for reviews', function (): void {
     $driver = app(BlueskyInboxDriver::class);
 
     expect($driver->conversationKinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage])
@@ -316,7 +316,7 @@ test('the Bluesky driver reads comments, mentions and direct messages, replies w
         ->and(fn () => $driver->poll($this->account, ConversationKind::Review, 'c', CarbonImmutable::now()))->toThrow(UndeclaredConversationKindException::class);
 });
 
-test('reads use the inbox timeout while a reply keeps the social timeout', function () {
+test('reads use the inbox timeout while a reply keeps the social timeout', function (): void {
     config()->set('trypost.inbox.http_timeout_seconds', 7);
     $this->account->update(['token_expires_at' => now()->addDay()]);
     $timeouts = collect();
@@ -339,7 +339,7 @@ test('reads use the inbox timeout while a reply keeps the social timeout', funct
         ->and($timeouts->get('reply'))->toBe(120);
 });
 
-test('notification pages are followed until one reaches the watermark', function () {
+test('notification pages are followed until one reaches the watermark', function (): void {
     Http::fake([
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::sequence()
             ->push(['notifications' => [
@@ -363,7 +363,7 @@ test('notification pages are followed until one reaches the watermark', function
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'cursor=p3'));
 });
 
-test('own record pages are followed and the read stops at a record without a date', function () {
+test('own record pages are followed and the read stops at a record without a date', function (): void {
     $undated = blueskyOwnReplyRecord('undated', 'at://did:plc:fan/app.bsky.feed.post/c9', inboxTime('11:00')->toIso8601ZuluString());
     data_forget($undated, 'value.createdAt');
     Http::fake([
@@ -386,7 +386,7 @@ test('own record pages are followed and the read stops at a record without a dat
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'cursor=rp3'));
 });
 
-test('an own record dated in the future is read but never moves the records watermark', function () {
+test('an own record dated in the future is read but never moves the records watermark', function (): void {
     $this->travelTo(inboxTime('12:00'));
     Http::fake([
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::response(['notifications' => []]),
@@ -402,7 +402,7 @@ test('an own record dated in the future is read but never moves the records wate
         ->and(data_get(blueskyFeedWatermarks($result->cursor), 'records'))->toBe(inboxTime('10:00')->toIso8601String());
 });
 
-test('an expired session is refreshed before the notifications are read', function () {
+test('an expired session is refreshed before the notifications are read', function (): void {
     $this->account->update(['token_expires_at' => now()->subMinute()]);
     Http::fake([
         "{$this->service}/xrpc/".BlueskyLexicon::REFRESH_SESSION => Http::response(['did' => 'did:plc:me', 'handle' => 'me.bsky.social', 'accessJwt' => 'fresh-access', 'refreshJwt' => 'fresh-refresh']),
@@ -420,7 +420,7 @@ test('an expired session is refreshed before the notifications are read', functi
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), BlueskyLexicon::LIST_NOTIFICATIONS) && $request->hasHeader('Authorization', 'Bearer fresh-access'));
 });
 
-test('subjects are read 25 roots at a time and a failed read only leaves its roots without text', function () {
+test('subjects are read 25 roots at a time and a failed read only leaves its roots without text', function (): void {
     $notifications = collect(range(1, 26))->map(function (int $index): array {
         $item = blueskyReplyNotification("c{$index}", "at://did:plc:me/app.bsky.feed.post/root{$index}", inboxTime('12:00')->subMinutes($index)->toIso8601ZuluString());
         data_set($item, 'record.reply.root.uri', "at://did:plc:me/app.bsky.feed.post/root{$index}");

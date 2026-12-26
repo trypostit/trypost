@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Sleep::fake(syncWithCarbon: true);
 
     $this->user = User::factory()->create();
@@ -45,12 +45,12 @@ beforeEach(function () {
     $this->api = config('trypost.platforms.tiktok.api');
 });
 
-test('tiktok publisher throws exception when no media', function () {
+test('tiktok publisher throws exception when no media', function (): void {
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(Exception::class, 'TikTok requires media (video or photos) to publish.');
 });
 
-test('tiktok publisher can publish video', function () {
+test('tiktok publisher can publish video', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -87,7 +87,7 @@ test('tiktok publisher can publish video', function () {
     });
 });
 
-test('tiktok publisher keeps the public post id returned as an integer or string', function (int|string $postId) {
+test('tiktok publisher keeps the public post id returned as an integer or string', function (int|string $postId): void {
     $this->post->update(['error_context' => ['tiktok_publish_id' => 'p_pub_url~123']]);
 
     Http::fake([
@@ -109,7 +109,7 @@ test('tiktok publisher keeps the public post id returned as an integer or string
     'string id' => '7694308097568836885',
 ]);
 
-test('tiktok publisher keeps the publish id and the profile url while TikTok has not reported the video id', function (array $statusData) {
+test('tiktok publisher keeps the publish id and the profile url while TikTok has not reported the video id', function (array $statusData): void {
     $this->post->update([
         'content' => 'Construam produtos globais e faturem em dólar.',
         'media' => [[
@@ -148,7 +148,7 @@ test('tiktok publisher keeps the publish id and the profile url while TikTok has
     'blank id' => [['publicaly_available_post_id' => ['   ']]],
 ]);
 
-test('tiktok publisher does not report success before processing completes', function () {
+test('tiktok publisher does not report success before processing completes', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-video',
@@ -179,7 +179,7 @@ test('tiktok publisher does not report success before processing completes', fun
     Http::assertSentCount(2);
 });
 
-test('tiktok publisher checkpoints a video publish_id when status fetch reports an expired token', function () {
+test('tiktok publisher checkpoints a video publish_id when status fetch reports an expired token', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-video',
@@ -208,7 +208,7 @@ test('tiktok publisher checkpoints a video publish_id when status fetch reports 
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/content/init/'));
 });
 
-test('tiktok publisher checkpoints a photo publish_id before polling status', function () {
+test('tiktok publisher checkpoints a photo publish_id before polling status', function (): void {
     $this->post->update(['meta' => ['privacy_level' => PrivacyLevel::SelfOnly->value]]);
     $this->post->update([
         'media' => [[
@@ -234,7 +234,7 @@ test('tiktok publisher checkpoints a photo publish_id before polling status', fu
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/video/init/'));
 });
 
-test('tiktok publisher checkpoints photo derivatives with the publish_id before polling', function () {
+test('tiktok publisher checkpoints photo derivatives with the publish_id before polling', function (): void {
     Storage::fake();
 
     $this->post->update(['meta' => ['privacy_level' => PrivacyLevel::SelfOnly->value]]);
@@ -280,7 +280,7 @@ test('tiktok publisher checkpoints photo derivatives with the publish_id before 
     }
 });
 
-test('tiktok publisher keeps photo derivatives when status fetch reports an expired token', function () {
+test('tiktok publisher keeps photo derivatives when status fetch reports an expired token', function (): void {
     Storage::fake();
 
     $this->post->update(['meta' => ['privacy_level' => PrivacyLevel::SelfOnly->value]]);
@@ -349,7 +349,7 @@ test('tiktok publisher keeps photo derivatives when status fetch reports an expi
         ->toHaveCount(1);
 });
 
-test('tiktok publisher prunes photo derivatives when TikTok confirms the publish failed', function () {
+test('tiktok publisher prunes photo derivatives when TikTok confirms the publish failed', function (): void {
     Storage::fake();
 
     $this->post->update(['meta' => ['privacy_level' => PrivacyLevel::SelfOnly->value]]);
@@ -392,7 +392,7 @@ test('tiktok publisher prunes photo derivatives when TikTok confirms the publish
         ->and(Storage::allFiles('social-tiktok-photos'))->toBeEmpty();
 });
 
-test('tiktok publisher resumes an existing publish without creating a duplicate', function () {
+test('tiktok publisher resumes an existing publish without creating a duplicate', function (): void {
     $this->post->update([
         'error_context' => ['tiktok_publish_id' => 'pub_existing'],
     ]);
@@ -417,7 +417,7 @@ test('tiktok publisher resumes an existing publish without creating a duplicate'
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/init/'));
 });
 
-test('tiktok publisher retries a server-error status fetch without creating a duplicate', function () {
+test('tiktok publisher retries a server-error status fetch without creating a duplicate', function (): void {
     $this->post->update([
         'error_context' => ['tiktok_publish_id' => 'pub_existing'],
     ]);
@@ -435,7 +435,7 @@ test('tiktok publisher retries a server-error status fetch without creating a du
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/init/'));
 });
 
-test('tiktok publisher retries a rate-limited status fetch without creating a duplicate', function () {
+test('tiktok publisher retries a rate-limited status fetch without creating a duplicate', function (): void {
     $this->post->update([
         'error_context' => ['tiktok_publish_id' => 'pub_existing'],
     ]);
@@ -453,7 +453,7 @@ test('tiktok publisher retries a rate-limited status fetch without creating a du
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/init/'));
 });
 
-test('tiktok publisher checks the status five seconds after TikTok accepts the publish', function () {
+test('tiktok publisher checks the status five seconds after TikTok accepts the publish', function (): void {
     $this->freezeSecond();
     $this->post->update([
         'media' => [[
@@ -480,7 +480,7 @@ test('tiktok publisher checks the status five seconds after TikTok accepts the p
     ]);
 });
 
-test('tiktok publisher waits for a publish TikTok refuses to report right after accepting it', function () {
+test('tiktok publisher waits for a publish TikTok refuses to report right after accepting it', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-video',
@@ -508,7 +508,7 @@ test('tiktok publisher waits for a publish TikTok refuses to report right after 
     expect(Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/init/')))->toHaveCount(1);
 });
 
-test('tiktok publisher checks the status at 5 s, 30 s, 1 min and then every minute after TikTok accepted the publish', function (int $secondsSinceAccepted, int $secondsUntilNextCheck) {
+test('tiktok publisher checks the status at 5 s, 30 s, 1 min and then every minute after TikTok accepted the publish', function (int $secondsSinceAccepted, int $secondsUntilNextCheck): void {
     $this->freezeSecond();
     $this->post->update([
         'error_context' => [
@@ -533,7 +533,7 @@ test('tiktok publisher checks the status at 5 s, 30 s, 1 min and then every minu
     'at 10 min' => [600, 60],
 ]);
 
-test('tiktok publisher keeps checking a refused status until five minutes after TikTok accepted the publish', function (int $secondsSinceAccepted, int $secondsUntilNextCheck) {
+test('tiktok publisher keeps checking a refused status until five minutes after TikTok accepted the publish', function (int $secondsSinceAccepted, int $secondsUntilNextCheck): void {
     $this->freezeSecond();
     $this->post->update([
         'error_context' => [
@@ -559,7 +559,7 @@ test('tiktok publisher keeps checking a refused status until five minutes after 
     'just before 5 min' => [299, 1],
 ]);
 
-test('tiktok publisher fails a publish TikTok still refuses to report five minutes after accepting it, without sending it again', function () {
+test('tiktok publisher fails a publish TikTok still refuses to report five minutes after accepting it, without sending it again', function (): void {
     $this->freezeSecond();
     $this->post->update([
         'error_context' => [
@@ -583,7 +583,7 @@ test('tiktok publisher fails a publish TikTok still refuses to report five minut
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/init/'));
 });
 
-test('tiktok publisher fails at once when TikTok refuses the status for a reason only the user can fix', function (string $code, string $message) {
+test('tiktok publisher fails at once when TikTok refuses the status for a reason only the user can fix', function (string $code, string $message): void {
     $this->freezeSecond();
     $this->post->update([
         'error_context' => [
@@ -605,7 +605,7 @@ test('tiktok publisher fails at once when TikTok refuses the status for a reason
     'account barred from posting' => ['spam_risk_user_banned_from_posting', 'Account is banned from posting.'],
 ]);
 
-test('tiktok publisher keeps checking a status refused with a code that only names the request', function (string $code) {
+test('tiktok publisher keeps checking a status refused with a code that only names the request', function (string $code): void {
     $this->freezeSecond();
     $this->post->update([
         'error_context' => [
@@ -623,7 +623,7 @@ test('tiktok publisher keeps checking a status refused with a code that only nam
     expect(fn () => $this->publisher->publish($this->post->fresh()))->toThrow(PlatformUnavailableException::class);
 })->with(['invalid_params', 'invalid_param', 'invalid_publish_id', 'rate_limit_exceeded', 'spam_risk_too_many_posts']);
 
-test('tiktok publisher times a publish checkpointed without its start from the resume', function () {
+test('tiktok publisher times a publish checkpointed without its start from the resume', function (): void {
     $this->post->update([
         'error_context' => ['tiktok_publish_id' => 'pub_from_before'],
     ]);
@@ -638,7 +638,7 @@ test('tiktok publisher times a publish checkpointed without its start from the r
         ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->retryDelaySeconds)->toBe(5));
 });
 
-test('tiktok publisher keeps timing a resumed publish from its first resume when the checkpoint had no start', function () {
+test('tiktok publisher keeps timing a resumed publish from its first resume when the checkpoint had no start', function (): void {
     $this->freezeSecond();
     $this->post->update([
         'error_context' => ['tiktok_publish_id' => 'pub_from_before'],
@@ -657,7 +657,7 @@ test('tiktok publisher keeps timing a resumed publish from its first resume when
         ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->retryDelaySeconds)->toBe(30));
 });
 
-test('tiktok publisher keeps photo derivatives while pending and prunes them on completion', function () {
+test('tiktok publisher keeps photo derivatives while pending and prunes them on completion', function (): void {
     Storage::fake();
     $derivativePath = 'social-tiktok-photos/123e4567-e89b-12d3-a456-426614174000.jpg';
     Storage::put($derivativePath, 'image');
@@ -689,7 +689,7 @@ test('tiktok publisher keeps photo derivatives while pending and prunes them on 
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/init/'));
 });
 
-test('tiktok publisher keeps photo derivatives while TikTok refuses the status, since it may still pull them', function () {
+test('tiktok publisher keeps photo derivatives while TikTok refuses the status, since it may still pull them', function (): void {
     $this->freezeSecond();
     Storage::fake();
     $derivativePath = 'social-tiktok-photos/123e4567-e89b-12d3-a456-426614174000.jpg';
@@ -717,7 +717,7 @@ test('tiktok publisher keeps photo derivatives while TikTok refuses the status, 
     Storage::assertExists($derivativePath);
 });
 
-test('tiktok publisher can publish photos', function () {
+test('tiktok publisher can publish photos', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -759,7 +759,7 @@ test('tiktok publisher can publish photos', function () {
     });
 });
 
-test('tiktok publisher throws exception on api error', function () {
+test('tiktok publisher throws exception on api error', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -785,7 +785,7 @@ test('tiktok publisher throws exception on api error', function () {
         ->toThrow(Exception::class);
 });
 
-test('tiktok publisher throws token expired exception on auth error', function () {
+test('tiktok publisher throws token expired exception on auth error', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -811,7 +811,7 @@ test('tiktok publisher throws token expired exception on auth error', function (
         ->toThrow(TokenExpiredException::class);
 });
 
-test('tiktok publisher refreshes token when expired', function () {
+test('tiktok publisher refreshes token when expired', function (): void {
     $this->socialAccount->update(['token_expires_at' => now()->subHour()]);
 
     $this->post->update([
@@ -850,7 +850,7 @@ test('tiktok publisher refreshes token when expired', function () {
     expect($this->socialAccount->access_token)->toBe('new-access-token');
 });
 
-test('tiktok publisher throws exception when no refresh token available', function () {
+test('tiktok publisher throws exception when no refresh token available', function (): void {
     $this->socialAccount->update([
         'token_expires_at' => now()->subHour(),
         'refresh_token' => null,
@@ -872,7 +872,7 @@ test('tiktok publisher throws exception when no refresh token available', functi
         ->toThrow(TokenExpiredException::class, 'No refresh token available for TikTok account');
 });
 
-test('tiktok publisher throws TokenExpiredException when refresh_token is rejected', function () {
+test('tiktok publisher throws TokenExpiredException when refresh_token is rejected', function (): void {
     $this->socialAccount->update(['token_expires_at' => now()->subHour()]);
 
     $this->post->update([
@@ -899,7 +899,7 @@ test('tiktok publisher throws TokenExpiredException when refresh_token is reject
         ->toThrow(TokenExpiredException::class, 'Refresh token expired');
 });
 
-test('tiktok publisher throws exception for unsupported media type', function () {
+test('tiktok publisher throws exception for unsupported media type', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -916,7 +916,7 @@ test('tiktok publisher throws exception for unsupported media type', function ()
         ->toThrow(Exception::class, 'TikTok only supports video or image content.');
 });
 
-test('tiktok publisher builds correct profile url when username present', function () {
+test('tiktok publisher builds correct profile url when username present', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -943,7 +943,7 @@ test('tiktok publisher builds correct profile url when username present', functi
     expect($result['url'])->toBe('https://www.tiktok.com/@tiktoker');
 });
 
-test('tiktok publisher returns null url when username missing', function () {
+test('tiktok publisher returns null url when username missing', function (): void {
     $this->socialAccount->update(['username' => null]);
 
     $this->post->update([
@@ -972,7 +972,7 @@ test('tiktok publisher returns null url when username missing', function () {
     expect($result['url'])->toBeNull();
 });
 
-test('tiktok publisher publishes with user-selected privacy level even when creator info query fails', function () {
+test('tiktok publisher publishes with user-selected privacy level even when creator info query fails', function (): void {
     // User has explicitly selected SELF_ONLY in meta. creator_info failure must not block publishing.
     $this->post->update(['meta' => ['privacy_level' => PrivacyLevel::SelfOnly->value]]);
 
@@ -1022,7 +1022,7 @@ test('tiktok publisher publishes with user-selected privacy level even when crea
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/video/list/'));
 });
 
-test('tiktok publisher throws exception when publish fails', function () {
+test('tiktok publisher throws exception when publish fails', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -1051,7 +1051,7 @@ test('tiktok publisher throws exception when publish fails', function () {
         ->toThrow(TikTokPublishException::class);
 });
 
-test('tiktok publisher sends meta settings in video publish request', function () {
+test('tiktok publisher sends meta settings in video publish request', function (): void {
     $this->post->update([
         'meta' => [
             'privacy_level' => PrivacyLevel::PublicToEveryone->value,
@@ -1109,7 +1109,7 @@ test('tiktok publisher sends meta settings in video publish request', function (
     });
 });
 
-test('tiktok publisher sends auto_add_music for photo posts', function () {
+test('tiktok publisher sends auto_add_music for photo posts', function (): void {
     $this->post->update([
         'meta' => [
             'privacy_level' => PrivacyLevel::SelfOnly->value,
@@ -1161,7 +1161,7 @@ test('tiktok publisher sends auto_add_music for photo posts', function () {
     });
 });
 
-test('tiktok publisher does not send auto_add_music for video posts', function () {
+test('tiktok publisher does not send auto_add_music for video posts', function (): void {
     $this->post->update([
         'meta' => [
             'privacy_level' => PrivacyLevel::SelfOnly->value,
@@ -1206,7 +1206,7 @@ test('tiktok publisher does not send auto_add_music for video posts', function (
     });
 });
 
-test('tiktok publisher uses default settings when only privacy_level is set', function () {
+test('tiktok publisher uses default settings when only privacy_level is set', function (): void {
     // Only privacy_level is set (required); all other meta keys absent — exercise default toggles.
     $this->post->update(['meta' => ['privacy_level' => PrivacyLevel::PublicToEveryone->value]]);
 
@@ -1256,7 +1256,7 @@ test('tiktok publisher uses default settings when only privacy_level is set', fu
     });
 });
 
-test('tiktok publisher sends video caption in title field, never description', function () {
+test('tiktok publisher sends video caption in title field, never description', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -1298,7 +1298,7 @@ test('tiktok publisher sends video caption in title field, never description', f
     });
 });
 
-test('tiktok publisher throws when meta.privacy_level is missing and user did not pick', function () {
+test('tiktok publisher throws when meta.privacy_level is missing and user did not pick', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -1332,7 +1332,7 @@ test('tiktok publisher throws when meta.privacy_level is missing and user did no
         ->toThrow(TikTokPublishException::class);
 });
 
-test('tiktok publisher throws when meta.privacy_level is not a known option', function () {
+test('tiktok publisher throws when meta.privacy_level is not a known option', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-video',
@@ -1352,7 +1352,7 @@ test('tiktok publisher throws when meta.privacy_level is not a known option', fu
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/post/publish/video/init/'));
 });
 
-test('tiktok publisher throws when self only is combined with branded content', function () {
+test('tiktok publisher throws when self only is combined with branded content', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-video',
@@ -1377,7 +1377,7 @@ test('tiktok publisher throws when self only is combined with branded content', 
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/post/publish/video/init/'));
 });
 
-test('tiktok publisher resizes an oversized photo and pulls a hosted compliant copy', function () {
+test('tiktok publisher resizes an oversized photo and pulls a hosted compliant copy', function (): void {
     Storage::fake();
 
     // TikTok rejects images wider than 1080px; this one is 1254px wide.
@@ -1432,7 +1432,7 @@ test('tiktok publisher resizes an oversized photo and pulls a hosted compliant c
     expect(Storage::allFiles('social-tiktok-photos'))->toBeEmpty();
 });
 
-test('tiktok publisher passes a compliant photo through without hosting a copy', function () {
+test('tiktok publisher passes a compliant photo through without hosting a copy', function (): void {
     Storage::fake();
 
     $this->post->update(['meta' => ['privacy_level' => PrivacyLevel::SelfOnly->value]]);
@@ -1474,7 +1474,7 @@ test('tiktok publisher passes a compliant photo through without hosting a copy',
     expect(Storage::allFiles('social-tiktok-photos'))->toBeEmpty();
 });
 
-test('tiktok publisher resizes a photo when its dimensions are unknown', function () {
+test('tiktok publisher resizes a photo when its dimensions are unknown', function (): void {
     Storage::fake();
 
     // No width/height metadata: fall back to the safe path and host a compliant copy.
@@ -1527,7 +1527,7 @@ test('tiktok publisher resizes a photo when its dimensions are unknown', functio
     expect(Storage::allFiles('social-tiktok-photos'))->toBeEmpty();
 });
 
-test('tiktok publisher fails clearly when an oversized photo cannot be downloaded for resizing', function () {
+test('tiktok publisher fails clearly when an oversized photo cannot be downloaded for resizing', function (): void {
     Storage::fake();
 
     $this->post->update(['meta' => ['privacy_level' => PrivacyLevel::SelfOnly->value]]);
@@ -1561,7 +1561,7 @@ test('tiktok publisher fails clearly when an oversized photo cannot be downloade
     expect(Storage::allFiles('social-tiktok-photos'))->toBeEmpty();
 });
 
-test('a dropped oversized photo download waits for the publish retry ladder', function () {
+test('a dropped oversized photo download waits for the publish retry ladder', function (): void {
     Storage::fake();
 
     $this->post->update(['meta' => ['privacy_level' => PrivacyLevel::SelfOnly->value]]);
@@ -1593,7 +1593,7 @@ test('a dropped oversized photo download waits for the publish retry ladder', fu
     expect(Storage::allFiles('social-tiktok-photos'))->toBeEmpty();
 });
 
-test('tiktok publisher resizes only the oversized photos in a mixed carousel', function () {
+test('tiktok publisher resizes only the oversized photos in a mixed carousel', function (): void {
     Storage::fake();
 
     // TikTok carousels can carry many images; here one is oversized, one is compliant.
@@ -1663,7 +1663,7 @@ test('tiktok publisher resizes only the oversized photos in a mixed carousel', f
     expect(Storage::allFiles('social-tiktok-photos'))->toBeEmpty();
 });
 
-test('tiktok publisher prunes the hosted derivative even when publishing fails', function () {
+test('tiktok publisher prunes the hosted derivative even when publishing fails', function (): void {
     Storage::fake();
 
     $this->post->update(['meta' => ['privacy_level' => PrivacyLevel::SelfOnly->value]]);
@@ -1705,7 +1705,7 @@ test('tiktok publisher prunes the hosted derivative even when publishing fails',
     expect(Storage::allFiles('social-tiktok-photos'))->toBeEmpty();
 });
 
-test('tiktok publisher still reports success when derivative cleanup throws on the storage disk', function () {
+test('tiktok publisher still reports success when derivative cleanup throws on the storage disk', function (): void {
     // The production default disk (r2) is configured to throw on a failed delete.
     // Cleanup must never turn an already-published post into a reported failure.
     $this->post->update(['meta' => ['privacy_level' => PrivacyLevel::SelfOnly->value]]);
@@ -1751,7 +1751,7 @@ test('tiktok publisher still reports success when derivative cleanup throws on t
     expect($result['id'])->toBe('pub_cleanup_throws_123');
 });
 
-test('tiktok publisher keeps links intact', function () {
+test('tiktok publisher keeps links intact', function (): void {
 
     $this->post->update([
         'content' => 'New post: https://acme.com/blog',
@@ -1777,7 +1777,7 @@ test('tiktok publisher keeps links intact', function () {
         && data_get($request->data(), 'post_info.title') === 'New post: https://acme.com/blog');
 });
 
-test('tiktok video sends the chosen cover frame as video_cover_timestamp_ms', function (?int $coverOffsetMs) {
+test('tiktok video sends the chosen cover frame as video_cover_timestamp_ms', function (?int $coverOffsetMs): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-video',
@@ -1804,7 +1804,7 @@ test('tiktok video sends the chosen cover frame as video_cover_timestamp_ms', fu
     'no offset' => [null],
 ]);
 
-test('tiktok publisher reads the public video id TikTok reports for a publish id', function (array $statusResponse, int $httpStatus, ?string $expectedVideoId) {
+test('tiktok publisher reads the public video id TikTok reports for a publish id', function (array $statusResponse, int $httpStatus, ?string $expectedVideoId): void {
     $this->post->forceFill(['platform_post_id' => 'v_pub_url~v2-1.pending'])->save();
 
     Http::fake([
@@ -1824,7 +1824,7 @@ test('tiktok publisher reads the public video id TikTok reports for a publish id
     'not a video id' => [['data' => ['status' => 'PUBLISH_COMPLETE', 'publicaly_available_post_id' => ['v_pub_url~v2-1.pending']]], 200, null],
 ]);
 
-test('tiktok publisher does not read the video id when TikTok cannot be reached', function () {
+test('tiktok publisher does not read the video id when TikTok cannot be reached', function (): void {
     $this->post->forceFill(['platform_post_id' => 'v_pub_url~v2-1.pending'])->save();
 
     Http::fake([
@@ -1834,7 +1834,7 @@ test('tiktok publisher does not read the video id when TikTok cannot be reached'
     expect($this->publisher->publicVideoId($this->post))->toBeNull();
 });
 
-test('tiktok publisher does not read the video id when the token refresh fails', function (array $refreshResponse, int $httpStatus) {
+test('tiktok publisher does not read the video id when the token refresh fails', function (array $refreshResponse, int $httpStatus): void {
     $this->socialAccount->update(['token_expires_at' => now()->subHour()]);
     $this->post->forceFill(['platform_post_id' => 'v_pub_url~v2-1.pending'])->save();
 
@@ -1850,7 +1850,7 @@ test('tiktok publisher does not read the video id when the token refresh fails',
     'TikTok unavailable' => [['error' => 'server_error'], 503],
 ]);
 
-test('tiktok publisher does not ask for a video id without a channel or a publish id', function (bool $withChannel) {
+test('tiktok publisher does not ask for a video id without a channel or a publish id', function (bool $withChannel): void {
     $post = $withChannel
         ? tap($this->post, fn (Post $post) => $post->forceFill(['platform_post_id' => null])->save())
         : Post::factory()->create(['platform_post_id' => 'v_pub_url~v2-1.pending']);
@@ -1864,7 +1864,7 @@ test('tiktok publisher does not ask for a video id without a channel or a publis
     'no channel' => [false],
 ]);
 
-test('tiktok publisher reads the video id with the token it just refreshed', function () {
+test('tiktok publisher reads the video id with the token it just refreshed', function (): void {
     $this->socialAccount->update(['token_expires_at' => now()->subHour(), 'access_token' => 'old-token']);
     $this->post->forceFill(['platform_post_id' => 'v_pub_url~v2-1.pending'])->save();
 

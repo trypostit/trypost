@@ -11,7 +11,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->string('locale', 10)->default('en')->after('current_workspace_id');
         });
 
@@ -24,7 +24,7 @@ return new class extends Migration
             )
         ');
 
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->dropForeign(['language_id']);
             $table->dropColumn('language_id');
         });
@@ -34,19 +34,19 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::create('languages', function (Blueprint $table) {
+        Schema::create('languages', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('name');
             $table->string('code');
             $table->timestamps();
         });
 
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->uuid('language_id')->nullable()->after('current_workspace_id');
             $table->foreign('language_id')->references('id')->on('languages')->nullOnDelete();
         });
 
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->dropColumn('locale');
         });
     }

@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('idea_workspace_label', function (Blueprint $table) {
+        Schema::create('idea_workspace_label', function (Blueprint $table): void {
             $table->foreignUuid('idea_id')->constrained()->cascadeOnDelete();
             $table->foreignUuid('workspace_label_id')->constrained()->cascadeOnDelete();
 

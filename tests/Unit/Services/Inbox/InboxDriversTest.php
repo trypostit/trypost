@@ -11,7 +11,7 @@ use App\Services\Inbox\Contracts\SendsReplies;
 use App\Services\Inbox\Drivers\BlueskyInboxDriver;
 use App\Services\Inbox\InboxDrivers;
 
-test('bluesky has a driver and tiktok does not', function () {
+test('bluesky has a driver and tiktok does not', function (): void {
     $drivers = app(InboxDrivers::class);
 
     expect($drivers->forPlatform(Platform::Bluesky))->toBeInstanceOf(BlueskyInboxDriver::class)
@@ -20,7 +20,7 @@ test('bluesky has a driver and tiktok does not', function () {
         ->and($drivers->forPlatform(Platform::TikTok))->toBeNull();
 });
 
-test('every inbox driver sends its replies and direct messages either free or paid, never both', function (Platform $platform) {
+test('every inbox driver sends its replies and direct messages either free or paid, never both', function (Platform $platform): void {
     $driver = app(InboxDrivers::class)->forPlatform($platform);
     $readsDirectMessages = collect($driver->conversationKinds())->containsStrict(ConversationKind::DirectMessage);
 

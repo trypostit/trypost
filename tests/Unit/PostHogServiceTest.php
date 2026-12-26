@@ -14,7 +14,7 @@ use PostHog\PostHog;
 
 uses(RefreshDatabase::class);
 
-test('capture dispatches job when api key is configured', function () {
+test('capture dispatches job when api key is configured', function (): void {
     Queue::fake();
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
 
@@ -28,7 +28,7 @@ test('capture dispatches job when api key is configured', function () {
     });
 });
 
-test('capture does not dispatch job when api key is missing', function () {
+test('capture does not dispatch job when api key is missing', function (): void {
     Queue::fake();
     config(['services.posthog.api_key' => null]);
 
@@ -38,7 +38,7 @@ test('capture does not dispatch job when api key is missing', function () {
     Queue::assertNothingPushed();
 });
 
-test('identify dispatches job when api key is configured', function () {
+test('identify dispatches job when api key is configured', function (): void {
     Queue::fake();
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
 
@@ -51,7 +51,7 @@ test('identify dispatches job when api key is configured', function () {
     });
 });
 
-test('identify does not dispatch job when api key is missing', function () {
+test('identify does not dispatch job when api key is missing', function (): void {
     Queue::fake();
     config(['services.posthog.api_key' => null]);
 
@@ -61,7 +61,7 @@ test('identify does not dispatch job when api key is missing', function () {
     Queue::assertNothingPushed();
 });
 
-test('group identify dispatches job when api key is configured', function () {
+test('group identify dispatches job when api key is configured', function (): void {
     Queue::fake();
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
 
@@ -75,7 +75,7 @@ test('group identify dispatches job when api key is configured', function () {
     });
 });
 
-test('group identify does not dispatch job when api key is missing', function () {
+test('group identify does not dispatch job when api key is missing', function (): void {
     Queue::fake();
     config(['services.posthog.api_key' => null]);
 
@@ -85,7 +85,7 @@ test('group identify does not dispatch job when api key is missing', function ()
     Queue::assertNothingPushed();
 });
 
-test('group identify now sends without dispatching a second job', function () {
+test('group identify now sends without dispatching a second job', function (): void {
     Queue::fake();
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
     $client = Mockery::mock(Client::class);
@@ -104,7 +104,7 @@ test('group identify now sends without dispatching a second job', function () {
     Queue::assertNothingPushed();
 });
 
-test('group identify now throws when PostHog rejects the payload', function () {
+test('group identify now throws when PostHog rejects the payload', function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
     $client = Mockery::mock(Client::class);
     $client->shouldReceive('groupIdentify')->once()->andReturnFalse();
@@ -115,7 +115,7 @@ test('group identify now throws when PostHog rejects the payload', function () {
         ->toThrow(RuntimeException::class, 'PostHog group identify failed.');
 });
 
-test('capture auto-attaches account groups when account is supplied', function () {
+test('capture auto-attaches account groups when account is supplied', function (): void {
     Queue::fake();
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
 
@@ -136,7 +136,7 @@ test('capture auto-attaches account groups when account is supplied', function (
     });
 });
 
-test('capture without account does not attach group properties', function () {
+test('capture without account does not attach group properties', function (): void {
     Queue::fake();
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
 
@@ -160,7 +160,7 @@ test('capture without account does not attach group properties', function () {
 // against: a self-hosted install that inherited POSTHOG_API_KEY from an
 // example env file but did NOT explicitly opt in via POSTHOG_ENABLED.
 
-test('capture is a no-op when enabled is false even with an api key set', function () {
+test('capture is a no-op when enabled is false even with an api key set', function (): void {
     Queue::fake();
     config(['services.posthog.enabled' => false, 'services.posthog.api_key' => 'phc_inherited_key']);
 
@@ -170,7 +170,7 @@ test('capture is a no-op when enabled is false even with an api key set', functi
     Queue::assertNothingPushed();
 });
 
-test('identify is a no-op when enabled is false even with an api key set', function () {
+test('identify is a no-op when enabled is false even with an api key set', function (): void {
     Queue::fake();
     config(['services.posthog.enabled' => false, 'services.posthog.api_key' => 'phc_inherited_key']);
 
@@ -180,7 +180,7 @@ test('identify is a no-op when enabled is false even with an api key set', funct
     Queue::assertNothingPushed();
 });
 
-test('groupIdentify is a no-op when enabled is false even with an api key set', function () {
+test('groupIdentify is a no-op when enabled is false even with an api key set', function (): void {
     Queue::fake();
     config(['services.posthog.enabled' => false, 'services.posthog.api_key' => 'phc_inherited_key']);
 
@@ -194,7 +194,7 @@ test('groupIdentify is a no-op when enabled is false even with an api key set', 
 // Local debug logging
 // ========================================
 
-test('capture logs to laravel.log in the local environment even when disabled', function () {
+test('capture logs to laravel.log in the local environment even when disabled', function (): void {
     app()->detectEnvironment(fn () => 'local');
     config(['services.posthog.api_key' => null]);
     Queue::fake();
@@ -210,7 +210,7 @@ test('capture logs to laravel.log in the local environment even when disabled', 
     Queue::assertNothingPushed();
 });
 
-test('identify logs to laravel.log in the local environment even when disabled', function () {
+test('identify logs to laravel.log in the local environment even when disabled', function (): void {
     app()->detectEnvironment(fn () => 'local');
     config(['services.posthog.api_key' => null]);
 
@@ -222,7 +222,7 @@ test('identify logs to laravel.log in the local environment even when disabled',
     (new PostHogService)->identify('user-123', ['$email' => 'test@example.com']);
 });
 
-test('groupIdentify logs to laravel.log in the local environment even when disabled', function () {
+test('groupIdentify logs to laravel.log in the local environment even when disabled', function (): void {
     app()->detectEnvironment(fn () => 'local');
     config(['services.posthog.api_key' => null]);
 
@@ -234,7 +234,7 @@ test('groupIdentify logs to laravel.log in the local environment even when disab
     (new PostHogService)->groupIdentify('workspace', 'ws-123', ['name' => 'Test']);
 });
 
-test('capture does not log outside the local environment', function () {
+test('capture does not log outside the local environment', function (): void {
     app()->detectEnvironment(fn () => 'testing');
     config(['services.posthog.api_key' => null]);
 
@@ -243,7 +243,7 @@ test('capture does not log outside the local environment', function () {
     (new PostHogService)->capture('user-123', 'test_event');
 });
 
-test('isEnabled requires both enabled and api key', function () {
+test('isEnabled requires both enabled and api key', function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => null]);
     expect(PostHogService::isEnabled())->toBeFalse();
 
@@ -264,28 +264,28 @@ test('isEnabled requires both enabled and api key', function () {
 // would be sent without a real API key.
 // ========================================
 
-test('shouldTrack is false when disabled outside the local environment (production contract)', function () {
+test('shouldTrack is false when disabled outside the local environment (production contract)', function (): void {
     app()->detectEnvironment(fn () => 'production');
     config(['services.posthog.enabled' => false, 'services.posthog.api_key' => null]);
 
     expect(PostHogService::shouldTrack())->toBeFalse();
 });
 
-test('shouldTrack is false when disabled with an inherited api key outside the local environment', function () {
+test('shouldTrack is false when disabled with an inherited api key outside the local environment', function (): void {
     app()->detectEnvironment(fn () => 'production');
     config(['services.posthog.enabled' => false, 'services.posthog.api_key' => 'phc_inherited_key']);
 
     expect(PostHogService::shouldTrack())->toBeFalse();
 });
 
-test('shouldTrack is false when disabled in the testing environment (the default test env)', function () {
+test('shouldTrack is false when disabled in the testing environment (the default test env)', function (): void {
     app()->detectEnvironment(fn () => 'testing');
     config(['services.posthog.enabled' => false, 'services.posthog.api_key' => null]);
 
     expect(PostHogService::shouldTrack())->toBeFalse();
 });
 
-test('shouldTrack is true when enabled, regardless of environment', function () {
+test('shouldTrack is true when enabled, regardless of environment', function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_x']);
 
     app()->detectEnvironment(fn () => 'production');
@@ -295,7 +295,7 @@ test('shouldTrack is true when enabled, regardless of environment', function () 
     expect(PostHogService::shouldTrack())->toBeTrue();
 });
 
-test('shouldTrack is true in the local environment even when disabled', function () {
+test('shouldTrack is true in the local environment even when disabled', function (): void {
     app()->detectEnvironment(fn () => 'local');
     config(['services.posthog.enabled' => false, 'services.posthog.api_key' => null]);
 

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Models\User;
 
-test('the login form uses the standard control height and fits a 375px phone', function () {
+test('the login form uses the standard control height and fits a 375px phone', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $page = visit(route('login'))->resize(375, 812);
@@ -37,7 +37,7 @@ test('the login form uses the standard control height and fits a 375px phone', f
     $page->assertNoJavaScriptErrors();
 });
 
-test('on a phone the auth content sits in the middle of the screen with the legal line at the bottom', function () {
+test('on a phone the auth content sits in the middle of the screen with the legal line at the bottom', function (): void {
     $page = visit(route('password.request'))->resize(390, 844);
     waitForState($page, '@auth-logo', 'true');
 
@@ -52,7 +52,7 @@ test('on a phone the auth content sits in the middle of the screen with the lega
     $page->assertNoJavaScriptErrors();
 });
 
-test('the blocked login opens a suspension screen with a support link', function () {
+test('the blocked login opens a suspension screen with a support link', function (): void {
     $user = User::factory()->blocked()->create(['password' => 'password']);
 
     $page = visit(route('login'))->resize(375, 812);

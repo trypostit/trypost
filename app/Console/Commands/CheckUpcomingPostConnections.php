@@ -21,7 +21,7 @@ class CheckUpcomingPostConnections extends Command
             ->scheduledBetween(now(), now()->addHour())
             ->where('publish_status', PublishStatus::Pending)
             ->withLiveChannel()
-            ->where(function ($query) {
+            ->where(function ($query): void {
                 $query->whereNull('connection_warning_sent_at')
                     ->orWhere('connection_warning_sent_at', '<', now()->subDay());
             })

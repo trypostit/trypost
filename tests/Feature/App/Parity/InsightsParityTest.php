@@ -30,7 +30,7 @@ use Illuminate\Testing\Fluent\AssertableJson;
 use Inertia\Testing\AssertableInertia as Assert;
 use Tests\TestCase;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     Http::fake();
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
@@ -73,7 +73,7 @@ beforeEach(function () {
     };
 });
 
-test('the web, api and mcp reports show the same summary totals for the same range', function () {
+test('the web, api and mcp reports show the same summary totals for the same range', function (): void {
     ($this->seedInsightsParityChannel)(Platform::Instagram, 120, 7, 'alpha');
     ($this->seedInsightsParityChannel)(Platform::Facebook, 30, 5, 'bravo');
 
@@ -107,7 +107,7 @@ test('the web, api and mcp reports show the same summary totals for the same ran
             ->etc());
 });
 
-test('imported external posts count in the web, api and mcp reports alike', function () {
+test('imported external posts count in the web, api and mcp reports alike', function (): void {
     [, $publication] = ($this->seedInsightsParityChannel)(Platform::Instagram, 10, 9, 'alpha');
 
     $this->actingAs($this->user)
@@ -131,7 +131,7 @@ test('imported external posts count in the web, api and mcp reports alike', func
             ->etc());
 });
 
-test('the web, api and mcp filter the workspace report by channel alike', function () {
+test('the web, api and mcp filter the workspace report by channel alike', function (): void {
     [$instagram] = ($this->seedInsightsParityChannel)(Platform::Instagram, 120, 7, 'alpha');
     ($this->seedInsightsParityChannel)(Platform::Facebook, 30, 5, 'bravo');
     $filtered = [...$this->range, 'channels' => [$instagram->id, (string) Str::uuid()]];
@@ -139,7 +139,7 @@ test('the web, api and mcp filter the workspace report by channel alike', functi
     $web = null;
     $this->actingAs($this->user)
         ->get(route('app.insights', $filtered))
-        ->assertInertia(function (Assert $page) use (&$web) {
+        ->assertInertia(function (Assert $page) use (&$web): void {
             $page->where('report.summary.posts.value', 1)
                 ->where('report.summary.followers.value', 120)
                 ->etc();
@@ -163,7 +163,7 @@ test('the web, api and mcp filter the workspace report by channel alike', functi
             ->etc());
 });
 
-test('the web, api and mcp filter the workspace report by label alike, leaving followers account-wide', function (Closure $query, int $posts) {
+test('the web, api and mcp filter the workspace report by label alike, leaving followers account-wide', function (Closure $query, int $posts): void {
     [, $tagged] = ($this->seedInsightsParityChannel)(Platform::Instagram, 120, 7, 'alpha');
     ($this->seedInsightsParityChannel)(Platform::Facebook, 30, 5, 'bravo');
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -175,7 +175,7 @@ test('the web, api and mcp filter the workspace report by label alike, leaving f
     $web = null;
     $this->actingAs($this->user)
         ->get(route('app.insights', $filtered))
-        ->assertInertia(function (Assert $page) use (&$web, $posts) {
+        ->assertInertia(function (Assert $page) use (&$web, $posts): void {
             $page->where('report.summary.posts.value', $posts)
                 ->where('report.summary.followers.value', 150)
                 ->etc();
@@ -201,7 +201,7 @@ test('the web, api and mcp filter the workspace report by label alike, leaving f
     'untagged' => [fn (WorkspaceLabel $label): array => ['untagged' => true], 1],
 ]);
 
-test('a label of another workspace or a deleted one matches no post alike on web, api and mcp', function (Closure $label) {
+test('a label of another workspace or a deleted one matches no post alike on web, api and mcp', function (Closure $label): void {
     ($this->seedInsightsParityChannel)(Platform::Instagram, 120, 7, 'alpha');
     $query = [...$this->range, 'labels' => [$label($this->workspace)]];
 
@@ -209,7 +209,7 @@ test('a label of another workspace or a deleted one matches no post alike on web
     $this->actingAs($this->user)
         ->get(route('app.insights', $query))
         ->assertOk()
-        ->assertInertia(function (Assert $page) use (&$web) {
+        ->assertInertia(function (Assert $page) use (&$web): void {
             $page->where('report.summary.posts.value', 0)->etc();
             $web = data_get($page->toArray(), 'props.report.summary');
         });
@@ -235,7 +235,7 @@ test('a label of another workspace or a deleted one matches no post alike on web
     }],
 ]);
 
-test('the workspace report refuses a malformed label alike on web, api and mcp', function () {
+test('the workspace report refuses a malformed label alike on web, api and mcp', function (): void {
     $query = [...$this->range, 'labels' => ['not-a-uuid']];
 
     $web = $this->actingAs($this->user)
@@ -254,7 +254,7 @@ test('the workspace report refuses a malformed label alike on web, api and mcp',
         ->assertHasErrors([$web]);
 });
 
-test('range presets are accepted and custom without dates is refused alike by web, api and mcp', function () {
+test('range presets are accepted and custom without dates is refused alike by web, api and mcp', function (): void {
     ($this->seedInsightsParityChannel)(Platform::Instagram, 120, 7, 'alpha');
 
     $this->actingAs($this->user)
@@ -287,7 +287,7 @@ test('range presets are accepted and custom without dates is refused alike by we
             ->etc());
 });
 
-test('last_month is refused alike by web, api and mcp', function () {
+test('last_month is refused alike by web, api and mcp', function (): void {
     ($this->seedInsightsParityChannel)(Platform::Instagram, 120, 7, 'alpha');
 
     $this->actingAs($this->user)
@@ -306,7 +306,7 @@ test('last_month is refused alike by web, api and mcp', function () {
         ->assertHasErrors([$message]);
 });
 
-test('no arguments and start and end alone give the same report on api and mcp', function () {
+test('no arguments and start and end alone give the same report on api and mcp', function (): void {
     ($this->seedInsightsParityChannel)(Platform::Instagram, 120, 7, 'alpha');
 
     foreach ([[], $this->range] as $input) {
@@ -325,7 +325,7 @@ test('no arguments and start and end alone give the same report on api and mcp',
     }
 });
 
-test('the publication detail is the same through the api and mcp and is isolated per workspace', function () {
+test('the publication detail is the same through the api and mcp and is isolated per workspace', function (): void {
     [, $publication] = ($this->seedInsightsParityChannel)(Platform::Instagram, 10, 6, 'alpha');
     $foreign = AnalyticsPublication::factory()->create(['platform' => Platform::Instagram]);
 
@@ -358,7 +358,7 @@ test('the publication detail is the same through the api and mcp and is isolated
         ->assertHasErrors(['Publication not found.']);
 });
 
-test('the post metrics are the same on the web, the api and mcp', function () {
+test('the post metrics are the same on the web, the api and mcp', function (): void {
     $account = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Instagram]);
     $post = Post::factory()->forAccount($account)->published()->create([
         'user_id' => $this->user->id,
@@ -415,7 +415,7 @@ test('the post metrics are the same on the web, the api and mcp', function () {
         ->assertHasErrors(['Post not found.']);
 });
 
-test('there is no api route or mcp tool to download the insights export', function () {
+test('there is no api route or mcp tool to download the insights export', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.insights.download', ['format' => 'csv', ...$this->range]))
         ->assertOk();
@@ -494,9 +494,9 @@ function webChannelInsightsProps(TestCase $test, User $user, SocialAccount $acco
     $test->actingAs($user)
         ->get(route('app.channels.insights', [$account, ...$query]))
         ->assertOk()
-        ->assertInertia(function (Assert $page) use (&$props) {
+        ->assertInertia(function (Assert $page) use (&$props): void {
             $props = data_get($page->toArray(), 'props');
-            $page->loadDeferredProps(function (Assert $reload) use (&$props) {
+            $page->loadDeferredProps(function (Assert $reload) use (&$props): void {
                 $props = [...$props, ...data_get($reload->toArray(), 'props')];
             });
         });
@@ -505,7 +505,7 @@ function webChannelInsightsProps(TestCase $test, User $user, SocialAccount $acco
     return $props;
 }
 
-test('channel insights show the same summary, metrics, series and ranking on web, api and mcp for the same filters', function (Closure $filters) {
+test('channel insights show the same summary, metrics, series and ranking on web, api and mcp for the same filters', function (Closure $filters): void {
     ['account' => $account, 'label' => $label] = seedChannelInsightsParity($this->workspace, $this->user);
     $query = [...$this->range, 'sort' => 'reach', ...$filters($label)];
     $web = webChannelInsightsProps($this, $this->user, $account, $query);
@@ -559,7 +559,7 @@ test('channel insights show the same summary, metrics, series and ranking on web
     }],
 ]);
 
-test('channel insights series: reach is the total of the posts published each day and net followers is cumulative', function () {
+test('channel insights series: reach is the total of the posts published each day and net followers is cumulative', function (): void {
     ['account' => $account, 'label' => $label] = seedChannelInsightsParity($this->workspace, $this->user);
 
     $series = $this->withHeaders(parityApi($this->token))
@@ -576,7 +576,7 @@ test('channel insights series: reach is the total of the posts published each da
         ->and(data_get($byDay, '2026-09-25.values.net_followers'))->toBe(30);
 });
 
-test('channel insights refuse a malformed label and a post type of another platform with the web message', function (Closure $input, string $key) {
+test('channel insights refuse a malformed label and a post type of another platform with the web message', function (Closure $input, string $key): void {
     ['account' => $account] = seedChannelInsightsParity($this->workspace, $this->user);
     $query = $input();
 
@@ -604,7 +604,7 @@ test('channel insights refuse a malformed label and a post type of another platf
     'custom range without dates' => [fn (): array => ['range' => 'custom'], 'start'],
 ]);
 
-test('channel insights refuse a channel of another workspace on web, api and mcp', function () {
+test('channel insights refuse a channel of another workspace on web, api and mcp', function (): void {
     $foreign = SocialAccount::factory()->instagram()->create();
 
     $this->actingAs($this->user)->get(route('app.channels.insights', $foreign))->assertNotFound();
@@ -619,7 +619,7 @@ test('channel insights refuse a channel of another workspace on web, api and mcp
     }
 });
 
-test('channel publications paginate with the app default on the api and mcp in the web order', function () {
+test('channel publications paginate with the app default on the api and mcp in the web order', function (): void {
     config()->set('app.pagination.default', 2);
     ['account' => $account] = seedChannelInsightsParity($this->workspace, $this->user);
     $query = [...$this->range, 'sort' => 'reach'];
@@ -654,7 +654,7 @@ test('channel publications paginate with the app default on the api and mcp in t
             ->etc());
 });
 
-test('the web, api and mcp count a sao paulo evening post on the viewer local day alike', function () {
+test('the web, api and mcp count a sao paulo evening post on the viewer local day alike', function (): void {
     $this->user->update(['timezone' => 'America/Sao_Paulo']);
     [$account, $publication] = ($this->seedInsightsParityChannel)(Platform::Instagram, 50, 4, 'alpha');
     $publication->update(['provider_published_at' => '2026-09-11 01:00:00']);
@@ -754,7 +754,7 @@ function seedYouTubeInsightsParity(Workspace $workspace, Platform $platform = Pl
     return ['account' => $account, 'range' => ['start' => $start->toDateString(), 'end' => $end->toDateString()]];
 }
 
-test('a youtube channel gets no number worked out from its data and no previous period on web, api and mcp', function () {
+test('a youtube channel gets no number worked out from its data and no previous period on web, api and mcp', function (): void {
     ['account' => $account, 'range' => $range] = seedYouTubeInsightsParity($this->workspace);
     $query = [...$range, 'sort' => 'reactions'];
     $web = webChannelInsightsProps($this, $this->user, $account, $query);
@@ -815,7 +815,7 @@ test('a youtube channel gets no number worked out from its data and no previous 
         ->assertStructuredContent(fn (AssertableJson $json) => $json->where('summary', $report['summary'])->etc());
 });
 
-test('a youtube channel asked for its previous period lists the selected period on web, api and mcp', function () {
+test('a youtube channel asked for its previous period lists the selected period on web, api and mcp', function (): void {
     ['account' => $account, 'range' => $range] = seedYouTubeInsightsParity($this->workspace);
     $query = [...$range, 'sort' => 'reactions', 'period' => 'previous'];
     $web = webChannelInsightsProps($this, $this->user, $account, $query);
@@ -837,7 +837,7 @@ test('a youtube channel asked for its previous period lists the selected period 
             ->etc());
 });
 
-test('sorting a youtube channel by engagement rate falls back to likes on web, api and mcp', function () {
+test('sorting a youtube channel by engagement rate falls back to likes on web, api and mcp', function (): void {
     ['account' => $account, 'range' => $range] = seedYouTubeInsightsParity($this->workspace);
     $query = [...$range, 'sort' => 'engagement_rate'];
     $web = webChannelInsightsProps($this, $this->user, $account, $query);
@@ -860,7 +860,7 @@ test('sorting a youtube channel by engagement rate falls back to likes on web, a
         ->assertStructuredContent(fn (AssertableJson $json) => $json->where('publications', $list)->etc());
 });
 
-test('a selection mixing youtube with another network keeps the totals worked out from both', function () {
+test('a selection mixing youtube with another network keeps the totals worked out from both', function (): void {
     ['range' => $range] = seedYouTubeInsightsParity($this->workspace);
     seedYouTubeInsightsParity($this->workspace, Platform::Instagram);
 
@@ -873,7 +873,7 @@ test('a selection mixing youtube with another network keeps the totals worked ou
         ->and(data_get($summary, 'engagement_rate.value'))->not->toBeNull();
 });
 
-test('an instagram channel keeps its rank, engagement rate and changes', function () {
+test('an instagram channel keeps its rank, engagement rate and changes', function (): void {
     ['account' => $account, 'range' => $range] = seedYouTubeInsightsParity($this->workspace, Platform::Instagram);
     $query = [...$range, 'sort' => 'reactions'];
 
@@ -890,7 +890,7 @@ test('an instagram channel keeps its rank, engagement rate and changes', functio
         ->and(collect($list)->pluck('rank')->all())->toBe([1, 2]);
 });
 
-test('a youtube publication detail carries no engagements total, engagement rate or average watch time on web, api and mcp', function (Platform $platform, bool $hasDerived) {
+test('a youtube publication detail carries no engagements total, engagement rate or average watch time on web, api and mcp', function (Platform $platform, bool $hasDerived): void {
     seedYouTubeInsightsParity($this->workspace, $platform);
     $publication = AnalyticsPublication::query()->where('platform', $platform)->latest('provider_published_at')->first();
 

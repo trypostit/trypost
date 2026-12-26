@@ -14,7 +14,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Bus::fake([BootstrapAccountAnalytics::class]);
     Http::fake([
         config('trypost.platforms.instagram.graph_api').'/*' => Http::response(['followers_count' => 3566]),
@@ -50,7 +50,7 @@ dataset('follower platforms', [
     'mastodon' => [Platform::Mastodon, 42],
 ]);
 
-test('connecting an account late in the user evening shows its followers right away', function (Platform $platform, int $followers) {
+test('connecting an account late in the user evening shows its followers right away', function (Platform $platform, int $followers): void {
     $this->travelTo('2026-10-02 01:30:00 UTC');
 
     $account = followersOnConnectAccount($this->workspace, $platform);
@@ -68,7 +68,7 @@ test('connecting an account late in the user evening shows its followers right a
         ->and(data_get(collect(data_get($report, 'followers.series'))->last(), "accounts.{$account->id}"))->toBe($followers);
 })->with('follower platforms');
 
-test('reconnecting an account late in the user evening shows its followers right away', function (Platform $platform, int $followers) {
+test('reconnecting an account late in the user evening shows its followers right away', function (Platform $platform, int $followers): void {
     $this->travelTo('2026-10-02 01:30:00 UTC');
 
     $account = followersOnConnectAccount($this->workspace, $platform, ['status' => Status::Disconnected]);
@@ -80,7 +80,7 @@ test('reconnecting an account late in the user evening shows its followers right
     expect(data_get(followersOnConnectReport($this->user, $this->workspace), 'summary.followers.value'))->toBe($followers);
 })->with('follower platforms');
 
-test('a range that ended before today does not take a later observation', function () {
+test('a range that ended before today does not take a later observation', function (): void {
     $this->travelTo('2026-10-02 01:30:00 UTC');
     followersOnConnectAccount($this->workspace, Platform::Instagram);
 

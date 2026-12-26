@@ -12,7 +12,7 @@ use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     setInboxNetworksEnabled(true);
     $this->location = SocialAccount::factory()->googleBusiness()->create(['username' => 'My Cafe', 'display_name' => 'My Cafe']);
@@ -35,7 +35,7 @@ beforeEach(function () {
     $this->actingAs($this->user->fresh());
 });
 
-test('a business profile that must be reconnected asks to reconnect for its reviews instead of listening', function () {
+test('a business profile that must be reconnected asks to reconnect for its reviews instead of listening', function (): void {
     InboxMessage::query()->delete();
     InboxConversation::query()->delete();
     $this->location->forceFill(['status' => Status::TokenExpired])->saveQuietly();
@@ -48,7 +48,7 @@ test('a business profile that must be reconnected asks to reconnect for its revi
         ->assertNoJavaScriptErrors();
 });
 
-test('a review shows its stars and is answered without a mention', function () {
+test('a review shows its stars and is answered without a mention', function (): void {
     $page = visit(route('app.inbox.list.index'));
 
     waitFor($page, '@inbox-review-stars');
@@ -78,7 +78,7 @@ test('a review shows its stars and is answered without a mention', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a reply waiting for google shows its state and the replace hint', function () {
+test('a reply waiting for google shows its state and the replace hint', function (): void {
     InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create([
         'parent_id' => $this->review->id,
         'root_id' => $this->review->id,
@@ -98,7 +98,7 @@ test('a reply waiting for google shows its state and the replace hint', function
     $page->assertNoJavaScriptErrors();
 });
 
-test('choosing a review channel in by post opens the list view', function () {
+test('choosing a review channel in by post opens the list view', function (): void {
     SocialAccount::factory()->bluesky()->for($this->location->workspace)->create();
 
     $page = visit(route('app.inbox.index'));
@@ -113,7 +113,7 @@ test('choosing a review channel in by post opens the list view', function () {
     $page->assertVisible('@inbox-review-stars')->assertNoJavaScriptErrors();
 });
 
-test('a rejected reply says why in words and opens the reply box with its text to edit', function () {
+test('a rejected reply says why in words and opens the reply box with its text to edit', function (): void {
     $this->conversation->update(['subject_url' => 'https://business.google.com/reviews/r1']);
     InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create([
         'parent_id' => $this->review->id,
@@ -139,7 +139,7 @@ test('a rejected reply says why in words and opens the reply box with its text t
     $page->assertNoJavaScriptErrors();
 });
 
-test('an anonymous review shows the anonymous reviewer name and avatar', function () {
+test('an anonymous review shows the anonymous reviewer name and avatar', function (): void {
     $this->conversation->update(['participant_name' => null]);
     $this->review->update(['author_name' => null, 'author_avatar_path' => null]);
 
@@ -152,7 +152,7 @@ test('an anonymous review shows the anonymous reviewer name and avatar', functio
         ->assertNoJavaScriptErrors();
 });
 
-test('the by post link with a review channel lands on the list view', function () {
+test('the by post link with a review channel lands on the list view', function (): void {
     $page = visit(route('app.inbox.index', ['channels' => [$this->location->id]]));
 
     waitForPath($page, route('app.inbox.list.index', absolute: false));
@@ -160,7 +160,7 @@ test('the by post link with a review channel lands on the list view', function (
     $page->assertVisible('@inbox-review-stars')->assertNoJavaScriptErrors();
 });
 
-test('a review-only channel has no view toggle and uses review wording when all answered', function () {
+test('a review-only channel has no view toggle and uses review wording when all answered', function (): void {
     $this->review->update(['answered_at' => now()]);
     InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create([
         'parent_id' => $this->review->id,
@@ -183,7 +183,7 @@ test('a review-only channel has no view toggle and uses review wording when all 
         ->assertNoJavaScriptErrors();
 });
 
-test('a workspace with a comment channel keeps the view toggle and comment wording', function () {
+test('a workspace with a comment channel keeps the view toggle and comment wording', function (): void {
     SocialAccount::factory()->bluesky()->for($this->location->workspace)->create();
 
     $page = visit(route('app.inbox.list.index'));
@@ -192,7 +192,7 @@ test('a workspace with a comment channel keeps the view toggle and comment wordi
     $page->assertVisible('@inbox-view-post')->assertNoJavaScriptErrors();
 });
 
-test('a reviews-only channel with nothing yet speaks of reviews', function () {
+test('a reviews-only channel with nothing yet speaks of reviews', function (): void {
     $empty = SocialAccount::factory()->googleBusiness()->withInboxCommentScopes()->create(['workspace_id' => $this->location->workspace_id, 'username' => 'Second Cafe']);
 
     $page = visit(route('app.channels.inbox', $empty));

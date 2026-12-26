@@ -34,7 +34,7 @@ function openCommandPalette(mixed $page): void
     waitFor($page, '@command-palette-input');
 }
 
-test('the shortcut opens the palette and escape closes it', function () {
+test('the shortcut opens the palette and escape closes it', function (): void {
     $this->actingAs(commandPaletteUser('admin'));
 
     $page = visit(route('app.posts.index'));
@@ -51,7 +51,7 @@ test('the shortcut opens the palette and escape closes it', function () {
     $page->assertMissing('@command-palette')->assertNoJavaScriptErrors();
 });
 
-test('the palette lists quick actions, navigation and channels', function () {
+test('the palette lists quick actions, navigation and channels', function (): void {
     $user = commandPaletteUser('admin');
     $channel = SocialAccount::factory()->linkedin()->create([
         'workspace_id' => $user->current_workspace_id,
@@ -89,7 +89,7 @@ test('the palette lists quick actions, navigation and channels', function () {
         ->and($page->script("document.querySelector('[data-testid=\"command-palette-item-nav-insights-icon\"]').classList.contains('tabler-icon-trending-up')"))->toBeTrue();
 });
 
-test('typing filters the list and exposes settings and insights pages', function () {
+test('typing filters the list and exposes settings and insights pages', function (): void {
     $user = commandPaletteUser('admin');
     $channel = SocialAccount::factory()->linkedin()->create([
         'workspace_id' => $user->current_workspace_id,
@@ -119,7 +119,7 @@ test('typing filters the list and exposes settings and insights pages', function
         ->assertNoJavaScriptErrors();
 });
 
-test('an unmatched query shows the empty state', function () {
+test('an unmatched query shows the empty state', function (): void {
     $this->actingAs(commandPaletteUser('admin'));
 
     $page = visit(route('app.posts.index'));
@@ -133,7 +133,7 @@ test('an unmatched query shows the empty state', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('selecting a channel opens its publish page and it shows up under recent', function () {
+test('selecting a channel opens its publish page and it shows up under recent', function (): void {
     $user = commandPaletteUser('admin');
     $channel = SocialAccount::factory()->linkedin()->create([
         'workspace_id' => $user->current_workspace_id,
@@ -162,7 +162,7 @@ test('selecting a channel opens its publish page and it shows up under recent', 
         ->assertNoJavaScriptErrors();
 });
 
-test('invite and connect open their dialogs for admins', function () {
+test('invite and connect open their dialogs for admins', function (): void {
     $this->actingAs(commandPaletteUser('admin'));
 
     $page = visit(route('app.posts.index'));
@@ -184,7 +184,7 @@ test('invite and connect open their dialogs for admins', function () {
     $page->assertVisible('@connect-channel-dialog')->assertNoJavaScriptErrors();
 });
 
-test('members can create but not invite or connect', function () {
+test('members can create but not invite or connect', function (): void {
     $this->actingAs(commandPaletteUser('member'));
 
     $page = visit(route('app.posts.index'));
@@ -197,7 +197,7 @@ test('members can create but not invite or connect', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the shortcut does not open the palette over the post composer', function () {
+test('the shortcut does not open the palette over the post composer', function (): void {
     $this->actingAs(commandPaletteUser('admin'));
 
     $page = visit(route('app.posts.index'));
@@ -212,7 +212,7 @@ test('the shortcut does not open the palette over the post composer', function (
     $page->assertMissing('@command-palette')->assertNoJavaScriptErrors();
 });
 
-test('when the workspace changes while the page stays mounted, a channel picked in the palette is kept under the new workspace', function () {
+test('when the workspace changes while the page stays mounted, a channel picked in the palette is kept under the new workspace', function (): void {
     $user = commandPaletteUser('admin');
     $first = $user->currentWorkspace;
     $second = Workspace::factory()->create([

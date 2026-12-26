@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-it('youtube description survives create read update omission and clear', function (string $description) {
+it('youtube description survives create read update omission and clear', function (string $description): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $response = $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
         'content' => 'Short title',
@@ -56,7 +56,7 @@ it('youtube description survives create read update omission and clear', functio
     'multibyte byte limit' => [str_repeat('é', 2500)],
 ]);
 
-it('youtube description rejects invalid API create input', function (string $description) {
+it('youtube description rejects invalid API create input', function (string $description): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
         'content' => 'Short title',
@@ -70,7 +70,7 @@ it('youtube description rejects invalid API create input', function (string $des
     'emoji overflow' => [str_repeat('😀', 1251)],
 ]);
 
-it('youtube description checks effective API metadata before scheduling or publishing', function (string $patch, bool $allowed, string $status) {
+it('youtube description checks effective API metadata before scheduling or publishing', function (string $patch, bool $allowed, string $status): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->create([
         'user_id' => $this->user->id,
@@ -117,7 +117,7 @@ it('youtube description checks effective API metadata before scheduling or publi
     'cleared description' => ['clear', true],
 ])->with([PostStatus::Scheduled->value, PostStatus::Publishing->value]);
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     $result = createApiTestToken();
     $this->user = $result['user'];
@@ -132,7 +132,7 @@ beforeEach(function () {
     ]);
 });
 
-it('persists Discord channel, mentions and embeds meta on store', function () {
+it('persists Discord channel, mentions and embeds meta on store', function (): void {
     $this->withHeaders($this->headers)
         ->postJson(route('api.posts.store'), [
             'content' => 'Hello Discord',
@@ -156,7 +156,7 @@ it('persists Discord channel, mentions and embeds meta on store', function () {
         ->and(data_get($meta, 'embeds.0.color'))->toBe('#5865F2');
 });
 
-it('persists the LinkedIn document_title meta on store', function () {
+it('persists the LinkedIn document_title meta on store', function (): void {
     $linkedin = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn]);
 
     $this->withHeaders($this->headers)
@@ -171,7 +171,7 @@ it('persists the LinkedIn document_title meta on store', function () {
     expect(Post::where('social_account_id', $linkedin->id)->sole()->meta['document_title'])->toBe('Q2 Report');
 });
 
-it('stores a LinkedIn comment as the thread reply and refuses a second one when scheduling', function () {
+it('stores a LinkedIn comment as the thread reply and refuses a second one when scheduling', function (): void {
     $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
     $payload = fn (array $replies) => [
         'content' => 'Our launch',
@@ -193,7 +193,7 @@ it('stores a LinkedIn comment as the thread reply and refuses a second one when 
         ->assertJsonValidationErrors(['meta.thread_replies']);
 });
 
-it('refuses a post stored as a LinkedIn comment', function () {
+it('refuses a post stored as a LinkedIn comment', function (): void {
     $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)
@@ -207,7 +207,7 @@ it('refuses a post stored as a LinkedIn comment', function () {
     expect(Post::query()->count())->toBe(0);
 });
 
-it('publishes a LinkedIn document post that has a PDF', function () {
+it('publishes a LinkedIn document post that has a PDF', function (): void {
     Queue::fake();
 
     $linkedin = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn]);
@@ -230,7 +230,7 @@ it('publishes a LinkedIn document post that has a PDF', function () {
     Queue::assertPushed(PublishPost::class);
 });
 
-it('rejects publishing a LinkedIn post that mixes a PDF with an image', function () {
+it('rejects publishing a LinkedIn post that mixes a PDF with an image', function (): void {
     $linkedin = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn]);
     $post = Post::factory()->forAccount($linkedin, ContentType::LinkedInPost)->create([
         'user_id' => $this->user->id,
@@ -249,7 +249,7 @@ it('rejects publishing a LinkedIn post that mixes a PDF with an image', function
         ->assertJsonValidationErrors(['content_type']);
 });
 
-it('does not reject a Bluesky post whose stored video is a MOV', function () {
+it('does not reject a Bluesky post whose stored video is a MOV', function (): void {
     Queue::fake();
 
     $bluesky = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Bluesky]);
@@ -269,7 +269,7 @@ it('does not reject a Bluesky post whose stored video is a MOV', function () {
         ->assertSuccessful();
 });
 
-it('rejects unowned media on the legacy single-platform update payload', function () {
+it('rejects unowned media on the legacy single-platform update payload', function (): void {
     $linkedin = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn]);
     $post = Post::factory()->forAccount($linkedin)->create(['user_id' => $this->user->id]);
 
@@ -284,7 +284,7 @@ it('rejects unowned media on the legacy single-platform update payload', functio
     expect($post->fresh()->media)->toBeEmpty();
 });
 
-it('rejects publishing when the uploaded video runs past the content type duration cap', function () {
+it('rejects publishing when the uploaded video runs past the content type duration cap', function (): void {
     Storage::fake();
     $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($instagram, ContentType::InstagramStory)->create(['user_id' => $this->user->id]);
@@ -305,7 +305,7 @@ it('rejects publishing when the uploaded video runs past the content type durati
         ->assertJsonFragment(['Video is 1min 30s long, but this post type allows up to 1min.']);
 });
 
-it('rejects publishing a Facebook post with a GIF', function () {
+it('rejects publishing a Facebook post with a GIF', function (): void {
     $facebook = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Facebook]);
     $post = Post::factory()->forAccount($facebook, ContentType::FacebookPost)->create([
         'user_id' => $this->user->id,
@@ -325,7 +325,7 @@ it('rejects publishing a Facebook post with a GIF', function () {
         ->assertJsonFragment(['This platform does not accept GIF. Remove the GIF or choose a different network.']);
 });
 
-it('accepts scheduling a LinkedIn post with a GIF', function (Platform $platform, ContentType $type) {
+it('accepts scheduling a LinkedIn post with a GIF', function (Platform $platform, ContentType $type): void {
     $linkedin = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => $platform]);
     $post = Post::factory()->forAccount($linkedin, $type)->create([
         'user_id' => $this->user->id,
@@ -349,7 +349,7 @@ it('accepts scheduling a LinkedIn post with a GIF', function (Platform $platform
     'page' => [Platform::LinkedInPage, ContentType::LinkedInPagePost],
 ]);
 
-it('rejects publishing an Instagram Reel whose stored video exceeds 300 MB', function () {
+it('rejects publishing an Instagram Reel whose stored video exceeds 300 MB', function (): void {
     $instagram = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Instagram]);
     $post = Post::factory()->forAccount($instagram, ContentType::InstagramReel)->create([
         'user_id' => $this->user->id,
@@ -370,7 +370,7 @@ it('rejects publishing an Instagram Reel whose stored video exceeds 300 MB', fun
     expect($post->fresh()->status)->not->toBe(PostStatus::Publishing);
 });
 
-it('publishes a valid LinkedIn document without resubmitting content_type', function () {
+it('publishes a valid LinkedIn document without resubmitting content_type', function (): void {
     Queue::fake();
 
     $linkedin = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn]);
@@ -392,7 +392,7 @@ it('publishes a valid LinkedIn document without resubmitting content_type', func
     Queue::assertPushed(PublishPost::class);
 });
 
-it('rejects publishing a PDF to a platform that cannot take one', function () {
+it('rejects publishing a PDF to a platform that cannot take one', function (): void {
     $x = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X]);
     $post = Post::factory()->forAccount($x, ContentType::XPost)->create([
         'user_id' => $this->user->id,
@@ -412,7 +412,7 @@ it('rejects publishing a PDF to a platform that cannot take one', function () {
         ->assertJsonValidationErrors(['content_type']);
 });
 
-it('persists per-platform meta across networks on store', function () {
+it('persists per-platform meta across networks on store', function (): void {
     $instagram = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Instagram]);
     $pinterest = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Pinterest]);
     $tiktok = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::TikTok]);
@@ -435,7 +435,7 @@ it('persists per-platform meta across networks on store', function () {
         ->and(Post::where('social_account_id', $tiktok->id)->sole()->meta['allow_comments'])->toBeTrue();
 });
 
-it('rejects an unknown TikTok privacy level on store', function () {
+it('rejects an unknown TikTok privacy level on store', function (): void {
     $tiktok = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::TikTok]);
 
     $this->withHeaders($this->headers)
@@ -449,7 +449,7 @@ it('rejects an unknown TikTok privacy level on store', function () {
         ->assertJsonValidationErrors(['meta.privacy_level']);
 });
 
-it('allows saving a Discord draft without a channel', function () {
+it('allows saving a Discord draft without a channel', function (): void {
     $post = Post::factory()->forAccount($this->discordAccount)->create(['user_id' => $this->user->id, 'meta' => []]);
 
     $this->withHeaders($this->headers)
@@ -459,7 +459,7 @@ it('allows saving a Discord draft without a channel', function () {
         ->assertOk();
 });
 
-it('rejects publishing without TikTok privacy and Pinterest board', function () {
+it('rejects publishing without TikTok privacy and Pinterest board', function (): void {
     $pinterest = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Pinterest]);
     $tiktok = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::TikTok]);
     $video = [[
@@ -484,7 +484,7 @@ it('rejects publishing without TikTok privacy and Pinterest board', function () 
         ->assertJsonValidationErrors(['meta.privacy_level']);
 });
 
-it('rejects publishing TikTok as self only branded content', function () {
+it('rejects publishing TikTok as self only branded content', function (): void {
     $tiktok = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::TikTok]);
     $post = Post::factory()->forAccount($tiktok)->create(['user_id' => $this->user->id, 'meta' => []]);
 
@@ -500,7 +500,7 @@ it('rejects publishing TikTok as self only branded content', function () {
         ->assertJsonValidationErrors(['meta.privacy_level']);
 });
 
-it('rejects publishing a Discord post without a channel', function () {
+it('rejects publishing a Discord post without a channel', function (): void {
     $post = Post::factory()->forAccount($this->discordAccount)->create(['user_id' => $this->user->id, 'meta' => []]);
 
     $this->withHeaders($this->headers)
@@ -511,7 +511,7 @@ it('rejects publishing a Discord post without a channel', function () {
         ->assertJsonValidationErrors(['meta.channel_id']);
 });
 
-it('publishes a Discord post when the channel is set', function () {
+it('publishes a Discord post when the channel is set', function (): void {
     Queue::fake();
 
     $post = Post::factory()->forAccount($this->discordAccount)->create([
@@ -531,7 +531,7 @@ it('publishes a Discord post when the channel is set', function () {
     Queue::assertPushed(PublishPost::class);
 });
 
-it('persists Pinterest title and link meta on store', function () {
+it('persists Pinterest title and link meta on store', function (): void {
     $pinterest = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Pinterest]);
 
     $this->withHeaders($this->headers)
@@ -555,7 +555,7 @@ it('persists Pinterest title and link meta on store', function () {
         ->and(array_key_exists('description', $meta))->toBeFalse();
 });
 
-it('updates Pinterest title and link meta', function () {
+it('updates Pinterest title and link meta', function (): void {
     $pinterest = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Pinterest]);
     $post = Post::factory()->forAccount($pinterest)->create([
         'user_id' => $this->user->id,
@@ -581,7 +581,7 @@ it('updates Pinterest title and link meta', function () {
         ->and(data_get($meta, 'board_id'))->toBe('board-1');
 });
 
-it('rejects invalid Pinterest title and link on store', function () {
+it('rejects invalid Pinterest title and link on store', function (): void {
     $pinterest = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Pinterest]);
 
     $this->withHeaders($this->headers)
@@ -601,7 +601,7 @@ it('rejects invalid Pinterest title and link on store', function () {
         ]);
 });
 
-it('rejects non-http Pinterest links', function () {
+it('rejects non-http Pinterest links', function (): void {
     $pinterest = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Pinterest]);
 
     $this->withHeaders($this->headers)
@@ -617,7 +617,7 @@ it('rejects non-http Pinterest links', function () {
         ]);
 });
 
-it('rejects scheduling an independent Pinterest draft without a board when settings are omitted', function () {
+it('rejects scheduling an independent Pinterest draft without a board when settings are omitted', function (): void {
     $pinterest = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Pinterest]);
     $image = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
     $post = Post::factory()->forAccount($pinterest, ContentType::PinterestPin)->create([
@@ -639,7 +639,7 @@ it('rejects scheduling an independent Pinterest draft without a board when setti
     expect($post->fresh()->status)->toBe(PostStatus::Draft);
 });
 
-it('accepts changing an independent Instagram reel to a feed image during scheduling', function () {
+it('accepts changing an independent Instagram reel to a feed image during scheduling', function (): void {
     Storage::fake(null, ['url' => 'https://cdn.example.com']);
     $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     $image = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
@@ -662,7 +662,7 @@ it('accepts changing an independent Instagram reel to a feed image during schedu
         ->and($post->fresh()->content_type)->toBe(ContentType::InstagramFeed);
 });
 
-it('persists Google Business topic_type and offer meta on store', function () {
+it('persists Google Business topic_type and offer meta on store', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)
@@ -683,7 +683,7 @@ it('persists Google Business topic_type and offer meta on store', function () {
         ->and(data_get($meta, 'offer.coupon_code'))->toBe('SAVE10');
 });
 
-it('persists Google Business call_to_action meta on store', function () {
+it('persists Google Business call_to_action meta on store', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)
@@ -703,7 +703,7 @@ it('persists Google Business call_to_action meta on store', function () {
         ->and(data_get($meta, 'call_to_action.url'))->toBe('https://example.com');
 });
 
-it('persists Google Business event time meta on store', function () {
+it('persists Google Business event time meta on store', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)
@@ -733,7 +733,7 @@ it('persists Google Business event time meta on store', function () {
         ->and(data_get($meta, 'event.end_time'))->toBe('17:00');
 });
 
-it('persists Google Business offer redeem url and terms meta on store', function () {
+it('persists Google Business offer redeem url and terms meta on store', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)
@@ -758,7 +758,7 @@ it('persists Google Business offer redeem url and terms meta on store', function
         ->and(data_get($meta, 'offer.terms_conditions'))->toBe('Some terms');
 });
 
-it('rejects a Google Business event title over the api cap on update', function () {
+it('rejects a Google Business event title over the api cap on update', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($googleBusiness)->create(['user_id' => $this->user->id, 'meta' => []]);
 
@@ -781,7 +781,7 @@ it('rejects a Google Business event title over the api cap on update', function 
         ]);
 });
 
-it('rejects a Google Business event whose end date is before the start on update', function () {
+it('rejects a Google Business event whose end date is before the start on update', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($googleBusiness)->create(['user_id' => $this->user->id, 'meta' => []]);
 
@@ -800,7 +800,7 @@ it('rejects a Google Business event whose end date is before the start on update
         ]);
 });
 
-it('rejects publishing a Google Business post with a GIF', function () {
+it('rejects publishing a Google Business post with a GIF', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($googleBusiness)->create([
         'user_id' => $this->user->id,
@@ -820,7 +820,7 @@ it('rejects publishing a Google Business post with a GIF', function () {
         ->assertJsonFragment(['This platform does not accept GIF. Remove the GIF or choose a different network.']);
 });
 
-it('rejects a Google Business event title over the api cap on store', function () {
+it('rejects a Google Business event title over the api cap on store', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)
@@ -843,7 +843,7 @@ it('rejects a Google Business event title over the api cap on store', function (
         ]);
 });
 
-it('rejects publishing a Google Business offer post without a title', function () {
+it('rejects publishing a Google Business offer post without a title', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($googleBusiness)->create(['user_id' => $this->user->id, 'meta' => []]);
 
@@ -858,7 +858,7 @@ it('rejects publishing a Google Business offer post without a title', function (
         ]);
 });
 
-it('rejects publishing a Google Business event post without event fields', function () {
+it('rejects publishing a Google Business event post without event fields', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($googleBusiness)->create(['user_id' => $this->user->id, 'meta' => []]);
 
@@ -871,7 +871,7 @@ it('rejects publishing a Google Business event post without event fields', funct
         ->assertJsonValidationErrors(['meta.event.title']);
 });
 
-it('rejects publishing a Google Business offer post without dates', function () {
+it('rejects publishing a Google Business offer post without dates', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($googleBusiness)->create(['user_id' => $this->user->id, 'meta' => []]);
 
@@ -884,7 +884,7 @@ it('rejects publishing a Google Business offer post without dates', function () 
         ->assertJsonValidationErrors(['meta.event.start_date']);
 });
 
-it('rejects publishing a Google Business event with a same-day end time before start', function () {
+it('rejects publishing a Google Business event with a same-day end time before start', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($googleBusiness)->create(['user_id' => $this->user->id, 'meta' => []]);
 
@@ -906,7 +906,7 @@ it('rejects publishing a Google Business event with a same-day end time before s
         ->assertJsonValidationErrors(['meta.event.end_time']);
 });
 
-it('rejects a Google Business GET_OFFER call to action', function () {
+it('rejects a Google Business GET_OFFER call to action', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)
@@ -923,7 +923,7 @@ it('rejects a Google Business GET_OFFER call to action', function () {
         ->assertJsonValidationErrors(['meta.call_to_action.action_type']);
 });
 
-it('rejects publishing a Google Business post with a url-needing cta and no url', function () {
+it('rejects publishing a Google Business post with a url-needing cta and no url', function (): void {
     $googleBusiness = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($googleBusiness)->create(['user_id' => $this->user->id, 'meta' => []]);
 
@@ -936,7 +936,7 @@ it('rejects publishing a Google Business post with a url-needing cta and no url'
         ->assertJsonValidationErrors(['meta.call_to_action.url']);
 });
 
-it('persists youtube metadata on store and merges it on update', function () {
+it('persists youtube metadata on store and merges it on update', function (): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $meta = [
         'title' => 'Title', 'category_id' => '27', 'privacy_status' => 'private', 'license' => 'youtube',
@@ -959,7 +959,7 @@ it('persists youtube metadata on store and merges it on update', function () {
     expect($post->fresh()->meta)->toEqual([...$meta, 'privacy_status' => 'unlisted']);
 });
 
-it('rejects scheduling a youtube title with angle brackets', function () {
+it('rejects scheduling a youtube title with angle brackets', function (): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->create([
         'user_id' => $this->user->id,
@@ -975,7 +975,7 @@ it('rejects scheduling a youtube title with angle brackets', function () {
     ])->assertUnprocessable()->assertJsonValidationErrors('meta.title');
 });
 
-it('requires a youtube title when the post has no text to take it from', function (string $content, array $meta, bool $allowed) {
+it('requires a youtube title when the post has no text to take it from', function (string $content, array $meta, bool $allowed): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->create([
         'user_id' => $this->user->id,
@@ -1004,7 +1004,7 @@ it('requires a youtube title when the post has no text to take it from', functio
     'text without a title' => ['First line', [], true],
 ]);
 
-it('saves a youtube draft without a title or text', function () {
+it('saves a youtube draft without a title or text', function (): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1015,7 +1015,7 @@ it('saves a youtube draft without a title or text', function () {
     ])->assertJsonMissingValidationErrors('meta.title');
 });
 
-it('persists instagram options', function () {
+it('persists instagram options', function (): void {
     $instagram = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Instagram]);
     $meta = ['share_to_feed' => false, 'is_ai_generated' => true];
 
@@ -1028,7 +1028,7 @@ it('persists instagram options', function () {
     expect(Post::where('social_account_id', $instagram->id)->sole()->meta)->toEqual($meta);
 });
 
-it('persists the facebook AI label', function (ContentType $contentType) {
+it('persists the facebook AI label', function (ContentType $contentType): void {
     $facebook = SocialAccount::factory()->facebook()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1041,7 +1041,7 @@ it('persists the facebook AI label', function (ContentType $contentType) {
     expect(Post::where('social_account_id', $facebook->id)->sole()->meta)->toEqual(['is_ai_generated' => true]);
 })->with([ContentType::FacebookPost, ContentType::FacebookReel, ContentType::FacebookStory]);
 
-it('stores an AI label sent as a number or text as a boolean', function (array $meta, bool $stored) {
+it('stores an AI label sent as a number or text as a boolean', function (array $meta, bool $stored): void {
     $facebook = SocialAccount::factory()->facebook()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1065,7 +1065,7 @@ it('stores an AI label sent as a number or text as a boolean', function (array $
     'text 0' => [['is_ai_generated' => '0'], false],
 ]);
 
-it('rejects a youtube title with angle brackets on a draft', function () {
+it('rejects a youtube title with angle brackets on a draft', function (): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1076,7 +1076,7 @@ it('rejects a youtube title with angle brackets on a draft', function () {
     ])->assertUnprocessable()->assertJsonValidationErrors('meta.title');
 });
 
-it('stores a numeric youtube category id as a string', function () {
+it('stores a numeric youtube category id as a string', function (): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
 
     $response = $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1097,7 +1097,7 @@ it('stores a numeric youtube category id as a string', function () {
     expect($post->fresh()->meta['category_id'])->toBe('10');
 });
 
-it('persists a dropped link preview', function () {
+it('persists a dropped link preview', function (): void {
     $facebook = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Facebook]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1110,7 +1110,7 @@ it('persists a dropped link preview', function () {
     expect(Post::where('social_account_id', $facebook->id)->sole()->meta)->toEqual(['link_preview' => false]);
 });
 
-it('rejects a non-boolean link preview', function () {
+it('rejects a non-boolean link preview', function (): void {
     $facebook = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Facebook]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1121,7 +1121,7 @@ it('rejects a non-boolean link preview', function () {
     ])->assertUnprocessable();
 });
 
-it('rejects scheduling a threads ghost post that carries media', function () {
+it('rejects scheduling a threads ghost post that carries media', function (): void {
     $threads = SocialAccount::factory()->threads()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($threads)->create([
         'user_id' => $this->user->id,
@@ -1137,7 +1137,7 @@ it('rejects scheduling a threads ghost post that carries media', function () {
     ])->assertUnprocessable()->assertJsonValidationErrors(['content_type' => __('posts.form.warnings.text_only')]);
 });
 
-it('persists a threads topic tag and rejects a dotted one', function () {
+it('persists a threads topic tag and rejects a dotted one', function (): void {
     $threads = SocialAccount::factory()->threads()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1163,7 +1163,7 @@ it('persists a threads topic tag and rejects a dotted one', function () {
     ])->assertUnprocessable()->assertJsonValidationErrors('meta.topic_tag');
 });
 
-it('rejects scheduling an instagram caption with more than five hashtags', function () {
+it('rejects scheduling an instagram caption with more than five hashtags', function (): void {
     $instagram = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Instagram]);
 
     $response = $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1178,7 +1178,7 @@ it('rejects scheduling an instagram caption with more than five hashtags', funct
         ->toContain(__('posts.form.hashtags_exceed_platform', ['platform' => Platform::Instagram->label(), 'limit' => 5]));
 });
 
-it('schedules a stored instagram story with more than five hashtags', function () {
+it('schedules a stored instagram story with more than five hashtags', function (): void {
     $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($instagram, ContentType::InstagramStory)->create([
         'user_id' => $this->user->id,
@@ -1198,7 +1198,7 @@ it('schedules a stored instagram story with more than five hashtags', function (
     expect($post->fresh()->status)->toBe(PostStatus::Scheduled);
 });
 
-it('persists a mastodon content warning and counts it toward the limit when scheduling', function () {
+it('persists a mastodon content warning and counts it toward the limit when scheduling', function (): void {
     $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
     $limit = Platform::Mastodon->maxContentLength();
     $destination = fn (string $warning): array => [
@@ -1221,7 +1221,7 @@ it('persists a mastodon content warning and counts it toward the limit when sche
     ])->assertUnprocessable();
 });
 
-it('rejects an array mastodon content warning with 422 when scheduling', function () {
+it('rejects an array mastodon content warning with 422 when scheduling', function (): void {
     $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1233,7 +1233,7 @@ it('rejects an array mastodon content warning with 422 when scheduling', functio
     ])->assertUnprocessable();
 });
 
-it('requires a mastodon visibility to schedule but not to save a draft', function () {
+it('requires a mastodon visibility to schedule but not to save a draft', function (): void {
     $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
     $destination = ['social_account_id' => $mastodon->id, 'content_type' => ContentType::MastodonPost->value];
 
@@ -1252,7 +1252,7 @@ it('requires a mastodon visibility to schedule but not to save a draft', functio
     expect(Post::where('social_account_id', $mastodon->id)->sole()->meta)->toEqual([]);
 });
 
-it('stores the mastodon visibility it is sent', function (Visibility $visibility) {
+it('stores the mastodon visibility it is sent', function (Visibility $visibility): void {
     $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1267,7 +1267,7 @@ it('stores the mastodon visibility it is sent', function (Visibility $visibility
     expect(Post::where('social_account_id', $mastodon->id)->sole()->meta)->toEqual(['visibility' => $visibility->value]);
 })->with(Visibility::cases());
 
-it('rejects a direct mastodon visibility', function () {
+it('rejects a direct mastodon visibility', function (): void {
     $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1278,7 +1278,7 @@ it('rejects a direct mastodon visibility', function () {
     ])->assertUnprocessable()->assertJsonValidationErrors(['meta.visibility']);
 });
 
-it('rejects a numeric link preview', function (mixed $value) {
+it('rejects a numeric link preview', function (mixed $value): void {
     $facebook = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Facebook]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1291,7 +1291,7 @@ it('rejects a numeric link preview', function (mixed $value) {
     expect(Post::where('social_account_id', $facebook->id)->exists())->toBeFalse();
 })->with([0, '0', 1, '1']);
 
-it('schedules a threads ghost post whose text carries a link', function () {
+it('schedules a threads ghost post whose text carries a link', function (): void {
     $threads = SocialAccount::factory()->threads()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($threads)->create([
         'user_id' => $this->user->id,
@@ -1309,7 +1309,7 @@ it('schedules a threads ghost post whose text carries a link', function () {
     expect($post->fresh()->content_type)->toBe(ContentType::ThreadsGhostPost);
 });
 
-it('judges a threads topic tag without its leading hash and stores it stripped', function () {
+it('judges a threads topic tag without its leading hash and stores it stripped', function (): void {
     $threads = SocialAccount::factory()->threads()->create(['workspace_id' => $this->workspace->id]);
     $tag = str_repeat('a', 50);
 
@@ -1331,7 +1331,7 @@ it('judges a threads topic tag without its leading hash and stores it stripped',
     }
 });
 
-it('persists thread replies and rejects them where the network cannot chain when scheduling', function () {
+it('persists thread replies and rejects them where the network cannot chain when scheduling', function (): void {
     $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
         'content' => 'Root',
@@ -1375,7 +1375,7 @@ it('persists thread replies and rejects them where the network cannot chain when
     ])->assertUnprocessable();
 });
 
-it('stores each thread reply media with its reply, from an upload token', function () {
+it('stores each thread reply media with its reply, from an upload token', function (): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $upload = Media::factory()->stored()->temporaryUpload($this->workspace)->create();
 
@@ -1395,7 +1395,7 @@ it('stores each thread reply media with its reply, from an upload token', functi
         ->and($post->media)->toBe([]);
 });
 
-it('rejects a bluesky thread reply over the limit when scheduling', function () {
+it('rejects a bluesky thread reply over the limit when scheduling', function (): void {
     $bluesky = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1408,7 +1408,7 @@ it('rejects a bluesky thread reply over the limit when scheduling', function () 
     ])->assertUnprocessable()->assertJsonValidationErrors(['meta.thread_replies.1' => __('posts.form.thread.reply_too_long', ['limit' => 300, 'over' => 1])]);
 });
 
-it('rejects more than 24 thread replies', function () {
+it('rejects more than 24 thread replies', function (): void {
     $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1419,7 +1419,7 @@ it('rejects more than 24 thread replies', function () {
     ])->assertUnprocessable()->assertJsonValidationErrors(['meta.thread_replies']);
 });
 
-it('persists instagram collaborators, trial reel and music', function () {
+it('persists instagram collaborators, trial reel and music', function (): void {
     $instagram = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::InstagramFacebook]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1440,7 +1440,7 @@ it('persists instagram collaborators, trial reel and music', function () {
     ]);
 });
 
-it('rejects invalid instagram collaborators and trial reels', function (array $meta, string $error) {
+it('rejects invalid instagram collaborators and trial reels', function (array $meta, string $error): void {
     $instagram = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Instagram]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1455,7 +1455,7 @@ it('rejects invalid instagram collaborators and trial reels', function (array $m
     'unknown strategy' => [['trial_graduation' => 'SOMETIMES'], 'meta.trial_graduation'],
 ]);
 
-it('rejects publishing instagram music without Facebook and a trial reel with collaborators', function (Platform $platform, array $meta, string $error) {
+it('rejects publishing instagram music without Facebook and a trial reel with collaborators', function (Platform $platform, array $meta, string $error): void {
     $instagram = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => $platform]);
     $post = Post::factory()->forAccount($instagram, ContentType::InstagramReel)->create([
         'user_id' => $this->user->id,
@@ -1478,7 +1478,7 @@ it('rejects publishing instagram music without Facebook and a trial reel with co
     'trial with collaborators' => [Platform::InstagramFacebook, ['collaborators' => ['alice'], 'trial_graduation' => 'MANUAL'], 'meta.trial_graduation'],
 ]);
 
-it('ignores instagram reel-only meta on a feed post', function (Platform $platform, array $meta) {
+it('ignores instagram reel-only meta on a feed post', function (Platform $platform, array $meta): void {
     $instagram = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => $platform]);
     $post = Post::factory()->forAccount($instagram, ContentType::InstagramFeed)->create([
         'user_id' => $this->user->id,
@@ -1504,7 +1504,7 @@ it('ignores instagram reel-only meta on a feed post', function (Platform $platfo
     'trial with collaborators' => [Platform::InstagramFacebook, ['collaborators' => ['alice'], 'trial_graduation' => 'MANUAL']],
 ]);
 
-it('refuses scheduling a new instagram login reel with music, alone and in a batch', function (string $route, array $payload, string $error) {
+it('refuses scheduling a new instagram login reel with music, alone and in a batch', function (string $route, array $payload, string $error): void {
     $instagram = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Instagram]);
     $upload = Media::factory()->temporaryUpload($this->workspace)->stored()->video()->create();
     $destination = [
@@ -1530,7 +1530,7 @@ it('refuses scheduling a new instagram login reel with music, alone and in a bat
     'batch' => ['api.posts.batch.store', ['batch' => true], 'destinations.0.meta.audio'],
 ]);
 
-it('refuses music volumes outside 0 to 100, a cover that is not a link and a track id that is not numeric', function (array $audio, string $error) {
+it('refuses music volumes outside 0 to 100, a cover that is not a link and a track id that is not numeric', function (array $audio, string $error): void {
     $instagram = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::InstagramFacebook]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1546,7 +1546,7 @@ it('refuses music volumes outside 0 to 100, a cover that is not a link and a tra
     'track id not numeric' => [['id' => 'abc'], 'meta.audio.id'],
 ]);
 
-it('creates an x poll draft and stores its poll', function () {
+it('creates an x poll draft and stores its poll', function (): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1561,7 +1561,7 @@ it('creates an x poll draft and stores its poll', function () {
         ->toEqual(['options' => ['Yes', 'No'], 'duration_minutes' => 60]);
 });
 
-it('rejects an x poll with invalid choices or length', function (array $poll, string $error) {
+it('rejects an x poll with invalid choices or length', function (array $poll, string $error): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1582,7 +1582,7 @@ it('rejects an x poll with invalid choices or length', function (array $poll, st
     'repeated option ignoring case' => [['options' => ['Yes', ' yes'], 'duration_minutes' => 60], 'meta.poll.options'],
 ]);
 
-it('explains what is wrong with an x poll in plain words', function (mixed $poll, string $error, string $message) {
+it('explains what is wrong with an x poll in plain words', function (mixed $poll, string $error, string $message): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1601,7 +1601,7 @@ it('explains what is wrong with an x poll in plain words', function (mixed $poll
     'a choice that is not text' => [['options' => ['Yes', ['No']], 'duration_minutes' => 60], 'meta.poll.options.1', 'Each poll choice must be text.'],
 ]);
 
-it('cannot schedule an incomplete x poll', function (string $content, ?array $poll, string $error) {
+it('cannot schedule an incomplete x poll', function (string $content, ?array $poll, string $error): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1619,7 +1619,7 @@ it('cannot schedule an incomplete x poll', function (string $content, ?array $po
     'no question' => ['', ['options' => ['Yes', 'No'], 'duration_minutes' => 60], 'content'],
 ]);
 
-it('asks for the question of an x poll scheduled without text', function () {
+it('asks for the question of an x poll scheduled without text', function (): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1632,7 +1632,7 @@ it('asks for the question of an x poll scheduled without text', function () {
     ])->assertUnprocessable()->assertJsonValidationErrors(['content' => 'Write your poll question in the post text.']);
 });
 
-it('measures x poll choices after blanks and spaces are dropped', function () {
+it('measures x poll choices after blanks and spaces are dropped', function (): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $exactly25 = Str::repeat('a', XPoll::OPTION_MAX_LENGTH);
 
@@ -1648,7 +1648,7 @@ it('measures x poll choices after blanks and spaces are dropped', function () {
         ->toBe(['Yes', 'No', 'Maybe', $exactly25]);
 });
 
-it('saves an incomplete x poll as a draft', function () {
+it('saves an incomplete x poll as a draft', function (): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1660,7 +1660,7 @@ it('saves an incomplete x poll as a draft', function () {
     ])->assertCreated();
 });
 
-it('schedules a complete x poll', function () {
+it('schedules a complete x poll', function (): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1675,7 +1675,7 @@ it('schedules a complete x poll', function () {
     expect(Post::where('social_account_id', $x->id)->sole()->status)->toBe(PostStatus::Scheduled);
 });
 
-it('does not store a poll on an x post', function () {
+it('does not store a poll on an x post', function (): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
     $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1689,7 +1689,7 @@ it('does not store a poll on an x post', function () {
     expect(Post::where('social_account_id', $x->id)->sole()->meta)->not->toHaveKey('poll');
 });
 
-it('drops the stored poll when an x poll becomes an x post', function () {
+it('drops the stored poll when an x poll becomes an x post', function (): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($x, ContentType::XPoll)->create([
         'user_id' => $this->user->id,
@@ -1705,7 +1705,7 @@ it('drops the stored poll when an x poll becomes an x post', function () {
     expect($post->fresh()->meta)->not->toHaveKey('poll');
 });
 
-it('refuses media on an x poll', function () {
+it('refuses media on an x poll', function (): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $upload = Media::factory()->temporaryUpload($this->workspace)->stored()->create();
 
@@ -1722,7 +1722,7 @@ it('refuses media on an x poll', function () {
     $this->assertDatabaseMissing(Post::class, ['social_account_id' => $x->id]);
 });
 
-it('refuses to attach media to a poll', function (ContentType $type) {
+it('refuses to attach media to a poll', function (ContentType $type): void {
     $account = SocialAccount::factory()->{$type->platform()->value}()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account, $type)->create(['user_id' => $this->user->id, 'status' => PostStatus::Draft]);
     $upload = Media::factory()->temporaryUpload($this->workspace)->stored()->create();
@@ -1750,7 +1750,7 @@ it('refuses to attach media to a poll', function (ContentType $type) {
     'threads' => [ContentType::ThreadsPoll],
 ]);
 
-it('still saves a threads ghost post draft with media and attaches media to it, the poll rules being x only', function () {
+it('still saves a threads ghost post draft with media and attaches media to it, the poll rules being x only', function (): void {
     $threads = SocialAccount::factory()->threads()->create(['workspace_id' => $this->workspace->id]);
     $draft = Media::factory()->temporaryUpload($this->workspace)->stored()->create();
     $attached = Media::factory()->temporaryUpload($this->workspace)->stored()->create();
@@ -1771,7 +1771,7 @@ it('still saves a threads ghost post draft with media and attaches media to it, 
     expect($post->fresh()->media)->toHaveCount(2);
 });
 
-it('returns the poll of an x poll it creates and updates', function () {
+it('returns the poll of an x poll it creates and updates', function (): void {
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
     $response = $this->withHeaders($this->headers)->postJson(route('api.posts.store'), [
@@ -1797,7 +1797,7 @@ it('returns the poll of an x poll it creates and updates', function () {
         ->assertJsonPath('meta.poll.duration_minutes', 4320);
 });
 
-it('keeps a scheduled x poll scheduled with its choices when only its length changes', function () {
+it('keeps a scheduled x poll scheduled with its choices when only its length changes', function (): void {
     Queue::fake();
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($x, ContentType::XPoll)->scheduled()->create([
@@ -1816,7 +1816,7 @@ it('keeps a scheduled x poll scheduled with its choices when only its length cha
         ->meta->toEqual(['poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 60]]);
 });
 
-it('still attaches media to a draft without a channel', function () {
+it('still attaches media to a draft without a channel', function (): void {
     $post = Post::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'status' => PostStatus::Draft]);
     $upload = Media::factory()->temporaryUpload($this->workspace)->stored()->create();
 

@@ -24,7 +24,7 @@ function registerWithLocale(array $overrides = []): TestResponse
     ], $overrides));
 }
 
-test('the register screen starts the switcher on the default locale', function () {
+test('the register screen starts the switcher on the default locale', function (): void {
     $this->get(route('register'))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('app/auth/Register')
@@ -32,26 +32,26 @@ test('the register screen starts the switcher on the default locale', function (
         );
 });
 
-test('registering stores the picked locale on the user', function () {
+test('registering stores the picked locale on the user', function (): void {
     registerWithLocale(['locale' => 'pt-BR'])->assertSessionHasNoErrors();
 
     expect(User::where('email', 'test@example.com')->first()->locale)
         ->toBe(Locale::PortugueseBrazil);
 });
 
-test('the locale is required, since the register form always submits one', function () {
+test('the locale is required, since the register form always submits one', function (): void {
     registerWithLocale(['locale' => null])->assertSessionHasErrors('locale');
 
     expect(User::where('email', 'test@example.com')->exists())->toBeFalse();
 });
 
-test('an unsupported locale is rejected rather than stored', function () {
+test('an unsupported locale is rejected rather than stored', function (): void {
     registerWithLocale(['locale' => 'fi'])->assertSessionHasErrors('locale');
 
     expect(User::where('email', 'test@example.com')->exists())->toBeFalse();
 });
 
-test('social registration always stores the default locale', function (string $provider, string $driver) {
+test('social registration always stores the default locale', function (string $provider, string $driver): void {
     config([
         'trypost.google_auth_enabled' => true,
         'trypost.github_auth_enabled' => true,

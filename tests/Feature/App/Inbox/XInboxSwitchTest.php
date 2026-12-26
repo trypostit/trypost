@@ -37,7 +37,7 @@ function fakeXInboxDriver(): void
     test()->partialMock(InboxDrivers::class)->shouldReceive('forPlatform')->andReturn($driver);
 }
 
-test('the owner turns the X inbox on and off', function () {
+test('the owner turns the X inbox on and off', function (): void {
     enablePostHog();
     Bus::fake([TrackChannelSwitchToggled::class]);
 
@@ -58,7 +58,7 @@ test('the owner turns the X inbox on and off', function () {
     Bus::assertDispatched(TrackChannelSwitchToggled::class, fn (TrackChannelSwitchToggled $job): bool => $job->event === XChannelSwitchEvent::InboxDisabled);
 });
 
-test('turning the inbox on or off is captured as its own event with the channel and the workspace', function (XChannelSwitchEvent $event, string $name) {
+test('turning the inbox on or off is captured as its own event with the channel and the workspace', function (XChannelSwitchEvent $event, string $name): void {
     enablePostHog();
     $postHog = $this->mock(PostHogService::class);
     $postHog->shouldReceive('capture')->once()->withArgs(fn (string $userId, string $captured, array $properties): bool => $userId === $this->owner->id
@@ -71,7 +71,7 @@ test('turning the inbox on or off is captured as its own event with the channel 
     'off' => [XChannelSwitchEvent::InboxDisabled, 'x_inbox.disabled'],
 ]);
 
-test('a workspace admin who is not the owner cannot turn the X inbox on', function () {
+test('a workspace admin who is not the owner cannot turn the X inbox on', function (): void {
     $admin = workspaceMember($this->workspace, 'admin');
 
     $this->actingAs($admin)
@@ -81,7 +81,7 @@ test('a workspace admin who is not the owner cannot turn the X inbox on', functi
     expect($this->channel->fresh()->x_inbox_enabled_at)->toBeNull();
 });
 
-test('a channel that is not X or of another workspace is not found', function () {
+test('a channel that is not X or of another workspace is not found', function (): void {
     $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
     $other = SocialAccount::factory()->x()->create();
 
@@ -89,13 +89,13 @@ test('a channel that is not X or of another workspace is not found', function ()
     $this->actingAs($this->owner)->put(route('app.channels.x-inbox.update', $other), ['enabled' => true])->assertNotFound();
 });
 
-test('the value must be a boolean', function () {
+test('the value must be a boolean', function (): void {
     $this->actingAs($this->owner)
         ->putJson(route('app.channels.x-inbox.update', $this->channel), ['enabled' => 'maybe'])
         ->assertJsonValidationErrors('enabled');
 });
 
-test('the route is not found with the wallet off', function () {
+test('the route is not found with the wallet off', function (): void {
     config()->set('trypost.wallet.enabled', false);
 
     $this->actingAs($this->owner)
@@ -103,7 +103,7 @@ test('the route is not found with the wallet off', function () {
         ->assertNotFound();
 });
 
-test('enabledKinds is empty for an X channel with the switch off and full with it on', function () {
+test('enabledKinds is empty for an X channel with the switch off and full with it on', function (): void {
     fakeXInboxDriver();
 
     expect(app(InboxDrivers::class)->enabledKinds($this->channel))->toBe([]);
@@ -114,7 +114,7 @@ test('enabledKinds is empty for an X channel with the switch off and full with i
         ->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]);
 });
 
-test('with the wallet off an X channel inbox is on without the switch', function () {
+test('with the wallet off an X channel inbox is on without the switch', function (): void {
     config()->set('trypost.wallet.enabled', false);
     fakeXInboxDriver();
 
@@ -122,7 +122,7 @@ test('with the wallet off an X channel inbox is on without the switch', function
         ->and(app(InboxDrivers::class)->enabledKinds($this->channel))->toHaveCount(3);
 });
 
-test('turning it on twice keeps the first timestamp', function () {
+test('turning it on twice keeps the first timestamp', function (): void {
     $this->freezeSecond();
     app(UpdateChannelXInbox::class)->execute($this->channel, true, $this->owner);
     $enabledAt = $this->channel->fresh()->x_inbox_enabled_at;
@@ -135,7 +135,7 @@ test('turning it on twice keeps the first timestamp', function () {
         ->and($state->fresh()->cursor)->toBe('kept');
 });
 
-test('every change of the switch moves its version and turning it on again does not', function () {
+test('every change of the switch moves its version and turning it on again does not', function (): void {
     app(UpdateChannelXInbox::class)->execute($this->channel, true, $this->owner);
     app(UpdateChannelXInbox::class)->execute($this->channel->fresh(), true, $this->owner);
 
@@ -151,7 +151,7 @@ test('every change of the switch moves its version and turning it on again does 
     expect($this->channel->fresh()->x_inbox_switch_version)->toBe(3);
 });
 
-test('turning it on clears the cursors of that channel only', function () {
+test('turning it on clears the cursors of that channel only', function (): void {
     $state = InboxSyncState::factory()->create(['social_account_id' => $this->channel->id, 'kind' => ConversationKind::Comment, 'cursor' => 'old', 'next_sync_at' => now()->addDay()]);
     $other = InboxSyncState::factory()->create([
         'social_account_id' => SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id])->id,
@@ -166,7 +166,7 @@ test('turning it on clears the cursors of that channel only', function () {
         ->and($other->fresh()->cursor)->toBe('other');
 });
 
-test('the channel settings page tells the owner the switch', function () {
+test('the channel settings page tells the owner the switch', function (): void {
     enableInboxOnlyFor(Platform::X);
 
     $this->actingAs($this->owner)
@@ -177,7 +177,7 @@ test('the channel settings page tells the owner the switch', function () {
             ->where('channel.is_x_inbox_available', true));
 });
 
-test('the channel settings page does not offer the switch to a workspace admin', function () {
+test('the channel settings page does not offer the switch to a workspace admin', function (): void {
     $admin = workspaceMember($this->workspace, 'admin');
 
     $this->actingAs($admin)
@@ -185,7 +185,7 @@ test('the channel settings page does not offer the switch to a workspace admin',
         ->assertInertia(fn ($page) => $page->where('channel.can_toggle_x_inbox', false));
 });
 
-test('the X inbox is not available with every X switch off', function () {
+test('the X inbox is not available with every X switch off', function (): void {
     setInboxNetworksEnabled(false);
 
     $this->actingAs($this->owner)
@@ -193,7 +193,7 @@ test('the X inbox is not available with every X switch off', function () {
         ->assertInertia(fn ($page) => $page->where('channel.is_x_inbox_available', false));
 });
 
-test('the X inbox is not available on a channel that is not X', function () {
+test('the X inbox is not available on a channel that is not X', function (): void {
     setInboxNetworksEnabled(true);
     $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
 
@@ -202,7 +202,7 @@ test('the X inbox is not available on a channel that is not X', function () {
         ->assertInertia(fn ($page) => $page->where('channel.is_x_inbox_available', false));
 });
 
-test('the channel settings page offers no X inbox switch with the wallet off', function () {
+test('the channel settings page offers no X inbox switch with the wallet off', function (): void {
     config()->set('trypost.wallet.enabled', false);
     enableInboxOnlyFor(Platform::X);
 

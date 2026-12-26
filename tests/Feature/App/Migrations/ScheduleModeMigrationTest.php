@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->migration = require database_path('migrations/2026_09_29_183717_add_schedule_mode_to_posts_table.php');
     $this->seeded = ['posts' => [], 'workspaces' => []];
 
@@ -19,7 +19,7 @@ beforeEach(function () {
     }
 });
 
-afterEach(function () {
+afterEach(function (): void {
     if (! Schema::hasColumn('posts', 'schedule_mode')) {
         $this->migration->up();
     }
@@ -36,7 +36,7 @@ afterEach(function () {
     DB::table('accounts')->whereIn('id', $accountIds)->delete();
 });
 
-test('backfills scheduled posts as custom and leaves other posts untouched', function () {
+test('backfills scheduled posts as custom and leaves other posts untouched', function (): void {
     $workspace = Workspace::factory()->create();
     $this->seeded['workspaces'][] = $workspace->id;
 

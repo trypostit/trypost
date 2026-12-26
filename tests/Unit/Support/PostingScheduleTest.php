@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Support\PostingSchedule;
 
-test('empty has seven enabled days without times', function () {
+test('empty has seven enabled days without times', function (): void {
     $days = PostingSchedule::empty()->days();
 
     expect($days)->toHaveCount(7)
@@ -13,7 +13,7 @@ test('empty has seven enabled days without times', function () {
         ->and(array_merge(...array_column($days, 'times')))->toBe([]);
 });
 
-test('fromArray sorts and dedupes times and orders days', function () {
+test('fromArray sorts and dedupes times and orders days', function (): void {
     $input = array_reverse(PostingSchedule::empty()->toArray());
     $input[5]['times'] = ['18:00', '09:30', '18:00'];
 
@@ -23,7 +23,7 @@ test('fromArray sorts and dedupes times and orders days', function () {
         ->and($schedule->days()[1]['times'])->toBe(['09:30', '18:00']);
 });
 
-test('fromArray rejects malformed input', function (array $input) {
+test('fromArray rejects malformed input', function (array $input): void {
     PostingSchedule::fromArray($input);
 })->throws(InvalidArgumentException::class)->with([
     'six days' => [array_slice(PostingSchedule::empty()->toArray(), 0, 6)],
@@ -32,7 +32,7 @@ test('fromArray rejects malformed input', function (array $input) {
     'twenty-one times' => [array_replace(PostingSchedule::empty()->toArray(), [1 => ['day' => 1, 'enabled' => true, 'times' => array_map(fn (int $hour): string => sprintf('%02d:00', $hour), range(0, 20))]])],
 ]);
 
-test('withTime adds sorted, ignores duplicates and enforces the daily limit', function () {
+test('withTime adds sorted, ignores duplicates and enforces the daily limit', function (): void {
     $schedule = PostingSchedule::empty()
         ->withTime(1, '18:00')
         ->withTime(1, '09:00')
@@ -48,7 +48,7 @@ test('withTime adds sorted, ignores duplicates and enforces the daily limit', fu
     expect(fn () => $schedule->withTime(1, '23:59'))->toThrow(InvalidArgumentException::class);
 });
 
-test('withoutTime, withDayEnabled, cleared and slotCount', function () {
+test('withoutTime, withDayEnabled, cleared and slotCount', function (): void {
     $schedule = PostingSchedule::empty()
         ->withTime(0, '10:00')
         ->withTime(1, '09:00')
@@ -62,7 +62,7 @@ test('withoutTime, withDayEnabled, cleared and slotCount', function () {
         ->and($schedule->withDayEnabled(1, false)->cleared()->days()[1]['enabled'])->toBeFalse();
 });
 
-test('operations never mutate the original', function () {
+test('operations never mutate the original', function (): void {
     $original = PostingSchedule::empty();
     $original->withTime(2, '08:00');
 

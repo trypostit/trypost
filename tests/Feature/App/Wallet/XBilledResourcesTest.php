@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
     Queue::fake([CheckWalletBalance::class]);
     $this->channel = SocialAccount::factory()->x()->create();
@@ -58,7 +58,7 @@ function unpaidXPosts(Wallet $wallet, array $ids, XBilledResourceType $type = XB
     return WalletLock::run($wallet->id, fn (Wallet $locked): array => XBilledResources::paidOn($locked, $type, now())->unpaid($ids));
 }
 
-test('the ids a read paid for are written on its charge', function () {
+test('the ids a read paid for are written on its charge', function (): void {
     $charge = readXPosts($this->channel, ['1', '2', '2']);
 
     expect($charge->meta)->toEqual(['x_resources' => ['type' => 'post', 'ids' => ['1', '2'], 'day' => now('UTC')->toDateString()]])
@@ -67,7 +67,7 @@ test('the ids a read paid for are written on its charge', function () {
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
-test('settling a charge adds its x resources to the meta it already had', function () {
+test('settling a charge adds its x resources to the meta it already had', function (): void {
     $charge = app(ChargeWallet::class)->execute($this->wallet->account, Operation::XPostRead, 1, $this->channel, $this->channel->workspace, ['source' => 'test']);
 
     app(SettleWalletCharge::class)->execute($charge, ChargeOutcome::Succeeded, paidXResources: ['type' => 'post', 'ids' => ['1']]);
@@ -77,7 +77,7 @@ test('settling a charge adds its x resources to the meta it already had', functi
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
-test('a re-read the same UTC day pays only for the ids not paid yet', function () {
+test('a re-read the same UTC day pays only for the ids not paid yet', function (): void {
     readXPosts($this->channel, ['1', '2']);
     $charge = readXPosts($this->channel, ['2', '3']);
 
@@ -86,7 +86,7 @@ test('a re-read the same UTC day pays only for the ids not paid yet', function (
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
-test('a lost cache is rebuilt from the charges and never charges twice', function () {
+test('a lost cache is rebuilt from the charges and never charges twice', function (): void {
     readXPosts($this->channel, ['1', '2']);
     Cache::flush();
     $charge = readXPosts($this->channel, ['1', '2']);
@@ -97,7 +97,7 @@ test('a lost cache is rebuilt from the charges and never charges twice', functio
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
-test('a cache written before a later charge still counts that charge', function () {
+test('a cache written before a later charge still counts that charge', function (): void {
     readXPosts($this->channel, ['1']);
     $staleCache = Cache::get("wallet:{$this->wallet->id}:x-paid:post:".now('UTC')->toDateString());
     readXPosts($this->channel, ['2']);
@@ -111,7 +111,7 @@ test('a cache written before a later charge still counts that charge', function 
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
-test('a read on the next UTC day is charged again', function () {
+test('a read on the next UTC day is charged again', function (): void {
     readXPosts($this->channel, ['1']);
     $this->travelTo(now('UTC')->addDay()->startOfDay()->addMinute());
     $charge = readXPosts($this->channel, ['1']);
@@ -121,7 +121,7 @@ test('a read on the next UTC day is charged again', function () {
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
-test('a read on the next UTC day is charged again after the cache is lost', function () {
+test('a read on the next UTC day is charged again after the cache is lost', function (): void {
     readXPosts($this->channel, ['1']);
     $this->travelTo(now('UTC')->addDay()->startOfDay()->addMinute());
     Cache::flush();
@@ -129,7 +129,7 @@ test('a read on the next UTC day is charged again after the cache is lost', func
     expect(unpaidXPosts($this->wallet, ['1']))->toBe(['1']);
 });
 
-test('keeps resource types apart', function () {
+test('keeps resource types apart', function (): void {
     readXPosts($this->channel, ['1']);
     Cache::flush();
 
@@ -137,20 +137,20 @@ test('keeps resource types apart', function () {
         ->and(unpaidXPosts($this->wallet, ['1']))->toBe([]);
 });
 
-test('keeps wallets apart', function () {
+test('keeps wallets apart', function (): void {
     readXPosts($this->channel, ['1']);
     $other = SocialAccount::factory()->x()->create()->workspace->account->wallet;
 
     expect(unpaidXPosts($other, ['1']))->toBe(['1']);
 });
 
-test('refuses to read outside a transaction', function () {
+test('refuses to read outside a transaction', function (): void {
     DB::shouldReceive('transactionLevel')->once()->andReturn(0);
 
     XBilledResources::paidOn($this->wallet, XBilledResourceType::Post, now());
 })->throws(LogicException::class);
 
-test('settling a charge refuses any other change to its meta', function () {
+test('settling a charge refuses any other change to its meta', function (): void {
     $charge = app(ChargeWallet::class)->execute($this->wallet->account, Operation::XPostRead, 1, $this->channel, $this->channel->workspace, ['source' => 'test']);
 
     expect(fn () => $charge->update(['settled_at' => now(), 'meta' => ['source' => 'other', 'x_resources' => ['type' => 'post', 'ids' => ['1']]]]))
@@ -159,7 +159,7 @@ test('settling a charge refuses any other change to its meta', function () {
         ->toThrow(LogicException::class);
 });
 
-test('a failing cache counts as empty and is never written, so a re-read the same UTC day is still refunded', function () {
+test('a failing cache counts as empty and is never written, so a re-read the same UTC day is still refunded', function (): void {
     Cache::extend('failing', fn () => Cache::repository(new class extends ArrayStore
     {
         public function get($key): mixed
@@ -183,7 +183,7 @@ test('a failing cache counts as empty and is never written, so a re-read the sam
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
-test('a charge held just before midnight for a read sent after it records the ids under the new day', function () {
+test('a charge held just before midnight for a read sent after it records the ids under the new day', function (): void {
     $this->travelTo(now('UTC')->addDay()->startOfDay()->subSecond());
     $charge = app(ChargeWallet::class)->execute($this->wallet->account, Operation::XPostRead, 3, $this->channel, $this->channel->workspace);
     $this->travelTo(now('UTC')->addSeconds(2));
@@ -204,7 +204,7 @@ test('a charge held just before midnight for a read sent after it records the id
     expect(unpaidXPosts($this->wallet, ['1']))->toBe(['1']);
 });
 
-test('a charge settled up to a minute before the cache was written still counts, one settled earlier is left to the cache', function (int $secondsBefore, array $unpaid) {
+test('a charge settled up to a minute before the cache was written still counts, one settled earlier is left to the cache', function (int $secondsBefore, array $unpaid): void {
     $checkedAt = now('UTC')->addDay()->startOfDay()->addHours(12);
     $this->travelTo($checkedAt->subSeconds($secondsBefore));
     $charge = app(ChargeWallet::class)->execute($this->wallet->account, Operation::XPostRead, 1, $this->channel, $this->channel->workspace);

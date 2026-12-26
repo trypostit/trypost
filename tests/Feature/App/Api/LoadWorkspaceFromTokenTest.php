@@ -9,7 +9,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\HttpFoundation\Response;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config([
         'trypost.self_hosted' => false,
     ]);
@@ -20,14 +20,14 @@ beforeEach(function () {
     $this->plainToken = $result['plain_token'];
 });
 
-test('rejects api requests when the account has no app access', function () {
+test('rejects api requests when the account has no app access', function (): void {
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
         ->getJson(route('api.workspace.show'))
         ->assertStatus(Response::HTTP_PAYMENT_REQUIRED)
         ->assertJson(['message' => 'Active subscription required.']);
 });
 
-test('allows api requests for subscribed accounts', function () {
+test('allows api requests for subscribed accounts', function (): void {
     subscribeAccount($this->user->account);
 
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
@@ -35,7 +35,7 @@ test('allows api requests for subscribed accounts', function () {
         ->assertOk();
 });
 
-test('rejects a personal access token after its stored expiration', function () {
+test('rejects a personal access token after its stored expiration', function (): void {
     subscribeAccount($this->user->account);
 
     AccessToken::query()
@@ -51,7 +51,7 @@ test('rejects a personal access token after its stored expiration', function () 
         ->assertJson(['message' => 'Token expired.']);
 });
 
-test('allows personal access tokens without a subscription in self-hosted mode', function () {
+test('allows personal access tokens without a subscription in self-hosted mode', function (): void {
     config(['trypost.self_hosted' => true]);
 
     expect($this->user->account->subscribed(Account::SUBSCRIPTION_NAME))->toBeFalse();
@@ -61,7 +61,7 @@ test('allows personal access tokens without a subscription in self-hosted mode',
         ->assertOk();
 });
 
-test('allows scoped mcp oauth without a subscription in self-hosted mode', function () {
+test('allows scoped mcp oauth without a subscription in self-hosted mode', function (): void {
     config(['trypost.self_hosted' => true]);
 
     $issued = mcpBearerToken($this->user, $this->workspace);
@@ -81,7 +81,7 @@ test('allows scoped mcp oauth without a subscription in self-hosted mode', funct
     ])->assertSuccessful();
 });
 
-test('rejects a personal token after its owner is demoted from admin', function () {
+test('rejects a personal token after its owner is demoted from admin', function (): void {
     subscribeAccount($this->user->account);
 
     $admin = User::factory()->create(['account_id' => $this->user->account_id]);
@@ -97,7 +97,7 @@ test('rejects a personal token after its owner is demoted from admin', function 
         ->assertJson(['message' => 'Insufficient workspace permissions.']);
 });
 
-test('rejects a personal token after its owner is removed from the workspace', function () {
+test('rejects a personal token after its owner is removed from the workspace', function (): void {
     subscribeAccount($this->user->account);
 
     $admin = User::factory()->create(['account_id' => $this->user->account_id]);
@@ -113,7 +113,7 @@ test('rejects a personal token after its owner is removed from the workspace', f
         ->assertJson(['message' => 'Workspace access denied.']);
 });
 
-test('rejects mcp oauth grants on api routes for members who need approval', function () {
+test('rejects mcp oauth grants on api routes for members who need approval', function (): void {
     subscribeAccount($this->user->account);
 
     $requester = User::factory()->create(['account_id' => $this->user->account_id]);
@@ -127,7 +127,7 @@ test('rejects mcp oauth grants on api routes for members who need approval', fun
         ->assertJson(['message' => 'Personal access token required.']);
 });
 
-test('rejects scoped mcp oauth grants on api routes', function () {
+test('rejects scoped mcp oauth grants on api routes', function (): void {
     subscribeAccount($this->user->account);
 
     $member = User::factory()->create(['account_id' => $this->user->account_id]);
@@ -141,7 +141,7 @@ test('rejects scoped mcp oauth grants on api routes', function () {
         ->assertJson(['message' => 'Personal access token required.']);
 });
 
-test('rejects unscoped mcp oauth grants on api routes', function () {
+test('rejects unscoped mcp oauth grants on api routes', function (): void {
     subscribeAccount($this->user->account);
 
     $member = User::factory()->create(['account_id' => $this->user->account_id]);
@@ -155,7 +155,7 @@ test('rejects unscoped mcp oauth grants on api routes', function () {
         ->assertJson(['message' => 'Personal access token required.']);
 });
 
-test('rejects personal access tokens on the mcp endpoint', function () {
+test('rejects personal access tokens on the mcp endpoint', function (): void {
     subscribeAccount($this->user->account);
 
     $this->withHeaders([
@@ -175,7 +175,7 @@ test('rejects personal access tokens on the mcp endpoint', function () {
         ->assertJson(['message' => 'MCP OAuth authorization required.']);
 });
 
-test('rejects oauth grants without the mcp scope on the mcp endpoint', function () {
+test('rejects oauth grants without the mcp scope on the mcp endpoint', function (): void {
     subscribeAccount($this->user->account);
 
     $member = User::factory()->create(['account_id' => $this->user->account_id]);
@@ -199,7 +199,7 @@ test('rejects oauth grants without the mcp scope on the mcp endpoint', function 
     ])->assertForbidden();
 });
 
-test('allows scoped oauth grants for workspace members on the mcp endpoint', function () {
+test('allows scoped oauth grants for workspace members on the mcp endpoint', function (): void {
     subscribeAccount($this->user->account);
 
     $member = User::factory()->create(['account_id' => $this->user->account_id]);
@@ -223,7 +223,7 @@ test('allows scoped oauth grants for workspace members on the mcp endpoint', fun
     ])->assertSuccessful();
 });
 
-test('allows scoped oauth grants for members who need approval on the mcp endpoint', function () {
+test('allows scoped oauth grants for members who need approval on the mcp endpoint', function (): void {
     subscribeAccount($this->user->account);
 
     $requester = User::factory()->create(['account_id' => $this->user->account_id]);
@@ -247,7 +247,7 @@ test('allows scoped oauth grants for members who need approval on the mcp endpoi
     ])->assertSuccessful();
 });
 
-test('rejects a revoked personal access token on api routes', function () {
+test('rejects a revoked personal access token on api routes', function (): void {
     subscribeAccount($this->user->account);
 
     AccessToken::query()
@@ -262,7 +262,7 @@ test('rejects a revoked personal access token on api routes', function () {
         ->assertUnauthorized();
 });
 
-test('does not treat oauth tokens with a revoked client as personal access tokens', function () {
+test('does not treat oauth tokens with a revoked client as personal access tokens', function (): void {
     $issued = mcpBearerToken($this->user, $this->workspace);
     $token = $issued['token'];
     DB::table('oauth_clients')
@@ -275,12 +275,12 @@ test('does not treat oauth tokens with a revoked client as personal access token
         ->and($token->isActiveMcpGrant())->toBeFalse();
 });
 
-test('rejects api requests without a bearer token', function () {
+test('rejects api requests without a bearer token', function (): void {
     $this->getJson(route('api.workspace.show'))
         ->assertUnauthorized();
 });
 
-test('rejects mcp oauth without a bound workspace', function () {
+test('rejects mcp oauth without a bound workspace', function (): void {
     subscribeAccount($this->user->account);
 
     $issued = mcpBearerToken($this->user, $this->workspace);
@@ -303,7 +303,7 @@ test('rejects mcp oauth without a bound workspace', function () {
         ->assertJson(['message' => 'No workspace selected.']);
 });
 
-test('mcp oauth uses its bound workspace even when the user switched current workspace', function () {
+test('mcp oauth uses its bound workspace even when the user switched current workspace', function (): void {
     subscribeAccount($this->user->account);
 
     $otherWorkspace = Workspace::factory()->create([
@@ -336,7 +336,7 @@ test('mcp oauth uses its bound workspace even when the user switched current wor
     expect($issued['token']->fresh()->workspace_id)->toBe($this->workspace->id);
 });
 
-test('same mcp client can stay connected to two workspaces independently', function () {
+test('same mcp client can stay connected to two workspaces independently', function (): void {
     subscribeAccount($this->user->account);
 
     $workspaceB = Workspace::factory()->create([
@@ -379,7 +379,7 @@ test('same mcp client can stay connected to two workspaces independently', funct
         ->and($onB['token']->fresh()->workspace_id)->toBe($workspaceB->id);
 });
 
-test('rejects mcp oauth bound to a workspace the user no longer belongs to', function () {
+test('rejects mcp oauth bound to a workspace the user no longer belongs to', function (): void {
     subscribeAccount($this->user->account);
 
     $member = User::factory()->create(['account_id' => $this->user->account_id]);
@@ -406,7 +406,7 @@ test('rejects mcp oauth bound to a workspace the user no longer belongs to', fun
         ->assertJson(['message' => 'Workspace access denied.']);
 });
 
-test('personal access token uses its bound workspace even when the user switched current workspace', function () {
+test('personal access token uses its bound workspace even when the user switched current workspace', function (): void {
     subscribeAccount($this->user->account);
 
     $otherWorkspace = Workspace::factory()->create([
@@ -424,7 +424,7 @@ test('personal access token uses its bound workspace even when the user switched
         ->assertJsonPath('id', $this->workspace->id);
 });
 
-test('records last_used_at on the access token after a successful api request', function () {
+test('records last_used_at on the access token after a successful api request', function (): void {
     subscribeAccount($this->user->account);
 
     $token = AccessToken::query()
@@ -441,7 +441,7 @@ test('records last_used_at on the access token after a successful api request', 
     expect($token->fresh()->last_used_at)->not->toBeNull();
 });
 
-test('rejects an expired mcp oauth grant on the mcp endpoint', function () {
+test('rejects an expired mcp oauth grant on the mcp endpoint', function (): void {
     subscribeAccount($this->user->account);
 
     $issued = mcpBearerToken($this->user, $this->workspace);
@@ -464,7 +464,7 @@ test('rejects an expired mcp oauth grant on the mcp endpoint', function () {
         ->assertJson(['message' => 'Token expired.']);
 });
 
-test('the api rate limit is counted per workspace, not per ip', function () {
+test('the api rate limit is counted per workspace, not per ip', function (): void {
     subscribeAccount($this->user->account);
 
     $other = createApiTestToken();
@@ -490,7 +490,7 @@ test('the api rate limit is counted per workspace, not per ip', function () {
         ->assertOk();
 });
 
-test('a workspace query parameter does not break the api rate limiter', function () {
+test('a workspace query parameter does not break the api rate limiter', function (): void {
     subscribeAccount($this->user->account);
 
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
@@ -498,7 +498,7 @@ test('a workspace query parameter does not break the api rate limiter', function
         ->assertOk();
 });
 
-test('allows api requests during a trial without a card', function () {
+test('allows api requests during a trial without a card', function (): void {
     $this->user->account->update([
         'trial_ends_at' => now()->addDays(7),
     ]);

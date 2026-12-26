@@ -13,7 +13,7 @@ use App\Models\SocialAccount;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
     $this->account = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Bluesky]);
@@ -34,7 +34,7 @@ function threadReplyStoredMedia(Post $post): array
     return data_get($post->fresh()->meta, 'thread_replies.0.media', []);
 }
 
-test('a reply media url is hosted on create through api and mcp', function () {
+test('a reply media url is hosted on create through api and mcp', function (): void {
     $payload = [
         'content' => 'First',
         'social_account_id' => $this->account->id,
@@ -58,7 +58,7 @@ test('a reply media url is hosted on create through api and mcp', function () {
     }
 });
 
-test('a reply media url is hosted in a batch through api and mcp', function () {
+test('a reply media url is hosted in a batch through api and mcp', function (): void {
     $payload = [
         'status' => 'draft',
         'content' => 'First',
@@ -75,7 +75,7 @@ test('a reply media url is hosted in a batch through api and mcp', function () {
         ->and(threadReplyStoredMedia($targets[1]))->toHaveCount(1);
 });
 
-test('a reply media url is hosted on update through api and mcp', function () {
+test('a reply media url is hosted on update through api and mcp', function (): void {
     $posts = collect([0, 1])->map(function (): Post {
         return Post::factory()->forAccount($this->account, ContentType::BlueskyPost)->create(['user_id' => $this->user->id]);
     });
@@ -88,7 +88,7 @@ test('a reply media url is hosted on update through api and mcp', function () {
     }
 });
 
-test('an unreachable reply media url is refused instead of dropped through api and mcp', function () {
+test('an unreachable reply media url is refused instead of dropped through api and mcp', function (): void {
     $payload = [
         'content' => 'First',
         'social_account_id' => $this->account->id,

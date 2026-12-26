@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Account;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->runBackfill = function (): void {
         $migration = require database_path('migrations/2026_10_19_143226_add_lifecycle_to_accounts_table.php');
 
@@ -22,7 +22,7 @@ beforeEach(function () {
     };
 });
 
-test('marks accounts whose subscription went past checkout and trial', function (string $status, array $attributes) {
+test('marks accounts whose subscription went past checkout and trial', function (string $status, array $attributes): void {
     $account = Account::factory()->create();
     ($this->subscribe)($account, $status, $attributes);
 
@@ -36,7 +36,7 @@ test('marks accounts whose subscription went past checkout and trial', function 
     'cancelled after its trial' => ['canceled', ['trial_ends_at' => now()->subMonth(), 'ends_at' => now()->subDay()]],
 ]);
 
-test('leaves accounts that were never charged', function (string $status, array $attributes) {
+test('leaves accounts that were never charged', function (string $status, array $attributes): void {
     $account = Account::factory()->create();
     ($this->subscribe)($account, $status, $attributes);
 
@@ -52,7 +52,7 @@ test('leaves accounts that were never charged', function (string $status, array 
     'cancelled inside its trial' => ['canceled', ['trial_ends_at' => now()->addDays(3), 'ends_at' => now()->subDay()]],
 ]);
 
-test('keeps a first payment already recorded', function () {
+test('keeps a first payment already recorded', function (): void {
     $this->freezeTime();
     $account = Account::factory()->create();
     $account->forceFill(['first_paid_at' => now()->subYear()->startOfSecond()])->save();

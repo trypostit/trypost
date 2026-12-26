@@ -17,7 +17,7 @@ function faviconBytes(): string
     return str_repeat('A', 200);
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Cache::flush();
     $this->user = User::factory()->create();
     $workspace = Workspace::factory()->create([
@@ -30,7 +30,7 @@ beforeEach(function () {
     subscribeAccount($this->user->account);
 });
 
-test('a valid domain is fetched once, then served from the cache with the safety headers', function () {
+test('a valid domain is fetched once, then served from the cache with the safety headers', function (): void {
     Http::fake([faviconProviderUrl('example.com') => Http::response(faviconBytes(), 200, ['Content-Type' => 'image/png'])]);
 
     $first = $this->actingAs($this->user)->get(route('app.favicon', 'example.com'));
@@ -46,7 +46,7 @@ test('a valid domain is fetched once, then served from the cache with the safety
     Http::assertSentCount(1);
 });
 
-test('a definitive miss serves the default globe and is cached', function () {
+test('a definitive miss serves the default globe and is cached', function (): void {
     Http::fake([faviconProviderUrl('nothing.test') => Http::response('x', 200)]);
 
     $first = $this->actingAs($this->user)->get(route('app.favicon', 'nothing.test'));
@@ -57,7 +57,7 @@ test('a definitive miss serves the default globe and is cached', function () {
     Http::assertSentCount(1);
 });
 
-test('an invalid domain gets the default without any request', function () {
+test('an invalid domain gets the default without any request', function (): void {
     Http::fake();
 
     $response = $this->actingAs($this->user)->get(route('app.favicon', 'bad_host$!'));
@@ -66,7 +66,7 @@ test('an invalid domain gets the default without any request', function () {
     Http::assertNothingSent();
 });
 
-test('a transient failure is served as the default but not cached', function () {
+test('a transient failure is served as the default but not cached', function (): void {
     Http::fake([faviconProviderUrl('flaky.test') => Http::response('', 503)]);
 
     $this->actingAs($this->user)->get(route('app.favicon', 'flaky.test'))->assertOk()->assertHeader('Content-Type', 'image/svg+xml');
@@ -75,13 +75,13 @@ test('a transient failure is served as the default but not cached', function () 
     Http::assertSentCount(2);
 });
 
-test('an svg mislabelled as an icon is served as svg', function () {
+test('an svg mislabelled as an icon is served as svg', function (): void {
     $svg = '<svg xmlns="http://www.w3.org/2000/svg">'.str_repeat(' ', 150).'</svg>';
     Http::fake([faviconProviderUrl('vector.test') => Http::response($svg, 200, ['Content-Type' => 'image/x-icon'])]);
 
     $this->actingAs($this->user)->get(route('app.favicon', 'vector.test'))->assertHeader('Content-Type', 'image/svg+xml');
 });
 
-test('guests are redirected', function () {
+test('guests are redirected', function (): void {
     $this->get(route('app.favicon', 'example.com'))->assertRedirect();
 });

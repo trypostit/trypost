@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('repurpose_items', function (Blueprint $table) {
+        Schema::create('repurpose_items', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('repurpose_id')->constrained('repurposes')->cascadeOnDelete();
             $table->string('source_media_id');

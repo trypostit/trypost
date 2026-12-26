@@ -23,7 +23,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $this->travelTo('2026-09-30 12:00 UTC');
 
@@ -104,7 +104,7 @@ function buildSeries(SocialAccount $account, DateRange $range, WeekStart $weekSt
     return app(BuildChannelMetricSeries::class)->handle($account, $account->id, $range, $weekStart, $filter);
 }
 
-test('an Instagram channel gets daily post, follower and visibility series for both periods', function () {
+test('an Instagram channel gets daily post, follower and visibility series for both periods', function (): void {
     seriesPublication($this, $this->instagram, '2026-09-22 10:00:00', ['reach_count' => 100, 'views_count' => 300, ...profileVisits(4)]);
     seriesPublication($this, $this->instagram, '2026-09-22 18:00:00', ['reach_count' => 50, 'views_count' => 70, ...profileVisits(1)]);
     seriesPublication($this, $this->instagram, '2026-09-25 10:00:00', ['reach_count' => 10]);
@@ -138,7 +138,7 @@ test('an Instagram channel gets daily post, follower and visibility series for b
         ]);
 });
 
-test('followers carry the last count from before the window forward', function () {
+test('followers carry the last count from before the window forward', function (): void {
     seriesFollowers($this->instagram, '2026-08-01', 700);
     seriesFollowers($this->instagram, '2026-09-25', 760);
 
@@ -150,7 +150,7 @@ test('followers carry the last count from before the window forward', function (
         ->and($series['totals']['previous']['net_followers'])->toBe(0);
 });
 
-test('a single follower observation has no net change, in the series and in the summary', function () {
+test('a single follower observation has no net change, in the series and in the summary', function (): void {
     seriesFollowers($this->instagram, '2026-09-25', 800);
 
     $series = buildSeries($this->instagram, seriesRange('2026-09-21', '2026-09-27'));
@@ -168,7 +168,7 @@ test('a single follower observation has no net change, in the series and in the 
             ->etc());
 });
 
-test('availability resolved once for the request is reused by the series', function () {
+test('availability resolved once for the request is reused by the series', function (): void {
     seriesPublication($this, $this->instagram, '2026-09-22 10:00:00', ['reach_count' => 100]);
 
     $series = app(BuildChannelMetricSeries::class)->handle(
@@ -182,7 +182,7 @@ test('availability resolved once for the request is reused by the series', funct
         ->and($series['totals']['current']['views'])->toBe(0);
 });
 
-test('workspace follower rows carry the net change measured from the last count before the range', function () {
+test('workspace follower rows carry the net change measured from the last count before the range', function (): void {
     seriesFollowers($this->instagram, '2026-09-01', 900);
     seriesFollowers($this->instagram, '2026-09-25', 940);
     seriesFollowers($this->instagram, '2026-09-27', 930);
@@ -196,7 +196,7 @@ test('workspace follower rows carry the net change measured from the last count 
             ->etc());
 });
 
-test('a label narrows the post series but leaves followers account-wide', function () {
+test('a label narrows the post series but leaves followers account-wide', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     seriesPublication($this, $this->instagram, '2026-09-22 10:00:00', ['reach_count' => 100], $label);
     seriesPublication($this, $this->instagram, '2026-09-23 10:00:00', ['reach_count' => 30]);
@@ -215,7 +215,7 @@ test('a label narrows the post series but leaves followers account-wide', functi
         ->and($series['totals']['current']['net_followers'])->toBe(20);
 });
 
-test('a post type filter narrows the post series', function () {
+test('a post type filter narrows the post series', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     seriesPublication($this, $this->instagram, '2026-09-22 10:00:00', ['reach_count' => 100], $label);
     seriesPublication($this, $this->instagram, '2026-09-23 10:00:00', ['reach_count' => 30]);
@@ -228,7 +228,7 @@ test('a post type filter narrows the post series', function () {
         ->and($feed['totals']['current']['reach'])->toBe(130);
 });
 
-test('long ranges are bucketed by week ending on the viewer week start', function (WeekStart $weekStart, string $firstEnd) {
+test('long ranges are bucketed by week ending on the viewer week start', function (WeekStart $weekStart, string $firstEnd): void {
     seriesPublication($this, $this->instagram, '2026-06-01 10:00:00', ['reach_count' => 5]);
     seriesPublication($this, $this->instagram, '2026-09-29 10:00:00', ['reach_count' => 7]);
 
@@ -247,14 +247,14 @@ test('long ranges are bucketed by week ending on the viewer week start', functio
     'Sunday' => [WeekStart::Sunday, '2026-06-06'],
 ]);
 
-test('ranges up to the daily limit stay daily', function () {
+test('ranges up to the daily limit stay daily', function (): void {
     $series = buildSeries($this->instagram, seriesRange('2026-07-01', '2026-09-30'));
 
     expect($series['resolution'])->toBe('daily')
         ->and($series['current'])->toHaveCount(92);
 });
 
-test('a network without reach or views only offers posts and followers', function () {
+test('a network without reach or views only offers posts and followers', function (): void {
     $bluesky = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Bluesky]);
     seriesPublication($this, $bluesky, '2026-09-22 10:00:00', ['reactions_count' => 3]);
 
@@ -265,7 +265,7 @@ test('a network without reach or views only offers posts and followers', functio
         ->and($series['totals']['current'])->toBe(['posts' => 1, 'followers' => null, 'net_followers' => null]);
 });
 
-test('an X channel offers its impressions', function () {
+test('an X channel offers its impressions', function (): void {
     $x = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X]);
     seriesPublication($this, $x, '2026-09-22 10:00:00', ['impressions_count' => 900]);
 
@@ -275,7 +275,7 @@ test('an X channel offers its impressions', function () {
         ->and($series['totals']['current']['impressions'])->toBe(900);
 });
 
-test('the insights page defers the metric series and loads it with the page filters', function () {
+test('the insights page defers the metric series and loads it with the page filters', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     seriesPublication($this, $this->instagram, '2026-09-22 10:00:00', ['reach_count' => 100], $label);
     seriesPublication($this, $this->instagram, '2026-09-23 10:00:00', ['reach_count' => 30]);
@@ -295,7 +295,7 @@ test('the insights page defers the metric series and loads it with the page filt
                 ->has('metricSeries.previous', 2)));
 });
 
-test('the summary reports net new followers and an absolute followers change once there is history', function () {
+test('the summary reports net new followers and an absolute followers change once there is history', function (): void {
     seriesFollowers($this->instagram, '2026-09-10', 400);
     seriesFollowers($this->instagram, '2026-09-29', 430);
 
@@ -311,7 +311,7 @@ test('the summary reports net new followers and an absolute followers change onc
             ->etc());
 });
 
-test('quotes, reposts, clicks and impressions become summary tiles and table columns where collected', function () {
+test('quotes, reposts, clicks and impressions become summary tiles and table columns where collected', function (): void {
     $x = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X]);
     $publication = seriesPublication($this, $x, '2026-09-22 10:00:00', [
         'impressions_count' => 900,
@@ -338,7 +338,7 @@ test('quotes, reposts, clicks and impressions become summary tiles and table col
             ->etc());
 });
 
-test('the follower growth rate compares the last count of each month with the month before over twelve months', function () {
+test('the follower growth rate compares the last count of each month with the month before over twelve months', function (): void {
     seriesFollowers($this->instagram, '2025-09-20', 900);
     seriesFollowers($this->instagram, '2025-10-31', 1000);
     seriesFollowers($this->instagram, '2026-07-10', 1990);
@@ -360,7 +360,7 @@ test('the follower growth rate compares the last count of each month with the mo
         ->and($growth['previous'])->toEqual(2.5);
 });
 
-test('a month after a month without followers or with zero followers has no growth rate', function () {
+test('a month after a month without followers or with zero followers has no growth rate', function (): void {
     seriesFollowers($this->instagram, '2026-07-31', 0);
     seriesFollowers($this->instagram, '2026-08-31', 50);
 
@@ -371,7 +371,7 @@ test('a month after a month without followers or with zero followers has no grow
         ->and($growth['previous'])->toBeNull();
 });
 
-test('the deferred series carries the monthly growth rate, which ignores the page filters', function () {
+test('the deferred series carries the monthly growth rate, which ignores the page filters', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     seriesFollowers($this->instagram, '2026-07-31', 1000);
     seriesFollowers($this->instagram, '2026-08-31', 1100);
@@ -389,7 +389,7 @@ test('the deferred series carries the monthly growth rate, which ignores the pag
                 ->where('metricSeries.growth.previous', 10)));
 });
 
-test('a channel without follower history has no growth rate', function () {
+test('a channel without follower history has no growth rate', function (): void {
     seriesPublication($this, $this->instagram, '2026-09-22 10:00:00', ['reach_count' => 10]);
 
     $this->actingAs($this->user)
@@ -400,7 +400,7 @@ test('a channel without follower history has no growth rate', function () {
                 ->where('metricSeries.growth', null)));
 });
 
-test('a youtube channel gets only the selected period, with no previous period to compare', function () {
+test('a youtube channel gets only the selected period, with no previous period to compare', function (): void {
     $youtube = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::YouTube,

@@ -18,11 +18,11 @@ use App\Models\SocialAccount;
 use App\Support\Inbox\PlatformIdHash;
 use Illuminate\Support\Facades\Event;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->account = SocialAccount::factory()->bluesky()->create(['platform_user_id' => 'did:plc:me']);
 });
 
-test('removing a top-level comment removes its whole tree and drops the counters', function () {
+test('removing a top-level comment removes its whole tree and drops the counters', function (): void {
     $root = UpsertInboxMessage::execute($this->account, incomingComment('c1'));
     UpsertInboxMessage::execute($this->account, incomingComment('c2', 'c1'));
     Event::fake([InboxUpdated::class]);
@@ -34,7 +34,7 @@ test('removing a top-level comment removes its whole tree and drops the counters
     Event::assertDispatchedTimes(InboxUpdated::class, 1);
 });
 
-test('removing a nested reply keeps the rest of the tree', function () {
+test('removing a nested reply keeps the rest of the tree', function (): void {
     UpsertInboxMessage::execute($this->account, incomingComment('c1'));
     $reply = UpsertInboxMessage::execute($this->account, incomingComment('c2', 'c1'));
 
@@ -43,7 +43,7 @@ test('removing a nested reply keeps the rest of the tree', function () {
         ->and($reply->conversation->fresh()->open_count)->toBe(1);
 });
 
-test('removing an unknown id stores nothing and broadcasts nothing', function () {
+test('removing an unknown id stores nothing and broadcasts nothing', function (): void {
     Event::fake([InboxUpdated::class]);
 
     expect(RemoveInboxMessages::execute($this->account, ['never-seen']))->toBe(0)
@@ -51,7 +51,7 @@ test('removing an unknown id stores nothing and broadcasts nothing', function ()
     Event::assertNotDispatched(InboxUpdated::class);
 });
 
-test('removing twice keeps the first removal time', function () {
+test('removing twice keeps the first removal time', function (): void {
     $message = UpsertInboxMessage::execute($this->account, incomingComment('c1'));
     RemoveInboxMessages::execute($this->account, ['c1']);
     $first = $message->fresh()->removed_at;
@@ -64,7 +64,7 @@ test('removing twice keeps the first removal time', function () {
     Event::assertNotDispatched(InboxUpdated::class);
 });
 
-test('removal never crosses into another channel', function () {
+test('removal never crosses into another channel', function (): void {
     $other = SocialAccount::factory()->bluesky()->create();
     $mine = UpsertInboxMessage::execute($this->account, incomingComment('c1'));
     $theirs = UpsertInboxMessage::execute($other, incomingComment('c1'));
@@ -75,7 +75,7 @@ test('removal never crosses into another channel', function () {
         ->and($theirs->fresh()->removed_at)->not->toBeNull();
 });
 
-test('a removed reply reopens its tree even when a failed or sending reply is still there', function () {
+test('a removed reply reopens its tree even when a failed or sending reply is still there', function (): void {
     $root = UpsertInboxMessage::execute($this->account, incomingComment('c1'));
     InboxMessage::factory()->outbound()->for($root->conversation, 'conversation')->create([
         'social_account_id' => $this->account->id, 'parent_id' => $root->id, 'root_id' => $root->id,
@@ -89,7 +89,7 @@ test('a removed reply reopens its tree even when a failed or sending reply is st
     expect($root->fresh()->answered_at)->toBeNull();
 });
 
-test('a removed reply reopens only the messages it alone answered', function () {
+test('a removed reply reopens only the messages it alone answered', function (): void {
     $first = UpsertInboxMessage::execute($this->account, incomingComment('c1'));
     UpsertInboxMessage::execute($this->account, incomingComment('r1', 'c1', MessageDirection::Outbound, inboxTime('11:00')));
     $second = UpsertInboxMessage::execute($this->account, incomingComment('c2', 'r1', at: inboxTime('12:00')));
@@ -102,7 +102,7 @@ test('a removed reply reopens only the messages it alone answered', function () 
         ->and($second->fresh()->answered_at)->toBeNull();
 });
 
-test('a removed answer in a direct conversation reopens the messages before it', function () {
+test('a removed answer in a direct conversation reopens the messages before it', function (): void {
     $conversation = InboxConversation::factory()->for($this->account, 'socialAccount')->create(['kind' => ConversationKind::DirectMessage]);
     $inbound = InboxMessage::factory()->for($conversation, 'conversation')->create([
         'social_account_id' => $this->account->id, 'platform_message_id' => 'm1', 'platform_message_hash' => PlatformIdHash::hash('m1'),
@@ -118,7 +118,7 @@ test('a removed answer in a direct conversation reopens the messages before it',
     expect($inbound->fresh()->answered_at)->toBeNull();
 });
 
-test('a removed reply never counts a rejected reply as still answering', function () {
+test('a removed reply never counts a rejected reply as still answering', function (): void {
     $root = UpsertInboxMessage::execute($this->account, incomingComment('c1'));
     InboxMessage::factory()->outbound()->for($root->conversation, 'conversation')->create([
         'social_account_id' => $this->account->id, 'parent_id' => $root->id, 'root_id' => $root->id,
@@ -132,7 +132,7 @@ test('a removed reply never counts a rejected reply as still answering', functio
     expect($root->fresh()->answered_at)->toBeNull();
 });
 
-test('hiding a comment never crosses into another channel', function () {
+test('hiding a comment never crosses into another channel', function (): void {
     $other = SocialAccount::factory()->bluesky()->create();
     $mine = UpsertInboxMessage::execute($this->account, incomingComment('c1'));
     $theirs = UpsertInboxMessage::execute($other, incomingComment('c1'));
@@ -143,7 +143,7 @@ test('hiding a comment never crosses into another channel', function () {
         ->and($theirs->fresh()->hidden_at)->not->toBeNull();
 });
 
-test('a second reaction by the same person replaces their first and keeps the others', function () {
+test('a second reaction by the same person replaces their first and keeps the others', function (): void {
     $message = UpsertInboxMessage::execute($this->account, incomingComment('c1'));
 
     ReactToInboxMessages::execute($this->account, [

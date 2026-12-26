@@ -19,7 +19,7 @@ function signaturesPageOwner(): array
     return [$user, $workspace];
 }
 
-test('the signatures page without signatures shows only the centered illustration and a create button', function () {
+test('the signatures page without signatures shows only the centered illustration and a create button', function (): void {
     [$user] = signaturesPageOwner();
     $this->actingAs($user);
 
@@ -47,7 +47,7 @@ test('the signatures page without signatures shows only the centered illustratio
     $page->assertVisible('@create-signature-sheet')->assertNoJavaScriptErrors();
 });
 
-test('a signature search without results keeps the header and search and shows the illustration', function () {
+test('a signature search without results keeps the header and search and shows the illustration', function (): void {
     [$user, $workspace] = signaturesPageOwner();
     WorkspaceSignature::factory()->create(['workspace_id' => $workspace->id]);
     $this->actingAs($user);
@@ -65,7 +65,7 @@ test('a signature search without results keeps the header and search and shows t
         ->assertNoJavaScriptErrors();
 });
 
-test('clearing a signature search never flashes the no signatures state', function () {
+test('clearing a signature search never flashes the no signatures state', function (): void {
     [$user, $workspace] = signaturesPageOwner();
     $signature = WorkspaceSignature::factory()->create(['workspace_id' => $workspace->id]);
     $this->actingAs($user);
@@ -95,7 +95,7 @@ test('clearing a signature search never flashes the no signatures state', functi
     $page->assertVisible("@signature-row-{$signature->id}")->assertNoJavaScriptErrors();
 });
 
-test('the signatures empty state is never cut off on a short screen', function () {
+test('the signatures empty state is never cut off on a short screen', function (): void {
     [$user] = signaturesPageOwner();
     $this->actingAs($user);
 
@@ -118,7 +118,7 @@ test('the signatures empty state is never cut off on a short screen', function (
     $page->assertNoJavaScriptErrors();
 });
 
-test('a signature row opens the edit sheet and the delete confirmation only from its cog and trash, each with a short tooltip', function () {
+test('a signature row opens the edit sheet and the delete confirmation only from its cog and trash, each with a short tooltip', function (): void {
     [$user, $workspace] = signaturesPageOwner();
     $signature = WorkspaceSignature::factory()->create(['workspace_id' => $workspace->id]);
     $this->actingAs($user);

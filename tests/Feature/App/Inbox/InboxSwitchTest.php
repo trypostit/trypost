@@ -31,14 +31,14 @@ dataset('inbox channels', [
     'mastodon' => [fn () => SocialAccount::factory()->mastodon()->withDirectMessageScopes()->create(), [ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]],
 ]);
 
-test('with the inbox on, a channel that granted the scopes syncs its mentions and messages', function (Closure $channel, array $kinds) {
+test('with the inbox on, a channel that granted the scopes syncs its mentions and messages', function (Closure $channel, array $kinds): void {
     Queue::fake();
     setInboxNetworksEnabled(true);
 
     expect(app(InboxDrivers::class)->enabledKinds($channel()))->toBe($kinds);
 })->with('inbox channels');
 
-test('with the inbox on, the dispatcher queues every kind the channel granted', function (Closure $channel, array $kinds) {
+test('with the inbox on, the dispatcher queues every kind the channel granted', function (Closure $channel, array $kinds): void {
     Queue::fake();
     setInboxNetworksEnabled(true);
     $account = $channel();
@@ -50,7 +50,7 @@ test('with the inbox on, the dispatcher queues every kind the channel granted', 
     }
 })->with('inbox channels');
 
-test('with the inbox off, nothing syncs', function (Closure $channel) {
+test('with the inbox off, nothing syncs', function (Closure $channel): void {
     Queue::fake();
     $channel();
 
@@ -59,7 +59,7 @@ test('with the inbox off, nothing syncs', function (Closure $channel) {
     Queue::assertNotPushed(SyncInboxAccount::class);
 })->with('inbox channels');
 
-test('a threads channel connected before mentions were asked for keeps its comments and shows reconnect for mentions', function () {
+test('a threads channel connected before mentions were asked for keeps its comments and shows reconnect for mentions', function (): void {
     Queue::fake();
     setInboxNetworksEnabled(true);
     $account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create();
@@ -69,7 +69,7 @@ test('a threads channel connected before mentions were asked for keeps its comme
         ->and(app(InboxDrivers::class)->enabledKinds($account))->toBe([ConversationKind::Comment]);
 });
 
-test('with one network on, another network of the workspace stays out of the inbox', function () {
+test('with one network on, another network of the workspace stays out of the inbox', function (): void {
     Queue::fake();
     enableInboxOnlyFor(Platform::Bluesky);
     $bluesky = SocialAccount::factory()->bluesky()->create();
@@ -97,7 +97,7 @@ test('with one network on, another network of the workspace stays out of the inb
     $this->postJson(route('app.inbox.replies.store', $hidden->messages()->first()), ['text' => 'Thanks!'])->assertNotFound();
 });
 
-test('a network asks for its inbox scopes only while its own switch is on', function () {
+test('a network asks for its inbox scopes only while its own switch is on', function (): void {
     enableInboxOnlyFor(Platform::Threads);
     $account = Account::factory()->create();
 
@@ -106,7 +106,7 @@ test('a network asks for its inbox scopes only while its own switch is on', func
         ->and(ChannelPermissions::scopesForConsent(Platform::Facebook, $account))->not->toContain('pages_messaging');
 });
 
-test('with comments on and messages off, a channel that granted messages syncs and shows only its comments', function () {
+test('with comments on and messages off, a channel that granted messages syncs and shows only its comments', function (): void {
     Queue::fake();
     enableInboxOnlyFor(Platform::Instagram, InboxTab::Comments);
     $account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
@@ -123,7 +123,7 @@ test('with comments on and messages off, a channel that granted messages syncs a
     $this->actingAs($user->fresh())->get(route('app.inbox.conversations.show', $message))->assertNotFound();
 });
 
-test('with comments on and messages off, the direct messages of that network are left out of the counts and lists', function () {
+test('with comments on and messages off, the direct messages of that network are left out of the counts and lists', function (): void {
     enableInboxOnlyFor(Platform::Instagram, InboxTab::Comments);
     $account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
     $workspace = $account->workspace;
@@ -140,7 +140,7 @@ test('with comments on and messages off, the direct messages of that network are
         ->and(InboxConversation::query()->visibleInTab($workspace, InboxTab::Comments)->exists())->toBeTrue();
 });
 
-test('with only messages on, the channel subscribes to webhooks once its messages are backfilled', function () {
+test('with only messages on, the channel subscribes to webhooks once its messages are backfilled', function (): void {
     Queue::fake();
     enableInboxOnlyFor(Platform::Facebook, InboxTab::Messages);
     $account = SocialAccount::factory()->facebook()->withDirectMessageScopes()->create();

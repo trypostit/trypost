@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     $this->travelTo(CarbonImmutable::parse('2026-10-05 08:00', 'UTC'));
 
@@ -55,7 +55,7 @@ function approvalDecisionRequest(object $test): Collection
     ]);
 }
 
-test('approving every card of a request sends one email per post', function () {
+test('approving every card of a request sends one email per post', function (): void {
     $posts = approvalDecisionRequest($this);
 
     $posts->each(fn (Post $post) => ApprovePost::execute($post, $this->owner));
@@ -68,7 +68,7 @@ test('approving every card of a request sends one email per post', function () {
         ->toBe($posts->pluck('id')->sort()->values()->all());
 });
 
-test('rejecting sends the rejected email to the author', function () {
+test('rejecting sends the rejected email to the author', function (): void {
     $post = approvalDecisionRequest($this)->first();
 
     RejectPost::execute($post, $this->owner);
@@ -78,7 +78,7 @@ test('rejecting sends the rejected email to the author', function () {
         && $notification->mailable->postId === $post->id);
 });
 
-test('deciding your own post sends no decision email', function () {
+test('deciding your own post sends no decision email', function (): void {
     $post = approvalDecisionRequest($this)->first();
     $post->update(['user_id' => $this->owner->id, 'approval_requested_by' => $this->owner->id]);
 
@@ -87,7 +87,7 @@ test('deciding your own post sends no decision email', function () {
     Queue::assertNotPushed(SendNotification::class, fn (SendNotification $notification): bool => $notification->mailable instanceof PostRejected);
 });
 
-test('a decision email whose post was deleted is not sent', function () {
+test('a decision email whose post was deleted is not sent', function (): void {
     Mail::fake();
     $post = approvalDecisionRequest($this)->first();
     $notification = new SendNotification($this->requester, Type::Collaboration, new PostApproved($post->id, $this->owner, $this->requester));
@@ -118,7 +118,7 @@ function approvalDecisionEditedByRequester(object $test): Post
     return $post->refresh();
 }
 
-test('approving a post someone else edited emails the member who asked, not the author', function () {
+test('approving a post someone else edited emails the member who asked, not the author', function (): void {
     $post = approvalDecisionEditedByRequester($this);
 
     ApprovePost::execute($post, $this->owner);
@@ -127,7 +127,7 @@ test('approving a post someone else edited emails the member who asked, not the 
         && $notification->user->is($this->requester));
 });
 
-test('rejecting a post someone else edited emails the member who asked, not the author', function () {
+test('rejecting a post someone else edited emails the member who asked, not the author', function (): void {
     $post = approvalDecisionEditedByRequester($this);
 
     RejectPost::execute($post, workspaceMember($this->workspace, 'admin'));
@@ -136,7 +136,7 @@ test('rejecting a post someone else edited emails the member who asked, not the 
         && $notification->user->is($this->requester));
 });
 
-test('rejecting a post another approver already approved fails and sends no email', function () {
+test('rejecting a post another approver already approved fails and sends no email', function (): void {
     $post = approvalDecisionRequest($this)->first();
     $stale = Post::query()->findOrFail($post->id);
 
@@ -150,7 +150,7 @@ test('rejecting a post another approver already approved fails and sends no emai
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('saving a pending post in the composer after it was rejected fails and sends no approval', function () {
+test('saving a pending post in the composer after it was rejected fails and sends no approval', function (): void {
     $post = approvalDecisionRequest($this)->first();
     $stale = Post::query()->findOrFail($post->id);
 

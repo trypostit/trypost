@@ -6,7 +6,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceSignature;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create([]);
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
@@ -14,13 +14,13 @@ beforeEach(function () {
 });
 
 // Index tests
-test('signatures index requires authentication', function () {
+test('signatures index requires authentication', function (): void {
     $response = $this->get(route('app.signatures.index'));
 
     $response->assertRedirect(route('login'));
 });
 
-test('signatures index shows signatures for workspace', function () {
+test('signatures index shows signatures for workspace', function (): void {
     WorkspaceSignature::factory()->count(3)->create(['workspace_id' => $this->workspace->id]);
 
     $response = $this->actingAs($this->user)->get(route('app.signatures.index'));
@@ -33,7 +33,7 @@ test('signatures index shows signatures for workspace', function () {
     );
 });
 
-test('signatures index redirects if no workspace', function () {
+test('signatures index redirects if no workspace', function (): void {
     $this->user->update(['current_workspace_id' => null]);
 
     $response = $this->actingAs($this->user)->get(route('app.signatures.index'));
@@ -42,7 +42,7 @@ test('signatures index redirects if no workspace', function () {
 });
 
 // Store tests
-test('store signature requires authentication', function () {
+test('store signature requires authentication', function (): void {
     $response = $this->post(route('app.signatures.store'), [
         'name' => 'Marketing',
         'content' => '#marketing #digital #growth',
@@ -51,7 +51,7 @@ test('store signature requires authentication', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('store signature creates signature', function () {
+test('store signature creates signature', function (): void {
     $response = $this->actingAs($this->user)->from(route('app.signatures.index', ['search' => 'Mar']))->post(route('app.signatures.store'), [
         'name' => 'Marketing',
         'content' => '#marketing #digital #growth',
@@ -67,7 +67,7 @@ test('store signature creates signature', function () {
     ]);
 });
 
-test('composer creates signature with JSON without leaving the post', function () {
+test('composer creates signature with JSON without leaving the post', function (): void {
     $this->actingAs($this->user)
         ->postJson(route('app.signatures.store'), [
             'name' => 'Launch',
@@ -84,14 +84,14 @@ test('composer creates signature with JSON without leaving the post', function (
     ]);
 });
 
-test('composer gets JSON validation errors for invalid signature', function () {
+test('composer gets JSON validation errors for invalid signature', function (): void {
     $this->actingAs($this->user)
         ->postJson(route('app.signatures.store'), ['name' => '', 'content' => ''])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['name', 'content']);
 });
 
-test('store signature validates required fields', function () {
+test('store signature validates required fields', function (): void {
     $response = $this->actingAs($this->user)->post(route('app.signatures.store'), [
         'name' => '',
         'content' => '',
@@ -101,7 +101,7 @@ test('store signature validates required fields', function () {
 });
 
 // Update tests
-test('update signature requires authentication', function () {
+test('update signature requires authentication', function (): void {
     $signature = WorkspaceSignature::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $response = $this->put(route('app.signatures.update', $signature), [
@@ -112,7 +112,7 @@ test('update signature requires authentication', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('update signature updates the signature', function () {
+test('update signature updates the signature', function (): void {
     $signature = WorkspaceSignature::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $response = $this->actingAs($this->user)->from(route('app.signatures.index', ['search' => 'Upd']))->put(route('app.signatures.update', $signature), [
@@ -128,7 +128,7 @@ test('update signature updates the signature', function () {
     expect($signature->content)->toBe('#updated #content');
 });
 
-test('composer updates signature with JSON and keeps workspace isolation', function () {
+test('composer updates signature with JSON and keeps workspace isolation', function (): void {
     $signature = WorkspaceSignature::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)
@@ -153,7 +153,7 @@ test('composer updates signature with JSON and keeps workspace isolation', funct
         ->assertNotFound();
 });
 
-test('update signature returns 404 for other workspace signature', function () {
+test('update signature returns 404 for other workspace signature', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $signature = WorkspaceSignature::factory()->create(['workspace_id' => $otherWorkspace->id]);
 
@@ -166,7 +166,7 @@ test('update signature returns 404 for other workspace signature', function () {
 });
 
 // Destroy tests
-test('destroy signature requires authentication', function () {
+test('destroy signature requires authentication', function (): void {
     $signature = WorkspaceSignature::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $response = $this->delete(route('app.signatures.destroy', $signature));
@@ -174,7 +174,7 @@ test('destroy signature requires authentication', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('destroy signature deletes the signature', function () {
+test('destroy signature deletes the signature', function (): void {
     $signature = WorkspaceSignature::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $response = $this->actingAs($this->user)->from(route('app.signatures.index', ['search' => 'Del']))->delete(route('app.signatures.destroy', $signature));
@@ -184,7 +184,7 @@ test('destroy signature deletes the signature', function () {
     expect(WorkspaceSignature::find($signature->id))->toBeNull();
 });
 
-test('destroy signature returns 404 for other workspace signature', function () {
+test('destroy signature returns 404 for other workspace signature', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $signature = WorkspaceSignature::factory()->create(['workspace_id' => $otherWorkspace->id]);
 
@@ -193,7 +193,7 @@ test('destroy signature returns 404 for other workspace signature', function () 
     $response->assertNotFound();
 });
 
-test('signatures index filters by search query', function () {
+test('signatures index filters by search query', function (): void {
     WorkspaceSignature::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Marketing']);
     WorkspaceSignature::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Travel']);
     WorkspaceSignature::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Food']);
@@ -208,7 +208,7 @@ test('signatures index filters by search query', function () {
     );
 });
 
-test('signatures index search is case insensitive', function () {
+test('signatures index search is case insensitive', function (): void {
     WorkspaceSignature::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'MARKETING']);
     WorkspaceSignature::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Travel']);
 
@@ -221,7 +221,7 @@ test('signatures index search is case insensitive', function () {
     );
 });
 
-test('signatures index returns all when no search query', function () {
+test('signatures index returns all when no search query', function (): void {
     WorkspaceSignature::factory()->count(3)->create(['workspace_id' => $this->workspace->id]);
 
     $response = $this->actingAs($this->user)->get(route('app.signatures.index'));
@@ -234,7 +234,7 @@ test('signatures index returns all when no search query', function () {
 });
 
 // Member authorization tests
-test('member can create signature', function () {
+test('member can create signature', function (): void {
     $member = User::factory()->create(['account_id' => $this->workspace->account_id]);
     $this->workspace->members()->attach($member->id, membershipPivot('member'));
     $member->update(['current_workspace_id' => $this->workspace->id]);
@@ -248,7 +248,7 @@ test('member can create signature', function () {
     expect($this->workspace->signatures()->count())->toBe(1);
 });
 
-test('update signature validates required fields', function () {
+test('update signature validates required fields', function (): void {
     $signature = WorkspaceSignature::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $response = $this->actingAs($this->user)->put(route('app.signatures.update', $signature), []);
@@ -256,7 +256,7 @@ test('update signature validates required fields', function () {
     $response->assertSessionHasErrors(['name', 'content']);
 });
 
-test('a signature that fails validation returns to the page it came from with the errors', function () {
+test('a signature that fails validation returns to the page it came from with the errors', function (): void {
     $this->actingAs($this->user)
         ->from(route('app.signatures.index', ['search' => 'New']))
         ->post(route('app.signatures.store'), ['name' => '', 'content' => ''])
@@ -274,7 +274,7 @@ test('a signature that fails validation returns to the page it came from with th
     $this->assertDatabaseCount('workspace_signatures', 1);
 });
 
-test('signatures index says whether the workspace has any signature, independent of the search', function () {
+test('signatures index says whether the workspace has any signature, independent of the search', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.signatures.index'))
         ->assertInertia(fn ($page) => $page->where('hasData', false)->has('signatures.data', 0));

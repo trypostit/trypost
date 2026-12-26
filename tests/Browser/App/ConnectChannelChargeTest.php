@@ -20,7 +20,7 @@ use Laravel\Socialite\Two\User as SocialiteUser;
 use Stripe\Exception\CardException;
 use Stripe\Subscription as StripeSubscription;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 });
 
@@ -97,7 +97,7 @@ function openConnectFromChannels(User $user): mixed
     return $page;
 }
 
-test('connecting a channel past the included ones on the per-channel plan charges without asking', function () {
+test('connecting a channel past the included ones on the per-channel plan charges without asking', function (): void {
     $owner = channelChargeOwner(5);
     test()->mock(PreviewChannelCharge::class)->shouldNotReceive('execute');
     test()->mock(ApplyChannelCount::class)
@@ -117,7 +117,7 @@ test('connecting a channel past the included ones on the per-channel plan charge
     expect($owner->currentWorkspace->socialAccounts()->count())->toBe(6);
 });
 
-test('a legacy plan at its cap is asked to move before picking a network, and moves once the owner agrees', function () {
+test('a legacy plan at its cap is asked to move before picking a network, and moves once the owner agrees', function (): void {
     $owner = legacyOwnerAtCap();
     channelChargePreview();
     test()->mock(ApplyChannelCount::class)
@@ -155,7 +155,7 @@ test('a legacy plan at its cap is asked to move before picking a network, and mo
     $page->assertNoJavaScriptErrors();
 });
 
-test('declining the move closes the dialog without opening the networks', function () {
+test('declining the move closes the dialog without opening the networks', function (): void {
     $owner = legacyOwnerAtCap();
     channelChargePreview();
     test()->mock(ApplyChannelCount::class)->shouldNotReceive('movePlan');
@@ -168,7 +168,7 @@ test('declining the move closes the dialog without opening the networks', functi
     $page->assertMissing('@connect-channel-telegram')->assertNoJavaScriptErrors();
 });
 
-test('a declined card on the move says the plan did not change', function () {
+test('a declined card on the move says the plan did not change', function (): void {
     $owner = legacyOwnerAtCap();
     channelChargePreview();
     test()->mock(ApplyChannelCount::class)
@@ -185,7 +185,7 @@ test('a declined card on the move says the plan did not change', function () {
     $page->assertMissing('@connect-channel-telegram')->assertNoJavaScriptErrors();
 });
 
-test('an admin who is not the owner is told the owner has to move the plan', function () {
+test('an admin who is not the owner is told the owner has to move the plan', function (): void {
     $owner = legacyOwnerAtCap();
     $admin = User::factory()->create(['account_id' => $owner->account_id]);
     $owner->currentWorkspace->members()->attach($admin->id, membershipPivot('admin'));
@@ -200,7 +200,7 @@ test('an admin who is not the owner is told the owner has to move the plan', fun
         ->assertNoJavaScriptErrors();
 });
 
-test('telegram on the per-channel plan issues its code without asking', function () {
+test('telegram on the per-channel plan issues its code without asking', function (): void {
     config()->set('trypost.platforms.telegram.bot_username', 'TryPost_Bot');
     $owner = channelChargeOwner(5);
     test()->mock(PreviewChannelCharge::class)->shouldNotReceive('execute');
@@ -213,7 +213,7 @@ test('telegram on the per-channel plan issues its code without asking', function
     $page->assertMissing('@channel-charge-dialog')->assertNoJavaScriptErrors();
 });
 
-test('telegram shows why a channel cannot be added when the last payment failed', function () {
+test('telegram shows why a channel cannot be added when the last payment failed', function (): void {
     config()->set('trypost.platforms.telegram.bot_username', 'TryPost_Bot');
     $owner = channelChargeOwner(5);
     $owner->account->subscription('default')->update(['stripe_status' => StripeSubscription::STATUS_PAST_DUE]);
@@ -238,7 +238,7 @@ function finishFacebookPageFrom(User $owner): mixed
     return $page;
 }
 
-test('the move dialog says when the price could not load and loads it again on retry', function () {
+test('the move dialog says when the price could not load and loads it again on retry', function (): void {
     $owner = legacyOwnerAtCap();
     test()->mock(PreviewChannelCharge::class)->shouldReceive('execute')->andReturn(
         null,
@@ -260,7 +260,7 @@ test('the move dialog says when the price could not load and loads it again on r
         ->assertNoJavaScriptErrors();
 });
 
-test('a legacy plan at its cap reached straight from the network login asks on the confirmation page and connects once agreed', function () {
+test('a legacy plan at its cap reached straight from the network login asks on the confirmation page and connects once agreed', function (): void {
     $owner = legacyOwnerAtCap();
     channelChargePreview();
     test()->mock(ApplyChannelCount::class)->shouldReceive('execute')->once()
@@ -281,7 +281,7 @@ test('a legacy plan at its cap reached straight from the network login asks on t
     expect($owner->currentWorkspace->socialAccounts()->count())->toBe(31);
 });
 
-test('a refused card on the confirmation page says why and connects nothing', function () {
+test('a refused card on the confirmation page says why and connects nothing', function (): void {
     $owner = channelChargeOwner(5);
     test()->mock(ApplyChannelCount::class)->shouldReceive('execute')->andThrow(ChannelChargeRefused::chargeRefused(
         CardException::factory('Your card was declined.', 402, null, null, null, 'card_declined'),
@@ -295,7 +295,7 @@ test('a refused card on the confirmation page says why and connects nothing', fu
     expect($owner->currentWorkspace->socialAccounts()->count())->toBe(5);
 });
 
-test('a past due account on the confirmation page is told to update its card', function () {
+test('a past due account on the confirmation page is told to update its card', function (): void {
     $owner = channelChargeOwner(5);
     $owner->account->subscription('default')->update(['stripe_status' => StripeSubscription::STATUS_PAST_DUE]);
     test()->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
@@ -306,7 +306,7 @@ test('a past due account on the confirmation page is told to update its card', f
     $page->assertNoJavaScriptErrors();
 });
 
-test('a connect check that fails still opens the networks, and telegram then asks before moving a legacy plan', function () {
+test('a connect check that fails still opens the networks, and telegram then asks before moving a legacy plan', function (): void {
     config()->set('trypost.platforms.telegram.bot_username', 'TryPost_Bot');
     $owner = legacyOwnerAtCap();
     channelChargePreview();
@@ -328,7 +328,7 @@ test('a connect check that fails still opens the networks, and telegram then ask
     $page->assertNoJavaScriptErrors();
 });
 
-test('reconnecting a channel on a legacy plan at its cap never asks to move', function (bool $asOwner) {
+test('reconnecting a channel on a legacy plan at its cap never asks to move', function (bool $asOwner): void {
     config()->set('trypost.platforms.telegram.bot_username', 'TryPost_Bot');
     $owner = legacyOwnerAtCap();
     $expired = SocialAccount::factory()->telegram()->tokenExpired()->create(['workspace_id' => $owner->current_workspace_id, 'position' => -1]);

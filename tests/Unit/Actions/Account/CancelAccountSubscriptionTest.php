@@ -7,13 +7,13 @@ use App\Models\Account;
 use App\Models\User;
 use Laravel\Cashier\Subscription;
 
-test('cancel succeeds when there is no subscription', function () {
+test('cancel succeeds when there is no subscription', function (): void {
     $owner = User::factory()->create();
 
     expect(CancelAccountSubscription::execute($owner->account))->toBeTrue();
 });
 
-test('cancel returns false when stripe cancelNow fails', function () {
+test('cancel returns false when stripe cancelNow fails', function (): void {
     $owner = User::factory()->create();
     $account = $owner->account;
 
@@ -38,7 +38,7 @@ test('cancel returns false when stripe cancelNow fails', function () {
     expect(CancelAccountSubscription::execute($mockAccount))->toBeFalse();
 });
 
-test('cancel skips ended subscriptions', function () {
+test('cancel skips ended subscriptions', function (): void {
     $owner = User::factory()->create();
     $account = $owner->account;
 

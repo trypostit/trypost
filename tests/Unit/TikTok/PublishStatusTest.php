@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\TikTok\PublishStatus;
 
-test('publish status mirrors the tiktok status fetch values', function () {
+test('publish status mirrors the tiktok status fetch values', function (): void {
     expect(PublishStatus::cases())->toHaveCount(5)
         ->and(PublishStatus::ProcessingUpload->value)->toBe('PROCESSING_UPLOAD')
         ->and(PublishStatus::ProcessingDownload->value)->toBe('PROCESSING_DOWNLOAD')
@@ -13,7 +13,7 @@ test('publish status mirrors the tiktok status fetch values', function () {
         ->and(PublishStatus::Failed->value)->toBe('FAILED');
 });
 
-test('publish status tryFrom accepts known values and rejects unknown', function (string $value, ?PublishStatus $expected) {
+test('publish status tryFrom accepts known values and rejects unknown', function (string $value, ?PublishStatus $expected): void {
     expect(PublishStatus::tryFrom($value))->toBe($expected);
 })->with([
     ['PROCESSING_UPLOAD', PublishStatus::ProcessingUpload],

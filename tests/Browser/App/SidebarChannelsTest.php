@@ -28,7 +28,7 @@ function sidebarChannelsUser(string $role): User
     return $member->fresh();
 }
 
-test('admins see channels with settings and connect controls', function () {
+test('admins see channels with settings and connect controls', function (): void {
     $user = sidebarChannelsUser('admin');
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $this->actingAs($user);
@@ -44,7 +44,7 @@ test('admins see channels with settings and connect controls', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a channel publish link leads to that channel publish page', function () {
+test('a channel publish link leads to that channel publish page', function (): void {
     $user = sidebarChannelsUser('admin');
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $this->actingAs($user);
@@ -60,7 +60,7 @@ test('a channel publish link leads to that channel publish page', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('members see channels without admin controls', function () {
+test('members see channels without admin controls', function (): void {
     $user = sidebarChannelsUser('member');
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $this->actingAs($user);
@@ -74,7 +74,7 @@ test('members see channels without admin controls', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a lost connection is flagged on the channel', function () {
+test('a lost connection is flagged on the channel', function (): void {
     $user = sidebarChannelsUser('admin');
     $channel = SocialAccount::factory()->linkedin()->tokenExpired()->create(['workspace_id' => $user->current_workspace_id]);
     $this->actingAs($user);
@@ -87,7 +87,7 @@ test('a lost connection is flagged on the channel', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a lost connection shows one dot on the avatar for members who cannot reconnect', function () {
+test('a lost connection shows one dot on the avatar for members who cannot reconnect', function (): void {
     $user = sidebarChannelsUser('member');
     $channel = SocialAccount::factory()->linkedin()->tokenExpired()->create(['workspace_id' => $user->current_workspace_id]);
     $this->actingAs($user);
@@ -100,7 +100,7 @@ test('a lost connection shows one dot on the avatar for members who cannot recon
         ->assertNoJavaScriptErrors();
 });
 
-test('an empty workspace offers to connect a channel', function () {
+test('an empty workspace offers to connect a channel', function (): void {
     $this->actingAs(sidebarChannelsUser('admin'));
 
     $page = visit(route('app.posts.index'));
@@ -138,7 +138,7 @@ test('an empty workspace offers to connect a channel', function () {
     $page->assertVisible('@connect-channel-linkedin')->assertNoJavaScriptErrors();
 });
 
-test('the channel new-post shortcut opens the composer with that channel selected', function () {
+test('the channel new-post shortcut opens the composer with that channel selected', function (): void {
     $user = sidebarChannelsUser('admin');
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $other = SocialAccount::factory()->x()->create(['workspace_id' => $user->current_workspace_id]);
@@ -154,7 +154,7 @@ test('the channel new-post shortcut opens the composer with that channel selecte
         ->assertNoJavaScriptErrors();
 });
 
-test('the chevron expands and collapses a channel submenu with an animated grid row', function () {
+test('the chevron expands and collapses a channel submenu with an animated grid row', function (): void {
     $user = sidebarChannelsUser('admin');
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $this->actingAs($user);
@@ -184,7 +184,7 @@ test('the chevron expands and collapses a channel submenu with an animated grid 
     expect(parse_url((string) $page->script('window.location.href'), PHP_URL_PATH))->toBe(parse_url(route('app.posts.index'), PHP_URL_PATH));
 });
 
-test('the sidebar cannot be collapsed', function () {
+test('the sidebar cannot be collapsed', function (): void {
     $user = sidebarChannelsUser('admin');
     SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $this->actingAs($user);
@@ -205,7 +205,7 @@ test('the sidebar cannot be collapsed', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('an expanded channel shows its scheduled count on the Publish item', function () {
+test('an expanded channel shows its scheduled count on the Publish item', function (): void {
     $user = sidebarChannelsUser('admin');
     $channel = SocialAccount::factory()->threads()->create(['workspace_id' => $user->current_workspace_id]);
     $empty = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
@@ -233,7 +233,7 @@ test('an expanded channel shows its scheduled count on the Publish item', functi
         ->assertNoJavaScriptErrors();
 });
 
-test('keyboard focus reveals the channels header actions', function () {
+test('keyboard focus reveals the channels header actions', function (): void {
     $user = sidebarChannelsUser('member');
     SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $this->actingAs($user);
@@ -251,7 +251,7 @@ test('keyboard focus reveals the channels header actions', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('hovering anywhere on the sidebar reveals the channels header actions', function () {
+test('hovering anywhere on the sidebar reveals the channels header actions', function (): void {
     $user = sidebarChannelsUser('admin');
     SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $this->actingAs($user);
@@ -274,7 +274,7 @@ test('hovering anywhere on the sidebar reveals the channels header actions', fun
         ->assertNoJavaScriptErrors();
 });
 
-test('the repurposes item has no beta badge', function () {
+test('the repurposes item has no beta badge', function (): void {
     $this->actingAs(sidebarChannelsUser('admin'));
 
     $page = visit(route('app.posts.index'));
@@ -285,7 +285,7 @@ test('the repurposes item has no beta badge', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the channels search button shows its shortcut and opens the command palette', function () {
+test('the channels search button shows its shortcut and opens the command palette', function (): void {
     $user = sidebarChannelsUser('admin');
     SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $this->actingAs($user);
@@ -314,7 +314,7 @@ test('the channels search button shows its shortcut and opens the command palett
     $page->click('@sidebar-channels-search')->assertNoJavaScriptErrors();
 });
 
-test('the channels settings and connect actions show a tooltip above them', function (string $action) {
+test('the channels settings and connect actions show a tooltip above them', function (string $action): void {
     $user = sidebarChannelsUser('admin');
     $user->update(['theme' => 'dark']);
     SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
@@ -338,7 +338,7 @@ test('the channels settings and connect actions show a tooltip above them', func
     $page->assertNoJavaScriptErrors();
 })->with(['settings']);
 
-test('only the channel list scrolls while the main nav and the footer stay fixed', function () {
+test('only the channel list scrolls while the main nav and the footer stay fixed', function (): void {
     $user = sidebarChannelsUser('admin');
     $channels = SocialAccount::factory()->linkedin()->count(20)->create(['workspace_id' => $user->current_workspace_id]);
     $this->actingAs($user);
@@ -377,7 +377,7 @@ test('only the channel list scrolls while the main nav and the footer stay fixed
     $page->assertNoJavaScriptErrors();
 });
 
-test('the collapsed sidebar shows every channel network badge without clipping it', function () {
+test('the collapsed sidebar shows every channel network badge without clipping it', function (): void {
     $user = sidebarChannelsUser('admin');
     $channels = collect([
         SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]),
@@ -416,7 +416,7 @@ test('the collapsed sidebar shows every channel network badge without clipping i
     $page->assertNoJavaScriptErrors();
 });
 
-test('a long channel name stops before its post count and ends in an ellipsis', function () {
+test('a long channel name stops before its post count and ends in an ellipsis', function (): void {
     $user = sidebarChannelsUser('admin');
     $channel = SocialAccount::factory()->linkedin()->create([
         'workspace_id' => $user->current_workspace_id,
@@ -442,7 +442,7 @@ test('a long channel name stops before its post count and ends in an ellipsis', 
     $page->assertNoJavaScriptErrors();
 });
 
-test('the sidebar shows twenty-five channels and loads twenty-five more as the list scrolls', function () {
+test('the sidebar shows twenty-five channels and loads twenty-five more as the list scrolls', function (): void {
     $user = sidebarChannelsUser('admin');
     $channels = SocialAccount::factory()->linkedin()->count(30)
         ->sequence(fn ($sequence): array => ['position' => $sequence->index])
@@ -462,7 +462,7 @@ test('the sidebar shows twenty-five channels and loads twenty-five more as the l
     $page->assertNoJavaScriptErrors();
 });
 
-test('the current channel shows in the sidebar when it is the twenty-sixth', function () {
+test('the current channel shows in the sidebar when it is the twenty-sixth', function (): void {
     $user = sidebarChannelsUser('admin');
     $channels = SocialAccount::factory()->linkedin()->count(30)
         ->sequence(fn ($sequence): array => ['position' => $sequence->index])
@@ -476,7 +476,7 @@ test('the current channel shows in the sidebar when it is the twenty-sixth', fun
     $page->assertNoJavaScriptErrors();
 });
 
-test('reordering while only part of the sidebar is drawn keeps every channel in the saved order', function () {
+test('reordering while only part of the sidebar is drawn keeps every channel in the saved order', function (): void {
     $user = sidebarChannelsUser('admin');
     $channels = SocialAccount::factory()->linkedin()->count(30)
         ->sequence(fn ($sequence): array => ['position' => $sequence->index])

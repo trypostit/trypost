@@ -12,7 +12,7 @@ use App\Models\Workspace;
 use App\Services\Social\InstagramPublisher;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
 
@@ -33,7 +33,7 @@ beforeEach(function () {
     ]);
 });
 
-test('each Meta platform reads its own Graph API', function (Platform $platform, string $configKey, string $host) {
+test('each Meta platform reads its own Graph API', function (Platform $platform, string $configKey, string $host): void {
     expect($platform->graphApiUrl())->toBe(config($configKey))->toContain($host);
 })->with([
     'instagram via facebook' => [Platform::InstagramFacebook, 'trypost.platforms.instagram-facebook.graph_api', 'graph.facebook.com'],
@@ -42,42 +42,42 @@ test('each Meta platform reads its own Graph API', function (Platform $platform,
     'threads' => [Platform::Threads, 'trypost.platforms.threads.graph_api', 'graph.threads.net'],
 ]);
 
-test('instagram facebook platform has correct label', function () {
+test('instagram facebook platform has correct label', function (): void {
     expect(Platform::InstagramFacebook->label())
         ->toBe('Instagram (Facebook Business)');
 });
 
-test('instagram facebook shares same content types as instagram', function () {
+test('instagram facebook shares same content types as instagram', function (): void {
     expect(ContentType::defaultFor(Platform::InstagramFacebook))
         ->toBe(ContentType::InstagramFeed);
 });
 
-test('instagram facebook platform has correct media types', function () {
+test('instagram facebook platform has correct media types', function (): void {
     $types = Platform::InstagramFacebook->allowedMediaTypes();
 
     expect($types)->toBe(Platform::Instagram->allowedMediaTypes());
 });
 
-test('instagram facebook platform has correct max content length', function () {
+test('instagram facebook platform has correct max content length', function (): void {
     expect(Platform::InstagramFacebook->maxContentLength())
         ->toBe(Platform::Instagram->maxContentLength());
 });
 
-test('instagram facebook platform has correct max images', function () {
+test('instagram facebook platform has correct max images', function (): void {
     expect(Platform::InstagramFacebook->maxImages())
         ->toBe(Platform::Instagram->maxImages());
 });
 
-test('instagram facebook does not support text only', function () {
+test('instagram facebook does not support text only', function (): void {
     expect(Platform::InstagramFacebook->supportsTextOnly())->toBeFalse();
 });
 
-test('instagram facebook has its own queue', function () {
+test('instagram facebook has its own queue', function (): void {
     expect(Platform::InstagramFacebook->queue())
         ->toBe('social-instagram-facebook');
 });
 
-test('instagram facebook publisher uses graph.facebook.com', function () {
+test('instagram facebook publisher uses graph.facebook.com', function (): void {
     $post = Post::factory()->forAccount($this->instagramFacebookAccount)->create([
         'user_id' => $this->user->id,
         'content' => 'Test post via Facebook Business',
@@ -118,7 +118,7 @@ test('instagram facebook publisher uses graph.facebook.com', function () {
     });
 });
 
-test('instagram standalone publisher uses graph.instagram.com', function () {
+test('instagram standalone publisher uses graph.instagram.com', function (): void {
     $standaloneAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Instagram,
@@ -168,13 +168,13 @@ test('instagram standalone publisher uses graph.instagram.com', function () {
     });
 });
 
-test('instagram facebook does not refresh token', function () {
+test('instagram facebook does not refresh token', function (): void {
     // InstagramFacebook uses page tokens that don't expire
     expect($this->instagramFacebookAccount->refresh_token)->toBeNull();
     expect($this->instagramFacebookAccount->token_expires_at)->toBeNull();
 });
 
-test('instagram facebook platform is included in all queues', function () {
+test('instagram facebook platform is included in all queues', function (): void {
     $queues = Platform::allQueues();
     expect($queues)->toContain('social-instagram-facebook');
 });

@@ -22,7 +22,7 @@ function workspaceAwaitingBackfill(Locale $locale): Workspace
     return Workspace::factory()->create(['account_id' => $user->account_id, 'user_id' => $user->id]);
 }
 
-test('the backfill seeds three stages in the owner locale for every workspace without stages', function () {
+test('the backfill seeds three stages in the owner locale for every workspace without stages', function (): void {
     $english = workspaceAwaitingBackfill(Locale::English);
     $portuguese = workspaceAwaitingBackfill(Locale::PortugueseBrazil);
 
@@ -41,7 +41,7 @@ test('the backfill seeds three stages in the owner locale for every workspace wi
         ]);
 });
 
-test('the backfill leaves workspaces that already have stages alone and is safe to run twice', function () {
+test('the backfill leaves workspaces that already have stages alone and is safe to run twice', function (): void {
     $customized = workspaceAwaitingBackfill(Locale::English);
     IdeaStage::factory()->create(['workspace_id' => $customized->id, 'name' => 'Mine', 'position' => 0]);
     $fresh = workspaceAwaitingBackfill(Locale::English);

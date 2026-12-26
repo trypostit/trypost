@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([RevokeGoogleGrant::class]);
 
     $this->user = User::factory()->create();
@@ -60,7 +60,7 @@ function storedAnalyticsOf(Workspace $workspace, Platform $platform, string $pla
     ];
 }
 
-test('disconnecting a youtube channel deletes its stored youtube data', function () {
+test('disconnecting a youtube channel deletes its stored youtube data', function (): void {
     $channel = youtubeChannelIn($this->workspace);
     $stored = storedAnalyticsOf($this->workspace, Platform::YouTube, 'UC-channel', $channel);
 
@@ -71,7 +71,7 @@ test('disconnecting a youtube channel deletes its stored youtube data', function
     $this->assertDatabaseMissing('analytics_sync_states', ['id' => $stored['state']->id]);
 });
 
-test('disconnecting a youtube channel keeps the stored data of another network and of the same channel in another workspace', function () {
+test('disconnecting a youtube channel keeps the stored data of another network and of the same channel in another workspace', function (): void {
     $channel = youtubeChannelIn($this->workspace);
     $otherNetwork = storedAnalyticsOf($this->workspace, Platform::Instagram, 'UC-channel');
     $otherWorkspace = storedAnalyticsOf(Workspace::factory()->create(), Platform::YouTube, 'UC-channel');
@@ -85,7 +85,7 @@ test('disconnecting a youtube channel keeps the stored data of another network a
     }
 });
 
-test('disconnecting a youtube channel deletes its avatar file and its uploads playlist', function () {
+test('disconnecting a youtube channel deletes its avatar file and its uploads playlist', function (): void {
     Storage::fake();
     Storage::put('avatars/channel.jpg', 'image');
     $channel = youtubeChannelIn($this->workspace, ['avatar_url' => 'avatars/channel.jpg']);
@@ -97,7 +97,7 @@ test('disconnecting a youtube channel deletes its avatar file and its uploads pl
     expect(Cache::has("analytics:youtube-uploads:{$channel->id}:UC-channel"))->toBeFalse();
 });
 
-test('disconnecting a youtube channel deletes the avatar files its older posts still show', function () {
+test('disconnecting a youtube channel deletes the avatar files its older posts still show', function (): void {
     Storage::fake();
     Storage::put('avatars/channel.jpg', 'image');
     Storage::put('avatars/channel-before-reconnect.jpg', 'image');
@@ -110,7 +110,7 @@ test('disconnecting a youtube channel deletes the avatar files its older posts s
     Storage::assertMissing('avatars/channel.jpg');
 });
 
-test('disconnecting a youtube channel keeps an avatar file another channel stores', function () {
+test('disconnecting a youtube channel keeps an avatar file another channel stores', function (): void {
     Storage::fake();
     Storage::put('avatars/channel.jpg', 'image');
     $channel = youtubeChannelIn($this->workspace, ['avatar_url' => 'avatars/channel.jpg']);
@@ -121,7 +121,7 @@ test('disconnecting a youtube channel keeps an avatar file another channel store
     Storage::assertExists('avatars/channel.jpg');
 });
 
-test('disconnecting a youtube channel queues the revocation of its google grant', function () {
+test('disconnecting a youtube channel queues the revocation of its google grant', function (): void {
     $channel = youtubeChannelIn($this->workspace);
 
     $this->actingAs($this->user)->delete(route('app.channels.disconnect', $channel))->assertRedirect();
@@ -132,7 +132,7 @@ test('disconnecting a youtube channel queues the revocation of its google grant'
     expect(new RevokeGoogleGrant(Platform::YouTube, 'google-user', 'refresh-secret'))->toBeInstanceOf(ShouldBeEncrypted::class);
 });
 
-test('a youtube disconnect that fails revokes nothing and keeps the stored data', function () {
+test('a youtube disconnect that fails revokes nothing and keeps the stored data', function (): void {
     $channel = youtubeChannelIn($this->workspace);
     ['publication' => $publication] = storedAnalyticsOf($this->workspace, Platform::YouTube, 'UC-channel', $channel);
     app()->forgetInstance('queue');
@@ -147,7 +147,7 @@ test('a youtube disconnect that fails revokes nothing and keeps the stored data'
     $this->assertModelExists($publication);
 });
 
-test('a youtube disconnect that fails keeps the avatar file', function () {
+test('a youtube disconnect that fails keeps the avatar file', function (): void {
     Storage::fake();
     Storage::put('avatars/channel.jpg', 'image');
     $channel = youtubeChannelIn($this->workspace, ['avatar_url' => 'avatars/channel.jpg']);
@@ -159,7 +159,7 @@ test('a youtube disconnect that fails keeps the avatar file', function () {
     expect($channel->fresh()->getRawOriginal('avatar_url'))->toBe('avatars/channel.jpg');
 });
 
-test('disconnecting a youtube channel keeps an avatar file a post of another channel still shows', function () {
+test('disconnecting a youtube channel keeps an avatar file a post of another channel still shows', function (): void {
     Storage::fake();
     Storage::put('avatars/channel.jpg', 'image');
     $channel = youtubeChannelIn($this->workspace, ['avatar_url' => 'avatars/channel.jpg']);
@@ -170,7 +170,7 @@ test('disconnecting a youtube channel keeps an avatar file a post of another cha
     Storage::assertExists('avatars/channel.jpg');
 });
 
-test('channels of one google account disconnected one by one revoke the grant only with the last', function () {
+test('channels of one google account disconnected one by one revoke the grant only with the last', function (): void {
     Http::fake([config('trypost.platforms.youtube.oauth_api').'/revoke' => Http::response()]);
     $channels = collect(['UC-one', 'UC-two', 'UC-three'])
         ->map(fn (string $channelId): SocialAccount => youtubeChannelIn($this->workspace, ['platform_user_id' => $channelId]));
@@ -186,7 +186,7 @@ test('channels of one google account disconnected one by one revoke the grant on
     expect($revokesAfterEach->all())->toBe([0, 0, 1]);
 });
 
-test('disconnecting a google business channel queues the revocation of its google grant', function () {
+test('disconnecting a google business channel queues the revocation of its google grant', function (): void {
     $channel = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::GoogleBusiness,
@@ -200,7 +200,7 @@ test('disconnecting a google business channel queues the revocation of its googl
         && $job->token === 'business-refresh');
 });
 
-test('disconnecting a channel of another network revokes nothing', function () {
+test('disconnecting a channel of another network revokes nothing', function (): void {
     $channel = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Instagram]);
 
     $this->actingAs($this->user)->delete(route('app.channels.disconnect', $channel))->assertRedirect();
@@ -208,7 +208,7 @@ test('disconnecting a channel of another network revokes nothing', function () {
     Queue::assertNotPushed(RevokeGoogleGrant::class);
 });
 
-test('deleting a workspace deletes its youtube data and revokes its youtube and google business grants', function () {
+test('deleting a workspace deletes its youtube data and revokes its youtube and google business grants', function (): void {
     Storage::fake();
     Storage::put('avatars/channel.jpg', 'image');
     $channel = youtubeChannelIn($this->workspace, ['avatar_url' => 'avatars/channel.jpg']);
@@ -229,7 +229,7 @@ test('deleting a workspace deletes its youtube data and revokes its youtube and 
         && $job->googleUserId === 'business-user');
 });
 
-test('deleting the account owner deletes the youtube data of their workspaces and revokes the grant', function () {
+test('deleting the account owner deletes the youtube data of their workspaces and revokes the grant', function (): void {
     $channel = youtubeChannelIn($this->workspace);
     $stored = storedAnalyticsOf($this->workspace, Platform::YouTube, 'UC-channel', $channel);
 

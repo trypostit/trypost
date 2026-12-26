@@ -13,7 +13,7 @@ use Inertia\Testing\AssertableInertia;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
@@ -28,7 +28,7 @@ beforeEach(function () {
     ]);
 });
 
-test('x authorize url uses the current host and pkce', function () {
+test('x authorize url uses the current host and pkce', function (): void {
     $response = $this->actingAs($this->user)->get(route('app.social.x.connect'));
 
     expect(urldecode((string) $response->headers->get('Location')))
@@ -37,7 +37,7 @@ test('x authorize url uses the current host and pkce', function () {
         ->toContain('offline.access');
 });
 
-test('x connect redirects to oauth provider', function () {
+test('x connect redirects to oauth provider', function (): void {
     $driverMock = Mockery::mock();
     $driverMock->shouldReceive('scopes')->andReturnSelf();
     $driverMock->shouldReceive('with')->with([])->andReturnSelf();
@@ -57,7 +57,7 @@ test('x connect redirects to oauth provider', function () {
     expect(PendingConnection::current()?->workspaceId())->toBe($this->workspace->id);
 });
 
-test('x oauth callback creates account', function () {
+test('x oauth callback creates account', function (): void {
     startSocialConnect($this->workspace, Platform::X);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -95,7 +95,7 @@ test('x oauth callback creates account', function () {
     ]);
 });
 
-test('x oauth callback stores the subscription tier', function () {
+test('x oauth callback stores the subscription tier', function (): void {
     startSocialConnect($this->workspace, Platform::X);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -122,7 +122,7 @@ test('x oauth callback stores the subscription tier', function () {
     Http::assertSentCount(1);
 });
 
-test('x callback fails with expired session', function () {
+test('x callback fails with expired session', function (): void {
     // No session data - simulating expired session
 
     $this->actingAs($this->user)
@@ -136,7 +136,7 @@ test('x callback fails with expired session', function () {
         );
 });
 
-test('user can connect multiple x accounts', function () {
+test('user can connect multiple x accounts', function (): void {
 
     SocialAccount::factory()->x()->create([
         'workspace_id' => $this->workspace->id,
@@ -167,7 +167,7 @@ test('user can connect multiple x accounts', function () {
     expect($this->workspace->socialAccounts()->where('platform', Platform::X)->count())->toBe(2);
 });
 
-test('x callback reconnects the original card', function () {
+test('x callback reconnects the original card', function (): void {
     $account = SocialAccount::factory()->x()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => '123456789',
@@ -202,7 +202,7 @@ test('x callback reconnects the original card', function () {
         ->and($account->fresh()->username)->toBe('testuser');
 });
 
-test('x callback handles oauth errors gracefully', function () {
+test('x callback handles oauth errors gracefully', function (): void {
     startSocialConnect($this->workspace, Platform::X);
 
     $mock = Mockery::mock();
@@ -219,7 +219,7 @@ test('x callback handles oauth errors gracefully', function () {
     expect(socialConnectFailure())->toBe('error_connecting');
 });
 
-test('x reconnect that authorizes another account says so', function () {
+test('x reconnect that authorizes another account says so', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::X,

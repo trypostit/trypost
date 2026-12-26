@@ -31,7 +31,7 @@ function choosePreference(mixed $page, string $testid, string $value, string $sa
     waitFor($page, "@preferences-saved-{$savedField}");
 }
 
-test('the preferences page lists every preference and is linked from the settings sidebar', function () {
+test('the preferences page lists every preference and is linked from the settings sidebar', function (): void {
     $this->actingAs(preferencesUser());
 
     $page = visit(route('app.profile.edit'));
@@ -48,7 +48,7 @@ test('the preferences page lists every preference and is linked from the setting
         ->assertNoJavaScriptErrors();
 });
 
-test('choosing dark applies it at once and the server renders it on the next load', function () {
+test('choosing dark applies it at once and the server renders it on the next load', function (): void {
     $user = preferencesUser();
     $this->actingAs($user);
 
@@ -64,7 +64,7 @@ test('choosing dark applies it at once and the server renders it on the next loa
         ->assertNoJavaScriptErrors();
 });
 
-test('the system theme follows the operating system', function () {
+test('the system theme follows the operating system', function (): void {
     $this->actingAs(preferencesUser(['theme' => Theme::System]));
 
     $dark = visit(route('app.settings.preferences'))->inDarkMode();
@@ -77,7 +77,7 @@ test('the system theme follows the operating system', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the language picker suggests the browser language, filters as you type and changes the language in place', function () {
+test('the language picker suggests the browser language, filters as you type and changes the language in place', function (): void {
     $user = preferencesUser(['locale' => Locale::English]);
     $this->actingAs($user);
     $toastAppears = "(async () => { for (let i = 0; i < 20; i++) { if (document.querySelector('[data-sonner-toast]')) return true; await new Promise((r) => setTimeout(r, 50)); } return false; })();";
@@ -118,7 +118,7 @@ test('the language picker suggests the browser language, filters as you type and
     expect($user->fresh()->locale)->toBe(Locale::PortugueseBrazil);
 });
 
-test('a zone that is the user, browser and channel zone is suggested once with every reason', function () {
+test('a zone that is the user, browser and channel zone is suggested once with every reason', function (): void {
     $user = preferencesUser(['timezone' => 'Europe/Warsaw']);
     $warsawNames = ['Warsaw LinkedIn', 'Warsaw X', 'Warsaw Bluesky', 'Warsaw Threads'];
     collect($warsawNames)->each(fn (string $name) => SocialAccount::factory()->linkedin()->create([
@@ -178,7 +178,7 @@ test('a zone that is the user, browser and channel zone is suggested once with e
     $page->assertNoJavaScriptErrors();
 });
 
-test('without channels the picker shows no empty group, search filters both groups and picking a zone saves it', function () {
+test('without channels the picker shows no empty group, search filters both groups and picking a zone saves it', function (): void {
     $user = preferencesUser(['timezone' => 'UTC']);
     $this->actingAs($user);
 
@@ -202,7 +202,7 @@ test('without channels the picker shows no empty group, search filters both grou
     expect($user->fresh()->timezone)->toBe('Pacific/Auckland');
 });
 
-test('the time format offers two clocks, keeps its value after a language change and shows meridiem hours on the calendar', function () {
+test('the time format offers two clocks, keeps its value after a language change and shows meridiem hours on the calendar', function (): void {
     $user = preferencesUser(['locale' => Locale::English, 'time_format' => TimeFormat::TwentyFourHour]);
     $this->actingAs($user);
     $toastAppears = "(async () => { for (let i = 0; i < 20; i++) { if (document.querySelector('[data-sonner-toast]')) return true; await new Promise((r) => setTimeout(r, 50)); } return false; })();";
@@ -233,7 +233,7 @@ test('the time format offers two clocks, keeps its value after a language change
         ->assertNoJavaScriptErrors();
 });
 
-test('the time zone search ignores accents and matches each word typed', function () {
+test('the time zone search ignores accents and matches each word typed', function (): void {
     $user = preferencesUser(['timezone' => 'UTC']);
     $this->actingAs($user);
 
@@ -250,7 +250,7 @@ test('the time zone search ignores accents and matches each word typed', functio
         ->assertNoJavaScriptErrors();
 });
 
-test('the time zone search matches the offset shown next to each zone', function () {
+test('the time zone search matches the offset shown next to each zone', function (): void {
     $user = preferencesUser(['timezone' => 'UTC']);
     $this->actingAs($user);
 

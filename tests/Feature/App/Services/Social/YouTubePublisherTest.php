@@ -37,7 +37,7 @@ function fakeYouTubeUpload(array $responses = []): YouTubePublisher
     return new YouTubePublisher;
 }
 
-test('youtube description rejects stored invalid data before network work', function (mixed $description, string $key) {
+test('youtube description rejects stored invalid data before network work', function (mixed $description, string $key): void {
     Http::fake();
     $this->socialAccount->update(['token_expires_at' => now()->subHour()]);
     $this->post->update(['meta' => ['description' => $description]]);
@@ -51,7 +51,7 @@ test('youtube description rejects stored invalid data before network work', func
     'invalid metadata type' => [['invalid'], 'posts.form.youtube.description_invalid'],
 ]);
 
-test('youtube description reaches the resumable upload request', function (?string $description, string $expected) {
+test('youtube description reaches the resumable upload request', function (?string $description, string $expected): void {
     $this->post->update([
         'content' => 'Short title',
         'media' => [[
@@ -109,7 +109,7 @@ test('youtube description reaches the resumable upload request', function (?stri
     'non-breaking spaces' => ["\u{00A0}\u{00A0}", 'Short title'],
 ]);
 
-test('youtube description builds independent upload metadata', function () {
+test('youtube description builds independent upload metadata', function (): void {
     $media = [[
         'id' => 'video-1',
         'type' => 'video',
@@ -152,7 +152,7 @@ test('youtube description builds independent upload metadata', function () {
     }
 });
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
 
@@ -177,12 +177,12 @@ beforeEach(function () {
     $this->publisher = new YouTubePublisher;
 });
 
-test('youtube publisher throws exception when no media', function () {
+test('youtube publisher throws exception when no media', function (): void {
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(Exception::class, 'YouTube Shorts requires a video to publish.');
 });
 
-test('youtube publisher cleans up unusable downloads without starting an upload', function (int $status, string $body, string $message) {
+test('youtube publisher cleans up unusable downloads without starting an upload', function (int $status, string $body, string $message): void {
     $this->post->update([
         'media' => [[
             'id' => 'video-1',
@@ -213,7 +213,7 @@ test('youtube publisher cleans up unusable downloads without starting an upload'
     'incomplete download' => [200, 'video', 'Downloaded video is too small or empty'],
 ]);
 
-test('a dropped video download waits for the publish retry ladder', function () {
+test('a dropped video download waits for the publish retry ladder', function (): void {
     Log::spy();
     $this->post->update(['media' => [[
         'id' => 'v', 'url' => 'https://example.com/video.mp4', 'mime_type' => 'video/mp4', 'original_filename' => 'v.mp4',
@@ -229,7 +229,7 @@ test('a dropped video download waits for the publish retry ladder', function () 
     Log::shouldNotHaveReceived('error', ['YouTube upload failed', Mockery::any()]);
 });
 
-test('youtube publisher throws exception for non-video content', function () {
+test('youtube publisher throws exception for non-video content', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -246,7 +246,7 @@ test('youtube publisher throws exception for non-video content', function () {
         ->toThrow(Exception::class, 'YouTube Shorts only supports video content.');
 });
 
-test('youtube publisher refreshes token when expired', function () {
+test('youtube publisher refreshes token when expired', function (): void {
     $this->socialAccount->update(['token_expires_at' => now()->subHour()]);
 
     $this->post->update([
@@ -284,7 +284,7 @@ test('youtube publisher refreshes token when expired', function () {
     expect($this->socialAccount->access_token)->toBe('new-access-token');
 });
 
-test('youtube publisher throws exception when no refresh token available', function () {
+test('youtube publisher throws exception when no refresh token available', function (): void {
     $this->socialAccount->update([
         'token_expires_at' => now()->subHour(),
         'refresh_token' => null,
@@ -306,7 +306,7 @@ test('youtube publisher throws exception when no refresh token available', funct
         ->toThrow(TokenExpiredException::class, 'No refresh token available for YouTube account');
 });
 
-test('youtube publisher reports Google upload errors', function (string $url, int $status, string $reason, string $exception, string $message) {
+test('youtube publisher reports Google upload errors', function (string $url, int $status, string $reason, string $exception, string $message): void {
     $this->post->update([
         'media' => [
             [
@@ -353,7 +353,7 @@ test('youtube publisher reports Google upload errors', function (string $url, in
     ],
 ]);
 
-test('youtube publisher throws exception with null content', function () {
+test('youtube publisher throws exception with null content', function (): void {
     $this->post->update(['meta' => ['description' => 'A valid description is not a title']]);
     $this->post->update([
         'content' => null,
@@ -372,7 +372,7 @@ test('youtube publisher throws exception with null content', function () {
         ->toThrow(Exception::class, __('posts.form.youtube.title_required'));
 });
 
-test('youtube publisher derives the title from the first non-empty line like the composer', function (string $content, string $expected) {
+test('youtube publisher derives the title from the first non-empty line like the composer', function (string $content, string $expected): void {
     expect(YouTubeMetadata::title(null, $content))->toBe($expected);
 })->with([
     'single line' => ['My awesome short video', 'My awesome short video'],
@@ -382,7 +382,7 @@ test('youtube publisher derives the title from the first non-empty line like the
     'cuts at 100 characters' => [str_repeat('A', 200), str_repeat('A', 100)],
 ]);
 
-test('youtube publisher counts an accented title in characters, not bytes', function () {
+test('youtube publisher counts an accented title in characters, not bytes', function (): void {
     foreach (range(0, 11) as $pad) {
         $title = YouTubeMetadata::title(null, str_repeat('a', $pad).str_repeat('ação ', 30));
 
@@ -396,7 +396,7 @@ test('youtube publisher counts an accented title in characters, not bytes', func
         ->and(YouTubeMetadata::title(null, $accented))->toBe(mb_substr($accented, 0, 100));
 });
 
-test('the published fallback title matches the title the composer fills in for the same caption', function () {
+test('the published fallback title matches the title the composer fills in for the same caption', function (): void {
     $caption = '<p></p><p>First &amp; best</p><p>Second</p>';
 
     expect(YouTubeMetadata::title(null, app(ContentSanitizer::class)->sanitize($caption, Platform::YouTube)))
@@ -415,7 +415,7 @@ function youtubeVideoPost(mixed $test, array $meta): void
     ]);
 }
 
-test('youtube metadata reaches videos.insert', function () {
+test('youtube metadata reaches videos.insert', function (): void {
     youtubeVideoPost($this, [
         'title' => 'My explicit title',
         'category_id' => '27',
@@ -448,7 +448,7 @@ test('youtube metadata reaches videos.insert', function () {
     });
 });
 
-test('a youtube post without metadata publishes with today defaults', function () {
+test('a youtube post without metadata publishes with today defaults', function (): void {
     youtubeVideoPost($this, []);
     $publisher = fakeYouTubeUpload();
 
@@ -472,7 +472,7 @@ test('a youtube post without metadata publishes with today defaults', function (
     });
 });
 
-test('a stored invalid youtube title fails before any upload', function () {
+test('a stored invalid youtube title fails before any upload', function (): void {
     youtubeVideoPost($this, ['title' => 'a <b> title']);
     Http::fake();
 
@@ -481,7 +481,7 @@ test('a stored invalid youtube title fails before any upload', function () {
     Http::assertNothingSent();
 });
 
-test('an explicit youtube title publishes a post without content', function () {
+test('an explicit youtube title publishes a post without content', function (): void {
     youtubeVideoPost($this, ['title' => 'Only a title']);
     $this->post->update(['content' => null]);
     $publisher = fakeYouTubeUpload();
@@ -499,7 +499,7 @@ test('an explicit youtube title publishes a post without content', function () {
     });
 });
 
-test('a long youtube content becomes the description while the title stays short', function () {
+test('a long youtube content becomes the description while the title stays short', function (): void {
     youtubeVideoPost($this, []);
     $this->post->update(['content' => str_repeat('word ', 400)]);
     $publisher = fakeYouTubeUpload();
@@ -518,7 +518,7 @@ test('a long youtube content becomes the description while the title stays short
     });
 });
 
-test('a Google server error before the final chunk retries the upload', function (string $url, array $video) {
+test('a Google server error before the final chunk retries the upload', function (string $url, array $video): void {
     Log::spy();
     $this->post->update(['media' => [$video]]);
     $publisher = fakeYouTubeUpload([
@@ -543,7 +543,7 @@ test('a Google server error before the final chunk retries the upload', function
     ],
 ]);
 
-test('a Google backendError below 500 retries the upload without an http status', function () {
+test('a Google backendError below 500 retries the upload without an http status', function (): void {
     $publisher = fakeYouTubeUpload([
         'https://youtube.googleapis.com/upload/youtube/v3/videos*' => Http::response([
             'error' => ['code' => 400, 'message' => 'Backend Error', 'errors' => [['reason' => 'backendError', 'message' => 'Backend Error']]],
@@ -557,7 +557,7 @@ test('a Google backendError below 500 retries the upload without an http status'
         ->toThrow(fn (PlatformUnavailableException $exception) => expect($exception->httpStatus)->toBeNull());
 });
 
-test('a Google server error on the final chunk fails without retrying because the video may exist', function () {
+test('a Google server error on the final chunk fails without retrying because the video may exist', function (): void {
     $this->post->update(['media' => [[
         'id' => 'v', 'url' => 'https://example.com/video.mp4', 'mime_type' => 'video/mp4', 'original_filename' => 'v.mp4',
     ]]]);
@@ -568,7 +568,7 @@ test('a Google server error on the final chunk fails without retrying because th
     ]);
 
     expect(fn () => $publisher->publish($this->post->fresh()))
-        ->toThrow(function (YouTubePublishException $exception) {
+        ->toThrow(function (YouTubePublishException $exception): void {
             expect($exception->category)->toBe(ErrorCategory::ServerError)
                 ->and($exception->userMessage)->toBe(__('posts.errors.youtube.upload_unconfirmed'))
                 ->and($exception->platformErrorCode)->toBe('backendError');

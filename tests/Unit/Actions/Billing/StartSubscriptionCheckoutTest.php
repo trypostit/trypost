@@ -59,11 +59,11 @@ function checkoutCustomerBuilder(): SubscriptionBuilder
     return $builder;
 }
 
-afterEach(function () {
+afterEach(function (): void {
     ApiRequestor::setHttpClient(null);
 });
 
-test('redirect keeps the attribution metadata on the stripe customer, not on the subscription', function () {
+test('redirect keeps the attribution metadata on the stripe customer, not on the subscription', function (): void {
 
     $account = Account::factory()->create();
     Workspace::factory()->create(['account_id' => $account->id]);
@@ -143,7 +143,7 @@ test('redirect keeps the attribution metadata on the stripe customer, not on the
         ->and($response->getStatusCode())->toBe(Response::HTTP_FOUND);
 });
 
-test('redirect sends no metadata for an account whose owner left every field empty', function () {
+test('redirect sends no metadata for an account whose owner left every field empty', function (): void {
 
     $account = Account::factory()->create();
     Workspace::factory()->create(['account_id' => $account->id]);
@@ -171,7 +171,7 @@ test('redirect sends no metadata for an account whose owner left every field emp
     app(StartSubscriptionCheckout::class)->redirect($accountMock, 'price_monthly_test', $cancelUrl);
 });
 
-test('redirect cuts an oversized click id to the stripe metadata limit', function () {
+test('redirect cuts an oversized click id to the stripe metadata limit', function (): void {
 
     $account = Account::factory()->create();
     Workspace::factory()->create(['account_id' => $account->id]);
@@ -192,7 +192,7 @@ test('redirect cuts an oversized click id to the stripe metadata limit', functio
     app(StartSubscriptionCheckout::class)->redirect($accountMock, 'price_monthly_test', route('app.welcome'));
 });
 
-test('checkout session carries the plan and interval of a yearly price', function () {
+test('checkout session carries the plan and interval of a yearly price', function (): void {
 
     $plan = Plan::where('slug', Slug::Workspaces)->firstOrFail();
     $plan->update([
@@ -232,7 +232,7 @@ test('checkout session carries the plan and interval of a yearly price', functio
     );
 });
 
-test('redirect clears a leftover plan_id before opening checkout', function () {
+test('redirect clears a leftover plan_id before opening checkout', function (): void {
 
     $workspaces = Plan::where('slug', Slug::Workspaces)->firstOrFail();
     $account = Account::factory()->create(['plan_id' => $workspaces->id]);
@@ -259,7 +259,7 @@ test('redirect clears a leftover plan_id before opening checkout', function () {
     expect($account->fresh()->plan_id)->toBeNull();
 });
 
-test('redirect creates a new stripe customer with the owner email, the owner name and the metadata', function () {
+test('redirect creates a new stripe customer with the owner email, the owner name and the metadata', function (): void {
     config([
         'cashier.secret' => 'sk_test_fake',
     ]);
@@ -294,7 +294,7 @@ test('redirect creates a new stripe customer with the owner email, the owner nam
         ->and($account->fresh()->stripe_id)->toBe('cus_new');
 });
 
-test('redirect updates an existing stripe customer with the current details and metadata', function () {
+test('redirect updates an existing stripe customer with the current details and metadata', function (): void {
     config([
         'cashier.secret' => 'sk_test_fake',
     ]);
@@ -328,7 +328,7 @@ test('redirect updates an existing stripe customer with the current details and 
         ->and($account->fresh()->stripe_id)->toBe('cus_existing');
 });
 
-test('stores the offer id and slug in subscription and checkout metadata', function () {
+test('stores the offer id and slug in subscription and checkout metadata', function (): void {
 
     $plan = Plan::where('slug', Slug::Channels)->firstOrFail();
     $plan->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
@@ -370,7 +370,7 @@ test('stores the offer id and slug in subscription and checkout metadata', funct
     );
 });
 
-test('redirect uses the offer it is given and never looks one up', function () {
+test('redirect uses the offer it is given and never looks one up', function (): void {
 
     $plan = Plan::where('slug', Slug::Channels)->firstOrFail();
     $plan->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
@@ -409,7 +409,7 @@ test('redirect uses the offer it is given and never looks one up', function () {
     );
 });
 
-test('redirect skips the offer on a yearly price', function () {
+test('redirect skips the offer on a yearly price', function (): void {
 
     $plan = Plan::where('slug', Slug::Channels)->firstOrFail();
     $plan->update([
@@ -444,7 +444,7 @@ test('redirect skips the offer on a yearly price', function () {
     );
 });
 
-test('redirect gives the trial of the offer it is given', function () {
+test('redirect gives the trial of the offer it is given', function (): void {
     $plan = Plan::where('slug', Slug::Channels)->firstOrFail();
     $plan->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
 
@@ -471,7 +471,7 @@ test('redirect gives the trial of the offer it is given', function () {
     app(StartSubscriptionCheckout::class)->redirect($accountMock, 'price_channels_monthly', route('app.welcome.plan'), $plan, $offer);
 });
 
-test('redirect from a generic trial charges at once and keeps the trial plan', function () {
+test('redirect from a generic trial charges at once and keeps the trial plan', function (): void {
     $plan = Plan::where('slug', Slug::Channels)->firstOrFail();
     $plan->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
     $trialEndsAt = now()->addDays(4)->startOfSecond();
@@ -498,7 +498,7 @@ test('redirect from a generic trial charges at once and keeps the trial plan', f
     expect($account->fresh()->plan_id)->toBe($plan->id);
 });
 
-test('redirect tracks checkout.started on the owner with the plan, interval and offer', function () {
+test('redirect tracks checkout.started on the owner with the plan, interval and offer', function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test']);
     Bus::fake([CaptureAccountEvent::class]);
     $plan = Plan::where('slug', Slug::Channels)->firstOrFail();
@@ -528,7 +528,7 @@ test('redirect tracks checkout.started on the owner with the plan, interval and 
         && $job->properties === ['plan_name' => 'Socials', 'interval' => 'monthly', 'offer' => 'bf26']);
 });
 
-test('redirect gives no offer to a plan that does not bill per channel', function () {
+test('redirect gives no offer to a plan that does not bill per channel', function (): void {
     $workspaces = Plan::where('slug', Slug::Workspaces)->firstOrFail();
     $workspaces->update(['stripe_monthly_price_id' => 'price_workspaces_monthly']);
 
@@ -551,7 +551,7 @@ test('redirect gives no offer to a plan that does not bill per channel', functio
     app(StartSubscriptionCheckout::class)->redirect($accountMock, 'price_workspaces_monthly', route('app.billing.index'), $workspaces, Offer::factory()->blackFriday()->create());
 });
 
-test('checkout session carries the affiliate referral from the affonso cookie', function (?string $cookie, ?string $expected) {
+test('checkout session carries the affiliate referral from the affonso cookie', function (?string $cookie, ?string $expected): void {
     request()->cookies->set('affonso_referral', $cookie);
 
     $account = Account::factory()->create();
@@ -580,7 +580,7 @@ test('checkout session carries the affiliate referral from the affonso cookie', 
     'an empty cookie' => ['', null],
 ]);
 
-test('checkout session carries the owner id affonso matches to the signup lead', function () {
+test('checkout session carries the owner id affonso matches to the signup lead', function (): void {
     $account = Account::factory()->create();
     Workspace::factory()->create(['account_id' => $account->id]);
     $owner = User::factory()->create(['account_id' => $account->id, 'referral_source' => null]);
@@ -603,7 +603,7 @@ test('checkout session carries the owner id affonso matches to the signup lead',
     app(StartSubscriptionCheckout::class)->redirect($accountMock, 'price_monthly_test', route('app.welcome.plan'));
 });
 
-test('a per-channel plan checks out every channel the account already holds, and at least one', function (int $channels, int $quantity) {
+test('a per-channel plan checks out every channel the account already holds, and at least one', function (int $channels, int $quantity): void {
     $plan = Plan::where('slug', Slug::Channels)->firstOrFail();
     $plan->update(['stripe_monthly_price_id' => 'price_channels_monthly']);
 
@@ -630,7 +630,7 @@ test('a per-channel plan checks out every channel the account already holds, and
     'seven channels' => [7, 7],
 ]);
 
-test('a legacy plan checks out a single seat', function () {
+test('a legacy plan checks out a single seat', function (): void {
     $plan = Plan::where('slug', Slug::Socials)->firstOrFail();
     $plan->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
 

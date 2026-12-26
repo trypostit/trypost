@@ -9,7 +9,7 @@ use App\Mcp\Tools\Workspace\GetWorkspaceTool;
 use App\Models\SocialAccount;
 use App\Models\User;
 
-beforeEach(function () {
+beforeEach(function (): void {
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
 });
 
@@ -19,7 +19,7 @@ function accountLimitMcpAccounts(User $user): array
 
     TryPostServer::actingAs($user)->tool(ListSocialAccountsTool::class, [])
         ->assertOk()
-        ->assertStructuredContent(function ($json) use (&$accounts) {
+        ->assertStructuredContent(function ($json) use (&$accounts): void {
             $accounts = $json->toArray()['social_accounts'];
             $json->etc();
         });
@@ -33,7 +33,7 @@ function accountLimitMcpWorkspace(User $user): array
 
     TryPostServer::actingAs($user)->tool(GetWorkspaceTool::class, [])
         ->assertOk()
-        ->assertStructuredContent(function ($json) use (&$workspace) {
+        ->assertStructuredContent(function ($json) use (&$workspace): void {
             $workspace = $json->toArray();
             $json->etc();
         });
@@ -41,7 +41,7 @@ function accountLimitMcpWorkspace(User $user): array
     return $workspace;
 }
 
-test('each account lists its own text limit through api and mcp', function () {
+test('each account lists its own text limit through api and mcp', function (): void {
     $longX = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X, 'meta' => ['x_subscription_type' => 'Premium']]);
     $plainX = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X, 'meta' => []]);
     $linkedin = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn]);
@@ -56,7 +56,7 @@ test('each account lists its own text limit through api and mcp', function () {
     }
 });
 
-test('the workspace says what the caller may do through mcp', function (string $access, array $expected) {
+test('the workspace says what the caller may do through mcp', function (string $access, array $expected): void {
     $member = User::factory()->create(['account_id' => $this->workspace->account_id]);
     $this->workspace->members()->attach($member->id, membershipPivot($access));
     $member->update(['current_workspace_id' => $this->workspace->id]);
@@ -68,14 +68,14 @@ test('the workspace says what the caller may do through mcp', function (string $
     'member who needs approval' => ['approval', ['is_admin' => false, 'requires_approval' => true, 'publishes_directly' => false]],
 ]);
 
-test('the workspace owner is an admin who publishes directly through api and mcp', function () {
+test('the workspace owner is an admin who publishes directly through api and mcp', function (): void {
     $expected = ['is_admin' => true, 'requires_approval' => false, 'publishes_directly' => true];
 
     expect($this->withHeaders(parityApi($this->token))->getJson(route('api.workspace.show'))->assertOk()->json('me'))->toBe($expected)
         ->and(accountLimitMcpWorkspace($this->user)['me'])->toBe($expected);
 });
 
-test('each x account says whether it has long posts and which badge it shows through api and mcp', function () {
+test('each x account says whether it has long posts and which badge it shows through api and mcp', function (): void {
     $premium = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X, 'meta' => ['x_subscription_type' => 'Premium', 'x_verified_type' => 'blue']]);
     $basic = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X, 'meta' => ['x_subscription_type' => 'Basic']]);
     $government = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X, 'meta' => ['x_verified_type' => 'government']]);

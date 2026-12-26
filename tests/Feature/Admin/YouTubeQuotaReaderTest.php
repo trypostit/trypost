@@ -13,7 +13,7 @@ use GuzzleHttp\HandlerStack;
 use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set('admin.quotas.youtube', [
         'enabled' => true,
         'project_id' => 'trypost-test',
@@ -40,7 +40,7 @@ function adminFakeGoogleMonitoring(array $bodies, array &$sent = []): GoogleClie
     return $client;
 }
 
-test('reads each series\' latest point, whole or decimal, and an empty point as zero', function () {
+test('reads each series\' latest point, whole or decimal, and an empty point as zero', function (): void {
     $sent = [];
     $client = adminFakeGoogleMonitoring([['timeSeries' => [
         ['metric' => ['labels' => ['quota_metric' => 'youtube.googleapis.com/default']], 'resource' => ['labels' => ['service' => 'youtube.googleapis.com']], 'points' => [['value' => ['int64Value' => '3200']]]],
@@ -59,13 +59,13 @@ test('reads each series\' latest point, whole or decimal, and an empty point as 
         ->and((string) $sent[0]['request']->getUri())->toContain('projects/trypost-test/timeSeries');
 });
 
-test('reads no series when Google reports none', function () {
+test('reads no series when Google reports none', function (): void {
     adminFakeGoogleMonitoring([[]]);
 
     expect(app(YouTubeQuotaReader::class)->fetchTimeSeries(['filter' => 'metric.type="x"']))->toBe([]);
 });
 
-test('writes the youtube snapshot read from Google Monitoring', function () {
+test('writes the youtube snapshot read from Google Monitoring', function (): void {
     adminFakeGoogleMonitoring([
         ['timeSeries' => [['metric' => ['labels' => ['quota_metric' => 'youtube.googleapis.com/default']], 'points' => [['value' => ['int64Value' => '3200']]]]]],
         ['timeSeries' => [['metric' => ['labels' => ['quota_metric' => 'youtube.googleapis.com/default', 'limit_name' => 'defaultPerDayPerProject']], 'points' => [['value' => ['int64Value' => '10000']]]]]],

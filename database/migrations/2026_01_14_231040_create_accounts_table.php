@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('accounts', function (Blueprint $table) {
+        Schema::create('accounts', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('owner_id')->nullable();
             $table->string('name');
@@ -26,7 +26,7 @@ return new class extends Migration
         });
 
         // Add FK constraint for users.account_id -> accounts.id
-        Schema::table('users', function (Blueprint $table) {
+        Schema::table('users', function (Blueprint $table): void {
             $table->foreign('account_id')->references('id')->on('accounts')->nullOnDelete();
         });
     }

@@ -30,7 +30,7 @@ function linkedInCommentPost(string $factoryState, ContentType $contentType): Po
     return $post;
 }
 
-test('a linkedin comment takes no media and the media button says why', function () {
+test('a linkedin comment takes no media and the media button says why', function (): void {
     $post = linkedInCommentPost('linkedinPage', ContentType::LinkedInPagePost);
     $id = $post->social_account_id;
 
@@ -47,7 +47,7 @@ test('a linkedin comment takes no media and the media button says why', function
     $page->assertNoJavaScriptErrors();
 });
 
-test('a linkedin post takes one comment that shows under the post in the preview and is kept after saving', function (string $factoryState, ContentType $contentType) {
+test('a linkedin post takes one comment that shows under the post in the preview and is kept after saving', function (string $factoryState, ContentType $contentType): void {
     $post = linkedInCommentPost($factoryState, $contentType);
 
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
@@ -72,7 +72,7 @@ test('a linkedin post takes one comment that shows under the post in the preview
     'page' => ['linkedinPage', ContentType::LinkedInPagePost],
 ]);
 
-test('shift enter breaks the line in a linkedin caption and comment instead of opening a thread', function () {
+test('shift enter breaks the line in a linkedin caption and comment instead of opening a thread', function (): void {
     $post = linkedInCommentPost('linkedin', ContentType::LinkedInPost);
     $caption = "@composer-caption-{$post->social_account_id}";
 
@@ -94,7 +94,7 @@ test('shift enter breaks the line in a linkedin caption and comment instead of o
     $page->assertMissing('@thread-reply-1')->assertNoJavaScriptErrors();
 });
 
-test('a linkedin comment over 3000 characters blocks publishing with a comment error', function () {
+test('a linkedin comment over 3000 characters blocks publishing with a comment error', function (): void {
     $post = linkedInCommentPost('linkedin', ContentType::LinkedInPost);
 
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
@@ -109,7 +109,7 @@ test('a linkedin comment over 3000 characters blocks publishing with a comment e
     $page->assertNoJavaScriptErrors();
 });
 
-test('a linkedin comment speaks of a comment and removing it brings the add button back', function () {
+test('a linkedin comment speaks of a comment and removing it brings the add button back', function (): void {
     $post = linkedInCommentPost('linkedin', ContentType::LinkedInPost);
 
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
@@ -131,7 +131,7 @@ test('a linkedin comment speaks of a comment and removing it brings the add butt
     $page->assertNoJavaScriptErrors();
 });
 
-test('a linkedin post opened with a saved comment shows it as a comment and keeps it on save', function () {
+test('a linkedin post opened with a saved comment shows it as a comment and keeps it on save', function (): void {
     $post = linkedInCommentPost('linkedin', ContentType::LinkedInPost);
     $post->update(['meta' => ['thread_replies' => [['text' => 'Saved comment', 'media' => []]]]]);
 

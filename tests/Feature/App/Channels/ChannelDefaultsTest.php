@@ -9,7 +9,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Support\PostingSchedule;
 
-test('the posting schedule casts to and from JSON', function () {
+test('the posting schedule casts to and from JSON', function (): void {
     $account = SocialAccount::factory()->linkedin()->create([
         'posting_schedule' => PostingSchedule::empty()->withTime(1, '09:30'),
         'posting_goal' => 5,
@@ -24,7 +24,7 @@ test('the posting schedule casts to and from JSON', function () {
         ->and($fresh->timezone)->toBe('Europe/Warsaw');
 });
 
-test('a channel without a schedule reads null', function () {
+test('a channel without a schedule reads null', function (): void {
     expect(SocialAccount::factory()->linkedin()->create()->fresh()->posting_schedule)->toBeNull();
 });
 
@@ -45,7 +45,7 @@ function connectLinkedIn(Workspace $workspace, string $id = 'li-1', ?SocialAccou
     ], $reconnect);
 }
 
-test('a new channel takes the connecting user time zone, goal 3 and a generated schedule', function () {
+test('a new channel takes the connecting user time zone, goal 3 and a generated schedule', function (): void {
     [$owner, $workspace] = channelDefaultsWorkspace();
     $connector = User::factory()->create(['timezone' => 'America/Sao_Paulo']);
     $this->actingAs($connector);
@@ -57,20 +57,20 @@ test('a new channel takes the connecting user time zone, goal 3 and a generated 
         ->and($account->posting_schedule->slotCount())->toBe(3);
 });
 
-test('without an authenticated user the workspace owner time zone is used', function () {
+test('without an authenticated user the workspace owner time zone is used', function (): void {
     [, $workspace] = channelDefaultsWorkspace('Asia/Tokyo');
 
     expect(connectLinkedIn($workspace)->fresh()->timezone)->toBe('Asia/Tokyo');
 });
 
-test('a new channel takes the canonical zone of a connecting user stored with a legacy alias', function () {
+test('a new channel takes the canonical zone of a connecting user stored with a legacy alias', function (): void {
     [, $workspace] = channelDefaultsWorkspace();
     $this->actingAs(User::factory()->create(['timezone' => 'Canada/East-Saskatchewan']));
 
     expect(connectLinkedIn($workspace)->fresh()->timezone)->toBe('America/Regina');
 });
 
-test('reconnecting keeps a customized schedule, goal and time zone', function () {
+test('reconnecting keeps a customized schedule, goal and time zone', function (): void {
     [$owner, $workspace] = channelDefaultsWorkspace();
     $this->actingAs($owner);
     $account = connectLinkedIn($workspace);
@@ -86,7 +86,7 @@ test('reconnecting keeps a customized schedule, goal and time zone', function ()
         ->and($fresh->posting_schedule->toArray())->toEqual($custom->toArray());
 });
 
-test('the telegram connected broadcast carries the account id and created flag', function () {
+test('the telegram connected broadcast carries the account id and created flag', function (): void {
     $event = new TelegramChannelConnected('ws-1', 'nonce-1', 'acc-1', true);
 
     expect($event->broadcastWith())->toBe(['nonce' => 'nonce-1', 'account_id' => 'acc-1', 'created' => true]);

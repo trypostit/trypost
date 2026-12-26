@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake(null, ['url' => 'https://cdn.example.com']);
     Queue::fake();
 
@@ -86,7 +86,7 @@ function horizontalYouTubeShortDraft(User $user, Workspace $workspace): Post
     return videoDraft($user, $account, uploadedVideo($workspace, 1920, 1080), ContentType::YouTubeShort);
 }
 
-test('a video ratio the network accepts now schedules on web, api and mcp', function (string $accountState, ContentType $contentType, int $width, int $height) {
+test('a video ratio the network accepts now schedules on web, api and mcp', function (string $accountState, ContentType $contentType, int $width, int $height): void {
     $account = SocialAccount::factory()->{$accountState}()->create(['workspace_id' => $this->workspace->id]);
     $video = uploadedVideo($this->workspace, $width, $height);
     $scheduledAt = now()->addDay()->toIso8601String();
@@ -139,7 +139,7 @@ test('a video ratio the network accepts now schedules on web, api and mcp', func
     'facebook reel at the narrowest 0.50' => ['facebook', ContentType::FacebookReel, 1000, 2000],
 ]);
 
-test('a video ratio outside the documented range is still rejected with the per-network message', function (string $accountState, ContentType $contentType, int $width, int $height, string $key, array $bound) {
+test('a video ratio outside the documented range is still rejected with the per-network message', function (string $accountState, ContentType $contentType, int $width, int $height, string $key, array $bound): void {
     $account = SocialAccount::factory()->{$accountState}()->create(['workspace_id' => $this->workspace->id]);
     $video = uploadedVideo($this->workspace, $width, $height);
     $message = trans("posts.form.warnings.{$key}", [
@@ -193,7 +193,7 @@ test('a video ratio outside the documented range is still rejected with the per-
     'youtube short 1100x1000, whose ratio carries float noise' => ['youtube', ContentType::YouTubeShort, 1100, 1000, 'aspect_ratio_too_wide', ['current' => '1.10', 'max' => '1.00']],
 ]);
 
-test('a horizontal video stays allowed in a youtube draft', function () {
+test('a horizontal video stays allowed in a youtube draft', function (): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $video = uploadedVideo($this->workspace, 1920, 1080);
 
@@ -210,7 +210,7 @@ test('a horizontal video stays allowed in a youtube draft', function () {
         ])->assertCreated();
 });
 
-test('a youtube video whose size could not be read still schedules', function () {
+test('a youtube video whose size could not be read still schedules', function (): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $video = Media::factory()->video()->temporaryUpload($this->workspace)->create(['size' => 5_000_000, 'meta' => ['duration' => 20]]);
     $post = videoDraft($this->user, $account, $video, ContentType::YouTubeShort);
@@ -226,7 +226,7 @@ test('a youtube video whose size could not be read still schedules', function ()
     expect($post->fresh()->status)->toBe(Status::Scheduled);
 });
 
-test('a client-sent size never lets a horizontal video through to youtube', function () {
+test('a client-sent size never lets a horizontal video through to youtube', function (): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $video = uploadedVideo($this->workspace, 1920, 1080);
     $post = videoDraft($this->user, $account, $video, ContentType::YouTubeShort);
@@ -244,14 +244,14 @@ test('a client-sent size never lets a horizontal video through to youtube', func
     expect($post->fresh()->status)->toBe(Status::Draft);
 });
 
-test('a youtube draft with a horizontal video cannot be published', function () {
+test('a youtube draft with a horizontal video cannot be published', function (): void {
     $post = horizontalYouTubeShortDraft($this->user, $this->workspace);
 
     expect(fn () => PostStatusRules::assertStoredPostPublishable($post))
         ->toThrow(ValidationException::class, youTubeShortTooWideMessage());
 });
 
-test('a new youtube post is refused on web and mcp when it is scheduled with a horizontal video', function () {
+test('a new youtube post is refused on web and mcp when it is scheduled with a horizontal video', function (): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $message = youTubeShortTooWideMessage();
 
@@ -276,7 +276,7 @@ test('a new youtube post is refused on web and mcp when it is scheduled with a h
     expect(Post::query()->where('social_account_id', $account->id)->exists())->toBeFalse();
 });
 
-test('a new youtube post schedules on web and mcp with a 9:16 video', function () {
+test('a new youtube post schedules on web and mcp with a 9:16 video', function (): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)->post(route('app.posts.store'), [
@@ -300,7 +300,7 @@ test('a new youtube post schedules on web and mcp with a 9:16 video', function (
     expect(Post::query()->where('social_account_id', $account->id)->pluck('status')->all())->toBe([Status::Scheduled, Status::Scheduled]);
 });
 
-test('publishing now or queueing a youtube short with a horizontal video from its card is refused', function (string $action) {
+test('publishing now or queueing a youtube short with a horizontal video from its card is refused', function (string $action): void {
     $post = horizontalYouTubeShortDraft($this->user, $this->workspace);
 
     $this->actingAs($this->user)
@@ -310,7 +310,7 @@ test('publishing now or queueing a youtube short with a horizontal video from it
     expect($post->fresh()->status)->toBe(Status::Draft);
 })->with(['publish_now', 'queue_next', 'queue_top']);
 
-test('scheduling a youtube short with a horizontal video through the api update is refused', function () {
+test('scheduling a youtube short with a horizontal video through the api update is refused', function (): void {
     $post = horizontalYouTubeShortDraft($this->user, $this->workspace);
     $token = createApiTestToken(['workspace' => $this->workspace])['plain_token'];
 
@@ -323,7 +323,7 @@ test('scheduling a youtube short with a horizontal video through the api update 
     expect($post->fresh()->status)->toBe(Status::Draft);
 });
 
-test('publishing a youtube short with a horizontal video through mcp is refused', function () {
+test('publishing a youtube short with a horizontal video through mcp is refused', function (): void {
     $post = horizontalYouTubeShortDraft($this->user, $this->workspace);
 
     TryPostServer::actingAs($this->user)->tool(PublishPostTool::class, ['post_id' => $post->id])
@@ -332,7 +332,7 @@ test('publishing a youtube short with a horizontal video through mcp is refused'
     expect($post->fresh()->status)->toBe(Status::Draft);
 });
 
-test('approving a youtube short with a horizontal video is refused with the ratio message', function () {
+test('approving a youtube short with a horizontal video is refused with the ratio message', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
     $post = horizontalYouTubeShortDraft($member, $this->workspace);
     $post->forceFill([
@@ -359,7 +359,7 @@ function scheduledYouTubeShortWithoutMedia(User $user, Workspace $workspace): Po
     ]);
 }
 
-test('attaching a horizontal video to a scheduled youtube short is refused through api and mcp', function () {
+test('attaching a horizontal video to a scheduled youtube short is refused through api and mcp', function (): void {
     $apiPost = scheduledYouTubeShortWithoutMedia($this->user, $this->workspace);
     $mcpPost = scheduledYouTubeShortWithoutMedia($this->user, $this->workspace);
     $token = createApiTestToken(['workspace' => $this->workspace])['plain_token'];
@@ -377,7 +377,7 @@ test('attaching a horizontal video to a scheduled youtube short is refused throu
         ->and($mcpPost->fresh()->media)->toBe([]);
 });
 
-test('attaching a 9:16 video to a scheduled youtube short goes through api and mcp', function () {
+test('attaching a 9:16 video to a scheduled youtube short goes through api and mcp', function (): void {
     $apiPost = scheduledYouTubeShortWithoutMedia($this->user, $this->workspace);
     $mcpPost = scheduledYouTubeShortWithoutMedia($this->user, $this->workspace);
     $token = createApiTestToken(['workspace' => $this->workspace])['plain_token'];
@@ -394,7 +394,7 @@ test('attaching a 9:16 video to a scheduled youtube short goes through api and m
         ->and($mcpPost->fresh())->media->toHaveCount(1)->status->toBe(Status::Scheduled);
 });
 
-test('attaching a horizontal video to a youtube draft is allowed through api and mcp', function () {
+test('attaching a horizontal video to a youtube draft is allowed through api and mcp', function (): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $draft = Post::factory()->forAccount($account, ContentType::YouTubeShort)->create([
         'user_id' => $this->user->id,
@@ -416,7 +416,7 @@ test('attaching a horizontal video to a youtube draft is allowed through api and
     expect($draft->fresh()->media)->toHaveCount(2);
 });
 
-test('uploading a horizontal video file to a scheduled youtube short through the api is refused and keeps no upload', function () {
+test('uploading a horizontal video file to a scheduled youtube short through the api is refused and keeps no upload', function (): void {
     $post = scheduledYouTubeShortWithoutMedia($this->user, $this->workspace);
     $token = createApiTestToken(['workspace' => $this->workspace])['plain_token'];
     $file = UploadedFile::fake()->createWithContent('clip.mp4', file_get_contents(base_path('tests/fixtures/sample-landscape.mp4')));
@@ -431,7 +431,7 @@ test('uploading a horizontal video file to a scheduled youtube short through the
         ->and(Media::query()->count())->toBe(0);
 });
 
-test('attaching a horizontal video from a url to a scheduled youtube short is refused through api and mcp and keeps no upload', function () {
+test('attaching a horizontal video from a url to a scheduled youtube short is refused through api and mcp and keeps no upload', function (): void {
     Http::fake(['example.com/clip.mp4' => fn () => Http::response(file_get_contents(base_path('tests/fixtures/sample-landscape.mp4')), 200, ['Content-Type' => 'video/mp4'])]);
     $apiPost = scheduledYouTubeShortWithoutMedia($this->user, $this->workspace);
     $mcpPost = scheduledYouTubeShortWithoutMedia($this->user, $this->workspace);
@@ -451,7 +451,7 @@ test('attaching a horizontal video from a url to a scheduled youtube short is re
         ->and(Media::query()->count())->toBe(0);
 });
 
-test('a member who needs approval attaching a horizontal video leaves the scheduled youtube short scheduled', function () {
+test('a member who needs approval attaching a horizontal video leaves the scheduled youtube short scheduled', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
     $post = scheduledYouTubeShortWithoutMedia($member, $this->workspace);
 
@@ -462,7 +462,7 @@ test('a member who needs approval attaching a horizontal video leaves the schedu
     expect($post->fresh())->status->toBe(Status::Scheduled)->media->toBe([]);
 });
 
-test('attaching past the instagram carousel limit to a scheduled post is refused through mcp', function () {
+test('attaching past the instagram carousel limit to a scheduled post is refused through mcp', function (): void {
     $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     $images = Collection::times(20, fn (): array => MediaItem::fromMedia(Media::factory()->temporaryUpload($this->workspace)->create(['meta' => ['width' => 1080, 'height' => 1080]]))->toArray())->all();
     $post = Post::factory()->forAccount($account, ContentType::InstagramFeed)->scheduled()->create(['user_id' => $this->user->id, 'media' => $images]);
@@ -475,7 +475,7 @@ test('attaching past the instagram carousel limit to a scheduled post is refused
     expect($post->fresh()->media)->toHaveCount(20);
 });
 
-test('a refused attach to a scheduled youtube short keeps the upload usable on a draft', function () {
+test('a refused attach to a scheduled youtube short keeps the upload usable on a draft', function (): void {
     $scheduled = scheduledYouTubeShortWithoutMedia($this->user, $this->workspace);
     $draft = videoDraft($this->user, $scheduled->socialAccount, uploadedVideo($this->workspace, 1080, 1920), ContentType::YouTubeShort);
     $draft->update(['media' => []]);
@@ -492,7 +492,7 @@ test('a refused attach to a scheduled youtube short keeps the upload usable on a
     expect(data_get($draft->fresh()->media, '0.id'))->toBe($upload->id);
 });
 
-test('a post scheduled before media checks still takes an attach its stored media would refuse', function () {
+test('a post scheduled before media checks still takes an attach its stored media would refuse', function (): void {
     $post = scheduledYouTubeShortWithoutMedia($this->user, $this->workspace);
     $post->forceFill(['scheduled_before_media_checks' => true])->save();
 

@@ -10,7 +10,7 @@ use App\Models\Workspace;
 use App\Policies\AccountPolicy;
 use Stripe\Subscription as StripeSubscription;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->policy = new AccountPolicy;
     $this->account = Account::factory()->create([
         'plan_id' => Plan::where('slug', Slug::Workspace)->value('id'),
@@ -19,7 +19,7 @@ beforeEach(function () {
     $this->account->update(['owner_id' => $this->owner->id]);
 });
 
-test('swapPlan allows the account owner', function () {
+test('swapPlan allows the account owner', function (): void {
     subscribeAccount($this->account);
 
     $response = $this->policy->swapPlan(
@@ -30,7 +30,7 @@ test('swapPlan allows the account owner', function () {
     expect($response->allowed())->toBeTrue();
 });
 
-test('swapPlan denies a non-owner', function () {
+test('swapPlan denies a non-owner', function (): void {
     subscribeAccount($this->account);
     $member = User::factory()->create(['account_id' => $this->account->id]);
 
@@ -43,7 +43,7 @@ test('swapPlan denies a non-owner', function () {
     expect($response->message())->toBe(__('billing.flash.cannot_manage'));
 });
 
-test('swapPlan denies when the account is not subscribed', function () {
+test('swapPlan denies when the account is not subscribed', function (): void {
     $response = $this->policy->swapPlan(
         $this->owner,
         $this->account->fresh(),
@@ -53,7 +53,7 @@ test('swapPlan denies when the account is not subscribed', function () {
     expect($response->message())->toBe(__('billing.flash.subscription_required'));
 });
 
-test('useAi allows when subscribed', function () {
+test('useAi allows when subscribed', function (): void {
     config()->set('trypost.self_hosted', false);
     Workspace::factory()->create([
         'account_id' => $this->account->id,
@@ -66,7 +66,7 @@ test('useAi allows when subscribed', function () {
     expect($response->allowed())->toBeTrue();
 });
 
-test('useAi denies when there is no active subscription', function () {
+test('useAi denies when there is no active subscription', function (): void {
     config()->set('trypost.self_hosted', false);
     Workspace::factory()->create([
         'account_id' => $this->account->id,
@@ -79,7 +79,7 @@ test('useAi denies when there is no active subscription', function () {
     expect($response->message())->toBe(__('billing.flash.subscription_required'));
 });
 
-test('useAi always allows when self-hosted', function () {
+test('useAi always allows when self-hosted', function (): void {
     config()->set('trypost.self_hosted', true);
 
     $response = $this->policy->useAi($this->owner, $this->account);
@@ -87,12 +87,12 @@ test('useAi always allows when self-hosted', function () {
     expect($response->allowed())->toBeTrue();
 });
 
-describe('topUpWallet', function () {
-    beforeEach(function () {
+describe('topUpWallet', function (): void {
+    beforeEach(function (): void {
         config()->set('trypost.self_hosted', false);
     });
 
-    test('allows the owner of a subscribed account', function () {
+    test('allows the owner of a subscribed account', function (): void {
         subscribeAccount($this->account);
 
         $response = $this->policy->topUpWallet($this->owner, $this->account->fresh());
@@ -100,7 +100,7 @@ describe('topUpWallet', function () {
         expect($response->allowed())->toBeTrue();
     });
 
-    test('denies a member who is not the owner', function () {
+    test('denies a member who is not the owner', function (): void {
         subscribeAccount($this->account);
         $member = User::factory()->create(['account_id' => $this->account->id]);
 
@@ -109,14 +109,14 @@ describe('topUpWallet', function () {
         expect($response->denied())->toBeTrue();
     });
 
-    test('denies the owner of an account without a subscription', function () {
+    test('denies the owner of an account without a subscription', function (): void {
         $response = $this->policy->topUpWallet($this->owner, $this->account->fresh());
 
         expect($response->denied())->toBeTrue()
             ->and($response->message())->toBe(__('billing.wallet.subscription_required'));
     });
 
-    test('denies the owner of an account on the trial without a card', function () {
+    test('denies the owner of an account on the trial without a card', function (): void {
         putOnGenericTrial($this->account);
 
         $response = $this->policy->topUpWallet($this->owner, $this->account->fresh());
@@ -125,7 +125,7 @@ describe('topUpWallet', function () {
             ->and($response->message())->toBe(__('billing.wallet.subscription_required'));
     });
 
-    test('allows the owner of a cancelled subscription still in its grace period', function () {
+    test('allows the owner of a cancelled subscription still in its grace period', function (): void {
         subscribeAccount($this->account, ['ends_at' => now()->addDays(10)]);
 
         $response = $this->policy->topUpWallet($this->owner, $this->account->fresh());
@@ -133,7 +133,7 @@ describe('topUpWallet', function () {
         expect($response->allowed())->toBeTrue();
     });
 
-    test('allows the owner of a past due subscription, which Cashier keeps active', function () {
+    test('allows the owner of a past due subscription, which Cashier keeps active', function (): void {
         subscribeAccount($this->account, ['stripe_status' => StripeSubscription::STATUS_PAST_DUE]);
 
         $response = $this->policy->topUpWallet($this->owner, $this->account->fresh());
@@ -141,7 +141,7 @@ describe('topUpWallet', function () {
         expect($response->allowed())->toBeTrue();
     });
 
-    test('denies the owner of an ended subscription', function () {
+    test('denies the owner of an ended subscription', function (): void {
         subscribeAccount($this->account);
         cancelStripeSubscription($this->account);
 

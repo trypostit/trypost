@@ -9,7 +9,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Broadcasting\PrivateChannel;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->socialAccount = SocialAccount::factory()->linkedin()->create([
@@ -20,7 +20,7 @@ beforeEach(function () {
     ]);
 });
 
-test('event broadcasts on the workspace channel only', function () {
+test('event broadcasts on the workspace channel only', function (): void {
     $channels = (new PostStatusUpdated($this->post))->broadcastOn();
 
     expect($channels)->toHaveCount(1)
@@ -28,10 +28,10 @@ test('event broadcasts on the workspace channel only', function () {
         ->and($channels[0]->name)->toBe("private-workspace.{$this->workspace->id}");
 });
 
-test('event broadcasts with the post id', function () {
+test('event broadcasts with the post id', function (): void {
     expect((new PostStatusUpdated($this->post))->broadcastWith())->toBe(['post_id' => $this->post->id]);
 });
 
-test('event broadcasts as a stable name', function () {
+test('event broadcasts as a stable name', function (): void {
     expect((new PostStatusUpdated($this->post))->broadcastAs())->toBe('post.platform.status.updated');
 });

@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->account = SocialAccount::factory()->googleBusiness()->create(['token_expires_at' => now()->addHour()]);
     $this->api = config('trypost.platforms.google_business.reviews_api');
     $this->location = 'accounts/123456789/locations/987654321';
@@ -51,7 +51,7 @@ function googleReview(string $id, string $updatedAt, ?array $reply = null, strin
     ]);
 }
 
-test('poll maps a review and its reply and stops at the watermark', function () {
+test('poll maps a review and its reply and stops at the watermark', function (): void {
     Http::fake([
         "{$this->api}/{$this->location}/reviews*" => Http::response([
             'reviews' => [
@@ -79,7 +79,7 @@ test('poll maps a review and its reply and stops at the watermark', function () 
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), 'orderBy=updateTime') && str_contains($request->url(), 'pageSize=50'));
 });
 
-test('a pending reply is rechecked until google decides', function () {
+test('a pending reply is rechecked until google decides', function (): void {
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Review]);
     InboxMessage::factory()->outbound()->for($conversation, 'conversation')->create([
         'platform_message_id' => "{$this->location}/reviews/r1/reply",
@@ -100,7 +100,7 @@ test('a pending reply is rechecked until google decides', function () {
         ->and($reply->meta)->toEqual(['policy_violation' => 'OBSCENITY_AND_PROFANITY']);
 });
 
-test('an anonymous or rating-only review still maps', function () {
+test('an anonymous or rating-only review still maps', function (): void {
     $review = googleReview('r3', inboxTime('10:00')->toIso8601ZuluString(), stars: 'FIVE');
     unset($review['comment']);
     $review['reviewer'] = ['isAnonymous' => true];
@@ -113,7 +113,7 @@ test('an anonymous or rating-only review still maps', function () {
         ->and($result->messages[0]->rating)->toBe(5);
 });
 
-test('a review reply in a state Google added later reads as approved on a poll and pending once sent', function () {
+test('a review reply in a state Google added later reads as approved on a poll and pending once sent', function (): void {
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Review]);
     $review = InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => "{$this->location}/reviews/r1",
@@ -132,7 +132,7 @@ test('a review reply in a state Google added later reads as approved on a poll a
         ->and($sent->reviewReplyState)->toBe(ReviewReplyState::Pending);
 });
 
-test('a reply puts the review reply and comes back pending', function () {
+test('a reply puts the review reply and comes back pending', function (): void {
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Review]);
     $review = InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => "{$this->location}/reviews/r1",
@@ -147,7 +147,7 @@ test('a reply puts the review reply and comes back pending', function () {
     Http::assertSent(fn (Request $request): bool => $request->method() === 'PUT' && $request['comment'] === 'Thanks!');
 });
 
-test('a 401 after a live verify keeps the channel connected', function () {
+test('a 401 after a live verify keeps the channel connected', function (): void {
     $this->mock(ConnectionVerifier::class)->shouldReceive('verify')->once()->andReturnTrue();
     Http::fake(["{$this->api}/*" => Http::response(['error' => ['code' => 401, 'status' => 'UNAUTHENTICATED']], 401)]);
 
@@ -156,7 +156,7 @@ test('a 401 after a live verify keeps the channel connected', function () {
     expect($this->account->fresh()->status)->toBe(Status::Connected);
 });
 
-test('a review reply is measured in bytes', function () {
+test('a review reply is measured in bytes', function (): void {
     Queue::fake();
     setInboxNetworksEnabled(true);
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Review]);
@@ -193,7 +193,7 @@ function pendingGoogleReply(SocialAccount $account, string $id, ?string $updated
     return $reply;
 }
 
-test('a review Google answers 404 for does not fail the poll and stays in the inbox', function () {
+test('a review Google answers 404 for does not fail the poll and stays in the inbox', function (): void {
     $gone = pendingGoogleReply($this->account, 'gone');
     pendingGoogleReply($this->account, 'r1');
     Http::fake([
@@ -211,7 +211,7 @@ test('a review Google answers 404 for does not fail the poll and stays in the in
         ->and(InboxMessage::query()->whereKey($gone->root_id)->value('removed_at'))->toBeNull();
 });
 
-test('a pending reply Google does not show yet stays pending, never removed', function () {
+test('a pending reply Google does not show yet stays pending, never removed', function (): void {
     $reply = pendingGoogleReply($this->account, 'r1');
     Http::fake([
         "{$this->api}/{$this->location}/reviews/r1" => Http::response(googleReview('r1', inboxTime('10:00', -15)->toIso8601ZuluString())),
@@ -224,7 +224,7 @@ test('a pending reply Google does not show yet stays pending, never removed', fu
         ->and($reply->fresh()->removed_at)->toBeNull();
 });
 
-test('pending replies are rechecked oldest first so none waits forever', function () {
+test('pending replies are rechecked oldest first so none waits forever', function (): void {
     pendingGoogleReply($this->account, 'newest', now()->subMinute()->toDateTimeString());
     foreach (range(1, 50) as $i) {
         pendingGoogleReply($this->account, "old{$i}", now()->subDays(2)->addMinutes($i)->toDateTimeString());
@@ -248,7 +248,7 @@ test('pending replies are rechecked oldest first so none waits forever', functio
     Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/reviews/newest'));
 });
 
-test('a pending reply whose recheck gets a 404 without a status stays in the inbox', function () {
+test('a pending reply whose recheck gets a 404 without a status stays in the inbox', function (): void {
     $gone = pendingGoogleReply($this->account, 'gone');
     Http::fake([
         "{$this->api}/{$this->location}/reviews/gone" => Http::response('<html>Not found</html>', 404),
@@ -260,7 +260,7 @@ test('a pending reply whose recheck gets a 404 without a status stays in the inb
     expect($gone->fresh()->removed_at)->toBeNull();
 });
 
-test('a recheck that fails for another reason is reported and does not fail the poll', function () {
+test('a recheck that fails for another reason is reported and does not fail the poll', function (): void {
     $reply = pendingGoogleReply($this->account, 'r1');
     Http::fake([
         "{$this->api}/{$this->location}/reviews/r1" => Http::response(['error' => ['code' => 503, 'status' => 'UNAVAILABLE']], 503),
@@ -279,7 +279,7 @@ test('a recheck that fails for another reason is reported and does not fail the 
         ->and($reply->fresh()->removed_at)->toBeNull();
 });
 
-test('a failing recheck is reported with its access token redacted', function () {
+test('a failing recheck is reported with its access token redacted', function (): void {
     pendingGoogleReply($this->account, 'r1');
     Http::fake([
         "{$this->api}/{$this->location}/reviews/r1" => Http::response(['error' => ['code' => 400, 'status' => 'INVALID_ARGUMENT', 'message' => 'bad access_token=secret-token']], 400),
@@ -293,7 +293,7 @@ test('a failing recheck is reported with its access token redacted', function ()
     expect(Exceptions::reported())->not->toBeEmpty();
 });
 
-test('a pending reply on an older review is decided by the review list, even when the review cannot be read alone', function () {
+test('a pending reply on an older review is decided by the review list, even when the review cannot be read alone', function (): void {
     $reply = pendingGoogleReply($this->account, 'r1');
     Http::fake([
         "{$this->api}/{$this->location}/reviews/r1" => Http::response(['error' => ['code' => 404, 'status' => 'NOT_FOUND', 'message' => 'Requested entity was not found.']], 404),
@@ -310,7 +310,7 @@ test('a pending reply on an older review is decided by the review list, even whe
     Http::assertNotSent(fn (Request $request): bool => str_ends_with($request->url(), '/reviews/r1'));
 });
 
-test('a 401 that a live verify fixes reads the reviews with the verified token', function () {
+test('a 401 that a live verify fixes reads the reviews with the verified token', function (): void {
     $this->mock(ConnectionVerifier::class)->shouldReceive('verify')->once()->andReturnUsing(function (SocialAccount $account): bool {
         $account->forceFill(['access_token' => 'verified-token'])->save();
 
@@ -327,7 +327,7 @@ test('a 401 that a live verify fixes reads the reviews with the verified token',
     Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization', 'Bearer verified-token'));
 });
 
-test('a reply refused with a 401 that a live verify fixes is put once more with the verified token', function () {
+test('a reply refused with a 401 that a live verify fixes is put once more with the verified token', function (): void {
     $this->mock(ConnectionVerifier::class)->shouldReceive('verify')->once()->andReturnUsing(function (SocialAccount $account): bool {
         $account->forceFill(['access_token' => 'verified-token'])->save();
 
@@ -345,7 +345,7 @@ test('a reply refused with a 401 that a live verify fixes is put once more with 
     Http::assertSent(fn (Request $request): bool => $request->method() === 'PUT' && $request->hasHeader('Authorization', 'Bearer verified-token'));
 });
 
-test('a rate limit on a pending reply recheck fails the poll', function () {
+test('a rate limit on a pending reply recheck fails the poll', function (): void {
     pendingGoogleReply($this->account, 'r1');
     Http::fake([
         "{$this->api}/{$this->location}/reviews/r1" => Http::response(['error' => ['code' => 429, 'status' => 'RESOURCE_EXHAUSTED']], 429),
@@ -363,7 +363,7 @@ test('a rate limit on a pending reply recheck fails the poll', function () {
     Exceptions::assertNothingReported();
 });
 
-test('the review list is read page after page until a page reaches the watermark', function () {
+test('the review list is read page after page until a page reaches the watermark', function (): void {
     Http::fake(["{$this->api}/{$this->location}/reviews*" => Http::sequence()
         ->push(['reviews' => [googleReview('r3', inboxTime('12:00')->toIso8601ZuluString())], 'nextPageToken' => 'p2'])
         ->push(['reviews' => [googleReview('r2', inboxTime('11:00')->toIso8601ZuluString()), googleReview('r1', inboxDay(-6)->toIso8601ZuluString())], 'nextPageToken' => 'p3'])]);
@@ -376,7 +376,7 @@ test('the review list is read page after page until a page reaches the watermark
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'pageToken=p3'));
 });
 
-test('a reply Google refuses fails and can be sent again', function (int $status, string $reason) {
+test('a reply Google refuses fails and can be sent again', function (int $status, string $reason): void {
     Queue::fake();
     setInboxNetworksEnabled(true);
     $account = SocialAccount::factory()->googleBusiness()->withInboxCommentScopes()->create(['token_expires_at' => now()->addHour()]);
@@ -396,7 +396,7 @@ test('a reply Google refuses fails and can be sent again', function (int $status
     'rate limited' => [429, 'RESOURCE_EXHAUSTED'],
 ]);
 
-test('a reply to the review own reply is put on the review', function () {
+test('a reply to the review own reply is put on the review', function (): void {
     $reply = pendingGoogleReply($this->account, 'r1');
     Http::fake(["{$this->api}/*" => Http::response(['comment' => 'Thanks again', 'updateTime' => inboxTime('12:00')->toIso8601ZuluString()])]);
 
@@ -406,7 +406,7 @@ test('a reply to the review own reply is put on the review', function () {
     Http::assertSent(fn (Request $request): bool => $request->url() === "{$this->api}/{$this->location}/reviews/r1/reply");
 });
 
-test('a channel without a location cannot be polled', function () {
+test('a channel without a location cannot be polled', function (): void {
     $this->account->update(['meta' => []]);
     Http::fake();
 
@@ -415,7 +415,7 @@ test('a channel without a location cannot be polled', function () {
     Http::assertNothingSent();
 });
 
-test('an expired token is refreshed before the reviews are read', function () {
+test('an expired token is refreshed before the reviews are read', function (): void {
     $this->account->update(['token_expires_at' => now()->subMinute()]);
     $this->mock(ConnectionVerifier::class)->shouldReceive('refreshToken')->atLeast()->once()->andReturnUsing(function (SocialAccount $account): bool {
         $account->forceFill(['access_token' => 'refreshed-token', 'token_expires_at' => now()->addHour()])->save();
@@ -430,7 +430,7 @@ test('an expired token is refreshed before the reviews are read', function () {
     Http::assertNotSent(fn (Request $request): bool => ! $request->hasHeader('Authorization', 'Bearer refreshed-token'));
 });
 
-test('review media keeps a video with its thumbnail, an image by its thumbnail, and drops an item without one', function () {
+test('review media keeps a video with its thumbnail, an image by its thumbnail, and drops an item without one', function (): void {
     $review = googleReview('r1', inboxTime('10:00')->toIso8601ZuluString());
     $review['reviewMediaItems'] = [
         ['thumbnailUrl' => 'https://lh3.example/video-thumb.jpg', 'videoUrl' => 'https://video.example/clip.mp4'],
@@ -447,7 +447,7 @@ test('review media keeps a video with its thumbnail, an image by its thumbnail, 
     ]);
 });
 
-test('a review without its own link or reply dates falls back to the place link, the review time and approved', function () {
+test('a review without its own link or reply dates falls back to the place link, the review time and approved', function (): void {
     $this->account->update(['meta' => [...$this->account->meta, 'maps_uri' => 'https://maps.google.com/?cid=1']]);
     $review = googleReview('r1', inboxTime('10:00')->toIso8601ZuluString(), ['comment' => 'Thanks']);
     unset($review['reviewReplyUrl']);
@@ -460,7 +460,7 @@ test('a review without its own link or reply dates falls back to the place link,
         ->and($result->messages[1]->reviewReplyState)->toBe(ReviewReplyState::Approved);
 });
 
-test('a sent reply Google answers without a state or time is pending as of now', function () {
+test('a sent reply Google answers without a state or time is pending as of now', function (): void {
     $this->freezeSecond();
     $review = pendingGoogleReply($this->account, 'r1')->parent;
     Http::fake(["{$this->api}/*" => Http::response(['comment' => 'Thanks!'])]);
@@ -471,7 +471,7 @@ test('a sent reply Google answers without a state or time is pending as of now',
         ->and($sent->platformCreatedAt->equalTo(now()))->toBeTrue();
 });
 
-test('a pending reply whose review this poll already read is not read again and the review comes once', function () {
+test('a pending reply whose review this poll already read is not read again and the review comes once', function (): void {
     pendingGoogleReply($this->account, 'r1');
     Http::fake(["{$this->api}/{$this->location}/reviews*" => Http::response(['reviews' => [googleReview('r1', inboxTime('10:00')->toIso8601ZuluString(), ['comment' => 'Thanks', 'reviewReplyState' => 'APPROVED'])]])]);
 
@@ -481,7 +481,7 @@ test('a pending reply whose review this poll already read is not read again and 
     Http::assertSentCount(1);
 });
 
-test('a poll that only rechecks older pending reviews never moves the cursor back', function () {
+test('a poll that only rechecks older pending reviews never moves the cursor back', function (): void {
     pendingGoogleReply($this->account, 'r1');
     Http::fake([
         "{$this->api}/{$this->location}/reviews/r1" => Http::response(googleReview('r1', inboxDay(-15)->toIso8601ZuluString(), ['comment' => 'Thanks', 'reviewReplyState' => 'APPROVED'])),

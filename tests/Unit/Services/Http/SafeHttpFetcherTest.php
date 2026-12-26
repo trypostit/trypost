@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Http;
 // Public IP literals let SafeHttpFetcher's SSRF guard pass without a real DNS
 // lookup; Http::fake intercepts the request before any network I/O.
 
-test('blocks a redirect whose location resolves to a private ip', function () {
+test('blocks a redirect whose location resolves to a private ip', function (): void {
     Http::fake([
         // The malicious hop responds successfully (not with an error/exception) so a
         // vulnerable implementation that auto-follows it would return this body —
@@ -30,7 +30,7 @@ test('blocks a redirect whose location resolves to a private ip', function () {
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '127.0.0.1'));
 });
 
-test('follows a legitimate redirect from one public host to another', function () {
+test('follows a legitimate redirect from one public host to another', function (): void {
     Http::fake([
         'https://93.184.216.34/start' => Http::response('', 301, ['Location' => 'https://1.1.1.1/final']),
         'https://1.1.1.1/final' => Http::response('final body', 200),
@@ -47,7 +47,7 @@ test('follows a legitimate redirect from one public host to another', function (
     ]);
 });
 
-test('resolves a relative location header against the current url before guarding', function () {
+test('resolves a relative location header against the current url before guarding', function (): void {
     Http::fake([
         'https://93.184.216.34/start' => Http::response('', 302, ['Location' => '/final']),
         'https://93.184.216.34/final' => Http::response('final body', 200),
@@ -59,7 +59,7 @@ test('resolves a relative location header against the current url before guardin
         ->and($response->body())->toBe('final body');
 });
 
-test('throws when a redirect chain exceeds the redirect cap', function () {
+test('throws when a redirect chain exceeds the redirect cap', function (): void {
     Http::fake([
         'https://93.184.216.34/start' => Http::response('', 302, ['Location' => 'https://93.184.216.35/hop']),
         'https://93.184.216.35/hop' => Http::response('', 302, ['Location' => 'https://93.184.216.36/hop']),
@@ -76,28 +76,28 @@ test('throws when a redirect chain exceeds the redirect cap', function () {
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '93.184.216.38'));
 });
 
-test('guardAgainstSsrf blocks a private ip by default', function () {
+test('guardAgainstSsrf blocks a private ip by default', function (): void {
     expect(fn () => app(SafeHttpFetcher::class)->guardAgainstSsrf('http://127.0.0.1/x'))
         ->toThrow(RuntimeException::class);
 });
 
-test('guardAgainstSsrf allows a private ip when allow_private_network is enabled', function () {
+test('guardAgainstSsrf allows a private ip when allow_private_network is enabled', function (): void {
     config(['trypost.security.allow_private_network' => true]);
 
     app(SafeHttpFetcher::class)->guardAgainstSsrf('http://127.0.0.1/x');
 })->throwsNoExceptions();
 
-test('guardedRequest throws for a private ip by default', function () {
+test('guardedRequest throws for a private ip by default', function (): void {
     expect(fn () => app(SafeHttpFetcher::class)->guardedRequest('http://127.0.0.1/x'))
         ->toThrow(RuntimeException::class);
 });
 
-test('guardedRequest returns a PendingRequest for a public url', function () {
+test('guardedRequest returns a PendingRequest for a public url', function (): void {
     expect(app(SafeHttpFetcher::class)->guardedRequest('https://93.184.216.34/x'))
         ->toBeInstanceOf(PendingRequest::class);
 });
 
-test('tryGetBody returns a body within the requested byte limit', function () {
+test('tryGetBody returns a body within the requested byte limit', function (): void {
     Http::fake([
         'https://93.184.216.34/page' => Http::response('1234', 200),
     ]);
@@ -106,8 +106,8 @@ test('tryGetBody returns a body within the requested byte limit', function () {
         ->toBe('1234');
 });
 
-test('tryGetBody cleans up when the transport closes its sink before failing', function () {
-    Http::fake(function ($request, array $options) {
+test('tryGetBody cleans up when the transport closes its sink before failing', function (): void {
+    Http::fake(function ($request, array $options): void {
         $sink = $options['sink'];
         $body = Utils::streamFor(
             is_string($sink) ? Utils::tryFopen($sink, 'w+') : $sink,
@@ -120,7 +120,7 @@ test('tryGetBody cleans up when the transport closes its sink before failing', f
     expect(app(SafeHttpFetcher::class)->tryGetBody('https://93.184.216.34/page', 4))->toBeNull();
 });
 
-test('tryGetBody rejects a body larger than the requested byte limit', function () {
+test('tryGetBody rejects a body larger than the requested byte limit', function (): void {
     Http::fake([
         'https://93.184.216.34/page' => Http::response('12345', 200),
     ]);
@@ -129,7 +129,7 @@ test('tryGetBody rejects a body larger than the requested byte limit', function 
         ->toBeNull();
 });
 
-test('tryGetBody aborts an oversized transfer and closes its temporary stream', function (int $total, int $downloaded) {
+test('tryGetBody aborts an oversized transfer and closes its temporary stream', function (int $total, int $downloaded): void {
     $stream = null;
     $completed = false;
 
@@ -151,7 +151,7 @@ test('tryGetBody aborts an oversized transfer and closes its temporary stream', 
     'unknown length' => [0, 5],
 ]);
 
-test('guardAgainstSsrf explains a private network block in a readable message', function () {
+test('guardAgainstSsrf explains a private network block in a readable message', function (): void {
     $message = __('http.errors.private_network');
 
     expect($message)->not->toBe('http.errors.private_network');
@@ -160,14 +160,14 @@ test('guardAgainstSsrf explains a private network block in a readable message', 
         ->toThrow(RuntimeException::class, $message);
 });
 
-test('guardAgainstSsrf localizes its message to the current locale', function () {
+test('guardAgainstSsrf localizes its message to the current locale', function (): void {
     app()->setLocale('pt-BR');
 
     expect(fn () => app(SafeHttpFetcher::class)->guardAgainstSsrf('ftp://93.184.216.34/x'))
         ->toThrow(RuntimeException::class, 'Apenas URLs http e https são suportadas.');
 });
 
-test('tryFetch returns the body and the final url after a guarded redirect', function () {
+test('tryFetch returns the body and the final url after a guarded redirect', function (): void {
     Http::fake([
         'https://93.184.216.34/start' => fn () => Http::response('', 301, ['Location' => 'https://1.1.1.1/final']),
         'https://1.1.1.1/final' => fn () => Http::response('final body', 200),
@@ -181,7 +181,7 @@ test('tryFetch returns the body and the final url after a guarded redirect', fun
         ->and(app(SafeHttpFetcher::class)->tryGetBody('https://93.184.216.34/start', 1024))->toBe('final body');
 });
 
-test('tryFetch returns the requested url when there was no redirect', function () {
+test('tryFetch returns the requested url when there was no redirect', function (): void {
     Http::fake([
         'https://93.184.216.34/page' => Http::response('body', 200),
     ]);
@@ -190,7 +190,7 @@ test('tryFetch returns the requested url when there was no redirect', function (
         ->toBe('https://93.184.216.34/page');
 });
 
-test('tryFetch refuses a redirect to a private host', function () {
+test('tryFetch refuses a redirect to a private host', function (): void {
     Http::fake([
         'https://93.184.216.34/start' => Http::response('', 302, ['Location' => 'http://127.0.0.1/internal']),
         'http://127.0.0.1/internal' => Http::response('internal secret', 200),
@@ -201,7 +201,7 @@ test('tryFetch refuses a redirect to a private host', function () {
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '127.0.0.1'));
 });
 
-test('tryFetch ignores a redirect history header injected by the server', function () {
+test('tryFetch ignores a redirect history header injected by the server', function (): void {
     Http::fake([
         'https://93.184.216.34/page' => Http::response('body', 200, ['X-Guzzle-Redirect-History' => 'http://127.0.0.1/admin']),
     ]);
@@ -210,7 +210,7 @@ test('tryFetch ignores a redirect history header injected by the server', functi
         ->toBe('https://93.184.216.34/page');
 });
 
-test('tryFetch reports the real redirect target when the final response injects a history header', function () {
+test('tryFetch reports the real redirect target when the final response injects a history header', function (): void {
     Http::fake([
         'https://93.184.216.34/start' => Http::response('', 301, ['Location' => 'https://1.1.1.1/final']),
         'https://1.1.1.1/final' => Http::response('final body', 200, ['X-Guzzle-Redirect-History' => 'http://127.0.0.1/admin']),
@@ -220,7 +220,7 @@ test('tryFetch reports the real redirect target when the final response injects 
         ->toBe('https://1.1.1.1/final');
 });
 
-test('tryFetch decodes a gzip body', function () {
+test('tryFetch decodes a gzip body', function (): void {
     Http::fake([
         'https://93.184.216.34/page' => Http::response(gzencode('hello feed'), 200, ['Content-Encoding' => 'gzip']),
     ]);
@@ -228,7 +228,7 @@ test('tryFetch decodes a gzip body', function () {
     expect(app(SafeHttpFetcher::class)->tryFetch('https://93.184.216.34/page', 1024)?->body)->toBe('hello feed');
 });
 
-test('tryFetch caps the decompressed size of a gzip body', function () {
+test('tryFetch caps the decompressed size of a gzip body', function (): void {
     $bomb = gzencode(str_repeat('a', 1024 * 1024), 9);
 
     Http::fake([
@@ -239,7 +239,7 @@ test('tryFetch caps the decompressed size of a gzip body', function () {
         ->and(app(SafeHttpFetcher::class)->tryFetch('https://93.184.216.34/page', 8 * 1024))->toBeNull();
 });
 
-test('tryFetch refuses an encoding it cannot decode', function () {
+test('tryFetch refuses an encoding it cannot decode', function (): void {
     Http::fake([
         'https://93.184.216.34/page' => Http::response('opaque', 200, ['Content-Encoding' => 'br']),
     ]);
@@ -247,7 +247,7 @@ test('tryFetch refuses an encoding it cannot decode', function () {
     expect(app(SafeHttpFetcher::class)->tryFetch('https://93.184.216.34/page', 1024))->toBeNull();
 });
 
-test('tryFetch only advertises gzip', function () {
+test('tryFetch only advertises gzip', function (): void {
     Http::fake(['https://93.184.216.34/page' => Http::response('body')]);
 
     app(SafeHttpFetcher::class)->tryFetch('https://93.184.216.34/page', 1024);
@@ -255,7 +255,7 @@ test('tryFetch only advertises gzip', function () {
     Http::assertSent(fn ($request) => $request->header('Accept-Encoding') === ['gzip']);
 });
 
-test('limitTransfer asks for an identity body, never decodes it, and aborts past the cap', function () {
+test('limitTransfer asks for an identity body, never decodes it, and aborts past the cap', function (): void {
     $request = app(SafeHttpFetcher::class)->limitTransfer(Http::withUserAgent('test'), 100);
     $options = $request->getOptions();
 
@@ -266,7 +266,7 @@ test('limitTransfer asks for an identity body, never decodes it, and aborts past
         ->and(fn () => $options['progress'](101, 0))->toThrow(RuntimeException::class);
 });
 
-test('limitTransfer aborts once the deadline has passed', function () {
+test('limitTransfer aborts once the deadline has passed', function (): void {
     $request = app(SafeHttpFetcher::class)->limitTransfer(Http::withUserAgent('test'), 100, now()->subSecond());
 
     expect(fn () => $request->getOptions()['progress'](0, 1))->toThrow(RuntimeException::class);
@@ -289,7 +289,7 @@ function fakeDns(array $answers): void
         });
 }
 
-test('a host is refused when any AAAA record is not global', function (string $ipv6) {
+test('a host is refused when any AAAA record is not global', function (string $ipv6): void {
     fakeDns(['dual.example.test' => [['93.184.216.34', $ipv6]]]);
     Http::fake();
 
@@ -300,7 +300,7 @@ test('a host is refused when any AAAA record is not global', function (string $i
     Http::assertNothingSent();
 })->with(['::1', 'fd00::1', 'fe80::1', '::ffff:127.0.0.1']);
 
-test('non-global ranges are refused, CGNAT included', function (string $address) {
+test('non-global ranges are refused, CGNAT included', function (string $address): void {
     fakeDns(['cloud.example.test' => [[$address]]]);
 
     expect(fn () => app(SafeHttpFetcher::class)->guardAgainstSsrf('https://cloud.example.test/x'))
@@ -309,12 +309,12 @@ test('non-global ranges are refused, CGNAT included', function (string $address)
         ->toThrow(RuntimeException::class);
 })->with(['100.100.100.200', '100.64.0.1', '198.18.0.1', '192.0.0.8', '169.254.169.254']);
 
-test('bracketed IPv6 loopback literals are refused as private', function (string $url) {
+test('bracketed IPv6 loopback literals are refused as private', function (string $url): void {
     expect(fn () => app(SafeHttpFetcher::class)->guardAgainstSsrf($url))
         ->toThrow(RuntimeException::class, __('http.errors.private_network'));
 })->with(['http://[::1]/x', 'http://[::ffff:127.0.0.1]/x', 'http://[fd00::1]/x']);
 
-test('every request is pinned to the vetted addresses, redirect hops included', function () {
+test('every request is pinned to the vetted addresses, redirect hops included', function (): void {
     fakeDns([
         'cdn.example.test' => [['93.184.216.34', '2606:2800:220:1::1']],
         'mirror.example.test' => [['1.1.1.1']],
@@ -342,7 +342,7 @@ test('every request is pinned to the vetted addresses, redirect hops included', 
     expect($pins)->toHaveKey('https://cdn.example.test/file', ['cdn.example.test:443:93.184.216.34,[2606:2800:220:1::1]']);
 });
 
-test('a host that rebinds to a private address after the first check is still reached at the vetted address', function () {
+test('a host that rebinds to a private address after the first check is still reached at the vetted address', function (): void {
     fakeDns(['rebind.example.test' => [['93.184.216.34'], ['127.0.0.1']]]);
     $pins = [];
     Http::fake(function ($request, array $options) use (&$pins) {
@@ -355,7 +355,7 @@ test('a host that rebinds to a private address after the first check is still re
         ->and($pins)->toBe([['rebind.example.test:443:93.184.216.34']]);
 });
 
-test('numeric and shorthand IPv4 hosts are refused', function (string $url) {
+test('numeric and shorthand IPv4 hosts are refused', function (string $url): void {
     Http::fake();
 
     expect(fn () => app(SafeHttpFetcher::class)->guardAgainstSsrf($url))->toThrow(RuntimeException::class)
@@ -371,7 +371,7 @@ test('numeric and shorthand IPv4 hosts are refused', function (string $url) {
     'decimal metadata' => 'http://2852039166/latest/meta-data',
 ]);
 
-test('a host is resolved once per fetch, redirect hops to it included', function () {
+test('a host is resolved once per fetch, redirect hops to it included', function (): void {
     $resolver = test()->mock(HostResolver::class);
     $resolver->shouldReceive('addresses')->with('cdn.example.test')->once()->andReturn(['93.184.216.34']);
     Http::fake([
@@ -382,7 +382,7 @@ test('a host is resolved once per fetch, redirect hops to it included', function
     expect(app(SafeHttpFetcher::class)->get('https://cdn.example.test/start')->body())->toBe('body');
 });
 
-test('bodyPrefix reads only the requested bytes of an endless body', function () {
+test('bodyPrefix reads only the requested bytes of an endless body', function (): void {
     $endless = new PumpStream(fn (): string => str_repeat('x', 8192));
     $response = new Response(new Psr7Response(200, [], $endless));
 

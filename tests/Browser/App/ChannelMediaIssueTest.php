@@ -13,7 +13,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-test('an Instagram media warning links to the network limits', function () {
+test('an Instagram media warning links to the network limits', function (): void {
     [$post] = seedInstagramFeedImagePost(size: 9 * 1024 * 1024);
 
     $page = visit(route('app.posts.edit', $post));
@@ -56,7 +56,7 @@ function seedInstagramFeedImagePost(array $platformMeta = [], array $imageMeta =
     return [$post];
 }
 
-test('Instagram feed has no global aspect control and asks to adjust unsupported images', function () {
+test('Instagram feed has no global aspect control and asks to adjust unsupported images', function (): void {
     [$post] = seedInstagramFeedImagePost();
 
     $page = visit(route('app.posts.edit', $post));
@@ -75,7 +75,7 @@ test('Instagram feed has no global aspect control and asks to adjust unsupported
     $page->assertNoJavaScriptErrors();
 });
 
-test('Facebook has no aspect ratio selector and accepts an image of any ratio', function (int $width, int $height) {
+test('Facebook has no aspect ratio selector and accepts an image of any ratio', function (int $width, int $height): void {
     [$post] = seedInstagramFeedImagePost(imageMeta: ['width' => $width, 'height' => $height], imageCount: 1, platform: Platform::Facebook);
 
     $page = visit(route('app.posts.edit', $post));
@@ -90,7 +90,7 @@ test('Facebook has no aspect ratio selector and accepts an image of any ratio', 
     'very tall' => [800, 3200],
 ]);
 
-test('saving an Instagram post stores no global aspect ratio', function () {
+test('saving an Instagram post stores no global aspect ratio', function (): void {
     [$post] = seedInstagramFeedImagePost([], ['width' => 1080, 'height' => 1350], imageCount: 1);
     $asset = Media::factory()->ownedByPost($post)->create([
         'meta' => ['width' => 1080, 'height' => 1350],
@@ -114,7 +114,7 @@ test('saving an Instagram post stores no global aspect ratio', function () {
     Storage::delete([$asset->path, ...$post->ownedMedia()->pluck('path')->all()]);
 });
 
-test('Instagram original preview falls back to square when image dimensions are unavailable', function () {
+test('Instagram original preview falls back to square when image dimensions are unavailable', function (): void {
     [$post] = seedInstagramFeedImagePost(imageMeta: []);
 
     $page = visit(route('app.posts.edit', $post));
@@ -125,7 +125,7 @@ test('Instagram original preview falls back to square when image dimensions are 
     expect(abs($heightToWidth - 1.0))->toBeLessThan(0.01);
 });
 
-test('supported Instagram original image keeps its own aspect and can publish', function (int $width, int $height) {
+test('supported Instagram original image keeps its own aspect and can publish', function (int $width, int $height): void {
     [$post] = seedInstagramFeedImagePost(imageMeta: ['width' => $width, 'height' => $height]);
 
     $page = visit(route('app.posts.edit', $post));
@@ -139,7 +139,7 @@ test('supported Instagram original image keeps its own aspect and can publish', 
     'Exactly 1.91:1' => [1910, 1000],
 ]);
 
-test('an Instagram image just past a bound shows its ratio rounded away from the bound', function (int $width, int $height, string $current) {
+test('an Instagram image just past a bound shows its ratio rounded away from the bound', function (int $width, int $height, string $current): void {
     [$post] = seedInstagramFeedImagePost(imageMeta: ['width' => $width, 'height' => $height], imageCount: 1);
 
     $page = visit(route('app.posts.edit', $post));
@@ -158,7 +158,7 @@ test('an Instagram image just past a bound shows its ratio rounded away from the
     'Portrait 1080x1449, 0.7453' => [1080, 1449, '0.74'],
 ]);
 
-test('Instagram image adjustment offers supported crop presets and clears the original warning', function () {
+test('Instagram image adjustment offers supported crop presets and clears the original warning', function (): void {
     [$post] = seedInstagramFeedImagePost(imageCount: 1);
 
     $page = visit(route('app.posts.edit', $post));
@@ -180,7 +180,7 @@ test('Instagram image adjustment offers supported crop presets and clears the or
         ->assertNoJavaScriptErrors();
 });
 
-test('Instagram image editor saves alt text on the selected slide', function () {
+test('Instagram image editor saves alt text on the selected slide', function (): void {
     [$post] = seedInstagramFeedImagePost(imageCount: 1);
     $asset = Media::factory()->ownedByPost($post)->create([
         'meta' => ['width' => 1080, 'height' => 1600],
@@ -207,7 +207,7 @@ test('Instagram image editor saves alt text on the selected slide', function () 
     Storage::delete([$asset->path, ...$post->ownedMedia()->pluck('path')->all()]);
 });
 
-test('appearance filter saves a new image without cropping its original dimensions', function () {
+test('appearance filter saves a new image without cropping its original dimensions', function (): void {
     [$post] = seedInstagramFeedImagePost(imageMeta: ['width' => 200, 'height' => 200], imageCount: 1);
     $base64 = base64_encode((string) file_get_contents(base_path('tests/fixtures/crop-quadrants.png')));
     $media = $post->media;
@@ -245,7 +245,7 @@ test('appearance filter saves a new image without cropping its original dimensio
         ->and($pixel['red'])->toBeGreaterThan(70);
 });
 
-test('a media ratio warning names the destination with the same message the server returns', function () {
+test('a media ratio warning names the destination with the same message the server returns', function (): void {
     [$post] = seedInstagramFeedImagePost(imageCount: 1);
     $post->update(['media' => [[
         'id' => 'reel-1',
@@ -272,7 +272,7 @@ test('a media ratio warning names the destination with the same message the serv
     $page->assertNoJavaScriptErrors();
 });
 
-test('an Instagram feed post without media shows the inline warning once, under the post type', function () {
+test('an Instagram feed post without media shows the inline warning once, under the post type', function (): void {
     [$post] = seedInstagramFeedImagePost();
     $post->update(['media' => []]);
 
@@ -321,7 +321,7 @@ function seedChannelMediaIssuePost(Platform $platform, ContentType $type, array 
     return $post;
 }
 
-test('a thread reply says why its media is refused', function (Platform $platform, ContentType $type) {
+test('a thread reply says why its media is refused', function (Platform $platform, ContentType $type): void {
     $post = seedChannelMediaIssuePost($platform, $type, [
         'content' => 'The thread starts here',
         'media' => [],
@@ -343,7 +343,7 @@ test('a thread reply says why its media is refused', function (Platform $platfor
     'Mastodon' => [Platform::Mastodon, ContentType::MastodonPost],
 ]);
 
-test('a warning about the post\'s media as a whole shows once, above the editor', function () {
+test('a warning about the post\'s media as a whole shows once, above the editor', function (): void {
     $post = seedChannelMediaIssuePost(Platform::LinkedIn, ContentType::LinkedInPost, [
         'content' => 'A photo next to a video',
         'media' => [
@@ -361,7 +361,7 @@ test('a warning about the post\'s media as a whole shows once, above the editor'
         ->assertNoJavaScriptErrors();
 });
 
-test('every network says why its media is refused inside its card', function (Platform $platform, ContentType $type, array $item, string $warning, string $docsAnchor) {
+test('every network says why its media is refused inside its card', function (Platform $platform, ContentType $type, array $item, string $warning, string $docsAnchor): void {
     $post = seedChannelMediaIssuePost($platform, $type, ['content' => 'A file this network refuses', 'media' => [$item]]);
 
     $page = visit(route('app.posts.edit', $post));
@@ -397,7 +397,7 @@ test('every network says why its media is refused inside its card', function (Pl
     ];
 });
 
-test('a post type that takes no media says so once, above the editor', function () {
+test('a post type that takes no media says so once, above the editor', function (): void {
     $post = seedChannelMediaIssuePost(Platform::X, ContentType::XPoll, [
         'content' => 'Which one?',
         'meta' => ['poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 1440]],
@@ -427,7 +427,7 @@ function seedChannelMediaIssueVideoPost(Platform $platform, ContentType $type, i
     ]);
 }
 
-test('a video outside its network ratio shows the server message and blocks submitting', function (Platform $platform, ContentType $type, int $width, int $height, string $key, array $bound) {
+test('a video outside its network ratio shows the server message and blocks submitting', function (Platform $platform, ContentType $type, int $width, int $height, string $key, array $bound): void {
     $post = seedChannelMediaIssueVideoPost($platform, $type, $width, $height);
 
     $page = visit(route('app.posts.edit', $post));
@@ -445,7 +445,7 @@ test('a video outside its network ratio shows the server message and blocks subm
     'YouTube Short 1100x1000, whose ratio carries float noise' => [Platform::YouTube, ContentType::YouTubeShort, 1100, 1000, 'aspect_ratio_too_wide', ['current' => '1.10', 'max' => '1.00']],
 ]);
 
-test('a video inside its network ratio shows no ratio warning and can be submitted', function (Platform $platform, ContentType $type, int $width, int $height) {
+test('a video inside its network ratio shows no ratio warning and can be submitted', function (Platform $platform, ContentType $type, int $width, int $height): void {
     $post = seedChannelMediaIssueVideoPost($platform, $type, $width, $height);
 
     $page = visit(route('app.posts.edit', $post));

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
-test('execute deletes the post', function () {
+test('execute deletes the post', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $post = Post::factory()->create([
@@ -27,7 +27,7 @@ test('execute deletes the post', function () {
     expect(Post::find($post->id))->toBeNull();
 });
 
-test('execute dispatches PostDeleted with the post and workspace ids', function () {
+test('execute dispatches PostDeleted with the post and workspace ids', function (): void {
     Event::fake([PostDeleted::class]);
 
     $user = User::factory()->create();
@@ -49,7 +49,7 @@ test('execute dispatches PostDeleted with the post and workspace ids', function 
     );
 });
 
-test('execute prunes a google business jpeg still waiting on review', function () {
+test('execute prunes a google business jpeg still waiting on review', function (): void {
     Storage::fake();
 
     $user = User::factory()->create();
@@ -70,7 +70,7 @@ test('execute prunes a google business jpeg still waiting on review', function (
     Storage::assertMissing($path);
 });
 
-test('a post claimed for publishing after it was loaded is not deleted', function () {
+test('a post claimed for publishing after it was loaded is not deleted', function (): void {
     Event::fake([PostDeleted::class]);
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);

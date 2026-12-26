@@ -29,7 +29,7 @@ function createTemplatesSetup(string $role = 'admin'): array
     return [$user->fresh(), $workspace];
 }
 
-test('discover shows the featured band, capped rows and the scope counts', function () {
+test('discover shows the featured band, capped rows and the scope counts', function (): void {
     [$user] = createTemplatesSetup();
     $this->actingAs($user);
 
@@ -48,7 +48,7 @@ test('discover shows the featured band, capped rows and the scope counts', funct
         ->and(createTemplatesCardCount($page, 'templates-featured'))->toBe(3);
 });
 
-test('the filter narrows the library, updates the url and resets', function () {
+test('the filter narrows the library, updates the url and resets', function (): void {
     [$user] = createTemplatesSetup();
     $this->actingAs($user);
 
@@ -78,7 +78,7 @@ test('the filter narrows the library, updates the url and resets', function () {
     $page->assertVisible('@templates-row-story')->assertNoJavaScriptErrors();
 });
 
-test('a library card opens its detail in place and use template opens the composer', function () {
+test('a library card opens its detail in place and use template opens the composer', function (): void {
     [$user] = createTemplatesSetup();
     $this->actingAs($user);
 
@@ -99,7 +99,7 @@ test('a library card opens its detail in place and use template opens the compos
         ->assertNoJavaScriptErrors();
 });
 
-test('creating a personal template shows the card without a success toast', function () {
+test('creating a personal template shows the card without a success toast', function (): void {
     [$user, $workspace] = createTemplatesSetup();
     $this->actingAs($user);
 
@@ -124,7 +124,7 @@ test('creating a personal template shows the card without a success toast', func
     $page->assertNoJavaScriptErrors();
 });
 
-test('duplicating a library template into the team scope adds the copy suffix', function () {
+test('duplicating a library template into the team scope adds the copy suffix', function (): void {
     [$user, $workspace] = createTemplatesSetup();
     $this->actingAs($user);
 
@@ -153,7 +153,7 @@ test('duplicating a library template into the team scope adds the copy suffix', 
         ->and($copy->user_id)->toBe($user->id);
 });
 
-test('deleting a template asks for confirmation without typing a keyword', function () {
+test('deleting a template asks for confirmation without typing a keyword', function (): void {
     [$user, $workspace] = createTemplatesSetup();
     $template = PostTemplate::factory()->team()->create(['workspace_id' => $workspace->id, 'user_id' => $user->id, 'title' => 'Doomed']);
     $this->actingAs($user);
@@ -174,7 +174,7 @@ test('deleting a template asks for confirmation without typing a keyword', funct
     $page->assertMissing("@template-card-{$template->id}")->assertNoJavaScriptErrors();
 });
 
-test('editing a template from its menu updates the card and the row', function () {
+test('editing a template from its menu updates the card and the row', function (): void {
     [$user, $workspace] = createTemplatesSetup();
     $template = PostTemplate::factory()->personal($user)->create(['workspace_id' => $workspace->id, 'title' => 'Draft title']);
     $this->actingAs($user);
@@ -204,7 +204,7 @@ test('editing a template from its menu updates the card and the row', function (
         ->assertNoJavaScriptErrors();
 });
 
-test('a picked emoji is kept among the user\'s recents in this browser', function () {
+test('a picked emoji is kept among the user\'s recents in this browser', function (): void {
     [$user] = createTemplatesSetup();
     $this->actingAs($user);
 
@@ -237,7 +237,7 @@ test('a picked emoji is kept among the user\'s recents in this browser', functio
         ->assertNoJavaScriptErrors();
 });
 
-test('the emoji picker sets the template emoji', function () {
+test('the emoji picker sets the template emoji', function (): void {
     [$user, $workspace] = createTemplatesSetup();
     $this->actingAs($user);
 
@@ -295,7 +295,7 @@ test('the emoji picker sets the template emoji', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a card opens with Enter and Space from its own button', function () {
+test('a card opens with Enter and Space from its own button', function (): void {
     [$user] = createTemplatesSetup();
     $this->actingAs($user);
 
@@ -317,7 +317,7 @@ test('a card opens with Enter and Space from its own button', function () {
     $page->assertVisible('@template-detail')->assertNoJavaScriptErrors();
 });
 
-test('only the creator can change the visibility of a team template', function () {
+test('only the creator can change the visibility of a team template', function (): void {
     [$alice, $workspace] = createTemplatesSetup();
     $bob = User::factory()->create(['account_id' => $workspace->account_id]);
     $workspace->members()->attach($bob->id, membershipPivot('member'));
@@ -338,7 +338,7 @@ test('only the creator can change the visibility of a team template', function (
     expect($page->script("document.querySelector('[data-testid=\"template-editor-visibility\"]').disabled"))->toBeTrue();
 });
 
-test('dialogs put cancel before the primary action', function () {
+test('dialogs put cancel before the primary action', function (): void {
     [$user] = createTemplatesSetup();
     $this->actingAs($user);
 
@@ -367,7 +367,7 @@ test('dialogs put cancel before the primary action', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a matching discover search keeps the rows until the results arrive', function () {
+test('a matching discover search keeps the rows until the results arrive', function (): void {
     [$user] = createTemplatesSetup();
     $this->actingAs($user);
 
@@ -392,7 +392,7 @@ test('a matching discover search keeps the rows until the results arrive', funct
     $page->assertNoJavaScriptErrors();
 });
 
-test('the detail and the editor close with the close button, escape and an outside click without touching the url', function () {
+test('the detail and the editor close with the close button, escape and an outside click without touching the url', function (): void {
     [$user] = createTemplatesSetup();
     $this->actingAs($user);
 
@@ -424,7 +424,7 @@ test('the detail and the editor close with the close button, escape and an outsi
     expect($page->script('window.location.pathname + window.location.search'))->toBe($path);
 });
 
-test('the visibility select shows a user icon for personal and the channels grid icon for team', function () {
+test('the visibility select shows a user icon for personal and the channels grid icon for team', function (): void {
     [$user] = createTemplatesSetup();
     $this->actingAs($user);
 
@@ -452,7 +452,7 @@ test('the visibility select shows a user icon for personal and the channels grid
         ->assertNoJavaScriptErrors();
 });
 
-test('clicking the active scope again does not duplicate its templates', function (string $scope) {
+test('clicking the active scope again does not duplicate its templates', function (string $scope): void {
     [$user, $workspace] = createTemplatesSetup();
     $factory = $scope === 'team' ? PostTemplate::factory()->team() : PostTemplate::factory()->personal($user);
     $factory->create(['workspace_id' => $workspace->id, 'user_id' => $user->id, 'title' => 'Only one']);
@@ -479,7 +479,7 @@ test('clicking the active scope again does not duplicate its templates', functio
     $page->assertNoJavaScriptErrors();
 })->with(['team']);
 
-test('copying a template copies its body and says it was copied', function () {
+test('copying a template copies its body and says it was copied', function (): void {
     [$user] = createTemplatesSetup();
     $this->actingAs($user);
 

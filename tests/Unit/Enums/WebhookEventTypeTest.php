@@ -6,7 +6,7 @@ use App\Enums\Post\PublishStatus;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\Webhook\EventType;
 
-test('every webhook event has the expected value', function (EventType $event, string $value) {
+test('every webhook event has the expected value', function (EventType $event, string $value): void {
     expect($event->value)->toBe($value);
 })->with([
     [EventType::PostCreated, 'post.created'],
@@ -19,7 +19,7 @@ test('every webhook event has the expected value', function (EventType $event, s
     [EventType::PostDeleted, 'post.deleted'],
 ]);
 
-test('fromPostStatus maps publishable statuses and ignores the rest', function (PostStatus $status, ?EventType $event, ?PostStatus $previous = null) {
+test('fromPostStatus maps publishable statuses and ignores the rest', function (PostStatus $status, ?EventType $event, ?PostStatus $previous = null): void {
     expect(EventType::fromPostStatus($status, $previous))->toBe($event);
 })->with([
     [PostStatus::Scheduled, EventType::PostScheduled],
@@ -33,7 +33,7 @@ test('fromPostStatus maps publishable statuses and ignores the rest', function (
     [PostStatus::Publishing, null],
 ]);
 
-test('fromPublishStatus maps a deletion on the network and its return, and ignores the rest', function (PublishStatus $status, ?PublishStatus $previous, ?EventType $event) {
+test('fromPublishStatus maps a deletion on the network and its return, and ignores the rest', function (PublishStatus $status, ?PublishStatus $previous, ?EventType $event): void {
     expect(EventType::fromPublishStatus($status, $previous))->toBe($event);
 })->with([
     [PublishStatus::Deleted, PublishStatus::Published, EventType::PostDeletedOnNetwork],

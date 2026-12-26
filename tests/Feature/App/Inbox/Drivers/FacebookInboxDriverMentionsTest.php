@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $this->graph = config('trypost.platforms.facebook.graph_api');
@@ -62,7 +62,7 @@ function facebookMentioningPost(array $overrides = []): array
     ];
 }
 
-test('a post mention fetches the mentioning post', function () {
+test('a post mention fetches the mentioning post', function (): void {
     Http::fake(["{$this->graph}/user-9_post-7*" => Http::response(facebookMentioningPost())]);
 
     dispatchFacebookMentionWebhook([]);
@@ -87,7 +87,7 @@ test('a post mention fetches the mentioning post', function () {
         && str_contains(urldecode($request->url()), 'permalink_url'));
 });
 
-test('a comment mention lands under the mentioning post', function () {
+test('a comment mention lands under the mentioning post', function (): void {
     Http::fake([
         "{$this->graph}/user-9_post-7*" => Http::response(facebookMentioningPost(['message' => 'Weekend plans'])),
         "{$this->graph}/post-7_c1*" => Http::response([
@@ -112,7 +112,7 @@ test('a comment mention lands under the mentioning post', function () {
         ->and($message->reply_target)->toEqual(new FacebookReplyTarget('post-7_c1'));
 });
 
-test('a comment mention in a reply keeps its top-level comment', function () {
+test('a comment mention in a reply keeps its top-level comment', function (): void {
     Http::fake([
         "{$this->graph}/user-9_post-7*" => Http::response(facebookMentioningPost()),
         "{$this->graph}/post-7_c2*" => Http::response([
@@ -126,7 +126,7 @@ test('a comment mention in a reply keeps its top-level comment', function () {
     expect(InboxMessage::query()->sole()->reply_target)->toEqual(new FacebookReplyTarget('post-7_c1'));
 });
 
-test('removing, deleting or hiding a mention removes it', function (string $verb) {
+test('removing, deleting or hiding a mention removes it', function (string $verb): void {
     Http::fake(["{$this->graph}/user-9_post-7*" => Http::response(facebookMentioningPost())]);
     dispatchFacebookMentionWebhook([]);
     Http::preventStrayRequests();
@@ -136,7 +136,7 @@ test('removing, deleting or hiding a mention removes it', function (string $verb
     expect(InboxMessage::query()->sole()->removed_at)->not->toBeNull();
 })->with(['remove', 'delete', 'hide']);
 
-test('an edited mention updates its body', function () {
+test('an edited mention updates its body', function (): void {
     Http::fakeSequence("{$this->graph}/user-9_post-7*")
         ->push(facebookMentioningPost())
         ->push(facebookMentioningPost(['message' => 'Still loving @Acme']));
@@ -147,7 +147,7 @@ test('an edited mention updates its body', function () {
     expect(InboxMessage::query()->sole()->body)->toBe('Still loving @Acme');
 });
 
-test('a mention that cannot be read is dropped', function () {
+test('a mention that cannot be read is dropped', function (): void {
     Http::fake(["{$this->graph}/*" => Http::response(['error' => ['code' => 10, 'message' => 'no permission']], 400)]);
 
     dispatchFacebookMentionWebhook([]);
@@ -155,7 +155,7 @@ test('a mention that cannot be read is dropped', function () {
     expect(InboxMessage::query()->exists())->toBeFalse();
 });
 
-test('a post mention on a profile is found on the tagged posts and stored under their id', function () {
+test('a post mention on a profile is found on the tagged posts and stored under their id', function (): void {
     Http::fake([
         "{$this->graph}/page-1/tagged*" => Http::response(['data' => [
             facebookMentioningPost(['id' => 'user-9-real_post-8', 'message' => 'Another post']),
@@ -174,7 +174,7 @@ test('a post mention on a profile is found on the tagged posts and stored under 
         ->and($message->conversation->platform_conversation_id)->toBe('user-9-real_post-7');
 });
 
-test('the webhook and the tagged poll store the same mention once', function () {
+test('the webhook and the tagged poll store the same mention once', function (): void {
     Http::fake([
         "{$this->graph}/page-1/tagged*" => Http::response(['data' => [facebookMentioningPost(['id' => 'user-9-real_post-7', 'tagged_time' => now()->subMinute()->toIso8601String()])]]),
         "{$this->graph}/*" => Http::response(['error' => ['code' => 10, 'message' => 'no permission']], 400),
@@ -187,7 +187,7 @@ test('the webhook and the tagged poll store the same mention once', function () 
     expect(InboxMessage::query()->count())->toBe(1);
 });
 
-test('a removal under the app-scoped id removes the mention stored under the tagged id', function () {
+test('a removal under the app-scoped id removes the mention stored under the tagged id', function (): void {
     $conversation = InboxConversation::factory()->for($this->account, 'socialAccount')->create(['kind' => ConversationKind::Mention]);
     $mention = InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_message_id' => 'user-9-real_post-7', 'platform_message_hash' => PlatformIdHash::hash('user-9-real_post-7')]);
     $other = InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_message_id' => 'user-9-real_post-77', 'platform_message_hash' => PlatformIdHash::hash('user-9-real_post-77')]);
@@ -199,7 +199,7 @@ test('a removal under the app-scoped id removes the mention stored under the tag
         ->and($other->fresh()->removed_at)->toBeNull();
 });
 
-test('a comment mention whose post cannot be read still lands, named by its post', function () {
+test('a comment mention whose post cannot be read still lands, named by its post', function (): void {
     Http::fake([
         "{$this->graph}/post-7_c1*" => Http::response([
             'id' => 'post-7_c1', 'message' => 'Ask @Acme', 'from' => ['id' => 'user-5', 'name' => 'Bia'],
@@ -220,7 +220,7 @@ test('a comment mention whose post cannot be read still lands, named by its post
         ->and($message->conversation->subject_url)->toBe('https://www.facebook.com/c1');
 });
 
-test('a mention on the page own post is left to the feed comments', function () {
+test('a mention on the page own post is left to the feed comments', function (): void {
     Http::fake([
         "{$this->graph}/page-1_post-1*" => Http::response(facebookMentioningPost(['id' => 'page-1_post-1'])),
         "{$this->graph}/post-1_c1*" => Http::response(['id' => 'post-1_c1', 'message' => '@Acme', 'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')]),
@@ -232,7 +232,7 @@ test('a mention on the page own post is left to the feed comments', function () 
     Http::assertNothingSent();
 });
 
-test('a mention webhook makes no request while the inbox is disabled', function () {
+test('a mention webhook makes no request while the inbox is disabled', function (): void {
     setInboxNetworksEnabled(false);
     Http::preventStrayRequests();
 
@@ -241,11 +241,11 @@ test('a mention webhook makes no request while the inbox is disabled', function 
     expect(InboxMessage::query()->exists())->toBeFalse();
 });
 
-test('a page webhook with a mention field is relevant to the inbox', function () {
+test('a page webhook with a mention field is relevant to the inbox', function (): void {
     expect(HandleMetaWebhook::isRelevant(['object' => 'page', 'entry' => [['id' => 'page-1', 'changes' => [['field' => 'mention', 'value' => ['post_id' => 'x']]]]]]))->toBeTrue();
 });
 
-test('the poll reads tagged posts inside the window', function () {
+test('the poll reads tagged posts inside the window', function (): void {
     $this->freezeTime();
     Http::fake(["{$this->graph}/page-1/tagged*" => Http::response(['data' => [
         facebookMentioningPost(['tagged_time' => now()->subDay()->toIso8601String()]),
@@ -265,7 +265,7 @@ test('the poll reads tagged posts inside the window', function () {
         && str_contains((string) data_get($request->data(), 'fields'), 'tagged_time'));
 });
 
-test('the poll follows pages until the window ends and skips the page own posts', function () {
+test('the poll follows pages until the window ends and skips the page own posts', function (): void {
     $this->freezeTime();
     Http::fakeSequence("{$this->graph}/page-1/tagged*")
         ->push(['data' => [
@@ -280,7 +280,7 @@ test('the poll follows pages until the window ends and skips the page own posts'
     Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'after') === 'p2');
 });
 
-test('the poll reads at most ten pages', function () {
+test('the poll reads at most ten pages', function (): void {
     $this->freezeTime();
     Http::fake(["{$this->graph}/page-1/tagged*" => Http::response(['data' => [
         facebookMentioningPost(['tagged_time' => now()->subHour()->toIso8601String()]),
@@ -292,7 +292,7 @@ test('the poll reads at most ten pages', function () {
     expect($result->outcome)->toBe(SyncOutcome::StoppedAtBudget);
 });
 
-test('a spent poll budget resumes the tagged pages', function () {
+test('a spent poll budget resumes the tagged pages', function (): void {
     $this->freezeTime();
     app()->instance(InboxSyncBudget::class, new InboxSyncBudget(CarbonImmutable::now()->subSecond()));
     Http::fake(["{$this->graph}/page-1/tagged*" => Http::response(['data' => [
@@ -310,7 +310,7 @@ test('a spent poll budget resumes the tagged pages', function () {
     Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'after') === 'p2');
 });
 
-test('replying to a post mention comments on the post', function () {
+test('replying to a post mention comments on the post', function (): void {
     Http::fake([
         "{$this->graph}/user-9_post-7/comments" => Http::response(['id' => 'post-7_c9']),
         "{$this->graph}/user-9_post-7*" => Http::response(facebookMentioningPost()),
@@ -325,7 +325,7 @@ test('replying to a post mention comments on the post', function () {
         && $request['message'] === 'Thanks!');
 });
 
-test('replying to a comment mention answers its top-level comment', function (array $parent, string $target) {
+test('replying to a comment mention answers its top-level comment', function (array $parent, string $target): void {
     Http::fake([
         "{$this->graph}/{$target}/comments" => Http::response(['id' => 'reply-1']),
         "{$this->graph}/user-9_post-7*" => Http::response(facebookMentioningPost()),
@@ -340,7 +340,7 @@ test('replying to a comment mention answers its top-level comment', function (ar
     'reply' => [['id' => 'post-7_c1'], 'post-7_c1'],
 ]);
 
-test('a reply under a stored mention answers the mention', function () {
+test('a reply under a stored mention answers the mention', function (): void {
     Http::fake([
         "{$this->graph}/user-9_post-7/comments" => Http::response(['id' => 'reply-2']),
         "{$this->graph}/user-9_post-7*" => Http::response(facebookMentioningPost()),
@@ -368,7 +368,7 @@ test('a reply under a stored mention answers the mention', function () {
     Http::assertSent(fn (Request $request): bool => $request->url() === "{$this->graph}/user-9_post-7/comments");
 });
 
-test('subscribing adds the mention field', function () {
+test('subscribing adds the mention field', function (): void {
     Http::fake(["{$this->graph}/page-1/subscribed_apps*" => Http::response(['success' => true])]);
 
     $this->driver->subscribeWebhooks($this->account);
@@ -376,12 +376,12 @@ test('subscribing adds the mention field', function () {
     Http::assertSent(fn (Request $request): bool => $request->method() === 'POST' && $request['subscribed_fields'] === 'feed,mention');
 });
 
-test('facebook is a mention network', function () {
+test('facebook is a mention network', function (): void {
     expect($this->driver->conversationKinds())->toContain(ConversationKind::Mention)
         ->and(app(InboxDrivers::class)->readsKind($this->account->platform, ConversationKind::Mention))->toBeTrue();
 });
 
-test('a mention whose post read is rate limited or down retries the delivery and stores nothing', function (array $body, int $status) {
+test('a mention whose post read is rate limited or down retries the delivery and stores nothing', function (array $body, int $status): void {
     Sleep::fake();
     Http::fake(["{$this->graph}/user-9_post-7*" => Http::response($body, $status)]);
 
@@ -394,7 +394,7 @@ test('a mention whose post read is rate limited or down retries the delivery and
     'server error' => [['error' => ['code' => 2, 'message' => 'Service temporarily unavailable']], 503],
 ]);
 
-test('a mention whose post read refuses the token marks the channel expired and stores nothing', function () {
+test('a mention whose post read refuses the token marks the channel expired and stores nothing', function (): void {
     Http::fake(["{$this->graph}/user-9_post-7*" => Http::response(['error' => ['code' => 190, 'message' => 'Error validating access token']], 400)]);
 
     dispatchFacebookMentionWebhook([]);

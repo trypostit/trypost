@@ -8,7 +8,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
 
-test('failed email falls back to the page display name when facebook has no username', function () {
+test('failed email falls back to the page display name when facebook has no username', function (): void {
     $workspace = Workspace::factory()->create(['name' => 'InboxPlacement.io']);
     $account = SocialAccount::factory()->facebook()->create([
         'workspace_id' => $workspace->id,
@@ -24,7 +24,7 @@ test('failed email falls back to the page display name when facebook has no user
     $mail->assertDontSeeInHtml('Facebook Page (@)');
 });
 
-test('failed email links to the post in the sent tab', function () {
+test('failed email links to the post in the sent tab', function (): void {
     $post = Post::factory()->forAccount(SocialAccount::factory()->linkedin()->create())->failed()->create();
 
     $mail = new PostPublishFailed($post);
@@ -33,7 +33,7 @@ test('failed email links to the post in the sent tab', function () {
     $mail->assertDontSeeInHtml(route('app.posts.edit', $post), false);
 });
 
-test('failed email shows the account and the reason when google rejects a post in review', function () {
+test('failed email shows the account and the reason when google rejects a post in review', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create(['display_name' => 'Acme Bakery']);
     $post = Post::factory()->forAccount($account)->failed()->create([
         'publish_status' => PublishStatus::Rejected,

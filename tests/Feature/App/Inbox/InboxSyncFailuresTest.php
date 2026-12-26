@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
 });
@@ -52,7 +52,7 @@ function incomingCommentWithOverrides(string $id, array $overrides = []): Incomi
     return new IncomingMessage(...$values);
 }
 
-test('a sync whose upsert fails mid-batch keeps the cursor and records a redacted failure', function () {
+test('a sync whose upsert fails mid-batch keeps the cursor and records a redacted failure', function (): void {
     Event::fake([InboxUpdated::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
@@ -82,7 +82,7 @@ test('a sync whose upsert fails mid-batch keeps the cursor and records a redacte
     Event::assertNotDispatched(InboxUpdated::class);
 });
 
-test('a webhook and a poll storing the same new message at once keep one merged row', function () {
+test('a webhook and a poll storing the same new message at once keep one merged row', function (): void {
     $account = SocialAccount::factory()->bluesky()->create();
     $inserted = false;
 
@@ -103,7 +103,7 @@ test('a webhook and a poll storing the same new message at once keep one merged 
         ->and($message->fresh()->platform_url)->toBe('https://example.com/c1');
 });
 
-test('a sync saves the cursor after the messages and then broadcasts', function () {
+test('a sync saves the cursor after the messages and then broadcasts', function (): void {
     Event::fake([InboxUpdated::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
@@ -116,7 +116,7 @@ test('a sync saves the cursor after the messages and then broadcasts', function 
     Event::assertDispatchedTimes(InboxUpdated::class, 1);
 });
 
-test('a failure carrying a token never reaches the sync state or the error report', function () {
+test('a failure carrying a token never reaches the sync state or the error report', function (): void {
     $account = SocialAccount::factory()->bluesky()->create();
     Exceptions::fake();
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
@@ -129,7 +129,7 @@ test('a failure carrying a token never reaches the sync state or the error repor
         ->toBe(['RuntimeException: GET https://graph.example/x?access_token=[REDACTED] failed']);
 });
 
-test('a subscription failure carrying a token never reaches the sync state or the error report', function () {
+test('a subscription failure carrying a token never reaches the sync state or the error report', function (): void {
     $account = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['token_expires_at' => null]);
     Exceptions::fake();
     $this->mock(FacebookInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
@@ -142,7 +142,7 @@ test('a subscription failure carrying a token never reaches the sync state or th
         ->toBe(['RuntimeException: POST https://graph.example/x?access_token=[REDACTED] failed']);
 });
 
-test('a partial delivery never blanks what the stored message already knows', function () {
+test('a partial delivery never blanks what the stored message already knows', function (): void {
     $account = SocialAccount::factory()->bluesky()->create();
     UpsertInboxMessage::execute($account, incomingCommentWithOverrides('c1'));
 
@@ -167,7 +167,7 @@ test('a partial delivery never blanks what the stored message already knows', fu
         ->and($message->platform_created_at->equalTo(inboxTime('10:00', -1)))->toBeTrue();
 });
 
-test('a reply sent from the inbox stays outbound when its echo looks inbound', function () {
+test('a reply sent from the inbox stays outbound when its echo looks inbound', function (): void {
     $account = SocialAccount::factory()->bluesky()->create();
     $message = UpsertInboxMessage::execute($account, incomingCommentWithOverrides('reply-9', ['direction' => MessageDirection::Outbound]));
     $message->forceFill(['sent_by_user_id' => $account->workspace->owner->id])->save();
@@ -177,7 +177,7 @@ test('a reply sent from the inbox stays outbound when its echo looks inbound', f
     expect($message->fresh()->direction)->toBe(MessageDirection::Outbound);
 });
 
-test('a failure message is stored redacted and cut to the column, and its report carries the redacted text and class', function () {
+test('a failure message is stored redacted and cut to the column, and its report carries the redacted text and class', function (): void {
     Exceptions::fake();
     $exception = new LogicException('Graph refused https://graph.example/me?access_token=secret-token '.str_repeat('x', 400));
 
@@ -191,7 +191,7 @@ test('a failure message is stored redacted and cut to the column, and its report
     Exceptions::assertNotReported(LogicException::class);
 });
 
-test('a failure with nothing to redact is reported as it was thrown', function () {
+test('a failure with nothing to redact is reported as it was thrown', function (): void {
     Exceptions::fake();
     $exception = new LogicException('Graph answered 500.');
 

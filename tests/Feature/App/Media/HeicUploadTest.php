@@ -16,7 +16,7 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     Cache::flush();
     HeicConverter::flush();
@@ -59,7 +59,7 @@ function heicSample(): string
     return file_get_contents(base_path('tests/fixtures/sample.heic'));
 }
 
-test('a chunked heic upload is stored as an upright jpeg', function () {
+test('a chunked heic upload is stored as an upright jpeg', function (): void {
     if (! HeicConverter::available()) {
         $this->markTestSkipped('Imagick with HEIC support is not available');
     }
@@ -78,7 +78,7 @@ test('a chunked heic upload is stored as an upright jpeg', function () {
         ->and(data_get($media->meta, 'height'))->toBe(80);
 });
 
-test('a heic upload is refused with a clear message when conversion is off', function () {
+test('a heic upload is refused with a clear message when conversion is off', function (): void {
     config(['trypost.media.heic_conversion' => false]);
     HeicConverter::flush();
 
@@ -90,7 +90,7 @@ test('a heic upload is refused with a clear message when conversion is off', fun
     expect(Media::query()->count())->toBe(0);
 });
 
-test('the api media and signed upload routes refuse heic with the same message when conversion is off', function () {
+test('the api media and signed upload routes refuse heic with the same message when conversion is off', function (): void {
     config(['trypost.media.heic_conversion' => false]);
     HeicConverter::flush();
 
@@ -118,7 +118,7 @@ test('the api media and signed upload routes refuse heic with the same message w
     expect(Media::query()->count())->toBe(0);
 });
 
-test('the shared upload limits tell the frontend whether heic is accepted', function (bool $enabled) {
+test('the shared upload limits tell the frontend whether heic is accepted', function (bool $enabled): void {
     config(['trypost.media.heic_conversion' => $enabled]);
     HeicConverter::flush();
 
@@ -134,7 +134,7 @@ function heicCorruptBytes(): string
     return "\x00\x00\x00\x18ftypheic\x00\x00\x00\x00heicmif1".str_repeat("\x07", 200);
 }
 
-test('the converted upload is named .jpg', function () {
+test('the converted upload is named .jpg', function (): void {
     if (! HeicConverter::available()) {
         $this->markTestSkipped('Imagick with HEIC support is not available');
     }
@@ -142,7 +142,7 @@ test('the converted upload is named .jpg', function () {
     heicChunkedUpload($this->user, heicSample(), 'IMG_0001.HEIC')->assertOk()->assertJsonPath('original_filename', 'img_0001.jpg');
 });
 
-test('a corrupt heic is refused as unreadable, not as unavailable', function () {
+test('a corrupt heic is refused as unreadable, not as unavailable', function (): void {
     if (! HeicConverter::available()) {
         $this->markTestSkipped('Imagick with HEIC support is not available');
     }
@@ -154,7 +154,7 @@ test('a corrupt heic is refused as unreadable, not as unavailable', function () 
     expect(Media::query()->count())->toBe(0);
 });
 
-test('a heic sequence is refused as unreadable on every path that sniffs it', function () {
+test('a heic sequence is refused as unreadable on every path that sniffs it', function (): void {
     $api = createApiTestToken();
     $post = Post::factory()->create(['workspace_id' => $api['workspace']->id, 'user_id' => $api['user']->id]);
     $file = UploadedFile::fake()->createWithContent('burst.heic', heicSample());
@@ -170,7 +170,7 @@ test('a heic sequence is refused as unreadable on every path that sniffs it', fu
     expect(Media::query()->count())->toBe(0);
 });
 
-test('the decode runs under the configured imagick limits and puts the previous ones back', function () {
+test('the decode runs under the configured imagick limits and puts the previous ones back', function (): void {
     if (! HeicConverter::available()) {
         $this->markTestSkipped('Imagick with HEIC support is not available');
     }

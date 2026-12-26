@@ -6,7 +6,7 @@ use App\Models\User;
 use App\Models\Webhook;
 use App\Models\Workspace;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create([
         'account_id' => $this->user->account_id,
@@ -18,7 +18,7 @@ beforeEach(function () {
     $this->actingAs($this->user);
 });
 
-test('api key rows render through the shared settings list row', function () {
+test('api key rows render through the shared settings list row', function (): void {
     passportToken($this->user, $this->workspace);
     $token = $this->user->tokens()->firstOrFail();
 
@@ -36,7 +36,7 @@ test('api key rows render through the shared settings list row', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('webhook rows open the webhook when clicked', function () {
+test('webhook rows open the webhook when clicked', function (): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
         'endpoint' => 'https://example.com/hooks/trypost',

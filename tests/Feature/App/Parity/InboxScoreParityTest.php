@@ -9,7 +9,7 @@ use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     $this->travelTo(inboxTime('15:00', 2));
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
@@ -24,11 +24,11 @@ beforeEach(function () {
     InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_created_at' => now()->subDays(20)]);
 });
 
-test('the score is the same on web, api and mcp', function (bool $scoped) {
+test('the score is the same on web, api and mcp', function (bool $scoped): void {
     $web = $this->actingAs($this->user)->get(route('app.inbox.list.index', $scoped ? ['channels' => [$this->account->id]] : []));
     $webScore = null;
-    $web->assertOk()->assertInertia(function (AssertableInertia $page) use (&$webScore) {
-        $page->loadDeferredProps(function (AssertableInertia $reload) use (&$webScore) {
+    $web->assertOk()->assertInertia(function (AssertableInertia $page) use (&$webScore): void {
+        $page->loadDeferredProps(function (AssertableInertia $reload) use (&$webScore): void {
             $webScore = data_get($reload->toArray(), 'props.inboxScore');
         });
     });
@@ -49,11 +49,11 @@ test('the score is the same on web, api and mcp', function (bool $scoped) {
         ->and($api->json('score'))->not->toBeNull();
 })->with(['every channel' => false, 'one channel' => true]);
 
-test('the three surfaces score the period of the filter, the last 7 days by default', function () {
+test('the three surfaces score the period of the filter, the last 7 days by default', function (): void {
     $web = $this->actingAs($this->user)->get(route('app.inbox.list.index', ['range' => '30d']));
     $webScore = null;
-    $web->assertOk()->assertInertia(function (AssertableInertia $page) use (&$webScore) {
-        $page->loadDeferredProps(function (AssertableInertia $reload) use (&$webScore) {
+    $web->assertOk()->assertInertia(function (AssertableInertia $page) use (&$webScore): void {
+        $page->loadDeferredProps(function (AssertableInertia $reload) use (&$webScore): void {
             $webScore = data_get($reload->toArray(), 'props.inboxScore');
         });
     });
@@ -72,13 +72,13 @@ test('the three surfaces score the period of the filter, the last 7 days by defa
         ->and($apiDefault->json('comments_count'))->toBe(8);
 });
 
-test('an unknown period is refused on api and mcp', function () {
+test('an unknown period is refused on api and mcp', function (): void {
     $this->withHeaders(parityApi($this->token))->getJson(route('api.inbox.score.show', ['range' => '2y']))->assertUnprocessable();
     auth()->forgetGuards();
     TryPostServer::actingAs($this->user)->tool(GetInboxScoreTool::class, ['range' => '2y'])->assertHasErrors();
 });
 
-test('a channel of another workspace is refused on api and mcp', function () {
+test('a channel of another workspace is refused on api and mcp', function (): void {
     $foreign = SocialAccount::factory()->bluesky()->create();
 
     $this->withHeaders(parityApi($this->token))->getJson(route('api.inbox.score.show', ['channels' => [$foreign->id]]))->assertUnprocessable();

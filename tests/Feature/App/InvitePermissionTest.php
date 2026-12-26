@@ -6,7 +6,7 @@ use App\Models\Account;
 use App\Models\User;
 use App\Models\Workspace;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->account = Account::factory()->create();
@@ -22,7 +22,7 @@ beforeEach(function () {
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
 });
 
-test('owner can invite members regardless of count', function () {
+test('owner can invite members regardless of count', function (): void {
     $members = User::factory()->count(10)->create([
         'account_id' => $this->account->id,
     ]);
@@ -34,7 +34,7 @@ test('owner can invite members regardless of count', function () {
     expect($this->user->can('inviteMember', $this->workspace))->toBeTrue();
 });
 
-test('a non-admin member cannot invite members', function () {
+test('a non-admin member cannot invite members', function (): void {
     $member = User::factory()->create(['account_id' => $this->account->id]);
     $this->workspace->members()->attach($member->id, membershipPivot('member'));
 

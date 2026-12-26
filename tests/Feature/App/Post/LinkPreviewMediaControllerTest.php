@@ -15,7 +15,7 @@ use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     fakePublicDns();
 
@@ -45,7 +45,7 @@ function linkPreviewMediaCard(?string $image): void
         ));
 }
 
-test('the card image is imported through the queue as a temporary upload', function () {
+test('the card image is imported through the queue as a temporary upload', function (): void {
     linkPreviewMediaCard('https://93.184.216.34/card.jpg');
     $fake = UploadedFile::fake()->image('card.jpg', 1200, 630);
     $image = file_get_contents($fake->getPathname());
@@ -70,7 +70,7 @@ test('the card image is imported through the queue as a temporary upload', funct
         ->and(Storage::get($media->path))->toBe($image);
 });
 
-test('a card without an image is rejected', function () {
+test('a card without an image is rejected', function (): void {
     linkPreviewMediaCard(null);
 
     $this->actingAs($this->user)
@@ -81,7 +81,7 @@ test('a card without an image is rejected', function () {
     expect(Media::query()->count())->toBe(0);
 });
 
-test('an image the importer refuses fails the import', function () {
+test('an image the importer refuses fails the import', function (): void {
     linkPreviewMediaCard('https://93.184.216.34/card.jpg');
     Http::fake(['https://93.184.216.34/card.jpg' => Http::response('not an image', 200, ['Content-Type' => 'text/html'])]);
 
@@ -97,7 +97,7 @@ test('an image the importer refuses fails the import', function () {
     expect(Media::query()->count())->toBe(0);
 });
 
-test('a video behind the card is refused, since the card shows an image', function () {
+test('a video behind the card is refused, since the card shows an image', function (): void {
     linkPreviewMediaCard('https://93.184.216.34/card.mp4');
     Http::fake(['https://93.184.216.34/card.mp4' => Http::response(file_get_contents(base_path('tests/fixtures/sample.mp4')), 200, ['Content-Type' => 'video/mp4'])]);
 
@@ -114,7 +114,7 @@ test('a video behind the card is refused, since the card shows an image', functi
     $this->assertDatabaseEmpty(Media::class);
 });
 
-test('the url is required and guests are refused', function () {
+test('the url is required and guests are refused', function (): void {
     $this->actingAs($this->user)
         ->postJson(route('app.posts.link-preview-media'), [])
         ->assertUnprocessable()

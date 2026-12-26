@@ -23,7 +23,7 @@ beforeEach(function (): void {
     ]);
 });
 
-test('the settings tell the owner when the balance does not cover one inbox read', function () {
+test('the settings tell the owner when the balance does not cover one inbox read', function (): void {
     $neededMicros = Operation::XPostRead->costMicros(100);
     setWalletBalanceThroughLedger($this->account->wallet, $neededMicros - 1);
 
@@ -42,7 +42,7 @@ test('the settings tell the owner when the balance does not cover one inbox read
     expect(walletLedgerFailedChecks($this->account->wallet))->toBe([]);
 });
 
-test('with only direct messages on, the notice follows the newest event and the small first page a poll reads', function () {
+test('with only direct messages on, the notice follows the newest event and the small first page a poll reads', function (): void {
     enableInboxOnlyFor(Platform::X, InboxTab::Messages);
     $this->channel->forceFill(['scopes' => SocialAccount::factory()->x()->withDirectMessageScopes()->make()->scopes])->save();
     $neededMicros = Operation::XDirectMessageEventRead->costMicros(1 + 10);
@@ -61,7 +61,7 @@ test('with only direct messages on, the notice follows the newest event and the 
     expect(walletLedgerFailedChecks($this->account->wallet))->toBe([]);
 });
 
-test('the inbox balance notice stays off while the inbox switch is off', function () {
+test('the inbox balance notice stays off while the inbox switch is off', function (): void {
     $this->channel->forceFill(['x_inbox_enabled_at' => null])->save();
 
     $this->actingAs($this->owner)
@@ -69,7 +69,7 @@ test('the inbox balance notice stays off while the inbox switch is off', functio
         ->assertInertia(fn ($page) => $page->where('xInboxUnfunded', false));
 });
 
-test('the inbox balance notice stays off with the wallet off', function () {
+test('the inbox balance notice stays off with the wallet off', function (): void {
     config()->set('trypost.wallet.enabled', false);
 
     $this->actingAs($this->owner)
@@ -77,7 +77,7 @@ test('the inbox balance notice stays off with the wallet off', function () {
         ->assertInertia(fn ($page) => $page->where('xInboxUnfunded', false));
 });
 
-test('a channel of another network is never short of inbox reads', function () {
+test('a channel of another network is never short of inbox reads', function (): void {
     $bluesky = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->owner)

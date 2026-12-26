@@ -15,7 +15,7 @@ function transactionFor(Wallet $wallet, array $attributes = []): WalletTransacti
     return WalletTransaction::factory()->create(['wallet_id' => $wallet->id, ...$attributes]);
 }
 
-test('creating an account creates its empty wallet', function (bool $walletEnabled) {
+test('creating an account creates its empty wallet', function (bool $walletEnabled): void {
     config()->set('trypost.wallet.enabled', $walletEnabled);
 
     $account = Account::factory()->create();
@@ -27,7 +27,7 @@ test('creating an account creates its empty wallet', function (bool $walletEnabl
         ->and($wallets->first()->auto_top_up_enabled)->toBeFalse();
 })->with(['wallet on' => true, 'wallet off' => false]);
 
-test('the wallet factory configures the account wallet instead of adding another', function () {
+test('the wallet factory configures the account wallet instead of adding another', function (): void {
     $account = Account::factory()->create();
     $existingId = $account->wallet->id;
 
@@ -38,7 +38,7 @@ test('the wallet factory configures the account wallet instead of adding another
         ->and(Wallet::query()->where('account_id', $account->id)->count())->toBe(1);
 });
 
-test('a wallet entry recorded outside a transaction throws and writes nothing', function () {
+test('a wallet entry recorded outside a transaction throws and writes nothing', function (): void {
     $wallet = Wallet::factory()->make();
     DB::rollBack();
 
@@ -49,14 +49,14 @@ test('a wallet entry recorded outside a transaction throws and writes nothing', 
     expect(WalletTransaction::query()->count())->toBe(0);
 });
 
-test('a ledger row cannot change its amount', function () {
+test('a ledger row cannot change its amount', function (): void {
     $transaction = transactionFor(Wallet::factory()->create());
 
     $transaction->amount_micros = 1;
     $transaction->save();
 })->throws(LogicException::class);
 
-test('settled_at can be set once and not again', function () {
+test('settled_at can be set once and not again', function (): void {
     $transaction = transactionFor(Wallet::factory()->create(), ['settled_at' => null, 'segment' => 0]);
 
     $transaction->update(['settled_at' => now(), 'x_post_id' => '123']);
@@ -66,7 +66,7 @@ test('settled_at can be set once and not again', function () {
     $transaction->update(['settled_at' => now()->addMinute()]);
 })->throws(LogicException::class);
 
-test('settling cannot change anything else', function (array $changes) {
+test('settling cannot change anything else', function (array $changes): void {
     $transaction = transactionFor(Wallet::factory()->create(), ['settled_at' => null, 'segment' => 0, 'meta' => ['reason' => 'failed']]);
 
     $transaction->update(['settled_at' => now(), ...$changes]);
@@ -76,7 +76,7 @@ test('settling cannot change anything else', function (array $changes) {
     'a stamp' => [['unconfirmed_at' => now()]],
 ])->throws(LogicException::class);
 
-test('an unsettled charge may be stamped unconfirmed or confirmed missing, and keeps the stamps when it settles', function () {
+test('an unsettled charge may be stamped unconfirmed or confirmed missing, and keeps the stamps when it settles', function (): void {
     $transaction = transactionFor(Wallet::factory()->create(), ['segment' => 0]);
 
     $transaction->markUnanswered();
@@ -91,7 +91,7 @@ test('an unsettled charge may be stamped unconfirmed or confirmed missing, and k
         ->and($settled->x_post_id)->toBe('1');
 });
 
-test('stamping again keeps the first stamp', function () {
+test('stamping again keeps the first stamp', function (): void {
     $transaction = transactionFor(Wallet::factory()->create(), ['segment' => 0]);
     $transaction->markResent();
     $stampedAt = $transaction->fresh()->resent_at;
@@ -102,13 +102,13 @@ test('stamping again keeps the first stamp', function () {
     expect($transaction->fresh()->resent_at->equalTo($stampedAt))->toBeTrue();
 });
 
-test('a stamp cannot change anything else', function () {
+test('a stamp cannot change anything else', function (): void {
     $transaction = transactionFor(Wallet::factory()->create(), ['segment' => 0]);
 
     $transaction->update(['segment' => 1, 'unconfirmed_at' => now()]);
 })->throws(LogicException::class);
 
-test('a stamp cannot be changed or removed', function (?string $stampedAt) {
+test('a stamp cannot be changed or removed', function (?string $stampedAt): void {
     $transaction = transactionFor(Wallet::factory()->create(), ['segment' => 0, 'unconfirmed_at' => now()->subHour()]);
 
     $transaction->update(['unconfirmed_at' => $stampedAt]);
@@ -117,13 +117,13 @@ test('a stamp cannot be changed or removed', function (?string $stampedAt) {
     'removed' => [null],
 ])->throws(LogicException::class);
 
-test('a confirmation or a resend stamp never moves back', function (string $stamp) {
+test('a confirmation or a resend stamp never moves back', function (string $stamp): void {
     $transaction = transactionFor(Wallet::factory()->create(), ['segment' => 0, $stamp => now()]);
 
     $transaction->update([$stamp => now()->subMinute()]);
 })->with(['confirmed_missing_at', 'resent_at'])->throws(LogicException::class);
 
-test('a confirmation after a resend in the same second reads as the later of the two', function () {
+test('a confirmation after a resend in the same second reads as the later of the two', function (): void {
     $this->freezeTime();
     $transaction = transactionFor(Wallet::factory()->create(), ['segment' => 0]);
 
@@ -141,29 +141,29 @@ test('a confirmation after a resend in the same second reads as the later of the
     expect($transaction->fresh()->wasResent())->toBeTrue();
 });
 
-test('a settled charge cannot be stamped', function () {
+test('a settled charge cannot be stamped', function (): void {
     $transaction = transactionFor(Wallet::factory()->create(), ['segment' => 0, 'settled_at' => now()]);
 
     $transaction->markConfirmedMissing();
 })->throws(LogicException::class);
 
-test('the X post id is only written when the charge settles', function () {
+test('the X post id is only written when the charge settles', function (): void {
     $transaction = transactionFor(Wallet::factory()->create(), ['segment' => 0]);
 
     $transaction->update(['x_post_id' => '1']);
 })->throws(LogicException::class);
 
-test('the meta cannot change after insert', function () {
+test('the meta cannot change after insert', function (): void {
     $transaction = transactionFor(Wallet::factory()->create(), ['meta' => ['reason' => 'failed']]);
 
     $transaction->update(['meta' => ['reason' => 'failed', 'unconfirmed' => true]]);
 })->throws(LogicException::class);
 
-test('a ledger row cannot be deleted', function () {
+test('a ledger row cannot be deleted', function (): void {
     transactionFor(Wallet::factory()->create())->delete();
 })->throws(LogicException::class);
 
-test('deleting the account removes its wallet and transactions', function () {
+test('deleting the account removes its wallet and transactions', function (): void {
     $account = Account::factory()->create();
     $wallet = Wallet::factory()->create(['account_id' => $account->id]);
     $transaction = transactionFor($wallet);
@@ -174,7 +174,7 @@ test('deleting the account removes its wallet and transactions', function () {
     $this->assertDatabaseMissing('wallet_transactions', ['id' => $transaction->id]);
 });
 
-test('deleting the actor keeps the row with a null actor', function () {
+test('deleting the actor keeps the row with a null actor', function (): void {
     $admin = User::factory()->create();
     $transaction = transactionFor(Wallet::factory()->create(), [
         'type' => TransactionType::Adjustment,
@@ -186,7 +186,7 @@ test('deleting the actor keeps the row with a null actor', function () {
     expect($transaction->fresh()->actor_id)->toBeNull();
 });
 
-test('refundedMicros sums the refunds of a charge', function () {
+test('refundedMicros sums the refunds of a charge', function (): void {
     $wallet = Wallet::factory()->create();
     $charge = transactionFor($wallet, ['amount_micros' => -15_000]);
     transactionFor($wallet, ['type' => TransactionType::Refund, 'refunded_transaction_id' => $charge->id, 'amount_micros' => 5_000]);
@@ -195,7 +195,7 @@ test('refundedMicros sums the refunds of a charge', function () {
     expect($charge->refundedMicros())->toBe(8_000);
 });
 
-test('a charge loaded with its refund sum reads it without another query', function () {
+test('a charge loaded with its refund sum reads it without another query', function (): void {
     $wallet = Wallet::factory()->create();
     $charge = transactionFor($wallet, ['amount_micros' => -15_000]);
     transactionFor($wallet, ['type' => TransactionType::Refund, 'refunded_transaction_id' => $charge->id, 'amount_micros' => 5_000]);
@@ -207,7 +207,7 @@ test('a charge loaded with its refund sum reads it without another query', funct
         ->and(DB::getQueryLog())->toBeEmpty();
 });
 
-test('a charge refunded in full has nothing left to refund', function () {
+test('a charge refunded in full has nothing left to refund', function (): void {
     $wallet = Wallet::factory()->create();
     $charge = transactionFor($wallet, ['amount_micros' => -15_000]);
     transactionFor($wallet, ['type' => TransactionType::Refund, 'refunded_transaction_id' => $charge->id, 'amount_micros' => 15_000]);

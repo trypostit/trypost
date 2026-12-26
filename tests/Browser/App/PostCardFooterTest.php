@@ -7,7 +7,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 
-test('a post card footer sits in a rounded muted panel and a draft drops its status on the drafts tab', function () {
+test('a post card footer sits in a rounded muted panel and a draft drops its status on the drafts tab', function (): void {
     $user = User::factory()->create(['timezone' => 'UTC']);
     $workspace = Workspace::factory()->create(['account_id' => $user->account_id, 'user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));

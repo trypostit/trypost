@@ -29,7 +29,7 @@ use App\Services\WebhookService;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([DispatchWebhook::class]);
 
     $this->user = User::factory()->create();
@@ -68,7 +68,7 @@ function createWebhookPost(Workspace $workspace, User $user, array $data): Post
     ])->sole();
 }
 
-test('webhook listeners are registered for the post lifecycle events', function () {
+test('webhook listeners are registered for the post lifecycle events', function (): void {
     Event::fake();
 
     Event::assertListening(PostCreated::class, SendPostCreatedWebhook::class);
@@ -77,7 +77,7 @@ test('webhook listeners are registered for the post lifecycle events', function 
     Event::assertListening(PostNetworkPresenceChanged::class, SendPostNetworkPresenceWebhook::class);
 });
 
-test('creating a channel post queues a post.created webhook', function () {
+test('creating a channel post queues a post.created webhook', function (): void {
     subscribeToWebhook($this->workspace, [EventType::PostCreated]);
 
     $post = createWebhookPost($this->workspace, $this->user, [
@@ -93,7 +93,7 @@ test('creating a channel post queues a post.created webhook', function () {
     });
 });
 
-test('creating a channel post includes labels and its channel in the payload', function () {
+test('creating a channel post includes labels and its channel in the payload', function (): void {
     subscribeToWebhook($this->workspace, [EventType::PostCreated]);
 
     $label = WorkspaceLabel::factory()->recycle($this->workspace)->create([
@@ -127,7 +127,7 @@ test('creating a channel post includes labels and its channel in the payload', f
     });
 });
 
-test('creating an instagram reel with music and collaborators carries them in the post.created payload', function () {
+test('creating an instagram reel with music and collaborators carries them in the post.created payload', function (): void {
     subscribeToWebhook($this->workspace, [EventType::PostCreated]);
 
     $account = SocialAccount::factory()->recycle($this->workspace)->create(['platform' => Platform::InstagramFacebook]);
@@ -157,7 +157,7 @@ test('creating an instagram reel with music and collaborators carries them in th
         && data_get($job->payload, 'meta.share_to_feed') === false);
 });
 
-test('scheduling a post through UpdatePost includes labels and meta from the same save', function () {
+test('scheduling a post through UpdatePost includes labels and meta from the same save', function (): void {
     subscribeToWebhook($this->workspace, [EventType::PostScheduled]);
 
     $label = WorkspaceLabel::factory()->recycle($this->workspace)->create([
@@ -191,7 +191,7 @@ test('scheduling a post through UpdatePost includes labels and meta from the sam
     });
 });
 
-test('creating a draft does not queue status webhooks', function () {
+test('creating a draft does not queue status webhooks', function (): void {
     subscribeToWebhook($this->workspace, EventType::cases());
 
     createWebhookPost($this->workspace, $this->user, [
@@ -203,7 +203,7 @@ test('creating a draft does not queue status webhooks', function () {
     Queue::assertPushed(DispatchWebhook::class, fn (DispatchWebhook $job) => $job->eventType === EventType::PostCreated->value);
 });
 
-test('unscheduling a post through UpdatePost queues a post.unscheduled webhook', function () {
+test('unscheduling a post through UpdatePost queues a post.unscheduled webhook', function (): void {
     subscribeToWebhook($this->workspace, [EventType::PostUnscheduled]);
 
     $post = Post::factory()->linkedin()->createQuietly([
@@ -225,7 +225,7 @@ test('unscheduling a post through UpdatePost queues a post.unscheduled webhook',
     });
 });
 
-test('saving a draft that was never scheduled does not queue post.unscheduled', function () {
+test('saving a draft that was never scheduled does not queue post.unscheduled', function (): void {
     subscribeToWebhook($this->workspace, [EventType::PostUnscheduled]);
 
     $post = Post::factory()->createQuietly([
@@ -243,7 +243,7 @@ test('saving a draft that was never scheduled does not queue post.unscheduled', 
     Queue::assertNotPushed(DispatchWebhook::class);
 });
 
-test('moving a failed post back to draft does not queue post.unscheduled', function () {
+test('moving a failed post back to draft does not queue post.unscheduled', function (): void {
     subscribeToWebhook($this->workspace, [EventType::PostUnscheduled]);
 
     $post = Post::factory()->failed()->createQuietly([
@@ -256,7 +256,7 @@ test('moving a failed post back to draft does not queue post.unscheduled', funct
     Queue::assertNotPushed(DispatchWebhook::class);
 });
 
-test('changing post status through the observer queues the matching webhook', function (PostStatus $status, EventType $event) {
+test('changing post status through the observer queues the matching webhook', function (PostStatus $status, EventType $event): void {
     subscribeToWebhook($this->workspace, [$event]);
 
     $post = Post::factory()->createQuietly([
@@ -291,7 +291,7 @@ test('changing post status through the observer queues the matching webhook', fu
     [PostStatus::Failed, EventType::PostFailed],
 ]);
 
-test('publishing a post queues the full webhook payload', function () {
+test('publishing a post queues the full webhook payload', function (): void {
     subscribeToWebhook($this->workspace, [EventType::PostPublished]);
 
     $account = SocialAccount::factory()->linkedin()->recycle($this->workspace)->create([
@@ -345,7 +345,7 @@ test('publishing a post queues the full webhook payload', function () {
     });
 });
 
-test('marking a post as publishing does not queue a webhook', function () {
+test('marking a post as publishing does not queue a webhook', function (): void {
     subscribeToWebhook($this->workspace, EventType::cases());
 
     $post = Post::factory()->createQuietly([
@@ -359,7 +359,7 @@ test('marking a post as publishing does not queue a webhook', function () {
     Queue::assertNotPushed(DispatchWebhook::class);
 });
 
-test('deleting a post through DeletePost queues a post.deleted webhook', function () {
+test('deleting a post through DeletePost queues a post.deleted webhook', function (): void {
     subscribeToWebhook($this->workspace, [EventType::PostDeleted]);
 
     $post = Post::factory()->createQuietly([
@@ -378,7 +378,7 @@ test('deleting a post through DeletePost queues a post.deleted webhook', functio
     });
 });
 
-test('a paused webhook is not queued when a post is created', function () {
+test('a paused webhook is not queued when a post is created', function (): void {
     Webhook::factory()->paused()->create([
         'workspace_id' => $this->workspace->id,
         'events' => [EventType::PostCreated->value],
@@ -392,7 +392,7 @@ test('a paused webhook is not queued when a post is created', function () {
     Queue::assertNotPushed(DispatchWebhook::class);
 });
 
-test('a disabled webhook is not queued when a post is created', function () {
+test('a disabled webhook is not queued when a post is created', function (): void {
     Webhook::factory()->disabled()->create([
         'workspace_id' => $this->workspace->id,
         'events' => [EventType::PostCreated->value],
@@ -406,7 +406,7 @@ test('a disabled webhook is not queued when a post is created', function () {
     Queue::assertNotPushed(DispatchWebhook::class);
 });
 
-test('a webhook subscribed only to other events is not queued on create', function () {
+test('a webhook subscribed only to other events is not queued on create', function (): void {
     subscribeToWebhook($this->workspace, [EventType::PostPublished, EventType::PostFailed]);
 
     createWebhookPost($this->workspace, $this->user, [
@@ -417,7 +417,7 @@ test('a webhook subscribed only to other events is not queued on create', functi
     Queue::assertNotPushed(DispatchWebhook::class);
 });
 
-test('a webhook from another workspace is not queued', function () {
+test('a webhook from another workspace is not queued', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     subscribeToWebhook($otherWorkspace, EventType::cases());
 
@@ -429,7 +429,7 @@ test('a webhook from another workspace is not queued', function () {
     Queue::assertNotPushed(DispatchWebhook::class);
 });
 
-test('creating a post through the observer without Event::fake still queues the job', function () {
+test('creating a post through the observer without Event::fake still queues the job', function (): void {
     subscribeToWebhook($this->workspace, [EventType::PostCreated]);
 
     $post = Post::factory()->create([

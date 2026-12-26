@@ -6,7 +6,7 @@ use App\Enums\SocialAccount\Platform;
 use App\Services\Social\ContentSanitizer;
 use Symfony\Component\Process\Process;
 
-test('the composer counts plain text the way the server measures it on every network', function () {
+test('the composer counts plain text the way the server measures it on every network', function (): void {
     $corpusPath = base_path('tests/fixtures/display-length-corpus.json');
     $corpus = json_decode(file_get_contents($corpusPath), true, flags: JSON_THROW_ON_ERROR);
     $platforms = array_map(fn (Platform $platform): string => $platform->value, Platform::cases());

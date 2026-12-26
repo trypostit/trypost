@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('plans', function (Blueprint $table) {
+        Schema::table('plans', function (Blueprint $table): void {
             $table->unsignedInteger('included_channels')->default(30)->after('workspace_limit');
             $table->boolean('bills_extra_channels')->default(false)->after('included_channels');
         });
@@ -18,7 +18,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('plans', function (Blueprint $table) {
+        Schema::table('plans', function (Blueprint $table): void {
             $table->dropColumn(['included_channels', 'bills_extra_channels']);
         });
     }

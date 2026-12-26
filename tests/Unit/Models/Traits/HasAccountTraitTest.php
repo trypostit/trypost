@@ -6,7 +6,7 @@ use App\Models\Account;
 use App\Models\User;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 
-it('returns the loaded account without querying again', function () {
+it('returns the loaded account without querying again', function (): void {
     $user = User::factory()->create();
     $user->load('account');
 
@@ -14,7 +14,7 @@ it('returns the loaded account without querying again', function () {
         ->and($user->accountOrFail()->is($user->account))->toBeTrue();
 });
 
-it('throws ModelNotFoundException when the user has no account', function () {
+it('throws ModelNotFoundException when the user has no account', function (): void {
     $user = User::factory()->create();
     $user->forceFill(['account_id' => null])->saveQuietly();
     $user->unsetRelation('account');
@@ -22,7 +22,7 @@ it('throws ModelNotFoundException when the user has no account', function () {
     $user->accountOrFail();
 })->throws(ModelNotFoundException::class);
 
-it('identifies the account owner', function () {
+it('identifies the account owner', function (): void {
     $owner = User::factory()->create();
     $member = User::factory()->create(['account_id' => $owner->account_id]);
 
@@ -30,7 +30,7 @@ it('identifies the account owner', function () {
         ->and($member->isAccountOwner())->toBeFalse();
 });
 
-it('checks whether the user belongs to an account', function () {
+it('checks whether the user belongs to an account', function (): void {
     $user = User::factory()->create();
     $other = User::factory()->create();
 

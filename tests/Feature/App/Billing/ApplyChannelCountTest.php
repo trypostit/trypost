@@ -22,7 +22,7 @@ use Stripe\Exception\CardException;
 use Stripe\PaymentIntent as StripePaymentIntent;
 use Stripe\Subscription as StripeSubscription;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     Plan::where('slug', Slug::Channels)->update(['stripe_monthly_price_id' => 'price_channels']);
@@ -33,7 +33,7 @@ beforeEach(function () {
     RecordingChannelSubscription::$earlierInvoiceUnpaid = false;
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Cashier::useSubscriptionModel(Subscription::class);
 });
 
@@ -45,7 +45,7 @@ function accountWithSubscription(Slug $slug, int $quantity): Account
     return $account->fresh();
 }
 
-test('a growing per-channel subscription is invoiced at once, left pending when the card fails', function () {
+test('a growing per-channel subscription is invoiced at once, left pending when the card fails', function (): void {
     app(ApplyChannelCount::class)->execute(accountWithSubscription(Slug::Channels, 5), 6);
 
     expect(RecordingChannelSubscription::$calls)->toBe([
@@ -53,7 +53,7 @@ test('a growing per-channel subscription is invoiced at once, left pending when 
     ]);
 });
 
-test('a shrinking per-channel subscription is credited on the next invoice', function () {
+test('a shrinking per-channel subscription is credited on the next invoice', function (): void {
     app(ApplyChannelCount::class)->execute(accountWithSubscription(Slug::Channels, 7), 6);
 
     expect(RecordingChannelSubscription::$calls)->toBe([
@@ -61,7 +61,7 @@ test('a shrinking per-channel subscription is credited on the next invoice', fun
     ]);
 });
 
-test('a past due subscription is still lowered when channels go, its earlier unpaid invoice left to Stripe', function () {
+test('a past due subscription is still lowered when channels go, its earlier unpaid invoice left to Stripe', function (): void {
     RecordingChannelSubscription::$earlierInvoiceUnpaid = true;
     $account = accountWithSubscription(Slug::Channels, 7);
     $account->subscription(Account::SUBSCRIPTION_NAME)->update(['stripe_status' => StripeSubscription::STATUS_PAST_DUE]);
@@ -73,7 +73,7 @@ test('a past due subscription is still lowered when channels go, its earlier unp
     ]);
 });
 
-test('an incomplete subscription is never lowered, since nothing was billed yet', function () {
+test('an incomplete subscription is never lowered, since nothing was billed yet', function (): void {
     $account = accountWithSubscription(Slug::Channels, 7);
     $account->subscription(Account::SUBSCRIPTION_NAME)->update(['stripe_status' => StripeSubscription::STATUS_INCOMPLETE]);
 
@@ -82,7 +82,7 @@ test('an incomplete subscription is never lowered, since nothing was billed yet'
     expect(RecordingChannelSubscription::$calls)->toBe([]);
 });
 
-test('nothing reaches Stripe when the quantity already matches', function (int $quantity, int $channels) {
+test('nothing reaches Stripe when the quantity already matches', function (int $quantity, int $channels): void {
     app(ApplyChannelCount::class)->execute(accountWithSubscription(Slug::Channels, $quantity), $channels);
 
     expect(RecordingChannelSubscription::$calls)->toBe([]);
@@ -91,7 +91,7 @@ test('nothing reaches Stripe when the quantity already matches', function (int $
     'no channel keeps one' => [1, 0],
 ]);
 
-test('removing every channel lowers the subscription to one, never zero', function () {
+test('removing every channel lowers the subscription to one, never zero', function (): void {
     app(ApplyChannelCount::class)->execute(accountWithSubscription(Slug::Channels, 6), 0);
 
     expect(RecordingChannelSubscription::$calls)->toBe([
@@ -99,7 +99,7 @@ test('removing every channel lowers the subscription to one, never zero', functi
     ]);
 });
 
-test('a legacy account past its cap moves to the per-channel price for every channel', function () {
+test('a legacy account past its cap moves to the per-channel price for every channel', function (): void {
     $account = accountWithSubscription(Slug::Socials, 1);
 
     app(ApplyChannelCount::class)->execute($account, 31);
@@ -109,13 +109,13 @@ test('a legacy account past its cap moves to the per-channel price for every cha
     ])->and($account->fresh()->plan->slug)->toBe(Slug::Channels);
 });
 
-test('a legacy account within its cap is never charged', function () {
+test('a legacy account within its cap is never charged', function (): void {
     app(ApplyChannelCount::class)->execute(accountWithSubscription(Slug::Socials, 1), 30);
 
     expect(RecordingChannelSubscription::$calls)->toBe([]);
 });
 
-test('a card declined on the move keeps the plan and throws', function () {
+test('a card declined on the move keeps the plan and throws', function (): void {
     RecordingChannelSubscription::$refuses = true;
     $account = accountWithSubscription(Slug::Socials, 1);
 
@@ -123,7 +123,7 @@ test('a card declined on the move keeps the plan and throws', function () {
         ->and($account->fresh()->plan->slug)->toBe(Slug::Socials);
 });
 
-test('a card that asks for authentication on the move keeps the plan and throws a refusal', function () {
+test('a card that asks for authentication on the move keeps the plan and throws a refusal', function (): void {
     RecordingChannelSubscription::$asksForAuthentication = true;
     $account = accountWithSubscription(Slug::Socials, 1);
     SocialAccount::factory()->count(31)->create(['workspace_id' => Workspace::factory()->create(['account_id' => $account->id])->id]);
@@ -132,7 +132,7 @@ test('a card that asks for authentication on the move keeps the plan and throws 
         ->and($account->fresh()->plan->slug)->toBe(Slug::Socials);
 });
 
-test('the owner moving the plan for the channels they have is charged on every channel', function () {
+test('the owner moving the plan for the channels they have is charged on every channel', function (): void {
     $account = accountWithSubscription(Slug::Socials, 1);
     SocialAccount::factory()->count(30)->create(['workspace_id' => Workspace::factory()->create(['account_id' => $account->id])->id]);
 
@@ -143,7 +143,7 @@ test('the owner moving the plan for the channels they have is charged on every c
     ])->and($account->fresh()->plan->slug)->toBe(Slug::Channels);
 });
 
-test('moving the plan reaches Stripe only for a legacy subscription', function (Closure $account) {
+test('moving the plan reaches Stripe only for a legacy subscription', function (Closure $account): void {
     app(ApplyChannelCount::class)->movePlan($account());
 
     expect(RecordingChannelSubscription::$calls)->toBe([]);
@@ -152,7 +152,7 @@ test('moving the plan reaches Stripe only for a legacy subscription', function (
     'no subscription' => [fn (): Account => Account::factory()->create(['plan_id' => Plan::where('slug', Slug::Socials)->value('id')])],
 ]);
 
-test('a past due legacy subscription is never moved, so a failed payment is not charged again', function () {
+test('a past due legacy subscription is never moved, so a failed payment is not charged again', function (): void {
     $account = accountWithSubscription(Slug::Socials, 1);
     $account->subscription(Account::SUBSCRIPTION_NAME)->update(['stripe_status' => StripeSubscription::STATUS_PAST_DUE]);
     SocialAccount::factory()->count(31)->create(['workspace_id' => Workspace::factory()->create(['account_id' => $account->id])->id]);
@@ -163,7 +163,7 @@ test('a past due legacy subscription is never moved, so a failed payment is not 
         ->and($account->fresh()->plan->slug)->toBe(Slug::Socials);
 });
 
-test('a card declined on moving the plan keeps it and throws', function () {
+test('a card declined on moving the plan keeps it and throws', function (): void {
     RecordingChannelSubscription::$refuses = true;
     $account = accountWithSubscription(Slug::Socials, 1);
 
@@ -171,7 +171,7 @@ test('a card declined on moving the plan keeps it and throws', function () {
         ->and($account->fresh()->plan->slug)->toBe(Slug::Socials);
 });
 
-test('an account without a subscription has nothing to bill', function () {
+test('an account without a subscription has nothing to bill', function (): void {
     $account = Account::factory()->create(['plan_id' => Plan::where('slug', Slug::Channels)->value('id')]);
 
     app(ApplyChannelCount::class)->execute($account, 8);
@@ -179,7 +179,7 @@ test('an account without a subscription has nothing to bill', function () {
     expect(RecordingChannelSubscription::$calls)->toBe([]);
 });
 
-test('a new channel count is tracked on the account', function () {
+test('a new channel count is tracked on the account', function (): void {
     enablePostHog();
     Bus::fake([CaptureAccountEvent::class]);
     $account = accountWithSubscription(Slug::Channels, 5);
@@ -192,7 +192,7 @@ test('a new channel count is tracked on the account', function () {
         && $job->properties === ['from' => 5, 'to' => 6]);
 });
 
-test('a new channel count is tracked on the member who connected it', function () {
+test('a new channel count is tracked on the member who connected it', function (): void {
     enablePostHog();
     Bus::fake([CaptureAccountEvent::class]);
     $account = accountWithSubscription(Slug::Channels, 5);
@@ -206,7 +206,7 @@ test('a new channel count is tracked on the member who connected it', function (
         && $job->distinctId === (string) $member->id);
 });
 
-test('a new channel is still charged and counted when tracking it fails', function () {
+test('a new channel is still charged and counted when tracking it fails', function (): void {
     enablePostHog();
     failDispatchOf(CaptureAccountEvent::class);
     $account = accountWithSubscription(Slug::Channels, 5);
@@ -216,7 +216,7 @@ test('a new channel is still charged and counted when tracking it fails', functi
     expect(RecordingChannelSubscription::$calls)->toBe([['updateQuantity', 6, 'always_invoice', 'pending_if_incomplete']]);
 });
 
-test('a legacy account moving to the per-channel plan is tracked', function () {
+test('a legacy account moving to the per-channel plan is tracked', function (): void {
     enablePostHog();
     Bus::fake([CaptureAccountEvent::class]);
     $account = accountWithSubscription(Slug::Socials, 1);
@@ -227,7 +227,7 @@ test('a legacy account moving to the per-channel plan is tracked', function () {
         && $job->properties === ['channels' => 31]);
 });
 
-test('a refused card tracks nothing', function () {
+test('a refused card tracks nothing', function (): void {
     enablePostHog();
     Bus::fake([CaptureAccountEvent::class]);
     RecordingChannelSubscription::$refuses = true;
@@ -312,7 +312,7 @@ class RecordingChannelSubscription extends Subscription
     }
 }
 
-test('a self-hosted install never reaches Stripe, even with a subscription on record', function () {
+test('a self-hosted install never reaches Stripe, even with a subscription on record', function (): void {
     config(['trypost.self_hosted' => true]);
     $perChannel = accountWithSubscription(Slug::Channels, 5);
     $legacy = accountWithSubscription(Slug::Socials, 1);

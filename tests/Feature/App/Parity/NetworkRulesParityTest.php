@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
 });
@@ -116,7 +116,7 @@ function netParityAccepted(array $apiPayload, ?array $mcpPayload = null): array
     return [$posts[0], $posts[1]];
 }
 
-test('a scheduled pinterest pin without a board is refused by api and mcp and accepted with one', function () {
+test('a scheduled pinterest pin without a board is refused by api and mcp and accepted with one', function (): void {
     $account = netParityAccount(Platform::Pinterest);
     $payload = fn (array $meta) => netParityPayload($account, ContentType::PinterestPin, ['media' => [netParityImage(1000, 1500)]], $meta);
 
@@ -127,7 +127,7 @@ test('a scheduled pinterest pin without a board is refused by api and mcp and ac
     expect($api->meta['board_id'])->toBe('board-1');
 });
 
-test('a scheduled discord message without a channel is refused by api and mcp and accepted with one', function () {
+test('a scheduled discord message without a channel is refused by api and mcp and accepted with one', function (): void {
     $account = netParityAccount(Platform::Discord);
     $payload = fn (array $meta) => netParityPayload($account, ContentType::DiscordMessage, [], $meta);
 
@@ -138,7 +138,7 @@ test('a scheduled discord message without a channel is refused by api and mcp an
     expect($api->meta['channel_id'])->toBe('123');
 });
 
-test('tiktok privacy level is required to schedule and is refused with an unknown value by api and mcp', function () {
+test('tiktok privacy level is required to schedule and is refused with an unknown value by api and mcp', function (): void {
     $account = netParityAccount(Platform::TikTok);
     $payload = fn (array $meta) => netParityPayload($account, ContentType::TikTokVideo, ['media' => [netParityVideo()]], $meta);
 
@@ -146,7 +146,7 @@ test('tiktok privacy level is required to schedule and is refused with an unknow
     netParityRefused($payload(['privacy_level' => 'EVERYONE']), 'privacy_level', 'destinations.0.meta.privacy_level');
 });
 
-test('mastodon visibility is required to schedule and is refused with an unknown value by api and mcp', function () {
+test('mastodon visibility is required to schedule and is refused with an unknown value by api and mcp', function (): void {
     $account = netParityAccount(Platform::Mastodon);
     $payload = fn (array $meta) => netParityPayload($account, ContentType::MastodonPost, [], $meta);
 
@@ -154,7 +154,7 @@ test('mastodon visibility is required to schedule and is refused with an unknown
     netParityRefused($payload(['visibility' => 'direct']), 'visibility', 'destinations.0.meta.visibility');
 });
 
-test('tiktok private posts cannot be branded content through api and mcp', function () {
+test('tiktok private posts cannot be branded content through api and mcp', function (): void {
     $account = netParityAccount(Platform::TikTok);
     $meta = ['privacy_level' => 'SELF_ONLY', 'brand_content_toggle' => true];
 
@@ -165,7 +165,7 @@ test('tiktok private posts cannot be branded content through api and mcp', funct
     );
 });
 
-test('tiktok flags and auto music are stored the same way through api and mcp', function () {
+test('tiktok flags and auto music are stored the same way through api and mcp', function (): void {
     $account = netParityAccount(Platform::TikTok);
     $meta = ['privacy_level' => 'PUBLIC_TO_EVERYONE', 'allow_comments' => true, 'allow_duet' => false, 'allow_stitch' => false, 'is_aigc' => true, 'auto_add_music' => true];
     $payload = fn () => netParityPayload($account, ContentType::TikTokVideo, ['media' => [netParityVideo()]], $meta);
@@ -175,7 +175,7 @@ test('tiktok flags and auto music are stored the same way through api and mcp', 
     expect($api->meta)->toEqual($meta);
 });
 
-test('tiktok photos need the photo content type and a video the video one, in api and mcp alike', function () {
+test('tiktok photos need the photo content type and a video the video one, in api and mcp alike', function (): void {
     $account = netParityAccount(Platform::TikTok);
     $meta = ['privacy_level' => 'PUBLIC_TO_EVERYONE'];
 
@@ -189,7 +189,7 @@ test('tiktok photos need the photo content type and a video the video one, in ap
     );
 });
 
-test('tiktok photo carousels reject mixed media and more than 35 photos through api and mcp', function () {
+test('tiktok photo carousels reject mixed media and more than 35 photos through api and mcp', function (): void {
     $account = netParityAccount(Platform::TikTok);
     $meta = ['privacy_level' => 'PUBLIC_TO_EVERYONE'];
 
@@ -213,7 +213,7 @@ test('tiktok photo carousels reject mixed media and more than 35 photos through 
     expect($api->content_type)->toBe(ContentType::TikTokPhoto);
 });
 
-test('a destination without content_type gets the type the web composer would send, on every api and mcp create path', function (Platform $platform, Closure $media, ContentType $composer) {
+test('a destination without content_type gets the type the web composer would send, on every api and mcp create path', function (Platform $platform, Closure $media, ContentType $composer): void {
     $account = netParityAccount($platform);
     $batch = fn (): array => ['status' => 'draft', 'content' => 'Derived', 'media' => $media(), 'destinations' => [['social_account_id' => $account->id]]];
     $single = fn (): array => ['status' => 'draft', 'content' => 'Derived', 'media' => $media(), 'social_account_id' => $account->id];
@@ -249,7 +249,7 @@ test('a destination without content_type gets the type the web composer would se
     'google business image' => [Platform::GoogleBusiness, fn () => [netParityImage()], ContentType::GoogleBusinessPost],
 ]);
 
-test('a scheduled tiktok post without content_type is validated as the type its media decides through api and mcp', function () {
+test('a scheduled tiktok post without content_type is validated as the type its media decides through api and mcp', function (): void {
     $account = netParityAccount(Platform::TikTok);
     $meta = ['privacy_level' => 'PUBLIC_TO_EVERYONE'];
     $payload = function (array $media) use ($account, $meta): array {
@@ -269,7 +269,7 @@ test('a scheduled tiktok post without content_type is validated as the type its 
         ->and($mcp->content_type)->toBe(ContentType::TikTokPhoto);
 });
 
-test('an explicit content_type that does not match the media is still refused with the media message by api and mcp', function () {
+test('an explicit content_type that does not match the media is still refused with the media message by api and mcp', function (): void {
     $account = netParityAccount(Platform::Pinterest);
 
     netParityRefused(
@@ -296,7 +296,7 @@ test('an explicit content_type that does not match the media is still refused wi
     expect(netParityPostCount())->toBe(0);
 });
 
-test('new media without content_type re-decides a tiktok or pinterest post type on update through api and mcp, other networks keep theirs', function (Platform $platform, ContentType $stored, ContentType $expected, array $meta) {
+test('new media without content_type re-decides a tiktok or pinterest post type on update through api and mcp, other networks keep theirs', function (Platform $platform, ContentType $stored, ContentType $expected, array $meta): void {
     $account = netParityAccount($platform);
     $posts = collect(['api', 'mcp'])->mapWithKeys(function (string $surface) use ($account, $stored, $meta): array {
         return [$surface => Post::factory()->forAccount($account, $stored)->draft()->create(['user_id' => $this->user->id, 'meta' => $meta])];
@@ -319,7 +319,7 @@ test('new media without content_type re-decides a tiktok or pinterest post type 
     'instagram reel stays a reel' => [Platform::Instagram, ContentType::InstagramReel, ContentType::InstagramReel, []],
 ]);
 
-test('scheduling a youtube short with no text and no title is refused by api and mcp', function () {
+test('scheduling a youtube short with no text and no title is refused by api and mcp', function (): void {
     $account = netParityAccount(Platform::YouTube);
     $payload = fn (array $meta) => netParityPayload($account, ContentType::YouTubeShort, ['content' => '', 'media' => [netParityVideo()]], $meta);
 
@@ -330,14 +330,14 @@ test('scheduling a youtube short with no text and no title is refused by api and
     expect($api->meta['title'])->toBe('A title');
 });
 
-test('a youtube title with angle brackets is refused even as a draft by api and mcp', function () {
+test('a youtube title with angle brackets is refused even as a draft by api and mcp', function (): void {
     $account = netParityAccount(Platform::YouTube);
     $payload = netParityPayload($account, ContentType::YouTubeShort, ['status' => 'draft', 'scheduled_at' => null], ['title' => 'Bad <title>']);
 
     netParityRefused($payload, __('posts.form.youtube.title_invalid'), 'destinations.0.meta.title');
 });
 
-test('a youtube title with angle brackets is refused on the single create path by api and mcp', function () {
+test('a youtube title with angle brackets is refused on the single create path by api and mcp', function (): void {
     $account = netParityAccount(Platform::YouTube);
     $payload = [
         'content' => 'Text',
@@ -351,7 +351,7 @@ test('a youtube title with angle brackets is refused on the single create path b
     expect(netParityPostCount())->toBe(0);
 });
 
-test('instagram allows five hashtags when scheduling and refuses six through api and mcp, drafts keep six', function () {
+test('instagram allows five hashtags when scheduling and refuses six through api and mcp, drafts keep six', function (): void {
     $account = netParityAccount(Platform::Instagram);
     $hashtags = fn (int $count) => 'Caption '.collect(range(1, $count))->map(fn (int $number) => "#tag{$number}")->implode(' ');
     $payload = fn (int $count, string $status = 'scheduled') => netParityPayload($account, ContentType::InstagramFeed, [
@@ -367,7 +367,7 @@ test('instagram allows five hashtags when scheduling and refuses six through api
     netParityAccepted($payload(6, 'draft'), $payload(6, 'draft'));
 });
 
-test('instagram feed enforces the 3:4 to 1.91:1 ratio on scheduled posts through api and mcp', function (int $width, int $height) {
+test('instagram feed enforces the 3:4 to 1.91:1 ratio on scheduled posts through api and mcp', function (int $width, int $height): void {
     $account = netParityAccount(Platform::Instagram);
     $message = $width / $height > 1 ? 'aspect_ratio_too_wide' : 'aspect_ratio_too_narrow';
     $payload = netParityPayload($account, ContentType::InstagramFeed, ['media' => [netParityImage($width, $height)]]);
@@ -385,7 +385,7 @@ test('instagram feed enforces the 3:4 to 1.91:1 ratio on scheduled posts through
     'too wide' => [2500, 1000],
 ]);
 
-test('instagram feed enforces the ratio on media referenced by upload_token through api and mcp', function () {
+test('instagram feed enforces the ratio on media referenced by upload_token through api and mcp', function (): void {
     $account = netParityAccount(Platform::Instagram);
     $media = Media::factory()->stored()->temporaryUpload($this->workspace)->create(['meta' => ['width' => 500, 'height' => 1000]]);
     $payload = netParityPayload($account, ContentType::InstagramFeed, ['media' => [['upload_token' => $media->upload_token]]]);
@@ -393,7 +393,7 @@ test('instagram feed enforces the ratio on media referenced by upload_token thro
     netParityRefused($payload, trans('posts.form.warnings.aspect_ratio_too_narrow', ['destination' => ContentType::InstagramFeed->destinationLabel(), 'current' => '0.50', 'min' => '0.75', 'max' => '1.91']));
 });
 
-test('instagram feed refuses a batch mixing an upload_token item and an id item when either breaks the ratio', function (bool $tokenBreaks) {
+test('instagram feed refuses a batch mixing an upload_token item and an id item when either breaks the ratio', function (bool $tokenBreaks): void {
     $account = netParityAccount(Platform::Instagram);
     $tokenMedia = Media::factory()->stored()->temporaryUpload($this->workspace)->create(['meta' => $tokenBreaks ? ['width' => 500, 'height' => 1000] : ['width' => 1080, 'height' => 1350]]);
     $idItem = $tokenBreaks ? netParityImage(1080, 1350) : netParityImage(2500, 1000);
@@ -403,7 +403,7 @@ test('instagram feed refuses a batch mixing an upload_token item and an id item 
     netParityRefused($payload, trans("posts.form.warnings.{$message}", ['destination' => ContentType::InstagramFeed->destinationLabel(), 'current' => $tokenBreaks ? '0.50' : '2.50', 'min' => '0.75', 'max' => '1.91']));
 })->with(['token item breaks' => [true], 'id item breaks' => [false]]);
 
-test('an instagram carousel takes 20 items and refuses 21 through api and mcp, on both logins', function (Platform $platform) {
+test('an instagram carousel takes 20 items and refuses 21 through api and mcp, on both logins', function (Platform $platform): void {
     $account = netParityAccount($platform);
     $images = fn (int $count) => collect(range(1, $count))->map(fn () => netParityImage())->all();
 
@@ -421,7 +421,7 @@ test('an instagram carousel takes 20 items and refuses 21 through api and mcp, o
         ->and($mcp->mediaItems)->toHaveCount(20);
 })->with([Platform::Instagram, Platform::InstagramFacebook]);
 
-test('instagram feed accepts the boundary ratios through api and mcp', function (int $width, int $height) {
+test('instagram feed accepts the boundary ratios through api and mcp', function (int $width, int $height): void {
     $account = netParityAccount(Platform::Instagram);
     $payload = fn () => netParityPayload($account, ContentType::InstagramFeed, ['media' => [netParityImage($width, $height)]]);
 
@@ -431,7 +431,7 @@ test('instagram feed accepts the boundary ratios through api and mcp', function 
     'landscape 1.91:1' => [1910, 1000],
 ]);
 
-test('instagram feed refuses an image whose ratio reads just past a bound through api and mcp', function (int $width, int $height, string $key, string $current) {
+test('instagram feed refuses an image whose ratio reads just past a bound through api and mcp', function (int $width, int $height, string $key, string $current): void {
     $account = netParityAccount(Platform::Instagram);
     $payload = netParityPayload($account, ContentType::InstagramFeed, ['media' => [netParityImage($width, $height)]]);
 
@@ -447,7 +447,7 @@ test('instagram feed refuses an image whose ratio reads just past a bound throug
     'portrait 1080x1449, 0.7453, rounded down' => [1080, 1449, 'aspect_ratio_too_narrow', '0.74'],
 ]);
 
-test('facebook and instagram stories accept a photo through api and mcp', function (Platform $platform, ContentType $type) {
+test('facebook and instagram stories accept a photo through api and mcp', function (Platform $platform, ContentType $type): void {
     $account = netParityAccount($platform);
     $payload = fn () => netParityPayload($account, $type, ['media' => [netParityImage(1920, 1080)]]);
 
@@ -459,7 +459,7 @@ test('facebook and instagram stories accept a photo through api and mcp', functi
     'instagram' => [Platform::Instagram, ContentType::InstagramStory],
 ]);
 
-test('a story skips caption length and hashtag limits that a feed post enforces, in api and mcp alike', function () {
+test('a story skips caption length and hashtag limits that a feed post enforces, in api and mcp alike', function (): void {
     $account = netParityAccount(Platform::Instagram);
     $long = str_repeat('a', 2300);
     $tagged = 'Caption '.collect(range(1, 8))->map(fn (int $number) => "#tag{$number}")->implode(' ');
@@ -478,7 +478,7 @@ test('a story skips caption length and hashtag limits that a feed post enforces,
     netParityAccepted($payload(), $payload());
 });
 
-test('an x account without long posts is capped at 280 and one with a premium subscription at 25000 through api and mcp', function () {
+test('an x account without long posts is capped at 280 and one with a premium subscription at 25000 through api and mcp', function (): void {
     $standard = netParityAccount(Platform::X);
     $premium = netParityAccount(Platform::X, ['x_subscription_type' => 'Premium']);
     $content = str_repeat('a', 281);
@@ -496,7 +496,7 @@ test('an x account without long posts is capped at 280 and one with a premium su
     expect($api->content)->toBe($content);
 });
 
-test('the mastodon content warning counts toward the 500 character limit through api and mcp', function () {
+test('the mastodon content warning counts toward the 500 character limit through api and mcp', function (): void {
     $account = netParityAccount(Platform::Mastodon);
 
     netParityRefused(
@@ -512,7 +512,7 @@ test('the mastodon content warning counts toward the 500 character limit through
     expect($api->meta['spoiler_text'])->toBe('cw');
 });
 
-test('google business event and offer posts need a title and dates, and a url action needs a url, in api and mcp alike', function () {
+test('google business event and offer posts need a title and dates, and a url action needs a url, in api and mcp alike', function (): void {
     $account = netParityAccount(Platform::GoogleBusiness);
     $type = ContentType::GoogleBusinessPost;
 
@@ -538,7 +538,7 @@ test('google business event and offer posts need a title and dates, and a url ac
     );
 });
 
-test('a google business event is stored the same way through api and mcp', function () {
+test('a google business event is stored the same way through api and mcp', function (): void {
     $account = netParityAccount(Platform::GoogleBusiness);
     $meta = ['topic_type' => 'EVENT', 'event' => ['title' => 'Launch', 'start_date' => '2037-01-01', 'end_date' => '2037-01-02']];
     $payload = fn () => netParityPayload($account, ContentType::GoogleBusinessPost, [], $meta);
@@ -548,7 +548,7 @@ test('a google business event is stored the same way through api and mcp', funct
     expect($api->meta['event']['title'])->toBe('Launch');
 });
 
-test('a linkedin document post stores its title the same way and refuses one over 300 characters through api and mcp', function () {
+test('a linkedin document post stores its title the same way and refuses one over 300 characters through api and mcp', function (): void {
     $account = netParityAccount(Platform::LinkedIn);
     $payload = fn (string $title) => netParityPayload($account, ContentType::LinkedInPost, ['media' => [netParityDocument()]], ['document_title' => $title]);
 
@@ -559,7 +559,7 @@ test('a linkedin document post stores its title the same way and refuses one ove
     expect($api->meta['document_title'])->toBe('Deck');
 });
 
-test('a threads topic tag is normalised and validated the same way through api and mcp', function () {
+test('a threads topic tag is normalised and validated the same way through api and mcp', function (): void {
     $account = netParityAccount(Platform::Threads);
     $payload = fn (string $tag) => netParityPayload($account, ContentType::ThreadsPost, ['status' => 'draft', 'scheduled_at' => null], ['topic_tag' => $tag]);
 
@@ -570,7 +570,7 @@ test('a threads topic tag is normalised and validated the same way through api a
     expect($api->meta['topic_tag'])->toBe('ideas');
 });
 
-test('link preview false is stored the same way and a non boolean is refused through api and mcp', function () {
+test('link preview false is stored the same way and a non boolean is refused through api and mcp', function (): void {
     $account = netParityAccount(Platform::Bluesky);
     $payload = fn (mixed $value) => netParityPayload($account, ContentType::BlueskyPost, ['status' => 'draft', 'scheduled_at' => null], ['link_preview' => $value]);
 
@@ -581,7 +581,7 @@ test('link preview false is stored the same way and a non boolean is refused thr
     expect($api->meta['link_preview'])->toBeFalse();
 });
 
-test('meta aspect_ratio is dropped on the single create path by api and mcp', function () {
+test('meta aspect_ratio is dropped on the single create path by api and mcp', function (): void {
     $account = netParityAccount(Platform::Instagram);
     $payload = fn () => [
         'content' => 'Ratio',
@@ -600,7 +600,7 @@ test('meta aspect_ratio is dropped on the single create path by api and mcp', fu
         ->and($metas[0]['share_to_feed'])->toBeTrue();
 });
 
-test('meta aspect_ratio is stripped on the batch create path by api and mcp alike, known keys survive', function () {
+test('meta aspect_ratio is stripped on the batch create path by api and mcp alike, known keys survive', function (): void {
     $account = netParityAccount(Platform::Instagram);
     $payload = fn () => netParityPayload($account, ContentType::InstagramFeed, ['status' => 'draft', 'scheduled_at' => null, 'media' => [netParityImage()]], ['aspect_ratio' => '1:1', 'share_to_feed' => false]);
 
@@ -612,7 +612,7 @@ test('meta aspect_ratio is stripped on the batch create path by api and mcp alik
         ->and($mcp->meta['share_to_feed'])->toBeFalse();
 });
 
-test('updating a draft with an invalid threads topic tag is refused by api and mcp', function () {
+test('updating a draft with an invalid threads topic tag is refused by api and mcp', function (): void {
     $account = netParityAccount(Platform::Threads);
     $apiPost = Post::factory()->forAccount($account, ContentType::ThreadsPost)->draft()->create(['user_id' => $this->user->id]);
     $mcpPost = Post::factory()->forAccount($account, ContentType::ThreadsPost)->draft()->create(['user_id' => $this->user->id]);
@@ -630,7 +630,7 @@ test('updating a draft with an invalid threads topic tag is refused by api and m
         ->and($apiPost->status)->toBe(Status::Draft);
 });
 
-test('updating a draft with a non boolean link preview is refused with the same message by api and mcp', function () {
+test('updating a draft with a non boolean link preview is refused with the same message by api and mcp', function (): void {
     $account = netParityAccount(Platform::Bluesky);
     $apiPost = Post::factory()->forAccount($account, ContentType::BlueskyPost)->draft()->create(['user_id' => $this->user->id]);
     $mcpPost = Post::factory()->forAccount($account, ContentType::BlueskyPost)->draft()->create(['user_id' => $this->user->id]);
@@ -649,7 +649,7 @@ test('updating a draft with a non boolean link preview is refused with the same 
         ->and($mcpPost->refresh()->meta['link_preview'] ?? null)->toBeNull();
 });
 
-test('onlyKnown keeps every key that has a meta rule and drops the rest', function () {
+test('onlyKnown keeps every key that has a meta rule and drops the rest', function (): void {
     $meta = [
         'thread_replies' => [['text' => 'one', 'media' => []]],
         'board_id' => 'b1',
@@ -669,7 +669,7 @@ test('onlyKnown keeps every key that has a meta rule and drops the rest', functi
     expect(PostPlatformMetaRules::onlyKnown([...$meta, 'aspect_ratio' => '1:1', 'bogus' => 1]))->toEqual($meta);
 });
 
-test('the single create path measures caption limits by status, not by a schedule time, through api and mcp', function () {
+test('the single create path measures caption limits by status, not by a schedule time, through api and mcp', function (): void {
     Queue::fake();
     $account = netParityAccount(Platform::X);
     $message = __('posts.form.content_exceeds_platform', ['platform' => Platform::X->label(), 'limit' => 280, 'over' => 1]);

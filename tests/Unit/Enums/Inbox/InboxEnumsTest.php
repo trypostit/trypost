@@ -7,7 +7,7 @@ use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\ReviewReplyState;
 use App\Enums\Inbox\ScoreLevel;
 
-test('each score band ends where the next begins', function (int $score, ScoreLevel $level) {
+test('each score band ends where the next begins', function (int $score, ScoreLevel $level): void {
     expect(ScoreLevel::fromScore($score))->toBe($level);
 })->with([
     [0, ScoreLevel::GettingStarted],
@@ -22,7 +22,7 @@ test('each score band ends where the next begins', function (int $score, ScoreLe
     [100, ScoreLevel::CommunityChampion],
 ]);
 
-test('a Google review reply state maps to ours, and an unspecified one to the state its caller knows', function (GoogleReviewReplyState $google, ReviewReplyState $state) {
+test('a Google review reply state maps to ours, and an unspecified one to the state its caller knows', function (GoogleReviewReplyState $google, ReviewReplyState $state): void {
     expect(ReviewReplyState::fromGoogle($google, whenUnspecified: ReviewReplyState::Approved))->toBe($state);
 })->with([
     [GoogleReviewReplyState::Pending, ReviewReplyState::Pending],
@@ -31,7 +31,7 @@ test('a Google review reply state maps to ours, and an unspecified one to the st
     [GoogleReviewReplyState::Unspecified, ReviewReplyState::Approved],
 ]);
 
-test('a missing or unknown Google review reply state reads as unspecified', function (mixed $value, GoogleReviewReplyState $state) {
+test('a missing or unknown Google review reply state reads as unspecified', function (mixed $value, GoogleReviewReplyState $state): void {
     expect(GoogleReviewReplyState::fromApi($value))->toBe($state);
 })->with([
     ['PENDING', GoogleReviewReplyState::Pending],
@@ -40,7 +40,7 @@ test('a missing or unknown Google review reply state reads as unspecified', func
     [null, GoogleReviewReplyState::Unspecified],
 ]);
 
-test('each date range starts that long ago', function (InboxDateRange $range, string $since) {
+test('each date range starts that long ago', function (InboxDateRange $range, string $since): void {
     $this->freezeTime();
 
     expect($range->since()->equalTo(now()->modify($since)))->toBeTrue();

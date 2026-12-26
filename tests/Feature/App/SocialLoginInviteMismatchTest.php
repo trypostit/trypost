@@ -9,7 +9,7 @@ use App\Models\Workspace;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config([
         'trypost.self_hosted' => false,
         'trypost.google_auth_enabled' => true,
@@ -19,7 +19,7 @@ beforeEach(function () {
     ]);
 });
 
-test('a google login whose email is not the invited one is sent to login with the wrong email error', function () {
+test('a google login whose email is not the invited one is sent to login with the wrong email error', function (): void {
     $inviterAccount = Account::factory()->create();
     $inviter = User::factory()->create(['account_id' => $inviterAccount->id]);
     $inviterAccount->update(['owner_id' => $inviter->id]);

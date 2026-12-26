@@ -8,7 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id, 'account_id' => $this->user->account_id]);
@@ -16,7 +16,7 @@ beforeEach(function () {
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
 });
 
-test('the index lists the workspace canned responses newest first', function () {
+test('the index lists the workspace canned responses newest first', function (): void {
     $older = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id, 'created_at' => now()->subDay()]);
     $newer = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id]);
     InboxCannedResponse::factory()->create();
@@ -32,7 +32,7 @@ test('the index lists the workspace canned responses newest first', function () 
             ->where('filters.search', ''));
 });
 
-test('the index merges the next page of canned responses by id', function () {
+test('the index merges the next page of canned responses by id', function (): void {
     InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $page = $this->actingAs($this->user)->get(route('app.inbox.canned-responses.index'))->viewData('page');
@@ -40,7 +40,7 @@ test('the index merges the next page of canned responses by id', function () {
     expect(data_get($page, 'matchPropsOn'))->toContain('cannedResponses.data.id');
 });
 
-test('the first-use state comes from the database, not the search', function () {
+test('the first-use state comes from the database, not the search', function (): void {
     $this->actingAs($this->user)->get(route('app.inbox.canned-responses.index'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('hasData', false)->has('cannedResponses.data', 0));
 
@@ -50,7 +50,7 @@ test('the first-use state comes from the database, not the search', function () 
         ->assertInertia(fn (AssertableInertia $page) => $page->where('hasData', true)->has('cannedResponses.data', 0)->where('filters.search', 'nothing matches'));
 });
 
-test('the search matches the name or the content', function () {
+test('the search matches the name or the content', function (): void {
     $byName = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Shipping times', 'content' => 'We ship in 2 days.']);
     $byContent = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Refunds', 'content' => 'Refunds take a week, shipping excluded.']);
     InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thank you!']);
@@ -61,7 +61,7 @@ test('the search matches the name or the content', function () {
             ->where('cannedResponses.data', fn ($rows) => collect($rows)->pluck('id')->sort()->values()->all() === collect([$byName->id, $byContent->id])->sort()->values()->all()));
 });
 
-test('the index paginates with the app page size', function () {
+test('the index paginates with the app page size', function (): void {
     config()->set('app.pagination.default', 2);
     InboxCannedResponse::factory()->count(3)->create(['workspace_id' => $this->workspace->id]);
 
@@ -69,7 +69,7 @@ test('the index paginates with the app page size', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->has('cannedResponses.data', 2));
 });
 
-test('a canned response is created and the page is reloaded without a flash', function () {
+test('a canned response is created and the page is reloaded without a flash', function (): void {
     $this->actingAs($this->user)
         ->from(route('app.inbox.canned-responses.index'))
         ->post(route('app.inbox.canned-responses.store'), ['name' => 'Thanks', 'content' => 'Thanks, {first_name}!'])
@@ -79,7 +79,7 @@ test('a canned response is created and the page is reloaded without a flash', fu
     $this->assertDatabaseHas('inbox_canned_responses', ['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thanks, {first_name}!']);
 });
 
-test('the inbox picker creates a canned response over JSON', function () {
+test('the inbox picker creates a canned response over JSON', function (): void {
     $this->actingAs($this->user)
         ->postJson(route('app.inbox.canned-responses.store'), ['name' => 'Thanks', 'content' => 'Thank you!'])
         ->assertCreated()
@@ -88,7 +88,7 @@ test('the inbox picker creates a canned response over JSON', function () {
         ->assertJsonStructure(['id']);
 });
 
-test('a canned response is updated', function () {
+test('a canned response is updated', function (): void {
     $cannedResponse = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)
@@ -98,7 +98,7 @@ test('a canned response is updated', function () {
     expect($cannedResponse->fresh()->only(['name', 'content']))->toBe(['name' => 'Renamed', 'content' => 'New text']);
 });
 
-test('a canned response is deleted', function () {
+test('a canned response is deleted', function (): void {
     $cannedResponse = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)->delete(route('app.inbox.canned-responses.destroy', $cannedResponse))->assertRedirect();
@@ -106,7 +106,7 @@ test('a canned response is deleted', function () {
     $this->assertSoftDeleted($cannedResponse);
 });
 
-test('the name and content are required and limited to 100 and 1000 characters', function (array $payload, string $field) {
+test('the name and content are required and limited to 100 and 1000 characters', function (array $payload, string $field): void {
     $this->actingAs($this->user)
         ->postJson(route('app.inbox.canned-responses.store'), [...['name' => 'Thanks', 'content' => 'Thank you!'], ...$payload])
         ->assertUnprocessable()
@@ -120,13 +120,13 @@ test('the name and content are required and limited to 100 and 1000 characters',
     'long content' => [['content' => str_repeat('a', 1001)], 'content'],
 ]);
 
-test('the limits count characters, so 100 and 1000 emoji still fit', function () {
+test('the limits count characters, so 100 and 1000 emoji still fit', function (): void {
     $this->actingAs($this->user)
         ->postJson(route('app.inbox.canned-responses.store'), ['name' => str_repeat('😀', 100), 'content' => str_repeat('😀', 1000)])
         ->assertCreated();
 });
 
-test('a canned response of another workspace is not found', function () {
+test('a canned response of another workspace is not found', function (): void {
     $foreign = InboxCannedResponse::factory()->create();
 
     $this->actingAs($this->user)->putJson(route('app.inbox.canned-responses.update', $foreign), ['name' => 'X', 'content' => 'Y'])->assertNotFound();
@@ -135,7 +135,7 @@ test('a canned response of another workspace is not found', function () {
     expect($foreign->fresh()->name)->not->toBe('X')->and($foreign->fresh()->trashed())->toBeFalse();
 });
 
-test('a member who needs approval cannot see or manage canned responses', function () {
+test('a member who needs approval cannot see or manage canned responses', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
     $cannedResponse = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id]);
 
@@ -147,14 +147,14 @@ test('a member who needs approval cannot see or manage canned responses', functi
     expect(InboxCannedResponse::query()->count())->toBe(1);
 });
 
-test('a member who publishes directly manages canned responses', function () {
+test('a member who publishes directly manages canned responses', function (): void {
     $member = workspaceMember($this->workspace, 'member');
 
     $this->actingAs($member)->get(route('app.inbox.canned-responses.index'))->assertOk();
     $this->actingAs($member)->postJson(route('app.inbox.canned-responses.store'), ['name' => 'X', 'content' => 'Y'])->assertCreated();
 });
 
-test('canned responses are refused while the inbox is disabled', function () {
+test('canned responses are refused while the inbox is disabled', function (): void {
     useInboxFeatureClass();
     setInboxNetworksEnabled(false);
     $cannedResponse = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -167,7 +167,7 @@ test('canned responses are refused while the inbox is disabled', function () {
     expect(InboxCannedResponse::query()->count())->toBe(1);
 });
 
-test('the inbox page carries the canned responses as a once prop for members who can reply', function () {
+test('the inbox page carries the canned responses as a once prop for members who can reply', function (): void {
     $cannedResponse = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thanks, {first_name}!']);
     InboxCannedResponse::factory()->create();
 
@@ -182,7 +182,7 @@ test('the inbox page carries the canned responses as a once prop for members who
         ->assertInertia(fn (AssertableInertia $page) => $page->where('cannedResponses', []));
 });
 
-test('the canned responses once prop key changes on every create, update and delete', function () {
+test('the canned responses once prop key changes on every create, update and delete', function (): void {
     $keys = [InboxCannedResponsesResource::key($this->workspace)];
 
     $cannedResponse = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -197,7 +197,7 @@ test('the canned responses once prop key changes on every create, update and del
     expect(array_unique($keys))->toHaveCount(4);
 });
 
-test('two edits of a canned response within one second each change its workspace key and no other', function () {
+test('two edits of a canned response within one second each change its workspace key and no other', function (): void {
     $this->freezeSecond();
     $cannedResponse = InboxCannedResponse::factory()->create(['workspace_id' => $this->workspace->id]);
     $other = Workspace::factory()->create();

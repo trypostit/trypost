@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-test('the register screen shows the email form open next to the social buttons', function () {
+test('the register screen shows the email form open next to the social buttons', function (): void {
     config(['trypost.self_hosted' => false, 'trypost.google_auth_enabled' => true]);
 
     $page = visit(route('register'));

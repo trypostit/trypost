@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-test('every review renders once for readers and once for the marquee loop', function () {
+test('every review renders once for readers and once for the marquee loop', function (): void {
     $page = visit(route('login'));
 
     $page->assertVisible('@auth-reviews');
@@ -39,7 +39,7 @@ test('every review renders once for readers and once for the marquee loop', func
         ->and($result['rotations'])->toBe('left,right,left,right,left,left,right,left,right,left');
 });
 
-test('the reviews panel sits beside login and register only', function (string $route, bool $hasPanel) {
+test('the reviews panel sits beside login and register only', function (string $route, bool $hasPanel): void {
     config(['trypost.self_hosted' => false]);
 
     $page = visit(route($route));
@@ -56,7 +56,7 @@ test('the reviews panel sits beside login and register only', function (string $
     ['password.request', false],
 ]);
 
-test('the auth column keeps a 16px gutter without overflow on phones', function (string $route) {
+test('the auth column keeps a 16px gutter without overflow on phones', function (string $route): void {
     config(['trypost.self_hosted' => false]);
 
     $page = visit(route($route))->resize(390, 844);

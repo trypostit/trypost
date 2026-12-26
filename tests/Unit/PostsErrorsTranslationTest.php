@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-test('platform unavailable and publish timeout error keys exist in every locale', function () {
+test('platform unavailable and publish timeout error keys exist in every locale', function (): void {
     $locales = collect(glob(lang_path('*')) ?: [])
         ->filter(fn (string $path) => is_dir($path) && is_file("{$path}/posts.php"))
         ->map(fn (string $path) => basename($path))

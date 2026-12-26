@@ -201,7 +201,7 @@ function runPublishJob(Post $post): void
     (new PublishToSocialPlatform($post->fresh()))->withFakeQueueInteractions()->handle();
 }
 
-test('a plain post is charged as a plain post', function () {
+test('a plain post is charged as a plain post', function (): void {
     fakeXForCharging([201]);
 
     runPublishJob($this->post);
@@ -213,7 +213,7 @@ test('a plain post is charged as a plain post', function () {
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000);
 });
 
-test('a post with a link X counts is charged as a post with a link', function (string $content) {
+test('a post with a link X counts is charged as a post with a link', function (string $content): void {
     $this->post->update(['content' => $content]);
     fakeXForCharging([201]);
 
@@ -226,7 +226,7 @@ test('a post with a link X counts is charged as a post with a link', function (s
     'bare host' => 'Read acme.com',
 ]);
 
-test('each request of a mixed thread is charged at its own price with its segment', function () {
+test('each request of a mixed thread is charged at its own price with its segment', function (): void {
     $this->post->update([
         'content' => 'Read https://acme.com',
         'media' => [imageMedia('root-1', 'a red bike'), imageMedia('root-2', 'a blue bike')],
@@ -252,7 +252,7 @@ test('each request of a mixed thread is charged at its own price with its segmen
     ])->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 255_000);
 });
 
-test('a reply poll whose question carries a link is charged as a post with a link', function () {
+test('a reply poll whose question carries a link is charged as a post with a link', function (): void {
     $this->post->update(['meta' => ['thread_replies' => [
         ['text' => 'Seen www.acme.com?', 'poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 60]],
     ]]]);
@@ -263,7 +263,7 @@ test('a reply poll whose question carries a link is charged as a post with a lin
     expect(chargesOf($this->post)->pluck('operation')->all())->toBe([Operation::XPostCreate, Operation::XPostCreateWithLink]);
 });
 
-test('an image alt text is charged, and refunded when X refuses it while the post still goes out', function (int $metadataStatus, int $refundedMicros) {
+test('an image alt text is charged, and refunded when X refuses it while the post still goes out', function (int $metadataStatus, int $refundedMicros): void {
     $this->post->update(['media' => [imageMedia('photo', 'a red bike')]]);
     fakeXForCharging([201], $metadataStatus);
 
@@ -280,7 +280,7 @@ test('an image alt text is charged, and refunded when X refuses it while the pos
     'refused' => [400, 5_000],
 ]);
 
-test('an alt text X never confirms stays charged while the post still goes out', function (int $metadataStatus, bool $isMetadataUnanswered) {
+test('an alt text X never confirms stays charged while the post still goes out', function (int $metadataStatus, bool $isMetadataUnanswered): void {
     $this->post->update(['media' => [imageMedia('photo', 'a red bike')]]);
     fakeXForCharging([201], $metadataStatus, $isMetadataUnanswered);
 
@@ -298,7 +298,7 @@ test('an alt text X never confirms stays charged while the post still goes out',
     'timeout' => [408, false],
 ]);
 
-test('a thread the balance cannot cover fails before anything is sent', function () {
+test('a thread the balance cannot cover fails before anything is sent', function (): void {
     setWalletBalanceThroughLedger($this->wallet, 100_000);
     $this->post->update(['content' => 'Read https://acme.com', 'meta' => ['thread_replies' => ['Second', 'Third']]]);
     $sent = fakeXForCharging([201, 201, 201]);
@@ -315,7 +315,7 @@ test('a thread the balance cannot cover fails before anything is sent', function
         ->and($sent)->toHaveCount(0);
 });
 
-test('the balance check leaves out the segments already live', function () {
+test('the balance check leaves out the segments already live', function (): void {
     $this->post->update(['meta' => ['thread_replies' => ['Second']]]);
     $this->post->forceFill(['error_context' => [ThreadProgress::KEY => [['hash' => 'root', 'id' => '100']]]])->save();
     setWalletBalanceThroughLedger($this->wallet, 15_000);
@@ -328,7 +328,7 @@ test('the balance check leaves out the segments already live', function () {
         ->and(chargesOf($this->post)->first()->segment)->toBe(1);
 });
 
-test('a reply refused by X is refunded and nothing after it is charged', function () {
+test('a reply refused by X is refunded and nothing after it is charged', function (): void {
     $this->post->update(['meta' => ['thread_replies' => ['First', 'Second', 'Third']]]);
     fakeXForCharging([201, 201, 403]);
 
@@ -342,7 +342,7 @@ test('a reply refused by X is refunded and nothing after it is charged', functio
         ->and($this->post->fresh()->publish_status)->toBe(PublishStatus::Failed);
 });
 
-test('a refused create is refunded before the publisher moves on, while a success is settled on the queue', function () {
+test('a refused create is refunded before the publisher moves on, while a success is settled on the queue', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CheckWalletBalance::class, SettleWalletCharge::class]);
     $this->post->update(['meta' => ['thread_replies' => ['Second']]]);
     fakeXForCharging([201, 403]);
@@ -358,7 +358,7 @@ test('a refused create is refunded before the publisher moves on, while a succes
     Queue::assertNotPushed(SettleWalletCharge::class, fn (SettleWalletCharge $job): bool => $job->outcome === ChargeOutcome::Failed);
 });
 
-test('the attempt after a refused create is charged again even when the queue has not run', function () {
+test('the attempt after a refused create is charged again even when the queue has not run', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CheckWalletBalance::class, SettleWalletCharge::class]);
     $verifier = Mockery::mock(ConnectionVerifier::class);
     $verifier->shouldReceive('verify')->once();
@@ -375,7 +375,7 @@ test('the attempt after a refused create is charged again even when the queue ha
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000);
 });
 
-test('a create X never answers keeps its charge and blocks every later attempt', function () {
+test('a create X never answers keeps its charge and blocks every later attempt', function (): void {
     $sent = fakeXForCharging([new ConnectionException('Timed out')]);
 
     runPublishJob($this->post);
@@ -396,7 +396,7 @@ test('a create X never answers keeps its charge and blocks every later attempt',
         ->and(chargesOf($this->post))->toHaveCount(1);
 });
 
-test('a create that never reached X is refunded and retried like any passing failure', function (int $errno) {
+test('a create that never reached X is refunded and retried like any passing failure', function (int $errno): void {
     $sent = fakeXForCharging([curlFailure($errno), 201]);
 
     runPublishJob($this->post);
@@ -418,7 +418,7 @@ test('a create that never reached X is refunded and retried like any passing fai
     'connection refused' => [CURLE_COULDNT_CONNECT],
 ]);
 
-test('a create whose connection broke once it may have been sent keeps its charge and waits for a check on X', function (int $errno) {
+test('a create whose connection broke once it may have been sent keeps its charge and waits for a check on X', function (int $errno): void {
     fakeXForCharging([curlFailure($errno)]);
 
     runPublishJob($this->post);
@@ -434,7 +434,7 @@ test('a create whose connection broke once it may have been sent keeps its charg
     'connection reset' => [CURLE_RECV_ERROR],
 ]);
 
-test('a retry without confirming the post is missing on X is not queued', function () {
+test('a retry without confirming the post is missing on X is not queued', function (): void {
     $sent = fakeXForCharging([new ConnectionException('Timed out')]);
     runPublishJob($this->post);
 
@@ -443,7 +443,7 @@ test('a retry without confirming the post is missing on X is not queued', functi
         ->and($sent)->toHaveCount(1);
 });
 
-test('a confirmed retry of an unconfirmed create reuses its charge from an empty wallet', function () {
+test('a confirmed retry of an unconfirmed create reuses its charge from an empty wallet', function (): void {
     $sent = fakeXForCharging([new ConnectionException('Timed out'), 201]);
     runPublishJob($this->post);
     setWalletBalanceThroughLedger($this->wallet, 0);
@@ -461,7 +461,7 @@ test('a confirmed retry of an unconfirmed create reuses its charge from an empty
         ->and($this->wallet->fresh()->balance_micros)->toBe(0);
 });
 
-test('a confirmed retry of an unconfirmed reply reuses its charge from an empty wallet', function () {
+test('a confirmed retry of an unconfirmed reply reuses its charge from an empty wallet', function (): void {
     $this->post->update(['meta' => ['thread_replies' => ['First']]]);
     fakeXForCharging([201, new ConnectionException('Timed out'), 201]);
     runPublishJob($this->post);
@@ -475,7 +475,7 @@ test('a confirmed retry of an unconfirmed reply reuses its charge from an empty 
         ->and($replyCharge->refundedMicros())->toBe(0);
 });
 
-test('a create confirmed missing is charged again once its text was edited', function () {
+test('a create confirmed missing is charged again once its text was edited', function (): void {
     fakeXForCharging([new ConnectionException('Timed out'), 201]);
     runPublishJob($this->post);
     $this->channel->update(['status' => SocialAccountStatus::TokenExpired]);
@@ -498,7 +498,7 @@ test('a create confirmed missing is charged again once its text was edited', fun
         ->and($kept->fresh()->wasConfirmedMissing())->toBeTrue();
 });
 
-test('a create resent after a confirmed retry stays paid when the resend gets no answer and the post is deleted', function () {
+test('a create resent after a confirmed retry stays paid when the resend gets no answer and the post is deleted', function (): void {
     fakeXForCharging([new ConnectionException('Timed out'), new ConnectionException('Timed out')]);
     runPublishJob($this->post);
     app(RetryFailedPost::class)->execute($this->post->fresh(), networkChecked: true);
@@ -514,7 +514,7 @@ test('a create resent after a confirmed retry stays paid when the resend gets no
         ->and($charge->refundedMicros())->toBe(0);
 });
 
-test('a create confirmed missing again after a resend X left unanswered is refunded once its post is deleted', function () {
+test('a create confirmed missing again after a resend X left unanswered is refunded once its post is deleted', function (): void {
     $sent = fakeXForCharging([new ConnectionException('Timed out'), new ConnectionException('Timed out')]);
     runPublishJob($this->post);
     app(RetryFailedPost::class)->execute($this->post->fresh(), networkChecked: true);
@@ -533,7 +533,7 @@ test('a create confirmed missing again after a resend X left unanswered is refun
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000);
 });
 
-test('a create confirmed missing twice is paid once when the last retry sends it', function () {
+test('a create confirmed missing twice is paid once when the last retry sends it', function (): void {
     $sent = fakeXForCharging([new ConnectionException('Timed out'), new ConnectionException('Timed out'), 201]);
     runPublishJob($this->post);
     app(RetryFailedPost::class)->execute($this->post->fresh(), networkChecked: true);
@@ -550,7 +550,7 @@ test('a create confirmed missing twice is paid once when the last retry sends it
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000);
 });
 
-test('a create confirmed missing is refunded while its retry stops before sending it, and the next retry pays again', function () {
+test('a create confirmed missing is refunded while its retry stops before sending it, and the next retry pays again', function (): void {
     fakeXForCharging([new ConnectionException('Timed out'), 201]);
     runPublishJob($this->post);
     $this->channel->update(['status' => SocialAccountStatus::TokenExpired]);
@@ -571,7 +571,7 @@ test('a create confirmed missing is refunded while its retry stops before sendin
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000);
 });
 
-test('a confirmed retry on a channel at its daily limit fails for the limit, sends nothing, and the kept charge is refunded', function () {
+test('a confirmed retry on a channel at its daily limit fails for the limit, sends nothing, and the kept charge is refunded', function (): void {
     $sent = fakeXForCharging([new ConnectionException('Timed out'), 201]);
     runPublishJob($this->post);
     config()->set('trypost.platforms.x.daily_post_limit', 1);
@@ -597,7 +597,7 @@ test('a confirmed retry on a channel at its daily limit fails for the limit, sen
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000);
 });
 
-test('a post X answered is never sent or charged again when the job dies before recording it', function () {
+test('a post X answered is never sent or charged again when the job dies before recording it', function (): void {
     $shouldWorkerDie = true;
     Post::updating(function (Post $post) use (&$shouldWorkerDie): void {
         if ($shouldWorkerDie && $post->publish_status === PublishStatus::Published) {
@@ -619,7 +619,7 @@ test('a post X answered is never sent or charged again when the job dies before 
         ->and(chargesOf($this->post))->toHaveCount(1);
 });
 
-test('with the wallet off X publishes without touching the wallet', function () {
+test('with the wallet off X publishes without touching the wallet', function (): void {
     config()->set('trypost.wallet.enabled', false);
     setWalletBalanceThroughLedger($this->wallet, 0);
     $this->post->update(['media' => [imageMedia('photo', 'a red bike')], 'meta' => ['thread_replies' => ['Second']]]);
@@ -632,7 +632,7 @@ test('with the wallet off X publishes without touching the wallet', function () 
         ->and(WalletTransaction::query()->pluck('id'))->toEqual($transactionIds);
 });
 
-test('with the wallet off an X create whose connection breaks fails as an unknown error and never waits for a check on X', function () {
+test('with the wallet off an X create whose connection breaks fails as an unknown error and never waits for a check on X', function (): void {
     config()->set('trypost.wallet.enabled', false);
     fakeXForCharging([new ConnectionException('Timed out')]);
     $transactionIds = WalletTransaction::query()->pluck('id');
@@ -648,7 +648,7 @@ test('with the wallet off an X create whose connection breaks fails as an unknow
         ->and(WalletTransaction::query()->pluck('id'))->toEqual($transactionIds);
 });
 
-test('a worker interrupted while an X create was in flight leaves the post waiting for a check on X', function (string $recovery) {
+test('a worker interrupted while an X create was in flight leaves the post waiting for a check on X', function (string $recovery): void {
     Queue::fake([BootstrapAccountAnalytics::class, CheckWalletBalance::class, PublishToSocialPlatform::class]);
     $this->post->forceFill([
         'status' => PostStatus::Publishing,
@@ -669,7 +669,7 @@ test('a worker interrupted while an X create was in flight leaves the post waiti
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 })->with(['worker failure', 'stale publication']);
 
-test('a thread that runs out of funds midway keeps its live posts for the retry', function () {
+test('a thread that runs out of funds midway keeps its live posts for the retry', function (): void {
     $this->post->update(['meta' => ['thread_replies' => ['Second', 'Third']]]);
     setWalletBalanceThroughLedger($this->wallet, 45_000);
     $sent = new ArrayObject;
@@ -693,7 +693,7 @@ test('a thread that runs out of funds midway keeps its live posts for the retry'
         ->and(chargesOf($this->post))->toHaveCount(1);
 });
 
-test('a create whose pending marker cannot be written is never charged or sent', function () {
+test('a create whose pending marker cannot be written is never charged or sent', function (): void {
     $sent = fakeXForCharging([201]);
     Post::updating(function (Post $post): void {
         if (Arr::has((array) $post->error_context, PublishCheckpoint::X_CREATE_PENDING)) {
@@ -709,7 +709,7 @@ test('a create whose pending marker cannot be written is never charged or sent',
         ->and($sent)->toHaveCount(0);
 });
 
-test('a create X answers with a server error or a timeout keeps its charge and waits for a check on X', function (int $status) {
+test('a create X answers with a server error or a timeout keeps its charge and waits for a check on X', function (int $status): void {
     fakeXForCharging([$status]);
 
     runPublishJob($this->post);
@@ -723,7 +723,7 @@ test('a create X answers with a server error or a timeout keeps its charge and w
         ->and($charge->refundedMicros())->toBe(0);
 })->with([503, 408]);
 
-test('a live reply edited after the thread stopped is charged again at its new price', function () {
+test('a live reply edited after the thread stopped is charged again at its new price', function (): void {
     $this->post->update(['meta' => ['thread_replies' => ['First', 'Second']]]);
     fakeXForCharging([201, 201, 403, 201, 201]);
     runPublishJob($this->post);
@@ -742,7 +742,7 @@ test('a live reply edited after the thread stopped is charged again at its new p
     ]);
 });
 
-test('an alt text sent again after the create failed is charged again', function () {
+test('an alt text sent again after the create failed is charged again', function (): void {
     $this->post->update(['media' => [imageMedia('photo', 'a red bike')]]);
     fakeXForCharging([403, 201]);
 
@@ -755,7 +755,7 @@ test('an alt text sent again after the create failed is charged again', function
         ->and($altTextCharges->map->refundedMicros()->values()->all())->toBe([0, 0]);
 });
 
-test('a retry does not send or charge the alt text of an image X already has', function () {
+test('a retry does not send or charge the alt text of an image X already has', function (): void {
     $this->post->update(['media' => [imageMedia('photo', 'a red bike')]]);
     fakeXForCharging([curlFailure(CURLE_COULDNT_CONNECT), 201]);
     runPublishJob($this->post);
@@ -771,7 +771,7 @@ test('a retry does not send or charge the alt text of an image X already has', f
         ->and(chargesOf($this->post)->where('operation', Operation::XMediaMetadataCreate))->toHaveCount(1);
 });
 
-test('retrying after a top-up neither uploads nor charges again the alt text X already has', function () {
+test('retrying after a top-up neither uploads nor charges again the alt text X already has', function (): void {
     $this->post->update(['media' => [imageMedia('photo', 'a red bike')]]);
     $drainsBalance = true;
     fakeXForCharging([201], whileSendingAltText: function () use (&$drainsBalance): void {
@@ -795,7 +795,7 @@ test('retrying after a top-up neither uploads nor charges again the alt text X a
         ->and(chargesOf($this->post)->where('operation', Operation::XMediaMetadataCreate))->toHaveCount(1);
 });
 
-test('retrying after a top-up uploads and charges again the alt text of media X no longer has', function () {
+test('retrying after a top-up uploads and charges again the alt text of media X no longer has', function (): void {
     failForBalanceKeepingAltText($this->post, $this->wallet, isMediaExpired: true);
 
     expect(ErrorCategory::tryFromContext($this->post->fresh()->error_context))->toBe(ErrorCategory::InsufficientBalance)
@@ -814,7 +814,7 @@ test('retrying after a top-up uploads and charges again the alt text of media X 
         ->and(chargesOf($this->post)->where('operation', Operation::XMediaMetadataCreate))->toHaveCount(2);
 });
 
-test('retrying with a balance that covers the create but not the alt text of media X no longer has is refused before anything is sent', function () {
+test('retrying with a balance that covers the create but not the alt text of media X no longer has is refused before anything is sent', function (): void {
     failForBalanceKeepingAltText($this->post, $this->wallet, isMediaExpired: true);
 
     setWalletBalanceThroughLedger($this->wallet, Operation::XPostCreate->priceMicros());
@@ -830,7 +830,7 @@ test('retrying with a balance that covers the create but not the alt text of med
         ->and($this->wallet->fresh()->balance_micros)->toBe(Operation::XPostCreate->priceMicros());
 });
 
-test('the unpaid cost counts again the alt text of media X may no longer have', function () {
+test('the unpaid cost counts again the alt text of media X may no longer have', function (): void {
     $this->post->update(['media' => [imageMedia('photo', 'a red bike'), imageMedia('drawing', 'a blue bike')]]);
     $this->post->writePublication(['error_context' => [
         PublishCheckpoint::X_MEDIA => ['photo' => 'media-1', 'drawing' => 'media-2'],
@@ -841,7 +841,7 @@ test('the unpaid cost counts again the alt text of media X may no longer have', 
         ->toBe(Operation::XPostCreate->priceMicros() + Operation::XMediaMetadataCreate->costMicros(2));
 });
 
-test('an alt text the balance no longer covers is left out while the post it belongs to still goes out', function () {
+test('an alt text the balance no longer covers is left out while the post it belongs to still goes out', function (): void {
     $this->post->update(['media' => [imageMedia('photo', 'a red bike')]]);
     $spendsBalanceWhileUploading = false;
     fakeXForCharging([new ConnectionException('Timed out'), 201], whileUploading: function () use (&$spendsBalanceWhileUploading): void {
@@ -863,7 +863,7 @@ test('an alt text the balance no longer covers is left out while the post it bel
         ->and($this->wallet->fresh()->balance_micros)->toBe(0);
 });
 
-test('the alt text of a reply already live is not charged or sent again when the thread is published again', function () {
+test('the alt text of a reply already live is not charged or sent again when the thread is published again', function (): void {
     $this->post->update(['meta' => ['thread_replies' => [
         ['text' => 'Second', 'media' => [imageMedia('reply-photo', 'a red bike')]],
         ['text' => 'Third', 'media' => []],
@@ -881,7 +881,7 @@ test('the alt text of a reply already live is not charged or sent again when the
         ->and($metadataRequests)->toHaveCount(1);
 });
 
-test('a blocked X post asks the wallet to top up', function () {
+test('a blocked X post asks the wallet to top up', function (): void {
     setWalletBalanceThroughLedger($this->wallet, 0);
     fakeXForCharging([201]);
 
@@ -890,7 +890,7 @@ test('a blocked X post asks the wallet to top up', function () {
     Queue::assertPushed(CheckWalletBalance::class, fn (CheckWalletBalance $job): bool => $job->wallet->is($this->wallet));
 });
 
-test('replies sent again under an edited reply are charged again', function () {
+test('replies sent again under an edited reply are charged again', function (): void {
     $this->post->update(['meta' => ['thread_replies' => ['First', 'Second', 'Third']]]);
     fakeXForCharging([201, 201, 201, 403, 201, 201, 201]);
     runPublishJob($this->post);
@@ -905,7 +905,7 @@ test('replies sent again under an edited reply are charged again', function () {
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 6 * 15_000);
 });
 
-test('a reply edited back to a text already live under the same post is charged again and only that charge is refunded', function () {
+test('a reply edited back to a text already live under the same post is charged again and only that charge is refunded', function (): void {
     $this->post->update(['meta' => ['thread_replies' => ['First', 'Second', 'Third']]]);
     fakeXForCharging([201, 201, 201, 403, 201, 403, 403]);
     runPublishJob($this->post);
@@ -921,7 +921,7 @@ test('a reply edited back to a text already live under the same post is charged 
     expect($secondReplyCharges->map->refundedMicros()->values()->all())->toBe([0, 0, 15_000]);
 });
 
-test('a reply sent again under new text that X never answers waits for a check on X, although its old text is still checkpointed', function () {
+test('a reply sent again under new text that X never answers waits for a check on X, although its old text is still checkpointed', function (): void {
     $this->post->update(['meta' => ['thread_replies' => ['First', 'Second']]]);
     $sent = fakeXForCharging([201, 201, 403, new ConnectionException('Timed out')]);
     runPublishJob($this->post);
@@ -937,7 +937,7 @@ test('a reply sent again under new text that X never answers waits for a check o
         ->and($sent)->toHaveCount(4);
 });
 
-test('an ordinary retry after a confirmed retry keeps reusing the kept charge', function () {
+test('an ordinary retry after a confirmed retry keeps reusing the kept charge', function (): void {
     $this->post->update(['meta' => ['thread_replies' => ['First']]]);
     fakeXForCharging([new ConnectionException('Timed out'), 201, 201]);
     runPublishJob($this->post);
@@ -951,14 +951,14 @@ test('an ordinary retry after a confirmed retry keeps reusing the kept charge', 
         ->and(chargesOf($this->post)->filter(fn (WalletTransaction $charge): bool => $charge->segment === 0))->toHaveCount(1);
 });
 
-test('a retry of a post whose first create X never confirmed starts over', function () {
+test('a retry of a post whose first create X never confirmed starts over', function (): void {
     fakeXForCharging([new ConnectionException('Timed out')]);
     runPublishJob($this->post);
 
     expect(app(RetryFailedPost::class)->resumesRemotePublish($this->post->fresh()))->toBeFalse();
 });
 
-test('a create X accepts without returning its id keeps its charge and waits for a check on X', function () {
+test('a create X accepts without returning its id keeps its charge and waits for a check on X', function (): void {
     $this->post->update(['meta' => ['thread_replies' => ['First']]]);
     Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::response(['data' => []], 201)]);
 
@@ -973,7 +973,7 @@ test('a create X accepts without returning its id keeps its charge and waits for
     Http::assertSentCount(1);
 });
 
-test('a create X refuses is refunded in place and the next attempt pays once more', function (int $status) {
+test('a create X refuses is refunded in place and the next attempt pays once more', function (int $status): void {
     fakeXForCharging([$status, 201]);
 
     runPublishJob($this->post);
@@ -997,7 +997,7 @@ test('a create X refuses is refunded in place and the next attempt pays once mor
     'not found' => 404,
 ]);
 
-test('a create X rate-limits is sent again under its one charge, which is refunded only when X never takes it', function (array $answers, int $refundedMicros) {
+test('a create X rate-limits is sent again under its one charge, which is refunded only when X never takes it', function (array $answers, int $refundedMicros): void {
     Sleep::fake();
     $sent = fakeXForCharging($answers);
 
@@ -1014,7 +1014,7 @@ test('a create X rate-limits is sent again under its one charge, which is refund
     'rate limited every time' => [[429, 429, 429], 15_000],
 ]);
 
-test('a create answer whose body cannot be read is settled by its status', function (int $status, int $refundedMicros, bool $isUnconfirmed) {
+test('a create answer whose body cannot be read is settled by its status', function (int $status, int $refundedMicros, bool $isUnconfirmed): void {
     Http::fake([config('trypost.platforms.x.api').'/tweets' => Http::response('<html>Bad gateway</html>', $status, ['Content-Type' => 'text/html'])]);
 
     runPublishJob($this->post);
@@ -1030,7 +1030,7 @@ test('a create answer whose body cannot be read is settled by its status', funct
     'server error' => [502, 0, true],
 ]);
 
-test('a reply X leaves unanswered keeps its charge, and the confirmed retry sends only that reply without paying again', function (Closure $answer) {
+test('a reply X leaves unanswered keeps its charge, and the confirmed retry sends only that reply without paying again', function (Closure $answer): void {
     $this->post->update(['meta' => ['thread_replies' => ['First']]]);
     $sent = fakeXForCharging([201, $answer(), 201]);
 
@@ -1057,7 +1057,7 @@ test('a reply X leaves unanswered keeps its charge, and the confirmed retry send
     'no answer' => [fn (): ConnectionException => new ConnectionException('Timed out')],
 ]);
 
-test('a reply that never reached X is refunded and the job retry sends only that reply', function () {
+test('a reply that never reached X is refunded and the job retry sends only that reply', function (): void {
     $this->post->update(['meta' => ['thread_replies' => ['First']]]);
     $sent = fakeXForCharging([201, curlFailure(CURLE_COULDNT_RESOLVE_HOST), 201]);
 
@@ -1073,7 +1073,7 @@ test('a reply that never reached X is refunded and the job retry sends only that
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 30_000);
 });
 
-test('a media upload X refuses is never charged, and every alt text sent is paid once', function () {
+test('a media upload X refuses is never charged, and every alt text sent is paid once', function (): void {
     $this->post->update(['media' => [imageMedia('photo', 'a red bike'), imageMedia('drawing', 'a blue bike')]]);
     $uploadAttempts = 0;
     fakeXForCharging([201], whileUploading: function () use (&$uploadAttempts) {
@@ -1102,7 +1102,7 @@ test('a media upload X refuses is never charged, and every alt text sent is paid
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000 - $altTextCharges->count() * 5_000);
 });
 
-test('a poll X refuses is refunded and the poll it publishes is paid once', function () {
+test('a poll X refuses is refunded and the poll it publishes is paid once', function (): void {
     $this->post->update(['content' => 'Which one?', 'content_type' => ContentType::XPoll, 'meta' => ['poll' => ['options' => ['Red', 'Blue'], 'duration_minutes' => 60]]]);
     fakeXForCharging([403, 201]);
 
@@ -1117,7 +1117,7 @@ test('a poll X refuses is refunded and the poll it publishes is paid once', func
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000);
 });
 
-test('a balance of exactly the post\'s cost publishes it down to zero, and a micro-dollar less sends nothing', function (int $balanceMicros, bool $isPublished) {
+test('a balance of exactly the post\'s cost publishes it down to zero, and a micro-dollar less sends nothing', function (int $balanceMicros, bool $isPublished): void {
     $this->post->update(['media' => [imageMedia('photo', 'a red bike')], 'meta' => ['thread_replies' => ['Second']]]);
     setWalletBalanceThroughLedger($this->wallet, $balanceMicros);
     $sent = fakeXForCharging([201, 201]);
@@ -1133,7 +1133,7 @@ test('a balance of exactly the post\'s cost publishes it down to zero, and a mic
     'one micro-dollar short' => [34_999, false],
 ]);
 
-test('a thread that ran out of funds midway is resumed by the user\'s retry after a top-up, each post paid once', function () {
+test('a thread that ran out of funds midway is resumed by the user\'s retry after a top-up, each post paid once', function (): void {
     $this->post->update(['meta' => ['thread_replies' => ['Second', 'Third']]]);
     setWalletBalanceThroughLedger($this->wallet, 45_000);
     $sent = new ArrayObject;
@@ -1162,7 +1162,7 @@ test('a thread that ran out of funds midway is resumed by the user\'s retry afte
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 30_000);
 });
 
-test('an alt text whose request never left for X is refunded, like a create that never reached X', function (int $errno) {
+test('an alt text whose request never left for X is refunded, like a create that never reached X', function (int $errno): void {
     $this->post->update(['media' => [imageMedia('photo', 'a red bike')]]);
     fakeXForCharging([201], whileSendingAltText: fn () => throw curlFailure($errno));
 
@@ -1178,7 +1178,7 @@ test('an alt text whose request never left for X is refunded, like a create that
     'connection refused' => [CURLE_COULDNT_CONNECT],
 ]);
 
-test('an X post blocked by the daily limit sends and charges nothing', function () {
+test('an X post blocked by the daily limit sends and charges nothing', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CheckWalletBalance::class, SendNotification::class, SendWalletPostsBlockedDigest::class]);
     config()->set('trypost.platforms.x.daily_post_limit', 1);
     Post::factory()->forAccount($this->channel)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
@@ -1197,7 +1197,7 @@ test('an X post blocked by the daily limit sends and charges nothing', function 
     Queue::assertNotPushed(SendWalletPostsBlockedDigest::class);
 });
 
-test('Publish now on a post failed for the daily limit after a balance block reuses its media and paid alt text', function () {
+test('Publish now on a post failed for the daily limit after a balance block reuses its media and paid alt text', function (): void {
     failForBalanceKeepingAltText($this->post, $this->wallet);
     setWalletBalanceThroughLedger($this->wallet, 10_000_000);
     config()->set('trypost.platforms.x.daily_post_limit', 1);
@@ -1222,7 +1222,7 @@ test('Publish now on a post failed for the daily limit after a balance block reu
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - Operation::XPostCreate->priceMicros());
 });
 
-test('Publish now on a post failed for the daily limit sends and charges the alt text edited since, on the media X already has', function () {
+test('Publish now on a post failed for the daily limit sends and charges the alt text edited since, on the media X already has', function (): void {
     failForBalanceKeepingAltText($this->post, $this->wallet);
     setWalletBalanceThroughLedger($this->wallet, 10_000_000);
     config()->set('trypost.platforms.x.daily_post_limit', 1);
@@ -1251,7 +1251,7 @@ test('Publish now on a post failed for the daily limit sends and charges the alt
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - Operation::XPostCreate->priceMicros() - Operation::XMediaMetadataCreate->priceMicros());
 });
 
-test('an admin retry of a post failed for the daily limit after a balance block reuses its media and paid alt text', function () {
+test('an admin retry of a post failed for the daily limit after a balance block reuses its media and paid alt text', function (): void {
     failForBalanceKeepingAltText($this->post, $this->wallet);
     setWalletBalanceThroughLedger($this->wallet, 10_000_000);
     config()->set('trypost.platforms.x.daily_post_limit', 1);

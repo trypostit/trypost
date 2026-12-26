@@ -84,7 +84,7 @@ function editInCanvaTileSrc(mixed $page, string $prefix, int $index): ?string
     return $page->script("document.querySelector('[data-testid=\"{$prefix}-media-item-{$index}\"] img')?.getAttribute('src') ?? null");
 }
 
-test('the Canva button shows only on Canva-made tiles and replaces the tile in place in the right tray', function () {
+test('the Canva button shows only on Canva-made tiles and replaces the tile in place in the right tray', function (): void {
     Storage::fake();
     config()->set([
         'services.unsplash.access_key' => null,
@@ -208,7 +208,7 @@ test('the Canva button shows only on Canva-made tiles and replaces the tile in p
     $page->assertNoJavaScriptErrors();
 });
 
-test('the idea editor replaces a Canva tile in place and the save releases the replaced row', function () {
+test('the idea editor replaces a Canva tile in place and the save releases the replaced row', function (): void {
     Storage::fake();
     config()->set([
         'services.canva.client_id' => 'canva-client-id',
@@ -261,7 +261,7 @@ test('the idea editor replaces a Canva tile in place and the save releases the r
     $page->assertNoJavaScriptErrors();
 });
 
-test('a Canva edit of an item edited for one network keeps the edit with that network when another joins', function (bool $landsAfterJoining) {
+test('a Canva edit of an item edited for one network keeps the edit with that network when another joins', function (bool $landsAfterJoining): void {
     Storage::fake();
     config()->set([
         'services.unsplash.access_key' => null,

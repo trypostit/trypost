@@ -15,7 +15,7 @@ function inboxLibFilters(array $filters = []): array
     ];
 }
 
-test('the inbox counts as filtered by its channels, status, sort or range only', function () {
+test('the inbox counts as filtered by its channels, status, sort or range only', function (): void {
     $filtered = callTypeScript('lib/app/inbox/filters', 'isInboxFiltered', [
         [inboxLibFilters()],
         [inboxLibFilters(['channels' => ['a']])],
@@ -28,7 +28,7 @@ test('the inbox counts as filtered by its channels, status, sort or range only',
     expect($filtered)->toBe([false, true, true, true, true, false]);
 });
 
-test('reset clears the filter menu and keeps the tab, the channel page and all posts', function () {
+test('reset clears the filter menu and keeps the tab, the channel page and all posts', function (): void {
     $reset = callTypeScript('lib/app/inbox/filters', 'resetInboxFilters', [[inboxLibFilters([
         'channels' => ['a'],
         'status' => 'resolved',
@@ -42,7 +42,7 @@ test('reset clears the filter menu and keeps the tab, the channel page and all p
     expect($reset[0])->toEqual(inboxLibFilters(['tab' => 'mentions', 'posts' => 'all', 'channel' => 'page']));
 });
 
-test('a post card is the same card by its conversation, or by its post while one side has no conversation', function () {
+test('a post card is the same card by its conversation, or by its post while one side has no conversation', function (): void {
     $same = callTypeScript('lib/app/inbox/filters', 'isSamePostCard', [
         [['id' => 'a', 'post_id' => 'p'], ['id' => 'a', 'post_id' => 'q']],
         [['id' => 'a', 'post_id' => 'p'], ['id' => 'b', 'post_id' => 'p']],

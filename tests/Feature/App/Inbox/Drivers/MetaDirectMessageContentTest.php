@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $this->travelTo(inboxTime('12:00'));
     $this->instagram = SocialAccount::factory()->instagram()->create([
@@ -45,14 +45,14 @@ beforeEach(function () {
     ];
 });
 
-test('the poll asks each message for what it carries', function () {
+test('the poll asks each message for what it carries', function (): void {
     ($this->pollWith)(['message' => 'Hi']);
 
     Http::assertSent(fn (Request $request) => str_contains($request->url(), '/mid-1')
         && $request['fields'] === 'id,created_time,from,to,message,attachments,shares{link,name,description},story,is_unsupported,reactions');
 });
 
-test('the poll maps what a message carries', function (array $detail, array $media, ?array $content) {
+test('the poll maps what a message carries', function (array $detail, array $media, ?array $content): void {
     $messages = ($this->pollWith)($detail);
 
     expect($messages)->toHaveCount(1)
@@ -116,7 +116,7 @@ test('the poll maps what a message carries', function (array $detail, array $med
     ],
 ]);
 
-test('the poll keeps the reactions an Instagram message received, leaving out one without an emoji', function () {
+test('the poll keeps the reactions an Instagram message received, leaving out one without an emoji', function (): void {
     $messages = ($this->pollWith)(['message' => 'Hi', 'reactions' => ['data' => [
         ['users' => [['username' => 'ana.fan', 'id' => '17841400000000001']], 'emoji' => '❤'],
         ['users' => [['username' => 'other', 'id' => '17841400000000002']]],
@@ -125,7 +125,7 @@ test('the poll keeps the reactions an Instagram message received, leaving out on
     expect(data_get($messages[0]->meta, 'reactions'))->toEqual([['emoji' => '❤', 'user_id' => '17841400000000001']]);
 });
 
-test('a poll that reads no reactions clears the one an earlier poll stored', function () {
+test('a poll that reads no reactions clears the one an earlier poll stored', function (): void {
     $node = ['id' => 'mid-1', 'created_time' => inboxTime('11:00')->format('Y-m-d\\TH:i:sO'), 'from' => ['id' => 'igsid-9', 'username' => 'ana.fan'], 'to' => ['data' => [['id' => 'ig-me']]], 'message' => 'Hi'];
     Http::fake([
         "{$this->igGraph}/me/conversations*" => Http::response(['data' => [['id' => 'conv-1', 'updated_time' => inboxTime('11:00')->format('Y-m-d\\TH:i:sO')]]]),
@@ -144,14 +144,14 @@ test('a poll that reads no reactions clears the one an earlier poll stored', fun
         ->and(InboxMessage::query()->sole()->reactions)->toBeNull();
 });
 
-test('the poll skips a message that carries nothing to show', function (array $detail) {
+test('the poll skips a message that carries nothing to show', function (array $detail): void {
     expect(($this->pollWith)($detail))->toBe([]);
 })->with([
     'nothing at all' => [['is_unsupported' => false]],
     'only reactions' => [['reactions' => ['data' => [['users' => [['username' => 'x', 'id' => '1']], 'emoji' => '❤']]]]],
 ]);
 
-test('webhook messages map what they carry', function (array $message, array $media, ?array $content) {
+test('webhook messages map what they carry', function (array $message, array $media, ?array $content): void {
     Http::fake(["{$this->igGraph}/igsid-9*" => Http::response(['username' => 'ana.fan'])]);
 
     $incoming = $this->service->parseEvent($this->instagram, ($this->event)($message));
@@ -178,7 +178,7 @@ test('webhook messages map what they carry', function (array $message, array $me
     'a story mention with a shared post' => [['attachments' => [['type' => 'ig_post', 'payload' => ['url' => 'https://cdn.example/p.jpg', 'title' => 'Drop']], ['type' => 'story_mention', 'payload' => ['url' => 'https://cdn.example/story']]]], [], ['type' => 'story_mention', 'url' => 'https://cdn.example/story']],
 ]);
 
-test('a webhook message with nothing to show and a reaction event are ignored, a deleted one is kept', function () {
+test('a webhook message with nothing to show and a reaction event are ignored, a deleted one is kept', function (): void {
     Http::fake(["{$this->igGraph}/igsid-9*" => Http::response(['username' => 'ana.fan'])]);
 
     $empty = $this->service->parseEvent($this->instagram, ($this->event)(['text' => '']));
@@ -193,7 +193,7 @@ test('a webhook message with nothing to show and a reaction event are ignored, a
         ->and($deleted->removed)->toBeTrue();
 });
 
-test('reading a stored empty message again fills what it carries', function () {
+test('reading a stored empty message again fills what it carries', function (): void {
     Storage::fake();
     fakePublicDns();
     Http::fake(["{$this->igGraph}/igsid-9*" => Http::response(['username' => 'ana.fan']), 'https://cdn.example/*' => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')))]);
@@ -211,7 +211,7 @@ test('reading a stored empty message again fills what it carries', function () {
         ->and($message->media()->sole()->path)->toBe(data_get($message->media, '0.path'));
 });
 
-test('a share keeps the webhook preview and gains the link a later poll reads', function () {
+test('a share keeps the webhook preview and gains the link a later poll reads', function (): void {
     Storage::fake();
     fakePublicDns();
     Http::fake(["{$this->igGraph}/igsid-9*" => Http::response(['username' => 'ana.fan']), 'https://cdn.example/*' => Http::response(file_get_contents(base_path('tests/fixtures/sample.mp4')))]);
@@ -229,7 +229,7 @@ test('a share keeps the webhook preview and gains the link a later poll reads', 
         ->and($resource['reactions'])->toBe(['❤']);
 });
 
-test('a reaction webhook without its message is ignored and one without an emoji reads as no reaction', function () {
+test('a reaction webhook without its message is ignored and one without an emoji reads as no reaction', function (): void {
     $withoutMessage = MetaMessageContent::reactionFromWebhook(['reaction' => ['action' => 'react', 'emoji' => '❤️']], 'igsid-9');
     $withoutEmoji = MetaMessageContent::reactionFromWebhook(['reaction' => ['mid' => 'mid-1', 'action' => 'react', 'emoji' => '']], 'igsid-9');
 

@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 
-beforeEach(function () {
+beforeEach(function (): void {
     enablePostHog();
     Queue::fake([TrackMcpToolCalled::class, SendEvent::class]);
 
@@ -50,7 +50,7 @@ function mcpToolCalledGetWorkspace(): array
     return ['name' => 'get-workspace-tool', 'arguments' => (object) []];
 }
 
-test('first tool call of the day is tracked with tool and client', function () {
+test('first tool call of the day is tracked with tool and client', function (): void {
     mcpToolCalledRequest($this, $this->mcpToken, Method::ToolsCall->value, mcpToolCalledGetWorkspace())->assertOk();
 
     Queue::assertPushedOn('posthog', TrackMcpToolCalled::class, fn (TrackMcpToolCalled $job) => $job->userId === (string) $this->user->id
@@ -68,14 +68,14 @@ test('first tool call of the day is tracked with tool and client', function () {
         && $job->payload['properties']['$groups']['account'] === (string) $this->workspace->account_id);
 });
 
-test('second call the same day is not tracked', function () {
+test('second call the same day is not tracked', function (): void {
     mcpToolCalledRequest($this, $this->mcpToken, Method::ToolsCall->value, mcpToolCalledGetWorkspace())->assertOk();
     mcpToolCalledRequest($this, $this->mcpToken, Method::ToolsCall->value, ['name' => 'list-labels-tool', 'arguments' => (object) []])->assertOk();
 
     Queue::assertPushedOnce(TrackMcpToolCalled::class);
 });
 
-test('the first call of the next day is tracked again', function () {
+test('the first call of the next day is tracked again', function (): void {
     $this->travelTo(now()->utc()->setTime(23, 0));
     mcpToolCalledRequest($this, $this->mcpToken, Method::ToolsCall->value, mcpToolCalledGetWorkspace())->assertOk();
 
@@ -85,13 +85,13 @@ test('the first call of the next day is tracked again', function () {
     Queue::assertPushedTimes(TrackMcpToolCalled::class, 2);
 });
 
-test('tools/list is not tracked', function () {
+test('tools/list is not tracked', function (): void {
     mcpToolCalledRequest($this, $this->mcpToken, Method::ToolsList->value)->assertOk();
 
     Queue::assertNotPushed(TrackMcpToolCalled::class);
 });
 
-test('api key requests are not tracked, even with a tool call body', function () {
+test('api key requests are not tracked, even with a tool call body', function (): void {
     $this->withToken($this->apiToken)->getJson(route('api.workspace.show'))->assertOk();
     $this->withToken($this->apiToken)->postJson(route('api.labels.store'), [
         'method' => Method::ToolsCall->value,
@@ -101,7 +101,7 @@ test('api key requests are not tracked, even with a tool call body', function ()
     Queue::assertNotPushed(TrackMcpToolCalled::class);
 });
 
-test('nothing is tracked or cached when PostHog is disabled', function () {
+test('nothing is tracked or cached when PostHog is disabled', function (): void {
     config(['services.posthog.api_key' => null]);
 
     mcpToolCalledRequest($this, $this->mcpToken, Method::ToolsCall->value, mcpToolCalledGetWorkspace())->assertOk();
@@ -112,7 +112,7 @@ test('nothing is tracked or cached when PostHog is disabled', function () {
     expect(Cache::has("posthog:mcp_tool_called:{$this->user->id}:{$today}"))->toBeFalse();
 });
 
-test('a tracking failure never fails the tool call', function () {
+test('a tracking failure never fails the tool call', function (): void {
     Cache::shouldReceive('add')->andThrow(new RuntimeException('cache down'));
 
     mcpToolCalledRequest($this, $this->mcpToken, Method::ToolsCall->value, mcpToolCalledGetWorkspace())->assertOk();
@@ -120,7 +120,7 @@ test('a tracking failure never fails the tool call', function () {
     Queue::assertNotPushed(TrackMcpToolCalled::class);
 });
 
-test('a tool call still runs when the tracking dispatch fails', function () {
+test('a tool call still runs when the tracking dispatch fails', function (): void {
     failDispatchOf(TrackMcpToolCalled::class);
 
     mcpToolCalledRequest($this, $this->mcpToken, Method::ToolsCall->value, mcpToolCalledGetWorkspace())
@@ -131,7 +131,7 @@ test('a tool call still runs when the tracking dispatch fails', function () {
     Queue::assertNotPushed(TrackMcpToolCalled::class);
 });
 
-test('a method that is not a string still gets the JSON-RPC error, not a server error', function (mixed $method) {
+test('a method that is not a string still gets the JSON-RPC error, not a server error', function (mixed $method): void {
     $this->withHeaders([
         'Authorization' => "Bearer {$this->mcpToken}",
         'Accept' => 'application/json, text/event-stream',
@@ -145,7 +145,7 @@ test('a method that is not a string still gets the JSON-RPC error, not a server 
     'object' => [['name' => Method::ToolsCall->value]],
 ]);
 
-test('a tool name that is not a string is tracked without it', function () {
+test('a tool name that is not a string is tracked without it', function (): void {
     mcpToolCalledRequest($this, $this->mcpToken, Method::ToolsCall->value, ['name' => ['get-workspace-tool'], 'arguments' => (object) []]);
 
     Queue::assertPushedOn('posthog', TrackMcpToolCalled::class, fn (TrackMcpToolCalled $job) => $job->tool === null);

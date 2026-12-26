@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Queue;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
-test('every page loads the affonso pixel when an id is set', function () {
+test('every page loads the affonso pixel when an id is set', function (): void {
     config([
         'services.affonso.id' => 'test-affonso-id',
         'services.affonso.cookie_duration' => 30,
@@ -21,7 +21,7 @@ test('every page loads the affonso pixel when an id is set', function () {
         ->assertSee('data-cookie_duration="30"', false);
 });
 
-test('pages skip the affonso pixel without an id', function () {
+test('pages skip the affonso pixel without an id', function (): void {
     config(['services.affonso.id' => null]);
 
     $this->get(route('login'))
@@ -40,7 +40,7 @@ function registerReferredUser(): void
     ])->assertRedirect();
 }
 
-test('a referred signup queues its lead with the click id the pixel left unencrypted', function () {
+test('a referred signup queues its lead with the click id the pixel left unencrypted', function (): void {
     config(['trypost.self_hosted' => false, 'services.affonso.api_key' => 'sk_live_test']);
     Queue::fake();
 
@@ -53,7 +53,7 @@ test('a referred signup queues its lead with the click id the pixel left unencry
         && $job->clickId === 'clk_123');
 });
 
-test('a signup without a referral cookie queues no lead', function () {
+test('a signup without a referral cookie queues no lead', function (): void {
     config(['trypost.self_hosted' => false, 'services.affonso.api_key' => 'sk_live_test']);
     Queue::fake();
 
@@ -62,7 +62,7 @@ test('a signup without a referral cookie queues no lead', function () {
     Queue::assertNotPushed(RecordAffiliateSignup::class);
 });
 
-test('a referred signup queues no lead without an affonso api key', function () {
+test('a referred signup queues no lead without an affonso api key', function (): void {
     config(['trypost.self_hosted' => false, 'services.affonso.api_key' => null]);
     Queue::fake();
 
@@ -72,7 +72,7 @@ test('a referred signup queues no lead without an affonso api key', function () 
     Queue::assertNotPushed(RecordAffiliateSignup::class);
 });
 
-test('a referred google or github signup queues its lead from the oauth callback', function (string $network, string $driver) {
+test('a referred google or github signup queues its lead from the oauth callback', function (string $network, string $driver): void {
     config([
         'trypost.self_hosted' => false,
         "trypost.{$network}_auth_enabled" => true,

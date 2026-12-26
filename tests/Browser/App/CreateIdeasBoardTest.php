@@ -124,7 +124,7 @@ function createIdeasBoardIsDropTarget(mixed $page, string $columnKey): bool
     return $page->script("document.querySelector('[data-testid=\"idea-column-{$columnKey}\"]').hasAttribute('data-drop-target')");
 }
 
-test('dragging a card onto another in the same column reorders it', function () {
+test('dragging a card onto another in the same column reorders it', function (): void {
     [$user, $workspace, $stages] = createIdeasBoardSetup();
     $a = createIdeasBoardIdea($workspace, $user, $stages['todo'], 0, 'Idea A');
     $b = createIdeasBoardIdea($workspace, $user, $stages['todo'], 1, 'Idea B');
@@ -139,7 +139,7 @@ test('dragging a card onto another in the same column reorders it', function () 
     $page->assertNoJavaScriptErrors();
 });
 
-test('dragging a card onto an empty column moves it there', function () {
+test('dragging a card onto an empty column moves it there', function (): void {
     [$user, $workspace, $stages] = createIdeasBoardSetup();
     $a = createIdeasBoardIdea($workspace, $user, $stages['todo'], 0, 'Idea A');
     $this->actingAs($user);
@@ -153,7 +153,7 @@ test('dragging a card onto an empty column moves it there', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a move that cannot reach the server says so and puts the card back', function () {
+test('a move that cannot reach the server says so and puts the card back', function (): void {
     [$user, $workspace, $stages] = createIdeasBoardSetup();
     $a = createIdeasBoardIdea($workspace, $user, $stages['todo'], 0, 'Idea A');
     $this->actingAs($user);
@@ -178,7 +178,7 @@ test('a move that cannot reach the server says so and puts the card back', funct
     expect($a->refresh()->idea_stage_id)->toBe($stages['todo']->id);
 });
 
-test('a new stage is created on enter and nothing is created on escape', function () {
+test('a new stage is created on enter and nothing is created on escape', function (): void {
     [$user, $workspace] = createIdeasBoardSetup();
     $this->actingAs($user);
 
@@ -204,7 +204,7 @@ test('a new stage is created on enter and nothing is created on escape', functio
         ->assertNoJavaScriptErrors();
 });
 
-test('deleting a stage keeps its ideas under unassigned', function () {
+test('deleting a stage keeps its ideas under unassigned', function (): void {
     [$user, $workspace, $stages] = createIdeasBoardSetup();
     $a = createIdeasBoardIdea($workspace, $user, $stages['todo'], 0, 'Idea A');
     $this->actingAs($user);
@@ -225,7 +225,7 @@ test('deleting a stage keeps its ideas under unassigned', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('dragging a stage handle onto another column reorders the stages', function () {
+test('dragging a stage handle onto another column reorders the stages', function (): void {
     [$user, , $stages] = createIdeasBoardSetup();
     $this->actingAs($user);
 
@@ -239,7 +239,7 @@ test('dragging a stage handle onto another column reorders the stages', function
     $page->assertNoJavaScriptErrors();
 });
 
-test('selected ideas are deleted in bulk and the selection can be cleared', function () {
+test('selected ideas are deleted in bulk and the selection can be cleared', function (): void {
     [$user, $workspace, $stages] = createIdeasBoardSetup();
     $a = createIdeasBoardIdea($workspace, $user, $stages['todo'], 0, 'Idea A');
     $b = createIdeasBoardIdea($workspace, $user, $stages['todo'], 1, 'Idea B');
@@ -278,7 +278,7 @@ test('selected ideas are deleted in bulk and the selection can be cleared', func
         ->assertNoJavaScriptErrors();
 });
 
-test('the gallery view lists ideas and filters them by label and stage', function () {
+test('the gallery view lists ideas and filters them by label and stage', function (): void {
     [$user, $workspace, $stages] = createIdeasBoardSetup();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id]);
     $tagged = createIdeasBoardIdea($workspace, $user, $stages['todo'], 0, 'Tagged');
@@ -333,7 +333,7 @@ test('the gallery view lists ideas and filters them by label and stage', functio
         ->assertNoJavaScriptErrors();
 });
 
-test('a drop made while a move is in flight is applied after the first move completes', function () {
+test('a drop made while a move is in flight is applied after the first move completes', function (): void {
     [$user, $workspace, $stages] = createIdeasBoardSetup();
     $a = createIdeasBoardIdea($workspace, $user, $stages['todo'], 0, 'Idea A');
     $b = createIdeasBoardIdea($workspace, $user, $stages['todo'], 1, 'Idea B');
@@ -382,7 +382,7 @@ test('a drop made while a move is in flight is applied after the first move comp
     $page->assertNoJavaScriptErrors();
 });
 
-test('several drops made while a move is in flight are all saved, in order, after it completes', function () {
+test('several drops made while a move is in flight are all saved, in order, after it completes', function (): void {
     [$user, $workspace, $stages] = createIdeasBoardSetup();
     $a = createIdeasBoardIdea($workspace, $user, $stages['todo'], 0, 'Idea A');
     $b = createIdeasBoardIdea($workspace, $user, $stages['todo'], 1, 'Idea B');
@@ -429,7 +429,7 @@ test('several drops made while a move is in flight are all saved, in order, afte
     $page->assertNoJavaScriptErrors();
 });
 
-test('a card dropped twice while a move is in flight is saved where it was dropped last', function () {
+test('a card dropped twice while a move is in flight is saved where it was dropped last', function (): void {
     [$user, $workspace, $stages] = createIdeasBoardSetup();
     $a = createIdeasBoardIdea($workspace, $user, $stages['todo'], 0, 'Idea A');
     $b = createIdeasBoardIdea($workspace, $user, $stages['todo'], 1, 'Idea B');
@@ -475,7 +475,7 @@ test('a card dropped twice while a move is in flight is saved where it was dropp
     $page->assertNoJavaScriptErrors();
 });
 
-test('move to stage works on a filtered board and appends to the end of the stage', function () {
+test('move to stage works on a filtered board and appends to the end of the stage', function (): void {
     [$user, $workspace, $stages] = createIdeasBoardSetup();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id]);
     $existing = createIdeasBoardIdea($workspace, $user, $stages['done'], 0, 'Already done');
@@ -500,7 +500,7 @@ test('move to stage works on a filtered board and appends to the end of the stag
     $page->assertNoJavaScriptErrors();
 });
 
-test('changing a filter clears the selection', function () {
+test('changing a filter clears the selection', function (): void {
     [$user, $workspace, $stages] = createIdeasBoardSetup();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id]);
     $a = createIdeasBoardIdea($workspace, $user, $stages['todo'], 0, 'Idea A');
@@ -523,7 +523,7 @@ test('changing a filter clears the selection', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('deleting a single idea asks for confirmation without typing a keyword', function () {
+test('deleting a single idea asks for confirmation without typing a keyword', function (): void {
     [$user, $workspace, $stages] = createIdeasBoardSetup();
     $a = createIdeasBoardIdea($workspace, $user, $stages['todo'], 0, 'Idea A');
     $this->actingAs($user);
@@ -547,7 +547,7 @@ test('deleting a single idea asks for confirmation without typing a keyword', fu
     $page->assertNoJavaScriptErrors();
 });
 
-test('a lifted placeholder shows where a dragged card lands, in its own column and in another one', function () {
+test('a lifted placeholder shows where a dragged card lands, in its own column and in another one', function (): void {
     [$user, $workspace, $stages] = createIdeasBoardSetup();
     $a = createIdeasBoardIdea($workspace, $user, $stages['todo'], 0, 'Idea A');
     $b = createIdeasBoardIdea($workspace, $user, $stages['todo'], 1, 'Idea B');
@@ -592,7 +592,7 @@ test('a lifted placeholder shows where a dragged card lands, in its own column a
     $page->assertNoJavaScriptErrors();
 });
 
-test('a card dropped outside every column goes back where it was', function () {
+test('a card dropped outside every column goes back where it was', function (): void {
     [$user, $workspace, $stages] = createIdeasBoardSetup();
     $a = createIdeasBoardIdea($workspace, $user, $stages['todo'], 0, 'Idea A');
     $b = createIdeasBoardIdea($workspace, $user, $stages['todo'], 1, 'Idea B');
@@ -621,7 +621,7 @@ test('a card dropped outside every column goes back where it was', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a dragged stage leaves a column-sized placeholder where it will land', function () {
+test('a dragged stage leaves a column-sized placeholder where it will land', function (): void {
     [$user, , $stages] = createIdeasBoardSetup();
     $this->actingAs($user);
     $todo = $stages['todo']->id;
@@ -655,7 +655,7 @@ test('a dragged stage leaves a column-sized placeholder where it will land', fun
     $page->assertNoJavaScriptErrors();
 });
 
-test('the gallery stage filter has an unassigned option that combines with stages', function () {
+test('the gallery stage filter has an unassigned option that combines with stages', function (): void {
     [$user, $workspace, $stages] = createIdeasBoardSetup();
     $loose = createIdeasBoardIdea($workspace, $user, null, 0, 'Loose');
     $inTodo = createIdeasBoardIdea($workspace, $user, $stages['todo'], 0, 'In todo');
@@ -695,7 +695,7 @@ test('the gallery stage filter has an unassigned option that combines with stage
     $page->assertNoJavaScriptErrors();
 });
 
-test('the new stage button turns into an empty column in place and escape brings it back', function () {
+test('the new stage button turns into an empty column in place and escape brings it back', function (): void {
     [$user, , $stages] = createIdeasBoardSetup();
     $this->actingAs($user);
     $done = $stages['done']->id;
@@ -754,7 +754,7 @@ test('the new stage button turns into an empty column in place and escape brings
     $page->assertNoJavaScriptErrors();
 });
 
-test('on a phone the label filter shows only its icon and the page does not scroll sideways', function () {
+test('on a phone the label filter shows only its icon and the page does not scroll sideways', function (): void {
     [$user, $workspace, $stages] = createIdeasBoardSetup();
     createIdeasBoardIdea($workspace, $user, null, 0, 'First');
     foreach ($stages as $stage) {
@@ -788,7 +788,7 @@ test('on a phone the label filter shows only its icon and the page does not scro
     $page->assertNoJavaScriptErrors();
 });
 
-test('scrolling a column loads its next ten ideas and the count comes from the database', function () {
+test('scrolling a column loads its next ten ideas and the count comes from the database', function (): void {
     [$user, $workspace, $stages] = createIdeasBoardSetup();
     $ideas = collect(range(0, 14))->map(fn (int $position): Idea => createIdeasBoardIdea($workspace, $user, $stages['todo'], $position, "Idea {$position}"));
     $this->actingAs($user);
@@ -808,7 +808,7 @@ test('scrolling a column loads its next ten ideas and the count comes from the d
         ->assertNoJavaScriptErrors();
 });
 
-test('dragging a card into a partly loaded column keeps the unloaded ideas in order', function () {
+test('dragging a card into a partly loaded column keeps the unloaded ideas in order', function (): void {
     [$user, $workspace, $stages] = createIdeasBoardSetup();
     $done = collect(range(0, 11))->map(fn (int $position): Idea => createIdeasBoardIdea($workspace, $user, $stages['done'], $position, "Done {$position}"));
     $moving = createIdeasBoardIdea($workspace, $user, $stages['todo'], 0, 'Moving');
@@ -831,7 +831,7 @@ test('dragging a card into a partly loaded column keeps the unloaded ideas in or
         ->assertNoJavaScriptErrors();
 });
 
-test('the gallery stage filter search ignores accents and matches each word in any order', function () {
+test('the gallery stage filter search ignores accents and matches each word in any order', function (): void {
     [$user, $workspace, $stages] = createIdeasBoardSetup();
     $stages['in_progress']->update(['name' => 'Revisão final']);
     $this->actingAs($user);
@@ -850,7 +850,7 @@ test('the gallery stage filter search ignores accents and matches each word in a
         ->assertNoJavaScriptErrors();
 });
 
-test('on a phone the label filter opens as a sheet', function () {
+test('on a phone the label filter opens as a sheet', function (): void {
     [$user, $workspace] = createIdeasBoardSetup();
     WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id]);
     $this->actingAs($user);
@@ -864,7 +864,7 @@ test('on a phone the label filter opens as a sheet', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('an idea card shows its labels as chips in their own color', function () {
+test('an idea card shows its labels as chips in their own color', function (): void {
     [$user, $workspace, $stages] = createIdeasBoardSetup();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Launch', 'color' => '#7c3aed']);
     $idea = createIdeasBoardIdea($workspace, $user, $stages['todo'], 1, 'Spring sale');

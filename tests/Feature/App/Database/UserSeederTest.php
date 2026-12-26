@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Models\User;
 use Database\Seeders\UserSeeder;
 
-test('seeder creates the admin user and a workspace when database is empty', function () {
+test('seeder creates the admin user and a workspace when database is empty', function (): void {
     expect(User::count())->toBe(0);
 
     $this->seed(UserSeeder::class);
@@ -17,7 +17,7 @@ test('seeder creates the admin user and a workspace when database is empty', fun
     expect($admin->workspaces()->count())->toBe(1);
 });
 
-test('seeder is idempotent when a user already exists', function () {
+test('seeder is idempotent when a user already exists', function (): void {
     User::factory()->create();
 
     $this->seed(UserSeeder::class);

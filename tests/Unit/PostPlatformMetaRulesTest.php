@@ -11,7 +11,7 @@ use App\Rules\ContentFitsPlatformLimits;
 use App\Support\PostPlatformMetaRules;
 use Illuminate\Support\Facades\Validator;
 
-test('custom meta messages cover pinterest, instagram collaborators, google business and x polls', function () {
+test('custom meta messages cover pinterest, instagram collaborators, google business and x polls', function (): void {
     expect(PostPlatformMetaRules::messages())->toBe([
         'meta.link.url' => __('posts.form.pinterest.link_invalid'),
         'meta.link.max' => __('posts.form.pinterest.link_max'),
@@ -31,7 +31,7 @@ test('custom meta messages cover pinterest, instagram collaborators, google busi
     ]);
 });
 
-test('custom meta attributes use translated field names', function () {
+test('custom meta attributes use translated field names', function (): void {
     expect(PostPlatformMetaRules::attributes())->toBe([
         'meta.title' => __('posts.form.pinterest.title'),
         'meta.description' => __('posts.form.youtube.description'),
@@ -41,20 +41,20 @@ test('custom meta attributes use translated field names', function () {
     ]);
 });
 
-test('shared description validation rejects multibyte overflow', function () {
+test('shared description validation rejects multibyte overflow', function (): void {
     $validator = Validator::make(['meta' => ['description' => str_repeat('é', 2501)]], PostPlatformMetaRules::rules());
     expect($validator->fails())->toBeTrue()
         ->and($validator->errors()->has('meta.description'))->toBeTrue();
 });
 
-test('stored youtube description is checked without requiring it for other networks', function () {
+test('stored youtube description is checked without requiring it for other networks', function (): void {
     expect(PostPlatformMetaRules::requiredMetaViolation(Platform::YouTube, ['description' => str_repeat('a', 5001)]))
         ->toBe(['description', __('posts.form.youtube.description_max')])
         ->and(PostPlatformMetaRules::requiredMetaViolation(Platform::YouTube, []))->toBeNull()
         ->and(PostPlatformMetaRules::requiredMetaViolation(Platform::Facebook, []))->toBeNull();
 });
 
-test('shared meta rules still include non-pinterest platform fields', function () {
+test('shared meta rules still include non-pinterest platform fields', function (): void {
     $rules = PostPlatformMetaRules::rules();
 
     expect($rules)->not->toHaveKey('meta.aspect_ratio')
@@ -67,7 +67,7 @@ test('shared meta rules still include non-pinterest platform fields', function (
         ]);
 });
 
-test('google business event topic type requires event title, start date, and end date to publish', function () {
+test('google business event topic type requires event title, start date, and end date to publish', function (): void {
     $violation = (new ReflectionMethod(PostPlatformMetaRules::class, 'requiredMetaViolation'))
         ->invoke(null, Platform::GoogleBusiness, ['topic_type' => 'EVENT']);
 
@@ -75,14 +75,14 @@ test('google business event topic type requires event title, start date, and end
     expect($violation[0])->toBe('event.title');
 });
 
-test('google business standard topic type has no required meta', function () {
+test('google business standard topic type has no required meta', function (): void {
     $violation = (new ReflectionMethod(PostPlatformMetaRules::class, 'requiredMetaViolation'))
         ->invoke(null, Platform::GoogleBusiness, ['topic_type' => 'STANDARD']);
 
     expect($violation)->toBeNull();
 });
 
-test('google business event title over the api length is a required-meta violation', function () {
+test('google business event title over the api length is a required-meta violation', function (): void {
     $violation = (new ReflectionMethod(PostPlatformMetaRules::class, 'requiredMetaViolation'))
         ->invoke(null, Platform::GoogleBusiness, [
             'topic_type' => 'EVENT',
@@ -96,7 +96,7 @@ test('google business event title over the api length is a required-meta violati
     expect($violation)->toBe(['event.title', trans('posts.form.google_business.title_max')]);
 });
 
-test('google business offer title over the api length is a required-meta violation', function () {
+test('google business offer title over the api length is a required-meta violation', function (): void {
     $violation = (new ReflectionMethod(PostPlatformMetaRules::class, 'requiredMetaViolation'))
         ->invoke(null, Platform::GoogleBusiness, [
             'topic_type' => 'OFFER',
@@ -110,7 +110,7 @@ test('google business offer title over the api length is a required-meta violati
     expect($violation)->toBe(['event.title', trans('posts.form.google_business.title_max')]);
 });
 
-test('google business standard leftover long event title is not a required-meta violation', function () {
+test('google business standard leftover long event title is not a required-meta violation', function (): void {
     $violation = (new ReflectionMethod(PostPlatformMetaRules::class, 'requiredMetaViolation'))
         ->invoke(null, Platform::GoogleBusiness, [
             'topic_type' => 'STANDARD',
@@ -120,7 +120,7 @@ test('google business standard leftover long event title is not a required-meta 
     expect($violation)->toBeNull();
 });
 
-test('google business event topic type with all fields present has no violation', function () {
+test('google business event topic type with all fields present has no violation', function (): void {
     $violation = (new ReflectionMethod(PostPlatformMetaRules::class, 'requiredMetaViolation'))
         ->invoke(null, Platform::GoogleBusiness, [
             'topic_type' => 'EVENT',
@@ -130,7 +130,7 @@ test('google business event topic type with all fields present has no violation'
     expect($violation)->toBeNull();
 });
 
-test('google business offer topic type requires event title, start date, and end date to publish', function () {
+test('google business offer topic type requires event title, start date, and end date to publish', function (): void {
     $method = new ReflectionMethod(PostPlatformMetaRules::class, 'requiredMetaViolation');
 
     expect($method->invoke(null, Platform::GoogleBusiness, ['topic_type' => 'OFFER']))
@@ -147,7 +147,7 @@ test('google business offer topic type requires event title, start date, and end
     ])[0])->toBe('event.end_date');
 });
 
-test('google business event end date before start date is a required-meta violation', function () {
+test('google business event end date before start date is a required-meta violation', function (): void {
     $violation = (new ReflectionMethod(PostPlatformMetaRules::class, 'requiredMetaViolation'))
         ->invoke(null, Platform::GoogleBusiness, [
             'topic_type' => 'EVENT',
@@ -157,7 +157,7 @@ test('google business event end date before start date is a required-meta violat
     expect($violation)->toBe(['event.end_date', trans('posts.form.google_business.event_end_date_before_start')]);
 });
 
-test('google business offer topic type with all event fields present has no violation', function () {
+test('google business offer topic type with all event fields present has no violation', function (): void {
     $violation = (new ReflectionMethod(PostPlatformMetaRules::class, 'requiredMetaViolation'))
         ->invoke(null, Platform::GoogleBusiness, [
             'topic_type' => 'OFFER',
@@ -168,7 +168,7 @@ test('google business offer topic type with all event fields present has no viol
     expect($violation)->toBeNull();
 });
 
-test('google business meta rules validate topic_type and call_to_action shape', function () {
+test('google business meta rules validate topic_type and call_to_action shape', function (): void {
     $rules = PostPlatformMetaRules::rules();
 
     expect($rules)->toHaveKey('meta.topic_type');
@@ -178,7 +178,7 @@ test('google business meta rules validate topic_type and call_to_action shape', 
     expect($rules)->toHaveKey('meta.offer.coupon_code');
 });
 
-test('google business event title is capped at the api length and coupon is not', function () {
+test('google business event title is capped at the api length and coupon is not', function (): void {
     $rules = PostPlatformMetaRules::rules();
 
     expect($rules['meta.event.title'])->toBe([
@@ -211,13 +211,13 @@ test('google business event title is capped at the api length and coupon is not'
         ->and($longCoupon->fails())->toBeFalse();
 });
 
-test('google business call_to_action.url rule is unconditional, not required_unless', function () {
+test('google business call_to_action.url rule is unconditional, not required_unless', function (): void {
     $rules = PostPlatformMetaRules::rules();
 
     expect($rules['meta.call_to_action.url'])->toBe(['sometimes', 'nullable', 'url:http,https', 'max:2048']);
 });
 
-test('google business call_to_action action types reject get offer', function () {
+test('google business call_to_action action types reject get offer', function (): void {
     $validator = Validator::make(
         ['meta' => ['call_to_action' => ['action_type' => 'GET_OFFER']]],
         PostPlatformMetaRules::rules(),
@@ -227,7 +227,7 @@ test('google business call_to_action action types reject get offer', function ()
         ->and($validator->errors()->has('meta.call_to_action.action_type'))->toBeTrue();
 });
 
-test('google business same-day end time before start time is a required-meta violation', function () {
+test('google business same-day end time before start time is a required-meta violation', function (): void {
     $violation = (new ReflectionMethod(PostPlatformMetaRules::class, 'requiredMetaViolation'))
         ->invoke(null, Platform::GoogleBusiness, [
             'topic_type' => 'EVENT',
@@ -243,7 +243,7 @@ test('google business same-day end time before start time is a required-meta vio
     expect($violation)->toBe(['event.end_time', trans('posts.form.google_business.event_end_time_before_start')]);
 });
 
-test('google business same-day end time after start time has no violation', function () {
+test('google business same-day end time after start time has no violation', function (): void {
     $violation = (new ReflectionMethod(PostPlatformMetaRules::class, 'requiredMetaViolation'))
         ->invoke(null, Platform::GoogleBusiness, [
             'topic_type' => 'EVENT',
@@ -259,7 +259,7 @@ test('google business same-day end time after start time has no violation', func
     expect($violation)->toBeNull();
 });
 
-test('google business offer topic type ignores leftover call_to_action', function () {
+test('google business offer topic type ignores leftover call_to_action', function (): void {
     $violation = (new ReflectionMethod(PostPlatformMetaRules::class, 'requiredMetaViolation'))
         ->invoke(null, Platform::GoogleBusiness, [
             'topic_type' => 'OFFER',
@@ -270,7 +270,7 @@ test('google business offer topic type ignores leftover call_to_action', functio
     expect($violation)->toBeNull();
 });
 
-test('google business call_to_action with a url-needing action type and no url requires a violation', function () {
+test('google business call_to_action with a url-needing action type and no url requires a violation', function (): void {
     $violation = (new ReflectionMethod(PostPlatformMetaRules::class, 'requiredMetaViolation'))
         ->invoke(null, Platform::GoogleBusiness, [
             'topic_type' => 'STANDARD',
@@ -281,7 +281,7 @@ test('google business call_to_action with a url-needing action type and no url r
     expect($violation[0])->toBe('call_to_action.url');
 });
 
-test('google business call_to_action with action_type CALL has no url violation', function () {
+test('google business call_to_action with action_type CALL has no url violation', function (): void {
     $violation = (new ReflectionMethod(PostPlatformMetaRules::class, 'requiredMetaViolation'))
         ->invoke(null, Platform::GoogleBusiness, [
             'topic_type' => 'STANDARD',
@@ -291,7 +291,7 @@ test('google business call_to_action with action_type CALL has no url violation'
     expect($violation)->toBeNull();
 });
 
-test('google business call_to_action with action_type NONE has no url violation', function () {
+test('google business call_to_action with action_type NONE has no url violation', function (): void {
     $violation = (new ReflectionMethod(PostPlatformMetaRules::class, 'requiredMetaViolation'))
         ->invoke(null, Platform::GoogleBusiness, [
             'topic_type' => 'STANDARD',
@@ -301,7 +301,7 @@ test('google business call_to_action with action_type NONE has no url violation'
     expect($violation)->toBeNull();
 });
 
-test('google business meta with an explicitly null topic_type defaults to STANDARD', function () {
+test('google business meta with an explicitly null topic_type defaults to STANDARD', function (): void {
     $reflection = new ReflectionMethod(PostPlatformMetaRules::class, 'requiredMetaViolation');
 
     $explicitNull = $reflection->invoke(null, Platform::GoogleBusiness, ['topic_type' => null]);
@@ -311,7 +311,7 @@ test('google business meta with an explicitly null topic_type defaults to STANDA
         ->and($missing)->toBeNull();
 });
 
-test('google business call_to_action with an explicitly null action_type has no url violation', function () {
+test('google business call_to_action with an explicitly null action_type has no url violation', function (): void {
     $violation = (new ReflectionMethod(PostPlatformMetaRules::class, 'requiredMetaViolation'))
         ->invoke(null, Platform::GoogleBusiness, [
             'topic_type' => 'STANDARD',
@@ -321,7 +321,7 @@ test('google business call_to_action with an explicitly null action_type has no 
     expect($violation)->toBeNull();
 });
 
-test('google business call_to_action with url-needing action type and a url has no violation', function () {
+test('google business call_to_action with url-needing action type and a url has no violation', function (): void {
     $violation = (new ReflectionMethod(PostPlatformMetaRules::class, 'requiredMetaViolation'))
         ->invoke(null, Platform::GoogleBusiness, [
             'topic_type' => 'STANDARD',
@@ -331,7 +331,7 @@ test('google business call_to_action with url-needing action type and a url has 
     expect($violation)->toBeNull();
 });
 
-test('non google business platform is never checked against call_to_action requirements', function () {
+test('non google business platform is never checked against call_to_action requirements', function (): void {
     $violation = (new ReflectionMethod(PostPlatformMetaRules::class, 'requiredMetaViolation'))
         ->invoke(null, Platform::Pinterest, [
             'board_id' => 'some-board',
@@ -341,7 +341,7 @@ test('non google business platform is never checked against call_to_action requi
     expect($violation)->toBeNull();
 });
 
-test('tiktok required meta treats missing and unknown privacy as unpublished', function (?array $meta) {
+test('tiktok required meta treats missing and unknown privacy as unpublished', function (?array $meta): void {
     expect(PostPlatformMetaRules::requiredMetaViolation(Platform::TikTok, $meta))
         ->toBe(['privacy_level', trans('posts.form.tiktok.privacy_required')]);
 })->with([
@@ -350,20 +350,20 @@ test('tiktok required meta treats missing and unknown privacy as unpublished', f
     'unknown' => [['privacy_level' => 'EVERYONE']],
 ]);
 
-test('tiktok required meta accepts every privacy level enum value', function (PrivacyLevel $level) {
+test('tiktok required meta accepts every privacy level enum value', function (PrivacyLevel $level): void {
     expect(PostPlatformMetaRules::requiredMetaViolation(Platform::TikTok, [
         'privacy_level' => $level->value,
     ]))->toBeNull();
 })->with(PrivacyLevel::cases());
 
-test('tiktok required meta rejects self only branded content', function () {
+test('tiktok required meta rejects self only branded content', function (): void {
     expect(PostPlatformMetaRules::requiredMetaViolation(Platform::TikTok, [
         'privacy_level' => PrivacyLevel::SelfOnly->value,
         'brand_content_toggle' => true,
     ]))->toBe(['privacy_level', trans('posts.form.tiktok.privacy.private_disabled_branded')]);
 });
 
-test('mastodon required meta treats missing and unknown visibility as unpublished', function (?array $meta) {
+test('mastodon required meta treats missing and unknown visibility as unpublished', function (?array $meta): void {
     expect(PostPlatformMetaRules::requiredMetaViolation(Platform::Mastodon, $meta))
         ->toBe(['visibility', trans('posts.form.mastodon.visibility_required')]);
 })->with([
@@ -372,21 +372,21 @@ test('mastodon required meta treats missing and unknown visibility as unpublishe
     'direct' => [['visibility' => 'direct']],
 ]);
 
-test('mastodon required meta accepts every visibility', function (Visibility $visibility) {
+test('mastodon required meta accepts every visibility', function (Visibility $visibility): void {
     expect(PostPlatformMetaRules::requiredMetaViolation(Platform::Mastodon, ['visibility' => $visibility->value]))->toBeNull();
 })->with(Visibility::cases());
 
-test('mastodon lists visibility as required meta', function () {
+test('mastodon lists visibility as required meta', function (): void {
     expect(PostPlatformMetaRules::requiredMetaKeys(Platform::Mastodon))->toBe(['visibility']);
 });
 
-test('mastodon meta refuses a visibility outside the enum', function (mixed $visibility) {
+test('mastodon meta refuses a visibility outside the enum', function (mixed $visibility): void {
     $validator = Validator::make(['meta' => ['visibility' => $visibility]], PostPlatformMetaRules::rules());
 
     expect($validator->errors()->has('meta.visibility'))->toBeTrue();
 })->with(['direct', 'everyone', 1]);
 
-test('google business event range matches the editor helper', function (array $event, bool $endsBefore) {
+test('google business event range matches the editor helper', function (array $event, bool $endsBefore): void {
     expect(PostPlatformMetaRules::googleBusinessEventEndsBeforeStart(['event' => $event]))->toBe($endsBefore);
 })->with([
     'missing start' => [['end_date' => '2026-09-02'], false],
@@ -399,13 +399,13 @@ test('google business event range matches the editor helper', function (array $e
     'later date with inverted times' => [['start_date' => '2026-09-01', 'end_date' => '2026-09-02', 'start_time' => '18:00', 'end_time' => '09:00'], false],
 ]);
 
-test('youtube title is checked only for youtube', function () {
+test('youtube title is checked only for youtube', function (): void {
     expect(PostPlatformMetaRules::requiredMetaViolation(Platform::YouTube, ['title' => 'a > b']))
         ->toBe(['title', __('posts.form.youtube.title_invalid')])
         ->and(PostPlatformMetaRules::requiredMetaViolation(Platform::Pinterest, ['board_id' => 'b', 'title' => 'a > b']))->toBeNull();
 });
 
-test('youtube enum keys reject unknown values', function () {
+test('youtube enum keys reject unknown values', function (): void {
     $validator = Validator::make(['meta' => [
         'privacy_status' => 'friends',
         'license' => 'mine',
@@ -419,7 +419,7 @@ test('youtube enum keys reject unknown values', function () {
     ]);
 });
 
-test('youtube category accepts only the fixed category ids', function () {
+test('youtube category accepts only the fixed category ids', function (): void {
     $validate = fn (string $categoryId): bool => Validator::make(
         ['meta' => ['category_id' => $categoryId]],
         PostPlatformMetaRules::rules(),
@@ -431,11 +431,11 @@ test('youtube category accepts only the fixed category ids', function () {
         ->and($validate('44'))->toBeFalse();
 });
 
-test('the meta documentation names every youtube key', function () {
+test('the meta documentation names every youtube key', function (): void {
     expect(PostPlatformMetaRules::documentation())->toContain('privacy_status', 'category_id', 'license', 'notify_subscribers', 'embeddable', 'made_for_kids', 'is_ai_generated');
 });
 
-test('youtube category accepts numeric ids', function () {
+test('youtube category accepts numeric ids', function (): void {
     $validator = Validator::make(['meta' => [
         'category_id' => 27,
     ]], PostPlatformMetaRules::rules());
@@ -445,17 +445,17 @@ test('youtube category accepts numeric ids', function () {
         ->and(PostPlatformMetaRules::normalize(['title' => 'x']))->toBe(['title' => 'x']);
 });
 
-test('the meta documentation names every youtube category', function () {
+test('the meta documentation names every youtube category', function (): void {
     expect(PostPlatformMetaRules::documentation())->toContain('27=Education', '22=People & Blogs', '2=Autos & Vehicles');
 });
 
-test('youtube title format is checked regardless of publishing', function () {
+test('youtube title format is checked regardless of publishing', function (): void {
     expect(PostPlatformMetaRules::formatErrors(Platform::YouTube, ['title' => '<x>']))->toBe(['title' => __('posts.form.youtube.title_invalid')])
         ->and(PostPlatformMetaRules::formatErrors(Platform::Pinterest, ['title' => '<x>']))->toBe([])
         ->and(PostPlatformMetaRules::formatErrors(Platform::YouTube, ['title' => 'ok']))->toBe([]);
 });
 
-test('a mastodon content warning counts toward the post limit', function () {
+test('a mastodon content warning counts toward the post limit', function (): void {
     $limit = Platform::Mastodon->maxContentLength();
     $rule = new ContentFitsPlatformLimits(collect([Platform::Mastodon]), [['spoiler_text' => str_repeat('a', 10)]]);
     $errors = [];
@@ -479,18 +479,18 @@ test('a mastodon content warning counts toward the post limit', function () {
         ->and(Platform::Bluesky->reservedLength(['spoiler_text' => 'Hi']))->toBe(0);
 });
 
-test('a non-string mastodon content warning reserves nothing', function () {
+test('a non-string mastodon content warning reserves nothing', function (): void {
     expect(Platform::Mastodon->reservedLength(['spoiler_text' => ['x']]))->toBe(0)
         ->and(Platform::Mastodon->reservedLength(['spoiler_text' => '😀😀']))->toBe(2);
 });
 
-test('the documentation describes the youtube title as the first line of the content', function () {
+test('the documentation describes the youtube title as the first line of the content', function (): void {
     expect(PostPlatformMetaRules::documentation())
         ->toContain('derived from the first non-empty line of the content')
         ->not->toContain('first sentence');
 });
 
-test('instagram music and trial reel rules apply only to reels', function () {
+test('instagram music and trial reel rules apply only to reels', function (): void {
     $trialWithCollaborators = ['collaborators' => ['alice'], 'trial_graduation' => 'MANUAL'];
     $music = ['audio' => ['id' => '1234567890']];
 
@@ -502,7 +502,7 @@ test('instagram music and trial reel rules apply only to reels', function () {
         ->and(PostPlatformMetaRules::requiredMetaViolation(Platform::Instagram, $music, ContentType::InstagramStory))->toBeNull();
 });
 
-test('the documentation says which facebook formats take the AI label', function () {
+test('the documentation says which facebook formats take the AI label', function (): void {
     expect(PostPlatformMetaRules::documentation())
         ->toContain('Facebook: is_ai_generated (facebook_post, facebook_reel and a facebook_story with a video')
         ->not->toContain('Facebook reels and stories: no settings');

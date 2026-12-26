@@ -7,7 +7,7 @@ use App\Mcp\Servers\TryPostServer;
 use Illuminate\Testing\TestResponse;
 use Laravel\Pennant\Feature;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
     setInboxNetworksEnabled(true);
     $result = createApiTestToken();
@@ -33,14 +33,14 @@ function listMcpTools(object $test, array $params = []): TestResponse
     ])->assertSuccessful();
 }
 
-test('tools/list returns every registered tool in one page, without a next cursor', function () {
+test('tools/list returns every registered tool in one page, without a next cursor', function (): void {
     $response = listMcpTools($this);
 
     expect($response->json('result.tools'))->toHaveCount($this->registeredTools)
         ->and($response->json('result'))->not->toHaveKey('nextCursor');
 });
 
-test('tools/list leaves out the balance tool with the wallet off', function () {
+test('tools/list leaves out the balance tool with the wallet off', function (): void {
     $walletOnTools = collect(listMcpTools($this)->json('result.tools'))->pluck('name');
     config()->set('trypost.wallet.enabled', false);
     $walletOffTools = collect(listMcpTools($this)->json('result.tools'))->pluck('name');
@@ -50,14 +50,14 @@ test('tools/list leaves out the balance tool with the wallet off', function () {
         ->and($walletOffTools)->toHaveCount($this->registeredTools - 1);
 });
 
-test('a client asking for a bigger page still gets one page of up to 200 tools', function () {
+test('a client asking for a bigger page still gets one page of up to 200 tools', function (): void {
     $response = listMcpTools($this, ['per_page' => 1000]);
 
     expect($response->json('result.tools'))->toHaveCount($this->registeredTools)
         ->and($response->json('result'))->not->toHaveKey('nextCursor');
 });
 
-test('a client asking for a smaller page can still follow the cursor', function () {
+test('a client asking for a smaller page can still follow the cursor', function (): void {
     $first = listMcpTools($this, ['per_page' => 5]);
     $second = listMcpTools($this, ['per_page' => 5, 'cursor' => $first->json('result.nextCursor')]);
 
@@ -68,7 +68,7 @@ test('a client asking for a smaller page can still follow the cursor', function 
         ->toBeEmpty();
 });
 
-test('tools/list leaves out the inbox and canned response tools for an account without the inbox flag', function () {
+test('tools/list leaves out the inbox and canned response tools for an account without the inbox flag', function (): void {
     $withInbox = collect(listMcpTools($this)->json('result.tools'))->pluck('name');
     defineInboxFlag(false);
     $withoutInbox = collect(listMcpTools($this)->json('result.tools'))->pluck('name');
@@ -79,7 +79,7 @@ test('tools/list leaves out the inbox and canned response tools for an account w
         ->and($withoutInbox)->toHaveCount($this->registeredTools - 13);
 });
 
-test('tools/list leaves out the inbox and canned response tools while no network has the inbox on', function () {
+test('tools/list leaves out the inbox and canned response tools while no network has the inbox on', function (): void {
     useInboxFeatureClass();
     setInboxNetworksEnabled(false);
 
@@ -88,7 +88,7 @@ test('tools/list leaves out the inbox and canned response tools while no network
         ->not->toContain('list-inbox-canned-responses-tool');
 });
 
-test('an account without the inbox flag cannot call an inbox tool it kept from an earlier list', function () {
+test('an account without the inbox flag cannot call an inbox tool it kept from an earlier list', function (): void {
     defineInboxFlag(false);
 
     $this->withHeaders([
@@ -104,7 +104,7 @@ test('an account without the inbox flag cannot call an inbox tool it kept from a
         ->assertJsonMissingPath('result');
 });
 
-test('ChatGPT without a token sees the inbox tools on self-hosted', function () {
+test('ChatGPT without a token sees the inbox tools on self-hosted', function (): void {
     Feature::define(Inbox::class);
     config()->set('trypost.self_hosted', true);
     fakeChatGptEgressRanges(['203.0.113.0/24']);

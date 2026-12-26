@@ -10,7 +10,7 @@ function blueskyTestJwt(string $payload): string
     return 'header.'.JWT::urlsafeB64Encode($payload).'.signature';
 }
 
-test('a session token allows direct messages only with an account or privileged app password scope', function (string $scope, bool $allowed) {
+test('a session token allows direct messages only with an account or privileged app password scope', function (string $scope, bool $allowed): void {
     $token = blueskyTestJwt(json_encode(['scope' => $scope]));
 
     expect(BlueskyTokenScope::fromToken($token))->toBe($scope)
@@ -21,7 +21,7 @@ test('a session token allows direct messages only with an account or privileged 
     'app password' => ['com.atproto.appPass', false],
 ]);
 
-test('a token that is not a readable session token has no scope and allows no direct messages', function (?string $token) {
+test('a token that is not a readable session token has no scope and allows no direct messages', function (?string $token): void {
     expect(BlueskyTokenScope::fromToken($token))->toBeNull()
         ->and(BlueskyTokenScope::allowsDirectMessages($token))->toBeFalse();
 })->with([

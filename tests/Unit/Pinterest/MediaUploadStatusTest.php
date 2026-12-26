@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Pinterest\MediaUploadStatus;
 
-test('media upload status mirrors the pinterest api enum values', function () {
+test('media upload status mirrors the pinterest api enum values', function (): void {
     expect(MediaUploadStatus::cases())->toHaveCount(4)
         ->and(MediaUploadStatus::Registered->value)->toBe('registered')
         ->and(MediaUploadStatus::Processing->value)->toBe('processing')
@@ -12,7 +12,7 @@ test('media upload status mirrors the pinterest api enum values', function () {
         ->and(MediaUploadStatus::Failed->value)->toBe('failed');
 });
 
-test('media upload status tryFrom accepts known values and rejects unknown', function (string $value, ?MediaUploadStatus $expected) {
+test('media upload status tryFrom accepts known values and rejects unknown', function (string $value, ?MediaUploadStatus $expected): void {
     expect(MediaUploadStatus::tryFrom($value))->toBe($expected);
 })->with([
     ['registered', MediaUploadStatus::Registered],

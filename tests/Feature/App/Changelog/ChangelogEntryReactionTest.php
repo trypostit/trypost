@@ -10,7 +10,7 @@ use App\Models\ChangelogEntryView;
 use App\Models\User;
 use Illuminate\Support\Facades\Bus;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config([
         'trypost.changelog.enabled' => true,
         'services.posthog.enabled' => true,
@@ -31,7 +31,7 @@ function queuedChangelogReactions(): array
         ->all();
 }
 
-test('a reaction is stored on the view and every change queues a PostHog event', function () {
+test('a reaction is stored on the view and every change queues a PostHog event', function (): void {
     foreach (['like', 'like', 'dislike', null] as $reaction) {
         $this->actingAs($this->user)
             ->putJson(route('app.changelog.reaction.update', $this->entry), ['reaction' => $reaction])
@@ -42,7 +42,7 @@ test('a reaction is stored on the view and every change queues a PostHog event',
         ->and(queuedChangelogReactions())->toBe(['like', 'dislike', null]);
 });
 
-test('reacting to an entry the user has not opened records the view too', function () {
+test('reacting to an entry the user has not opened records the view too', function (): void {
     ChangelogEntryView::query()->delete();
 
     $this->actingAs($this->user)
@@ -56,7 +56,7 @@ test('reacting to an entry the user has not opened records the view too', functi
         && $job->event === ChangelogEvent::EntryViewed);
 });
 
-test('an unknown or missing reaction is rejected', function (array $payload) {
+test('an unknown or missing reaction is rejected', function (array $payload): void {
     $this->actingAs($this->user)
         ->putJson(route('app.changelog.reaction.update', $this->entry), $payload)
         ->assertUnprocessable()
@@ -69,7 +69,7 @@ test('an unknown or missing reaction is rejected', function (array $payload) {
     'missing' => [[]],
 ]);
 
-test('an entry the user cannot see is not found', function (Closure $setup) {
+test('an entry the user cannot see is not found', function (Closure $setup): void {
     $setup($this->entry);
 
     $this->actingAs($this->user)
@@ -82,7 +82,7 @@ test('an entry the user cannot see is not found', function (Closure $setup) {
     'published in the future' => [fn (ChangelogEntry $entry) => $entry->update(['published_on' => today()->addDay()])],
 ]);
 
-test('guests cannot react', function () {
+test('guests cannot react', function (): void {
     $this->putJson(route('app.changelog.reaction.update', $this->entry), ['reaction' => 'like'])->assertUnauthorized();
 
     expect(ChangelogEntryView::sole()->reaction)->toBeNull();

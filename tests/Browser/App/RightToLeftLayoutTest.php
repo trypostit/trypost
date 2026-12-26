@@ -34,7 +34,7 @@ function renderedTextEdges(mixed $page, string $selector): array
     return elementsMap($page, $selector, '(() => { const range = document.createRange(); range.selectNodeContents(element); const { left, right } = range.getBoundingClientRect(); return { left, right }; })()')[0];
 }
 
-test('a dialog title starts on the reading side, clear of the close button', function (Locale $locale, string $side) {
+test('a dialog title starts on the reading side, clear of the close button', function (Locale $locale, string $side): void {
     $this->actingAs(rightToLeftOwner($locale));
 
     $page = visit(route('app.members'));
@@ -53,7 +53,7 @@ test('a dialog title starts on the reading side, clear of the close button', fun
     'English' => [Locale::English, 'left'],
 ]);
 
-test('a table heading lines up with the column below it', function (Locale $locale, string $side) {
+test('a table heading lines up with the column below it', function (Locale $locale, string $side): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $owner = rightToLeftOwner($locale);

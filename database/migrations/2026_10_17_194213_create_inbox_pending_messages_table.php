@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('inbox_pending_messages', function (Blueprint $table) {
+        Schema::create('inbox_pending_messages', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('social_account_id')->constrained()->cascadeOnDelete();
             $table->string('platform_post_id', 512);

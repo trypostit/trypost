@@ -64,7 +64,7 @@ function fullyPopulatedIncomingMessage(bool $hidden, int $rating, bool $contentT
     );
 }
 
-test('a parked message comes back from its stored payload with every field it carried', function (bool $hidden, int $rating, bool $contentTypeReported) {
+test('a parked message comes back from its stored payload with every field it carried', function (bool $hidden, int $rating, bool $contentTypeReported): void {
     $message = fullyPopulatedIncomingMessage($hidden, $rating, $contentTypeReported);
     $payload = json_decode(json_encode($message->toArray()), true);
 
@@ -74,7 +74,7 @@ test('a parked message comes back from its stored payload with every field it ca
     'not hidden, zero rating, type not reported' => [false, 0, false],
 ]);
 
-test('a parked message whose read did not say whether it is hidden keeps not saying', function () {
+test('a parked message whose read did not say whether it is hidden keeps not saying', function (): void {
     $message = new IncomingMessage(...[...get_object_vars(fullyPopulatedIncomingMessage(true, 5, true)), 'hidden' => null, 'rating' => null, 'observedAt' => null, 'reviewReplyState' => null]);
 
     $restored = IncomingMessage::fromArray(json_decode(json_encode($message->toArray()), true));
@@ -85,7 +85,7 @@ test('a parked message whose read did not say whether it is hidden keeps not say
         ->and($restored->reviewReplyState)->toBeNull();
 });
 
-test('each kind of subject comes back from its stored payload as it was built', function (IncomingSubject $subject) {
+test('each kind of subject comes back from its stored payload as it was built', function (IncomingSubject $subject): void {
     $payload = json_decode(json_encode($subject->toArray()), true);
 
     expect(IncomingSubject::fromArray($payload)->toArray())->toBe($subject->toArray());

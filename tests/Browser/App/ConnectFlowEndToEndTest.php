@@ -25,7 +25,7 @@ use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use Mockery\MockInterface;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     $this->user = connectFlowAdmin();
     connectAiTo($this->user);
@@ -117,7 +117,7 @@ function connectFlowChannel(Platform $platform, array $attributes = []): SocialA
     return SocialAccount::factory()->create(['workspace_id' => test()->workspace->id, 'platform' => $platform, ...$attributes]);
 }
 
-test('a new channel connected from any page comes back to that page and query, with its posting goal open', function (Closure $start, string $identity, ?string $landing = null) {
+test('a new channel connected from any page comes back to that page and query, with its posting goal open', function (Closure $start, string $identity, ?string $landing = null): void {
     connectFlowStubFacebook();
     connectFlowLinkedInLogin();
     fakeXConnect();
@@ -258,7 +258,7 @@ test('a new channel connected from any page comes back to that page and query, w
     ], 'facebook:page-1'],
 ]);
 
-test('a new channel connected from the channel picker of an open edit comes back to the list without the composer', function () {
+test('a new channel connected from the channel picker of an open edit comes back to the list without the composer', function (): void {
     connectFlowStubFacebook();
     $draft = Post::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'content' => 'No channel yet']);
 
@@ -303,7 +303,7 @@ function connectFlowInboxConversation(SocialAccount $channel): InboxConversation
     return $conversation;
 }
 
-test('a channel reconnected from any page comes back to that page and query, without the posting goal', function (Closure $start) {
+test('a channel reconnected from any page comes back to that page and query, without the posting goal', function (Closure $start): void {
     connectFlowStubFacebook();
     setInboxNetworksEnabled(true);
 
@@ -424,7 +424,7 @@ function connectFlowHeldBackX(): SocialAccount
     return connectFlowChannel(Platform::X, ['platform_user_id' => 'x-brand', 'username' => 'brand', 'scopes' => ['tweet.read', 'users.read']]);
 }
 
-test('save and reconnect on an edit comes back to the composer on the saved draft, without the posting goal', function () {
+test('save and reconnect on an edit comes back to the composer on the saved draft, without the posting goal', function (): void {
     $channel = connectFlowHeldBackX();
     $post = Post::factory()->forAccount($channel, ContentType::XPost)->create([
         'user_id' => $this->user->id,
@@ -456,7 +456,7 @@ test('save and reconnect on an edit comes back to the composer on the saved draf
     $page->assertNoJavaScriptErrors();
 });
 
-test('save and reconnect on a new post for several channels comes back to the draft of the reconnected channel', function () {
+test('save and reconnect on a new post for several channels comes back to the draft of the reconnected channel', function (): void {
     $channel = connectFlowHeldBackX();
     $bluesky = connectFlowChannel(Platform::Bluesky);
 
@@ -525,7 +525,7 @@ function connectFlowFinishThroughFacebookRequirements(mixed $page, SocialAccount
     return $startUrl;
 }
 
-test('linking facebook to an instagram channel from the channels page comes back to that page and query', function () {
+test('linking facebook to an instagram channel from the channels page comes back to that page and query', function (): void {
     $channel = connectFlowInstagramThroughFacebook();
 
     $page = visit(route('app.workspace.channels', ['ref' => 'link']))->resize(1440, 900);
@@ -547,7 +547,7 @@ test('linking facebook to an instagram channel from the channels page comes back
     $page->assertNoJavaScriptErrors();
 });
 
-test('saving a reel to add music through facebook comes back to the page under the composer', function () {
+test('saving a reel to add music through facebook comes back to the page under the composer', function (): void {
     $channel = connectFlowInstagramThroughFacebook();
     $post = Post::factory()->forAccount($channel, ContentType::InstagramReel)->create([
         'user_id' => $this->user->id,
@@ -621,7 +621,7 @@ function connectFlowExpectsLinkBackTo(mixed $page, string $link, string $startUr
     expect($page->script("new URL(document.querySelector('[data-testid=\"{$link}\"]').href).searchParams.get('return_to')"))->toBe($startUrl);
 }
 
-test('a consent cancelled on the network goes back to the page and query it started from', function () {
+test('a consent cancelled on the network goes back to the page and query it started from', function (): void {
     connectFlowFacebookConsents(['error' => 'access_denied', 'error_reason' => 'user_denied']);
     connectFlowStubFacebook();
 
@@ -637,7 +637,7 @@ test('a consent cancelled on the network goes back to the page and query it star
     expect($this->workspace->socialAccounts()->where('platform', Platform::Facebook)->exists())->toBeFalse();
 });
 
-test('try again after a cancelled consent finishes back on the page and query it started from', function () {
+test('try again after a cancelled consent finishes back on the page and query it started from', function (): void {
     connectFlowFacebookConsents(['error' => 'access_denied'], ['code' => 'code-2']);
     connectFlowStubFacebook();
 
@@ -652,7 +652,7 @@ test('try again after a cancelled consent finishes back on the page and query it
     $page->assertNoJavaScriptErrors();
 });
 
-test('a login without the publish permission is refused, and back and connect again keep the page and query', function () {
+test('a login without the publish permission is refused, and back and connect again keep the page and query', function (): void {
     $graphApi = config('trypost.platforms.facebook.graph_api');
     Http::fake(["{$graphApi}/me/permissions*" => Http::response(['data' => [
         ['permission' => 'pages_show_list', 'status' => 'granted'],
@@ -672,7 +672,7 @@ test('a login without the publish permission is refused, and back and connect ag
     expect($this->workspace->socialAccounts()->where('platform', Platform::Facebook)->exists())->toBeFalse();
 });
 
-test('an offer left open too long expires, and back and start again keep the page and query', function () {
+test('an offer left open too long expires, and back and start again keep the page and query', function (): void {
     connectFlowStubFacebook();
 
     $page = connectFlowDraftsPage();
@@ -690,7 +690,7 @@ test('an offer left open too long expires, and back and start again keep the pag
     $page->assertNoJavaScriptErrors();
 });
 
-test('switching account restarts the login and finishes back on the page and query it started from', function () {
+test('switching account restarts the login and finishes back on the page and query it started from', function (): void {
     connectFlowStubFacebook();
 
     $page = connectFlowDraftsPage();
@@ -708,7 +708,7 @@ test('switching account restarts the login and finishes back on the page and que
     $page->assertNoJavaScriptErrors();
 });
 
-test('closing the confirmation page goes back to the page and query it started from, connecting nothing', function () {
+test('closing the confirmation page goes back to the page and query it started from, connecting nothing', function (): void {
     connectFlowStubFacebook();
 
     $page = connectFlowDraftsPage();
@@ -721,7 +721,7 @@ test('closing the confirmation page goes back to the page and query it started f
     expect($this->workspace->socialAccounts()->where('platform', Platform::Facebook)->exists())->toBeFalse();
 });
 
-test('browser back on the confirmation page returns to the page and query it started from', function () {
+test('browser back on the confirmation page returns to the page and query it started from', function (): void {
     connectFlowStubFacebook();
 
     $page = connectFlowDraftsPage();
@@ -734,7 +734,7 @@ test('browser back on the confirmation page returns to the page and query it sta
     $page->assertMissing('@connect-identities')->assertNoJavaScriptErrors();
 });
 
-test('when every page is already connected, closing goes back to the page and query it started from', function () {
+test('when every page is already connected, closing goes back to the page and query it started from', function (): void {
     connectFlowStubFacebook();
     foreach (['page-1', 'page-2', 'page-3'] as $pageId) {
         SocialAccount::factory()->facebook()->create(['workspace_id' => $this->workspace->id, 'platform_user_id' => $pageId]);
@@ -749,7 +749,7 @@ test('when every page is already connected, closing goes back to the page and qu
     $page->assertNoJavaScriptErrors();
 });
 
-test('several pages picked finish back on the page and query, with the goal of the first new channel', function () {
+test('several pages picked finish back on the page and query, with the goal of the first new channel', function (): void {
     connectFlowStubFacebook();
 
     $page = connectFlowDraftsPage();
@@ -769,7 +769,7 @@ test('several pages picked finish back on the page and query, with the goal of t
     $page->assertNoJavaScriptErrors();
 });
 
-test('a bluesky connection through its form finishes back on the page and query it started from', function () {
+test('a bluesky connection through its form finishes back on the page and query it started from', function (): void {
     fakeBlueskyLogin();
 
     $page = connectFlowDraftsPage();
@@ -784,7 +784,7 @@ test('a bluesky connection through its form finishes back on the page and query 
     $page->assertMissing('@connect-finish')->assertNoJavaScriptErrors();
 });
 
-test('closing the mastodon form goes back to the page and query it started from', function () {
+test('closing the mastodon form goes back to the page and query it started from', function (): void {
     $page = connectFlowDraftsPage();
     $startUrl = connectFlowStartFromDrafts($page, 'mastodon');
     waitFor($page, '@mastodon-instance');
@@ -794,7 +794,7 @@ test('closing the mastodon form goes back to the page and query it started from'
     $page->assertNoJavaScriptErrors();
 });
 
-test('telegram connects in place, never leaving the page or its query', function () {
+test('telegram connects in place, never leaving the page or its query', function (): void {
     Http::fake(['*' => Http::response(['ok' => true, 'result' => ['username' => 'TryPostBot']])]);
 
     $page = connectFlowDraftsPage();
@@ -806,7 +806,7 @@ test('telegram connects in place, never leaving the page or its query', function
     $page->assertNoJavaScriptErrors();
 });
 
-test('a connection started on the page of a channel deleted meanwhile finishes on the new channel', function () {
+test('a connection started on the page of a channel deleted meanwhile finishes on the new channel', function (): void {
     connectFlowStubFacebook();
     $gone = connectFlowChannel(Platform::X);
 

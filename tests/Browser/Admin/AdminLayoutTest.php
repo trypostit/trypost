@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-test('an admin opens the admin from the user menu and gets its own sidebar', function () {
+test('an admin opens the admin from the user menu and gets its own sidebar', function (): void {
     $admin = workspaceOwner();
     config()->set('admin.emails', [$admin->email]);
     $admin->account->forceFill(['trial_ends_at' => now()->addWeek()])->save();
@@ -30,7 +30,7 @@ test('an admin opens the admin from the user menu and gets its own sidebar', fun
     $page->assertNoJavaScriptErrors();
 });
 
-test('a user who is not an admin has no admin item in the user menu', function () {
+test('a user who is not an admin has no admin item in the user menu', function (): void {
     admin();
     $user = workspaceOwner();
     $user->account->forceFill(['trial_ends_at' => now()->addWeek()])->save();

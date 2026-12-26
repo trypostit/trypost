@@ -8,19 +8,19 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Testing\Fluent\AssertableJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
 });
 
-test('list content types returns all platforms with constraints', function () {
+test('list content types returns all platforms with constraints', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(ListContentTypesTool::class, []);
 
     $response->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->has('platforms', fn (AssertableJson $platforms) => $platforms
                 ->each(fn (AssertableJson $p) => $p
                     ->hasAll([
@@ -80,7 +80,7 @@ test('list content types returns all platforms with constraints', function () {
         });
 });
 
-test('list content types includes content types per platform', function () {
+test('list content types includes content types per platform', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(ListContentTypesTool::class, []);
 
@@ -88,12 +88,12 @@ test('list content types includes content types per platform', function () {
         ->assertSee(['linkedin', 'linkedin_post', 'x_post', 'instagram_feed', 'mastodon_post']);
 });
 
-test('list content types exposes reel max video durations', function () {
+test('list content types exposes reel max video durations', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(ListContentTypesTool::class, []);
 
     $response->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->etc();
 
             $platforms = collect($json->toArray()['platforms']);
@@ -108,11 +108,11 @@ test('list content types exposes reel max video durations', function () {
         });
 });
 
-test('list content types shows each poll without media capabilities', function (string $platform, string $type) {
+test('list content types shows each poll without media capabilities', function (string $platform, string $type): void {
     TryPostServer::actingAs($this->user)
         ->tool(ListContentTypesTool::class, [])
         ->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) use ($platform, $type) {
+        ->assertStructuredContent(function (AssertableJson $json) use ($platform, $type): void {
             $json->etc();
 
             $poll = collect(data_get(collect(data_get($json->toArray(), 'platforms'))->firstWhere('platform', $platform), 'content_types'))->firstWhere('value', $type);

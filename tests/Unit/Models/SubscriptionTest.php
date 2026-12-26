@@ -6,12 +6,12 @@ use App\Models\Account;
 use App\Models\Subscription;
 use Carbon\CarbonImmutable;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->now = CarbonImmutable::now('UTC')->startOfMinute();
     $this->travelTo($this->now);
 });
 
-test('billed keeps the account subscriptions that ever billed', function () {
+test('billed keeps the account subscriptions that ever billed', function (): void {
     $account = Account::factory()->create();
     $active = subscribeAccount($account);
     $canceled = subscribeAccount($account, ['stripe_status' => 'canceled', 'ends_at' => $this->now->subDay()]);
@@ -24,7 +24,7 @@ test('billed keeps the account subscriptions that ever billed', function () {
         ->toEqualCanonicalizing([$active->id, $canceled->id]);
 });
 
-test('live keeps the subscriptions without an end or with one still to come', function () {
+test('live keeps the subscriptions without an end or with one still to come', function (): void {
     $account = Account::factory()->create();
     $open = subscribeAccount($account);
     $cancelling = subscribeAccount($account, ['ends_at' => $this->now->addDay()]);
@@ -34,7 +34,7 @@ test('live keeps the subscriptions without an end or with one still to come', fu
     expect(Subscription::query()->live()->pluck('id')->all())->toEqualCanonicalizing([$open->id, $cancelling->id]);
 });
 
-test('isPaying reads only a live active or past due account subscription', function () {
+test('isPaying reads only a live active or past due account subscription', function (): void {
     $account = Account::factory()->create();
     $active = subscribeAccount($account);
     $pastDue = subscribeAccount($account, ['stripe_status' => 'past_due', 'ends_at' => $this->now->addDay()]);
@@ -45,7 +45,7 @@ test('isPaying reads only a live active or past due account subscription', funct
     expect(Subscription::query()->get()->filter->isPaying()->pluck('id')->all())->toEqualCanonicalizing([$active->id, $pastDue->id]);
 });
 
-test('a subscription is alive from its start until its end', function () {
+test('a subscription is alive from its start until its end', function (): void {
     $subscription = subscribeAccount(Account::factory()->create(), ['ends_at' => $this->now->addDays(10), 'created_at' => $this->now->subDays(10)]);
 
     expect($subscription->isAliveAt($this->now->subDays(11)))->toBeFalse()
@@ -56,14 +56,14 @@ test('a subscription is alive from its start until its end', function () {
         ->and($subscription->hasEndedAsOf($this->now->addDays(10)))->toBeTrue();
 });
 
-test('a subscription without an end never ends', function () {
+test('a subscription without an end never ends', function (): void {
     $subscription = subscribeAccount(Account::factory()->create());
 
     expect($subscription->hasEndedAsOf($this->now->addYears(5)))->toBeFalse()
         ->and($subscription->isAliveAt($this->now->addYears(5)))->toBeTrue();
 });
 
-test('endedInTrial keeps a trial that ended before its first charge only', function () {
+test('endedInTrial keeps a trial that ended before its first charge only', function (): void {
     $account = Account::factory()->create();
     $abandoned = subscribeAccount($account, ['trial_ends_at' => $this->now->addDays(3), 'ends_at' => $this->now->subDay()]);
     subscribeAccount($account, ['trial_ends_at' => $this->now->subDays(10), 'ends_at' => $this->now->subDay()]);

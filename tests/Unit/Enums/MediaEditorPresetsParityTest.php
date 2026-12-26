@@ -70,7 +70,7 @@ function mediaEditorPresetRatio(string $preset): float
  * exactly `cropPresets()`, in order, with nothing dropped by the bounds filter,
  * and every emitted ratio inside the server's bounds.
  */
-test('the typescript media editor offers exactly the backend crop presets for every content type', function () {
+test('the typescript media editor offers exactly the backend crop presets for every content type', function (): void {
     $output = runMediaEditorPresetsHarness();
 
     foreach (ContentType::cases() as $type) {
@@ -95,7 +95,7 @@ test('the typescript media editor offers exactly the backend crop presets for ev
     expect(data_get($output, 'noChannel'))->toBe(['freeform', 'original', ...CropPreset::valuesOf(ContentType::defaultCropPresets())]);
 });
 
-test('the no-channel presets sit inside every content type bounds or are filtered out', function () {
+test('the no-channel presets sit inside every content type bounds or are filtered out', function (): void {
     $output = runMediaEditorPresetsHarness();
 
     foreach (ContentType::cases() as $type) {
@@ -111,7 +111,7 @@ test('the no-channel presets sit inside every content type bounds or are filtere
     }
 });
 
-test('the typescript media editor offers alt text on a video exactly where the backend takes it', function () {
+test('the typescript media editor offers alt text on a video exactly where the backend takes it', function (): void {
     $output = runMediaEditorPresetsHarness();
 
     foreach (ContentType::cases() as $type) {
@@ -120,7 +120,7 @@ test('the typescript media editor offers alt text on a video exactly where the b
     }
 });
 
-test('the editor offers a facebook video the thumbnail tab and frames a feed video cover at its own ratio', function () {
+test('the editor offers a facebook video the thumbnail tab and frames a feed video cover at its own ratio', function (): void {
     $output = runMediaEditorPresetsHarness();
 
     expect(data_get($output, 'videoTabs.facebook_post'))->toContain('thumbnail')
@@ -131,14 +131,14 @@ test('the editor offers a facebook video the thumbnail tab and frames a feed vid
         ->and(data_get($output, 'coverPresets.youtube_short'))->toBe('9:16');
 });
 
-test('a cover shared by a facebook feed video and a reel is framed for the reel', function () {
+test('a cover shared by a facebook feed video and a reel is framed for the reel', function (): void {
     $output = runMediaEditorPresetsHarness();
 
     expect(data_get($output, 'mixedCoverPresets.facebook_post_and_instagram_reel'))->toBe('9:16')
         ->and(data_get($output, 'mixedCoverPresets.facebook_post_and_instagram_feed'))->toBe('original');
 });
 
-test('the editor offers a facebook reel no thumbnail tab while the reel cover is off', function () {
+test('the editor offers a facebook reel no thumbnail tab while the reel cover is off', function (): void {
     config(['trypost.platforms.facebook.scopes' => ['public_profile', 'pages_show_list', 'pages_read_engagement', 'pages_manage_posts']]);
 
     $output = runMediaEditorPresetsHarness();
@@ -147,7 +147,7 @@ test('the editor offers a facebook reel no thumbnail tab while the reel cover is
         ->and(data_get($output, 'videoTabs.facebook_post'))->toContain('thumbnail');
 });
 
-test('the editor draws every crop preset the server can send, at its ratio', function () {
+test('the editor draws every crop preset the server can send, at its ratio', function (): void {
     $output = runMediaEditorPresetsHarness();
 
     expect(array_column(data_get($output, 'every'), 'value'))

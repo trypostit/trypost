@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     $this->travelTo(inboxTime('12:00'));
     $this->driver = fakeDirectMessageDriver();
@@ -32,7 +32,7 @@ beforeEach(function () {
     $this->user = $this->account->workspace->owner;
 });
 
-test('sending stores a sending row and queues it', function () {
+test('sending stores a sending row and queues it', function (): void {
     Queue::fake();
 
     $message = SendInboxDirectMessage::execute($this->conversation, $this->user, '  Thanks for writing!  ');
@@ -46,7 +46,7 @@ test('sending stores a sending row and queues it', function () {
     Queue::assertPushed(SendOutboundInboxMessage::class, fn (SendOutboundInboxMessage $job) => $job->messageId === $message->id);
 });
 
-test('the job delivers the direct message and answers the conversation', function () {
+test('the job delivers the direct message and answers the conversation', function (): void {
     $message = SendInboxDirectMessage::execute($this->conversation, $this->user, 'Thanks!');
 
     $message->refresh();
@@ -58,7 +58,7 @@ test('the job delivers the direct message and answers the conversation', functio
         ->and($this->conversation->fresh()->open_count)->toBe(0);
 });
 
-test('a message after the window is refused', function () {
+test('a message after the window is refused', function (): void {
     $this->travelTo(inboxTime('10:00:01', 1));
 
     expect(fn () => SendInboxDirectMessage::execute($this->conversation, $this->user, 'Late'))
@@ -66,7 +66,7 @@ test('a message after the window is refused', function () {
     expect(InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->exists())->toBeFalse();
 });
 
-test('a network without a window always accepts a message', function () {
+test('a network without a window always accepts a message', function (): void {
     fakeDirectMessageDriver(windowHours: null, lengthUnit: ReplyLengthUnit::Characters);
     $this->conversation->forceFill(['reply_window_ends_at' => null])->save();
     $this->travelTo(inboxDay(46));
@@ -75,7 +75,7 @@ test('a network without a window always accepts a message', function () {
     expect(SendInboxDirectMessage::execute($this->conversation, $this->user, 'Hello')->delivery_status)->toBe(DeliveryStatus::Sending);
 });
 
-test('blank text and text past the limit are refused', function (string $text) {
+test('blank text and text past the limit are refused', function (string $text): void {
     expect(fn () => SendInboxDirectMessage::execute($this->conversation, $this->user, $text))
         ->toThrow(ValidationException::class);
 })->with([
@@ -83,7 +83,7 @@ test('blank text and text past the limit are refused', function (string $text) {
     'over 1000 bytes in under 1000 characters' => [str_repeat('😀', 300)],
 ]);
 
-test('a message past the limit names the network in bytes and the count in characters', function (ReplyLengthUnit $unit, string $expected) {
+test('a message past the limit names the network in bytes and the count in characters', function (ReplyLengthUnit $unit, string $expected): void {
     fakeDirectMessageDriver(maxLength: 4, lengthUnit: $unit);
 
     expect(fn () => SendInboxDirectMessage::execute($this->conversation, $this->user, 'Hello'))
@@ -93,7 +93,7 @@ test('a message past the limit names the network in bytes and the count in chara
     'characters' => [ReplyLengthUnit::Characters, 'Your message is too long. Keep it under 4 characters.'],
 ]);
 
-test('a closed window names a person without a handle by their name', function () {
+test('a closed window names a person without a handle by their name', function (): void {
     $this->conversation->forceFill(['participant_username' => null, 'participant_name' => 'Ana Fan'])->save();
     $this->travelTo(inboxTime('10:00:01', 1));
 
@@ -101,7 +101,7 @@ test('a closed window names a person without a handle by their name', function (
         ->toThrow(ValidationException::class, "You can't answer Ana Fan right now.");
 });
 
-test('only a direct message conversation accepts a message', function () {
+test('only a direct message conversation accepts a message', function (): void {
     UpsertInboxMessage::execute($this->account, incomingComment('c1'));
     $comments = InboxConversation::query()->where('kind', 'comment')->sole();
 
@@ -109,7 +109,7 @@ test('only a direct message conversation accepts a message', function () {
         ->toThrow(ValidationException::class);
 });
 
-test('the job does not send once the window has closed', function () {
+test('the job does not send once the window has closed', function (): void {
     Queue::fake();
     $message = SendInboxDirectMessage::execute($this->conversation, $this->user, 'Thanks!');
     $this->travelTo(inboxTime('10:00:01', 1));
@@ -121,7 +121,7 @@ test('the job does not send once the window has closed', function () {
         ->and($message->fresh()->delivery_error)->toBe(DeliveryError::WindowClosed);
 });
 
-test('a failed direct message cannot be retried after the window', function () {
+test('a failed direct message cannot be retried after the window', function (): void {
     Queue::fake();
     $message = SendInboxDirectMessage::execute($this->conversation, $this->user, 'Thanks!');
     $message->forceFill(['delivery_status' => DeliveryStatus::Failed, 'delivery_error' => DeliveryError::Failed])->save();
@@ -130,7 +130,7 @@ test('a failed direct message cannot be retried after the window', function () {
     expect(fn () => RetryOutboundInboxMessage::execute($message, $this->user))->toThrow(ValidationException::class);
 });
 
-test('an echo of a sent direct message that arrives before the send finishes is merged into it', function () {
+test('an echo of a sent direct message that arrives before the send finishes is merged into it', function (): void {
     Queue::fake();
     $message = SendInboxDirectMessage::execute($this->conversation, $this->user, 'Thanks!');
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('mid-1', MessageDirection::Outbound, inboxTime('12:00')));
@@ -144,12 +144,12 @@ test('an echo of a sent direct message that arrives before the send finishes is 
         ->and($outbound->body)->toBe('Thanks!');
 });
 
-test('a direct message is never answered as a comment reply', function () {
+test('a direct message is never answered as a comment reply', function (): void {
     expect(fn () => ReplyToInboxMessage::execute($this->inbound, $this->user, 'Hi'))
         ->toThrow(ValidationException::class);
 });
 
-test('a conversation the person never wrote in cannot be messaged on a network with a window', function () {
+test('a conversation the person never wrote in cannot be messaged on a network with a window', function (): void {
     Queue::fake();
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('echo-1', MessageDirection::Outbound, inboxTime('11:00'), participant: 'igsid-echo'));
     $echoOnly = InboxConversation::query()->where('platform_conversation_id', 'igsid-echo')->sole();
@@ -172,7 +172,7 @@ test('a conversation the person never wrote in cannot be messaged on a network w
         ->and($queued->fresh()->delivery_error)->toBe(DeliveryError::WindowClosed);
 });
 
-test('the job does not send once the inbox is disabled, and says so', function () {
+test('the job does not send once the inbox is disabled, and says so', function (): void {
     Queue::fake();
     $message = SendInboxDirectMessage::execute($this->conversation, $this->user, 'Thanks!');
     setInboxNetworksEnabled(false);
@@ -186,7 +186,7 @@ test('the job does not send once the inbox is disabled, and says so', function (
         ->and($message->fresh()->delivery_error)->toBe(DeliveryError::MessagesUnavailable);
 });
 
-test('a Meta conversation stops taking messages 24 hours after the person wrote', function () {
+test('a Meta conversation stops taking messages 24 hours after the person wrote', function (): void {
     Queue::fake();
     app()->forgetInstance(InboxDrivers::class);
     $page = SocialAccount::factory()->facebook()->withDirectMessageScopes()->create();
@@ -198,7 +198,7 @@ test('a Meta conversation stops taking messages 24 hours after the person wrote'
         ->and(fn () => SendInboxDirectMessage::execute($conversation, $this->user, 'Hi'))->toThrow(ReplyWindowClosedException::class);
 });
 
-test('the job does not send once the channel loses its message scopes, and says so', function () {
+test('the job does not send once the channel loses its message scopes, and says so', function (): void {
     Queue::fake();
     $message = SendInboxDirectMessage::execute($this->conversation, $this->user, 'Thanks!');
     $this->account->forceFill(['scopes' => SocialAccount::factory()->instagram()->withInboxCommentScopes()->make()->scopes])->save();

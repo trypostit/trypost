@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Carbon\CarbonImmutable;
 
-test('the ticks include the first and last bucket and spread evenly between them', function (int $count, int $ticks, array $indexes) {
+test('the ticks include the first and last bucket and spread evenly between them', function (int $count, int $ticks, array $indexes): void {
     expect(callTypeScript('lib/chartTicks', 'evenTickIndexes', [[$count, $ticks]]))->toBe([$indexes]);
 })->with([
     'no buckets' => [0, 0, []],
@@ -15,7 +15,7 @@ test('the ticks include the first and last bucket and spread evenly between them
     'a year of months in six' => [12, 6, [0, 2, 4, 7, 9, 11]],
 ]);
 
-test('as many labels as fit are shown, always with the first and last', function (array $widths, int $bucketWidth, array $indexes) {
+test('as many labels as fit are shown, always with the first and last', function (array $widths, int $bucketWidth, array $indexes): void {
     expect(callTypeScript('lib/chartTicks', 'fittingTickIndexes', [[$widths, $bucketWidth]]))->toBe([$indexes]);
 })->with([
     'no buckets' => [[], 10, []],
@@ -27,7 +27,7 @@ test('as many labels as fit are shown, always with the first and last', function
     'no room at all' => [array_fill(0, 30, 30), 0, [0, 29]],
 ]);
 
-test('an axis tells months from days and weeks by its dates', function (Closure $dates, string $resolution) {
+test('an axis tells months from days and weeks by its dates', function (Closure $dates, string $resolution): void {
     $buckets = array_map(fn (CarbonImmutable $date): array => ['start' => $date->toDateString()], $dates(CarbonImmutable::now('UTC')->startOfMonth()));
 
     expect(callTypeScript('lib/chartTicks', 'bucketResolution', [[$buckets]]))->toBe([$resolution]);

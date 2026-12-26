@@ -30,7 +30,7 @@ function assertPublishFilterControls(mixed $page): void
     waitForText($page, '@publish-timezone-select', 'Tokyo');
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create(['timezone' => 'UTC', 'locale' => Locale::DEFAULT]);
     $workspace = Workspace::factory()->create(['user_id' => $this->user->id, 'account_id' => $this->user->account_id]);
     $workspace->members()->attach($this->user->id, membershipPivot('admin'));
@@ -46,7 +46,7 @@ beforeEach(function () {
     $this->actingAs($this->user);
 });
 
-test('switching from the list to the calendar and the board keeps the label, untagged, channel and time zone filters', function () {
+test('switching from the list to the calendar and the board keeps the label, untagged, channel and time zone filters', function (): void {
     $page = visit(route('app.posts.index', [
         'tab' => 'drafts',
         'channels' => [$this->linkedin->id],

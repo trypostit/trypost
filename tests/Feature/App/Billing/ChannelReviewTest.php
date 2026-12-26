@@ -25,11 +25,11 @@ use Stripe\ApiRequestor;
 use Stripe\Exception\CardException;
 use Stripe\HttpClient\ClientInterface;
 
-afterEach(function () {
+afterEach(function (): void {
     ApiRequestor::setHttpClient(null);
 });
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->owner = User::factory()->create();
@@ -56,25 +56,25 @@ function reviewMember(): User
     return $member->fresh();
 }
 
-test('a legacy account above its cap is sent to the review screen', function () {
+test('a legacy account above its cap is sent to the review screen', function (): void {
     reviewLegacyAccount(31);
 
     $this->actingAs($this->owner)->get(route('app.calendar'))->assertRedirect(route('app.billing.channels.review'));
 });
 
-test('a legacy account at its cap keeps using the app', function () {
+test('a legacy account at its cap keeps using the app', function (): void {
     reviewLegacyAccount(30);
 
     $this->actingAs($this->owner)->get(route('app.calendar'))->assertOk();
 });
 
-test('billing stays open while channels need review', function () {
+test('billing stays open while channels need review', function (): void {
     reviewLegacyAccount(31);
 
     $this->actingAs($this->owner)->get(route('app.billing.index'))->assertOk();
 });
 
-test('the review screen lists every channel by workspace for the owner', function () {
+test('the review screen lists every channel by workspace for the owner', function (): void {
     reviewLegacyAccount(31);
 
     $this->actingAs($this->owner)
@@ -89,7 +89,7 @@ test('the review screen lists every channel by workspace for the owner', functio
             ->has('workspaces.0.channels', 31));
 });
 
-test('a member sees the review screen naming the owner and cannot act', function () {
+test('a member sees the review screen naming the owner and cannot act', function (): void {
     reviewLegacyAccount(31);
 
     $this->actingAs(reviewMember())
@@ -99,7 +99,7 @@ test('a member sees the review screen naming the owner and cannot act', function
             ->where('ownerName', $this->owner->name));
 });
 
-test('a member on the review screen never receives the workspaces and channels of the account', function () {
+test('a member on the review screen never receives the workspaces and channels of the account', function (): void {
     reviewLegacyAccount(31);
 
     $this->actingAs(reviewMember())
@@ -108,13 +108,13 @@ test('a member on the review screen never receives the workspaces and channels o
             ->where('workspaces', []));
 });
 
-test('the review screen leaves for billing once nothing needs review', function () {
+test('the review screen leaves for billing once nothing needs review', function (): void {
     reviewLegacyAccount(30);
 
     $this->actingAs($this->owner)->get(route('app.billing.channels.review'))->assertRedirect(route('app.billing.index'));
 });
 
-test('moving charges every channel on the per-channel plan', function () {
+test('moving charges every channel on the per-channel plan', function (): void {
     reviewLegacyAccount(31);
     $this->mock(ApplyChannelCount::class)->shouldReceive('movePlan')->once()
         ->withArgs(fn ($account): bool => $account->is($this->account));
@@ -124,7 +124,7 @@ test('moving charges every channel on the per-channel plan', function () {
         ->assertRedirect(route('app.billing.index'));
 });
 
-test('a refused card on the move stays on the review screen with the reason', function () {
+test('a refused card on the move stays on the review screen with the reason', function (): void {
     reviewLegacyAccount(31);
     $this->mock(ApplyChannelCount::class)->shouldReceive('movePlan')->andThrow(ChannelChargeRefused::chargeRefused(CardException::factory('Your card was declined.', 402)));
 
@@ -135,7 +135,7 @@ test('a refused card on the move stays on the review screen with the reason', fu
         ->assertSessionHasErrors(['channels' => __('billing.channels.errors.move_refused')]);
 });
 
-test('removing channels deletes them with their posts', function () {
+test('removing channels deletes them with their posts', function (): void {
     reviewLegacyAccount(31);
     $channels = $this->workspace->socialAccounts()->take(2)->get();
     $post = Post::factory()->create(['workspace_id' => $this->workspace->id, 'social_account_id' => $channels->first()->id]);
@@ -148,7 +148,7 @@ test('removing channels deletes them with their posts', function () {
         ->and(Post::find($post->id))->toBeNull();
 });
 
-test('removing channels tracks each one as removed, like disconnecting it from its settings', function () {
+test('removing channels tracks each one as removed, like disconnecting it from its settings', function (): void {
     enablePostHog();
     Bus::fake([TrackSocialAccountRemoved::class]);
     reviewLegacyAccount(31);
@@ -163,7 +163,7 @@ test('removing channels tracks each one as removed, like disconnecting it from i
         && $job->socialAccountId === (string) $channels->first()->id);
 });
 
-test('removing channels gives back what a move from another tab already charged', function () {
+test('removing channels gives back what a move from another tab already charged', function (): void {
     Queue::fake([ShrinkChannelQuantity::class]);
     reviewLegacyAccount(31);
     $channels = $this->workspace->socialAccounts()->take(2)->get();
@@ -175,7 +175,7 @@ test('removing channels gives back what a move from another tab already charged'
     Queue::assertPushed(ShrinkChannelQuantity::class, fn (ShrinkChannelQuantity $job): bool => $job->accountId === $this->owner->account_id);
 });
 
-test('removing channels while their queue is busy keeps them and says why', function () {
+test('removing channels while their queue is busy keeps them and says why', function (): void {
     reviewLegacyAccount(31);
     Bus::fake([CaptureAccountEvent::class]);
     $channels = $this->workspace->socialAccounts()->take(2)->get();
@@ -191,7 +191,7 @@ test('removing channels while their queue is busy keeps them and says why', func
     Bus::assertNotDispatched(CaptureAccountEvent::class);
 });
 
-test('a busy queue on a later channel still gives back the channels already removed', function () {
+test('a busy queue on a later channel still gives back the channels already removed', function (): void {
     Queue::fake([ShrinkChannelQuantity::class]);
     reviewLegacyAccount(31);
     $channels = $this->workspace->socialAccounts()->take(2)->get();
@@ -208,7 +208,7 @@ test('a busy queue on a later channel still gives back the channels already remo
     Queue::assertPushed(ShrinkChannelQuantity::class, fn (ShrinkChannelQuantity $job): bool => $job->accountId === $this->owner->account_id);
 });
 
-test('removing channels once nothing needs review leaves for billing without removing any', function () {
+test('removing channels once nothing needs review leaves for billing without removing any', function (): void {
     reviewLegacyAccount(30);
     $channels = $this->workspace->socialAccounts()->take(2)->get();
 
@@ -219,7 +219,7 @@ test('removing channels once nothing needs review leaves for billing without rem
     expect($this->workspace->socialAccounts()->count())->toBe(30);
 });
 
-test('a past due account is told to update its card before moving from the review', function () {
+test('a past due account is told to update its card before moving from the review', function (): void {
     reviewLegacyAccount(31);
     $this->mock(ApplyChannelCount::class)->shouldReceive('movePlan')->andThrow(ChannelChargeRefused::pastDue());
 
@@ -229,7 +229,7 @@ test('a past due account is told to update its card before moving from the revie
         ->assertSessionHasErrors(['channels' => __('billing.channels.errors.past_due')]);
 });
 
-test('removing a channel of another account is refused', function () {
+test('removing a channel of another account is refused', function (): void {
     reviewLegacyAccount(31);
     $other = SocialAccount::factory()->create();
 
@@ -240,7 +240,7 @@ test('removing a channel of another account is refused', function () {
     expect($other->fresh())->not->toBeNull();
 });
 
-test('cancelling opens the billing portal on the cancel-now flow', function () {
+test('cancelling opens the billing portal on the cancel-now flow', function (): void {
     config(['cashier.secret' => 'sk_test_fake', 'cashier.portal_cancel_now' => 'bpc_cancel_now']);
     reviewLegacyAccount(31);
     $this->account->forceFill(['stripe_id' => 'cus_review'])->save();
@@ -269,7 +269,7 @@ test('cancelling opens the billing portal on the cancel-now flow', function () {
         ->and(data_get($client->params, 'return_url'))->toBe(route('app.billing.index'));
 });
 
-test('opening the cancel link from another site neither tracks a cancellation nor reaches Stripe', function () {
+test('opening the cancel link from another site neither tracks a cancellation nor reaches Stripe', function (): void {
     reviewLegacyAccount(31);
     Bus::fake([CaptureAccountEvent::class]);
 
@@ -278,7 +278,7 @@ test('opening the cancel link from another site neither tracks a cancellation no
     Bus::assertNotDispatched(CaptureAccountEvent::class);
 });
 
-test('a member cannot move, remove or cancel', function () {
+test('a member cannot move, remove or cancel', function (): void {
     reviewLegacyAccount(31);
     $member = reviewMember();
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
@@ -288,7 +288,7 @@ test('a member cannot move, remove or cancel', function () {
     $this->actingAs($member)->post(route('app.billing.channels.review.cancel'))->assertForbidden();
 });
 
-test('moving or cancelling once nothing needs review leaves for billing without touching Stripe', function () {
+test('moving or cancelling once nothing needs review leaves for billing without touching Stripe', function (): void {
     reviewLegacyAccount(30);
     Bus::fake([CaptureAccountEvent::class]);
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
@@ -299,7 +299,7 @@ test('moving or cancelling once nothing needs review leaves for billing without 
     Bus::assertNotDispatched(CaptureAccountEvent::class);
 });
 
-test('an admin impersonating the owner never acts', function () {
+test('an admin impersonating the owner never acts', function (): void {
     reviewLegacyAccount(31);
     $this->mock(ApplyChannelCount::class)->shouldNotReceive('execute');
 
@@ -309,7 +309,7 @@ test('an admin impersonating the owner never acts', function () {
         ->assertForbidden();
 });
 
-test('each review choice is tracked', function (string $method, string $route, array $data, ChannelBillingEvent $event, array $properties) {
+test('each review choice is tracked', function (string $method, string $route, array $data, ChannelBillingEvent $event, array $properties): void {
     config(['cashier.secret' => 'sk_test_fake']);
     enablePostHog();
     Bus::fake([CaptureAccountEvent::class]);
@@ -336,7 +336,7 @@ test('each review choice is tracked', function (string $method, string $route, a
     'cancelled' => ['POST', 'app.billing.channels.review.cancel', [], ChannelBillingEvent::ReviewCancelled, ['channels' => 31]],
 ]);
 
-test('a self-hosted install above a legacy cap is never sent to review', function () {
+test('a self-hosted install above a legacy cap is never sent to review', function (): void {
     config(['trypost.self_hosted' => true]);
     reviewLegacyAccount(35);
 

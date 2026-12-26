@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 
     $this->workspace = Workspace::factory()->create();
@@ -58,7 +58,7 @@ function adoptLibraryItem(Media $asset, array $meta = []): array
     ];
 }
 
-test('a library file referenced by two posts and an idea becomes three owned copies and leaves the library', function () {
+test('a library file referenced by two posts and an idea becomes three owned copies and leaves the library', function (): void {
     $asset = adoptLibraryAsset($this->workspace);
     $first = Post::factory()->scheduled()->create([
         'workspace_id' => $this->workspace->id,
@@ -101,7 +101,7 @@ test('a library file referenced by two posts and an idea becomes three owned cop
         ->and(Storage::exists($asset->path))->toBeFalse();
 });
 
-test('a library file no owner references is deleted with its row', function () {
+test('a library file no owner references is deleted with its row', function (): void {
     $asset = adoptLibraryAsset($this->workspace);
     $otherWorkspaceAsset = adoptLibraryAsset(Workspace::factory()->create());
 
@@ -114,7 +114,7 @@ test('a library file no owner references is deleted with its row', function () {
         ->and(Storage::exists($otherWorkspaceAsset->path))->toBeTrue();
 });
 
-test('a publishing post is skipped, the job releases itself and the library stays', function () {
+test('a publishing post is skipped, the job releases itself and the library stays', function (): void {
     Queue::fake();
 
     $asset = adoptLibraryAsset($this->workspace);
@@ -137,7 +137,7 @@ test('a publishing post is skipped, the job releases itself and the library stay
         ->and(Storage::exists($asset->path))->toBeTrue();
 });
 
-test('a job with nothing left to wait for is not released', function () {
+test('a job with nothing left to wait for is not released', function (): void {
     adoptLibraryAsset($this->workspace);
 
     $job = (new AdoptWorkspaceLibraryJob($this->workspace))->withFakeQueueInteractions();
@@ -147,7 +147,7 @@ test('a job with nothing left to wait for is not released', function () {
     expect(Media::query()->where('collection', Media::LIBRARY_COLLECTION)->exists())->toBeFalse();
 });
 
-test('an item whose library file is gone is counted as missing, left as is and reported by the audit', function () {
+test('an item whose library file is gone is counted as missing, left as is and reported by the audit', function (): void {
     $gone = adoptLibraryAsset($this->workspace, stored: false);
     $kept = adoptLibraryAsset($this->workspace);
     $items = [adoptLibraryItem($gone, ['alt_text' => 'Lost']), adoptLibraryItem($kept)];
@@ -174,7 +174,7 @@ test('an item whose library file is gone is counted as missing, left as is and r
     $this->artisan('media:audit')->assertExitCode(1);
 });
 
-test('running the adoption twice changes nothing the second time', function () {
+test('running the adoption twice changes nothing the second time', function (): void {
     $asset = adoptLibraryAsset($this->workspace);
     adoptLibraryAsset($this->workspace);
     $post = Post::factory()->create(['workspace_id' => $this->workspace->id, 'media' => [adoptLibraryItem($asset, ['alt_text' => 'Alt'])]]);
@@ -200,7 +200,7 @@ test('running the adoption twice changes nothing the second time', function () {
         ->assertExitCode(0);
 });
 
-test('the command dispatches one job per workspace with library media', function () {
+test('the command dispatches one job per workspace with library media', function (): void {
     Queue::fake();
 
     adoptLibraryAsset($this->workspace);
@@ -216,7 +216,7 @@ test('the command dispatches one job per workspace with library media', function
     Queue::assertPushed(AdoptWorkspaceLibraryJob::class, fn (AdoptWorkspaceLibraryJob $job): bool => $job->workspace->is($other));
 });
 
-test('the dry run prints the counts and dispatches nothing', function () {
+test('the dry run prints the counts and dispatches nothing', function (): void {
     Queue::fake([AdoptWorkspaceLibraryJob::class, DeleteMediaFiles::class]);
 
     $referenced = adoptLibraryAsset($this->workspace);
@@ -244,7 +244,7 @@ arch('adoption copies library rows itself, without the save path that stops acce
     ->expect(AdoptWorkspaceLibrary::class)
     ->not->toUse([ResolveWorkspaceMedia::class, SyncOwnedMedia::class]);
 
-test('the library is not deleted while an owner item still points at it', function () {
+test('the library is not deleted while an owner item still points at it', function (): void {
     $asset = adoptLibraryAsset($this->workspace);
     $post = Post::factory()->create(['workspace_id' => $this->workspace->id, 'media' => [adoptLibraryItem($asset)]]);
 
@@ -260,7 +260,7 @@ test('the library is not deleted while an owner item still points at it', functi
         ->and(Storage::exists($asset->path))->toBeTrue();
 });
 
-test('the reference guard passes only once no post or idea item points at the library', function () {
+test('the reference guard passes only once no post or idea item points at the library', function (): void {
     $asset = adoptLibraryAsset($this->workspace);
     $idea = Idea::factory()->create(['workspace_id' => $this->workspace->id, 'media' => [adoptLibraryItem($asset)]]);
 
@@ -274,7 +274,7 @@ test('the reference guard passes only once no post or idea item points at the li
     expect(Media::query()->whereKey($asset->id)->exists())->toBeTrue();
 });
 
-test('a workspace whose library files are all missing is skipped loudly instead of emptied', function () {
+test('a workspace whose library files are all missing is skipped loudly instead of emptied', function (): void {
     Log::spy();
 
     $first = adoptLibraryAsset($this->workspace, stored: false);
@@ -291,7 +291,7 @@ test('a workspace whose library files are all missing is skipped loudly instead 
     Log::shouldHaveReceived('error')->once()->withArgs(fn (string $message, array $context): bool => $context['workspace_id'] === $this->workspace->id);
 });
 
-test('a run released for a publishing post deletes the library on the next run', function () {
+test('a run released for a publishing post deletes the library on the next run', function (): void {
     $asset = adoptLibraryAsset($this->workspace);
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -317,7 +317,7 @@ test('a run released for a publishing post deletes the library on the next run',
         ->and(Storage::exists($asset->path))->toBeFalse();
 });
 
-test('a failing owner leaves its items, its rows and the library intact, and the rerun completes', function () {
+test('a failing owner leaves its items, its rows and the library intact, and the rerun completes', function (): void {
     $first = adoptLibraryAsset($this->workspace);
     $second = adoptLibraryAsset($this->workspace);
     $items = [adoptLibraryItem($first), adoptLibraryItem($second)];
@@ -345,7 +345,7 @@ test('a failing owner leaves its items, its rows and the library intact, and the
         ->and($post->fresh()->ownedMedia()->count())->toBe(2);
 });
 
-test('a copy left behind by a killed run is reused, not orphaned', function () {
+test('a copy left behind by a killed run is reused, not orphaned', function (): void {
     $asset = adoptLibraryAsset($this->workspace);
     $post = Post::factory()->create(['workspace_id' => $this->workspace->id, 'media' => [adoptLibraryItem($asset)]]);
     $leftover = AdoptWorkspaceLibrary::COPY_PREFIX."{$post->id}-{$asset->id}.jpg";
@@ -360,7 +360,7 @@ test('a copy left behind by a killed run is reused, not orphaned', function () {
         ->and(Storage::allFiles())->toEqual([$leftover]);
 });
 
-test('owners past the time budget are deferred to the next attempt and the library stays', function () {
+test('owners past the time budget are deferred to the next attempt and the library stays', function (): void {
     $asset = adoptLibraryAsset($this->workspace);
     $post = Post::factory()->create(['workspace_id' => $this->workspace->id, 'media' => [adoptLibraryItem($asset)]]);
     Idea::factory()->create(['workspace_id' => $this->workspace->id, 'media' => [adoptLibraryItem($asset)]]);
@@ -378,7 +378,7 @@ test('owners past the time budget are deferred to the next attempt and the libra
     $job->assertReleased(delay: AdoptWorkspaceLibraryJob::RETRY_DEFERRED_AFTER);
 });
 
-test('the job retries by time, not attempts, and its unique lock expires', function () {
+test('the job retries by time, not attempts, and its unique lock expires', function (): void {
     $job = new AdoptWorkspaceLibraryJob($this->workspace);
 
     expect($job->retryUntil()->getTimestamp())->toBeGreaterThan(now()->addHours(5)->getTimestamp())
@@ -386,7 +386,7 @@ test('the job retries by time, not attempts, and its unique lock expires', funct
         ->and(property_exists($job, 'tries'))->toBeFalse();
 });
 
-test('a save that lands once the library is locked is seen by the guard and nothing is deleted', function () {
+test('a save that lands once the library is locked is seen by the guard and nothing is deleted', function (): void {
     $asset = adoptLibraryAsset($this->workspace);
     $post = Post::factory()->create(['workspace_id' => $this->workspace->id, 'media' => []]);
     $injected = false;
@@ -408,7 +408,7 @@ test('a save that lands once the library is locked is seen by the guard and noth
         ->and(Storage::exists($asset->path))->toBeTrue();
 });
 
-test('a library row another workspace still references is kept and logged', function () {
+test('a library row another workspace still references is kept and logged', function (): void {
     Log::spy();
 
     $shared = adoptLibraryAsset($this->workspace);
@@ -426,7 +426,7 @@ test('a library row another workspace still references is kept and logged', func
         && $context['owners'] === ["post:{$foreignPost->id}"]);
 });
 
-test('the command counts workspaces whose job is still queued instead of dispatching them again', function () {
+test('the command counts workspaces whose job is still queued instead of dispatching them again', function (): void {
     Queue::fake([AdoptWorkspaceLibraryJob::class]);
 
     adoptLibraryAsset($this->workspace);
@@ -442,21 +442,21 @@ test('the command counts workspaces whose job is still queued instead of dispatc
     Queue::assertPushed(AdoptWorkspaceLibraryJob::class, fn (AdoptWorkspaceLibraryJob $job): bool => $job->workspace->is($this->workspace));
 });
 
-test('the dry run counts publishing posts that would defer the deletion', function () {
+test('the dry run counts publishing posts that would defer the deletion', function (): void {
     $asset = adoptLibraryAsset($this->workspace);
     Post::factory()->create(['workspace_id' => $this->workspace->id, 'status' => Status::Publishing, 'media' => [adoptLibraryItem($asset)]]);
 
     expect(AdoptWorkspaceLibrary::plan($this->workspace))->toBe(['library' => 1, 'references' => 1, 'orphans' => 0, 'missing' => 0, 'publishing' => 1]);
 });
 
-test('a deadline that passes before the final step defers the deletion', function () {
+test('a deadline that passes before the final step defers the deletion', function (): void {
     $asset = adoptLibraryAsset($this->workspace);
 
     expect(AdoptWorkspaceLibrary::execute($this->workspace, now()->subSecond()))->toBe(['copied' => 0, 'deleted' => 0, 'missing' => 0, 'skipped' => 0, 'deferred' => 1, 'kept' => 0])
         ->and(Media::query()->whereKey($asset->id)->exists())->toBeTrue();
 });
 
-test('foreign references are found in one pass over posts and ideas of every other workspace', function () {
+test('foreign references are found in one pass over posts and ideas of every other workspace', function (): void {
     $sharedByPost = adoptLibraryAsset($this->workspace);
     $sharedByIdea = adoptLibraryAsset($this->workspace);
     $ownOnly = adoptLibraryAsset($this->workspace);
@@ -476,7 +476,7 @@ test('foreign references are found in one pass over posts and ideas of every oth
         ->and(AdoptWorkspaceLibrary::foreignReferences([$other->id]))->toBe([]);
 });
 
-test('the foreign reference scan gives up once its deadline passes', function () {
+test('the foreign reference scan gives up once its deadline passes', function (): void {
     $asset = adoptLibraryAsset($this->workspace);
     Post::factory()->create(['workspace_id' => Workspace::factory()->create()->id, 'media' => [adoptLibraryItem($asset)]]);
 
@@ -484,7 +484,7 @@ test('the foreign reference scan gives up once its deadline passes', function ()
         ->and(AdoptWorkspaceLibrary::foreignReferences(null, now()->addMinute()))->toHaveKey($this->workspace->id);
 });
 
-test('a precomputed foreign reference map is trusted, so the locked delete scans no other workspace', function () {
+test('a precomputed foreign reference map is trusted, so the locked delete scans no other workspace', function (): void {
     $kept = adoptLibraryAsset($this->workspace);
     $orphan = adoptLibraryAsset($this->workspace);
     $queries = [];
@@ -500,7 +500,7 @@ test('a precomputed foreign reference map is trusted, so the locked delete scans
         ->and(collect($queries)->filter(fn (string $sql): bool => str_contains($sql, '!=') || str_contains($sql, '<>')))->toBeEmpty();
 });
 
-test('a foreign reference scan cut short by the deadline defers the deletion instead of reading as empty', function () {
+test('a foreign reference scan cut short by the deadline defers the deletion instead of reading as empty', function (): void {
     $this->freezeTime();
     $shared = adoptLibraryAsset($this->workspace);
     $foreignPost = Post::factory()->create(['workspace_id' => Workspace::factory()->create()->id, 'media' => [adoptLibraryItem($shared)]]);
@@ -516,7 +516,7 @@ test('a foreign reference scan cut short by the deadline defers the deletion ins
         ->and($foreignPost->fresh()->media[0]['id'])->toBe($shared->id);
 });
 
-test('the command computes foreign references once, caches them and hands each job its slice', function () {
+test('the command computes foreign references once, caches them and hands each job its slice', function (): void {
     Queue::fake([AdoptWorkspaceLibraryJob::class]);
 
     $shared = adoptLibraryAsset($this->workspace);
@@ -547,7 +547,7 @@ test('the command computes foreign references once, caches them and hands each j
     expect(Cache::has(AdoptWorkspaceLibrary::FOREIGN_REFERENCES_CACHE_KEY))->toBeFalse();
 });
 
-test('a job that runs out of retries logs an error instead of giving up silently', function () {
+test('a job that runs out of retries logs an error instead of giving up silently', function (): void {
     Log::spy();
 
     $job = new AdoptWorkspaceLibraryJob($this->workspace);

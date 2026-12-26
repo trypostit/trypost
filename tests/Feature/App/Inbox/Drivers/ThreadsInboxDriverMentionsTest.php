@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 
-beforeEach(function () {
+beforeEach(function (): void {
     setInboxNetworksEnabled(true);
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     Sleep::fake();
@@ -88,7 +88,7 @@ function storedThreadsMention(SocialAccount $account, string $id): void
     ));
 }
 
-test('the mentions edge is polled from the watermark', function () {
+test('the mentions edge is polled from the watermark', function (): void {
     Http::fake(["{$this->graph}/78901/mentions*" => Http::response(['data' => [threadsMention('8901234')], 'paging' => ['cursors' => ['after' => 'a1']]])]);
 
     $result = app(ThreadsInboxDriver::class)->poll($this->account, ConversationKind::Mention, (string) json_encode(['watermark' => 1760000000]), inboxDay(-30));
@@ -108,7 +108,7 @@ test('the mentions edge is polled from the watermark', function () {
         && str_contains((string) $request['fields'], 'permalink'));
 });
 
-test('a backfill starts at the since date and never before the edge minimum', function () {
+test('a backfill starts at the since date and never before the edge minimum', function (): void {
     Http::fake(["{$this->graph}/78901/mentions*" => Http::response(['data' => []])]);
 
     $result = app(ThreadsInboxDriver::class)->poll($this->account, ConversationKind::Mention, null, inboxDay()->subYears(10));
@@ -117,7 +117,7 @@ test('a backfill starts at the since date and never before the edge minimum', fu
     expect($result->cursor)->toBe((string) json_encode(['watermark' => 1688540400]));
 });
 
-test('a poll that stops at its page limit resumes the older mentions before moving the watermark', function () {
+test('a poll that stops at its page limit resumes the older mentions before moving the watermark', function (): void {
     $pages = collect(range(1, 11))->map(fn (int $page): array => [
         'data' => [threadsMention("m{$page}")],
         'paging' => ['cursors' => ['after' => "a{$page}"], 'next' => "{$this->graph}/next"],
@@ -141,7 +141,7 @@ test('a poll that stops at its page limit resumes the older mentions before movi
         && (int) $request['until'] === now()->subMinutes(5)->getTimestamp());
 });
 
-test('a polled mention in a reply under the channel own post is left to comments', function () {
+test('a polled mention in a reply under the channel own post is left to comments', function (): void {
     InboxConversation::factory()->create([
         'social_account_id' => $this->account->id,
         'platform_conversation_id' => 'own-root', 'platform_conversation_hash' => PlatformIdHash::hash('own-root'),
@@ -151,7 +151,7 @@ test('a polled mention in a reply under the channel own post is left to comments
     expect(app(ThreadsInboxDriver::class)->poll($this->account, ConversationKind::Mention, null, inboxDay(-30))->messages)->toBe([]);
 });
 
-test('the mentions webhook field becomes a mention of the mentioned channel', function () {
+test('the mentions webhook field becomes a mention of the mentioned channel', function (): void {
     Http::preventStrayRequests();
 
     HandleMetaWebhook::dispatchSync(threadsWebhook('mentions', threadsMention('8901234')));
@@ -165,7 +165,7 @@ test('the mentions webhook field becomes a mention of the mentioned channel', fu
         ->and(HandleMetaWebhook::isRelevant(threadsWebhook('mentions', threadsMention('1'))))->toBeTrue();
 });
 
-test('a mentions webhook is dropped while the inbox is disabled or the scope is missing', function () {
+test('a mentions webhook is dropped while the inbox is disabled or the scope is missing', function (): void {
     setInboxNetworksEnabled(false);
     HandleMetaWebhook::dispatchSync(threadsWebhook('mentions', threadsMention('8901234')));
 
@@ -176,13 +176,13 @@ test('a mentions webhook is dropped while the inbox is disabled or the scope is 
     expect(InboxMessage::query()->count())->toBe(0);
 });
 
-test('a mention webhook on the channel own post is left to the replies field', function () {
+test('a mention webhook on the channel own post is left to the replies field', function (): void {
     HandleMetaWebhook::dispatchSync(threadsWebhook('mentions', threadsMention('m-own', true, 'own-root', 'own-root', '78901')));
 
     expect(InboxMessage::query()->count())->toBe(0);
 });
 
-test('a reply under the channel answer on a foreign post joins the mention', function () {
+test('a reply under the channel answer on a foreign post joins the mention', function (): void {
     storedThreadsMention($this->account, '8901234');
     UpsertInboxMessage::execute($this->account, new IncomingMessage(
         kind: ConversationKind::Mention,
@@ -213,13 +213,13 @@ test('a reply under the channel answer on a foreign post joins the mention', fun
         ->and(InboxConversation::query()->count())->toBe(1);
 });
 
-test('a reply on a foreign post under nothing stored is ignored', function () {
+test('a reply on a foreign post under nothing stored is ignored', function (): void {
     HandleMetaWebhook::dispatchSync(threadsWebhook('replies', threadsMention('999', true, 'foreign-root', '555', 'someone-else'), '999'));
 
     expect(InboxMessage::query()->count())->toBe(0);
 });
 
-test('replying to a mention uses reply_to_id', function () {
+test('replying to a mention uses reply_to_id', function (): void {
     storedThreadsMention($this->account, '8901234');
     Http::fake([
         "{$this->graph}/78901/threads_publishing_limit*" => Http::response(['data' => [['reply_quota_usage' => 1, 'reply_config' => ['quota_total' => 1000, 'quota_duration' => 86400]]]]),
@@ -237,7 +237,7 @@ test('replying to a mention uses reply_to_id', function () {
         && $request['media_type'] === 'TEXT');
 });
 
-test('the connect flow asks for threads_manage_mentions while the inbox is enabled', function () {
+test('the connect flow asks for threads_manage_mentions while the inbox is enabled', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $user->update(['current_workspace_id' => $workspace->id]);
@@ -254,7 +254,7 @@ test('the connect flow asks for threads_manage_mentions while the inbox is enabl
         ->and($with)->toContain('threads_read_replies')->toContain('threads_manage_mentions');
 });
 
-test('a mention answering a stored message keeps it as parent on the webhook and the poll', function () {
+test('a mention answering a stored message keeps it as parent on the webhook and the poll', function (): void {
     storedThreadsMention($this->account, '8901234');
     $value = threadsMention('m-reply', true, 'foreign-root', '8901234', 'someone-else');
     Http::fake(["{$this->graph}/78901/mentions*" => Http::response(['data' => [$value]])]);
@@ -272,7 +272,7 @@ test('a mention answering a stored message keeps it as parent on the webhook and
         ->and(InboxConversation::query()->count())->toBe(1);
 });
 
-test('a mentions poll that spends its budget stops after the page it read and resumes from it', function () {
+test('a mentions poll that spends its budget stops after the page it read and resumes from it', function (): void {
     Http::fake(["{$this->graph}/78901/mentions*" => Http::sequence([
         ['data' => [threadsMention('m1')], 'paging' => ['cursors' => ['after' => 'a1'], 'next' => "{$this->graph}/next"]],
         ['data' => [threadsMention('m2')]],
@@ -290,7 +290,7 @@ test('a mentions poll that spends its budget stops after the page it read and re
     Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'after') === 'a1');
 });
 
-test('a polled mention in a reply under a published post of the channel is left to comments', function () {
+test('a polled mention in a reply under a published post of the channel is left to comments', function (): void {
     AnalyticsPublication::factory()->create(['social_account_id' => $this->account->id, 'workspace_id' => $this->account->workspace_id, 'remote_id' => 'own-root']);
     Http::fake(["{$this->graph}/78901/mentions*" => Http::response(['data' => [threadsMention('m1', isReply: true, root: 'own-root'), threadsMention('m2', isReply: true, root: 'foreign-root')]])]);
 
@@ -299,7 +299,7 @@ test('a polled mention in a reply under a published post of the channel is left 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['m2']);
 });
 
-test('a polled mention in a reply under a post TryPost published, before analytics read it, is left to comments', function () {
+test('a polled mention in a reply under a post TryPost published, before analytics read it, is left to comments', function (): void {
     Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => 'own-root']);
     Http::fake(["{$this->graph}/78901/mentions*" => Http::response(['data' => [threadsMention('m1', isReply: true, root: 'own-root'), threadsMention('m2', isReply: true, root: 'foreign-root')]])]);
 

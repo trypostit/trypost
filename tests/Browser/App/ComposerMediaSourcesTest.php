@@ -117,7 +117,7 @@ function enableOnlyUnsplashForMediaSources(int $apiStatus = 200): void
     });
 }
 
-test('the toolbar has one media button whose menu lists the upload first, then the sources', function () {
+test('the toolbar has one media button whose menu lists the upload first, then the sources', function (): void {
     enableOnlyUnsplashForMediaSources();
     config()->set([
         'services.canva.client_id' => 'canva-client-id',
@@ -171,7 +171,7 @@ test('the toolbar has one media button whose menu lists the upload first, then t
     $page->assertNoJavaScriptErrors();
 });
 
-test('upload from computer in the media menu opens the file picker', function (string $route, string $prefix) {
+test('upload from computer in the media menu opens the file picker', function (string $route, string $prefix): void {
     enableOnlyUnsplashForMediaSources();
 
     $user = User::factory()->create();
@@ -195,7 +195,7 @@ test('upload from computer in the media menu opens the file picker', function (s
     'post composer' => ['app.posts.create', 'composer-base'],
 ]);
 
-test('picking an unsplash photo from the menu adds a tile and credits the photographer', function () {
+test('picking an unsplash photo from the menu adds a tile and credits the photographer', function (): void {
     enableOnlyUnsplashForMediaSources();
 
     $page = openComposerForMediaSources($this);
@@ -226,7 +226,7 @@ test('picking an unsplash photo from the menu adds a tile and credits the photog
     Http::assertSent(fn (Request $request) => str_contains($request->url(), '/photos/sunrise/download'));
 });
 
-test('the unsplash dialog keeps loading pages as the grid scrolls and has no footer', function () {
+test('the unsplash dialog keeps loading pages as the grid scrolls and has no footer', function (): void {
     enableOnlyUnsplashForMediaSources();
 
     $page = openComposerForMediaSources($this);
@@ -242,7 +242,7 @@ test('the unsplash dialog keeps loading pages as the grid scrolls and has no foo
     expect($page->script("document.querySelector('[data-testid=\"unsplash-dialog\"] [data-slot=\"dialog-footer\"]') === null"))->toBeTrue();
 });
 
-test('an unsplash outage shows an error instead of an empty result', function () {
+test('an unsplash outage shows an error instead of an empty result', function (): void {
     enableOnlyUnsplashForMediaSources(apiStatus: 403);
 
     $page = openComposerForMediaSources($this);
@@ -318,7 +318,7 @@ function enableOnlyGiphyForMediaSources(int $apiStatus = 200): void
     ]);
 }
 
-test('picking a gif from giphy adds a tile and keeps where it came from', function () {
+test('picking a gif from giphy adds a tile and keeps where it came from', function (): void {
     enableOnlyGiphyForMediaSources();
 
     $page = openComposerForMediaSources($this);
@@ -343,7 +343,7 @@ test('picking a gif from giphy adds a tile and keeps where it came from', functi
         ->and(data_get($media->meta, 'source_meta.gif_id'))->toBe('party');
 });
 
-test('a picked gif loads on the post until the socket says its import settled, with no polling', function () {
+test('a picked gif loads on the post until the socket says its import settled, with no polling', function (): void {
     enableOnlyGiphyForMediaSources();
     Queue::fake([ImportRemoteMedia::class]);
 
@@ -369,7 +369,7 @@ test('a picked gif loads on the post until the socket says its import settled, w
     expect(Media::query()->sole()->mime_type)->toBe('image/gif');
 });
 
-test('an import that settled while the socket was down lands once the socket connects again', function () {
+test('an import that settled while the socket was down lands once the socket connects again', function (): void {
     enableOnlyGiphyForMediaSources();
     Queue::fake([ImportRemoteMedia::class]);
 
@@ -387,7 +387,7 @@ test('an import that settled while the socket was down lands once the socket con
         ->assertNoJavaScriptErrors();
 });
 
-test('a gif whose import cannot start says why and keeps the dialog open', function () {
+test('a gif whose import cannot start says why and keeps the dialog open', function (): void {
     enableOnlyGiphyForMediaSources();
 
     $page = openComposerForMediaSources($this);
@@ -404,7 +404,7 @@ test('a gif whose import cannot start says why and keeps the dialog open', funct
         ->assertNoJavaScriptErrors();
 });
 
-test('a gif picked while a thread reply is edited lands on that reply, not on the post', function () {
+test('a gif picked while a thread reply is edited lands on that reply, not on the post', function (): void {
     enableOnlyGiphyForMediaSources();
 
     $user = User::factory()->create();
@@ -432,7 +432,7 @@ test('a gif picked while a thread reply is edited lands on that reply, not on th
         ->assertNoJavaScriptErrors();
 });
 
-test('a gif picked in the idea editor joins the idea', function () {
+test('a gif picked in the idea editor joins the idea', function (): void {
     enableOnlyGiphyForMediaSources();
 
     $user = User::factory()->create();
@@ -464,7 +464,7 @@ test('a gif picked in the idea editor joins the idea', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the giphy dialog loads the next page and searches as the user types', function () {
+test('the giphy dialog loads the next page and searches as the user types', function (): void {
     enableOnlyGiphyForMediaSources();
 
     $page = openComposerForMediaSources($this);
@@ -485,7 +485,7 @@ test('the giphy dialog loads the next page and searches as the user types', func
         && Uri::of($request->url())->query()->get('q') === 'happy');
 });
 
-test('a giphy outage shows an error instead of an empty result', function () {
+test('a giphy outage shows an error instead of an empty result', function (): void {
     enableOnlyGiphyForMediaSources(apiStatus: 429);
 
     $page = openComposerForMediaSources($this);
@@ -664,7 +664,7 @@ function assertGoogleDriveImportForMediaSources(mixed $page, string $api): void
         && $request->hasHeader('Authorization', 'Bearer server-drive-token'));
 }
 
-test('picking a google drive file in a single channel adds a tile to that channel tray', function () {
+test('picking a google drive file in a single channel adds a tile to that channel tray', function (): void {
     $api = enableOnlyGoogleDriveForMediaSources();
 
     $page = openComposerForMediaSources($this);
@@ -689,7 +689,7 @@ test('picking a google drive file in a single channel adds a tile to that channe
     assertGoogleDriveImportForMediaSources($page, $api);
 });
 
-test('the drive picker can be clicked, focused and typed in over the composer dialog', function () {
+test('the drive picker can be clicked, focused and typed in over the composer dialog', function (): void {
     $api = enableOnlyGoogleDriveForMediaSources();
 
     $page = openComposerForMediaSources($this);
@@ -723,7 +723,7 @@ test('the drive picker can be clicked, focused and typed in over the composer di
     assertGoogleDriveImportForMediaSources($page, $api);
 });
 
-test('a failed google drive sign-in opens no picker and shows the popup message', function () {
+test('a failed google drive sign-in opens no picker and shows the popup message', function (): void {
     enableOnlyGoogleDriveForMediaSources();
 
     $page = openComposerForMediaSources($this);
@@ -750,7 +750,7 @@ test('a failed google drive sign-in opens no picker and shows the popup message'
         ->and(Media::query()->count())->toBe(0);
 });
 
-test('the real sign-in popup, start to callback, hands the drive token to the composer through the broadcast', function () {
+test('the real sign-in popup, start to callback, hands the drive token to the composer through the broadcast', function (): void {
     $api = enableOnlyGoogleDriveForMediaSources();
     config()->set([
         'trypost.media_sources.google_oauth.authorize_url' => route('app.integrations.google.callback').'?code=browser-code&ignored',
@@ -781,7 +781,7 @@ test('the real sign-in popup, start to callback, hands the drive token to the co
     expect($popup->script('document.documentElement.innerHTML.includes("server-drive-token")'))->toBeFalse();
 });
 
-test('opening the media sources menu preloads the picker sdk only', function () {
+test('opening the media sources menu preloads the picker sdk only', function (): void {
     enableOnlyGoogleDriveForMediaSources();
     config()->set('trypost.media_sources.google_drive.picker_sdk', 'data:text/javascript,window.__pickerLoaded=true');
 

@@ -20,7 +20,7 @@ use Stripe\Exception\ApiConnectionException;
 use Stripe\Invoice as StripeInvoice;
 use Stripe\Subscription as StripeSubscription;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     Plan::where('slug', Slug::Channels)->update(['stripe_monthly_price_id' => 'price_channels']);
@@ -32,7 +32,7 @@ beforeEach(function () {
     PreviewingChannelSubscription::$discount = 0;
 });
 
-afterEach(function () {
+afterEach(function (): void {
     Cashier::useSubscriptionModel(Subscription::class);
     ApiRequestor::setHttpClient(null);
 });
@@ -64,7 +64,7 @@ function fakeChannelPrice(): void
     ]]);
 }
 
-test('the preview reads what is due now, the next monthly total and the tiers from Stripe', function () {
+test('the preview reads what is due now, the next monthly total and the tiers from Stripe', function (): void {
     fakeChannelPrice();
 
     $charge = app(PreviewChannelCharge::class)->execute(previewAccount(Slug::Channels), 7);
@@ -80,7 +80,7 @@ test('the preview reads what is due now, the next monthly total and the tiers fr
         ]);
 });
 
-test('the tiers follow the currency the subscription is invoiced in', function () {
+test('the tiers follow the currency the subscription is invoiced in', function (): void {
     fakeChannelPrice();
     PreviewingChannelSubscription::$currency = 'brl';
 
@@ -93,7 +93,7 @@ test('the tiers follow the currency the subscription is invoiced in', function (
     ]);
 });
 
-test('each tier counts the channels it bills and what they cost, zero for a tier it does not reach', function (int $channels, array $counts, array $amounts) {
+test('each tier counts the channels it bills and what they cost, zero for a tier it does not reach', function (int $channels, array $counts, array $amounts): void {
     fakeChannelPrice();
 
     $charge = app(PreviewChannelCharge::class)->execute(previewAccount(Slug::Channels), $channels);
@@ -106,7 +106,7 @@ test('each tier counts the channels it bills and what they cost, zero for a tier
     'past the hundredth' => [102, [5, 95, 2], ['$19.00', '$285.00', '$2.00']],
 ]);
 
-test('a price without tiers in the subscription currency leaves the tiers out instead of showing them in another', function () {
+test('a price without tiers in the subscription currency leaves the tiers out instead of showing them in another', function (): void {
     fakeStripeReads(['price_channels' => [null, 'month', 'tiers' => [
         ['up_to' => 5, 'unit_amount' => 0, 'flat_amount' => 1900],
         ['up_to' => null, 'unit_amount' => 300],
@@ -119,7 +119,7 @@ test('a price without tiers in the subscription currency leaves the tiers out in
         ->and($charge->monthly)->not->toBeEmpty();
 });
 
-test('a price Stripe cannot read leaves the tiers out', function () {
+test('a price Stripe cannot read leaves the tiers out', function (): void {
     fakeStripeReads(down: true);
 
     $charge = app(PreviewChannelCharge::class)->execute(previewAccount(Slug::Channels), 7);
@@ -128,13 +128,13 @@ test('a price Stripe cannot read leaves the tiers out', function () {
         ->and($charge->tiers)->toBe([]);
 });
 
-test('a legacy account previews the move to the per-channel price', function () {
+test('a legacy account previews the move to the per-channel price', function (): void {
     app(PreviewChannelCharge::class)->execute(previewAccount(Slug::Socials), 31);
 
     expect(PreviewingChannelSubscription::$previews[0][0])->toBe(['price_channels' => ['quantity' => 31]]);
 });
 
-test('an account without a subscription has no preview', function () {
+test('an account without a subscription has no preview', function (): void {
     $account = Account::factory()->create();
 
     expect(app(PreviewChannelCharge::class)->execute($account, 7))->toBeNull();
@@ -202,7 +202,7 @@ class PreviewingChannelSubscription extends Subscription
     }
 }
 
-test('the owner reads the preview for a channel count', function () {
+test('the owner reads the preview for a channel count', function (): void {
     fakeChannelPrice();
     $account = previewAccount(Slug::Channels);
     $owner = User::factory()->create(['account_id' => $account->id]);
@@ -220,7 +220,7 @@ test('the owner reads the preview for a channel count', function () {
         ]]);
 });
 
-test('the monthly total is the price of the channels after its discount, without the credits of earlier changes', function () {
+test('the monthly total is the price of the channels after its discount, without the credits of earlier changes', function (): void {
     fakeChannelPrice();
     PreviewingChannelSubscription::$pendingCredit = -1000;
     PreviewingChannelSubscription::$discount = 500;
@@ -230,13 +230,13 @@ test('the monthly total is the price of the channels after its discount, without
     expect($charge->monthly)->toBe('$20.00');
 });
 
-test('a preview Stripe cannot price is left out instead of failing', function () {
+test('a preview Stripe cannot price is left out instead of failing', function (): void {
     PreviewingChannelSubscription::$fails = true;
 
     expect(app(PreviewChannelCharge::class)->execute(previewAccount(Slug::Channels), 7))->toBeNull();
 });
 
-test('the preview endpoint answers not found when Stripe cannot price it', function () {
+test('the preview endpoint answers not found when Stripe cannot price it', function (): void {
     PreviewingChannelSubscription::$fails = true;
     $account = previewAccount(Slug::Channels);
     $owner = User::factory()->create(['account_id' => $account->id]);
@@ -249,7 +249,7 @@ test('the preview endpoint answers not found when Stripe cannot price it', funct
         ->assertNotFound();
 });
 
-test('the billing page still opens without the monthly price when Stripe cannot price it', function () {
+test('the billing page still opens without the monthly price when Stripe cannot price it', function (): void {
     PreviewingChannelSubscription::$fails = true;
     $account = previewAccount(Slug::Channels);
     $owner = User::factory()->create(['account_id' => $account->id]);
@@ -267,7 +267,7 @@ test('the billing page still opens without the monthly price when Stripe cannot 
         ));
 });
 
-test('a member cannot read the preview', function () {
+test('a member cannot read the preview', function (): void {
     $account = previewAccount(Slug::Channels);
     $owner = User::factory()->create(['account_id' => $account->id]);
     $account->update(['owner_id' => $owner->id]);
@@ -279,7 +279,7 @@ test('a member cannot read the preview', function () {
         ->assertForbidden();
 });
 
-test('the preview needs a channel count', function () {
+test('the preview needs a channel count', function (): void {
     $account = previewAccount(Slug::Channels);
     $owner = User::factory()->create(['account_id' => $account->id]);
     $account->update(['owner_id' => $owner->id]);
@@ -292,7 +292,7 @@ test('the preview needs a channel count', function () {
         ->assertJsonValidationErrors('channels');
 });
 
-test('a self-hosted install has no price to preview, even with a subscription on record', function () {
+test('a self-hosted install has no price to preview, even with a subscription on record', function (): void {
     config(['trypost.self_hosted' => true]);
 
     expect(app(PreviewChannelCharge::class)->execute(previewAccount(Slug::Channels), 7))->toBeNull()

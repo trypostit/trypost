@@ -30,7 +30,7 @@ use App\Services\Inbox\InboxDrivers;
 use App\Support\Inbox\InboxMediaSlots;
 use Carbon\CarbonImmutable;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->account = SocialAccount::factory()->googleBusiness()->create(['platform_user_id' => 'locations/987654321']);
 });
 
@@ -82,7 +82,7 @@ function inboxReviewIncoming(?ReviewReplyState $replyState = null, string $reply
     return [$review, $reply];
 }
 
-test('a review stores its reviewer, rating and reply state', function () {
+test('a review stores its reviewer, rating and reply state', function (): void {
     [$review, $reply] = inboxReviewIncoming(ReviewReplyState::Pending);
 
     UpsertInboxMessage::execute($this->account, $review);
@@ -99,7 +99,7 @@ test('a review stores its reviewer, rating and reply state', function () {
     expect($stored->review_reply_state)->toBe(ReviewReplyState::Pending);
 });
 
-test('a rejected review reply reopens the review', function () {
+test('a rejected review reply reopens the review', function (): void {
     [$review, $reply] = inboxReviewIncoming(ReviewReplyState::Pending);
     UpsertInboxMessage::execute($this->account, $review);
     UpsertInboxMessage::execute($this->account, $reply);
@@ -113,7 +113,7 @@ test('a rejected review reply reopens the review', function () {
         ->and(InboxMessage::query()->where('direction', MessageDirection::Inbound->value)->sole()->answered_at)->toBeNull();
 });
 
-test('replacing a review reply keeps one row with the new text', function () {
+test('replacing a review reply keeps one row with the new text', function (): void {
     [$review, $reply] = inboxReviewIncoming(ReviewReplyState::Rejected, 'Old reply');
     UpsertInboxMessage::execute($this->account, $review);
     UpsertInboxMessage::execute($this->account, $reply)->forceFill(['policy_violation' => 'OBSCENITY_AND_PROFANITY'])->save();
@@ -150,7 +150,7 @@ test('replacing a review reply keeps one row with the new text', function () {
         ->and($outbound->policy_violation)->toBeNull();
 });
 
-test('a review reply replaced on Google takes its new text, state and time on the next read', function () {
+test('a review reply replaced on Google takes its new text, state and time on the next read', function (): void {
     [$review, $reply] = inboxReviewIncoming(ReviewReplyState::Pending, 'Old reply', inboxTime('12:00', -1));
     UpsertInboxMessage::execute($this->account, $review);
     UpsertInboxMessage::execute($this->account, $reply);
@@ -164,7 +164,7 @@ test('a review reply replaced on Google takes its new text, state and time on th
         ->and($outbound->platform_created_at->toDateTimeString())->toBe(inboxTime('08:30')->toDateTimeString());
 });
 
-test('a review keeps the time it was first written when Google reads it again', function () {
+test('a review keeps the time it was first written when Google reads it again', function (): void {
     [$review] = inboxReviewIncoming();
     UpsertInboxMessage::execute($this->account, $review);
 
@@ -174,7 +174,7 @@ test('a review keeps the time it was first written when Google reads it again', 
     expect(InboxMessage::query()->sole()->platform_created_at->toDateTimeString())->toBe(inboxTime('10:00', -1)->toDateTimeString());
 });
 
-test('a refusal with a reset time defers the next sync until then', function () {
+test('a refusal with a reset time defers the next sync until then', function (): void {
     setInboxNetworksEnabled(true);
     $resetAt = now()->addHours(5)->toImmutable();
     $exception = new YouTubePublishException(userMessage: 'quota', category: ErrorCategory::RateLimit, platformErrorCode: 'quotaExceeded');
@@ -194,7 +194,7 @@ test('a refusal with a reset time defers the next sync until then', function () 
     expect(InboxSyncState::query()->sole()->next_sync_at->getTimestamp())->toBe($resetAt->getTimestamp());
 });
 
-test('the message resource exposes the reply state and the policy violation', function () {
+test('the message resource exposes the reply state and the policy violation', function (): void {
     $message = InboxMessage::factory()->outbound()->for(InboxConversation::factory()->state(['kind' => ConversationKind::Review]), 'conversation')->create([
         'review_reply_state' => ReviewReplyState::Rejected,
         'policy_violation' => 'OBSCENITY_AND_PROFANITY',
@@ -206,13 +206,13 @@ test('the message resource exposes the reply state and the policy violation', fu
         ->and($json['policy_violation'])->toBe('OBSCENITY_AND_PROFANITY');
 });
 
-test('the message resource leaves the review fields out of a message that is not in a review', function () {
+test('the message resource leaves the review fields out of a message that is not in a review', function (): void {
     $json = (new InboxMessageResource(InboxMessage::factory()->outbound()->create()))->resolve();
 
     expect($json)->not->toHaveKeys(['review_reply_state', 'policy_violation', 'rejection_reason']);
 });
 
-test('a rejected reply explains in the user language why Google refused it', function (?string $violation, string $key) {
+test('a rejected reply explains in the user language why Google refused it', function (?string $violation, string $key): void {
     $message = InboxMessage::factory()->outbound()->for(InboxConversation::factory()->state(['kind' => ConversationKind::Review]), 'conversation')->create([
         'review_reply_state' => ReviewReplyState::Rejected,
         'policy_violation' => $violation,
@@ -234,7 +234,7 @@ test('a rejected reply explains in the user language why Google refused it', fun
     'no reason given' => [null, 'policy'],
 ]);
 
-test('every documented policy violation has a reason', function () {
+test('every documented policy violation has a reason', function (): void {
     $documented = [
         'ACCOUNT_RESTRICTED_AND_SUSPENDED',
         'ACCOUNT_RESTRICTED_AND_EDIT_REJECTED',
@@ -285,17 +285,17 @@ test('every documented policy violation has a reason', function () {
         ->and(collect(PolicyViolation::cases())->map(fn (PolicyViolation $violation): string => $violation->value)->all())->toEqualCanonicalizing($documented);
 });
 
-test('fake engagement reads as a policy refusal', function () {
+test('fake engagement reads as a policy refusal', function (): void {
     expect(PolicyViolation::FakeEngagement->rejectionReason())->toBe(ReviewRejectionReason::Policy);
 });
 
-test('a reply that is not rejected carries no reason', function () {
+test('a reply that is not rejected carries no reason', function (): void {
     $message = InboxMessage::factory()->outbound()->for(InboxConversation::factory()->state(['kind' => ConversationKind::Review]), 'conversation')->create(['review_reply_state' => ReviewReplyState::Pending]);
 
     expect((new InboxMessageResource($message))->resolve()['rejection_reason'])->toBeNull();
 });
 
-test('a removed review reply reopens the review', function () {
+test('a removed review reply reopens the review', function (): void {
     [$review, $reply] = inboxReviewIncoming(ReviewReplyState::Approved);
     UpsertInboxMessage::execute($this->account, $review);
     UpsertInboxMessage::execute($this->account, $reply);
@@ -307,7 +307,7 @@ test('a removed review reply reopens the review', function () {
         ->and(InboxMessage::query()->where('direction', MessageDirection::Inbound->value)->sole()->answered_at)->toBeNull();
 });
 
-test('a reply sent again after the old one was removed is visible and answers the review', function () {
+test('a reply sent again after the old one was removed is visible and answers the review', function (): void {
     [$review, $reply] = inboxReviewIncoming(ReviewReplyState::Approved);
     UpsertInboxMessage::execute($this->account, $review);
     UpsertInboxMessage::execute($this->account, $reply);
@@ -343,7 +343,7 @@ test('a reply sent again after the old one was removed is visible and answers th
         ->and(InboxConversation::query()->sole()->open_count)->toBe(0);
 });
 
-test('a reply the next read brings back after a removal is visible again', function () {
+test('a reply the next read brings back after a removal is visible again', function (): void {
     [$review, $reply] = inboxReviewIncoming(ReviewReplyState::Approved);
     UpsertInboxMessage::execute($this->account, $review);
     UpsertInboxMessage::execute($this->account, $reply);

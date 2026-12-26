@@ -14,7 +14,7 @@ use App\Models\Workspace;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $user = User::factory()->create();
@@ -43,7 +43,7 @@ beforeEach(function () {
     $this->actingAs($user);
 });
 
-test('the followers and posts charts keep their dates readable', function (string $button, string $chart, int $days, int $width) {
+test('the followers and posts charts keep their dates readable', function (string $button, string $chart, int $days, int $width): void {
     $start = $this->today->subDays($days - 1);
     $page = visit(route('app.insights', ['start' => $start->toDateString(), 'end' => $this->today->toDateString()]))->resize($width, 844);
     waitFor($page, $button);
@@ -59,7 +59,7 @@ test('the followers and posts charts keep their dates readable', function (strin
     'posts' => ['@posts-stacked', '@posts-unovis-chart'],
 ])->with(['a week' => 7, 'a month' => 30])->with(['phone' => 390, 'desktop' => 1280]);
 
-test('the posts chart names the months of a long range', function (int $width) {
+test('the posts chart names the months of a long range', function (int $width): void {
     $start = $this->today->subDays(299);
     $page = visit(route('app.insights', ['start' => $start->toDateString(), 'end' => $this->today->toDateString()]))->resize($width, 844);
     waitFor($page, '@posts-stacked');
@@ -70,7 +70,7 @@ test('the posts chart names the months of a long range', function (int $width) {
         ->and($dates->first())->toBe($start->format('M Y'));
 })->with(['phone' => 390, 'desktop' => 1280]);
 
-test('the posts chart names the whole week in its tooltip', function () {
+test('the posts chart names the whole week in its tooltip', function (): void {
     $page = visit(route('app.insights', ['start' => $this->today->subDays(29)->toDateString(), 'end' => $this->today->toDateString()]));
     waitFor($page, '@posts-stacked');
     $page->click('@posts-stacked');

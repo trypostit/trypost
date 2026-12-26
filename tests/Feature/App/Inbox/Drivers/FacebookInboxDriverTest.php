@@ -25,7 +25,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $this->graph = config('trypost.platforms.facebook.graph_api');
     $this->account = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
@@ -60,11 +60,11 @@ function facebookComment(string $id, ?string $parent = null): IncomingMessage
     );
 }
 
-test('facebook pages use the facebook driver', function () {
+test('facebook pages use the facebook driver', function (): void {
     expect(app(InboxDrivers::class)->forPlatform(Platform::Facebook))->toBeInstanceOf(FacebookInboxDriver::class);
 });
 
-test('poll reads every level of comments on recent posts', function () {
+test('poll reads every level of comments on recent posts', function (): void {
     Http::fake([
         "{$this->graph}/page-1/published_posts*" => Http::response(['data' => [[
             'id' => 'page-1_post-1',
@@ -99,7 +99,7 @@ test('poll reads every level of comments on recent posts', function () {
         && (int) data_get($request->data(), 'limit') === 50);
 });
 
-test('a busy post pages its comments newest first and stops at the page cap', function () {
+test('a busy post pages its comments newest first and stops at the page cap', function (): void {
     $page = 0;
     Http::fake([
         "{$this->graph}/page-1/published_posts*" => Http::response(['data' => [[
@@ -125,7 +125,7 @@ test('a busy post pages its comments newest first and stops at the page cap', fu
         && data_get($request->data(), 'after') === 'after-9');
 });
 
-test('a top-level webhook comment has no parent and only names its post', function () {
+test('a top-level webhook comment has no parent and only names its post', function (): void {
     Http::fake();
 
     $events = $this->driver->webhookEvents($this->account, facebookFeedValue());
@@ -143,7 +143,7 @@ test('a top-level webhook comment has no parent and only names its post', functi
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'page-1_post-1'));
 });
 
-test('a webhook reply keeps its parent', function () {
+test('a webhook reply keeps its parent', function (): void {
     Http::fake();
 
     $events = $this->driver->webhookEvents($this->account, facebookFeedValue(['comment_id' => 'post-1_c2', 'parent_id' => 'post-1_c1']));
@@ -151,7 +151,7 @@ test('a webhook reply keeps its parent', function () {
     expect($events->messages[0]->platformParentId)->toBe('post-1_c1');
 });
 
-test('a remove or delete webhook removes the comment', function (string $verb) {
+test('a remove or delete webhook removes the comment', function (string $verb): void {
     Http::preventStrayRequests();
 
     $events = $this->driver->webhookEvents($this->account, facebookFeedValue(['verb' => $verb]));
@@ -160,7 +160,7 @@ test('a remove or delete webhook removes the comment', function (string $verb) {
         ->and($events->messages)->toBe([]);
 })->with(['remove', 'delete']);
 
-test('hide and unhide only move the hidden state, never the message', function (string $verb, array $hidden, array $shown) {
+test('hide and unhide only move the hidden state, never the message', function (string $verb, array $hidden, array $shown): void {
     Http::preventStrayRequests();
 
     $events = $this->driver->webhookEvents($this->account, facebookFeedValue(['verb' => $verb, 'from' => ['id' => 'page-1', 'name' => 'Acme']]));
@@ -174,7 +174,7 @@ test('hide and unhide only move the hidden state, never the message', function (
     'unhide' => ['unhide', [], ['post-1_c1']],
 ]);
 
-test('likes are ignored', function () {
+test('likes are ignored', function (): void {
     Http::preventStrayRequests();
 
     $events = $this->driver->webhookEvents($this->account, facebookFeedValue(['item' => 'like']));
@@ -184,7 +184,7 @@ test('likes are ignored', function () {
         ->and($events->hiddenIds)->toBe([]);
 });
 
-test('comments by the page are outbound', function () {
+test('comments by the page are outbound', function (): void {
     Http::fake();
 
     $events = $this->driver->webhookEvents($this->account, facebookFeedValue(['from' => ['id' => 'page-1', 'name' => 'Acme']]));
@@ -192,7 +192,7 @@ test('comments by the page are outbound', function () {
     expect($events->messages[0]->direction)->toBe(MessageDirection::Outbound);
 });
 
-test('a webhook comment reads only its author picture, once per author', function () {
+test('a webhook comment reads only its author picture, once per author', function (): void {
     UpsertInboxMessage::execute($this->account, facebookComment('post-1_c0'));
     Http::preventStrayRequests();
     Http::fake(["{$this->graph}/post-1_c1*" => Http::response(['from' => ['id' => 'user-9', 'picture' => ['data' => ['is_silhouette' => false, 'url' => 'https://lookaside.example/ana.jpg']]], 'id' => 'post-1_c1'])]);
@@ -206,7 +206,7 @@ test('a webhook comment reads only its author picture, once per author', functio
     Http::assertSent(fn (Request $request): bool => str_contains(urldecode($request->url()), 'from{picture.type(large)}'));
 });
 
-test('a webhook comment whose author picture cannot be read still lands', function () {
+test('a webhook comment whose author picture cannot be read still lands', function (): void {
     Http::fake(["{$this->graph}/*" => Http::response(['error' => ['code' => 100, 'error_subcode' => 33, 'message' => 'Unsupported get request']], 400)]);
 
     $messages = $this->driver->webhookEvents($this->account, facebookFeedValue())->messages;
@@ -216,7 +216,7 @@ test('a webhook comment whose author picture cannot be read still lands', functi
         ->and($messages[0]->authorAvatarUrl)->toBeNull();
 });
 
-test('a reply goes to the top-level comment', function () {
+test('a reply goes to the top-level comment', function (): void {
     UpsertInboxMessage::execute($this->account, facebookComment('post-1_c1'));
     $child = UpsertInboxMessage::execute($this->account, facebookComment('post-1_c2', 'post-1_c1'));
     Http::fake(["{$this->graph}/post-1_c1/comments" => Http::response(['id' => 'post-1_c3'])]);
@@ -227,7 +227,7 @@ test('a reply goes to the top-level comment', function () {
     expect($sent->platformMessageId)->toBe('post-1_c3');
 });
 
-test('subscribing installs the app on the page for feed and mentions', function () {
+test('subscribing installs the app on the page for feed and mentions', function (): void {
     enableInboxOnlyFor(Platform::Facebook, InboxTab::Comments, InboxTab::Mentions);
     Http::fake(["{$this->graph}/page-1/subscribed_apps*" => Http::response(['success' => true])]);
 
@@ -238,13 +238,13 @@ test('subscribing installs the app on the page for feed and mentions', function 
         && $request['access_token'] === $this->account->access_token);
 });
 
-test('a refused page subscription throws', function () {
+test('a refused page subscription throws', function (): void {
     Http::fake(["{$this->graph}/page-1/subscribed_apps*" => Http::response(['success' => false])]);
 
     $this->driver->subscribeWebhooks($this->account);
 })->throws(FacebookPublishException::class);
 
-test('an edited comment webhook updates the stored body', function () {
+test('an edited comment webhook updates the stored body', function (): void {
     Http::fake();
     UpsertInboxMessages::execute($this->account, $this->driver->webhookEvents($this->account, facebookFeedValue())->messages);
 
@@ -254,12 +254,12 @@ test('an edited comment webhook updates the stored body', function () {
         ->and(InboxMessage::query()->value('body'))->toBe('Great news, edited');
 });
 
-test('a facebook reply prefills no mention and takes the account\'s content limit', function () {
+test('a facebook reply prefills no mention and takes the account\'s content limit', function (): void {
     expect($this->driver->prefillsMention())->toBeFalse()
         ->and($this->driver->replyLimit($this->account)->max)->toBe($this->account->maxContentLength());
 });
 
-test('a reply keeps the publishing timeout rather than the inbox one', function () {
+test('a reply keeps the publishing timeout rather than the inbox one', function (): void {
     config()->set('trypost.inbox.http_timeout_seconds', 7);
     $timeouts = collect();
     Http::fake(function (Request $request, array $options) use ($timeouts) {
@@ -274,7 +274,7 @@ test('a reply keeps the publishing timeout rather than the inbox one', function 
     expect($timeouts->all())->toBe([120]);
 });
 
-test('poll follows the publications pages and reads at most the 100 newest posts', function () {
+test('poll follows the publications pages and reads at most the 100 newest posts', function (): void {
     $page = 0;
     Http::fake([
         "{$this->graph}/page-1/published_posts*" => function () use (&$page) {
@@ -301,7 +301,7 @@ test('poll follows the publications pages and reads at most the 100 newest posts
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), 'published_posts') && data_get($request->data(), 'after') === 'posts-1');
 });
 
-test('a feed change that is not a comment event is ignored', function (array $overrides) {
+test('a feed change that is not a comment event is ignored', function (array $overrides): void {
     Http::preventStrayRequests();
 
     $events = $this->driver->webhookEvents($this->account, array_replace(facebookFeedValue(), $overrides));
@@ -316,7 +316,7 @@ test('a feed change that is not a comment event is ignored', function (array $ov
     'an unknown verb' => [['verb' => 'block']],
 ]);
 
-test('a webhook comment keeps the time Meta sent, as a number or a date, and takes now without one', function (mixed $createdTime, CarbonImmutable $expected) {
+test('a webhook comment keeps the time Meta sent, as a number or a date, and takes now without one', function (mixed $createdTime, CarbonImmutable $expected): void {
     Http::fake(["{$this->graph}/user-9*" => Http::response(['picture' => ['data' => ['is_silhouette' => true]]])]);
     $this->travelTo(inboxTime('12:00'));
 
@@ -329,7 +329,7 @@ test('a webhook comment keeps the time Meta sent, as a number or a date, and tak
     'missing' => fn (): array => [null, inboxTime('12:00')],
 ]);
 
-test('subscribing without the mentions tab installs the app for the feed only', function () {
+test('subscribing without the mentions tab installs the app for the feed only', function (): void {
     enableInboxOnlyFor(Platform::Facebook, InboxTab::Comments);
     Http::fake(["{$this->graph}/page-1/subscribed_apps*" => Http::response(['success' => true])]);
 
@@ -338,7 +338,7 @@ test('subscribing without the mentions tab installs the app for the feed only', 
     Http::assertSent(fn (Request $request): bool => $request->method() === 'POST' && $request['subscribed_fields'] === 'feed');
 });
 
-test('a post graph no longer shows is skipped while the page itself still reads', function () {
+test('a post graph no longer shows is skipped while the page itself still reads', function (): void {
     Http::fake([
         "{$this->graph}/page-1/published_posts*" => Http::response(['data' => [
             ['id' => 'page-1_gone', 'message' => 'Deleted', 'created_time' => now()->subDays(2)->toIso8601String()],
@@ -358,7 +358,7 @@ test('a post graph no longer shows is skipped while the page itself still reads'
     Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), "{$this->graph}/me"));
 });
 
-test('a post refused as missing fails the poll when the page itself no longer reads', function () {
+test('a post refused as missing fails the poll when the page itself no longer reads', function (): void {
     Http::fake([
         "{$this->graph}/page-1/published_posts*" => Http::response(['data' => [
             ['id' => 'page-1_post-1', 'message' => 'Our news', 'created_time' => now()->subDays(2)->toIso8601String()],

@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake(null, ['url' => 'https://cdn.example.com']);
     Queue::fake();
 
@@ -120,7 +120,7 @@ function tooWideForInstagramFeed(): string
     ]);
 }
 
-test('the web schedule rejects an instagram feed image wider than 1.91 with a per-network message', function (string $status) {
+test('the web schedule rejects an instagram feed image wider than 1.91 with a per-network message', function (string $status): void {
     $upload = uploadAspectTestImage($this->user, 2000, 1000);
     $post = aspectTestPost($this->workspace, $this->user, $this->instagram, $upload, ContentType::InstagramFeed);
 
@@ -138,7 +138,7 @@ test('the web schedule rejects an instagram feed image wider than 1.91 with a pe
         ->and($post->fresh()->status)->toBe(Status::Draft);
 })->with([Status::Scheduled->value, Status::Publishing->value]);
 
-test('the web schedule accepts a 4:5 instagram feed image', function () {
+test('the web schedule accepts a 4:5 instagram feed image', function (): void {
     $upload = uploadAspectTestImage($this->user, 1080, 1350);
     $post = aspectTestPost($this->workspace, $this->user, $this->instagram, $upload, ContentType::InstagramFeed);
 
@@ -152,7 +152,7 @@ test('the web schedule accepts a 4:5 instagram feed image', function () {
     expect($post->fresh()->status)->toBe(Status::Scheduled);
 });
 
-test('the web schedule refuses an instagram feed image a hair wider than 1.91', function () {
+test('the web schedule refuses an instagram feed image a hair wider than 1.91', function (): void {
     $upload = uploadAspectTestImage($this->user, 1200, 628);
     $post = aspectTestPost($this->workspace, $this->user, $this->instagram, $upload, ContentType::InstagramFeed);
 
@@ -171,7 +171,7 @@ test('the web schedule refuses an instagram feed image a hair wider than 1.91', 
         ->and($post->fresh()->status)->toBe(Status::Draft);
 });
 
-test('client-sent dimensions never override the stored row', function () {
+test('client-sent dimensions never override the stored row', function (): void {
     $upload = uploadAspectTestImage($this->user, 2000, 1000);
     $post = aspectTestPost($this->workspace, $this->user, $this->instagram, $upload, ContentType::InstagramFeed);
     $item = MediaItem::fromMedia($upload)->toArray();
@@ -188,7 +188,7 @@ test('client-sent dimensions never override the stored row', function () {
         ->and($post->fresh()->status)->toBe(Status::Draft);
 });
 
-test('an instagram story fits any image into the frame', function () {
+test('an instagram story fits any image into the frame', function (): void {
     $upload = uploadAspectTestImage($this->user, 2000, 1000);
     $post = aspectTestPost($this->workspace, $this->user, $this->instagram, $upload, ContentType::InstagramStory);
 
@@ -202,7 +202,7 @@ test('an instagram story fits any image into the frame', function () {
     expect($post->fresh()->status)->toBe(Status::Scheduled);
 });
 
-test('the rest api rejects a too-wide instagram feed image on create and update', function () {
+test('the rest api rejects a too-wide instagram feed image on create and update', function (): void {
     $headers = ['Authorization' => 'Bearer '.createApiTestToken(['workspace' => $this->workspace])['plain_token']];
     $wide = aspectTestAsset($this->workspace, 2000, 1000, ['width' => 2000, 'height' => 1000]);
 
@@ -224,7 +224,7 @@ test('the rest api rejects a too-wide instagram feed image on create and update'
     expect($post->fresh()->status)->toBe(Status::Draft);
 });
 
-test('the rest api accepts a 4:5 instagram feed image', function () {
+test('the rest api accepts a 4:5 instagram feed image', function (): void {
     $headers = ['Authorization' => 'Bearer '.createApiTestToken(['workspace' => $this->workspace])['plain_token']];
     $portrait = aspectTestAsset($this->workspace, 1080, 1350, ['width' => 1080, 'height' => 1350]);
 
@@ -237,7 +237,7 @@ test('the rest api accepts a 4:5 instagram feed image', function () {
     ])->assertCreated();
 });
 
-test('mcp scheduling and publishing reject the stored too-wide image with the same message', function () {
+test('mcp scheduling and publishing reject the stored too-wide image with the same message', function (): void {
     $wide = aspectTestAsset($this->workspace, 2000, 1000, ['width' => 2000, 'height' => 1000]);
     $post = aspectTestPost($this->workspace, $this->user, $this->instagram, $wide, ContentType::InstagramFeed);
 
@@ -253,7 +253,7 @@ test('mcp scheduling and publishing reject the stored too-wide image with the sa
     expect($post->fresh()->status)->toBe(Status::Draft);
 });
 
-test('the stored-post publish guard takes an instagram carousel of 20 and refuses 21', function () {
+test('the stored-post publish guard takes an instagram carousel of 20 and refuses 21', function (): void {
     $carousel = fn (int $count): Post => Post::factory()->forAccount($this->instagram, ContentType::InstagramFeed)->create([
         'user_id' => $this->user->id,
         'status' => Status::Draft,
@@ -269,7 +269,7 @@ test('the stored-post publish guard takes an instagram carousel of 20 and refuse
         ->toThrow(ValidationException::class, __('posts.form.warnings.max_files_exceeded', ['max' => 20, 'current' => 21]));
 });
 
-test('the stored-post publish guard rejects the too-wide image', function () {
+test('the stored-post publish guard rejects the too-wide image', function (): void {
     $wide = aspectTestAsset($this->workspace, 2000, 1000, ['width' => 2000, 'height' => 1000]);
     $post = aspectTestPost($this->workspace, $this->user, $this->instagram, $wide, ContentType::InstagramFeed);
 
@@ -277,7 +277,7 @@ test('the stored-post publish guard rejects the too-wide image', function () {
         ->toThrow(ValidationException::class, tooWideForInstagramFeed());
 });
 
-test('a row without dimensions is measured from its file and written back', function () {
+test('a row without dimensions is measured from its file and written back', function (): void {
     $wide = aspectTestAsset($this->workspace, 2000, 1000);
     $post = aspectTestPost($this->workspace, $this->user, $this->instagram, $wide, ContentType::InstagramFeed);
 
@@ -287,7 +287,7 @@ test('a row without dimensions is measured from its file and written back', func
     expect($wide->fresh()->meta)->toMatchArray(['width' => 2000, 'height' => 1000]);
 });
 
-test('an unreadable row skips the dimension check', function () {
+test('an unreadable row skips the dimension check', function (): void {
     $broken = Media::factory()->temporaryUpload($this->workspace)->create(['meta' => []]);
     $post = aspectTestPost($this->workspace, $this->user, $this->instagram, $broken, ContentType::InstagramFeed);
 
@@ -296,7 +296,7 @@ test('an unreadable row skips the dimension check', function () {
     expect($broken->fresh()->meta)->toBe([]);
 });
 
-test('google business rejects an image under 250 px on its short edge', function () {
+test('google business rejects an image under 250 px on its short edge', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     $small = aspectTestAsset($this->workspace, 200, 200, ['width' => 200, 'height' => 200]);
     $post = aspectTestPost($this->workspace, $this->user, $account, $small, ContentType::GoogleBusinessPost);
@@ -311,12 +311,12 @@ test('google business rejects an image under 250 px on its short edge', function
         ->toThrow(ValidationException::class, $message);
 });
 
-test('the destination names the network and the post type', function () {
+test('the destination names the network and the post type', function (): void {
     expect(ContentType::InstagramFeed->destinationLabel())->toBe('Instagram · Feed Post')
         ->and(ContentType::GoogleBusinessPost->destinationLabel())->toBe('Google Business · Post');
 });
 
-test('a legacy aspect ratio no longer lets a too-wide instagram feed image through on web, api and mcp', function (string $legacyRatio) {
+test('a legacy aspect ratio no longer lets a too-wide instagram feed image through on web, api and mcp', function (string $legacyRatio): void {
     $upload = uploadAspectTestImage($this->user, 2000, 1000);
     $post = aspectTestPost($this->workspace, $this->user, $this->instagram, $upload, ContentType::InstagramFeed, ['aspect_ratio' => $legacyRatio]);
 
@@ -362,7 +362,7 @@ test('a legacy aspect ratio no longer lets a too-wide instagram feed image throu
     expect($stored->fresh()->status)->toBe(Status::Draft);
 })->with(['1:1', '4:5', '16:9', 'original']);
 
-test('the web schedule still refuses a ratio-breaking composer item that carries a non-null upload_token', function () {
+test('the web schedule still refuses a ratio-breaking composer item that carries a non-null upload_token', function (): void {
     $upload = aspectTestAsset($this->workspace, 500, 1000, ['width' => 500, 'height' => 1000]);
     $post = aspectTestPost($this->workspace, $this->user, $this->instagram, $upload, ContentType::InstagramFeed);
 
@@ -379,7 +379,7 @@ test('the web schedule still refuses a ratio-breaking composer item that carries
         ->and($post->fresh()->status)->toBe(Status::Draft);
 });
 
-test('a facebook post schedules an image of any ratio on web, api and mcp', function (int $width, int $height) {
+test('a facebook post schedules an image of any ratio on web, api and mcp', function (int $width, int $height): void {
     $facebook = SocialAccount::factory()->facebook()->create(['workspace_id' => $this->workspace->id]);
     $upload = uploadAspectTestImage($this->user, $width, $height);
     $post = aspectTestPost($this->workspace, $this->user, $facebook, $upload, ContentType::FacebookPost);
@@ -421,7 +421,7 @@ test('a facebook post schedules an image of any ratio on web, api and mcp', func
     'very wide' => [3200, 800],
 ]);
 
-test('a sideways phone photo is measured as people see it', function () {
+test('a sideways phone photo is measured as people see it', function (): void {
     $tall = uploadAspectTestBytes($this->user, sidewaysJpeg(1350, 1080));
     $wide = uploadAspectTestBytes($this->user, sidewaysJpeg(1000, 2000));
 
@@ -436,7 +436,7 @@ test('a sideways phone photo is measured as people see it', function () {
         ->toThrow(ValidationException::class, tooWideForInstagramFeed());
 });
 
-test('a row measured on demand applies the exif orientation', function () {
+test('a row measured on demand applies the exif orientation', function (): void {
     $asset = Media::factory()->temporaryUpload($this->workspace)->create(['meta' => []]);
     Storage::put($asset->path, sidewaysJpeg(1000, 2000));
     $post = aspectTestPost($this->workspace, $this->user, $this->instagram, $asset, ContentType::InstagramFeed);
@@ -447,7 +447,7 @@ test('a row measured on demand applies the exif orientation', function () {
     expect($asset->fresh()->meta)->toMatchArray(['width' => 2000, 'height' => 1000]);
 });
 
-test('the media kind comes from the stored row, not the request', function () {
+test('the media kind comes from the stored row, not the request', function (): void {
     $wide = aspectTestAsset($this->workspace, 2000, 1000, ['width' => 2000, 'height' => 1000]);
     $item = [...MediaItem::fromMedia($wide)->toArray(), 'type' => null, 'mime_type' => 'application/x-unknown', 'original_filename' => 'blob', 'path' => 'blob'];
 
@@ -458,7 +458,7 @@ test('the media kind comes from the stored row, not the request', function () {
     ))->toBe(['media' => tooWideForInstagramFeed()]);
 });
 
-test('telegram limits the ratio of photos only', function () {
+test('telegram limits the ratio of photos only', function (): void {
     $account = SocialAccount::factory()->telegram()->create(['workspace_id' => $this->workspace->id]);
     $strip = aspectTestAsset($this->workspace, 3000, 100, ['width' => 3000, 'height' => 100]);
     $video = Media::factory()->video()->temporaryUpload($this->workspace)->create(['meta' => ['width' => 3000, 'height' => 100, 'duration' => 5]]);
@@ -471,12 +471,12 @@ test('telegram limits the ratio of photos only', function () {
     PostStatusRules::assertStoredPostPublishable($videoPost);
 });
 
-test('an upload stores the dimensions measured from its bytes', function () {
+test('an upload stores the dimensions measured from its bytes', function (): void {
     expect(uploadAspectTestImage($this->user, 2000, 1000)->meta)
         ->toMatchArray(['width' => 2000, 'height' => 1000]);
 });
 
-test('a facebook story schedules an image of any ratio, fitted into the frame at publish', function (int $width, int $height) {
+test('a facebook story schedules an image of any ratio, fitted into the frame at publish', function (int $width, int $height): void {
     $facebook = SocialAccount::factory()->facebook()->create(['workspace_id' => $this->workspace->id]);
     $upload = uploadAspectTestImage($this->user, $width, $height);
     $post = aspectTestPost($this->workspace, $this->user, $facebook, $upload, ContentType::FacebookStory);

@@ -17,7 +17,7 @@ use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
 use Laravel\Pennant\Feature;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
@@ -38,7 +38,7 @@ function connectRedirectScopes(string $location): array
         ->all();
 }
 
-test('connect asks for required scopes even when the env leaves them out', function (Platform $platform, string $route, array $required, ?string $leftOut = null, array $settings = []) {
+test('connect asks for required scopes even when the env leaves them out', function (Platform $platform, string $route, array $required, ?string $leftOut = null, array $settings = []): void {
     config(["trypost.platforms.{$platform->value}.scopes" => ['trypost.sentinel'], ...$settings]);
 
     $scopes = connectRedirectScopes($this->actingAs($this->user)->get(route($route))->headers->get('Location'));
@@ -63,7 +63,7 @@ test('connect asks for required scopes even when the env leaves them out', funct
     'discord' => [Platform::Discord, 'app.social.discord.connect', ['bot', 'identify', 'guilds']],
 ]);
 
-test('google business asks for its configured scopes and the identity and publishing permissions', function (string $configured, array $expected) {
+test('google business asks for its configured scopes and the identity and publishing permissions', function (string $configured, array $expected): void {
     config(['trypost.platforms.google_business.scopes' => data_get(configWith('trypost', ['GOOGLE_BUSINESS_SCOPES' => $configured]), 'platforms.google_business.scopes')]);
 
     $redirect = $this->actingAs($this->user)->get(route('app.social.google-business.connect'));
@@ -80,7 +80,7 @@ test('google business asks for its configured scopes and the identity and publis
     'email URL without profile' => ['https://www.googleapis.com/auth/userinfo.email', ['openid', 'https://www.googleapis.com/auth/userinfo.email', 'https://www.googleapis.com/auth/business.manage']],
 ]);
 
-test('connecting a network asks for the scopes of each inbox tab only while that tab is on', function (Platform $platform) {
+test('connecting a network asks for the scopes of each inbox tab only while that tab is on', function (Platform $platform): void {
     $sharedWithPublishing = [Platform::Mastodon->value => ['read:statuses']];
     $configured = collect(config("trypost.platforms.{$platform->value}.scopes"));
     $first = fn (array $scopes): array => collect($scopes)->map(fn (string|array $scope): string => Arr::first(Arr::wrap($scope)))->all();
@@ -112,7 +112,7 @@ test('connecting a network asks for the scopes of each inbox tab only while that
     ->mapWithKeys(fn (Platform $platform): array => [$platform->value => [$platform]])
     ->all());
 
-test('connecting x asks for direct messages only while the inbox messages tab is on', function () {
+test('connecting x asks for direct messages only while the inbox messages tab is on', function (): void {
     enableInboxOnlyFor(Platform::X, InboxTab::Comments, InboxTab::Mentions);
     $withoutMessages = connectRedirectScopes($this->actingAs($this->user)->get(route('app.social.x.connect'))->headers->get('Location'));
 
@@ -123,7 +123,7 @@ test('connecting x asks for direct messages only while the inbox messages tab is
         ->and($withMessages)->toContain('dm.read', 'dm.write');
 });
 
-test('an account without the inbox flag is asked for no inbox scope when it connects', function () {
+test('an account without the inbox flag is asked for no inbox scope when it connects', function (): void {
     setInboxNetworksEnabled(true);
     defineInboxFlag(false);
 
@@ -135,7 +135,7 @@ test('an account without the inbox flag is asked for no inbox scope when it conn
         ->and($scopes)->not->toContain('instagram_business_manage_messages');
 });
 
-test('an account with the inbox flag is asked for the inbox scopes when it connects', function () {
+test('an account with the inbox flag is asked for the inbox scopes when it connects', function (): void {
     setInboxNetworksEnabled(true);
 
     $redirect = $this->actingAs($this->user)->get(route('app.social.instagram.connect'));
@@ -143,14 +143,14 @@ test('an account with the inbox flag is asked for the inbox scopes when it conne
     expect(connectRedirectScopes($redirect->headers->get('Location')))->toContain('instagram_business_manage_messages');
 });
 
-test('without the inbox flag the consent keeps every scope the network asks for', function (Platform $platform) {
+test('without the inbox flag the consent keeps every scope the network asks for', function (Platform $platform): void {
     setInboxNetworksEnabled(true);
     defineInboxFlag(false);
 
     expect(ChannelPermissions::scopesForConsent($platform, $this->user->account))->toBe(ChannelPermissions::requestedScopes($platform));
 })->with([Platform::Instagram, Platform::InstagramFacebook, Platform::Facebook, Platform::Threads, Platform::X]);
 
-test('a self-hosted account with no stored inbox flag is asked for the inbox scopes, a cloud one is not', function (bool $selfHosted, bool $asked) {
+test('a self-hosted account with no stored inbox flag is asked for the inbox scopes, a cloud one is not', function (bool $selfHosted, bool $asked): void {
     setInboxNetworksEnabled(true);
     Feature::define(Inbox::class);
     Feature::purge('inbox');

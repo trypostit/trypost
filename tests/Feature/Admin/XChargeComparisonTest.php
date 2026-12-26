@@ -38,7 +38,7 @@ function chargeOn(Wallet $wallet, CarbonImmutable $at, Operation $operation, int
     return app(ChargeWallet::class)->execute($wallet->account, $operation, $quantity);
 }
 
-test('a day compares the X charges net of refunds with what X counted', function () {
+test('a day compares the X charges net of refunds with what X counted', function (): void {
     $readCharge = chargeOn($this->wallet, $this->day->addHours(2), Operation::XPostRead, 100);
     chargeOn($this->wallet, $this->day->addHours(3), Operation::XPostCreateWithLink);
     chargeOn($this->wallet, $this->day->addDay()->addHour(), Operation::XPostRead, 10);
@@ -59,7 +59,7 @@ test('a day compares the X charges net of refunds with what X counted', function
     ]]);
 });
 
-test('a reconcile adjustment for reads counts with the read charges, while an admin credit does not count', function () {
+test('a reconcile adjustment for reads counts with the read charges, while an admin credit does not count', function (): void {
     $this->travelTo($this->day->addHours(2));
     WalletLock::run($this->wallet->id, function (Wallet $wallet): void {
         app(RecordWalletEntry::class)->execute($wallet, TransactionType::Adjustment, -5_000, ['operation' => Operation::XPostRead, 'unit_price_micros' => 5_000]);
@@ -70,7 +70,7 @@ test('a reconcile adjustment for reads counts with the read charges, while an ad
         ->toMatchArray(['charged_micros' => 5_000, 'charged_reads_micros' => 5_000]);
 });
 
-test('without X configured the page shows only the charges', function () {
+test('without X configured the page shows only the charges', function (): void {
     chargeOn($this->wallet, $this->day->addHours(2), Operation::XPostRead, 2);
     config()->set('admin.quotas.x.bearer_token', null);
     QuotaSnapshot::put(QuotaSource::X, ['usage' => ['daily_project_usage' => [['date' => $this->day->toDateString(), 'usage' => 70]]]]);
@@ -91,14 +91,14 @@ test('without X configured the page shows only the charges', function () {
             ])));
 });
 
-test('a day X did not report shows no X count', function () {
+test('a day X did not report shows no X count', function (): void {
     QuotaSnapshot::put(QuotaSource::X, ['usage' => ['daily_project_usage' => []]]);
 
     expect(collect(BuildXChargeComparison::execute([$this->day->toDateString()]))->sole())
         ->toMatchArray(['charged_micros' => 0, 'x_debited_micros' => null, 'x_debited' => null, 'difference_micros' => null, 'difference' => null]);
 });
 
-test('the quotas page loads the comparison for every day of the range after it shows', function (array $tab) {
+test('the quotas page loads the comparison for every day of the range after it shows', function (array $tab): void {
     $this->actingAs(admin())
         ->get(route('admin.quotas.index', ['range' => '7d', ...$tab]))
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -111,7 +111,7 @@ test('the quotas page loads the comparison for every day of the range after it s
     'a tab the page does not have' => [['tab' => 'stale']],
 ]);
 
-test('the YouTube tab leaves the X comparison out', function () {
+test('the YouTube tab leaves the X comparison out', function (): void {
     $this->actingAs(admin())
         ->get(route('admin.quotas.index', ['range' => '7d', 'tab' => 'youtube']))
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -119,7 +119,7 @@ test('the YouTube tab leaves the X comparison out', function () {
             ->missing('deferredProps'));
 });
 
-test('with the wallet off the quotas page neither compares charges nor waits for them', function () {
+test('with the wallet off the quotas page neither compares charges nor waits for them', function (): void {
     config()->set('trypost.wallet.enabled', false);
 
     $this->actingAs(admin())

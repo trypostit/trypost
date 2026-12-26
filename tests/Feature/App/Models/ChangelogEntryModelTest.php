@@ -9,11 +9,11 @@ use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Vite;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create(['created_at' => now()->subDays(10)]);
 });
 
-test('published entries are the ones dated today or earlier', function () {
+test('published entries are the ones dated today or earlier', function (): void {
     $today = ChangelogEntry::factory()->create(['published_on' => today()]);
     $beforeSignup = ChangelogEntry::factory()->create(['published_on' => today()->subDays(11)]);
     ChangelogEntry::factory()->create(['published_on' => today()->addDay()]);
@@ -22,7 +22,7 @@ test('published entries are the ones dated today or earlier', function () {
         ->toEqual(collect([$today->id, $beforeSignup->id])->sort()->values()->all());
 });
 
-test('the card may only announce published entries dated since the signup day', function () {
+test('the card may only announce published entries dated since the signup day', function (): void {
     $recent = ChangelogEntry::factory()->create(['published_on' => today()->subDays(3)]);
     $signupDay = ChangelogEntry::factory()->create(['published_on' => today()->subDays(10)]);
     ChangelogEntry::factory()->create(['published_on' => today()->addDay()]);
@@ -32,7 +32,7 @@ test('the card may only announce published entries dated since the signup day', 
         ->toEqual(collect([$recent->id, $signupDay->id])->sort()->values()->all());
 });
 
-test('an entry the user opened is flagged as seen for that user only', function () {
+test('an entry the user opened is flagged as seen for that user only', function (): void {
     $opened = ChangelogEntry::factory()->create();
     $unopened = ChangelogEntry::factory()->create();
     ChangelogEntryView::factory()->create(['changelog_entry_id' => $opened->id, 'user_id' => $this->user->id]);
@@ -44,14 +44,14 @@ test('an entry the user opened is flagged as seen for that user only', function 
         ->and((bool) $seen[$unopened->id])->toBeFalse();
 });
 
-test('entries are ordered newest first', function () {
+test('entries are ordered newest first', function (): void {
     $older = ChangelogEntry::factory()->create(['published_on' => today()->subDays(2)]);
     $newer = ChangelogEntry::factory()->create(['published_on' => today()->subDay()]);
 
     expect(ChangelogEntry::latestFirst()->pluck('id')->all())->toBe([$newer->id, $older->id]);
 });
 
-test('the body renders markdown and strips raw html', function () {
+test('the body renders markdown and strips raw html', function (): void {
     $entry = ChangelogEntry::factory()->make([
         'body' => "Hello **world**\n\n<script>alert(1)</script>\n\n[bad](javascript:alert(1))",
     ]);
@@ -62,7 +62,7 @@ test('the body renders markdown and strips raw html', function () {
         ->not->toContain('javascript:');
 });
 
-test('views go with the user and with the entry', function () {
+test('views go with the user and with the entry', function (): void {
     $entry = ChangelogEntry::factory()->create();
     ChangelogEntryView::factory()->create(['changelog_entry_id' => $entry->id, 'user_id' => $this->user->id]);
     ChangelogEntryView::factory()->create(['changelog_entry_id' => $entry->id]);
@@ -74,7 +74,7 @@ test('views go with the user and with the entry', function () {
     expect(ChangelogEntryView::count())->toBe(0);
 });
 
-test('the cover url is the versioned file from the Vite build, or null when the build has no cover', function () {
+test('the cover url is the versioned file from the Vite build, or null when the build has no cover', function (): void {
     $random = Str::lower(Str::random(8));
     $buildDirectory = "changelog-test-build-{$random}";
     $built = ChangelogEntry::factory()->create(['slug' => '2026-10-01-built']);
@@ -99,7 +99,7 @@ test('the cover url is the versioned file from the Vite build, or null when the 
     }
 });
 
-test('the excerpt is plain text: Markdown and tags stripped, entities decoded, whitespace collapsed, cut at 160 characters', function () {
+test('the excerpt is plain text: Markdown and tags stripped, entities decoded, whitespace collapsed, cut at 160 characters', function (): void {
     $entry = ChangelogEntry::factory()->make(['body' => "Posts & stories with \"quotes\", **bold** and <b>tags</b>.\n\n- One\n- Two"]);
     $long = ChangelogEntry::factory()->make(['body' => Str::repeat('word ', 60)]);
 
@@ -108,7 +108,7 @@ test('the excerpt is plain text: Markdown and tags stripped, entities decoded, w
         ->and($long->excerpt())->toEndWith('...');
 });
 
-test('links in the body open in a new tab, except links to the app itself', function () {
+test('links in the body open in a new tab, except links to the app itself', function (): void {
     config(['app.url' => 'https://app.trypost.test']);
     $entry = ChangelogEntry::factory()->make(['body' => '[Docs](https://docs.trypost.it) and [settings](https://app.trypost.test/settings)']);
 

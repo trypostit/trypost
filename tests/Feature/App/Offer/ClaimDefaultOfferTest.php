@@ -14,7 +14,7 @@ use Illuminate\Support\Str;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->default = Offer::factory()->asDefault()->create(['slug' => 'fm1']);
@@ -36,14 +36,14 @@ function registerWithoutOfferLink(string $email, array $query = []): Account
     return User::query()->where('email', $email)->firstOrFail()->account;
 }
 
-test('a guest who registers without an offer link gets the default', function () {
+test('a guest who registers without an offer link gets the default', function (): void {
     $account = registerWithoutOfferLink('default@example.com');
 
     expect($account->offers()->pluck('offers.id')->all())->toBe([$this->default->id])
         ->and($account->currentOffer()->is($this->default))->toBeTrue();
 });
 
-test('a guest who signs up with google without an offer link gets the default', function () {
+test('a guest who signs up with google without an offer link gets the default', function (): void {
     config(['trypost.google_auth_enabled' => true]);
     $this->get(route('auth.google.redirect'));
 
@@ -60,7 +60,7 @@ test('a guest who signs up with google without an offer link gets the default', 
         ->toBe([$this->default->id]);
 });
 
-test('an offer link wins over the default', function () {
+test('an offer link wins over the default', function (): void {
     $campaign = Offer::factory()->create(['slug' => 'bf26']);
 
     $account = registerWithoutOfferLink('campaign@example.com', ['offer' => 'bf26']);
@@ -68,7 +68,7 @@ test('an offer link wins over the default', function () {
     expect($account->offers()->pluck('offers.id')->all())->toBe([$campaign->id]);
 });
 
-test('a link visited after the default was claimed wins as the latest claim', function () {
+test('a link visited after the default was claimed wins as the latest claim', function (): void {
     Offer::factory()->create(['slug' => 'bf26']);
     $owner = offerTestOwner();
 
@@ -80,7 +80,7 @@ test('a link visited after the default was claimed wins as the latest claim', fu
         ->and($owner->account->currentOffer()->slug)->toBe('bf26');
 });
 
-test('an owner whose only claim ended gets the default', function () {
+test('an owner whose only claim ended gets the default', function (): void {
     $owner = offerTestOwner();
     $owner->account->offers()->attach(Offer::factory()->expired()->create(), ['claimed_at' => now()->subDay()]);
 
@@ -89,7 +89,7 @@ test('an owner whose only claim ended gets the default', function () {
     expect($owner->account->currentOffer()->is($this->default))->toBeTrue();
 });
 
-test('an owner whose only claim was redeemed gets the default', function () {
+test('an owner whose only claim was redeemed gets the default', function (): void {
     $owner = offerTestOwner();
     $owner->account->offers()->attach(Offer::factory()->create(), ['claimed_at' => now()->subDay(), 'redeemed_at' => now()->subDay()]);
 
@@ -98,7 +98,7 @@ test('an owner whose only claim was redeemed gets the default', function () {
     expect($owner->account->currentOffer()->is($this->default))->toBeTrue();
 });
 
-test('an owner with a usable claim does not get the default', function () {
+test('an owner with a usable claim does not get the default', function (): void {
     $owner = offerTestOwner();
     $claimed = Offer::factory()->create();
     $owner->account->offers()->attach($claimed, ['claimed_at' => now()]);
@@ -108,13 +108,13 @@ test('an owner with a usable claim does not get the default', function () {
     expect($owner->account->offers()->pluck('offers.id')->all())->toBe([$claimed->id]);
 });
 
-test('nothing is claimed when no offer is the default', function () {
+test('nothing is claimed when no offer is the default', function (): void {
     $this->default->update(['is_default' => false]);
 
     expect(registerWithoutOfferLink('nodefault@example.com')->offers()->count())->toBe(0);
 });
 
-test('turning the default off keeps it for the owners who claimed it and claims it for nobody after', function () {
+test('turning the default off keeps it for the owners who claimed it and claims it for nobody after', function (): void {
     $before = registerWithoutOfferLink('before@example.com');
     $this->default->update(['is_default' => false]);
     auth()->logout();
@@ -125,7 +125,7 @@ test('turning the default off keeps it for the owners who claimed it and claims 
         ->and($after->offers()->count())->toBe(0);
 });
 
-test('switching the default to another offer keeps the old one for the owners who claimed it', function () {
+test('switching the default to another offer keeps the old one for the owners who claimed it', function (): void {
     $before = registerWithoutOfferLink('before-switch@example.com');
     $this->default->update(['is_default' => false]);
     $next = Offer::factory()->asDefault()->create(['slug' => 'ft7d']);
@@ -137,7 +137,7 @@ test('switching the default to another offer keeps the old one for the owners wh
         ->and($after->currentOffer()->is($next))->toBeTrue();
 });
 
-test('a default that has not started or has ended is not claimed', function (array $dates) {
+test('a default that has not started or has ended is not claimed', function (array $dates): void {
     $this->default->update($dates);
 
     expect(registerWithoutOfferLink('unavailable@example.com')->offers()->count())->toBe(0);
@@ -146,14 +146,14 @@ test('a default that has not started or has ended is not claimed', function (arr
     'ended' => fn (): array => ['starts_at' => now()->subDays(10), 'ends_at' => now()->subDay()],
 ]);
 
-test('a full default is not claimed', function () {
+test('a full default is not claimed', function (): void {
     $this->default->update(['max_redemptions' => 1]);
     $this->default->accounts()->attach(Account::factory()->create(), ['claimed_at' => now(), 'redeemed_at' => now()]);
 
     expect(registerWithoutOfferLink('full@example.com')->offers()->count())->toBe(0);
 });
 
-test('a former customer is not given a first-subscription default', function () {
+test('a former customer is not given a first-subscription default', function (): void {
     $this->default->update(['first_subscription_only' => true]);
     $owner = offerTestOwner();
     offerTestSubscribe($owner->account, 'canceled');
@@ -163,7 +163,7 @@ test('a former customer is not given a first-subscription default', function () 
     expect($owner->account->offers()->count())->toBe(0);
 });
 
-test('an owner with an active subscription does not get the default', function () {
+test('an owner with an active subscription does not get the default', function (): void {
     $owner = offerTestOwner();
     offerTestSubscribe($owner->account);
 
@@ -172,7 +172,7 @@ test('an owner with an active subscription does not get the default', function (
     expect($owner->account->offers()->count())->toBe(0);
 });
 
-test('a member who is not the owner does not get the default for the account', function () {
+test('a member who is not the owner does not get the default for the account', function (): void {
     $owner = offerTestOwner();
     $member = User::factory()->create(['account_id' => $owner->account_id]);
 
@@ -181,7 +181,7 @@ test('a member who is not the owner does not get the default for the account', f
     expect($owner->account->offers()->count())->toBe(0);
 });
 
-test('self-hosted never claims the default', function () {
+test('self-hosted never claims the default', function (): void {
     config(['trypost.self_hosted' => true]);
     $owner = offerTestOwner();
 
@@ -190,7 +190,7 @@ test('self-hosted never claims the default', function () {
     expect($owner->account->offers()->count())->toBe(0);
 });
 
-test('an owner with an active subscription runs no query on offers', function () {
+test('an owner with an active subscription runs no query on offers', function (): void {
     $owner = offerTestOwner();
     offerTestSubscribe($owner->account);
     $statements = collect();
@@ -201,7 +201,7 @@ test('an owner with an active subscription runs no query on offers', function ()
     expect($statements->filter(fn (string $sql): bool => Str::contains($sql, 'offers'))->all())->toBe([]);
 });
 
-test('an admin impersonating an owner does not claim the default for them', function () {
+test('an admin impersonating an owner does not claim the default for them', function (): void {
     $owner = offerTestOwner();
 
     $this->actingAs($owner)
@@ -211,7 +211,7 @@ test('an admin impersonating an owner does not claim the default for them', func
     expect($owner->account->offers()->count())->toBe(0);
 });
 
-test('with no default, an owner without a subscription runs a single query on offers', function () {
+test('with no default, an owner without a subscription runs a single query on offers', function (): void {
     $this->default->update(['is_default' => false]);
     $owner = offerTestOwner();
     $statements = collect();
@@ -222,7 +222,7 @@ test('with no default, an owner without a subscription runs a single query on of
     expect($statements->filter(fn (string $sql): bool => Str::contains($sql, 'offers'))->count())->toBe(1);
 });
 
-test('a link to the default offer, clicked after another offer, wins as the latest claim', function () {
+test('a link to the default offer, clicked after another offer, wins as the latest claim', function (): void {
     $campaign = Offer::factory()->create(['slug' => 'bf26']);
     $owner = offerTestOwner();
     $owner->account->offers()->attach($campaign, ['claimed_at' => now()]);
@@ -233,7 +233,7 @@ test('a link to the default offer, clicked after another offer, wins as the late
     expect($owner->account->currentOffer()->is($this->default))->toBeTrue();
 });
 
-test('marking an offer as the default does not change the offer of accounts that already claimed it', function () {
+test('marking an offer as the default does not change the offer of accounts that already claimed it', function (): void {
     $this->default->update(['is_default' => false]);
     $older = Offer::factory()->create(['slug' => 'bf26']);
     $newer = Offer::factory()->create(['slug' => 'spring']);
@@ -267,7 +267,7 @@ function claimLocksAccount(Closure $claim): bool
     return filled(accountLockLevel($claim));
 }
 
-test('a link claim locks the account, so a default claim in parallel waits for it', function () {
+test('a link claim locks the account, so a default claim in parallel waits for it', function (): void {
     $owner = offerTestOwner();
     Offer::factory()->create(['slug' => 'bf26']);
 
@@ -275,14 +275,14 @@ test('a link claim locks the account, so a default claim in parallel waits for i
         ->and($owner->account->offers()->count())->toBe(1);
 });
 
-test('a default claim locks the account before checking its offers again', function () {
+test('a default claim locks the account before checking its offers again', function (): void {
     $owner = offerTestOwner();
 
     expect(claimLocksAccount(fn () => ClaimOffer::firstOrDefault($owner->account, [])))->toBeTrue()
         ->and($owner->account->currentOffer()->is($this->default))->toBeTrue();
 });
 
-test('the default claim gives up when the account holds a usable offer by the time it gets the lock', function () {
+test('the default claim gives up when the account holds a usable offer by the time it gets the lock', function (): void {
     $owner = offerTestOwner();
     $campaign = Offer::factory()->create(['slug' => 'bf26']);
     $account = $owner->account;
@@ -300,7 +300,7 @@ test('the default claim gives up when the account holds a usable offer by the ti
         ->and($account->offers()->pluck('offers.id')->all())->toBe([$campaign->id]);
 });
 
-test('a link on the owner\'s request is claimed instead of the offer waiting in the session', function () {
+test('a link on the owner\'s request is claimed instead of the offer waiting in the session', function (): void {
     $waiting = Offer::factory()->create(['slug' => 'waiting']);
     $link = Offer::factory()->create(['slug' => 'bf26']);
     $owner = offerTestOwner();
@@ -313,7 +313,7 @@ test('a link on the owner\'s request is claimed instead of the offer waiting in 
     expect($owner->account->offers()->pluck('offers.id')->all())->toBe([$link->id]);
 });
 
-test('an owner whose offer link cannot be claimed sees the default on that same page', function () {
+test('an owner whose offer link cannot be claimed sees the default on that same page', function (): void {
     completeWelcomeThroughSoftware($owner = offerTestOwner());
 
     $this->actingAs($owner->fresh())
@@ -321,7 +321,7 @@ test('an owner whose offer link cannot be claimed sees the default on that same 
         ->assertInertia(fn ($page) => $page->where('offer.key', 'fm1'));
 });
 
-test('an owner whose waiting offer ended sees the default on that same page', function () {
+test('an owner whose waiting offer ended sees the default on that same page', function (): void {
     $ended = Offer::factory()->create(['slug' => 'ended', 'ends_at' => now()->addMinute()]);
     completeWelcomeThroughSoftware($owner = offerTestOwner());
     $this->travel(2)->minutes();
@@ -332,7 +332,7 @@ test('an owner whose waiting offer ended sees the default on that same page', fu
         ->assertInertia(fn ($page) => $page->where('offer.key', 'fm1'));
 });
 
-test('an owner on a no-card trial gets a default that is not for first subscriptions only, for Subscribe now', function () {
+test('an owner on a no-card trial gets a default that is not for first subscriptions only, for Subscribe now', function (): void {
     $owner = offerTestOwner();
     $owner->account->update(['trial_ends_at' => now()->addDays(3)]);
     $owner->account->offers()->attach(Offer::factory()->trial(7)->withoutCard()->firstSubscriptionOnly()->create(['slug' => 'ft7dnc']), ['claimed_at' => now()->subDays(4), 'redeemed_at' => now()->subDays(4)]);
@@ -342,7 +342,7 @@ test('an owner on a no-card trial gets a default that is not for first subscript
     expect($owner->account->currentOffer(withTrial: false)->is($this->default))->toBeTrue();
 });
 
-test('an owner on a no-card trial does not get a default for first subscriptions only', function () {
+test('an owner on a no-card trial does not get a default for first subscriptions only', function (): void {
     $this->default->update(['first_subscription_only' => true]);
     $owner = offerTestOwner();
     $owner->account->update(['trial_ends_at' => now()->addDays(3)]);
@@ -354,21 +354,21 @@ test('an owner on a no-card trial does not get a default for first subscriptions
     expect($owner->account->offers()->pluck('offers.id')->all())->toBe([$trial->id]);
 });
 
-test('a default claim locks the account inside a transaction of its own', function () {
+test('a default claim locks the account inside a transaction of its own', function (): void {
     $owner = offerTestOwner();
     $baseline = DB::transactionLevel();
 
     expect(accountLockLevel(fn () => ClaimOffer::firstOrDefault($owner->account, [])))->toBeGreaterThan($baseline);
 });
 
-test('an owner with a usable claim takes no lock on the account', function () {
+test('an owner with a usable claim takes no lock on the account', function (): void {
     $owner = offerTestOwner();
     $owner->account->offers()->attach(Offer::factory()->create(['slug' => 'bf26']), ['claimed_at' => now()]);
 
     expect(claimLocksAccount(fn () => ClaimOffer::firstOrDefault($owner->account, [])))->toBeFalse();
 });
 
-test('a default that is not available takes no lock on the account', function () {
+test('a default that is not available takes no lock on the account', function (): void {
     $this->default->update(['ends_at' => now()->subMinute()]);
     $owner = offerTestOwner();
 

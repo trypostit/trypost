@@ -9,7 +9,7 @@ use App\Services\UnsplashService;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $this->user->account_id,
@@ -38,7 +38,7 @@ function mediaSourcesEnableAll(): void
     ]);
 }
 
-test('the prop lists only enabled sources in menu order', function () {
+test('the prop lists only enabled sources in menu order', function (): void {
     mediaSourcesEnableAll();
     config()->set('trypost.media_sources.google_photos.enabled', false);
     config()->set('services.unsplash.access_key', null);
@@ -56,13 +56,13 @@ test('the prop lists only enabled sources in menu order', function () {
         );
 });
 
-test('the prop is absent for a guest', function () {
+test('the prop is absent for a guest', function (): void {
     mediaSourcesEnableAll();
 
     $this->get(route('login'))->assertInertia(fn ($page) => $page->missing('mediaSources'));
 });
 
-test('secrets never reach the shared prop', function () {
+test('secrets never reach the shared prop', function (): void {
     mediaSourcesEnableAll();
 
     $response = $this->actingAs($this->user)->get(route('app.workspace.channels'));
@@ -75,7 +75,7 @@ test('secrets never reach the shared prop', function () {
         ->and($json)->toContain('google-app-id');
 });
 
-test('unsplash calls the configured api host', function () {
+test('unsplash calls the configured api host', function (): void {
     config()->set('services.unsplash.access_key', 'key');
     config()->set('trypost.media_sources.unsplash.api', 'https://unsplash.example.test');
     Http::fake(['unsplash.example.test/*' => Http::response(['results' => [], 'total' => 0, 'total_pages' => 0])]);
@@ -85,7 +85,7 @@ test('unsplash calls the configured api host', function () {
     Http::assertSent(fn ($request) => str_starts_with($request->url(), 'https://unsplash.example.test/search/photos'));
 });
 
-test('giphy calls the configured api host with its key and safe rating', function () {
+test('giphy calls the configured api host with its key and safe rating', function (): void {
     config()->set('services.giphy.api_key', 'key');
     config()->set('trypost.media_sources.giphy.api', 'https://giphy.example.test/v1');
     Http::fake(['giphy.example.test/*' => Http::response(['data' => [], 'pagination' => ['total_count' => 0, 'count' => 0, 'offset' => 0]])]);

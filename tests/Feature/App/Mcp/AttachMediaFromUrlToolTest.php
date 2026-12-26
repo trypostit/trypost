@@ -14,7 +14,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
@@ -28,7 +28,7 @@ beforeEach(function () {
     Storage::fake();
 });
 
-test('attaches an image from url and creates a media row', function () {
+test('attaches an image from url and creates a media row', function (): void {
     Http::fake([
         'example.com/photo.jpg' => Http::response(
             file_get_contents(base_path('tests/fixtures/1x1.png')),
@@ -49,7 +49,7 @@ test('attaches an image from url and creates a media row', function () {
     expect($this->post->fresh()->media)->toHaveCount(1);
 });
 
-test('attaches a video from url and stores its duration and displayed size', function () {
+test('attaches a video from url and stores its duration and displayed size', function (): void {
     $account = SocialAccount::factory()->youtube()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account, ContentType::YouTubeShort)->create(['user_id' => $this->user->id]);
 
@@ -71,7 +71,7 @@ test('attaches a video from url and stores its duration and displayed size', fun
     expect(Media::sole()->meta)->toMatchArray(['duration' => 0.5, 'width' => 18, 'height' => 32]);
 });
 
-test('attaches an image from url with alt text and stores it in meta', function () {
+test('attaches an image from url with alt text and stores it in meta', function (): void {
     Http::fake([
         'example.com/photo.jpg' => Http::response(
             file_get_contents(base_path('tests/fixtures/1x1.png')),
@@ -91,7 +91,7 @@ test('attaches an image from url with alt text and stores it in meta', function 
     expect(data_get($this->post->fresh()->media, '0.meta.alt_text'))->toBe('A red bicycle by a wall');
 });
 
-test('rejects url that returns non-image content type', function () {
+test('rejects url that returns non-image content type', function (): void {
     Http::fake([
         'example.org/payload' => Http::response('not an image', 200, ['Content-Type' => 'text/html']),
     ]);
@@ -108,7 +108,7 @@ test('rejects url that returns non-image content type', function () {
     expect($this->post->fresh()->media)->toHaveCount(0);
 });
 
-test('reports failures and successes separately', function () {
+test('reports failures and successes separately', function (): void {
     Http::fake([
         'example.com/ok.png' => Http::response(
             file_get_contents(base_path('tests/fixtures/1x1.png')),
@@ -134,7 +134,7 @@ test('reports failures and successes separately', function () {
     expect($this->post->fresh()->media)->toHaveCount(1);
 });
 
-test('attaches a pdf document from a url to a LinkedIn post', function () {
+test('attaches a pdf document from a url to a LinkedIn post', function (): void {
     Http::fake([
         'example.com/deck.pdf' => Http::response(
             "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n",
@@ -163,7 +163,7 @@ test('attaches a pdf document from a url to a LinkedIn post', function () {
         ->and($media[0]['type'])->toBe('document');
 });
 
-test('rejects a pdf url for a post with no PDF-capable platform', function () {
+test('rejects a pdf url for a post with no PDF-capable platform', function (): void {
     Http::fake([
         'example.com/deck.pdf' => Http::response(
             "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n",
@@ -190,7 +190,7 @@ test('rejects a pdf url for a post with no PDF-capable platform', function () {
     expect($this->post->fresh()->media)->toHaveCount(0);
 });
 
-test('post 404 from another workspace', function () {
+test('post 404 from another workspace', function (): void {
     $other = Workspace::factory()->create();
     $post = Post::factory()->create(['workspace_id' => $other->id, 'user_id' => $this->user->id]);
 
@@ -203,7 +203,7 @@ test('post 404 from another workspace', function () {
     $response->assertHasErrors(['Post not found.']);
 });
 
-test('rejects urls with non-http(s) schemes', function () {
+test('rejects urls with non-http(s) schemes', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(AttachMediaFromUrlTool::class, [
             'post_id' => $this->post->id,
@@ -215,7 +215,7 @@ test('rejects urls with non-http(s) schemes', function () {
     expect($this->post->fresh()->media)->toBeEmpty();
 });
 
-test('rejects malformed url strings', function () {
+test('rejects malformed url strings', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(AttachMediaFromUrlTool::class, [
             'post_id' => $this->post->id,
@@ -225,7 +225,7 @@ test('rejects malformed url strings', function () {
     $response->assertHasErrors();
 });
 
-test('rejects alt text over the max length', function () {
+test('rejects alt text over the max length', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(AttachMediaFromUrlTool::class, [
             'post_id' => $this->post->id,
@@ -235,7 +235,7 @@ test('rejects alt text over the max length', function () {
     $response->assertHasErrors();
 });
 
-test('rejects the old bare-string urls shape', function () {
+test('rejects the old bare-string urls shape', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(AttachMediaFromUrlTool::class, [
             'post_id' => $this->post->id,
@@ -245,7 +245,7 @@ test('rejects the old bare-string urls shape', function () {
     $response->assertHasErrors();
 });
 
-test('rejects more than 10 urls per call', function () {
+test('rejects more than 10 urls per call', function (): void {
     $urls = collect(range(1, 11))->map(fn ($i) => ['url' => "https://example.com/photo-{$i}.jpg"])->all();
 
     $response = TryPostServer::actingAs($this->user)
@@ -257,7 +257,7 @@ test('rejects more than 10 urls per call', function () {
     $response->assertHasErrors();
 });
 
-test('requests the url uncompressed so a compressed bomb cannot expand on disk', function () {
+test('requests the url uncompressed so a compressed bomb cannot expand on disk', function (): void {
     Http::fake(['example.com/photo.jpg' => Http::response(gzencode(str_repeat('0', 4096)), 200, ['Content-Type' => 'image/jpeg', 'Content-Encoding' => 'gzip'])]);
 
     TryPostServer::actingAs($this->user)
@@ -270,7 +270,7 @@ test('requests the url uncompressed so a compressed bomb cannot expand on disk',
     expect(Media::where('mediable_id', $this->workspace->id)->count())->toBe(0);
 });
 
-test('attaches an image from url to a tiktok photo post', function () {
+test('attaches an image from url to a tiktok photo post', function (): void {
     Http::fake([
         'example.com/photo.jpg' => Http::response(
             file_get_contents(base_path('tests/fixtures/1x1.png')),

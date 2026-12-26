@@ -19,13 +19,13 @@ function workspaceInviteFor(string $workspaceName): Invite
     ]);
 }
 
-test('workspace invite mail subject names the workspace, not the account', function () {
+test('workspace invite mail subject names the workspace, not the account', function (): void {
     $mail = new WorkspaceInvite(workspaceInviteFor('Marketing'));
 
     expect($mail->envelope()->subject)->toBe("You've been invited to join Marketing");
 });
 
-test('workspace invite mail has correct content', function () {
+test('workspace invite mail has correct content', function (): void {
     $invite = workspaceInviteFor('My Team');
 
     $mail = new WorkspaceInvite($invite);
@@ -41,7 +41,7 @@ test('workspace invite mail has correct content', function () {
     expect($content->with['url'])->toBe(route('app.invites.show', $invite->id));
 });
 
-test('workspace invite mail has no attachments', function () {
+test('workspace invite mail has no attachments', function (): void {
     $invite = Invite::factory()->create();
 
     $mail = new WorkspaceInvite($invite);
@@ -49,7 +49,7 @@ test('workspace invite mail has no attachments', function () {
     expect($mail->attachments())->toBeEmpty();
 });
 
-test('workspace invite mail is queueable', function () {
+test('workspace invite mail is queueable', function (): void {
     $invite = Invite::factory()->create();
 
     $mail = new WorkspaceInvite($invite);
@@ -57,7 +57,7 @@ test('workspace invite mail is queueable', function () {
     expect($mail)->toBeInstanceOf(ShouldQueue::class);
 });
 
-test('footer has no manage-notifications or unsubscribe link — this is a transactional email, not preference-driven', function () {
+test('footer has no manage-notifications or unsubscribe link — this is a transactional email, not preference-driven', function (): void {
     $invite = Invite::factory()->create();
 
     $mail = new WorkspaceInvite($invite);

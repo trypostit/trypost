@@ -8,7 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceLabel;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['account_id' => $this->user->account_id, 'user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
@@ -27,7 +27,7 @@ function labelledPost(Workspace $workspace, User $user, PostStatus $status = Pos
     ]);
 }
 
-test('assigns labels to a post', function (PostStatus $status) {
+test('assigns labels to a post', function (PostStatus $status): void {
     $post = labelledPost($this->workspace, $this->user, $status);
 
     $this->actingAs($this->user)
@@ -45,7 +45,7 @@ test('assigns labels to a post', function (PostStatus $status) {
     'failed' => PostStatus::Failed,
 ]);
 
-test('unassigns a label and clears all labels', function () {
+test('unassigns a label and clears all labels', function (): void {
     $post = labelledPost($this->workspace, $this->user);
     $post->labels()->attach([$this->campaign->id, $this->launch->id]);
 
@@ -62,7 +62,7 @@ test('unassigns a label and clears all labels', function () {
     expect($post->labels()->count())->toBe(0);
 });
 
-test('does not touch the post timestamps or status', function () {
+test('does not touch the post timestamps or status', function (): void {
     $post = labelledPost($this->workspace, $this->user, PostStatus::Published);
     $updatedAt = $post->updated_at->toIso8601String();
 
@@ -78,7 +78,7 @@ test('does not touch the post timestamps or status', function () {
         ->and($fresh->status)->toBe(PostStatus::Published);
 });
 
-test('rejects a label from another workspace', function () {
+test('rejects a label from another workspace', function (): void {
     $post = labelledPost($this->workspace, $this->user);
     $foreign = WorkspaceLabel::factory()->create();
 
@@ -89,7 +89,7 @@ test('rejects a label from another workspace', function () {
     expect($post->labels()->count())->toBe(0);
 });
 
-test('rejects a deleted label', function () {
+test('rejects a deleted label', function (): void {
     $post = labelledPost($this->workspace, $this->user);
     $this->campaign->delete();
 
@@ -100,7 +100,7 @@ test('rejects a deleted label', function () {
     expect($post->labels()->withTrashed()->count())->toBe(0);
 });
 
-test('requires the labels field', function () {
+test('requires the labels field', function (): void {
     $post = labelledPost($this->workspace, $this->user);
 
     $this->actingAs($this->user)
@@ -108,7 +108,7 @@ test('requires the labels field', function () {
         ->assertSessionHasErrors('labels');
 });
 
-test('returns 404 for a post in another workspace', function () {
+test('returns 404 for a post in another workspace', function (): void {
     $otherUser = User::factory()->create();
     $otherWorkspace = Workspace::factory()->create(['account_id' => $otherUser->account_id, 'user_id' => $otherUser->id]);
     $post = labelledPost($otherWorkspace, $otherUser);
@@ -118,7 +118,7 @@ test('returns 404 for a post in another workspace', function () {
         ->assertNotFound();
 });
 
-test('forbids a user outside the workspace from changing labels', function () {
+test('forbids a user outside the workspace from changing labels', function (): void {
     $post = labelledPost($this->workspace, $this->user);
     $outsider = workspaceOutsider($this->workspace);
 
@@ -129,7 +129,7 @@ test('forbids a user outside the workspace from changing labels', function () {
     expect($post->labels()->count())->toBe(0);
 });
 
-test('requires authentication', function () {
+test('requires authentication', function (): void {
     $post = labelledPost($this->workspace, $this->user);
 
     $this->patch(route('app.posts.labels.update', $post), ['labels' => []])

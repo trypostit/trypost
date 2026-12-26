@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Models\User;
 use Illuminate\Support\Carbon;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->runBackfill = function (): void {
         $migration = require database_path(
             'migrations/2026_07_29_183500_backfill_onboarding_dismissed_for_accounts_with_app_access.php',
@@ -15,7 +15,7 @@ beforeEach(function () {
     };
 });
 
-test('completes every open account regardless of subscription or hosting mode', function () {
+test('completes every open account regardless of subscription or hosting mode', function (): void {
     Carbon::setTestNow('2026-07-29 12:00:00');
 
     $open = User::factory()->create();
@@ -35,7 +35,7 @@ test('completes every open account regardless of subscription or hosting mode', 
         ->and($selfHosted->account->fresh()->onboarding_completed_at?->equalTo(now()))->toBeTrue();
 });
 
-test('does not overwrite already completed or dismissed accounts', function () {
+test('does not overwrite already completed or dismissed accounts', function (): void {
     Carbon::setTestNow('2026-07-29 12:00:00');
 
     $completed = User::factory()->create();
@@ -52,7 +52,7 @@ test('does not overwrite already completed or dismissed accounts', function () {
         ->and($dismissed->account->fresh()->onboarding_completed_at)->toBeNull();
 });
 
-test('stamps every open account in a single update', function () {
+test('stamps every open account in a single update', function (): void {
     Carbon::setTestNow('2026-07-29 12:00:00');
 
     $accounts = collect();
@@ -67,7 +67,7 @@ test('stamps every open account in a single update', function () {
     }
 });
 
-test('down clears completed_at stamped by the backfill', function () {
+test('down clears completed_at stamped by the backfill', function (): void {
     Carbon::setTestNow('2026-07-29 12:00:00');
 
     $open = User::factory()->create();

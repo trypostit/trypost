@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Services\UnsplashService;
 
-test('unsplash service tolerates a null access key without throwing', function () {
+test('unsplash service tolerates a null access key without throwing', function (): void {
     config(['services.unsplash.access_key' => null]);
 
     $result = (new UnsplashService)->search('cats');

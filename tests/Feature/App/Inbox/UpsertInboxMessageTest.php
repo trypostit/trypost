@@ -23,14 +23,14 @@ use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Event::fake([InboxUpdated::class]);
     $this->account = SocialAccount::factory()->bluesky()->create(['platform_user_id' => 'did:plc:me']);
     $this->root = 'at://did:plc:me/app.bsky.feed.post/root1';
     $this->post = Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => 'root1']);
 });
 
-test('a first comment creates the conversation and counts it open', function () {
+test('a first comment creates the conversation and counts it open', function (): void {
     $message = UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c1'));
 
     $conversation = $message->conversation;
@@ -45,7 +45,7 @@ test('a first comment creates the conversation and counts it open', function () 
     Event::assertDispatched(InboxUpdated::class);
 });
 
-test('upserting the same message twice keeps one row and the same counters', function () {
+test('upserting the same message twice keeps one row and the same counters', function (): void {
     UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c1'));
     UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c1'));
 
@@ -53,7 +53,7 @@ test('upserting the same message twice keeps one row and the same counters', fun
         ->and(InboxConversation::query()->sole()->open_count)->toBe(1);
 });
 
-test('a reply nests under its parent and keeps the root', function () {
+test('a reply nests under its parent and keeps the root', function (): void {
     $comment = UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c1'));
     $reply = UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c2', 'at://fan/c1', at: inboxTime('10:05')));
     $deeper = UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c3', 'at://fan/c2', at: inboxTime('10:06')));
@@ -63,7 +63,7 @@ test('a reply nests under its parent and keeps the root', function () {
         ->and($deeper->root_id)->toBe($comment->id);
 });
 
-test('an orphan reply is re-linked when its parent arrives', function () {
+test('an orphan reply is re-linked when its parent arrives', function (): void {
     $reply = UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c2', 'at://fan/c1', at: inboxTime('10:05')));
     $comment = UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c1'));
 
@@ -71,7 +71,7 @@ test('an orphan reply is re-linked when its parent arrives', function () {
         ->and($reply->fresh()->root_id)->toBe($comment->id);
 });
 
-test('an outbound reply answers every earlier inbound message of its tree only', function () {
+test('an outbound reply answers every earlier inbound message of its tree only', function (): void {
     $comment = UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c1'));
     $later = UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c9', 'at://fan/c1', at: inboxTime('12:00')));
     $other = UpsertInboxMessage::execute($this->account, incomingComment('at://fan/x1'));
@@ -84,7 +84,7 @@ test('an outbound reply answers every earlier inbound message of its tree only',
         ->and(InboxConversation::query()->sole()->open_count)->toBe(2);
 });
 
-test('the conversation links the known publication', function () {
+test('the conversation links the known publication', function (): void {
     $publication = AnalyticsPublication::factory()->create([
         'workspace_id' => $this->account->workspace_id,
         'social_account_id' => $this->account->id,
@@ -96,7 +96,7 @@ test('the conversation links the known publication', function () {
     expect($message->conversation->analytics_publication_id)->toBe($publication->id);
 });
 
-test('the conversation links a publication a disconnect of the same identity left unlinked', function () {
+test('the conversation links a publication a disconnect of the same identity left unlinked', function (): void {
     $unlinked = analyticsPublicationFor($this->account, ['social_account_id' => null, 'social_account_key' => fake()->uuid(), 'remote_id' => 'root1']);
 
     $message = UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c1'));
@@ -104,7 +104,7 @@ test('the conversation links a publication a disconnect of the same identity lef
     expect($message->conversation->analytics_publication_id)->toBe($unlinked->id);
 });
 
-test('the conversation never links an unlinked publication of another identity', function () {
+test('the conversation never links an unlinked publication of another identity', function (): void {
     analyticsPublicationFor($this->account, ['social_account_id' => null, 'platform_user_id' => 'someone-else', 'remote_id' => 'root1']);
 
     $message = UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c1'));
@@ -112,7 +112,7 @@ test('the conversation never links an unlinked publication of another identity',
     expect($message->conversation->analytics_publication_id)->toBeNull();
 });
 
-test('an out-of-order chain is re-rooted all the way down', function () {
+test('an out-of-order chain is re-rooted all the way down', function (): void {
     $c3 = UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c3', 'at://fan/c2', at: inboxTime('10:06')));
     $c2 = UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c2', 'at://fan/c1', at: inboxTime('10:05')));
     $c1 = UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c1'));
@@ -124,7 +124,7 @@ test('an out-of-order chain is re-rooted all the way down', function () {
         ->and($c3->fresh()->root_id)->toBe($c1->id);
 });
 
-test('an outbound reply that arrives before its parent answers it once the parent lands', function () {
+test('an outbound reply that arrives before its parent answers it once the parent lands', function (): void {
     UpsertInboxMessage::execute($this->account, incomingComment('at://me/r1', 'at://fan/c1', MessageDirection::Outbound, inboxTime('11:00')));
     $comment = UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c1'));
 
@@ -132,7 +132,7 @@ test('an outbound reply that arrives before its parent answers it once the paren
         ->and(InboxConversation::query()->sole()->open_count)->toBe(0);
 });
 
-test('an inbound message with an earlier time arriving after the reply is answered', function () {
+test('an inbound message with an earlier time arriving after the reply is answered', function (): void {
     $comment = UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c1'));
     UpsertInboxMessage::execute($this->account, incomingComment('at://me/r1', 'at://fan/c1', MessageDirection::Outbound, inboxTime('11:00')));
     $early = UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c5', 'at://fan/c1', at: inboxTime('10:30')));
@@ -163,7 +163,7 @@ function inboxIncomingWith(string $id, array $overrides = [], ?IncomingSubject $
     ], $overrides));
 }
 
-test('a message the network removed is stamped removed and leaves the counts', function () {
+test('a message the network removed is stamped removed and leaves the counts', function (): void {
     UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c1'));
     UpsertInboxMessage::execute($this->account, inboxIncomingWith('at://fan/c1', ['removed' => true]));
 
@@ -177,7 +177,7 @@ test('a message the network removed is stamped removed and leaves the counts', f
     expect(InboxMessage::query()->sole()->removed_at)->not->toBeNull();
 });
 
-test('the inbound count leaves out our replies', function () {
+test('the inbound count leaves out our replies', function (): void {
     UpsertInboxMessage::execute($this->account, incomingComment('at://fan/c1'));
     UpsertInboxMessage::execute($this->account, incomingComment('at://me/r1', 'at://fan/c1', MessageDirection::Outbound, inboxTime('11:00')));
 
@@ -186,7 +186,7 @@ test('the inbound count leaves out our replies', function () {
         ->and($conversation->inbound_count)->toBe(1);
 });
 
-test('a later mention fills in the post snapshot the first one lacked', function () {
+test('a later mention fills in the post snapshot the first one lacked', function (): void {
     UpsertInboxMessage::execute($this->account, inboxIncomingWith('at://fan/c1', ['kind' => ConversationKind::Mention], IncomingSubject::named('at://did:plc:fan/app.bsky.feed.post/m1')));
     UpsertInboxMessage::execute($this->account, inboxIncomingWith('at://fan/c2', ['kind' => ConversationKind::Mention], IncomingSubject::post('at://did:plc:fan/app.bsky.feed.post/m1', 'My post, edited', [IncomingMedia::image('https://cdn/a.jpg')], 'https://bsky.app/profile/me/post/root1', inboxDay(-1), new IncomingParticipant(null, null, null))));
 
@@ -198,20 +198,20 @@ test('a later mention fills in the post snapshot the first one lacked', function
         ->and($conversation->subject_published_at)->not->toBeNull();
 });
 
-test('a mention without the post snapshot keeps the stored one', function () {
+test('a mention without the post snapshot keeps the stored one', function (): void {
     UpsertInboxMessage::execute($this->account, inboxIncomingWith('at://fan/c1', ['kind' => ConversationKind::Mention]));
     UpsertInboxMessage::execute($this->account, inboxIncomingWith('at://fan/c2', ['kind' => ConversationKind::Mention], IncomingSubject::named('at://did:plc:me/app.bsky.feed.post/root1')));
 
     expect(InboxConversation::query()->sole()->subject_text)->toBe('My post');
 });
 
-test('an upsert without broadcast stays quiet', function () {
+test('an upsert without broadcast stays quiet', function (): void {
     UpsertInboxMessage::upsert($this->account, incomingComment('at://fan/c1'));
 
     Event::assertNotDispatched(InboxUpdated::class);
 });
 
-test('a message read again with its json in another key order is not saved or broadcast again', function () {
+test('a message read again with its json in another key order is not saved or broadcast again', function (): void {
     $meta = ['content' => ['type' => 'shared_post', 'url' => 'https://www.instagram.com/p/abc', 'title' => 'Drop']];
     $media = [IncomingMedia::image('https://cdn.example/a.jpg')];
     $subjectMedia = [IncomingMedia::image('https://cdn.example/s.jpg')];
@@ -236,7 +236,7 @@ test('a message read again with its json in another key order is not saved or br
     Event::assertNotDispatched(InboxUpdated::class);
 });
 
-test('a first insert that loses the race to a concurrent one runs the upsert again', function () {
+test('a first insert that loses the race to a concurrent one runs the upsert again', function (): void {
     $raced = false;
     InboxMessage::creating(function () use (&$raced): void {
         if (! $raced) {
@@ -254,7 +254,7 @@ test('a first insert that loses the race to a concurrent one runs the upsert aga
         ->and(InboxConversation::query()->sole()->open_count)->toBe(1);
 });
 
-test('the inbox broadcast names the conversation post, so a post opened before its first comment picks it up', function () {
+test('the inbox broadcast names the conversation post, so a post opened before its first comment picks it up', function (): void {
     $post = Post::factory()->forAccount(SocialAccount::factory()->bluesky()->create())->published()->create();
     $conversation = InboxConversation::factory()->linkedTo($post)->create();
 
@@ -266,7 +266,7 @@ test('the inbox broadcast names the conversation post, so a post opened before i
     ]);
 });
 
-test('a direct message poll read before a reaction event never undoes it, and still brings the reactions no event timed', function () {
+test('a direct message poll read before a reaction event never undoes it, and still brings the reactions no event timed', function (): void {
     $polledWith = fn (array $reactions): IncomingMessage => new IncomingMessage(...[...get_object_vars(incomingDirectMessage('mid-1')), 'meta' => ['reactions' => $reactions]]);
     UpsertInboxMessage::execute($this->account, incomingDirectMessage('mid-1'));
     ReactToInboxMessages::execute($this->account, [new InboxReaction('mid-1', 'igsid-1', null, now()->toImmutable())]);
@@ -284,7 +284,7 @@ test('a direct message poll read before a reaction event never undoes it, and st
     expect($message->fresh()->reactions)->toEqual([['emoji' => '😂', 'user_id' => 'igsid-1']]);
 });
 
-test('a direct message poll that reads no reactions clears those no event timed and keeps the one an event timed', function () {
+test('a direct message poll that reads no reactions clears those no event timed and keeps the one an event timed', function (): void {
     $polledWith = fn (array $reactions): IncomingMessage => new IncomingMessage(...[...get_object_vars(incomingDirectMessage('mid-1')), 'meta' => ['reactions' => $reactions]]);
     UpsertInboxMessage::execute($this->account, $polledWith([['emoji' => '👍', 'user_id' => 'ig-me']]));
     ReactToInboxMessages::execute($this->account, [new InboxReaction('mid-1', 'igsid-1', '😂', now()->toImmutable())]);
@@ -294,7 +294,7 @@ test('a direct message poll that reads no reactions clears those no event timed 
     expect($message->fresh()->reactions)->toEqual([['emoji' => '😂', 'user_id' => 'igsid-1']]);
 });
 
-test('a direct message read that did not ask for reactions keeps the stored ones', function () {
+test('a direct message read that did not ask for reactions keeps the stored ones', function (): void {
     $polledWith = fn (array $meta): IncomingMessage => new IncomingMessage(...[...get_object_vars(incomingDirectMessage('mid-1')), 'meta' => $meta]);
     UpsertInboxMessage::execute($this->account, $polledWith(['reactions' => [['emoji' => '👍', 'user_id' => 'ig-me']]]));
 

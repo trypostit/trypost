@@ -10,11 +10,11 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->admin = admin(['name' => 'Admin', 'email' => 'admin@trypost.test']);
 });
 
-test('lists users newest first', function () {
+test('lists users newest first', function (): void {
     $this->travel(-2)->days();
     $older = User::factory()->create(['name' => 'Older']);
     $this->travelBack();
@@ -33,13 +33,13 @@ test('lists users newest first', function () {
         );
 });
 
-test('the users list merges the next page by id', function () {
+test('the users list merges the next page by id', function (): void {
     $page = $this->actingAs($this->admin)->get(route('admin.users.index'))->viewData('page');
 
     expect(data_get($page, 'matchPropsOn'))->toContain('users.data.id');
 });
 
-test('the search matches a user by name or email, ignoring case', function (string $search, array $names) {
+test('the search matches a user by name or email, ignoring case', function (string $search, array $names): void {
     User::factory()->create(['name' => 'Grace Hopper', 'email' => 'grace@navy.test']);
     User::factory()->create(['name' => 'Ada Lovelace', 'email' => 'ada@math.test']);
     User::factory()->create(['name' => 'Agent 007', 'email' => 'bond@mi6.test']);
@@ -57,7 +57,7 @@ test('the search matches a user by name or email, ignoring case', function (stri
     'nobody' => ['turing', []],
 ]);
 
-test('the search narrows the blocked tab too', function () {
+test('the search narrows the blocked tab too', function (): void {
     User::factory()->blocked()->create(['name' => 'Grace Hopper']);
     User::factory()->create(['name' => 'Hopper Active']);
     User::factory()->blocked()->create(['name' => 'Ada Lovelace']);
@@ -71,7 +71,7 @@ test('the search narrows the blocked tab too', function () {
         );
 });
 
-test('the status tabs show everyone, the active or the blocked users', function (string $status, array $names) {
+test('the status tabs show everyone, the active or the blocked users', function (string $status, array $names): void {
     User::factory()->blocked()->create(['name' => 'Grace Hopper']);
     User::factory()->create(['name' => 'Hopper Active']);
 
@@ -87,7 +87,7 @@ test('the status tabs show everyone, the active or the blocked users', function 
     'only the blocked' => ['blocked', ['Grace Hopper']],
 ]);
 
-test('the plan filter keeps the users with or without a plan, inside the tab picked', function (string $status, string $plan, array $names) {
+test('the plan filter keeps the users with or without a plan, inside the tab picked', function (string $status, string $plan, array $names): void {
     $socials = Plan::where('slug', Slug::Socials)->firstOrFail();
     User::factory()->blocked()->create(['name' => 'Grace Hopper'])->account->update(['plan_id' => $socials->id]);
     User::factory()->create(['name' => 'Hopper Active'])->account->update(['plan_id' => $socials->id]);
@@ -107,7 +107,7 @@ test('the plan filter keeps the users with or without a plan, inside the tab pic
     'active without a plan' => ['active', 'no_plan', ['Admin']],
 ]);
 
-test('the plan filter finds the subscribed legacy accounts with more channels than their plan covers', function () {
+test('the plan filter finds the subscribed legacy accounts with more channels than their plan covers', function (): void {
     $socials = Plan::where('slug', Slug::Socials)->firstOrFail();
     $channels = Plan::where('slug', Slug::Channels)->firstOrFail();
     $accountWith = function (string $name, Plan $plan, int $count, bool $subscribed = true): void {
@@ -130,14 +130,14 @@ test('the plan filter finds the subscribed legacy accounts with more channels th
             ->where('users.data', fn ($users) => collect($users)->pluck('name')->all() === ['Above the cap']));
 });
 
-test('a user who is not an admin cannot list or open users', function () {
+test('a user who is not an admin cannot list or open users', function (): void {
     $user = User::factory()->create();
 
     $this->actingAs($user)->get(route('admin.users.index'))->assertForbidden();
     $this->actingAs($user)->get(route('admin.users.show', $user))->assertForbidden();
 });
 
-test('lists and opens users, where app access reads the subscriptions', function () {
+test('lists and opens users, where app access reads the subscriptions', function (): void {
     $this->travel(-1)->days();
     $subscribed = User::factory()->create();
     subscribeAccount($subscribed->account);
@@ -159,7 +159,7 @@ test('lists and opens users, where app access reads the subscriptions', function
         ->assertOk();
 });
 
-test('lists users without a query per avatar', function () {
+test('lists users without a query per avatar', function (): void {
     $avatarQueries = function (): int {
         DB::flushQueryLog();
         DB::enableQueryLog();
@@ -174,7 +174,7 @@ test('lists users without a query per avatar', function () {
     expect($avatarQueries())->toBe($withOneUser);
 });
 
-test('an unknown status filter is refused', function () {
+test('an unknown status filter is refused', function (): void {
     $this->actingAs($this->admin)
         ->get(route('admin.users.index', ['status' => 'deleted']))
         ->assertSessionHasErrors('status');

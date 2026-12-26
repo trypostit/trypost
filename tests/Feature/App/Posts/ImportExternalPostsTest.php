@@ -37,7 +37,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $this->travelTo(CarbonImmutable::parse('2026-10-01 12:00:00', 'UTC'));
     config()->set('trypost.external_posts.import_limit', 50);
@@ -71,7 +71,7 @@ function sentByTryPost(SocialAccount $account, string $platformPostId, string $c
         ]);
 }
 
-test('a publication becomes a published network post linked to its analytics row', function () {
+test('a publication becomes a published network post linked to its analytics row', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $publication = externalPublication($account, [
         'remote_id' => 'ig-1',
@@ -106,7 +106,7 @@ test('a publication becomes a published network post linked to its analytics row
         ->and($publication->fresh()->post_id)->toBe($post->id);
 });
 
-test('an image-only publication without text imports with empty content', function () {
+test('an image-only publication without text imports with empty content', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     externalPublication($account, ['excerpt' => null]);
 
@@ -115,7 +115,7 @@ test('an image-only publication without text imports with empty content', functi
     expect(Post::query()->imported()->sole()->content)->toBe('');
 });
 
-test('only the newest publications up to the limit are imported regardless of insert order', function () {
+test('only the newest publications up to the limit are imported regardless of insert order', function (): void {
     config()->set('trypost.external_posts.import_limit', 3);
     $account = SocialAccount::factory()->instagram()->create();
 
@@ -128,7 +128,7 @@ test('only the newest publications up to the limit are imported regardless of in
     expect(Post::query()->pluck('platform_post_id')->sort()->values()->all())->toBe(['d1', 'd2', 'd3']);
 });
 
-test('stories have their own import limit and never push feed posts out', function () {
+test('stories have their own import limit and never push feed posts out', function (): void {
     config()->set('trypost.external_posts.import_limit', 2);
     $account = SocialAccount::factory()->instagram()->create();
 
@@ -145,7 +145,7 @@ test('stories have their own import limit and never push feed posts out', functi
     expect(Post::query()->pluck('platform_post_id')->sort()->values()->all())->toBe(['feed-1', 'feed-2', 'story-1', 'story-2']);
 });
 
-test('discovery imports newer posts and never removes older imports', function () {
+test('discovery imports newer posts and never removes older imports', function (): void {
     config()->set('trypost.external_posts.import_limit', 2);
     $account = SocialAccount::factory()->instagram()->create();
     externalPublication($account, ['remote_id' => 'old-1', 'provider_published_at' => now()->subDays(9)]);
@@ -159,7 +159,7 @@ test('discovery imports newer posts and never removes older imports', function (
     expect(Post::query()->pluck('platform_post_id')->sort()->values()->all())->toBe(['new-1', 'new-2', 'old-1', 'old-2']);
 });
 
-test('x imports its newest publications however old, like every other network', function () {
+test('x imports its newest publications however old, like every other network', function (): void {
     config()->set('trypost.external_posts.import_limit', 2);
     $account = SocialAccount::factory()->x()->create();
     foreach ([10, 40, 90] as $daysAgo) {
@@ -171,7 +171,7 @@ test('x imports its newest publications however old, like every other network', 
     expect(Post::query()->pluck('platform_post_id')->sort()->values()->all())->toBe(['x-10', 'x-40']);
 });
 
-test('running the import twice creates each post once', function () {
+test('running the import twice creates each post once', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     externalPublication($account);
 
@@ -182,7 +182,7 @@ test('running the import twice creates each post once', function () {
         ->and(Post::query()->imported()->count())->toBe(1);
 });
 
-test('a publication trypost already published is linked instead of duplicated', function () {
+test('a publication trypost already published is linked instead of duplicated', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $tryPost = Post::factory()->forAccount($account)->instagram()->published()->create([
         'platform_post_id' => 'shared-1',
@@ -194,7 +194,7 @@ test('a publication trypost already published is linked instead of duplicated', 
         ->and($publication->fresh()->post_id)->toBe($tryPost->id);
 });
 
-test('a facebook post links the trypost video it carries by video id', function () {
+test('a facebook post links the trypost video it carries by video id', function (): void {
     $account = SocialAccount::factory()->facebook()->create();
     $tryPost = Post::factory()->forAccount($account)->facebookReel()->published()->create([
         'platform_post_id' => 'video-9',
@@ -211,7 +211,7 @@ test('a facebook post links the trypost video it carries by video id', function 
         ->and($publication->fresh()->post_id)->toBe($tryPost->id);
 });
 
-test('turning text matching off keeps linking a facebook post by the media it carries', function () {
+test('turning text matching off keeps linking a facebook post by the media it carries', function (): void {
     config()->set('trypost.external_posts.match_window_minutes', 0);
     $account = SocialAccount::factory()->facebook()->create();
     $tryPost = Post::factory()->forAccount($account)->facebookReel()->published()->create(['platform_post_id' => 'video-9']);
@@ -222,7 +222,7 @@ test('turning text matching off keeps linking a facebook post by the media it ca
     expect($publication->fresh()->post_id)->toBe($tryPost->id);
 });
 
-test('a facebook video already tracked by its trypost publication is merged into it', function () {
+test('a facebook video already tracked by its trypost publication is merged into it', function (): void {
     $account = SocialAccount::factory()->facebook()->create();
     $tryPost = Post::factory()->forAccount($account)->facebookReel()->published()->create([
         'platform_post_id' => 'video-9',
@@ -267,7 +267,7 @@ test('a facebook video already tracked by its trypost publication is merged into
         ->and($tryPost->fresh()->platform_post_id)->toBe('video-9');
 });
 
-test('a merge keeps the trypost type when discovery could not tell it', function () {
+test('a merge keeps the trypost type when discovery could not tell it', function (): void {
     $account = SocialAccount::factory()->facebook()->create();
     $tryPost = Post::factory()->forAccount($account)->facebookReel()->published()->create(['platform_post_id' => 'video-9']);
     $tracked = externalPublication($account, ['remote_id' => 'video-9', 'post_id' => $tryPost->id, 'origin' => PublicationOrigin::TryPost, 'content_type' => PublicationContentType::Reel]);
@@ -279,7 +279,7 @@ test('a merge keeps the trypost type when discovery could not tell it', function
         ->and($tracked->fresh()->content_type)->toBe(PublicationContentType::Reel);
 });
 
-test('a merged facebook video stays one publication when it syncs and is discovered again', function () {
+test('a merged facebook video stays one publication when it syncs and is discovered again', function (): void {
     $account = SocialAccount::factory()->facebook()->create();
     $tryPost = Post::factory()->forAccount($account)->facebookReel()->published()->create([
         'platform_post_id' => 'video-9',
@@ -318,7 +318,7 @@ test('a merged facebook video stays one publication when it syncs and is discove
         ->and($tryPost->fresh()->platform_post_id)->toBe('video-9');
 });
 
-test('a facebook video carried by two page posts links neither, tracked or not', function (bool $tracked) {
+test('a facebook video carried by two page posts links neither, tracked or not', function (bool $tracked): void {
     $account = SocialAccount::factory()->facebook()->create();
     $tryPost = Post::factory()->forAccount($account)->facebookReel()->published()->create(['platform_post_id' => 'video-9']);
 
@@ -338,7 +338,7 @@ test('a facebook video carried by two page posts links neither, tracked or not',
         ->and(Post::query()->imported()->exists())->toBeFalse();
 })->with(['tracked' => true, 'not tracked yet' => false]);
 
-test('a trypost post without a published time is placed by its publication clock', function () {
+test('a trypost post without a published time is placed by its publication clock', function (): void {
     $account = SocialAccount::factory()->facebook()->create();
     $tryPost = Post::factory()->forAccount($account)->facebookReel()->published()->create(['platform_post_id' => 'video-9']);
     $tryPost->forceFill(['published_at' => null, 'publication_updated_at' => now()->subMinutes(2)])->saveQuietly();
@@ -349,7 +349,7 @@ test('a trypost post without a published time is placed by its publication clock
     expect($publication->fresh()->post_id)->toBe($tryPost->id);
 });
 
-test('a page post deleted on the network no longer shares a facebook video', function () {
+test('a page post deleted on the network no longer shares a facebook video', function (): void {
     $account = SocialAccount::factory()->facebook()->create();
     $tryPost = Post::factory()->forAccount($account)->facebookReel()->published()->create(['platform_post_id' => 'video-9']);
     $tracked = externalPublication($account, ['remote_id' => 'video-9', 'post_id' => $tryPost->id, 'origin' => PublicationOrigin::TryPost]);
@@ -361,7 +361,7 @@ test('a page post deleted on the network no longer shares a facebook video', fun
     expect($tracked->fresh()->remote_id)->toBe('page_post-1');
 });
 
-test('a page post sharing a facebook video days later does not stop the trypost one from merging', function () {
+test('a page post sharing a facebook video days later does not stop the trypost one from merging', function (): void {
     $account = SocialAccount::factory()->facebook()->create();
     $tryPost = Post::factory()->forAccount($account)->facebookReel()->published()->create(['platform_post_id' => 'video-9', 'published_at' => now()->subDays(3)]);
     $tracked = externalPublication($account, ['remote_id' => 'video-9', 'post_id' => $tryPost->id, 'origin' => PublicationOrigin::TryPost]);
@@ -375,7 +375,7 @@ test('a page post sharing a facebook video days later does not stop the trypost 
         ->and(Post::query()->imported()->exists())->toBeFalse();
 });
 
-test('an ambiguous page post is reported once a day, and a later share is not', function () {
+test('an ambiguous page post is reported once a day, and a later share is not', function (): void {
     Log::spy();
     $account = SocialAccount::factory()->facebook()->create();
     $tryPost = Post::factory()->forAccount($account)->facebookReel()->published()->create(['platform_post_id' => 'video-9', 'published_at' => now()->subDays(2)]);
@@ -393,7 +393,7 @@ test('an ambiguous page post is reported once a day, and a later share is not', 
     Log::shouldNotHaveReceived('warning', ['Facebook Page post carrying a TryPost media was left unlinked.', Mockery::on($reported($share))]);
 });
 
-test('a facebook page post published long after the trypost post is not its own', function (bool $tracked) {
+test('a facebook page post published long after the trypost post is not its own', function (bool $tracked): void {
     $account = SocialAccount::factory()->facebook()->create();
     $tryPost = Post::factory()->forAccount($account)->facebookReel()->published()->create(['platform_post_id' => 'video-9', 'published_at' => now()->subDays(2)]);
 
@@ -410,7 +410,7 @@ test('a facebook page post published long after the trypost post is not its own'
         ->and(Post::query()->imported()->exists())->toBeFalse();
 })->with(['tracked' => true, 'not tracked yet' => false]);
 
-test('a facebook publication tracked as deleted is not merged into', function () {
+test('a facebook publication tracked as deleted is not merged into', function (): void {
     $account = SocialAccount::factory()->facebook()->create();
     $tryPost = Post::factory()->forAccount($account)->facebookReel()->published()->create(['platform_post_id' => 'video-9']);
     $tracked = externalPublication($account, ['remote_id' => 'video-9', 'post_id' => $tryPost->id, 'origin' => PublicationOrigin::TryPost, 'availability' => PublicationAvailability::Deleted]);
@@ -423,7 +423,7 @@ test('a facebook publication tracked as deleted is not merged into', function ()
         ->and(Post::query()->imported()->exists())->toBeFalse();
 });
 
-test('a facebook post matched by its own id links whatever else carries its media', function () {
+test('a facebook post matched by its own id links whatever else carries its media', function (): void {
     $account = SocialAccount::factory()->facebook()->create();
     $tryPost = Post::factory()->forAccount($account)->facebook()->published()->create(['platform_post_id' => 'page_post-2']);
     externalPublication($account, ['remote_id' => 'page_post-1', 'provider_published_at' => now()->subHours(3), 'provider_metadata' => ['photo_id' => 'photo-9']]);
@@ -434,7 +434,7 @@ test('a facebook post matched by its own id links whatever else carries its medi
     expect($own->fresh()->post_id)->toBe($tryPost->id);
 });
 
-test('a trypost sync rewrites the link of a facebook publication that does not carry its media', function () {
+test('a trypost sync rewrites the link of a facebook publication that does not carry its media', function (): void {
     $account = SocialAccount::factory()->facebook()->create();
     $tryPost = Post::factory()->forAccount($account)->facebook()->published()->create(['platform_post_id' => 'page_post-2', 'platform_url' => 'https://www.facebook.com/page_post-2']);
     $tracked = externalPublication($account, ['remote_id' => 'page_post-1', 'post_id' => $tryPost->id, 'origin' => PublicationOrigin::TryPost, 'permalink' => 'https://www.facebook.com/page_post-1']);
@@ -444,7 +444,7 @@ test('a trypost sync rewrites the link of a facebook publication that does not c
     expect($tracked->fresh()->permalink)->toBe('https://www.facebook.com/page_post-2');
 });
 
-test('a facebook publication links the post published under its own id before one sharing its media', function () {
+test('a facebook publication links the post published under its own id before one sharing its media', function (): void {
     $account = SocialAccount::factory()->facebook()->create();
     $byMedia = Post::factory()->forAccount($account)->facebookReel()->published()->create(['platform_post_id' => 'video-9']);
     $byId = Post::factory()->forAccount($account)->facebook()->published()->create(['platform_post_id' => 'page_post-1']);
@@ -456,7 +456,7 @@ test('a facebook publication links the post published under its own id before on
         ->and($byMedia->fresh()->analyticsPublication)->toBeNull();
 });
 
-test('a trypost sync rewrites the link of another network\'s publication found by its post', function () {
+test('a trypost sync rewrites the link of another network\'s publication found by its post', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $tryPost = Post::factory()->forAccount($account)->instagram()->published()->create(['platform_post_id' => 'media-9', 'platform_url' => 'https://www.instagram.com/p/media-9/']);
     $tracked = externalPublication($account, ['remote_id' => 'container-9', 'post_id' => $tryPost->id, 'origin' => PublicationOrigin::TryPost, 'permalink' => 'https://example.com/old']);
@@ -466,7 +466,7 @@ test('a trypost sync rewrites the link of another network\'s publication found b
     expect($tracked->fresh()->permalink)->toBe('https://www.instagram.com/p/media-9/');
 });
 
-test('two page posts carrying a facebook video in the same second link neither', function () {
+test('two page posts carrying a facebook video in the same second link neither', function (): void {
     $account = SocialAccount::factory()->facebook()->create();
     $tryPost = Post::factory()->forAccount($account)->facebookReel()->published()->create(['platform_post_id' => 'video-9']);
     $tracked = externalPublication($account, ['remote_id' => 'video-9', 'post_id' => $tryPost->id, 'origin' => PublicationOrigin::TryPost]);
@@ -480,7 +480,7 @@ test('two page posts carrying a facebook video in the same second link neither',
         ->and(Post::query()->imported()->exists())->toBeFalse();
 });
 
-test('another page post sharing a merged facebook video stays a publication of its own', function () {
+test('another page post sharing a merged facebook video stays a publication of its own', function (): void {
     $account = SocialAccount::factory()->facebook()->create();
     $tryPost = Post::factory()->forAccount($account)->facebookReel()->published()->create(['platform_post_id' => 'video-9']);
     $tracked = externalPublication($account, ['remote_id' => 'video-9', 'post_id' => $tryPost->id, 'origin' => PublicationOrigin::TryPost]);
@@ -498,7 +498,7 @@ test('another page post sharing a merged facebook video stays a publication of i
         ->and($tryPost->fresh()->platform_post_id)->toBe('video-9');
 });
 
-test('another network never links a post by a media id in its metadata', function () {
+test('another network never links a post by a media id in its metadata', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $tryPost = Post::factory()->forAccount($account)->instagram()->published()->create(['platform_post_id' => 'media-9']);
     $publication = externalPublication($account, ['remote_id' => 'ig-1', 'provider_published_at' => now()->subMinute(), 'provider_metadata' => ['video_id' => 'media-9']]);
@@ -508,7 +508,7 @@ test('another network never links a post by a media id in its metadata', functio
     expect($publication->fresh()->post_id)->not->toBe($tryPost->id);
 });
 
-test('a publication of another network tracked under another id is left to that publication', function () {
+test('a publication of another network tracked under another id is left to that publication', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $tryPost = Post::factory()->forAccount($account)->instagram()->published()->create(['platform_post_id' => 'media-9']);
     $tracked = externalPublication($account, ['remote_id' => 'container-9', 'post_id' => $tryPost->id, 'origin' => PublicationOrigin::TryPost]);
@@ -520,7 +520,7 @@ test('a publication of another network tracked under another id is left to that 
         ->and($discovered->fresh()->post_id)->toBeNull();
 });
 
-test('a facebook photo discovered under its feed post id does not duplicate the original', function (bool $tracked) {
+test('a facebook photo discovered under its feed post id does not duplicate the original', function (bool $tracked): void {
     $account = SocialAccount::factory()->facebook()->create();
     $original = sentByTryPost($account, 'photo-9', 'Our photo', now()->subHour()->toImmutable());
 
@@ -562,7 +562,7 @@ test('a facebook photo discovered under its feed post id does not duplicate the 
     Http::assertSentCount(1);
 })->with(['untracked original' => false, 'tracked original' => true]);
 
-test('importing fires no post events and queues nothing', function () {
+test('importing fires no post events and queues nothing', function (): void {
     Event::fake([PostCreated::class, PostStatusChanged::class]);
     $account = SocialAccount::factory()->instagram()->create();
     externalPublication($account);
@@ -576,7 +576,7 @@ test('importing fires no post events and queues nothing', function () {
     Queue::assertNothingPushed();
 });
 
-test('a broken publication is reported and the rest of the page still imports', function () {
+test('a broken publication is reported and the rest of the page still imports', function (): void {
     Exceptions::fake();
     $account = SocialAccount::factory()->instagram()->create();
     $broken = externalPublication($account, ['remote_id' => 'broken', 'provider_published_at' => now()->subDay()]);
@@ -590,7 +590,7 @@ test('a broken publication is reported and the rest of the page still imports', 
     Exceptions::assertReported(ValueError::class);
 });
 
-test('platforms excluded from analytics never import', function () {
+test('platforms excluded from analytics never import', function (): void {
     $account = SocialAccount::factory()->linkedin()->create();
     externalPublication($account);
 
@@ -598,7 +598,7 @@ test('platforms excluded from analytics never import', function () {
         ->and(Post::query()->imported()->count())->toBe(0);
 });
 
-test('an account only imports its own workspace publications', function () {
+test('an account only imports its own workspace publications', function (): void {
     $ours = SocialAccount::factory()->instagram()->create();
     $theirs = SocialAccount::factory()->instagram()->create();
     externalPublication($ours, ['remote_id' => 'ours']);
@@ -612,7 +612,7 @@ test('an account only imports its own workspace publications', function () {
         ->and($post->platform_post_id)->toBe('ours');
 });
 
-test('a reconnected account does not import posts that already exist', function () {
+test('a reconnected account does not import posts that already exist', function (): void {
     $old = SocialAccount::factory()->instagram()->create();
     externalPublication($old, ['remote_id' => 'kept']);
     ImportExternalPosts::execute($old);
@@ -629,7 +629,7 @@ test('a reconnected account does not import posts that already exist', function 
     expect(Post::query()->imported()->count())->toBe(1);
 });
 
-test('a dismissed publication and one older than the history retention are skipped', function () {
+test('a dismissed publication and one older than the history retention are skipped', function (): void {
     config()->set('trypost.posts.history_retention_days', 730);
     $account = SocialAccount::factory()->instagram()->create();
     externalPublication($account, ['remote_id' => 'dismissed', 'post_dismissed_at' => now()]);
@@ -638,7 +638,7 @@ test('a dismissed publication and one older than the history retention are skipp
     expect(ImportExternalPosts::execute($account))->toBe([]);
 });
 
-test('an import limit of zero turns importing off', function () {
+test('an import limit of zero turns importing off', function (): void {
     config()->set('trypost.external_posts.import_limit', 0);
     $account = SocialAccount::factory()->instagram()->create();
     externalPublication($account);
@@ -647,7 +647,7 @@ test('an import limit of zero turns importing off', function () {
         ->and(Post::query()->imported()->count())->toBe(0);
 });
 
-test('an instagram post trypost published under its container id is linked instead of imported', function () {
+test('an instagram post trypost published under its container id is linked instead of imported', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $tryPost = sentByTryPost($account, 'container-1', '<p>Launch   day</p><p>is <strong>here</strong> &amp; now</p>', now()->subHours(3)->toImmutable());
     $publication = externalPublication($account, [
@@ -664,7 +664,7 @@ test('an instagram post trypost published under its container id is linked inste
         ->and($tryPost->fresh()->platform_url)->toBe('https://www.instagram.com/p/media-1/');
 });
 
-test('linking a sent post to its publication moves only the publication clock and queues no sync', function () {
+test('linking a sent post to its publication moves only the publication clock and queues no sync', function (): void {
     Queue::fake();
     $account = SocialAccount::factory()->instagram()->create();
     $tryPost = sentByTryPost($account, 'container-2', '<p>Quiet link</p>', now()->subHours(3)->toImmutable());
@@ -685,7 +685,7 @@ test('linking a sent post to its publication moves only the publication clock an
     Queue::assertNotPushed(SyncTryPostPublication::class);
 });
 
-test('a tiktok post still keyed by its publish id is reconciled into the discovered video', function (ContentType $contentType, string $publishId, string $ellipsis) {
+test('a tiktok post still keyed by its publish id is reconciled into the discovered video', function (ContentType $contentType, string $publishId, string $ellipsis): void {
     $account = SocialAccount::factory()->tiktok()->create();
     $tryPost = sentByTryPost($account, $publishId, '<p>A long description that the network cuts short</p>', now()->subHour()->toImmutable(), $contentType);
     $media = $contentType === ContentType::TikTokPhoto
@@ -730,7 +730,7 @@ test('a tiktok post still keyed by its publish id is reconciled into the discove
     'photo carousel' => [ContentType::TikTokPhoto, 'p_pub_url~123'],
 ])->with(['three dots' => '...', 'unicode ellipsis' => '…']);
 
-test('a trypost target whose id the network already confirmed is never relinked by text', function () {
+test('a trypost target whose id the network already confirmed is never relinked by text', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $tryPost = sentByTryPost($account, 'media-0', 'Same caption', now()->subHour()->toImmutable());
     externalPublication($account, ['remote_id' => 'media-0', 'post_id' => $tryPost->id, 'origin' => PublicationOrigin::TryPost]);
@@ -742,7 +742,7 @@ test('a trypost target whose id the network already confirmed is never relinked 
         ->and($tryPost->fresh()->platform_post_id)->toBe('media-0');
 });
 
-test('a tiktok post whose video id TikTok already reported is never moved to a native video with the same caption', function () {
+test('a tiktok post whose video id TikTok already reported is never moved to a native video with the same caption', function (): void {
     $account = SocialAccount::factory()->tiktok()->create();
     $tryPost = sentByTryPost($account, '7300000000000000001', 'Same caption', now()->subHour()->toImmutable());
     externalPublication($account, [
@@ -764,7 +764,7 @@ test('a tiktok post whose video id TikTok already reported is never moved to a n
         ->and(Post::query()->imported()->sole()->platform_post_id)->toBe('7300000000000000002');
 });
 
-test('two trypost posts matching the same publication link neither and import nothing this run', function () {
+test('two trypost posts matching the same publication link neither and import nothing this run', function (): void {
     Log::spy();
     $account = SocialAccount::factory()->instagram()->create();
     $first = sentByTryPost($account, 'container-1', 'Same caption', now()->subHour()->toImmutable());
@@ -779,7 +779,7 @@ test('two trypost posts matching the same publication link neither and import no
     Log::shouldHaveReceived('warning')->once();
 });
 
-test('a tiktok discovery matching both a photo and video waits instead of claiming either', function () {
+test('a tiktok discovery matching both a photo and video waits instead of claiming either', function (): void {
     Log::spy();
     $account = SocialAccount::factory()->tiktok()->create();
     $photo = sentByTryPost($account, 'p_pub_url~123', 'Same caption', now()->subHour()->toImmutable(), ContentType::TikTokPhoto);
@@ -799,7 +799,7 @@ test('a tiktok discovery matching both a photo and video waits instead of claimi
     Log::shouldHaveReceived('warning')->once();
 });
 
-test('a trypost post outside the match window is not linked by text', function () {
+test('a trypost post outside the match window is not linked by text', function (): void {
     config()->set('trypost.external_posts.match_window_minutes', 120);
     $account = SocialAccount::factory()->instagram()->create();
     $tryPost = sentByTryPost($account, 'container-1', 'Same caption', now()->subHours(5)->toImmutable());
@@ -811,7 +811,7 @@ test('a trypost post outside the match window is not linked by text', function (
         ->and($tryPost->fresh()->platform_post_id)->toBe('container-1');
 });
 
-test('a trypost post with different text is not linked', function () {
+test('a trypost post with different text is not linked', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $tryPost = sentByTryPost($account, 'container-1', 'Our caption', now()->subHour()->toImmutable());
     externalPublication($account, ['remote_id' => 'media-1', 'excerpt' => 'Another caption', 'provider_published_at' => now()->subHour()]);
@@ -822,7 +822,7 @@ test('a trypost post with different text is not linked', function () {
         ->and($tryPost->fresh()->platform_post_id)->toBe('container-1');
 });
 
-test('a caption-less trypost story is never taken over by a caption-less native feed post', function () {
+test('a caption-less trypost story is never taken over by a caption-less native feed post', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $story = sentByTryPost($account, 'story-container', '', now()->subHour()->toImmutable(), ContentType::InstagramStory);
     externalPublication($account, ['remote_id' => 'feed-1', 'excerpt' => null, 'content_type' => PublicationContentType::Image, 'provider_published_at' => now()->subHour()]);
@@ -833,7 +833,7 @@ test('a caption-less trypost story is never taken over by a caption-less native 
         ->and($story->fresh()->platform_post_id)->toBe('story-container');
 });
 
-test('captionless instagram discoveries wait without claiming an unresolved post', function (?string $excerpt) {
+test('captionless instagram discoveries wait without claiming an unresolved post', function (?string $excerpt): void {
     $account = SocialAccount::factory()->instagram()->create();
     $tryPost = sentByTryPost($account, 'container-1', '', now()->subHour()->toImmutable());
     $publication = externalPublication($account, ['remote_id' => 'media-1', 'excerpt' => $excerpt, 'provider_published_at' => now()->subHour()]);
@@ -846,7 +846,7 @@ test('captionless instagram discoveries wait without claiming an unresolved post
         ->and($tryPost->fresh()->platform_post_id)->toBe('container-1');
 })->with([null, '', '   ', "\u{00A0}"]);
 
-test('a captionless discovery imports once the other instagram post has a confirmed identity', function () {
+test('a captionless discovery imports once the other instagram post has a confirmed identity', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $original = sentByTryPost($account, 'media-ours', '', now()->subHour()->toImmutable());
     $tracked = externalPublication($account, [
@@ -867,7 +867,7 @@ test('a captionless discovery imports once the other instagram post has a confir
         ->and($original->fresh()->platform_post_id)->toBe('media-ours');
 });
 
-test('captionless instagram deferral stays within the channel and time window', function (string $difference) {
+test('captionless instagram deferral stays within the channel and time window', function (string $difference): void {
     $account = SocialAccount::factory()->instagram()->create();
     $originalAccount = $difference === 'channel'
         ? SocialAccount::factory()->instagram()->create(['workspace_id' => $account->workspace_id])
@@ -883,7 +883,7 @@ test('captionless instagram deferral stays within the channel and time window', 
         ->and(Post::query()->imported()->count())->toBe(1);
 })->with(['channel', 'time']);
 
-test('a captionless instagram discovery still links by its exact public id', function () {
+test('a captionless instagram discovery still links by its exact public id', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $original = sentByTryPost($account, 'media-1', '', now()->subHour()->toImmutable());
     $publication = externalPublication($account, ['remote_id' => 'media-1', 'excerpt' => null, 'provider_published_at' => now()->subHour()]);
@@ -893,7 +893,7 @@ test('a captionless instagram discovery still links by its exact public id', fun
         ->and($publication->fresh()->post_id)->toBe($original->id);
 });
 
-test('instagram discoveries wait for an in-flight publication without claiming its id', function (PublishStatus $status, string $caption) {
+test('instagram discoveries wait for an in-flight publication without claiming its id', function (PublishStatus $status, string $caption): void {
     $account = SocialAccount::factory()->instagram()->create();
     $target = sentByTryPost($account, 'container-1', $caption, now()->toImmutable());
     $target->forceFill([
@@ -919,7 +919,7 @@ test('instagram discoveries wait for an in-flight publication without claiming i
         ->and($publication->refresh()->post_id)->not->toBe($target->id);
 })->with([PublishStatus::Publishing, PublishStatus::Retrying])->with(['', 'Our caption']);
 
-test('an unrelated pending instagram target does not hold a native import', function (string $difference) {
+test('an unrelated pending instagram target does not hold a native import', function (string $difference): void {
     $account = SocialAccount::factory()->instagram()->create();
     $targetAccount = $difference === 'channel'
         ? SocialAccount::factory()->instagram()->create(['workspace_id' => $account->workspace_id])
@@ -944,7 +944,7 @@ test('an unrelated pending instagram target does not hold a native import', func
         ->and($target->fresh()->platform_post_id)->toBeNull();
 })->with(['channel', 'time', 'type', 'draft', 'no container']);
 
-test('a trypost story is not taken over by a native feed post with the same caption', function () {
+test('a trypost story is not taken over by a native feed post with the same caption', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $story = sentByTryPost($account, 'story-container', 'Same caption', now()->subHour()->toImmutable(), ContentType::InstagramStory);
     externalPublication($account, ['remote_id' => 'feed-1', 'excerpt' => 'Same caption', 'content_type' => PublicationContentType::Image, 'provider_published_at' => now()->subHour()]);
@@ -955,7 +955,7 @@ test('a trypost story is not taken over by a native feed post with the same capt
         ->and($story->fresh()->platform_post_id)->toBe('story-container');
 });
 
-test('an x post not yet reported is never taken over by a native duplicate', function () {
+test('an x post not yet reported is never taken over by a native duplicate', function (): void {
     $account = SocialAccount::factory()->x()->create();
     $tryPost = sentByTryPost($account, 'tweet-1', 'Same words on x', now()->subHour()->toImmutable());
     externalPublication($account, ['remote_id' => 'tweet-2', 'excerpt' => 'Same words on x', 'content_type' => PublicationContentType::Text, 'provider_published_at' => now()->subHour()]);
@@ -966,7 +966,7 @@ test('an x post not yet reported is never taken over by a native duplicate', fun
         ->and($tryPost->fresh()->platform_post_id)->toBe('tweet-1');
 });
 
-test('a native post whose text is only the start of a trypost caption is not a match', function () {
+test('a native post whose text is only the start of a trypost caption is not a match', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $tryPost = sentByTryPost($account, 'container-1', '🔥 big launch today for everyone who waited', now()->subHour()->toImmutable());
     externalPublication($account, ['remote_id' => 'media-1', 'excerpt' => '🔥', 'provider_published_at' => now()->subHour()]);
@@ -977,7 +977,7 @@ test('a native post whose text is only the start of a trypost caption is not a m
         ->and($tryPost->fresh()->platform_post_id)->toBe('container-1');
 });
 
-test('a truncated network text shorter than twenty characters is not a match', function () {
+test('a truncated network text shorter than twenty characters is not a match', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $tryPost = sentByTryPost($account, 'container-1', '🔥 big launch today for everyone who waited', now()->subHour()->toImmutable());
     externalPublication($account, ['remote_id' => 'media-1', 'excerpt' => '🔥 big launch…', 'provider_published_at' => now()->subHour()]);
@@ -988,7 +988,7 @@ test('a truncated network text shorter than twenty characters is not a match', f
         ->and($tryPost->fresh()->platform_post_id)->toBe('container-1');
 });
 
-test('an ambiguous match is logged once a day, not on every run', function () {
+test('an ambiguous match is logged once a day, not on every run', function (): void {
     Log::spy();
     $account = SocialAccount::factory()->instagram()->create();
     sentByTryPost($account, 'container-1', 'Same caption', now()->subHour()->toImmutable());
@@ -1004,7 +1004,7 @@ test('an ambiguous match is logged once a day, not on every run', function () {
     Log::shouldHaveReceived('warning')->twice();
 });
 
-test('merging into the provisional trypost row keeps the network text and publish time', function () {
+test('merging into the provisional trypost row keeps the network text and publish time', function (): void {
     $account = SocialAccount::factory()->tiktok()->create();
     $tryPost = sentByTryPost($account, 'v_pub_url~9', 'A caption that is long enough to match', now()->subHour()->toImmutable());
     $provisional = externalPublication($account, [
@@ -1029,7 +1029,7 @@ test('merging into the provisional trypost row keeps the network text and publis
         ->and($provisional->fresh()->provider_published_at->toIso8601String())->toBe(now()->subMinutes(40)->toIso8601String());
 });
 
-test('a trypost feed video that instagram reports as a reel is linked', function () {
+test('a trypost feed video that instagram reports as a reel is linked', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $tryPost = sentByTryPost($account, 'container-1', 'Our feed video caption', now()->subHour()->toImmutable(), ContentType::InstagramFeed);
     $publication = externalPublication($account, ['remote_id' => 'reel-1', 'excerpt' => 'Our feed video caption', 'content_type' => PublicationContentType::Reel, 'provider_published_at' => now()->subHour()]);
@@ -1041,7 +1041,7 @@ test('a trypost feed video that instagram reports as a reel is linked', function
         ->and($tryPost->fresh()->platform_post_id)->toBe('reel-1');
 });
 
-test('a trypost story is not taken over by a native reel with the same caption', function () {
+test('a trypost story is not taken over by a native reel with the same caption', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $story = sentByTryPost($account, 'story-container', 'Same caption', now()->subHour()->toImmutable(), ContentType::InstagramStory);
     externalPublication($account, ['remote_id' => 'reel-1', 'excerpt' => 'Same caption', 'content_type' => PublicationContentType::Reel, 'provider_published_at' => now()->subHour()]);
@@ -1052,7 +1052,7 @@ test('a trypost story is not taken over by a native reel with the same caption',
         ->and($story->fresh()->platform_post_id)->toBe('story-container');
 });
 
-test('our own thread replies are never imported as external posts', function () {
+test('our own thread replies are never imported as external posts', function (): void {
     $account = SocialAccount::factory()->mastodon()->create();
     $root = sentByTryPost($account, 'root-1', 'Root', now()->subDay()->toImmutable(), ContentType::MastodonPost);
     $root->update(['thread_reply_ids' => ['reply-1', 'reply-2']]);
@@ -1066,7 +1066,7 @@ test('our own thread replies are never imported as external posts', function () 
         ->and(Post::where('platform_post_id', 'other-1')->exists())->toBeTrue();
 });
 
-test('the live part of a thread that failed midway is never imported as external posts', function () {
+test('the live part of a thread that failed midway is never imported as external posts', function (): void {
     $account = SocialAccount::factory()->bluesky()->create();
     Post::factory()->forAccount($account, ContentType::BlueskyPost)->failed()->create([
         'error_context' => ['category' => 'rate_limit', ThreadProgress::KEY => [
@@ -1085,7 +1085,7 @@ test('the live part of a thread that failed midway is never imported as external
         ->and(AnalyticsPublication::whereIn('remote_id', ['root-1', 'reply-1'])->whereNotNull('post_id')->exists())->toBeFalse();
 });
 
-test('captions that differ only after a less-than sign are not linked', function () {
+test('captions that differ only after a less-than sign are not linked', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $tryPost = sentByTryPost($account, 'container-1', 'We <3 apples and pears', now()->subHour()->toImmutable());
     externalPublication($account, ['remote_id' => 'media-1', 'excerpt' => 'We <3 bananas', 'provider_published_at' => now()->subHour()]);
@@ -1096,7 +1096,7 @@ test('captions that differ only after a less-than sign are not linked', function
         ->and($tryPost->fresh()->platform_post_id)->toBe('container-1');
 });
 
-test('a caption with a less-than sign links to its own publication', function () {
+test('a caption with a less-than sign links to its own publication', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $tryPost = sentByTryPost($account, 'container-1', 'We <3 apples and pears', now()->subHour()->toImmutable());
     externalPublication($account, ['remote_id' => 'media-1', 'excerpt' => 'We <3 apples and pears', 'provider_published_at' => now()->subHour()]);
@@ -1107,7 +1107,7 @@ test('a caption with a less-than sign links to its own publication', function ()
         ->and($tryPost->fresh()->platform_post_id)->toBe('media-1');
 });
 
-test('imports an x poll made on x as a poll', function () {
+test('imports an x poll made on x as a poll', function (): void {
     $account = SocialAccount::factory()->create(['platform' => Platform::X]);
     externalPublication($account, [
         'remote_id' => 'x-poll-1',
@@ -1133,7 +1133,7 @@ test('imports an x poll made on x as a poll', function () {
         ->and($plain->meta)->toBe([]);
 });
 
-test('an imported x poll without a length gets the default one', function () {
+test('an imported x poll without a length gets the default one', function (): void {
     $account = SocialAccount::factory()->create(['platform' => Platform::X]);
     externalPublication($account, [
         'remote_id' => 'x-poll-3',
@@ -1153,7 +1153,7 @@ test('an imported x poll without a length gets the default one', function () {
         ->toEqual(['poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => XPoll::DEFAULT_DURATION]]);
 });
 
-test('imports a mastodon poll with its length from publishing to its end', function () {
+test('imports a mastodon poll with its length from publishing to its end', function (): void {
     $account = SocialAccount::factory()->mastodon()->create();
     $publishedAt = now()->subHours(3)->startOfMinute();
     externalPublication($account, [
@@ -1178,7 +1178,7 @@ test('imports a mastodon poll with its length from publishing to its end', funct
         ->and($poll->meta)->toEqual(['poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 2880, 'multiple' => true]]);
 });
 
-test('an imported mastodon post keeps the visibility it has on mastodon', function (string $visibility, array $meta) {
+test('an imported mastodon post keeps the visibility it has on mastodon', function (string $visibility, array $meta): void {
     $account = SocialAccount::factory()->mastodon()->create();
     externalPublication($account, [
         'remote_id' => "mastodon-{$visibility}",
@@ -1197,7 +1197,7 @@ test('an imported mastodon post keeps the visibility it has on mastodon', functi
     'unknown' => ['', []],
 ]);
 
-test('an imported mastodon poll keeps its visibility next to its poll', function () {
+test('an imported mastodon poll keeps its visibility next to its poll', function (): void {
     $account = SocialAccount::factory()->mastodon()->create();
     externalPublication($account, [
         'remote_id' => 'mastodon-private-poll',
@@ -1218,7 +1218,7 @@ test('an imported mastodon poll keeps its visibility next to its poll', function
         ->toHaveKey('poll');
 });
 
-test('a poll found before its choices were read is imported as a plain post', function (string $platform, ContentType $expected, array $meta) {
+test('a poll found before its choices were read is imported as a plain post', function (string $platform, ContentType $expected, array $meta): void {
     $account = SocialAccount::factory()->{$platform}()->create();
     externalPublication($account, [
         'remote_id' => 'poll-old',
@@ -1239,7 +1239,7 @@ test('a poll found before its choices were read is imported as a plain post', fu
     'threads' => ['threads', ContentType::ThreadsPost, []],
 ]);
 
-test('imports a threads poll with its choices', function () {
+test('imports a threads poll with its choices', function (): void {
     $account = SocialAccount::factory()->threads()->create();
     externalPublication($account, [
         'remote_id' => 'threads-poll-1',
@@ -1261,7 +1261,7 @@ test('imports a threads poll with its choices', function () {
         ->and($poll->meta)->toEqual(['poll' => ['options' => ['Tabs', 'Spaces']]]);
 });
 
-test('a poll published through trypost is linked, not imported again', function (string $platform, ContentType $type) {
+test('a poll published through trypost is linked, not imported again', function (string $platform, ContentType $type): void {
     $account = SocialAccount::factory()->{$platform}()->create();
     $tryPost = Post::factory()->forAccount($account, $type)->published()->create(['platform_post_id' => 'poll-2']);
     $publication = externalPublication($account, [
@@ -1281,7 +1281,7 @@ test('a poll published through trypost is linked, not imported again', function 
     'threads' => ['threads', ContentType::ThreadsPoll],
 ]);
 
-test('a sent post that claims its publication by text takes the comment conversation stored under the real media id', function () {
+test('a sent post that claims its publication by text takes the comment conversation stored under the real media id', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $tryPost = sentByTryPost($account, 'container-1', 'Same caption', now()->subHour()->toImmutable());
     externalPublication($account, ['remote_id' => 'media-1', 'excerpt' => 'Same caption', 'provider_published_at' => now()->subHour()]);
