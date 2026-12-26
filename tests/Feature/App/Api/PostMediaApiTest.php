@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Storage;
 // A public IP literal as the host lets SafeHttpFetcher's SSRF guard pass without
 // a real DNS lookup; Http::fake() intercepts the request before any network I/O.
 
-beforeEach(function () {
+beforeEach(function (): void {
     $result = createApiTestToken();
     $this->user = $result['user'];
     $this->workspace = $result['workspace'];
@@ -34,7 +34,7 @@ beforeEach(function () {
     Storage::fake();
 });
 
-it('attaches media from url', function () {
+it('attaches media from url', function (): void {
     Http::fake([
         'example.com/photo.png' => Http::response(
             file_get_contents(base_path('tests/fixtures/1x1.png')),
@@ -57,7 +57,7 @@ it('attaches media from url', function () {
     expect(data_get($this->post->fresh()->media, '0.size'))->toBe(Media::sole()->size)->toBeGreaterThan(0);
 });
 
-it('attaches media from url with alt text', function () {
+it('attaches media from url with alt text', function (): void {
     Http::fake([
         'example.com/photo.png' => Http::response(
             file_get_contents(base_path('tests/fixtures/1x1.png')),
@@ -77,7 +77,7 @@ it('attaches media from url with alt text', function () {
     expect(data_get($this->post->fresh()->media, '0.meta'))->toEqual(['width' => 1, 'height' => 1, 'alt_text' => 'A red bicycle by a wall']);
 });
 
-it('does not store alt text on a non-image url', function () {
+it('does not store alt text on a non-image url', function (): void {
     Http::fake([
         'example.com/deck.pdf' => Http::response(
             "%PDF-1.4\n1 0 obj<</Type/Catalog>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n",
@@ -97,7 +97,7 @@ it('does not store alt text on a non-image url', function () {
         ->and(data_get($this->post->fresh()->media, '0.meta'))->toBeNull();
 });
 
-it('rejects alt text over the max length on a url', function () {
+it('rejects alt text over the max length on a url', function (): void {
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
         ->postJson(route('api.posts.attach-media-from-url', $this->post), [
             'urls' => [['url' => 'https://example.com/photo.png', 'alt' => str_repeat('a', 2001)]],
@@ -106,7 +106,7 @@ it('rejects alt text over the max length on a url', function () {
         ->assertJsonValidationErrors(['urls.0.alt']);
 });
 
-it('rejects the old bare-string urls shape', function () {
+it('rejects the old bare-string urls shape', function (): void {
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
         ->postJson(route('api.posts.attach-media-from-url', $this->post), [
             'urls' => ['https://example.com/photo.png'],
@@ -115,7 +115,7 @@ it('rejects the old bare-string urls shape', function () {
         ->assertJsonValidationErrors(['urls.0.url']);
 });
 
-it('reports failures for unreachable urls', function () {
+it('reports failures for unreachable urls', function (): void {
     Http::fake([
         'example.com/missing.png' => Http::response(null, 404),
     ]);
@@ -129,7 +129,7 @@ it('reports failures for unreachable urls', function () {
         ->assertJsonPath('failed_urls.0', 'https://example.com/missing.png');
 });
 
-it('cannot attach media to a post from another workspace', function () {
+it('cannot attach media to a post from another workspace', function (): void {
     $other = Workspace::factory()->create();
     $post = Post::factory()->create(['workspace_id' => $other->id, 'user_id' => $this->user->id]);
 
@@ -140,7 +140,7 @@ it('cannot attach media to a post from another workspace', function () {
         ->assertNotFound();
 });
 
-it('previews per platform with sanitized content and length', function () {
+it('previews per platform with sanitized content and length', function (): void {
     $this->post->update(['content' => str_repeat('a', 500)]);
 
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
@@ -160,7 +160,7 @@ it('previews per platform with sanitized content and length', function () {
         ->assertJsonPath('original_length', 500);
 });
 
-it('returns metrics shape including unsupported reason for an unpublished post', function () {
+it('returns metrics shape including unsupported reason for an unpublished post', function (): void {
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
         ->getJson(route('api.posts.metrics', $this->post))
         ->assertOk()
@@ -176,7 +176,7 @@ it('returns metrics shape including unsupported reason for an unpublished post',
         ->assertJsonPath('metrics.reason', MetricsUnavailableReason::NotPublished->value);
 });
 
-it('returns platform_not_supported for a published google business target', function () {
+it('returns platform_not_supported for a published google business target', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -193,7 +193,7 @@ it('returns platform_not_supported for a published google business target', func
         ->assertJsonPath('metrics.reason', MetricsUnavailableReason::PlatformNotSupported->value);
 });
 
-it('cannot get metrics from another workspace post', function () {
+it('cannot get metrics from another workspace post', function (): void {
     $other = Workspace::factory()->create();
     $post = Post::factory()->create(['workspace_id' => $other->id, 'user_id' => $this->user->id]);
 
@@ -206,14 +206,14 @@ it('cannot get metrics from another workspace post', function () {
         ->assertNotFound();
 });
 
-it('rejects attach media payload without urls', function () {
+it('rejects attach media payload without urls', function (): void {
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
         ->postJson(route('api.posts.attach-media-from-url', $this->post), [])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['urls']);
 });
 
-it('uploads a media file and attaches it to the post', function () {
+it('uploads a media file and attaches it to the post', function (): void {
     $file = UploadedFile::fake()->createWithContent(
         'photo.png',
         file_get_contents(base_path('tests/fixtures/1x1.png')),
@@ -228,7 +228,7 @@ it('uploads a media file and attaches it to the post', function () {
     expect(data_get($this->post->fresh()->media, '0.size'))->toBe(Media::sole()->size)->toBeGreaterThan(0);
 });
 
-it('stores the duration and size read from the video file itself', function () {
+it('stores the duration and size read from the video file itself', function (): void {
     $file = UploadedFile::fake()->createWithContent('clip.mp4', file_get_contents(base_path('tests/fixtures/sample.mp4')));
     $file->mimeTypeToReport = 'video/mp4';
 
@@ -240,7 +240,7 @@ it('stores the duration and size read from the video file itself', function () {
         ->and(data_get($this->post->fresh()->media, '0.meta'))->toMatchArray(['duration' => 1.0, 'width' => 64, 'height' => 64]);
 });
 
-it('rejects upload of an unsupported mime type', function () {
+it('rejects upload of an unsupported mime type', function (): void {
     $file = UploadedFile::fake()->createWithContent('doc.txt', 'plain text content');
 
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken, 'Accept' => 'application/json'])
@@ -249,7 +249,7 @@ it('rejects upload of an unsupported mime type', function () {
         ->assertJsonValidationErrors(['media']);
 });
 
-it('rejects upload when the file type is not supported by the post channel', function () {
+it('rejects upload when the file type is not supported by the post channel', function (): void {
     $youtubeAccount = SocialAccount::factory()->youtube()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -269,7 +269,7 @@ it('rejects upload when the file type is not supported by the post channel', fun
         ->assertJsonValidationErrors(['media']);
 });
 
-it('cannot upload media to a post from another workspace', function () {
+it('cannot upload media to a post from another workspace', function (): void {
     $other = Workspace::factory()->create();
     $post = Post::factory()->create(['workspace_id' => $other->id, 'user_id' => $this->user->id]);
 
@@ -283,14 +283,14 @@ it('cannot upload media to a post from another workspace', function () {
         ->assertNotFound();
 });
 
-it('rejects upload without a media file', function () {
+it('rejects upload without a media file', function (): void {
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
         ->postJson(route('api.posts.store-media', $this->post), [])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['media']);
 });
 
-it('downloads and hosts an external media url when creating a post', function () {
+it('downloads and hosts an external media url when creating a post', function (): void {
     Http::fake([
         '93.184.216.34/listing.jpg' => Http::response(
             file_get_contents(base_path('tests/fixtures/1x1.png')),
@@ -316,7 +316,7 @@ it('downloads and hosts an external media url when creating a post', function ()
     expect(Post::where('content', 'External media post')->firstOrFail()->ownedMedia()->pluck('id')->all())->toBe([data_get($media, '0.id')]);
 });
 
-it('persists alt text submitted on a bare external media url', function () {
+it('persists alt text submitted on a bare external media url', function (): void {
     Http::fake([
         '93.184.216.34/car.jpg' => Http::response(
             file_get_contents(base_path('tests/fixtures/1x1.png')),
@@ -343,7 +343,7 @@ it('persists alt text submitted on a bare external media url', function () {
         ->and(data_get($media, '0.path'))->not->toBeNull();
 });
 
-it('keeps the measured duration and size when an external video url is submitted with its own meta', function () {
+it('keeps the measured duration and size when an external video url is submitted with its own meta', function (): void {
     Http::fake([
         '93.184.216.34/clip.mp4' => Http::response(file_get_contents(base_path('tests/fixtures/sample.mp4')), 200, ['Content-Type' => 'video/mp4']),
     ]);
@@ -362,7 +362,7 @@ it('keeps the measured duration and size when an external video url is submitted
     expect(data_get($media, '0.meta'))->toEqual(['duration' => 1.0, 'width' => 64, 'height' => 64, 'alt_text' => 'ignored on video']);
 });
 
-it('rejects creating a post when an external media url cannot be fetched', function () {
+it('rejects creating a post when an external media url cannot be fetched', function (): void {
     Http::fake(['93.184.216.34/missing.jpg' => Http::response(null, 404)]);
 
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
@@ -379,7 +379,7 @@ it('rejects creating a post when an external media url cannot be fetched', funct
     expect(Media::where('mediable_id', $this->workspace->id)->count())->toBe(0);
 });
 
-it('rolls back already-hosted media when another url in the batch fails', function () {
+it('rolls back already-hosted media when another url in the batch fails', function (): void {
     Http::fake([
         '93.184.216.34/good.jpg' => Http::response(
             file_get_contents(base_path('tests/fixtures/1x1.png')),
@@ -406,7 +406,7 @@ it('rolls back already-hosted media when another url in the batch fails', functi
     expect(Media::where('mediable_id', $this->workspace->id)->count())->toBe(0);
 });
 
-it('rejects and rolls back when a media url connection fails (timeout/dns)', function () {
+it('rejects and rolls back when a media url connection fails (timeout/dns)', function (): void {
     Http::fake([
         '93.184.216.34/good.jpg' => Http::response(
             file_get_contents(base_path('tests/fixtures/1x1.png')),
@@ -433,7 +433,7 @@ it('rejects and rolls back when a media url connection fails (timeout/dns)', fun
     expect(Media::where('mediable_id', $this->workspace->id)->count())->toBe(0);
 });
 
-it('rejects creating a post when an external media url is not a supported type', function () {
+it('rejects creating a post when an external media url is not a supported type', function (): void {
     // Downloads fine (200) but the bytes are not a supported media type.
     Http::fake(['93.184.216.34/notes.txt' => Http::response('just some text', 200)]);
 
@@ -451,7 +451,7 @@ it('rejects creating a post when an external media url is not a supported type',
     expect(Media::where('mediable_id', $this->workspace->id)->count())->toBe(0);
 });
 
-it('keeps an already-hosted item and a freshly-hosted url in order', function () {
+it('keeps an already-hosted item and a freshly-hosted url in order', function (): void {
     Storage::fake(null, ['url' => 'https://cdn.example.com']);
     $asset = Media::factory()->stored()->ownedByPost($this->post)->create(['path' => 'medias/already.jpg']);
 
@@ -484,7 +484,7 @@ it('keeps an already-hosted item and a freshly-hosted url in order', function ()
     expect($asset->fresh()->post_id)->toBe($this->post->id);
 });
 
-it('passes already-hosted media through on create without downloading', function () {
+it('passes already-hosted media through on create without downloading', function (): void {
     Storage::fake(null, ['url' => 'https://cdn.example.com']);
     $asset = Media::factory()->stored()->ownedByPost($this->post)->create(['path' => 'medias/foo.jpg']);
 
@@ -504,7 +504,7 @@ it('passes already-hosted media through on create without downloading', function
     expect($asset->fresh()->post_id)->toBe($this->post->id);
 });
 
-it('downloads and hosts an external media url when updating a post', function () {
+it('downloads and hosts an external media url when updating a post', function (): void {
     Http::fake([
         '93.184.216.34/listing.jpg' => Http::response(
             file_get_contents(base_path('tests/fixtures/1x1.png')),
@@ -527,7 +527,7 @@ it('downloads and hosts an external media url when updating a post', function ()
         ->and(data_get($media, '0.url'))->not->toContain('93.184.216.34');
 });
 
-it('rejects updating a post when an external media url cannot be fetched', function () {
+it('rejects updating a post when an external media url cannot be fetched', function (): void {
     Http::fake(['93.184.216.34/missing.jpg' => Http::response(null, 404)]);
 
     $original = $this->post->fresh()->media;
@@ -543,7 +543,7 @@ it('rejects updating a post when an external media url cannot be fetched', funct
     expect($this->post->fresh()->media)->toBe($original);
 });
 
-it('accepts and persists media alt text on create', function () {
+it('accepts and persists media alt text on create', function (): void {
     Storage::fake(null, ['url' => 'https://cdn.example.com']);
     $asset = Media::factory()->stored()->ownedByPost($this->post)->create(['path' => 'medias/foo.jpg']);
     $media = ['id' => $asset->id, 'alt' => 'A description of the photo'];
@@ -562,7 +562,7 @@ it('accepts and persists media alt text on create', function () {
     expect(data_get($media, '0.meta.alt_text'))->toBe('A description of the photo');
 });
 
-it('accepts and persists media alt text on update', function () {
+it('accepts and persists media alt text on update', function (): void {
     Storage::fake(null, ['url' => 'https://cdn.example.com']);
     $asset = Media::factory()->stored()->ownedByPost($this->post)->create(['path' => 'medias/foo.jpg']);
     $media = ['id' => $asset->id, 'alt' => 'Updated alt text'];
@@ -577,7 +577,7 @@ it('accepts and persists media alt text on update', function () {
     expect(data_get($this->post->fresh()->media, '0.meta.alt_text'))->toBe('Updated alt text');
 });
 
-it('preserves every media meta key on update, not just alt_text', function () {
+it('preserves every media meta key on update, not just alt_text', function (): void {
     Storage::fake(null, ['url' => 'https://cdn.example.com']);
     $asset = Media::factory()->stored()->ownedByPost($this->post)->create([
         'path' => 'medias/foo.jpg',
@@ -600,7 +600,7 @@ it('preserves every media meta key on update, not just alt_text', function () {
     ]);
 });
 
-it('rejects media alt text over 2000 characters', function () {
+it('rejects media alt text over 2000 characters', function (): void {
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
         ->postJson(route('api.posts.store'), [
             'content' => 'Alt text too long post',

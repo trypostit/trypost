@@ -21,7 +21,7 @@ function workspaceWithoutStages(Locale $locale): Workspace
     return $workspace;
 }
 
-test('the job creates three default stages in the owner english locale', function () {
+test('the job creates three default stages in the owner english locale', function (): void {
     $workspace = workspaceWithoutStages(Locale::English);
 
     (new SetupWorkspaceDefaults($workspace->id))->handle();
@@ -32,7 +32,7 @@ test('the job creates three default stages in the owner english locale', functio
         ->and($stages->pluck('position')->all())->toBe([0, 1, 2]);
 });
 
-test('the job translates the stages into the owner locale, not the request locale', function () {
+test('the job translates the stages into the owner locale, not the request locale', function (): void {
     $workspace = workspaceWithoutStages(Locale::PortugueseBrazil);
     app()->setLocale('en');
 
@@ -48,7 +48,7 @@ test('the job translates the stages into the owner locale, not the request local
         ->and($expected[0])->not->toBe('To Do');
 });
 
-test('running the job twice leaves three stages', function () {
+test('running the job twice leaves three stages', function (): void {
     $workspace = workspaceWithoutStages(Locale::English);
 
     (new SetupWorkspaceDefaults($workspace->id))->handle();
@@ -57,7 +57,7 @@ test('running the job twice leaves three stages', function () {
     expect($workspace->ideaStages()->count())->toBe(3);
 });
 
-test('a workspace that already has a stage is left alone', function () {
+test('a workspace that already has a stage is left alone', function (): void {
     $workspace = workspaceWithoutStages(Locale::English);
     IdeaStage::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Mine', 'position' => 0]);
 
@@ -66,7 +66,7 @@ test('a workspace that already has a stage is left alone', function () {
     expect($workspace->ideaStages()->pluck('name')->all())->toBe(['Mine']);
 });
 
-test('the job for a deleted workspace is a no-op', function () {
+test('the job for a deleted workspace is a no-op', function (): void {
     $workspace = workspaceWithoutStages(Locale::English);
     $id = $workspace->id;
     $workspace->delete();
@@ -76,7 +76,7 @@ test('the job for a deleted workspace is a no-op', function () {
     expect(IdeaStage::query()->count())->toBe(0);
 });
 
-test('a newly created workspace gets its stages through the queue', function () {
+test('a newly created workspace gets its stages through the queue', function (): void {
     $user = User::factory()->create(['locale' => Locale::English]);
 
     $workspace = Workspace::factory()->create(['account_id' => $user->account_id, 'user_id' => $user->id]);
@@ -84,7 +84,7 @@ test('a newly created workspace gets its stages through the queue', function () 
     expect($workspace->ideaStages()->pluck('position')->all())->toBe([0, 1, 2]);
 });
 
-test('the backfill action seeds an existing workspace once', function () {
+test('the backfill action seeds an existing workspace once', function (): void {
     $workspace = workspaceWithoutStages(Locale::English);
 
     CreateDefaultIdeaStages::execute($workspace);

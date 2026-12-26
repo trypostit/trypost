@@ -153,7 +153,7 @@ function workspaceInsightsBrowserUser(): User
     return $user->fresh();
 }
 
-test('workspace dashboard separates accounts and switches follower and post chart modes', function () {
+test('workspace dashboard separates accounts and switches follower and post chart modes', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
@@ -245,7 +245,7 @@ test('workspace dashboard separates accounts and switches follower and post char
         ->assertNoConsoleLogs();
 });
 
-test('workspace dashboard explains the empty state without inventing follower totals', function () {
+test('workspace dashboard explains the empty state without inventing follower totals', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -284,7 +284,7 @@ test('workspace dashboard explains the empty state without inventing follower to
         ->assertNoConsoleLogs();
 });
 
-test('the empty insights hero explains pending data once a channel is connected', function () {
+test('the empty insights hero explains pending data once a channel is connected', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
@@ -306,7 +306,7 @@ test('the empty insights hero explains pending data once a channel is connected'
         ->assertNoConsoleLogs();
 });
 
-test('the custom preset opens the calendar with quick ranges that apply a custom range', function () {
+test('the custom preset opens the calendar with quick ranges that apply a custom range', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = User::factory()->create(['locale' => Locale::PortugueseBrazil]);
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
@@ -353,7 +353,7 @@ test('the custom preset opens the calendar with quick ranges that apply a custom
         ->assertNoConsoleLogs();
 });
 
-test('a range preset on the workspace dashboard reloads with that range', function () {
+test('a range preset on the workspace dashboard reloads with that range', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
@@ -385,7 +385,7 @@ test('a range preset on the workspace dashboard reloads with that range', functi
         ->assertNoConsoleLogs();
 });
 
-test('dashboard refreshes when the first analytics snapshot arrives after opening the page', function () {
+test('dashboard refreshes when the first analytics snapshot arrives after opening the page', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
@@ -417,7 +417,7 @@ test('dashboard refreshes when the first analytics snapshot arrives after openin
         ->assertNoConsoleLogs();
 });
 
-test('import progress disappears when a running backfill stops without navigating away', function (SyncStatus $status) {
+test('import progress disappears when a running backfill stops without navigating away', function (SyncStatus $status): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
@@ -452,7 +452,7 @@ test('import progress disappears when a running backfill stops without navigatin
         ->assertNoConsoleLogs();
 })->with(['completed' => SyncStatus::Complete, 'paused' => SyncStatus::Paused]);
 
-test('follower chart localizes tooltip values and names accounts without usernames', function () {
+test('follower chart localizes tooltip values and names accounts without usernames', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = User::factory()->create(['locale' => Locale::PortugueseBrazil]);
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
@@ -493,7 +493,7 @@ test('follower chart localizes tooltip values and names accounts without usernam
         ->assertNoConsoleLogs();
 });
 
-test('workspace dashboard abbreviates large percentage changes in the user locale', function (Locale $locale, string $expectedChange) {
+test('workspace dashboard abbreviates large percentage changes in the user locale', function (Locale $locale, string $expectedChange): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = User::factory()->create(['locale' => $locale]);
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
@@ -536,7 +536,7 @@ test('workspace dashboard abbreviates large percentage changes in the user local
     'Portuguese' => [Locale::PortugueseBrazil, "+186,5\u{00A0}mil%"],
 ]);
 
-test('the channel filter offers to connect a channel when the workspace has none', function () {
+test('the channel filter offers to connect a channel when the workspace has none', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -557,7 +557,7 @@ test('the channel filter offers to connect a channel when the workspace has none
     $page->assertVisible('@connect-channel-dialog')->assertNoJavaScriptErrors();
 });
 
-test('on a phone the workspace insights range presets collapse into a dropdown', function () {
+test('on a phone the workspace insights range presets collapse into a dropdown', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
@@ -596,7 +596,7 @@ test('on a phone the workspace insights range presets collapse into a dropdown',
         ->assertNoJavaScriptErrors();
 });
 
-test('the custom range calendar opens under the presets, from their edge, on desktop and as a bottom sheet on a phone', function () {
+test('the custom range calendar opens under the presets, from their edge, on desktop and as a bottom sheet on a phone', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = workspaceInsightsBrowserUser();
     $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $user->current_workspace_id]);
@@ -654,7 +654,7 @@ test('the custom range calendar opens under the presets, from their edge, on des
     $phone->assertNoJavaScriptErrors();
 });
 
-test('charts keep their width while the sidebar animates and resize once it settles', function () {
+test('charts keep their width while the sidebar animates and resize once it settles', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
@@ -691,7 +691,7 @@ test('charts keep their width while the sidebar animates and resize once it sett
     $page->assertNoJavaScriptErrors();
 });
 
-test('top posts name the network each post went out on and leave the post type out', function () {
+test('top posts name the network each post went out on and leave the post type out', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = workspaceInsightsBrowserUser();
     $workspace = $user->currentWorkspace;
@@ -741,7 +741,7 @@ test('top posts name the network each post went out on and leave the post type o
         ->assertNoJavaScriptErrors();
 });
 
-test('top posts show the post media from our bucket, a video by its cover frame', function () {
+test('top posts show the post media from our bucket, a video by its cover frame', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = workspaceInsightsBrowserUser();
     $workspace = $user->currentWorkspace;
@@ -775,7 +775,7 @@ test('top posts show the post media from our bucket, a video by its cover frame'
         ->assertNoJavaScriptErrors();
 });
 
-test('the range caption names each period in full at its edges', function (string $start, string $end, string $current, string $previous, Locale $locale = Locale::DEFAULT) {
+test('the range caption names each period in full at its edges', function (string $start, string $end, string $current, string $previous, Locale $locale = Locale::DEFAULT): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = User::factory()->create(['locale' => $locale]);
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
@@ -809,7 +809,7 @@ test('the range caption names each period in full at its edges', function (strin
     'in Portuguese' => ['2026-10-02', '2026-10-08', '2 – 8 out 2026', 'vs. 25 set – 1 out', Locale::PortugueseBrazil],
 ]);
 
-test('on a phone the custom range applies the two days picked in its sheet', function () {
+test('on a phone the custom range applies the two days picked in its sheet', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
@@ -858,7 +858,7 @@ test('on a phone the custom range applies the two days picked in its sheet', fun
         ->assertNoJavaScriptErrors();
 });
 
-test('on a phone the custom range stays off until the workspace has data', function () {
+test('on a phone the custom range stays off until the workspace has data', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
@@ -877,7 +877,7 @@ test('on a phone the custom range stays off until the workspace has data', funct
         ->assertNoJavaScriptErrors();
 });
 
-test('the performance table shows ten channels per page, sorted across every page', function () {
+test('the performance table shows ten channels per page, sorted across every page', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = workspaceInsightsBrowserUser();
 
@@ -924,7 +924,7 @@ test('the performance table shows ten channels per page, sorted across every pag
         ->assertNoJavaScriptErrors();
 });
 
-test('the followers chart shows the twenty largest channels first and twenty more at each click', function () {
+test('the followers chart shows the twenty largest channels first and twenty more at each click', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = workspaceInsightsBrowserUser();
 
@@ -1004,7 +1004,7 @@ function workspaceInsightsRankedChannel(User $user, int $index, int $postedDaysA
     return $account;
 }
 
-test('a poll that brings the same channels keeps the performance page and the extra bars', function () {
+test('a poll that brings the same channels keeps the performance page and the extra bars', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = workspaceInsightsBrowserUser();
     $followers = '[data-testid="analytics-section"]:has([data-testid="analytics-followers-about"])';
@@ -1031,7 +1031,7 @@ test('a poll that brings the same channels keeps the performance page and the ex
         ->assertNoJavaScriptErrors();
 });
 
-test('the performance table goes back to page one when a filter leaves other channels', function () {
+test('the performance table goes back to page one when a filter leaves other channels', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = workspaceInsightsBrowserUser();
 
@@ -1054,7 +1054,7 @@ test('the performance table goes back to page one when a filter leaves other cha
         ->assertNoJavaScriptErrors();
 });
 
-test('a channel without a number goes after the twenty channels with the most followers', function () {
+test('a channel without a number goes after the twenty channels with the most followers', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $user = workspaceInsightsBrowserUser();
     $followers = '[data-testid="analytics-section"]:has([data-testid="analytics-followers-about"])';

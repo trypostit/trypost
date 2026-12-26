@@ -12,7 +12,7 @@ use App\Services\WebhookService;
 use Illuminate\Support\Facades\Queue;
 use Symfony\Component\HttpFoundation\Response;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $result = createApiTestToken();
     $this->user = $result['user'];
     $this->workspace = $result['workspace'];
@@ -24,7 +24,7 @@ beforeEach(function () {
     $this->app->instance(WebhookService::class, $mock);
 });
 
-test('list webhooks omits the signing secret', function () {
+test('list webhooks omits the signing secret', function (): void {
     Webhook::factory()->count(2)->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -41,7 +41,7 @@ test('list webhooks omits the signing secret', function () {
     expect($response->json('data.0'))->not->toHaveKey('signing_secret');
 });
 
-test('list webhooks does not include other workspace webhooks', function () {
+test('list webhooks does not include other workspace webhooks', function (): void {
     Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
         'endpoint' => 'https://own.example.com/hook',
@@ -62,7 +62,7 @@ test('list webhooks does not include other workspace webhooks', function () {
     $response->assertJsonPath('data.0.endpoint', 'https://own.example.com/hook');
 });
 
-test('create webhook returns the signing secret', function () {
+test('create webhook returns the signing secret', function (): void {
     $response = $this->withHeaders([
         'Authorization' => 'Bearer '.$this->plainToken,
     ])->postJson(
@@ -84,7 +84,7 @@ test('create webhook returns the signing secret', function () {
     expect($response->json('signing_secret'))->toStartWith('whsec_');
 });
 
-test('create webhook validation errors', function () {
+test('create webhook validation errors', function (): void {
     $this->withHeaders([
         'Authorization' => 'Bearer '.$this->plainToken,
     ])->postJson(
@@ -96,7 +96,7 @@ test('create webhook validation errors', function () {
         ->assertJsonValidationErrors(['endpoint', 'events']);
 });
 
-test('create webhook fails when the endpoint is not allowed', function () {
+test('create webhook fails when the endpoint is not allowed', function (): void {
     $failingMock = Mockery::mock(WebhookService::class);
     $failingMock->shouldReceive('assertEndpointAllowed')
         ->andThrow(new RuntimeException(__('webhooks.errors.endpoint_not_allowed')));
@@ -120,7 +120,7 @@ test('create webhook fails when the endpoint is not allowed', function () {
     ]);
 });
 
-test('create webhook does not ping the endpoint', function () {
+test('create webhook does not ping the endpoint', function (): void {
     $mock = Mockery::mock(WebhookService::class);
     $mock->shouldReceive('assertEndpointAllowed')->once();
     $mock->shouldNotReceive('ping');
@@ -139,7 +139,7 @@ test('create webhook does not ping the endpoint', function () {
         ->assertCreated();
 });
 
-test('create webhook rejects wildcard and invalid events', function (array $events) {
+test('create webhook rejects wildcard and invalid events', function (array $events): void {
     $this->withHeaders([
         'Authorization' => 'Bearer '.$this->plainToken,
     ])->postJson(
@@ -157,7 +157,7 @@ test('create webhook rejects wildcard and invalid events', function (array $even
     [['foo.bar']],
 ]);
 
-test('show webhook includes the signing secret', function () {
+test('show webhook includes the signing secret', function (): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
         'signing_secret' => 'whsec_visible',
@@ -174,7 +174,7 @@ test('show webhook includes the signing secret', function () {
         ->assertJsonPath('signing_secret', 'whsec_visible');
 });
 
-test('update webhook', function () {
+test('update webhook', function (): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -196,7 +196,7 @@ test('update webhook', function () {
     expect($response->json())->not->toHaveKey('signing_secret');
 });
 
-test('update webhook fails when the endpoint is not allowed', function () {
+test('update webhook fails when the endpoint is not allowed', function (): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
         'endpoint' => 'https://old.example.com/hook',
@@ -220,7 +220,7 @@ test('update webhook fails when the endpoint is not allowed', function () {
     expect($webhook->fresh()->endpoint)->toBe('https://old.example.com/hook');
 });
 
-test('update webhook does not ping the endpoint', function () {
+test('update webhook does not ping the endpoint', function (): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
         'endpoint' => 'https://old.example.com/hook',
@@ -241,7 +241,7 @@ test('update webhook does not ping the endpoint', function () {
         ->assertOk();
 });
 
-test('update webhook rejects wildcard and invalid events', function (array $events) {
+test('update webhook rejects wildcard and invalid events', function (array $events): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -260,7 +260,7 @@ test('update webhook rejects wildcard and invalid events', function (array $even
     [['foo.bar']],
 ]);
 
-test('update webhook cannot set paused status', function () {
+test('update webhook cannot set paused status', function (): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -276,7 +276,7 @@ test('update webhook cannot set paused status', function () {
         ->assertJsonValidationErrors(['status']);
 });
 
-test('re-enabling a webhook resets consecutive failures', function () {
+test('re-enabling a webhook resets consecutive failures', function (): void {
     $webhook = Webhook::factory()->paused()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -294,7 +294,7 @@ test('re-enabling a webhook resets consecutive failures', function () {
         ->assertJsonPath('paused_at', null);
 });
 
-test('updating an already enabled webhook does not reset consecutive failures', function () {
+test('updating an already enabled webhook does not reset consecutive failures', function (): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
         'consecutive_failures' => 3,
@@ -311,7 +311,7 @@ test('updating an already enabled webhook does not reset consecutive failures', 
         ->assertJsonPath('consecutive_failures', 3);
 });
 
-test('send test succeeds', function () {
+test('send test succeeds', function (): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -327,7 +327,7 @@ test('send test succeeds', function () {
         ->assertJsonPath('tested', true);
 });
 
-test('send test failure returns 422', function () {
+test('send test failure returns 422', function (): void {
     $failingMock = Mockery::mock(WebhookService::class);
     $failingMock->shouldReceive('assertEndpointAllowed')->andReturnNull();
     $failingMock->shouldReceive('ping')
@@ -350,7 +350,7 @@ test('send test failure returns 422', function () {
         ->assertJsonValidationErrors(['endpoint']);
 });
 
-test('rotate secret returns a new signing secret', function () {
+test('rotate secret returns a new signing secret', function (): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
         'signing_secret' => 'whsec_oldsecretoldsecretoldsecre',
@@ -370,7 +370,7 @@ test('rotate secret returns a new signing secret', function () {
         ->not->toBe('whsec_oldsecretoldsecretoldsecre');
 });
 
-test('list logs paginates at the configured page size', function () {
+test('list logs paginates at the configured page size', function (): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -390,7 +390,7 @@ test('list logs paginates at the configured page size', function () {
         ->assertJsonPath('data.0.event_type', EventType::PostPublished->value);
 });
 
-test('replay webhook log', function () {
+test('replay webhook log', function (): void {
     Queue::fake();
 
     $webhook = Webhook::factory()->create([
@@ -423,7 +423,7 @@ test('replay webhook log', function () {
     });
 });
 
-test('replay of a log from another webhook is not found', function () {
+test('replay of a log from another webhook is not found', function (): void {
     Queue::fake();
 
     $webhook = Webhook::factory()->create([
@@ -448,7 +448,7 @@ test('replay of a log from another webhook is not found', function () {
     Queue::assertNothingPushed();
 });
 
-test('delete webhook', function () {
+test('delete webhook', function (): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -465,7 +465,7 @@ test('delete webhook', function () {
     $this->assertDatabaseMissing('webhooks', ['id' => $webhook->id]);
 });
 
-test('webhooks from another workspace are not found', function () {
+test('webhooks from another workspace are not found', function (): void {
     $other = Webhook::factory()->create();
 
     $this->withHeaders([
@@ -534,7 +534,7 @@ test('webhooks from another workspace are not found', function () {
         ->assertNotFound();
 });
 
-test('members who are not admins cannot manage webhooks through the api', function (string $role) {
+test('members who are not admins cannot manage webhooks through the api', function (string $role): void {
     $teammate = User::factory()->create(['account_id' => $this->user->account_id]);
     $this->workspace->members()->attach($teammate->id, membershipPivot($role));
     $teammate->update(['current_workspace_id' => $this->workspace->id]);

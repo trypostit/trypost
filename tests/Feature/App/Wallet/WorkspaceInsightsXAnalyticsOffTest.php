@@ -25,7 +25,7 @@ function insightsOffOf(array $channels, SocialAccount $channel): bool
     return data_get(collect($channels)->firstWhere('id', $channel->id), 'insights_off');
 }
 
-test('each channel option says whether its insights are off', function () {
+test('each channel option says whether its insights are off', function (): void {
     $xOff = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $xOn = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id, 'x_analytics_enabled_at' => now()]);
     $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
@@ -41,7 +41,7 @@ test('each channel option says whether its insights are off', function () {
             ->where('canTurnOnInsights', true));
 });
 
-test('an X channel has insights on while the wallet is off', function () {
+test('an X channel has insights on while the wallet is off', function (): void {
     config()->set('trypost.wallet.enabled', false);
     SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
@@ -52,7 +52,7 @@ test('an X channel has insights on while the wallet is off', function () {
             ->where('canTurnOnInsights', false));
 });
 
-test('a workspace admin who is not the owner cannot turn insights on', function () {
+test('a workspace admin who is not the owner cannot turn insights on', function (): void {
     SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $admin = workspaceMember($this->workspace, 'admin');
 
@@ -63,7 +63,7 @@ test('a workspace admin who is not the owner cannot turn insights on', function 
             ->where('canTurnOnInsights', false));
 });
 
-test('without a channel whose insights are off there is nothing to turn on', function () {
+test('without a channel whose insights are off there is nothing to turn on', function (): void {
     SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id, 'x_analytics_enabled_at' => now()]);
 
     $this->actingAs($this->owner)

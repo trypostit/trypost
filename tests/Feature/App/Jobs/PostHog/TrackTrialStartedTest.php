@@ -13,7 +13,7 @@ use App\Services\PostHogService;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
 
     $this->plan = Plan::where('slug', 'workspace')->firstOrFail();
@@ -42,13 +42,13 @@ beforeEach(function () {
     ];
 });
 
-test('job is queued on the posthog queue', function () {
+test('job is queued on the posthog queue', function (): void {
     $job = new TrackTrialStarted((string) $this->account->id, $this->payload);
 
     expect($job->queue)->toBe('posthog');
 });
 
-test('handle captures trial.started with plan, interval and trial_ends_at', function () {
+test('handle captures trial.started with plan, interval and trial_ends_at', function (): void {
     Queue::fake();
 
     (new TrackTrialStarted((string) $this->account->id, $this->payload))
@@ -65,7 +65,7 @@ test('handle captures trial.started with plan, interval and trial_ends_at', func
     });
 });
 
-test('handle never includes conversion properties — no charge has happened yet', function () {
+test('handle never includes conversion properties — no charge has happened yet', function (): void {
     Queue::fake();
 
     (new TrackTrialStarted((string) $this->account->id, $this->payload))
@@ -80,7 +80,7 @@ test('handle never includes conversion properties — no charge has happened yet
     });
 });
 
-test('handle resolves the yearly interval from the price id', function () {
+test('handle resolves the yearly interval from the price id', function (): void {
     $this->payload['data']['object']['items']['data'][0]['price']['id'] = 'price_workspace_yearly';
     Queue::fake();
 
@@ -93,7 +93,7 @@ test('handle resolves the yearly interval from the price id', function () {
     );
 });
 
-test('handle does not forward persona — it is already an identified person property', function () {
+test('handle does not forward persona — it is already an identified person property', function (): void {
     $this->user->update(['persona' => Persona::Agency->value]);
     Queue::fake();
 
@@ -106,7 +106,7 @@ test('handle does not forward persona — it is already an identified person pro
     );
 });
 
-test('handle returns silently when account does not exist', function () {
+test('handle returns silently when account does not exist', function (): void {
     Queue::fake();
 
     (new TrackTrialStarted('00000000-0000-0000-0000-000000000000', $this->payload))
@@ -115,7 +115,7 @@ test('handle returns silently when account does not exist', function () {
     Queue::assertNothingPushed();
 });
 
-test('handle returns silently when account has no owner', function () {
+test('handle returns silently when account has no owner', function (): void {
     $this->account->update(['owner_id' => null]);
     Queue::fake();
 
@@ -125,7 +125,7 @@ test('handle returns silently when account has no owner', function () {
     Queue::assertNothingPushed();
 });
 
-test('handle returns silently when account has no plan', function () {
+test('handle returns silently when account has no plan', function (): void {
     $this->account->update(['plan_id' => null]);
     Queue::fake();
 
@@ -135,7 +135,7 @@ test('handle returns silently when account has no plan', function () {
     Queue::assertNothingPushed();
 });
 
-test('handle does not push a PostHog network call when api key is unset', function () {
+test('handle does not push a PostHog network call when api key is unset', function (): void {
     config(['services.posthog.api_key' => null]);
     Queue::fake();
 
@@ -145,7 +145,7 @@ test('handle does not push a PostHog network call when api key is unset', functi
     Queue::assertNotPushed(SendEvent::class);
 });
 
-test('handle does not push a PostHog network call when disabled in production', function () {
+test('handle does not push a PostHog network call when disabled in production', function (): void {
     app()->detectEnvironment(fn () => 'production');
     config(['services.posthog.enabled' => false, 'services.posthog.api_key' => null]);
     Queue::fake();
@@ -157,7 +157,7 @@ test('handle does not push a PostHog network call when disabled in production', 
     Queue::assertNotPushed(SendEvent::class);
 });
 
-test('handle logs locally but still does not push a PostHog network call in the local environment when disabled', function () {
+test('handle logs locally but still does not push a PostHog network call in the local environment when disabled', function (): void {
     app()->detectEnvironment(fn () => 'local');
     config(['services.posthog.enabled' => false, 'services.posthog.api_key' => null]);
     Queue::fake();

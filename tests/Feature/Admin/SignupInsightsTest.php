@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
 use Stripe\ApiRequestor;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->now = CarbonImmutable::now('UTC')->startOfDay()->addHours(12);
     $this->travelTo($this->now->subDays(30));
     $this->admin = admin();
@@ -28,7 +28,7 @@ function adminSignup(array $answers = []): User
     return User::factory()->create(['persona' => null, 'goals' => null, 'previous_software' => null, ...$answers]);
 }
 
-test('follows the owners who signed up through Welcome, a subscription, a channel and a post', function () {
+test('follows the owners who signed up through Welcome, a subscription, a channel and a post', function (): void {
     $paid = adminSignup(['persona' => 'agency', 'goals' => ['save_time'], 'previous_software' => 'buffer', 'google_id' => 'g-1', 'password' => null]);
     subscribeAccount($paid->account, ['created_at' => $paid->created_at->addMinutes(4)]);
     fakeStripeReads(['price_123' => [1900, 'month']]);
@@ -64,7 +64,7 @@ test('follows the owners who signed up through Welcome, a subscription, a channe
         ->and(collect($insights['sign_in_methods'])->pluck('count', 'value')->all())->toEqual(['google' => 1, 'email' => 2]);
 });
 
-test('counts a signup on the day it happened in the viewer\'s zone', function () {
+test('counts a signup on the day it happened in the viewer\'s zone', function (): void {
     fakeStripeReads(['price_123' => [1900, 'month']]);
     $today = $this->now->startOfDay();
     $this->travelTo($today->addHour());
@@ -81,14 +81,14 @@ test('counts a signup on the day it happened in the viewer\'s zone', function ()
         ->and($utc['subscribed_by_day'])->toBe([0, 1]);
 });
 
-test('the insights page shows the signup funnel', function () {
+test('the insights page shows the signup funnel', function (): void {
     $this->actingAs($this->admin)
         ->get(route('admin.billing.insights.index'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->component('admin/billing/insights/Index')->has('insights.funnel', 7));
 });
 
-test('a checkout that never billed does not count as subscribed', function (string $status) {
+test('a checkout that never billed does not count as subscribed', function (string $status): void {
     fakeStripeReads(['price_123' => [1900, 'month']]);
     $owner = adminSignup();
     subscribeAccount($owner->account, ['stripe_status' => $status]);
@@ -99,7 +99,7 @@ test('a checkout that never billed does not count as subscribed', function (stri
         ->and(collect($insights['funnel'])->firstWhere('key', 'subscribed')['count'])->toBe(0);
 })->with(['incomplete', 'incomplete_expired']);
 
-test('a trial abandoned before its first charge does not count as subscribed, and a later paid subscription does', function () {
+test('a trial abandoned before its first charge does not count as subscribed, and a later paid subscription does', function (): void {
     fakeStripeReads(['price_123' => [1900, 'month']]);
     $abandoned = adminSignup();
     subscribeAccount($abandoned->account, ['stripe_status' => 'canceled', 'trial_ends_at' => $abandoned->created_at->addDays(7), 'ends_at' => $abandoned->created_at->addDays(7)]);
@@ -112,7 +112,7 @@ test('a trial abandoned before its first charge does not count as subscribed, an
     expect($insights['totals'])->toMatchArray(['signups' => 2, 'subscribed' => 1, 'minutes_to_subscribe' => 30.0]);
 });
 
-test('an owner still in a trial counts as trialing, not subscribed, and a converted trial counts from its first charge', function () {
+test('an owner still in a trial counts as trialing, not subscribed, and a converted trial counts from its first charge', function (): void {
     fakeStripeReads(['price_123' => [1900, 'month']]);
     $trialing = adminSignup();
     subscribeAccount($trialing->account, ['stripe_status' => 'trialing', 'created_at' => $trialing->created_at->addMinutes(5), 'trial_ends_at' => $this->now->addDays(5)]);
@@ -125,7 +125,7 @@ test('an owner still in a trial counts as trialing, not subscribed, and a conver
         ->and(collect($insights['funnel'])->firstWhere('key', 'subscribed')['count'])->toBe(1);
 });
 
-test('a signup counts as subscribed only when it paid within the conversion window, in this period and the one before', function () {
+test('a signup counts as subscribed only when it paid within the conversion window, in this period and the one before', function (): void {
     fakeStripeReads(['price_123' => [1900, 'month']]);
     $this->travelTo($this->now->subDays(40));
     $late = adminSignup();
@@ -143,7 +143,7 @@ test('a signup counts as subscribed only when it paid within the conversion wind
         ->and($insights['conversion_days'])->toBe(BuildSignupInsights::CONVERSION_DAYS);
 });
 
-test('an owner who paid and is trialing again counts once, as subscribed', function () {
+test('an owner who paid and is trialing again counts once, as subscribed', function (): void {
     fakeStripeReads(['price_123' => [1900, 'month']]);
     $owner = adminSignup();
     subscribeAccount($owner->account, ['stripe_status' => 'canceled', 'created_at' => $owner->created_at->addHour(), 'ends_at' => $owner->created_at->addDays(2)]);
@@ -154,7 +154,7 @@ test('an owner who paid and is trialing again counts once, as subscribed', funct
     expect($insights['totals'])->toMatchArray(['signups' => 1, 'subscribed' => 1, 'trialing' => 0]);
 });
 
-test('the funnel loses everyone at a step nobody reached, and has nothing to lose after it', function () {
+test('the funnel loses everyone at a step nobody reached, and has nothing to lose after it', function (): void {
     adminSignup();
 
     $funnel = collect(BuildSignupInsights::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'))['funnel'])->keyBy('key');
@@ -163,7 +163,7 @@ test('the funnel loses everyone at a step nobody reached, and has nothing to los
         ->and($funnel['goals']['lost'])->toBeNull();
 });
 
-test('an owner\'s first subscription decides when they subscribed and what it brings', function () {
+test('an owner\'s first subscription decides when they subscribed and what it brings', function (): void {
     fakeStripeReads(['price_123' => [1900, 'month'], 'price_yearly' => [19000, 'year']]);
     $owner = adminSignup();
     $later = subscribeAccount($owner->account, ['stripe_price' => 'price_yearly', 'created_at' => $owner->created_at->addMinutes(90)]);
@@ -174,7 +174,7 @@ test('an owner\'s first subscription decides when they subscribed and what it br
     expect($totals)->toMatchArray(['subscribed' => 1, 'minutes_to_subscribe' => 10.0, 'new_mrr_cents' => 1900]);
 });
 
-test('the period before counts its own signups', function () {
+test('the period before counts its own signups', function (): void {
     $this->travelTo($this->now->subDays(9));
     adminSignup();
     adminSignup();
@@ -188,7 +188,7 @@ test('the period before counts its own signups', function () {
         ->and($insights['changes'])->toBe(['signups' => -50.0, 'subscribed_rate' => null, 'new_mrr_cents' => null, 'minutes_to_subscribe' => null]);
 });
 
-test('the funnel counts neither an imported nor a failed post as sent', function () {
+test('the funnel counts neither an imported nor a failed post as sent', function (): void {
     $owner = adminSignup();
     $workspace = Workspace::factory()->create(['user_id' => $owner->id, 'account_id' => $owner->account_id]);
     $channel = SocialAccount::factory()->create(['workspace_id' => $workspace->id, 'platform' => Platform::X]);
@@ -201,7 +201,7 @@ test('the funnel counts neither an imported nor a failed post as sent', function
         ->and($funnel['published'])->toBe(0);
 });
 
-test('an owner with a channel in two workspaces counts once as connected', function () {
+test('an owner with a channel in two workspaces counts once as connected', function (): void {
     $owner = adminSignup();
     Workspace::factory()->count(2)->create(['user_id' => $owner->id, 'account_id' => $owner->account_id])
         ->each(fn (Workspace $workspace) => SocialAccount::factory()->create(['workspace_id' => $workspace->id, 'platform' => Platform::X]));
@@ -211,7 +211,7 @@ test('an owner with a channel in two workspaces counts once as connected', funct
     expect($funnel['connected'])->toBe(1);
 });
 
-test('the goals drop an answer that is no longer a goal, and the sources count each owner\'s with its label', function () {
+test('the goals drop an answer that is no longer a goal, and the sources count each owner\'s with its label', function (): void {
     adminSignup(['goals' => ['save_time', 'retired_goal'], 'referral_source' => 'reddit']);
     adminSignup(['referral_source' => 'reddit']);
 
@@ -222,7 +222,7 @@ test('the goals drop an answer that is no longer a goal, and the sources count e
         ->and($insights['referral_sources'][0])->toMatchArray(['value' => 'reddit', 'label' => 'Reddit', 'count' => 2]);
 });
 
-test('a user who is not an admin cannot see the signup insights', function () {
+test('a user who is not an admin cannot see the signup insights', function (): void {
     $this->actingAs(User::factory()->create())
         ->get(route('admin.billing.insights.index'))
         ->assertForbidden();

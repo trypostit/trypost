@@ -52,7 +52,7 @@ function assertComposerReturnedTo(mixed $page, string $url): void
         ->assertNoJavaScriptErrors();
 }
 
-test('scheduling a post from a free calendar slot stays on the calendar as it was', function (string $view, string $period) {
+test('scheduling a post from a free calendar slot stays on the calendar as it was', function (string $view, string $period): void {
     $channel = composerReturnPageChannel();
     $day = now('UTC')->startOfWeek()->addWeek()->addDays(2);
     $slotKey = "{$channel->id}-{$day->copy()->setTime(15, 0)->getTimestamp()}";
@@ -74,7 +74,7 @@ test('scheduling a post from a free calendar slot stays on the calendar as it wa
     'month' => ['month', 'month'],
 ]);
 
-test('a post started from the sidebar stays on the page it was started from', function (string $origin) {
+test('a post started from the sidebar stays on the page it was started from', function (string $origin): void {
     $channel = composerReturnPageChannel();
     $url = match ($origin) {
         'app.channels.calendar' => route($origin, ['account' => $channel, 'view' => 'week', 'slots' => 1]),

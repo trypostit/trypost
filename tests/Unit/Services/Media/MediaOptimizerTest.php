@@ -51,14 +51,14 @@ function createTwoToneImage(int $width, int $height, string $topHex, string $bot
 
 $tempFiles = [];
 
-afterEach(function () use (&$tempFiles) {
+afterEach(function () use (&$tempFiles): void {
     foreach ($tempFiles as $file) {
         @unlink($file);
     }
     $tempFiles = [];
 });
 
-it('resizes wide image for instagram', function () use (&$tempFiles) {
+it('resizes wide image for instagram', function () use (&$tempFiles): void {
     $source = createTestImage(3000, 2000);
     $tempFiles[] = $source;
 
@@ -76,7 +76,7 @@ it('resizes wide image for instagram', function () use (&$tempFiles) {
         ->and(ord($bytes[1]))->toBe(0xD8);
 });
 
-it('resizes for bluesky under 1mb', function () use (&$tempFiles) {
+it('resizes for bluesky under 1mb', function () use (&$tempFiles): void {
     $source = createTestImage(2000, 2000);
     $tempFiles[] = $source;
 
@@ -87,7 +87,7 @@ it('resizes for bluesky under 1mb', function () use (&$tempFiles) {
     expect(filesize($result))->toBeLessThan(976 * 1024);
 });
 
-it('does not upscale small images', function () use (&$tempFiles) {
+it('does not upscale small images', function () use (&$tempFiles): void {
     $source = createTestImage(500, 500);
     $tempFiles[] = $source;
 
@@ -101,7 +101,7 @@ it('does not upscale small images', function () use (&$tempFiles) {
     expect($optimized->width())->toBe(500);
 });
 
-it('converts png to jpeg for instagram', function () use (&$tempFiles) {
+it('converts png to jpeg for instagram', function () use (&$tempFiles): void {
     $source = createTestImage(800, 600, 'image/png');
     $tempFiles[] = $source;
 
@@ -114,7 +114,7 @@ it('converts png to jpeg for instagram', function () use (&$tempFiles) {
         ->and(ord($bytes[1]))->toBe(0xD8);
 });
 
-it('resizes for tiktok max 1080', function () use (&$tempFiles) {
+it('resizes for tiktok max 1080', function () use (&$tempFiles): void {
     $source = createTestImage(2000, 2000);
     $tempFiles[] = $source;
 
@@ -128,7 +128,7 @@ it('resizes for tiktok max 1080', function () use (&$tempFiles) {
     expect($optimized->width())->toBeLessThanOrEqual(1080);
 });
 
-it('resizes for pinterest max 1000', function () use (&$tempFiles) {
+it('resizes for pinterest max 1000', function () use (&$tempFiles): void {
     $source = createTestImage(2000, 3000);
     $tempFiles[] = $source;
 
@@ -142,7 +142,7 @@ it('resizes for pinterest max 1000', function () use (&$tempFiles) {
     expect($optimized->width())->toBeLessThanOrEqual(1000);
 });
 
-it('exposes the configured max width per platform', function () {
+it('exposes the configured max width per platform', function (): void {
     $optimizer = new MediaOptimizer;
 
     expect($optimizer->maxWidthForPlatform(Platform::TikTok))->toBe(1080)
@@ -150,7 +150,7 @@ it('exposes the configured max width per platform', function () {
         ->and($optimizer->maxWidthForPlatform(Platform::Pinterest))->toBe(1000);
 });
 
-it('reports a max width for every platform', function () {
+it('reports a max width for every platform', function (): void {
     $optimizer = new MediaOptimizer;
 
     foreach (Platform::cases() as $platform) {
@@ -158,7 +158,7 @@ it('reports a max width for every platform', function () {
     }
 });
 
-it('handles all platforms without error', function () use (&$tempFiles) {
+it('handles all platforms without error', function () use (&$tempFiles): void {
     $source = createTestImage(1000, 800);
     $tempFiles[] = $source;
 
@@ -173,7 +173,7 @@ it('handles all platforms without error', function () use (&$tempFiles) {
     }
 });
 
-it('returns valid temp file path', function () use (&$tempFiles) {
+it('returns valid temp file path', function () use (&$tempFiles): void {
     $source = createTestImage(800, 600);
     $tempFiles[] = $source;
 
@@ -185,7 +185,7 @@ it('returns valid temp file path', function () use (&$tempFiles) {
         ->and(filesize($result))->toBeGreaterThan(0);
 });
 
-it('fits an off-ratio image over a lightened, image-derived blurred background', function () use (&$tempFiles) {
+it('fits an off-ratio image over a lightened, image-derived blurred background', function () use (&$tempFiles): void {
     $source = createTestImage(1200, 400, 'image/jpeg', '3366cc'); // wide, solid blue
     $tempFiles[] = $source;
 
@@ -206,7 +206,7 @@ it('fits an off-ratio image over a lightened, image-derived blurred background',
         ->and($corner->blue()->value())->toBeGreaterThan(0xCC);
 });
 
-it('mirrors the blurred background so the bottom reads like the top', function () use (&$tempFiles) {
+it('mirrors the blurred background so the bottom reads like the top', function () use (&$tempFiles): void {
     $source = createTwoToneImage(1200, 400, 'ffffff', '000000'); // light top, dark bottom
     $tempFiles[] = $source;
 
@@ -221,7 +221,7 @@ it('mirrors the blurred background so the bottom reads like the top', function (
     expect($out->colorAt(540, 1900)->red()->value())->toBeGreaterThan(150);
 })->skip(! extension_loaded('imagick'), 'Blurred-background mirror requires ext-imagick');
 
-it('produces a valid canvas through the gd fallback for hosts without imagick', function () use (&$tempFiles) {
+it('produces a valid canvas through the gd fallback for hosts without imagick', function () use (&$tempFiles): void {
     $source = createTestImage(1200, 400, 'image/jpeg', '3366cc');
     $tempFiles[] = $source;
 
@@ -235,7 +235,7 @@ it('produces a valid canvas through the gd fallback for hosts without imagick', 
         ->and($canvas->height())->toBe(1920);
 });
 
-it('scales an already-9:16 image down to the canvas with no letterbox band', function () use (&$tempFiles) {
+it('scales an already-9:16 image down to the canvas with no letterbox band', function () use (&$tempFiles): void {
     $source = createTestImage(2160, 3840, 'image/jpeg', 'ff0000'); // already 9:16, larger than canvas
     $tempFiles[] = $source;
 
@@ -256,7 +256,7 @@ it('scales an already-9:16 image down to the canvas with no letterbox band', fun
         ->and(abs($corner->red()->value() - $center->red()->value()))->toBeLessThan(10);
 });
 
-it('throws when the source bytes are not a decodable image', function () use (&$tempFiles) {
+it('throws when the source bytes are not a decodable image', function () use (&$tempFiles): void {
     $bad = tempnam(sys_get_temp_dir(), 'bad_fit_');
     file_put_contents($bad, '<html>404 not found</html>');
     $tempFiles[] = $bad;
@@ -266,7 +266,7 @@ it('throws when the source bytes are not a decodable image', function () use (&$
     expect(fn () => $optimizer->fitToCanvas($bad, 1080, 1920))->toThrow(Exception::class);
 });
 
-it('refuses to fit an image whose dimensions exceed the memory budget', function () use (&$tempFiles) {
+it('refuses to fit an image whose dimensions exceed the memory budget', function () use (&$tempFiles): void {
     $huge = createHugeHeaderImage(20000, 20000);
     $tempFiles[] = $huge;
 

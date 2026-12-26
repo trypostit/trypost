@@ -22,16 +22,16 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Bus;
 
-beforeEach(function () {
+beforeEach(function (): void {
     CarbonImmutable::setTestNow('2026-09-23 02:00:00 UTC');
     Bus::fake();
 });
 
-afterEach(function () {
+afterEach(function (): void {
     CarbonImmutable::setTestNow();
 });
 
-test('dispatcher queues every eligible account independently', function () {
+test('dispatcher queues every eligible account independently', function (): void {
     $workspace = Workspace::factory()->create();
     $first = SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);
     $second = SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);
@@ -52,7 +52,7 @@ test('dispatcher queues every eligible account independently', function () {
     }
 });
 
-test('finalizer dispatches one job per eligible account for both scheduled dates', function () {
+test('finalizer dispatches one job per eligible account for both scheduled dates', function (): void {
     $first = SocialAccount::factory()->instagram()->create();
     $second = SocialAccount::factory()->x()->create();
     SocialAccount::factory()->linkedin()->create();
@@ -75,7 +75,7 @@ test('finalizer dispatches one job per eligible account for both scheduled dates
         && $job->observationDate === '2026-09-22');
 });
 
-test('collection job writes once and skips an existing actual observation', function () {
+test('collection job writes once and skips an existing actual observation', function (): void {
     $account = SocialAccount::factory()->x()->create();
     $collector = Mockery::mock(AbstractFollowerCollector::class);
     $collector->shouldReceive('collect')->once()->andReturn(followerObservation(25));
@@ -91,7 +91,7 @@ test('collection job writes once and skips an existing actual observation', func
         ->and(AnalyticsAccountDailySnapshot::first()->followers_count)->toBe(25);
 });
 
-test('reconnecting the same identity keeps todays follower snapshot without another provider read', function () {
+test('reconnecting the same identity keeps todays follower snapshot without another provider read', function (): void {
     $account = SocialAccount::factory()->x()->create();
     app(WriteAccountDailySnapshot::class)->handle($account, followerObservation(25));
     $account->delete();
@@ -109,7 +109,7 @@ test('reconnecting the same identity keeps todays follower snapshot without anot
         ->and(AnalyticsAccountDailySnapshot::query()->firstOrFail()->social_account_key)->toBe($account->id);
 });
 
-test('collection job retries at spaced windows and honors a later provider retry time', function () {
+test('collection job retries at spaced windows and honors a later provider retry time', function (): void {
     $account = SocialAccount::factory()->x()->create();
     $collector = Mockery::mock(AbstractFollowerCollector::class);
     $collector->shouldReceive('collect')->twice()
@@ -136,7 +136,7 @@ test('collection job retries at spaced windows and honors a later provider retry
     $providerJob->assertReleased((5 * 60 * 60) + (30 * 60));
 });
 
-test('connection failures use the same spaced retry window', function () {
+test('connection failures use the same spaced retry window', function (): void {
     $account = SocialAccount::factory()->x()->create();
     $collector = Mockery::mock(AbstractFollowerCollector::class);
     $collector->shouldReceive('collect')->once()->andThrow(new ConnectionException('timed out'));
@@ -150,7 +150,7 @@ test('connection failures use the same spaced retry window', function () {
     $job->assertReleased(4 * 60 * 60);
 });
 
-test('collection job stops when provider retry time falls outside the observation day', function () {
+test('collection job stops when provider retry time falls outside the observation day', function (): void {
     $account = SocialAccount::factory()->x()->create();
     $collector = Mockery::mock(AbstractFollowerCollector::class);
     $collector->shouldReceive('collect')->once()->andThrow(new AnalyticsCollectionException(
@@ -169,7 +169,7 @@ test('collection job stops when provider retry time falls outside the observatio
     $job->assertNotReleased();
 });
 
-test('analytics authorization failures do not disconnect an otherwise connected account', function (string $category) {
+test('analytics authorization failures do not disconnect an otherwise connected account', function (string $category): void {
     $account = SocialAccount::factory()->instagram()->create();
     $collector = Mockery::mock(AbstractFollowerCollector::class);
     $collector->shouldReceive('collect')->once()->andThrow(new AnalyticsCollectionException(
@@ -189,7 +189,7 @@ test('analytics authorization failures do not disconnect an otherwise connected 
     $job->assertNotReleased();
 })->with(['authentication', 'permission']);
 
-test('finalizer carries the latest measured total and does not invent missing history', function () {
+test('finalizer carries the latest measured total and does not invent missing history', function (): void {
     $workspace = Workspace::factory()->create();
     $withHistory = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
     $withoutHistory = SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);
@@ -212,7 +212,7 @@ test('finalizer carries the latest measured total and does not invent missing hi
         ->and(AnalyticsAccountDailySnapshot::query()->where('social_account_id', $withoutHistory->id)->exists())->toBeFalse();
 });
 
-test('finalization worker skips accounts disconnected after dispatch', function () {
+test('finalization worker skips accounts disconnected after dispatch', function (): void {
     $account = SocialAccount::factory()->x()->create();
     app(WriteAccountDailySnapshot::class)->handle($account, new AccountDailyObservation(
         date: CarbonImmutable::parse('2026-09-22', 'UTC'),
@@ -229,7 +229,7 @@ test('finalization worker skips accounts disconnected after dispatch', function 
     expect(AnalyticsAccountDailySnapshot::query()->whereDate('date', '2026-09-23')->exists())->toBeFalse();
 });
 
-test('next-day finalizer recovers a missed date without replacing actual observations', function () {
+test('next-day finalizer recovers a missed date without replacing actual observations', function (): void {
     $account = SocialAccount::factory()->x()->create();
     $writer = app(WriteAccountDailySnapshot::class);
     $writer->handle($account, new AccountDailyObservation(

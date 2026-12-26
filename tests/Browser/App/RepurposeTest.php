@@ -21,7 +21,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 });
 
@@ -41,7 +41,7 @@ function repurposeOwnerWithAccounts(): array
     return [$user->fresh(), $workspace, $source, $destination];
 }
 
-test('the edit page shows the watched format, the destinations and the settings tab', function () {
+test('the edit page shows the watched format, the destinations and the settings tab', function (): void {
     [$user, $workspace, $source, $destination] = repurposeOwnerWithAccounts();
 
     $repurpose = Repurpose::factory()->create([
@@ -70,7 +70,7 @@ test('the edit page shows the watched format, the destinations and the settings 
         ->assertNoJavaScriptErrors();
 });
 
-test('a destination is not warned about missing media before there is any', function () {
+test('a destination is not warned about missing media before there is any', function (): void {
     [$user, $workspace, $source] = repurposeOwnerWithAccounts();
 
     $facebook = SocialAccount::factory()->for($workspace)->create(['platform' => Platform::Facebook]);
@@ -98,7 +98,7 @@ test('a destination is not warned about missing media before there is any', func
         ->assertNoJavaScriptErrors();
 });
 
-test('the source account is picked from a searchable list and handed back to the destinations when switched', function () {
+test('the source account is picked from a searchable list and handed back to the destinations when switched', function (): void {
     [$user, $workspace, $source] = repurposeOwnerWithAccounts();
 
     $facebook = SocialAccount::factory()->for($workspace)->create(['platform' => Platform::Facebook]);
@@ -138,7 +138,7 @@ test('the source account is picked from a searchable list and handed back to the
         ->assertNoJavaScriptErrors();
 });
 
-test('deleting sits behind the menu instead of on the page', function () {
+test('deleting sits behind the menu instead of on the page', function (): void {
     [$user, $workspace, $source] = repurposeOwnerWithAccounts();
 
     $repurpose = Repurpose::factory()->create([
@@ -161,7 +161,7 @@ test('deleting sits behind the menu instead of on the page', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the activity list reads as what happened, never as a database id', function () {
+test('the activity list reads as what happened, never as a database id', function (): void {
     [$user, $workspace, $source] = repurposeOwnerWithAccounts();
 
     $repurpose = Repurpose::factory()->active()->create([
@@ -191,7 +191,7 @@ test('the activity list reads as what happened, never as a database id', functio
         ->assertNoJavaScriptErrors();
 });
 
-test('a repurposed post deleted on the network reads as deleted in the activity list', function () {
+test('a repurposed post deleted on the network reads as deleted in the activity list', function (): void {
     [$user, $workspace, $source] = repurposeOwnerWithAccounts();
 
     $repurpose = Repurpose::factory()->active()->create([
@@ -216,7 +216,7 @@ test('a repurposed post deleted on the network reads as deleted in the activity 
         ->assertNoJavaScriptErrors();
 });
 
-test('a repurposed post in Google review reads as in review in the activity list', function () {
+test('a repurposed post in Google review reads as in review in the activity list', function (): void {
     [$user, $workspace, $source] = repurposeOwnerWithAccounts();
 
     $repurpose = Repurpose::factory()->active()->create([
@@ -242,7 +242,7 @@ test('a repurposed post in Google review reads as in review in the activity list
         ->assertNoJavaScriptErrors();
 });
 
-test('a destination missing its required meta saves anyway but blocks activating', function () {
+test('a destination missing its required meta saves anyway but blocks activating', function (): void {
     [$user, $workspace, $source, $tiktok] = repurposeOwnerWithAccounts();
 
     $repurpose = Repurpose::factory()->create([
@@ -273,7 +273,7 @@ test('a destination missing its required meta saves anyway but blocks activating
     $page->assertNoJavaScriptErrors();
 });
 
-test('an autosave the backend rejects says so instead of failing quietly', function () {
+test('an autosave the backend rejects says so instead of failing quietly', function (): void {
     [$user, $workspace, $source, $tiktok] = repurposeOwnerWithAccounts();
 
     $repurpose = Repurpose::factory()->active()->create([
@@ -304,7 +304,7 @@ test('an autosave the backend rejects says so instead of failing quietly', funct
     expect($repurpose->fresh()->destinations)->toHaveCount(1);
 });
 
-test('the list shows each repurpose as a row that opens it and the back button returns', function () {
+test('the list shows each repurpose as a row that opens it and the back button returns', function (): void {
     [$user, $workspace, $source, $destination] = repurposeOwnerWithAccounts();
 
     $repurpose = Repurpose::factory()->create([
@@ -344,7 +344,7 @@ test('the list shows each repurpose as a row that opens it and the back button r
         ->assertNoJavaScriptErrors();
 });
 
-test('without any channel the empty state offers to connect one, like the publish page', function () {
+test('without any channel the empty state offers to connect one, like the publish page', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['account_id' => $user->account_id, 'user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -365,7 +365,7 @@ test('without any channel the empty state offers to connect one, like the publis
         ->assertNoJavaScriptErrors();
 });
 
-test('with a source channel and no repurpose the empty state starts a new one', function () {
+test('with a source channel and no repurpose the empty state starts a new one', function (): void {
     [$user] = repurposeOwnerWithAccounts();
     $this->actingAs($user);
 
@@ -390,7 +390,7 @@ test('with a source channel and no repurpose the empty state starts a new one', 
     $page->assertNoJavaScriptErrors();
 });
 
-test('the edit page reads like channel settings: source avatar, status, tabs and setting rows', function () {
+test('the edit page reads like channel settings: source avatar, status, tabs and setting rows', function (): void {
     [$user, $workspace, $source, $destination] = repurposeOwnerWithAccounts();
 
     $repurpose = Repurpose::factory()->create([
@@ -423,7 +423,7 @@ test('the edit page reads like channel settings: source avatar, status, tabs and
         ->assertNoJavaScriptErrors();
 });
 
-test('a destination row switch adds and removes the destination', function () {
+test('a destination row switch adds and removes the destination', function (): void {
     [$user, $workspace, $source] = repurposeOwnerWithAccounts();
     $youtube = SocialAccount::factory()->for($workspace)->create(['platform' => Platform::YouTube]);
 
@@ -454,7 +454,7 @@ test('a destination row switch adds and removes the destination', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the watched format select and the publishing radio save', function () {
+test('the watched format select and the publishing radio save', function (): void {
     [$user, $workspace, $source] = repurposeOwnerWithAccounts();
 
     $repurpose = Repurpose::factory()->create([
@@ -488,7 +488,7 @@ test('the watched format select and the publishing radio save', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the list shows each repurpose source and destinations as channel avatars', function () {
+test('the list shows each repurpose source and destinations as channel avatars', function (): void {
     [$user, $workspace, $source, $destination] = repurposeOwnerWithAccounts();
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $workspace->id,
@@ -514,7 +514,7 @@ test('the list shows each repurpose source and destinations as channel avatars',
     $page->assertNoJavaScriptErrors();
 });
 
-test('the destination post types sit centered in their settings panel', function () {
+test('the destination post types sit centered in their settings panel', function (): void {
     [$user, $workspace, $source] = repurposeOwnerWithAccounts();
     $facebook = SocialAccount::factory()->for($workspace)->create(['platform' => Platform::Facebook]);
     $repurpose = Repurpose::factory()->create([
@@ -538,7 +538,7 @@ test('the destination post types sit centered in their settings panel', function
     $page->assertNoJavaScriptErrors();
 });
 
-test('an x destination offers no poll, while a threads destination still offers a ghost post', function () {
+test('an x destination offers no poll, while a threads destination still offers a ghost post', function (): void {
     [$user, $workspace, $source] = repurposeOwnerWithAccounts();
     $x = SocialAccount::factory()->for($workspace)->x()->create();
     $threads = SocialAccount::factory()->for($workspace)->create(['platform' => Platform::Threads]);
@@ -566,7 +566,7 @@ test('an x destination offers no poll, while a threads destination still offers 
         ->assertNoJavaScriptErrors();
 });
 
-test('a mastodon destination starts public and keeps the visibility picked for it', function () {
+test('a mastodon destination starts public and keeps the visibility picked for it', function (): void {
     [$user, $workspace, $source] = repurposeOwnerWithAccounts();
     $mastodon = SocialAccount::factory()->for($workspace)->mastodon()->create();
     $repurpose = Repurpose::factory()->create([
@@ -595,7 +595,7 @@ test('a mastodon destination starts public and keeps the visibility picked for i
     $page->assertNoJavaScriptErrors();
 });
 
-test('a mastodon destination saved without a visibility is flagged on the repurpose page', function () {
+test('a mastodon destination saved without a visibility is flagged on the repurpose page', function (): void {
     [$user, $workspace, $source] = repurposeOwnerWithAccounts();
     $mastodon = SocialAccount::factory()->for($workspace)->mastodon()->create();
     $repurpose = Repurpose::factory()->create([
@@ -613,7 +613,7 @@ test('a mastodon destination saved without a visibility is flagged on the repurp
         ->assertNoJavaScriptErrors();
 });
 
-test('mastodon and threads destinations offer no poll', function () {
+test('mastodon and threads destinations offer no poll', function (): void {
     [$user, $workspace, $source] = repurposeOwnerWithAccounts();
     $mastodon = SocialAccount::factory()->for($workspace)->mastodon()->create();
     $threads = SocialAccount::factory()->for($workspace)->threads()->create();
@@ -641,7 +641,7 @@ test('mastodon and threads destinations offer no poll', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('on a phone the header puts the summary and the actions on their own rows', function () {
+test('on a phone the header puts the summary and the actions on their own rows', function (): void {
     [$user, $workspace, $source, $destination] = repurposeOwnerWithAccounts();
 
     $repurpose = Repurpose::factory()->create([

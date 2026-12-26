@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\Gate;
 use Laravel\Ai\Prompts\AgentPrompt;
 use Symfony\Component\HttpFoundation\Response;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     $owner = User::factory()->create();
@@ -33,7 +33,7 @@ beforeEach(function () {
     subscribeAccount($owner->account);
 });
 
-test('every member flavour runs the whole ideas board', function (string $access) {
+test('every member flavour runs the whole ideas board', function (string $access): void {
     $user = workspaceMember($this->workspace, $access);
     $stage = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id, 'position' => 0]);
     $other = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id, 'position' => 1]);
@@ -71,7 +71,7 @@ test('every member flavour runs the whole ideas board', function (string $access
     expect(Idea::count())->toBe(0)->and(IdeaStage::find($other->id))->toBeNull();
 })->with(['admin', 'member', 'approval']);
 
-test('a user outside the workspace cannot open or change the board', function () {
+test('a user outside the workspace cannot open or change the board', function (): void {
     $outsider = workspaceOutsider($this->workspace);
     $stage = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id]);
     $idea = Idea::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -86,7 +86,7 @@ test('a user outside the workspace cannot open or change the board', function ()
     expect(IdeaStage::count())->toBe(1)->and($idea->fresh()->idea_stage_id)->toBeNull();
 });
 
-test('an idea of another workspace the user belongs to is not reachable from the current one', function () {
+test('an idea of another workspace the user belongs to is not reachable from the current one', function (): void {
     $user = workspaceMember($this->workspace, 'member');
     $second = Workspace::factory()->create(['account_id' => $this->workspace->account_id, 'user_id' => $this->owner->id]);
     $second->members()->attach($user->id, membershipPivot('member'));
@@ -102,7 +102,7 @@ test('an idea of another workspace the user belongs to is not reachable from the
     expect($foreignIdea->fresh()->title)->toBe($foreignIdea->title)->and(IdeaStage::find($foreignStage->id))->not->toBeNull();
 });
 
-test('a feed item is saved as an idea by every member flavour and never across workspaces', function (string $access) {
+test('a feed item is saved as an idea by every member flavour and never across workspaces', function (string $access): void {
     $user = workspaceMember($this->workspace, $access);
     $item = RssFeedItem::factory()->for(RssFeed::factory()->create(['workspace_id' => $this->workspace->id]), 'feed')
         ->create(['title' => 'News', 'url' => 'https://example.com/news', 'image_url' => null]);
@@ -112,7 +112,7 @@ test('a feed item is saved as an idea by every member flavour and never across w
     expect(Idea::query()->sole()->user_id)->toBe($user->id);
 })->with(['member', 'approval']);
 
-test('the assistant runs every rewrite mode on the posted text and returns the suggestion', function (PostAssistantMode $mode) {
+test('the assistant runs every rewrite mode on the posted text and returns the suggestion', function (PostAssistantMode $mode): void {
     PostWritingAssistant::fake(['Better caption']);
     $user = workspaceMember($this->workspace, 'approval');
 
@@ -132,7 +132,7 @@ test('the assistant runs every rewrite mode on the posted text and returns the s
     PostAssistantMode::MoreFormal,
 ]);
 
-test('a rewrite that comes back empty is a validation error on the content', function () {
+test('a rewrite that comes back empty is a validation error on the content', function (): void {
     PostWritingAssistant::fake(['   ']);
 
     $this->actingAs($this->owner)->postJson(route('app.posts.ai.assist'), ['mode' => 'shorten', 'current_content' => 'Hello there'])
@@ -140,7 +140,7 @@ test('a rewrite that comes back empty is a validation error on the content', fun
         ->assertJsonValidationErrors(['current_content']);
 });
 
-test('a user outside the workspace gets no AI of any kind', function () {
+test('a user outside the workspace gets no AI of any kind', function (): void {
     PostWritingAssistant::fake();
     MediaAltTextGenerator::fake();
     IdeaGenerator::fake();
@@ -156,7 +156,7 @@ test('a user outside the workspace gets no AI of any kind', function () {
     IdeaGenerator::assertNeverPrompted();
 });
 
-test('every member flavour can use the idea generator and the alt text generator', function (string $access) {
+test('every member flavour can use the idea generator and the alt text generator', function (string $access): void {
     IdeaGenerator::fake([['title' => 'T', 'body' => 'B']]);
     MediaAltTextGenerator::fake(['A photo.']);
     $user = workspaceMember($this->workspace, $access);
@@ -166,7 +166,7 @@ test('every member flavour can use the idea generator and the alt text generator
     $this->actingAs($user)->postJson(route('app.posts.ai.alt-text'), ['media_id' => $asset->id])->assertOk()->assertJsonPath('alt_text', 'A photo.');
 })->with(['member', 'approval']);
 
-test('a denied AI gate stops the alt text before the model is called', function () {
+test('a denied AI gate stops the alt text before the model is called', function (): void {
     MediaAltTextGenerator::fake();
     Gate::before(fn (User $user, string $ability): ?AuthResponse => $ability === 'useAi'
         ? AuthResponse::deny(__('billing.flash.subscription_required'))
@@ -180,7 +180,7 @@ test('a denied AI gate stops the alt text before the model is called', function 
     MediaAltTextGenerator::assertNeverPrompted();
 });
 
-test('the idea generator and the alt text keep their rate limit', function (string $route) {
+test('the idea generator and the alt text keep their rate limit', function (string $route): void {
     IdeaGenerator::fake([['title' => 'T', 'body' => 'B']]);
     MediaAltTextGenerator::fake(['A photo.']);
     $asset = Media::factory()->temporaryUpload($this->workspace)->create();

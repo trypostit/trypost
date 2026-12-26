@@ -9,7 +9,7 @@ use App\Models\User;
 use Illuminate\Support\Collection;
 use Inertia\Testing\AssertableInertia;
 
-test('the published tab lists what TryPost published, the latest first, never failed, unfinished or imported posts', function () {
+test('the published tab lists what TryPost published, the latest first, never failed, unfinished or imported posts', function (): void {
     $owner = workspaceOwner(['name' => 'Owner'], ['name' => 'Acme']);
     $channel = SocialAccount::factory()->create(['workspace_id' => $owner->current_workspace_id, 'platform' => Platform::X]);
     $older = channelPostAt($channel, now()->subHours(2), 'published', ['user_id' => $owner->id, 'content' => '<p>Launch day</p>']);
@@ -34,7 +34,7 @@ test('the published tab lists what TryPost published, the latest first, never fa
         );
 });
 
-test('the published tab filters by network and drops the link of a post the network deleted', function () {
+test('the published tab filters by network and drops the link of a post the network deleted', function (): void {
     $owner = workspaceOwner();
     $x = SocialAccount::factory()->create(['workspace_id' => $owner->current_workspace_id, 'platform' => Platform::X]);
     $linkedin = SocialAccount::factory()->create(['workspace_id' => $owner->current_workspace_id, 'platform' => Platform::LinkedInPage]);
@@ -51,7 +51,7 @@ test('the published tab filters by network and drops the link of a post the netw
         );
 });
 
-test('the post lists are sent only with their own tab, and the insights only without one', function () {
+test('the post lists are sent only with their own tab, and the insights only without one', function (): void {
     $admin = admin();
 
     $this->actingAs($admin)
@@ -71,7 +71,7 @@ test('the post lists are sent only with their own tab, and the insights only wit
         );
 });
 
-test('posts published at the same moment keep one order, the latest created first', function () {
+test('posts published at the same moment keep one order, the latest created first', function (): void {
     $owner = workspaceOwner();
     $channel = SocialAccount::factory()->create(['workspace_id' => $owner->current_workspace_id, 'platform' => Platform::X]);
     $at = now()->subHour()->startOfSecond();
@@ -88,7 +88,7 @@ test('posts published at the same moment keep one order, the latest created firs
         );
 });
 
-test('a user who is not an admin cannot see the published posts', function () {
+test('a user who is not an admin cannot see the published posts', function (): void {
     $this->actingAs(User::factory()->create())
         ->get(route('admin.posts.index', ['tab' => 'published']))
         ->assertForbidden();

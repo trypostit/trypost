@@ -20,7 +20,7 @@ use App\Services\PostHogService;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     enablePostHog();
 
     $this->account = Account::factory()->create();
@@ -32,11 +32,11 @@ beforeEach(function () {
     ]);
 });
 
-test('job is queued on the posthog queue', function () {
+test('job is queued on the posthog queue', function (): void {
     expect((new TrackPostFailed((string) Str::uuid()))->queue)->toBe('posthog');
 });
 
-test('failed post captures error_type from the error category', function () {
+test('failed post captures error_type from the error category', function (): void {
     Queue::fake();
 
     $groupId = (string) Str::uuid();
@@ -62,7 +62,7 @@ test('failed post captures error_type from the error category', function () {
         && $job->payload['properties']['$groups']['account'] === (string) $this->account->id);
 });
 
-test('failed post without a category reports unknown', function () {
+test('failed post without a category reports unknown', function (): void {
     Queue::fake();
 
     $post = Post::factory()->x()->failed()->create([
@@ -76,7 +76,7 @@ test('failed post without a category reports unknown', function () {
         && $job->payload['distinctId'] === (string) $this->user->id);
 });
 
-test('handle does not push when PostHog is disabled', function () {
+test('handle does not push when PostHog is disabled', function (): void {
     config(['services.posthog.api_key' => null]);
     Queue::fake();
 
@@ -90,7 +90,7 @@ test('handle does not push when PostHog is disabled', function () {
     Queue::assertNotPushed(SendEvent::class);
 });
 
-test('a post failed for having no channel reports no platform or network', function () {
+test('a post failed for having no channel reports no platform or network', function (): void {
     Queue::fake();
 
     $post = Post::factory()->publishing()->create([
@@ -110,7 +110,7 @@ test('a post failed for having no channel reports no platform or network', funct
         && $job->payload['properties']['network'] === null);
 });
 
-test('a post without an author or imported from the network sends no failed event', function (array $attributes) {
+test('a post without an author or imported from the network sends no failed event', function (array $attributes): void {
     Queue::fake();
 
     $post = Post::factory()->linkedin()->failed()->create([

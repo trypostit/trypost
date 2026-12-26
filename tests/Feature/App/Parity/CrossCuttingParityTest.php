@@ -22,12 +22,12 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\RateLimiter;
 use Tests\TestCase;
 
-beforeEach(function () {
+beforeEach(function (): void {
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
     config(['app.pagination.default' => 2]);
 });
 
-test('the posts list paginates with the app default and exposes per_page', function () {
+test('the posts list paginates with the app default and exposes per_page', function (): void {
     Post::factory()->count(3)->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
 
     $this->withHeaders(parityApi($this->token))->getJson(route('api.posts.index'))
@@ -36,7 +36,7 @@ test('the posts list paginates with the app default and exposes per_page', funct
         ->assertJsonPath('meta.per_page', 2);
 });
 
-test('the repurposes list paginates with the app default and exposes per_page', function () {
+test('the repurposes list paginates with the app default and exposes per_page', function (): void {
     foreach (range(1, 3) as $ignored) {
         Repurpose::factory()->create([
             'workspace_id' => $this->workspace->id,
@@ -51,7 +51,7 @@ test('the repurposes list paginates with the app default and exposes per_page', 
         ->assertJsonPath('meta.per_page', 2);
 });
 
-test('the bare lists paginate with the app default on the api and mcp, ignore a requested page size and keep the web order', function (string $route, string $tool, string $key, Closure $seed, ?Closure $web) {
+test('the bare lists paginate with the app default on the api and mcp, ignore a requested page size and keep the web order', function (string $route, string $tool, string $key, Closure $seed, ?Closure $web): void {
     $seed($this);
     $expectedTotal = $route === 'api.api-keys.index' ? 4 : 3;
 
@@ -78,7 +78,7 @@ test('the bare lists paginate with the app default on the api and mcp, ignore a 
     'api keys' => ['api.api-keys.index', ListApiKeysTool::class, 'api_keys', fn (TestCase $t) => collect(range(1, 3))->each(fn (int $index) => AccessToken::query()->findOrFail($t->user->createToken("Key {$index}")->token->id)->forceFill(['workspace_id' => $t->workspace->id, 'created_at' => now()->addMinutes($index)])->saveQuietly()), fn (TestCase $t) => $t->get(route('app.api-keys.index'))->assertOk()->viewData('page')['props']['apiTokens']],
 ]);
 
-test('a bad label color is rejected by the api, the web and mcp with the same message', function () {
+test('a bad label color is rejected by the api, the web and mcp with the same message', function (): void {
     $payload = ['name' => 'Bad', 'color' => 'red'];
 
     $api = $this->withHeaders(parityApi($this->token))->postJson(route('api.labels.store'), $payload)->assertUnprocessable();
@@ -92,7 +92,7 @@ test('a bad label color is rejected by the api, the web and mcp with the same me
         ->assertHasErrors([$api->json('errors.color.0')]);
 });
 
-test('an mcp connection may send at least what the api allows a workspace per minute', function () {
+test('an mcp connection may send at least what the api allows a workspace per minute', function (): void {
     $request = Request::create(route('api.posts.index'));
     $request->setUserResolver(fn (): User => $this->user);
 

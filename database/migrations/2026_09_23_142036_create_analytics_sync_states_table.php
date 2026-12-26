@@ -13,7 +13,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('analytics_sync_states', function (Blueprint $table) {
+        Schema::create('analytics_sync_states', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('social_account_id')->nullable()->constrained()->nullOnDelete();
             $table->foreignUuid('workspace_id')->nullable()->constrained()->cascadeOnDelete();

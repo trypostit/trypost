@@ -17,7 +17,7 @@ use App\Support\Social\GoogleBusinessDerivativeCleaner;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
 
@@ -38,7 +38,7 @@ beforeEach(function () {
     $this->publisher = new GoogleBusinessPublisher;
 });
 
-test('publish hands Google a JPEG derivative rather than the raw upload', function () {
+test('publish hands Google a JPEG derivative rather than the raw upload', function (): void {
     attachPromoPng($this->post);
     fakeLocalPostCreate(['state' => LocalPostState::Live->value]);
 
@@ -55,7 +55,7 @@ test('publish hands Google a JPEG derivative rather than the raw upload', functi
     expect(Storage::allFiles(GoogleBusinessDerivativeCleaner::DIRECTORY))->toBe([]);
 });
 
-test('publish keeps the jpeg while Google is still reviewing', function (string $googleState, string $recorded) {
+test('publish keeps the jpeg while Google is still reviewing', function (string $googleState, string $recorded): void {
     attachPromoPng($this->post);
     fakeLocalPostCreate(['state' => $googleState]);
 
@@ -70,7 +70,7 @@ test('publish keeps the jpeg while Google is still reviewing', function (string 
     ['NOT_A_REAL_STATE', LocalPostState::Processing->value],
 ]);
 
-test('publish deletes the jpeg once Google is no longer reviewing', function (string $state) {
+test('publish deletes the jpeg once Google is no longer reviewing', function (string $state): void {
     attachPromoPng($this->post);
     fakeLocalPostCreate(['state' => $state]);
 
@@ -83,7 +83,7 @@ test('publish deletes the jpeg once Google is no longer reviewing', function (st
     LocalPostState::Recurring->value,
 ]);
 
-test('publish deletes the jpeg when create fails after the derivative is written', function () {
+test('publish deletes the jpeg when create fails after the derivative is written', function (): void {
     attachPromoPng($this->post);
     Http::fake([
         config('trypost.platforms.google_business.local_posts_api').'/*' => Http::response([
@@ -97,7 +97,7 @@ test('publish deletes the jpeg when create fails after the derivative is written
     expect(Storage::allFiles(GoogleBusinessDerivativeCleaner::DIRECTORY))->toBe([]);
 });
 
-test('publish reports the review state Google returned and the real post URL', function () {
+test('publish reports the review state Google returned and the real post URL', function (): void {
     fakeLocalPostCreate([
         'state' => LocalPostState::Live->value,
         'searchUrl' => 'https://posts.google.com/999',
@@ -109,7 +109,7 @@ test('publish reports the review state Google returned and the real post URL', f
         ->and($result['url'])->toBe('https://posts.google.com/999');
 });
 
-test('publishes a standard post with the author locale', function () {
+test('publishes a standard post with the author locale', function (): void {
     $this->user->update(['locale' => Locale::English]);
     fakeLocalPostCreate();
 
@@ -127,7 +127,7 @@ test('publishes a standard post with the author locale', function () {
     });
 });
 
-test('an explicitly null topic_type publishes as STANDARD', function () {
+test('an explicitly null topic_type publishes as STANDARD', function (): void {
     fakeLocalPostCreate();
     $this->post->update(['meta' => ['topic_type' => null]]);
 
@@ -137,7 +137,7 @@ test('an explicitly null topic_type publishes as STANDARD', function () {
         && ! isset($request['event']));
 });
 
-test('publish throws when the account has no location', function () {
+test('publish throws when the account has no location', function (): void {
     Http::fake();
     $this->socialAccount->update(['meta' => []]);
 
@@ -147,7 +147,7 @@ test('publish throws when the account has no location', function () {
     Http::assertNothingSent();
 });
 
-test('publish throws when only one of the location resource names is stored', function (array $meta) {
+test('publish throws when only one of the location resource names is stored', function (array $meta): void {
     Http::fake();
     $this->socialAccount->update(['meta' => $meta]);
 
@@ -160,7 +160,7 @@ test('publish throws when only one of the location resource names is stored', fu
     'name only' => [['location_name' => 'locations/2']],
 ]);
 
-test('a blank offer title throws with the offer-title message', function () {
+test('a blank offer title throws with the offer-title message', function (): void {
     fakeLocalPostCreate();
     $this->post->update([
         'meta' => [
@@ -175,7 +175,7 @@ test('a blank offer title throws with the offer-title message', function () {
     Http::assertNothingSent();
 });
 
-test('a chinese author sends a regional language code', function () {
+test('a chinese author sends a regional language code', function (): void {
     $this->user->update(['locale' => Locale::Chinese]);
     fakeLocalPostCreate();
 
@@ -184,7 +184,7 @@ test('a chinese author sends a regional language code', function () {
     Http::assertSent(fn ($request) => data_get($request->data(), 'languageCode') === 'zh-CN');
 });
 
-test('a post whose author was deleted falls back to the default language code', function () {
+test('a post whose author was deleted falls back to the default language code', function (): void {
     $this->post->update(['user_id' => null]);
     fakeLocalPostCreate();
 
@@ -193,7 +193,7 @@ test('a post whose author was deleted falls back to the default language code', 
     Http::assertSent(fn ($request) => data_get($request->data(), 'languageCode') === 'en');
 });
 
-test('a blank event title throws instead of publishing an untitled event', function () {
+test('a blank event title throws instead of publishing an untitled event', function (): void {
     fakeLocalPostCreate();
     $this->post->update([
         'meta' => [
@@ -208,7 +208,7 @@ test('a blank event title throws instead of publishing an untitled event', funct
     Http::assertNothingSent();
 });
 
-test('a blank event start date throws instead of silently publishing today', function () {
+test('a blank event start date throws instead of silently publishing today', function (): void {
     fakeLocalPostCreate();
     $this->post->update([
         'meta' => [
@@ -223,7 +223,7 @@ test('a blank event start date throws instead of silently publishing today', fun
     Http::assertNothingSent();
 });
 
-test('a missing event end date throws instead of silently publishing today', function () {
+test('a missing event end date throws instead of silently publishing today', function (): void {
     fakeLocalPostCreate();
     $this->post->update([
         'meta' => [
@@ -238,7 +238,7 @@ test('a missing event end date throws instead of silently publishing today', fun
     Http::assertNothingSent();
 });
 
-test('includes a call to action when configured', function () {
+test('includes a call to action when configured', function (): void {
     fakeLocalPostCreate();
     $this->post->update([
         'meta' => ['topic_type' => 'STANDARD', 'call_to_action' => ['action_type' => 'BOOK', 'url' => 'https://example.com/book']],
@@ -249,7 +249,7 @@ test('includes a call to action when configured', function () {
     Http::assertSent(fn ($request) => data_get($request->data(), 'callToAction') === ['actionType' => 'BOOK', 'url' => 'https://example.com/book']);
 });
 
-test('call omits the url even when one is stored', function () {
+test('call omits the url even when one is stored', function (): void {
     fakeLocalPostCreate();
     $this->post->update([
         'meta' => ['topic_type' => 'STANDARD', 'call_to_action' => ['action_type' => 'CALL', 'url' => 'https://example.com/should-not-go']],
@@ -260,7 +260,7 @@ test('call omits the url even when one is stored', function () {
     Http::assertSent(fn ($request) => data_get($request->data(), 'callToAction') === ['actionType' => 'CALL']);
 });
 
-test('none and deprecated get-offer call to actions are omitted', function (string $action) {
+test('none and deprecated get-offer call to actions are omitted', function (string $action): void {
     fakeLocalPostCreate();
     $this->post->update([
         'meta' => ['topic_type' => 'STANDARD', 'call_to_action' => ['action_type' => $action, 'url' => 'https://example.com']],
@@ -271,7 +271,7 @@ test('none and deprecated get-offer call to actions are omitted', function (stri
     Http::assertSent(fn ($request) => ! array_key_exists('callToAction', $request->data()));
 })->with(['NONE', 'GET_OFFER']);
 
-test('builds an event payload for EVENT topic type', function () {
+test('builds an event payload for EVENT topic type', function (): void {
     fakeLocalPostCreate();
     $this->post->update([
         'meta' => [
@@ -291,7 +291,7 @@ test('builds an event payload for EVENT topic type', function () {
     });
 });
 
-test('includes event start and end times when they are set', function () {
+test('includes event start and end times when they are set', function (): void {
     fakeLocalPostCreate();
     $this->post->update([
         'meta' => [
@@ -316,7 +316,7 @@ test('includes event start and end times when they are set', function () {
     });
 });
 
-test('builds both an event and an offer payload for OFFER topic type', function () {
+test('builds both an event and an offer payload for OFFER topic type', function (): void {
     fakeLocalPostCreate();
     $this->post->update([
         'meta' => [
@@ -341,7 +341,7 @@ test('builds both an event and an offer payload for OFFER topic type', function 
     });
 });
 
-test('omits callToAction on OFFER posts because Google ignores it', function () {
+test('omits callToAction on OFFER posts because Google ignores it', function (): void {
     fakeLocalPostCreate();
     $this->post->update([
         'meta' => [
@@ -358,7 +358,7 @@ test('omits callToAction on OFFER posts because Google ignores it', function () 
         && ! array_key_exists('callToAction', $request->data()));
 });
 
-test('includes offer redeem url and terms when they are set', function () {
+test('includes offer redeem url and terms when they are set', function (): void {
     fakeLocalPostCreate();
     $this->post->update([
         'meta' => [
@@ -381,7 +381,7 @@ test('includes offer redeem url and terms when they are set', function () {
     ]);
 });
 
-test('publish skips a gif and does not send it as a photo', function () {
+test('publish skips a gif and does not send it as a photo', function (): void {
     Storage::fake();
     Storage::put('uploads/loop.gif', 'not-a-real-gif');
     $this->post->update(['media' => [[
@@ -397,7 +397,7 @@ test('publish skips a gif and does not send it as a photo', function () {
     Http::assertSent(fn ($request) => ! isset($request->data()['media']));
 });
 
-test('publish sends the original image url when the jpeg optimizer fails', function () {
+test('publish sends the original image url when the jpeg optimizer fails', function (): void {
     attachPromoPng($this->post);
 
     $this->mock(MediaOptimizer::class)
@@ -413,7 +413,7 @@ test('publish sends the original image url when the jpeg optimizer fails', funct
     expect(Storage::allFiles(GoogleBusinessDerivativeCleaner::DIRECTORY))->toBe([]);
 });
 
-test('publish sends the original url when the upload is not on disk', function () {
+test('publish sends the original url when the upload is not on disk', function (): void {
     Storage::fake();
     $this->post->update(['media' => [[
         'path' => '',
@@ -428,7 +428,7 @@ test('publish sends the original url when the upload is not on disk', function (
     Http::assertSent(fn ($request) => data_get($request->data(), 'media.0.sourceUrl') === 'https://cdn.example.com/photo.png');
 });
 
-test('rejects video media for google business posts', function () {
+test('rejects video media for google business posts', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -445,7 +445,7 @@ test('rejects video media for google business posts', function () {
     Http::assertSent(fn ($request) => ! isset($request['media']) || data_get($request->data(), 'media.0.mediaFormat') !== 'VIDEO');
 });
 
-test('throws a structured exception on API failure', function () {
+test('throws a structured exception on API failure', function (): void {
     Http::fake([
         config('trypost.platforms.google_business.local_posts_api').'/*' => Http::response([
             'error' => ['status' => 'INVALID_ARGUMENT', 'message' => 'summary too long'],
@@ -456,7 +456,7 @@ test('throws a structured exception on API failure', function () {
         ->toThrow(GoogleBusinessPublishException::class, 'summary too long');
 });
 
-test('fetchLocations flattens accounts and locations across pages', function () {
+test('fetchLocations flattens accounts and locations across pages', function (): void {
     Http::fake([
         config('trypost.platforms.google_business.account_management_api').'/accounts*' => Http::sequence()
             ->push([
@@ -527,7 +527,7 @@ test('fetchLocations flattens accounts and locations across pages', function () 
     });
 });
 
-test('fetchLocations skips a location Google says cannot take local posts', function () {
+test('fetchLocations skips a location Google says cannot take local posts', function (): void {
     Http::fake([
         config('trypost.platforms.google_business.account_management_api').'/accounts*' => Http::response([
             'accounts' => [['name' => 'accounts/111']],
@@ -546,7 +546,7 @@ test('fetchLocations skips a location Google says cannot take local posts', func
     expect($titles)->toBe(['Downtown Store', 'Airport Kiosk']);
 });
 
-test('fetchLocations stores the maps uri when Google returns one', function () {
+test('fetchLocations stores the maps uri when Google returns one', function (): void {
     Http::fake([
         config('trypost.platforms.google_business.account_management_api').'/accounts*' => Http::response([
             'accounts' => [['name' => 'accounts/111']],
@@ -566,7 +566,7 @@ test('fetchLocations stores the maps uri when Google returns one', function () {
         ->toBe('https://maps.google.com/?cid=123');
 });
 
-test('fetchLocationPhoto reads the fixed profile media resource', function () {
+test('fetchLocationPhoto reads the fixed profile media resource', function (): void {
     Http::fake([
         config('trypost.platforms.google_business.local_posts_api').'/accounts/111/locations/222/media/profile' => Http::response([
             'mediaFormat' => 'PHOTO',
@@ -580,7 +580,7 @@ test('fetchLocationPhoto reads the fixed profile media resource', function () {
         ->toBe('https://lh3.googleusercontent.com/profile-thumb');
 });
 
-test('fetchLocationPhoto falls back to the full google url', function () {
+test('fetchLocationPhoto falls back to the full google url', function (): void {
     Http::fake([
         config('trypost.platforms.google_business.local_posts_api').'/accounts/111/locations/222/media/profile' => Http::response([
             'googleUrl' => 'https://lh3.googleusercontent.com/profile-full',
@@ -591,7 +591,7 @@ test('fetchLocationPhoto falls back to the full google url', function () {
         ->toBe('https://lh3.googleusercontent.com/profile-full');
 });
 
-test('fetchLocationPhoto returns null when the profile has no url', function () {
+test('fetchLocationPhoto returns null when the profile has no url', function (): void {
     Http::fake([
         config('trypost.platforms.google_business.local_posts_api').'/accounts/111/locations/222/media/profile' => Http::response([
             'mediaFormat' => 'PHOTO',
@@ -601,7 +601,7 @@ test('fetchLocationPhoto returns null when the profile has no url', function () 
     expect($this->publisher->fetchLocationPhoto('fake-access-token', 'accounts/111/locations/222'))->toBeNull();
 });
 
-test('fetchLocationPhoto returns null when the profile media request fails', function () {
+test('fetchLocationPhoto returns null when the profile media request fails', function (): void {
     Http::fake([
         config('trypost.platforms.google_business.local_posts_api').'/accounts/111/locations/222/media/profile' => Http::response(['error' => ['message' => 'denied']], 403),
     ]);
@@ -609,7 +609,7 @@ test('fetchLocationPhoto returns null when the profile media request fails', fun
     expect($this->publisher->fetchLocationPhoto('fake-access-token', 'accounts/111/locations/222'))->toBeNull();
 });
 
-test('fetchLocalPost reads the local post resource', function () {
+test('fetchLocalPost reads the local post resource', function (): void {
     Http::fake([
         config('trypost.platforms.google_business.local_posts_api').'/accounts/1/locations/2/localPosts/3' => Http::response([
             'name' => 'accounts/1/locations/2/localPosts/3',
@@ -624,7 +624,7 @@ test('fetchLocalPost reads the local post resource', function () {
         ]);
 });
 
-test('fetchLocalPost throws a structured exception on API failure', function () {
+test('fetchLocalPost throws a structured exception on API failure', function (): void {
     Http::fake([
         config('trypost.platforms.google_business.local_posts_api').'/*' => Http::response([
             'error' => ['status' => 'NOT_FOUND', 'message' => 'gone'],

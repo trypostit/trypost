@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Mail::fake();
     Storage::fake();
     Http::fake();
@@ -38,7 +38,7 @@ beforeEach(function () {
     $this->post->update(['media' => [MediaItem::fromMedia($this->media)->toArray()]]);
 });
 
-test('a scheduled instagram feed image that became too wide fails without calling instagram', function () {
+test('a scheduled instagram feed image that became too wide fails without calling instagram', function (): void {
     $this->media->update(['meta' => ['width' => 2000, 'height' => 1000]]);
 
     $publisher = Mockery::mock(InstagramPublisher::class);
@@ -64,7 +64,7 @@ test('a scheduled instagram feed image that became too wide fails without callin
             || str_starts_with($request->url(), config('trypost.platforms.instagram-facebook.graph_api'))));
 });
 
-test('a still valid instagram feed image reaches the publisher', function () {
+test('a still valid instagram feed image reaches the publisher', function (): void {
     $publisher = Mockery::mock(InstagramPublisher::class);
     $publisher->shouldReceive('publish')->once()->andReturn(['id' => 'ig-1', 'url' => 'https://instagram.com/p/ig-1']);
     $this->app->instance(InstagramPublisher::class, $publisher);
@@ -75,7 +75,7 @@ test('a still valid instagram feed image reaches the publisher', function () {
         ->and($this->account->platform)->toBe(Platform::Instagram);
 });
 
-test('a resume of a publish the provider already accepted is not rechecked', function (string $checkpoint) {
+test('a resume of a publish the provider already accepted is not rechecked', function (string $checkpoint): void {
     $this->media->update(['meta' => ['width' => 2000, 'height' => 1000]]);
     $this->post->update(['error_context' => [
         'category' => 'platform_unavailable',
@@ -91,7 +91,7 @@ test('a resume of a publish the provider already accepted is not rechecked', fun
     expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::Published);
 })->with(['instagram_workflow', 'threads_workflow']);
 
-test('a pinterest video resuming its upload is not rechecked', function () {
+test('a pinterest video resuming its upload is not rechecked', function (): void {
     $account = SocialAccount::factory()->pinterest()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account, ContentType::PinterestVideoPin)->scheduled()->create([
         'user_id' => $this->user->id,
@@ -111,7 +111,7 @@ test('a pinterest video resuming its upload is not rechecked', function () {
     expect($post->fresh()->publish_status)->toBe(PlatformStatus::Published);
 });
 
-test('a too-wide image fails the recheck even with a legacy aspect ratio', function (string $legacyRatio) {
+test('a too-wide image fails the recheck even with a legacy aspect ratio', function (string $legacyRatio): void {
     $this->media->update(['meta' => ['width' => 2000, 'height' => 1000]]);
     $this->post->update(['meta' => ['aspect_ratio' => $legacyRatio]]);
 
@@ -140,7 +140,7 @@ function scheduledYouTubeShort(User $user, Workspace $workspace, array $videoMet
     return $post->fresh();
 }
 
-test('a scheduled youtube short with a horizontal video fails without calling youtube', function () {
+test('a scheduled youtube short with a horizontal video fails without calling youtube', function (): void {
     $post = scheduledYouTubeShort($this->user, $this->workspace, ['width' => 1920, 'height' => 1080, 'duration' => 20]);
 
     $publisher = Mockery::mock(YouTubePublisher::class);
@@ -160,7 +160,7 @@ test('a scheduled youtube short with a horizontal video fails without calling yo
         ->and($post->status)->toBe(PostStatus::Failed);
 });
 
-test('a youtube short whose video size was never measured still reaches the publisher', function () {
+test('a youtube short whose video size was never measured still reaches the publisher', function (): void {
     $post = scheduledYouTubeShort($this->user, $this->workspace, ['duration' => 20]);
 
     $publisher = Mockery::mock(YouTubePublisher::class);

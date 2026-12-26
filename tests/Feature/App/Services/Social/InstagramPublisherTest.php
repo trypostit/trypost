@@ -43,7 +43,7 @@ function fakeJpegBytes(int $width = 1200, int $height = 800): string
     return (string) $image->encodeUsingMediaType('image/jpeg', quality: 80);
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
 
@@ -64,12 +64,12 @@ beforeEach(function () {
     $this->publisher = new InstagramPublisher;
 });
 
-test('instagram publisher throws exception without media', function () {
+test('instagram publisher throws exception without media', function (): void {
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(Exception::class, 'Instagram requires at least one image or video');
 });
 
-test('instagram creates a first comment only after the published media id is known', function (Platform $platform, array $scopes, ContentType $type, array $files) {
+test('instagram creates a first comment only after the published media id is known', function (Platform $platform, array $scopes, ContentType $type, array $files): void {
     config(["trypost.platforms.{$platform->value}.scopes" => $scopes]);
     $this->socialAccount->update(['platform' => $platform, 'scopes' => $scopes]);
     $this->post->update([
@@ -124,7 +124,7 @@ test('instagram creates a first comment only after the published media id is kno
     'reel' => [ContentType::InstagramReel, ['reel.mp4']],
 ]);
 
-test('instagram receives the first comment as the plain text the composer previews', function () {
+test('instagram receives the first comment as the plain text the composer previews', function (): void {
     $this->socialAccount->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_comments']]);
     $this->post->update([
         'meta' => ['thread_replies' => ['<p>Link in <strong>bio</strong> &amp; more</p><p>I <3 it</p>']],
@@ -145,7 +145,7 @@ test('instagram receives the first comment as the plain text the composer previe
         && $request['message'] === "Link in bio & more\nI <3 it");
 });
 
-test('a known first comment rejection resumes from the confirmed instagram media without publishing it again', function () {
+test('a known first comment rejection resumes from the confirmed instagram media without publishing it again', function (): void {
     $this->socialAccount->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_comments']]);
     $this->post->update([
         'meta' => ['thread_replies' => ['More details in the bio']],
@@ -171,7 +171,7 @@ test('a known first comment rejection resumes from the confirmed instagram media
     Http::assertSentCount(3);
 });
 
-test('an instagram post live without its media id publishes without the first comment and warns', function () {
+test('an instagram post live without its media id publishes without the first comment and warns', function (): void {
     Queue::fake();
     $this->socialAccount->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_comments']]);
     $this->post->forceFill([
@@ -203,7 +203,7 @@ test('an instagram post live without its media id publishes without the first co
     Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), '/comments'));
 });
 
-test('instagram refuses a first comment that is blank after sanitizing before publishing the media', function (string $text) {
+test('instagram refuses a first comment that is blank after sanitizing before publishing the media', function (string $text): void {
     $this->socialAccount->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_comments']]);
     $this->post->update(['meta' => ['thread_replies' => [$text]]]);
 
@@ -212,7 +212,7 @@ test('instagram refuses a first comment that is blank after sanitizing before pu
     Http::assertNothingSent();
 })->with(['empty markup' => '<br>', 'encoded whitespace' => '&nbsp;']);
 
-test('an unconfirmed instagram comment becomes an incomplete publication without automatic replay', function (string $outcome) {
+test('an unconfirmed instagram comment becomes an incomplete publication without automatic replay', function (string $outcome): void {
     Queue::fake();
     $this->socialAccount->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_comments']]);
     $this->post->forceFill([
@@ -253,7 +253,7 @@ test('an unconfirmed instagram comment becomes an incomplete publication without
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 })->with(['connection', 'server error', 'graph error', 'gateway error', 'missing id']);
 
-test('a successful media publish with no id resumes the existing instagram container', function () {
+test('a successful media publish with no id resumes the existing instagram container', function (): void {
     $this->socialAccount->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_comments']]);
     $this->post->update([
         'meta' => ['thread_replies' => ['More details in the bio']],
@@ -270,7 +270,7 @@ test('a successful media publish with no id resumes the existing instagram conta
     Http::assertSentCount(2);
 });
 
-test('a redelivered job does not repeat an instagram comment write interrupted before its response', function () {
+test('a redelivered job does not repeat an instagram comment write interrupted before its response', function (): void {
     Queue::fake();
     $this->socialAccount->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_comments']]);
     $this->post->forceFill([
@@ -292,7 +292,7 @@ test('a redelivered job does not repeat an instagram comment write interrupted b
     Http::assertNothingSent();
 });
 
-test('manual retry refuses an unconfirmed instagram comment after an interrupted worker', function (string $recovery) {
+test('manual retry refuses an unconfirmed instagram comment after an interrupted worker', function (string $recovery): void {
     Queue::fake();
     $this->socialAccount->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_comments']]);
     $this->post->forceFill([
@@ -323,7 +323,7 @@ test('manual retry refuses an unconfirmed instagram comment after an interrupted
     Http::assertNothingSent();
 })->with(['worker failure', 'stale publication']);
 
-test('a stuck instagram post whose comment was already checkpointed times out instead of asking to check the comment', function () {
+test('a stuck instagram post whose comment was already checkpointed times out instead of asking to check the comment', function (): void {
     $this->post->forceFill([
         'status' => PostStatus::Publishing,
         'publish_status' => PublishStatus::Publishing,
@@ -341,7 +341,7 @@ test('a stuck instagram post whose comment was already checkpointed times out in
     expect($this->post->fresh()->error_message)->toBe(__('posts.errors.publishing_timed_out'));
 });
 
-test('manual retry refuses an unconfirmed instagram comment whose post was never checkpointed', function () {
+test('manual retry refuses an unconfirmed instagram comment whose post was never checkpointed', function (): void {
     Queue::fake();
     $this->post->forceFill([
         'status' => PostStatus::Failed,
@@ -356,7 +356,7 @@ test('manual retry refuses an unconfirmed instagram comment whose post was never
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
-test('manual retry uses the instagram comment checkpoint to choose the confirmation and resume', function (bool $commentAlreadyPublished) {
+test('manual retry uses the instagram comment checkpoint to choose the confirmation and resume', function (bool $commentAlreadyPublished): void {
     Queue::fake();
     $this->socialAccount->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_comments']]);
     $comment = 'More details in the bio';
@@ -405,7 +405,7 @@ test('manual retry uses the instagram comment checkpoint to choose the confirmat
     }
 })->with(['confirmed checkpoint' => true, 'unconfirmed checkpoint' => false]);
 
-test('manual retry leaves a newer instagram checkpoint intact when the failure changes after it is loaded', function () {
+test('manual retry leaves a newer instagram checkpoint intact when the failure changes after it is loaded', function (): void {
     Queue::fake();
     $this->post->forceFill([
         'status' => PostStatus::Failed,
@@ -430,7 +430,7 @@ test('manual retry leaves a newer instagram checkpoint intact when the failure c
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
-test('an instagram comment rate limit retries the comment without republishing the media', function (array $body, int $status) {
+test('an instagram comment rate limit retries the comment without republishing the media', function (array $body, int $status): void {
     Queue::fake();
     Sleep::fake();
     $this->freezeSecond();
@@ -484,7 +484,7 @@ test('an instagram comment rate limit retries the comment without republishing t
     'http rate limit' => [[], 429],
 ]);
 
-test('a first comment rejected for an expired instagram token uses the refreshed token without republishing media', function () {
+test('a first comment rejected for an expired instagram token uses the refreshed token without republishing media', function (): void {
     $this->socialAccount->update([
         'access_token' => 'expired-comment-token',
         'scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_comments'],
@@ -526,7 +526,7 @@ test('a first comment rejected for an expired instagram token uses the refreshed
     Http::assertNotSent(fn (Request $request): bool => Str::endsWith($request->url(), '/media_publish'));
 });
 
-test('instagram publisher can publish single image', function () {
+test('instagram publisher can publish single image', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -566,7 +566,7 @@ test('instagram publisher can publish single image', function () {
     });
 });
 
-test('instagram publisher can publish reel', function () {
+test('instagram publisher can publish reel', function (): void {
     $this->post->update(['content_type' => ContentType::InstagramReel]);
 
     $this->post->update([
@@ -609,7 +609,7 @@ test('instagram publisher can publish reel', function () {
     });
 });
 
-test('instagram publisher sends no alt text on a reel, which takes none', function () {
+test('instagram publisher sends no alt text on a reel, which takes none', function (): void {
     $this->post->update(['content_type' => ContentType::InstagramReel]);
     $this->post->update(['media' => [[
         'id' => 'test-media-video',
@@ -634,7 +634,7 @@ test('instagram publisher sends no alt text on a reel, which takes none', functi
         && ! array_key_exists('alt_text', $request->data()));
 });
 
-test('instagram publisher fits an image story to 9:16 and posts the hosted copy', function () {
+test('instagram publisher fits an image story to 9:16 and posts the hosted copy', function (): void {
     Storage::fake();
     $this->post->update(['content_type' => ContentType::InstagramStory]);
 
@@ -691,7 +691,7 @@ test('instagram publisher fits an image story to 9:16 and posts the hosted copy'
     });
 });
 
-test('instagram publisher sends no collaborators on a story that still has them in its meta', function () {
+test('instagram publisher sends no collaborators on a story that still has them in its meta', function (): void {
     Storage::fake();
     $this->post->update([
         'content_type' => ContentType::InstagramStory,
@@ -727,7 +727,7 @@ test('instagram publisher sends no collaborators on a story that still has them 
     Http::assertNotSent(fn (Request $request): bool => data_get($request->data(), 'collaborators') !== null);
 });
 
-test('a story carrying thread replies is refused before anything is sent, though a story sends no text', function () {
+test('a story carrying thread replies is refused before anything is sent, though a story sends no text', function (): void {
     Http::fake();
     $this->socialAccount->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_comments']]);
     $this->post->update([
@@ -748,7 +748,7 @@ test('a story carrying thread replies is refused before anything is sent, though
     Http::assertNothingSent();
 });
 
-test('instagram publisher fits a real off-ratio story image to a 1080x1920 jpeg', function () {
+test('instagram publisher fits a real off-ratio story image to a 1080x1920 jpeg', function (): void {
     Storage::fake();
     $this->post->update(['content_type' => ContentType::InstagramStory]);
 
@@ -787,7 +787,7 @@ test('instagram publisher fits a real off-ratio story image to a 1080x1920 jpeg'
     @unlink($tempFile);
 });
 
-test('instagram publisher throws a clean exception when the story image is not decodable', function () {
+test('instagram publisher throws a clean exception when the story image is not decodable', function (): void {
     Storage::fake();
     $this->post->update(['content_type' => ContentType::InstagramStory]);
 
@@ -811,7 +811,7 @@ test('instagram publisher throws a clean exception when the story image is not d
         ->toThrow(InstagramPublishException::class, 'Failed to process image for story fitting');
 });
 
-test('instagram publisher surfaces a publish exception when the story container fails to create', function () {
+test('instagram publisher surfaces a publish exception when the story container fails to create', function (): void {
     Storage::fake();
     $this->post->update(['content_type' => ContentType::InstagramStory]);
 
@@ -836,7 +836,7 @@ test('instagram publisher surfaces a publish exception when the story container 
         ->toThrow(InstagramPublishException::class);
 });
 
-test('instagram publisher does not leak the fitted temp file when hosting the story image fails', function () {
+test('instagram publisher does not leak the fitted temp file when hosting the story image fails', function (): void {
     $this->post->update(['content_type' => ContentType::InstagramStory]);
 
     $this->post->update([
@@ -873,7 +873,7 @@ test('instagram publisher does not leak the fitted temp file when hosting the st
         ->and(file_exists($fittedPath))->toBeFalse();
 });
 
-test('instagram publisher can publish video story', function () {
+test('instagram publisher can publish video story', function (): void {
     $this->post->update(['content_type' => ContentType::InstagramStory]);
 
     $this->post->update([
@@ -910,7 +910,7 @@ test('instagram publisher can publish video story', function () {
     expect($result['id'])->toBe('story-video-123456789');
 });
 
-test('instagram publisher can publish carousel', function () {
+test('instagram publisher can publish carousel', function (): void {
     $mediaItems = [];
     for ($i = 0; $i < 3; $i++) {
         $mediaItems[] = [
@@ -947,7 +947,7 @@ test('instagram publisher can publish carousel', function () {
     expect($result['url'])->toBe('https://www.instagram.com/p/CAROUSEL123/');
 });
 
-test('instagram publisher can publish carousel with videos', function () {
+test('instagram publisher can publish carousel with videos', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -991,7 +991,7 @@ test('instagram publisher can publish carousel with videos', function () {
     expect($result['id'])->toBe('carousel-mix-123456789');
 });
 
-test('instagram publisher resumes a processing carousel child without recreating child containers', function () {
+test('instagram publisher resumes a processing carousel child without recreating child containers', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -1055,7 +1055,7 @@ test('instagram publisher resumes a processing carousel child without recreating
         ))->toHaveCount(3);
 });
 
-test('instagram publisher throws exception on api error', function () {
+test('instagram publisher throws exception on api error', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -1082,7 +1082,7 @@ test('instagram publisher throws exception on api error', function () {
         ->toThrow(Exception::class);
 });
 
-test('instagram publisher throws token expired exception on oauth error', function () {
+test('instagram publisher throws token expired exception on oauth error', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -1109,7 +1109,7 @@ test('instagram publisher throws token expired exception on oauth error', functi
         ->toThrow(TokenExpiredException::class);
 });
 
-test('instagram publisher throws token expired exception on session expired subcode', function () {
+test('instagram publisher throws token expired exception on session expired subcode', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -1137,7 +1137,7 @@ test('instagram publisher throws token expired exception on session expired subc
         ->toThrow(TokenExpiredException::class);
 });
 
-test('instagram publisher throws exception for unsupported content type', function () {
+test('instagram publisher throws exception for unsupported content type', function (): void {
     $this->post->update(['content_type' => ContentType::LinkedInPost]);
 
     $this->post->update([
@@ -1156,7 +1156,7 @@ test('instagram publisher throws exception for unsupported content type', functi
         ->toThrow(Exception::class, 'Unsupported Instagram content type');
 });
 
-test('instagram publisher throws exception when no container id returned', function () {
+test('instagram publisher throws exception when no container id returned', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -1180,7 +1180,7 @@ test('instagram publisher throws exception when no container id returned', funct
         ->toThrow(Exception::class, 'No container ID returned');
 });
 
-test('instagram publisher handles media processing error', function () {
+test('instagram publisher handles media processing error', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -1215,7 +1215,7 @@ test('instagram publisher handles media processing error', function () {
         && str_contains((string) data_get($request->data(), 'fields', ''), 'status'));
 });
 
-test('instagram publisher explains a container error reported as an error subcode', function (string $status) {
+test('instagram publisher explains a container error reported as an error subcode', function (string $status): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -1244,7 +1244,7 @@ test('instagram publisher explains a container error reported as an error subcod
     'padded subcode' => ' 2207026 ',
 ]);
 
-test('instagram publisher maps only a bare subcode in a container status', function (string $status, ?string $code) {
+test('instagram publisher maps only a bare subcode in a container status', function (string $status, ?string $code): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -1276,7 +1276,7 @@ test('instagram publisher maps only a bare subcode in a container status', funct
     'unmapped bare subcode' => ['2207999', '2207999'],
 ]);
 
-test('instagram publisher says processing failed when the container gives no reason', function () {
+test('instagram publisher says processing failed when the container gives no reason', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -1299,7 +1299,7 @@ test('instagram publisher says processing failed when the container gives no rea
             ->toBe(__('posts.errors.instagram.processing_failed')));
 });
 
-test('instagram publisher resumes media processing without creating another container', function () {
+test('instagram publisher resumes media processing without creating another container', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -1358,7 +1358,7 @@ test('instagram publisher resumes media processing without creating another cont
     ))->toHaveCount(1);
 });
 
-test('instagram publisher does not publish a container that never finishes processing', function () {
+test('instagram publisher does not publish a container that never finishes processing', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -1389,7 +1389,7 @@ test('instagram publisher does not publish a container that never finishes proce
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/media_publish'));
 });
 
-test('instagram retries long interruptions without abandoning or duplicating the container', function (int $minutes, string $interruption, bool $recovers, array $retryingWorkflow) {
+test('instagram retries long interruptions without abandoning or duplicating the container', function (int $minutes, string $interruption, bool $recovers, array $retryingWorkflow): void {
     Queue::fake();
     $this->freezeTime();
     $startedAt = now();
@@ -1472,7 +1472,7 @@ test('instagram retries long interruptions without abandoning or duplicating the
     'still processing after two hours' => [120, 'processing', false, ['stage' => 'final_container', 'container_id' => 'container-123', PublishCheckpoint::PUBLISH_SENT => false]],
 ]);
 
-test('instagram publisher retries a transient Graph rate-limit on container status', function (int $code) {
+test('instagram publisher retries a transient Graph rate-limit on container status', function (int $code): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -1512,7 +1512,7 @@ test('instagram publisher retries a transient Graph rate-limit on container stat
     'instagram buc' => [80002],
 ]);
 
-test('instagram publisher retries a transient Graph failure on media_publish', function () {
+test('instagram publisher retries a transient Graph failure on media_publish', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -1549,7 +1549,7 @@ test('instagram publisher retries a transient Graph failure on media_publish', f
         });
 });
 
-test('instagram publisher fails at once on a documented rejection sent under a transient Graph code', function (string $edge, int $code, int $subcode, ErrorCategory $category) {
+test('instagram publisher fails at once on a documented rejection sent under a transient Graph code', function (string $edge, int $code, int $subcode, ErrorCategory $category): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -1578,7 +1578,7 @@ test('instagram publisher fails at once on a documented rejection sent under a t
     'thumbnail offset on the container' => ['media', 1, 2207057, ErrorCategory::MediaFormat],
 ]);
 
-test('instagram publisher still retries a documented server subcode sent under a transient Graph code', function () {
+test('instagram publisher still retries a documented server subcode sent under a transient Graph code', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -1596,7 +1596,7 @@ test('instagram publisher still retries a documented server subcode sent under a
     expect(fn () => $this->publisher->publish($this->post))->toThrow(PlatformUnavailableException::class);
 });
 
-test('instagram publisher waits, marked not sent, for a container media_publish reports as not ready yet', function () {
+test('instagram publisher waits, marked not sent, for a container media_publish reports as not ready yet', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -1642,7 +1642,7 @@ test('instagram publisher waits, marked not sent, for a container media_publish 
     ]);
 });
 
-test('instagram publisher retries a dropped connection on media_publish', function () {
+test('instagram publisher retries a dropped connection on media_publish', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -1671,7 +1671,7 @@ test('instagram publisher retries a dropped connection on media_publish', functi
         });
 });
 
-test('instagram publisher retries a dropped connection on container status', function () {
+test('instagram publisher retries a dropped connection on container status', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -1701,7 +1701,7 @@ test('instagram publisher retries a dropped connection on container status', fun
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/media_publish'));
 });
 
-test('instagram publisher retries a dropped connection on container create', function () {
+test('instagram publisher retries a dropped connection on container create', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -1723,7 +1723,7 @@ test('instagram publisher retries a dropped connection on container create', fun
         });
 });
 
-test('instagram publisher keeps a published media id when the permalink request drops', function () {
+test('instagram publisher keeps a published media id when the permalink request drops', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -1754,7 +1754,7 @@ test('instagram publisher keeps a published media id when the permalink request 
     ]);
 });
 
-test('instagram publisher does not publish again when a transient media_publish already landed', function () {
+test('instagram publisher does not publish again when a transient media_publish already landed', function (): void {
     $this->post->update([
         'error_context' => [
             'instagram_workflow' => [
@@ -1777,7 +1777,7 @@ test('instagram publisher does not publish again when a transient media_publish 
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/media_publish'));
 });
 
-test('instagram publisher fails a confirmed container status rejection', function () {
+test('instagram publisher fails a confirmed container status rejection', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -1805,7 +1805,7 @@ test('instagram publisher fails a confirmed container status rejection', functio
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/media_publish'));
 });
 
-test('instagram publisher rejects an invalid workflow instead of starting over', function (array $workflow) {
+test('instagram publisher rejects an invalid workflow instead of starting over', function (array $workflow): void {
     $this->post->update([
         'error_context' => ['instagram_workflow' => $workflow],
     ]);
@@ -1822,7 +1822,7 @@ test('instagram publisher rejects an invalid workflow instead of starting over',
     'carousel without children' => [['stage' => 'carousel_children', 'child_container_ids' => []]],
 ]);
 
-test('instagram publisher fails a resumed container that reports ERROR and marks it not sent', function (array $mark) {
+test('instagram publisher fails a resumed container that reports ERROR and marks it not sent', function (array $mark): void {
     $this->post->update([
         'error_context' => [
             'instagram_workflow' => [
@@ -1860,7 +1860,7 @@ test('instagram publisher fails a resumed container that reports ERROR and marks
     'checkpointed before the publish mark' => [[]],
 ]);
 
-test('instagram publisher fails an expired container instead of retrying it and marks it not sent', function (array $mark) {
+test('instagram publisher fails an expired container instead of retrying it and marks it not sent', function (array $mark): void {
     $this->post->update([
         'error_context' => [
             'instagram_workflow' => [
@@ -1895,7 +1895,7 @@ test('instagram publisher fails an expired container instead of retrying it and 
     'checkpointed before the publish mark' => [[]],
 ]);
 
-test('instagram publisher completes a published container without calling media_publish', function () {
+test('instagram publisher completes a published container without calling media_publish', function (): void {
     $this->post->update([
         'error_context' => [
             'instagram_workflow' => [
@@ -1933,7 +1933,7 @@ test('instagram publisher completes a published container without calling media_
     Http::assertNotSent(fn ($request) => $request->method() === 'POST');
 });
 
-test('instagram publisher does not bind another account post when a published story has no media id', function () {
+test('instagram publisher does not bind another account post when a published story has no media id', function (): void {
     $this->post->update([
         'content_type' => ContentType::InstagramStory,
         'error_context' => [
@@ -1981,7 +1981,7 @@ test('instagram publisher does not bind another account post when a published st
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/media_publish'));
 });
 
-test('instagram publisher does not bind another reel from /media when published without a media id', function () {
+test('instagram publisher does not bind another reel from /media when published without a media id', function (): void {
     $this->post->update([
         'content_type' => ContentType::InstagramReel,
         'error_context' => [
@@ -2020,7 +2020,7 @@ test('instagram publisher does not bind another reel from /media when published 
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/media_publish'));
 });
 
-test('instagram publisher keeps a published carousel parent id without listing /media', function () {
+test('instagram publisher keeps a published carousel parent id without listing /media', function (): void {
     $this->post->update([
         'error_context' => [
             'instagram_workflow' => [
@@ -2066,7 +2066,7 @@ test('instagram publisher keeps a published carousel parent id without listing /
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/media_publish'));
 });
 
-test('instagram publisher resumes a checkpointed media id without listing recent media', function () {
+test('instagram publisher resumes a checkpointed media id without listing recent media', function (): void {
     $this->post->update([
         'error_context' => [
             'instagram_workflow' => [
@@ -2107,7 +2107,7 @@ test('instagram publisher resumes a checkpointed media id without listing recent
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/media_publish'));
 });
 
-test('instagram publisher checkpoints the media id before fetching the permalink', function () {
+test('instagram publisher checkpoints the media id before fetching the permalink', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -2138,7 +2138,7 @@ test('instagram publisher checkpoints the media id before fetching the permalink
     ]);
 });
 
-test('instagram facebook publisher recovers a published container on graph.facebook.com', function () {
+test('instagram facebook publisher recovers a published container on graph.facebook.com', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::InstagramFacebook,
@@ -2192,7 +2192,7 @@ test('instagram facebook publisher recovers a published container on graph.faceb
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/media_publish'));
 });
 
-test('instagram publisher retries a 5xx on container status without publishing', function () {
+test('instagram publisher retries a 5xx on container status without publishing', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -2223,7 +2223,7 @@ test('instagram publisher retries a 5xx on container status without publishing',
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/media_publish'));
 });
 
-test('instagram publisher retries a 429 on container status without publishing', function () {
+test('instagram publisher retries a 429 on container status without publishing', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -2254,7 +2254,7 @@ test('instagram publisher retries a 429 on container status without publishing',
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/media_publish'));
 });
 
-test('instagram publisher throws exception when all carousel items fail', function () {
+test('instagram publisher throws exception when all carousel items fail', function (): void {
     $mediaItems = [];
     for ($i = 0; $i < 3; $i++) {
         $mediaItems[] = [
@@ -2278,7 +2278,7 @@ test('instagram publisher throws exception when all carousel items fail', functi
         ->toThrow(Exception::class, 'Failed to create any carousel items');
 });
 
-test('instagram publisher can publish single image with null content', function () {
+test('instagram publisher can publish single image with null content', function (): void {
     $this->post->update([
         'content' => null,
         'media' => [
@@ -2313,7 +2313,7 @@ test('instagram publisher can publish single image with null content', function 
     expect($result['url'])->toBe('https://www.instagram.com/p/NULL123/');
 });
 
-test('instagram publisher can publish reel with null content', function () {
+test('instagram publisher can publish reel with null content', function (): void {
     $this->post->update(['content_type' => ContentType::InstagramReel]);
     $this->post->update([
         'content' => null,
@@ -2348,7 +2348,7 @@ test('instagram publisher can publish reel with null content', function () {
     expect($result['id'])->toBe('reel-null-content');
 });
 
-test('instagram publisher can publish carousel with null content', function () {
+test('instagram publisher can publish carousel with null content', function (): void {
     $this->post->update([
         'content' => null,
         'media' => [
@@ -2390,7 +2390,7 @@ test('instagram publisher can publish carousel with null content', function () {
     expect($result['id'])->toBe('carousel-null-content');
 });
 
-test('instagram publisher can publish single image with empty string content', function () {
+test('instagram publisher can publish single image with empty string content', function (): void {
     $this->post->update([
         'content' => '',
         'media' => [
@@ -2424,7 +2424,7 @@ test('instagram publisher can publish single image with empty string content', f
     expect($result['id'])->toBe('media-empty-content');
 });
 
-test('instagram publisher routes feed video to reel', function () {
+test('instagram publisher routes feed video to reel', function (): void {
     // InstagramFeed content type with a single video should route to publishReel (REELS media_type)
     $this->post->update([
         'media' => [
@@ -2464,7 +2464,7 @@ test('instagram publisher routes feed video to reel', function () {
     });
 });
 
-test('instagram publisher handles publish failure', function () {
+test('instagram publisher handles publish failure', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -2497,7 +2497,7 @@ test('instagram publisher handles publish failure', function () {
         ->toThrow(Exception::class);
 });
 
-test('story image throws when the source image cannot be downloaded for fitting', function () {
+test('story image throws when the source image cannot be downloaded for fitting', function (): void {
     Storage::fake();
 
     $this->post->update(['content_type' => ContentType::InstagramStory]);
@@ -2515,7 +2515,7 @@ test('story image throws when the source image cannot be downloaded for fitting'
         ->toThrow(InstagramPublishException::class, 'Failed to download image for story fitting');
 });
 
-test('a dropped story image download fails the story instead of rescheduling the publish', function () {
+test('a dropped story image download fails the story instead of rescheduling the publish', function (): void {
     Storage::fake();
 
     $this->post->update(['content_type' => ContentType::InstagramStory]);
@@ -2535,7 +2535,7 @@ test('a dropped story image download fails the story instead of rescheduling the
     Http::assertSentCount(1);
 });
 
-test('feed image publishes the original url and ignores a legacy aspect ratio', function (string $legacyRatio) {
+test('feed image publishes the original url and ignores a legacy aspect ratio', function (string $legacyRatio): void {
     Storage::fake();
 
     $this->post->update(['meta' => ['aspect_ratio' => $legacyRatio]]);
@@ -2578,7 +2578,7 @@ test('feed image publishes the original url and ignores a legacy aspect ratio', 
     'legacy original' => ['original'],
 ]);
 
-test('carousel images publish their original urls and ignore a legacy aspect ratio', function () {
+test('carousel images publish their original urls and ignore a legacy aspect ratio', function (): void {
     Storage::fake();
 
     $this->post->update(['meta' => ['aspect_ratio' => '1:1']]);
@@ -2614,7 +2614,7 @@ test('carousel images publish their original urls and ignore a legacy aspect rat
 
 });
 
-test('feed image without aspect_ratio meta uses original URL', function () {
+test('feed image without aspect_ratio meta uses original URL', function (): void {
     Storage::fake();
 
     $this->post->update([
@@ -2649,7 +2649,7 @@ test('feed image without aspect_ratio meta uses original URL', function () {
     });
 });
 
-test('instagram publisher sends capped alt text on single image container', function () {
+test('instagram publisher sends capped alt text on single image container', function (): void {
     $longAlt = str_repeat('a', 1500);
 
     $this->post->update([
@@ -2683,7 +2683,7 @@ test('instagram publisher sends capped alt text on single image container', func
     });
 });
 
-test('instagram publisher omits alt_text from single image container when no alt text is set', function () {
+test('instagram publisher omits alt_text from single image container when no alt text is set', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -2711,7 +2711,7 @@ test('instagram publisher omits alt_text from single image container when no alt
     });
 });
 
-test('instagram publisher sends alt text on image carousel children but never on video children', function () {
+test('instagram publisher sends alt text on image carousel children but never on video children', function (): void {
     $imageAlt = str_repeat('x', 1500);
 
     $this->post->update([
@@ -2767,7 +2767,7 @@ test('instagram publisher sends alt text on image carousel children but never on
     });
 });
 
-test('instagram publisher keeps links intact', function () {
+test('instagram publisher keeps links intact', function (): void {
 
     $this->post->update([
         'content' => 'New post: https://acme.com/blog',
@@ -2796,7 +2796,7 @@ test('instagram publisher keeps links intact', function () {
         && data_get($request->data(), 'caption') === 'New post: https://acme.com/blog');
 });
 
-test('instagram publisher sends user tags on a single image container', function () {
+test('instagram publisher sends user tags on a single image container', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -2823,7 +2823,7 @@ test('instagram publisher sends user tags on a single image container', function
         ]);
 });
 
-test('instagram publisher omits user tags when an image has none', function () {
+test('instagram publisher omits user tags when an image has none', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -2847,7 +2847,7 @@ test('instagram publisher omits user tags when an image has none', function () {
         && ! array_key_exists('user_tags', $request->data()));
 });
 
-test('instagram publisher sends user tags on each tagged carousel image', function () {
+test('instagram publisher sends user tags on each tagged carousel image', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -2887,7 +2887,7 @@ test('instagram publisher sends user tags on each tagged carousel image', functi
         && ! array_key_exists('user_tags', $request->data()));
 });
 
-test('instagram publisher mentions story tags by username only', function () {
+test('instagram publisher mentions story tags by username only', function (): void {
     Storage::fake();
     $this->post->update(['content_type' => ContentType::InstagramStory]);
     $this->post->update([
@@ -2923,7 +2923,7 @@ test('instagram publisher mentions story tags by username only', function () {
         && json_decode((string) data_get($request->data(), 'user_tags'), true) === [['username' => 'paulocastellano']]);
 });
 
-test('instagram reel sends the chosen cover frame as thumb_offset in milliseconds', function (?int $coverOffsetMs) {
+test('instagram reel sends the chosen cover frame as thumb_offset in milliseconds', function (?int $coverOffsetMs): void {
     $this->post->update(['content_type' => ContentType::InstagramReel]);
     $this->post->update([
         'media' => [[
@@ -2993,7 +2993,7 @@ function fakeInstagramReelPublish(): string
     return "{$graph}/ig_123456789/media";
 }
 
-test('instagram reel sends an uploaded jpeg cover as cover_url instead of the frame', function () {
+test('instagram reel sends an uploaded jpeg cover as cover_url instead of the frame', function (): void {
     $this->post->update(['content_type' => ContentType::InstagramReel, 'media' => [instagramVideoWithCover([])]]);
     $containerUrl = fakeInstagramReelPublish();
 
@@ -3004,7 +3004,7 @@ test('instagram reel sends an uploaded jpeg cover as cover_url instead of the fr
         && data_get($request->data(), 'thumb_offset') === null);
 });
 
-test('instagram reel re-encodes a cover that is not a jpeg of up to 8 mb', function (array $cover) {
+test('instagram reel re-encodes a cover that is not a jpeg of up to 8 mb', function (array $cover): void {
     Storage::fake();
     $this->post->update(['content_type' => ContentType::InstagramReel, 'media' => [instagramVideoWithCover($cover)]]);
     $containerUrl = fakeInstagramReelPublish();
@@ -3021,7 +3021,7 @@ test('instagram reel re-encodes a cover that is not a jpeg of up to 8 mb', funct
     'a jpeg over 8 mb' => [['size' => 9 * 1024 * 1024]],
 ]);
 
-test('instagram reel publishes with the picked frame when the cover cannot be made a jpeg', function () {
+test('instagram reel publishes with the picked frame when the cover cannot be made a jpeg', function (): void {
     Storage::fake();
     $this->post->update(['content_type' => ContentType::InstagramReel, 'media' => [instagramVideoWithCover(['mime_type' => 'image/png', 'url' => 'https://example.com/media/2026-01/cover.png'])]]);
     $graph = Platform::Instagram->graphApiUrl();
@@ -3041,7 +3041,7 @@ test('instagram reel publishes with the picked frame when the cover cannot be ma
         && data_get($request->data(), 'thumb_offset') === 1500);
 });
 
-test('instagram reel publishes with the picked frame when the cover host cannot be reached', function () {
+test('instagram reel publishes with the picked frame when the cover host cannot be reached', function (): void {
     Storage::fake();
     $coverUrl = 'https://example.com/media/2026-01/cover.png';
     $this->post->update(['content_type' => ContentType::InstagramReel, 'media' => [instagramVideoWithCover(['mime_type' => 'image/png', 'url' => $coverUrl])]]);
@@ -3062,7 +3062,7 @@ test('instagram reel publishes with the picked frame when the cover host cannot 
         && data_get($request->data(), 'thumb_offset') === 1500);
 });
 
-test('instagram reel sends a frame cover as its time, not as its screenshot', function () {
+test('instagram reel sends a frame cover as its time, not as its screenshot', function (): void {
     $this->post->update(['content_type' => ContentType::InstagramReel, 'media' => [instagramVideoWithCover([])]]);
     $media = $this->post->media;
     $media[0]['meta']['cover_source'] = 'frame';
@@ -3076,7 +3076,7 @@ test('instagram reel sends a frame cover as its time, not as its screenshot', fu
         && data_get($request->data(), 'thumb_offset') === 1500);
 });
 
-test('a feed video keeps its cover frame, since only a reel takes a cover image', function () {
+test('a feed video keeps its cover frame, since only a reel takes a cover image', function (): void {
     $this->post->update(['content_type' => ContentType::InstagramFeed, 'media' => [instagramVideoWithCover([])]]);
     $containerUrl = fakeInstagramReelPublish();
 
@@ -3087,7 +3087,7 @@ test('a feed video keeps its cover frame, since only a reel takes a cover image'
         && data_get($request->data(), 'thumb_offset') === 1500);
 });
 
-test('instagram carousel video child sends its cover frame as thumb_offset', function () {
+test('instagram carousel video child sends its cover frame as thumb_offset', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -3147,7 +3147,7 @@ function instagramVideo(): array
     ]];
 }
 
-test('instagram reel options reach the container', function () {
+test('instagram reel options reach the container', function (): void {
     $this->post->update(['media' => instagramVideo()]);
     $this->post->update([
         'content_type' => ContentType::InstagramReel,
@@ -3166,7 +3166,7 @@ test('instagram reel options reach the container', function () {
         && data_get($request->data(), 'share_to_feed') === 'false');
 });
 
-test('an instagram reel without options publishes exactly as before', function () {
+test('an instagram reel without options publishes exactly as before', function (): void {
     $this->post->update(['media' => instagramVideo()]);
     $this->post->update(['content_type' => ContentType::InstagramReel, 'meta' => []]);
     fakeInstagramReelFlow();
@@ -3178,7 +3178,7 @@ test('an instagram reel without options publishes exactly as before', function (
         && ! array_key_exists('is_ai_generated', $request->data()));
 });
 
-test('a story sends the ai label and ignores a leftover reel option', function () {
+test('a story sends the ai label and ignores a leftover reel option', function (): void {
     $this->post->update(['media' => instagramVideo()]);
     $this->post->update([
         'content_type' => ContentType::InstagramStory,
@@ -3194,7 +3194,7 @@ test('a story sends the ai label and ignores a leftover reel option', function (
         && ! array_key_exists('share_to_feed', $request->data()));
 });
 
-test('a story without the ai label sends none', function () {
+test('a story without the ai label sends none', function (): void {
     $this->post->update(['media' => instagramVideo()]);
     $this->post->update(['content_type' => ContentType::InstagramStory, 'meta' => []]);
     fakeInstagramReelFlow();
@@ -3206,7 +3206,7 @@ test('a story without the ai label sends none', function () {
         && ! array_key_exists('is_ai_generated', $request->data()));
 });
 
-test('a carousel sends the ai label on the parent only', function () {
+test('a carousel sends the ai label on the parent only', function (): void {
     $this->post->update(['media' => [
         ['id' => 'a', 'type' => 'image', 'path' => 'media/a.jpg', 'url' => 'https://example.com/a.jpg', 'mime_type' => 'image/jpeg'],
         ['id' => 'b', 'type' => 'image', 'path' => 'media/b.jpg', 'url' => 'https://example.com/b.jpg', 'mime_type' => 'image/jpeg'],
@@ -3229,7 +3229,7 @@ test('a carousel sends the ai label on the parent only', function () {
         && array_key_exists('is_ai_generated', $request->data()));
 });
 
-test('an instagram reel sends share_to_feed false when turned off', function () {
+test('an instagram reel sends share_to_feed false when turned off', function (): void {
     $this->post->update(['media' => instagramVideo()]);
     $this->post->update(['content_type' => ContentType::InstagramReel, 'meta' => ['share_to_feed' => false]]);
     fakeInstagramReelFlow();
@@ -3241,7 +3241,7 @@ test('an instagram reel sends share_to_feed false when turned off', function () 
         && data_get($request->data(), 'share_to_feed') === 'false');
 });
 
-test('a feed video sends the ai label but no reel-only options', function () {
+test('a feed video sends the ai label but no reel-only options', function (): void {
     $this->post->update(['media' => instagramVideo()]);
     $this->post->update([
         'content_type' => ContentType::InstagramFeed,
@@ -3257,7 +3257,7 @@ test('a feed video sends the ai label but no reel-only options', function () {
         && ! array_key_exists('share_to_feed', $request->data()));
 });
 
-test('instagram publishes a stored caption with more than five hashtags', function (ContentType $type) {
+test('instagram publishes a stored caption with more than five hashtags', function (ContentType $type): void {
     $this->post->update(['content' => 'Launch #a #b #c #d #e #f', 'media' => instagramVideo()]);
     $this->post->update(['content_type' => $type]);
     fakeInstagramReelFlow();
@@ -3267,7 +3267,7 @@ test('instagram publishes a stored caption with more than five hashtags', functi
     Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/ig_123456789/media_publish'));
 })->with([ContentType::InstagramFeed, ContentType::InstagramReel, ContentType::InstagramStory]);
 
-test('an instagram story is not measured against the caption length', function () {
+test('an instagram story is not measured against the caption length', function (): void {
     $this->post->update(['content' => str_repeat('a', 2300), 'media' => instagramVideo()]);
     $this->post->update(['content_type' => ContentType::InstagramStory]);
     fakeInstagramReelFlow();
@@ -3277,7 +3277,7 @@ test('an instagram story is not measured against the caption length', function (
     Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/ig_123456789/media_publish'));
 });
 
-test('instagram publisher sends collaborators and a trial reel on a reel', function () {
+test('instagram publisher sends collaborators and a trial reel on a reel', function (): void {
     $this->post->update([
         'content_type' => ContentType::InstagramReel,
         'meta' => [
@@ -3297,7 +3297,7 @@ test('instagram publisher sends collaborators and a trial reel on a reel', funct
         && data_get($request->data(), 'audio_configuration') === null);
 });
 
-test('instagram publisher fails a reel with music on an account connected through Instagram Login', function () {
+test('instagram publisher fails a reel with music on an account connected through Instagram Login', function (): void {
     $this->post->update([
         'content_type' => ContentType::InstagramReel,
         'meta' => ['audio' => ['id' => '1234567890']],
@@ -3314,7 +3314,7 @@ test('instagram publisher fails a reel with music on an account connected throug
     Http::assertNothingSent();
 });
 
-test('a feed video with a leftover track on an account connected through Instagram Login publishes without music', function () {
+test('a feed video with a leftover track on an account connected through Instagram Login publishes without music', function (): void {
     $this->post->update([
         'content_type' => ContentType::InstagramFeed,
         'meta' => ['audio' => ['id' => '1234567890']],
@@ -3330,7 +3330,7 @@ test('a feed video with a leftover track on an account connected through Instagr
     Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/ig_123456789/media_publish'));
 });
 
-test('instagram publisher attaches music to a reel of an account connected through Facebook', function (int|string $videoVolume) {
+test('instagram publisher attaches music to a reel of an account connected through Facebook', function (int|string $videoVolume): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::InstagramFacebook,
@@ -3366,7 +3366,7 @@ test('instagram publisher attaches music to a reel of an account connected throu
         && data_get($request->data(), 'collaborators') === null && data_get($request->data(), 'trial_params') === null);
 })->with(['volume as a number' => [20], 'volume as text' => ['20']]);
 
-test('instagram publisher sends collaborators on the carousel container only', function () {
+test('instagram publisher sends collaborators on the carousel container only', function (): void {
     $this->post->update([
         'meta' => ['collaborators' => ['alice']],
         'media' => collect(range(0, 1))->map(fn (int $i): array => [
@@ -3398,7 +3398,7 @@ test('instagram publisher sends collaborators on the carousel container only', f
         && data_get($request->data(), 'collaborators') !== null);
 });
 
-test('instagram publisher sends no collaborators on a story', function () {
+test('instagram publisher sends no collaborators on a story', function (): void {
     $this->post->update([
         'content_type' => ContentType::InstagramStory,
         'meta' => ['collaborators' => ['alice']],
@@ -3418,7 +3418,7 @@ test('instagram publisher sends no collaborators on a story', function () {
     Http::assertNotSent(fn (Request $request): bool => data_get($request->data(), 'collaborators') !== null);
 });
 
-test('instagram publisher sends collaborators on a single image feed post', function () {
+test('instagram publisher sends collaborators on a single image feed post', function (): void {
     $this->post->update([
         'meta' => ['collaborators' => ['@alice', 'bob']],
         'media' => [[
@@ -3438,7 +3438,7 @@ test('instagram publisher sends collaborators on a single image feed post', func
         && data_get($request->data(), 'collaborators') === '["alice","bob"]');
 });
 
-test('a feed video on an account connected through Facebook sends no trial or music', function () {
+test('a feed video on an account connected through Facebook sends no trial or music', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::InstagramFacebook,

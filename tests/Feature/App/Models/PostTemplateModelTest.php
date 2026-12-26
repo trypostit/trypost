@@ -6,7 +6,7 @@ use App\Models\PostTemplate;
 use App\Models\User;
 use App\Models\Workspace;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $owner = User::factory()->create();
     $this->workspace = Workspace::factory()->create([
         'account_id' => $owner->account_id,
@@ -16,7 +16,7 @@ beforeEach(function () {
     $this->bob = workspaceMember($this->workspace, 'member');
 });
 
-test('a teammate personal template never leaks through the scopes', function () {
+test('a teammate personal template never leaks through the scopes', function (): void {
     $aliceTemplate = PostTemplate::factory()->personal($this->alice)->create(['workspace_id' => $this->workspace->id]);
     PostTemplate::factory()->personal($this->bob)->create(['workspace_id' => $this->workspace->id]);
     $teamTemplate = PostTemplate::factory()->team()->create(['workspace_id' => $this->workspace->id]);
@@ -28,7 +28,7 @@ test('a teammate personal template never leaks through the scopes', function () 
         ->and(PostTemplate::query()->where('workspace_id', $this->workspace->id)->team()->pluck('id')->all())->toBe([$teamTemplate->id]);
 });
 
-test('orphaned personal templates are hidden and team templates survive their creator', function () {
+test('orphaned personal templates are hidden and team templates survive their creator', function (): void {
     $orphan = PostTemplate::factory()->personal($this->alice)->create(['workspace_id' => $this->workspace->id]);
     $team = PostTemplate::factory()->team()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->alice->id]);
 
@@ -40,7 +40,7 @@ test('orphaned personal templates are hidden and team templates survive their cr
         ->and(PostTemplate::query()->personalFor($this->bob)->count())->toBe(0);
 });
 
-test('the policy allows team templates and own personal templates only', function () {
+test('the policy allows team templates and own personal templates only', function (): void {
     $team = PostTemplate::factory()->team()->create(['workspace_id' => $this->workspace->id]);
     $alicePersonal = PostTemplate::factory()->personal($this->alice)->create(['workspace_id' => $this->workspace->id]);
     $outsider = workspaceOutsider($this->workspace);
@@ -58,7 +58,7 @@ test('the policy allows team templates and own personal templates only', functio
         ->and($outsider->can('viewAny', PostTemplate::class))->toBeFalse();
 });
 
-test('an orphaned personal template is denied to everyone', function () {
+test('an orphaned personal template is denied to everyone', function (): void {
     $orphan = PostTemplate::factory()->personal($this->alice)->create(['workspace_id' => $this->workspace->id]);
     $this->alice->delete();
 
@@ -67,7 +67,7 @@ test('an orphaned personal template is denied to everyone', function () {
     }
 });
 
-test('the morph alias is registered and deleting the workspace cascades', function () {
+test('the morph alias is registered and deleting the workspace cascades', function (): void {
     PostTemplate::factory()->team()->create(['workspace_id' => $this->workspace->id]);
     PostTemplate::factory()->personal($this->alice)->create(['workspace_id' => $this->workspace->id]);
 

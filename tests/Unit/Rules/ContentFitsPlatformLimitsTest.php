@@ -19,13 +19,13 @@ function runFitsRule(string $content, array $platforms): array
     return $errors;
 }
 
-test('passes when content fits every platform cap', function () {
+test('passes when content fits every platform cap', function (): void {
     $errors = runFitsRule(str_repeat('a', 280), [Platform::X, Platform::Threads, Platform::Facebook]);
 
     expect($errors)->toBe([]);
 });
 
-test('fails with the platform label, limit and overage when content exceeds a single platform', function () {
+test('fails with the platform label, limit and overage when content exceeds a single platform', function (): void {
     $errors = runFitsRule(str_repeat('a', 537), [Platform::Threads]);
 
     expect($errors)->toHaveCount(1);
@@ -35,7 +35,7 @@ test('fails with the platform label, limit and overage when content exceeds a si
         ->toContain('37');
 });
 
-test('emits one error per overflowing platform in a multi-platform set', function () {
+test('emits one error per overflowing platform in a multi-platform set', function (): void {
     // 320 chars: fine for Threads (500), over for X (280) and Bluesky (300).
     $errors = runFitsRule(str_repeat('a', 320), [Platform::X, Platform::Bluesky, Platform::Threads]);
 
@@ -44,26 +44,26 @@ test('emits one error per overflowing platform in a multi-platform set', functio
     expect($errors[1])->toContain('Bluesky');
 });
 
-test('deduplicates errors when the same platform appears twice in the collection', function () {
+test('deduplicates errors when the same platform appears twice in the collection', function (): void {
     // Two Threads accounts selected, content 600 chars — should still produce ONE error.
     $errors = runFitsRule(str_repeat('a', 600), [Platform::Threads, Platform::Threads]);
 
     expect($errors)->toHaveCount(1);
 });
 
-test('passes for an empty platforms collection', function () {
+test('passes for an empty platforms collection', function (): void {
     $errors = runFitsRule(str_repeat('a', 10_000), []);
 
     expect($errors)->toBe([]);
 });
 
-test('treats null content as an empty string and passes', function () {
+test('treats null content as an empty string and passes', function (): void {
     $errors = runFitsRule('', [Platform::Threads, Platform::X]);
 
     expect($errors)->toBe([]);
 });
 
-test('measures a link at its written length for x', function () {
+test('measures a link at its written length for x', function (): void {
     expect(runFitsRule(str_repeat('a', 260).' https://acme.com/x', [Platform::X]))->toBe([]);
 
     $errors = runFitsRule(str_repeat('a', 273).' https://acme.com/x', [Platform::X]);
@@ -72,13 +72,13 @@ test('measures a link at its written length for x', function () {
     expect($errors[0])->toContain('X')->toContain('280');
 });
 
-test('does not count html markup toward a platform cap', function () {
+test('does not count html markup toward a platform cap', function (): void {
     $errors = runFitsRule('<p>'.str_repeat('a', 275).'</p>', [Platform::X]);
 
     expect($errors)->toBe([]);
 });
 
-test('measures telegram against the rendered text, not the escaped markup', function () {
+test('measures telegram against the rendered text, not the escaped markup', function (): void {
     // 3.597 characters, under Telegram's 4.096 cap. Escaping every ampersand for
     // parse_mode=HTML nearly doubles that, but the reader still sees one character.
     $content = implode(' & ', array_fill(0, 900, 'a'));
@@ -87,12 +87,12 @@ test('measures telegram against the rendered text, not the escaped markup', func
         ->and(runFitsRule($content, [Platform::Telegram]))->toBe([]);
 });
 
-test('youtube content is the description and fits up to 5000 characters', function () {
+test('youtube content is the description and fits up to 5000 characters', function (): void {
     expect(runFitsRule(str_repeat('a', 5000), [Platform::YouTube]))->toBe([])
         ->and(runFitsRule(str_repeat('a', 5001), [Platform::YouTube]))->toHaveCount(1);
 });
 
-test('fails when instagram content has more than five hashtags', function () {
+test('fails when instagram content has more than five hashtags', function (): void {
     $errors = runFitsRule('#a #b #c #d #e #f', [Platform::Instagram, Platform::InstagramFacebook, Platform::Threads]);
 
     expect($errors)->toBe([
@@ -101,21 +101,21 @@ test('fails when instagram content has more than five hashtags', function () {
     ]);
 });
 
-test('passes with exactly five hashtags on instagram', function () {
+test('passes with exactly five hashtags on instagram', function (): void {
     expect(runFitsRule('#a #b #c #d #e', [Platform::Instagram]))->toBe([]);
 });
 
-test('reports the hashtag limit once per platform however many accounts share it', function () {
+test('reports the hashtag limit once per platform however many accounts share it', function (): void {
     $accounts = SocialAccount::factory()->count(2)->instagram()->create();
 
     expect(runFitsRule('#a #b #c #d #e #f', $accounts->all()))->toHaveCount(1);
 });
 
-test('counts hashtags on the plain text of an html caption', function () {
+test('counts hashtags on the plain text of an html caption', function (): void {
     expect(runFitsRule('<p><a href="#top">go</a> #a #b #c #d #e</p>', [Platform::Instagram]))->toBe([]);
 });
 
-test('a captionless story is measured for neither hashtags nor length', function (ContentType $type, Platform $platform) {
+test('a captionless story is measured for neither hashtags nor length', function (ContentType $type, Platform $platform): void {
     $errors = [];
     $rule = new ContentFitsPlatformLimits(collect(['story' => $platform]), contentTypes: ['story' => $type->value]);
 
@@ -129,7 +129,7 @@ test('a captionless story is measured for neither hashtags nor length', function
     'facebook story' => [ContentType::FacebookStory, Platform::Facebook],
 ]);
 
-test('an instagram feed post is still held to five hashtags when a content type is given', function () {
+test('an instagram feed post is still held to five hashtags when a content type is given', function (): void {
     $errors = [];
     $rule = new ContentFitsPlatformLimits(collect(['feed' => Platform::Instagram]), contentTypes: ['feed' => ContentType::InstagramFeed->value]);
 

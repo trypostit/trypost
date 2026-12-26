@@ -7,6 +7,6 @@ use Illuminate\Support\Facades\Route;
 
 Route::group([
     'domain' => parse_url(config('app.webhook_url'), PHP_URL_HOST) ?: config('app.webhook_url'),
-], function () {
+], function (): void {
     Route::post('telegram/webhook', [TelegramWebhookController::class, 'handle'])->name('telegram.webhook');
 });

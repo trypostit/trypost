@@ -44,7 +44,7 @@ function composerSegments(Post $post): array
     ];
 }
 
-test('the composer prices an X post as the publisher charges it', function () {
+test('the composer prices an X post as the publisher charges it', function (): void {
     $account = SocialAccount::factory()->x()->create();
     $poll = ['options' => ['Red', 'Blue'], 'duration_minutes' => 60];
 

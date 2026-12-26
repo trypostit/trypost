@@ -42,13 +42,13 @@ function postsParitySnapshot(Post $post): array
     ];
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
     $this->account = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn]);
     $this->second = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X]);
 });
 
-test('a draft created through the api and through mcp is stored the same way', function () {
+test('a draft created through the api and through mcp is stored the same way', function (): void {
     $this->withHeaders(parityApi($this->token))
         ->postJson(route('api.posts.store'), [
             'content' => 'Parity draft',
@@ -70,7 +70,7 @@ test('a draft created through the api and through mcp is stored the same way', f
         ->and($posts[0]->status)->toBe(Status::Draft);
 });
 
-test('a batch created through the api and through mcp stores one post per destination the same way', function () {
+test('a batch created through the api and through mcp stores one post per destination the same way', function (): void {
     $payload = [
         'status' => 'draft',
         'content' => 'Batch parity',
@@ -96,7 +96,7 @@ test('a batch created through the api and through mcp stores one post per destin
         ->and($snapshots[0])->toEqual($snapshots[1]);
 });
 
-test('a scheduled post created through the api and through the mcp batch tool is stored the same way', function () {
+test('a scheduled post created through the api and through the mcp batch tool is stored the same way', function (): void {
     $payload = [
         'status' => 'scheduled',
         'content' => 'Scheduled parity',
@@ -122,7 +122,7 @@ test('a scheduled post created through the api and through the mcp batch tool is
         ->and($posts[0]->status)->toBe(Status::Scheduled);
 });
 
-test('updating the content of a draft through the api and through mcp gives the same result', function () {
+test('updating the content of a draft through the api and through mcp gives the same result', function (): void {
     $apiPost = Post::factory()->draft()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'content' => 'Old']);
     $mcpPost = Post::factory()->draft()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'content' => 'Old']);
 
@@ -137,7 +137,7 @@ test('updating the content of a draft through the api and through mcp gives the 
         ->and($apiPost->status)->toBe($mcpPost->status);
 });
 
-test('moving a scheduled post back to draft through the api and through mcp gives the same result', function () {
+test('moving a scheduled post back to draft through the api and through mcp gives the same result', function (): void {
     $apiPost = Post::factory()->forAccount($this->account)->scheduled()->create(['user_id' => $this->user->id]);
     $mcpPost = Post::factory()->forAccount($this->account)->scheduled()->create(['user_id' => $this->user->id]);
 
@@ -151,7 +151,7 @@ test('moving a scheduled post back to draft through the api and through mcp give
         ->and($mcpPost->refresh()->status)->toBe(Status::Draft);
 });
 
-test('deleting a draft through the api and through mcp removes it', function () {
+test('deleting a draft through the api and through mcp removes it', function (): void {
     $apiPost = Post::factory()->draft()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
     $mcpPost = Post::factory()->draft()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
 
@@ -165,7 +165,7 @@ test('deleting a draft through the api and through mcp removes it', function () 
     $this->assertModelMissing($mcpPost);
 });
 
-test('showing a post through the api and through mcp returns the same fields', function () {
+test('showing a post through the api and through mcp returns the same fields', function (): void {
     $post = Post::factory()->draft()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
 
     $api = $this->withHeaders(parityApi($this->token))
@@ -178,7 +178,7 @@ test('showing a post through the api and through mcp returns the same fields', f
         ->assertStructuredContent($api);
 });
 
-test('a post from another workspace is not shown through the api nor through mcp', function () {
+test('a post from another workspace is not shown through the api nor through mcp', function (): void {
     $foreign = Post::factory()->draft()->create();
 
     $this->withHeaders(parityApi($this->token))
@@ -188,7 +188,7 @@ test('a post from another workspace is not shown through the api nor through mcp
     TryPostServer::actingAs($this->user)->tool(GetPostTool::class, ['post_id' => $foreign->id])->assertHasErrors();
 });
 
-test('previewing a post returns the same payload through the api and through mcp', function () {
+test('previewing a post returns the same payload through the api and through mcp', function (): void {
     $post = Post::factory()->forAccount($this->account)->draft()->create(['user_id' => $this->user->id, 'content' => 'Preview parity']);
 
     $api = $this->withHeaders(parityApi($this->token))
@@ -205,7 +205,7 @@ test('previewing a post returns the same payload through the api and through mcp
         ->not->toHaveKey('platforms');
 });
 
-test('previewing an x post returns the same x cost through the api and through mcp', function () {
+test('previewing an x post returns the same x cost through the api and through mcp', function (): void {
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
     subscribeAccount($this->workspace->account);
     $post = Post::factory()->forAccount($this->second, ContentType::XPost)->draft()->create(['user_id' => $this->user->id, 'content' => 'Read https://example.com']);
@@ -222,7 +222,7 @@ test('previewing an x post returns the same x cost through the api and through m
     expect($api)->toHaveKey('x_cost', Micros::toDollars(Operation::XPostCreateWithLink->priceMicros()));
 });
 
-test('labels set through the api and through mcp end up on the post', function () {
+test('labels set through the api and through mcp end up on the post', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $apiPost = Post::factory()->draft()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
     $mcpPost = Post::factory()->draft()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
@@ -237,7 +237,7 @@ test('labels set through the api and through mcp end up on the post', function (
         ->and($mcpPost->labels()->pluck('workspace_labels.id')->all())->toBe([$label->id]);
 });
 
-test('filtering posts by status and content returns the same posts on the api and mcp', function () {
+test('filtering posts by status and content returns the same posts on the api and mcp', function (): void {
     $post = fn (string $state, string $content): Post => Post::factory()->forAccount($this->account)->{$state}()->create(['user_id' => $this->user->id, 'content' => $content]);
 
     $draft = $post('draft', 'Launch week starts Monday');
@@ -282,7 +282,7 @@ test('filtering posts by status and content returns the same posts on the api an
     }
 });
 
-test('an empty status or search on the api post list returns every post', function () {
+test('an empty status or search on the api post list returns every post', function (): void {
     $draft = Post::factory()->forAccount($this->account)->draft()->create(['user_id' => $this->user->id]);
     $published = Post::factory()->forAccount($this->account)->published()->create(['user_id' => $this->user->id]);
 
@@ -291,7 +291,7 @@ test('an empty status or search on the api post list returns every post', functi
     expect($ids)->toBe(collect([$draft->id, $published->id])->sort()->values()->all());
 });
 
-test('an unknown status is refused by the api and mcp post lists', function () {
+test('an unknown status is refused by the api and mcp post lists', function (): void {
     $this->withHeaders(parityApi($this->token))
         ->getJson(route('api.posts.index', ['status' => 'publishing']))
         ->assertUnprocessable()
@@ -300,7 +300,7 @@ test('an unknown status is refused by the api and mcp post lists', function () {
     TryPostServer::actingAs($this->user)->tool(ListPostsTool::class, ['status' => 'publishing'])->assertHasErrors();
 });
 
-test('deleting a publishing, published or failed post is refused with the web message on the api and mcp', function (Status $status) {
+test('deleting a publishing, published or failed post is refused with the web message on the api and mcp', function (Status $status): void {
     $post = Post::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id, 'status' => $status]);
     $message = __('posts.flash.cannot_delete_published');
 
@@ -318,7 +318,7 @@ test('deleting a publishing, published or failed post is refused with the web me
     expect(Post::query()->whereKey($post->id)->exists())->toBeTrue();
 })->with([Status::Publishing, Status::Published, Status::Failed]);
 
-test('a published post the network no longer returns can be deleted on the web, the api and mcp', function () {
+test('a published post the network no longer returns can be deleted on the web, the api and mcp', function (): void {
     $posts = Post::factory()->count(3)->forAccount($this->account)->deletedOnNetwork()->create([
         'user_id' => $this->user->id,
     ]);
@@ -338,7 +338,7 @@ test('a published post the network no longer returns can be deleted on the web, 
     expect(Post::query()->whereKey($posts->pluck('id'))->exists())->toBeFalse();
 });
 
-test('the metrics of a post the network deleted say so on the api and mcp', function () {
+test('the metrics of a post the network deleted say so on the api and mcp', function (): void {
     $post = Post::factory()->forAccount($this->account)->deletedOnNetwork()->create([
         'user_id' => $this->user->id,
     ]);
@@ -355,7 +355,7 @@ test('the metrics of a post the network deleted say so on the api and mcp', func
         ->assertStructuredContent(fn (AssertableJson $json): AssertableJson => $json->where('metrics.reason', MetricsUnavailableReason::DeletedOnNetwork->value)->etc());
 });
 
-test('a channel disconnect still deletes published posts', function () {
+test('a channel disconnect still deletes published posts', function (): void {
     $post = Post::factory()->forAccount($this->account)->published()->create(['user_id' => $this->user->id]);
 
     DeleteChannelPosts::forAccount($this->account);
@@ -363,7 +363,7 @@ test('a channel disconnect still deletes published posts', function () {
     expect(Post::query()->whereKey($post->id)->exists())->toBeFalse();
 });
 
-test('a member who requires approval scheduling through the single-post mcp create tool ends pending approval', function () {
+test('a member who requires approval scheduling through the single-post mcp create tool ends pending approval', function (): void {
     Queue::fake();
     $member = workspaceMember($this->workspace, 'approval');
 
@@ -381,7 +381,7 @@ test('a member who requires approval scheduling through the single-post mcp crea
         ->and($post->approval_requested_by)->toBe($member->id);
 });
 
-test('a scheduled post over the account limit is refused with the same message by the api and the single-post mcp create tool', function () {
+test('a scheduled post over the account limit is refused with the same message by the api and the single-post mcp create tool', function (): void {
     $payload = [
         'content' => str_repeat('a', 281),
         'status' => 'scheduled',
@@ -402,7 +402,7 @@ test('a scheduled post over the account limit is refused with the same message b
     expect(Post::query()->where('workspace_id', $this->workspace->id)->count())->toBe(0);
 });
 
-test('the shared post rules validate without a request or an authenticated user', function () {
+test('the shared post rules validate without a request or an authenticated user', function (): void {
     auth()->forgetGuards();
     $foreign = SocialAccount::factory()->create(['platform' => Platform::LinkedIn]);
     $input = fn (SocialAccount $account): array => [
@@ -419,7 +419,7 @@ test('the shared post rules validate without a request or an authenticated user'
         ->and($validate($input($foreign))->errors()->keys())->toBe(['social_account_id']);
 });
 
-test('publishing now through the api update and the mcp update tool gives the same result', function () {
+test('publishing now through the api update and the mcp update tool gives the same result', function (): void {
     Queue::fake();
     $apiPost = Post::factory()->forAccount($this->account)->draft()->create(['user_id' => $this->user->id, 'content' => 'Now']);
     $mcpPost = Post::factory()->forAccount($this->account)->draft()->create(['user_id' => $this->user->id, 'content' => 'Now']);
@@ -434,7 +434,7 @@ test('publishing now through the api update and the mcp update tool gives the sa
         ->and($mcpPost->fresh()->status)->toBe(Status::Publishing);
 });
 
-test('an update sending the removed platforms input is refused with the same message by the api and the mcp update tool', function () {
+test('an update sending the removed platforms input is refused with the same message by the api and the mcp update tool', function (): void {
     $post = Post::factory()->forAccount($this->account)->draft()->create(['user_id' => $this->user->id, 'content' => 'Kept']);
     $payload = ['status' => 'draft', 'content' => 'Changed', 'platforms' => [['social_account_id' => $this->second->id, 'content_type' => 'x_post']]];
 
@@ -451,7 +451,7 @@ test('an update sending the removed platforms input is refused with the same mes
         ->and($post->fresh()->social_account_id)->toBe($this->account->id);
 });
 
-test('a deleted label is refused by the api create and the single-post mcp create tool', function () {
+test('a deleted label is refused by the api create and the single-post mcp create tool', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $label->delete();
     $payload = [
@@ -472,7 +472,7 @@ test('a deleted label is refused by the api create and the single-post mcp creat
     expect(Post::query()->where('workspace_id', $this->workspace->id)->count())->toBe(0);
 });
 
-test('filtering posts by channel, label and untagged returns the same posts on the web publish list, the api and mcp', function () {
+test('filtering posts by channel, label and untagged returns the same posts on the web publish list, the api and mcp', function (): void {
     $draft = function (?SocialAccount $account, array $labels = []): Post {
         $factory = $account === null ? Post::factory()->state(['workspace_id' => $this->workspace->id]) : Post::factory()->forAccount($account);
         $post = $factory->draft()->create(['user_id' => $this->user->id]);
@@ -543,7 +543,7 @@ test('filtering posts by channel, label and untagged returns the same posts on t
     }
 });
 
-test('the api and mcp post payload carries the author, the group and the approval state with only id and name', function () {
+test('the api and mcp post payload carries the author, the group and the approval state with only id and name', function (): void {
     $requester = workspaceMember($this->workspace, 'approval');
     $approver = workspaceMember($this->workspace, 'admin');
     $post = Post::factory()->create([
@@ -583,7 +583,7 @@ test('the api and mcp post payload carries the author, the group and the approva
     TryPostServer::actingAs($this->user)->tool(GetPostTool::class, ['post_id' => $pending->id])->assertOk()->assertStructuredContent($apiPending);
 });
 
-test('the api and mcp post lists page by the configured size in the same order', function () {
+test('the api and mcp post lists page by the configured size in the same order', function (): void {
     config()->set('app.pagination.default', 2);
     $account = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Bluesky]);
 

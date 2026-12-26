@@ -14,13 +14,13 @@ function dayjsConfig(): string
     return file_get_contents(resource_path('js/dayjs.ts'));
 }
 
-test('every locale has its dayjs translations imported', function (Locale $locale) {
+test('every locale has its dayjs translations imported', function (Locale $locale): void {
     $key = strtolower($locale->value);
 
     expect(dayjsConfig())->toContain("import 'dayjs/locale/{$key}';");
 })->with(Locale::cases());
 
-test('every locale starts its week on Monday in dayjs', function (Locale $locale) {
+test('every locale starts its week on Monday in dayjs', function (Locale $locale): void {
     $key = strtolower($locale->value);
 
     $line = collect(explode("\n", dayjsConfig()))

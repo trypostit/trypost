@@ -9,7 +9,7 @@ function waitForAuthTitlesRequirementMet(mixed $page, string $key, string $met):
 
 beforeEach(fn () => config(['trypost.self_hosted' => false]));
 
-test('login shows the new title without a description and links to register', function () {
+test('login shows the new title without a description and links to register', function (): void {
     $page = visit(route('login'));
     waitFor($page, '@login-sign-up-link');
 
@@ -28,7 +28,7 @@ test('login shows the new title without a description and links to register', fu
     $page->assertSeeIn('@auth-title', 'Log in to TryPost')->assertNoJavaScriptErrors();
 });
 
-test('typing a password ticks each requirement', function () {
+test('typing a password ticks each requirement', function (): void {
     $page = visit(route('register'));
     waitFor($page, '@password-requirements');
 

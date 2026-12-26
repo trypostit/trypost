@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     enablePostHog();
 
     $this->account = Account::factory()->create();
@@ -31,7 +31,7 @@ beforeEach(function () {
     ]);
 });
 
-test('creating a social account dispatches IdentifyConnectedPlatforms', function () {
+test('creating a social account dispatches IdentifyConnectedPlatforms', function (): void {
     Bus::fake();
 
     SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
@@ -41,7 +41,7 @@ test('creating a social account dispatches IdentifyConnectedPlatforms', function
     });
 });
 
-test('deleting a social account dispatches IdentifyConnectedPlatforms', function () {
+test('deleting a social account dispatches IdentifyConnectedPlatforms', function (): void {
     $socialAccount = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
 
     Bus::fake();
@@ -53,7 +53,7 @@ test('deleting a social account dispatches IdentifyConnectedPlatforms', function
     });
 });
 
-test('disconnecting a social account dispatches IdentifyConnectedPlatforms', function () {
+test('disconnecting a social account dispatches IdentifyConnectedPlatforms', function (): void {
     $socialAccount = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
 
     Bus::fake();
@@ -65,7 +65,7 @@ test('disconnecting a social account dispatches IdentifyConnectedPlatforms', fun
     });
 });
 
-test('creating a social account dispatches SyncAccountUsage', function () {
+test('creating a social account dispatches SyncAccountUsage', function (): void {
     Bus::fake();
 
     SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -76,7 +76,7 @@ test('creating a social account dispatches SyncAccountUsage', function () {
     });
 });
 
-test('deleting a social account dispatches SyncAccountUsage', function () {
+test('deleting a social account dispatches SyncAccountUsage', function (): void {
     $socialAccount = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]);
 
     Bus::fake();
@@ -89,7 +89,7 @@ test('deleting a social account dispatches SyncAccountUsage', function () {
     });
 });
 
-test('updating a social account does not dispatch SyncAccountUsage', function () {
+test('updating a social account does not dispatch SyncAccountUsage', function (): void {
     $socialAccount = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]);
 
     Bus::fake();
@@ -101,7 +101,7 @@ test('updating a social account does not dispatch SyncAccountUsage', function ()
     Bus::assertNotDispatched(SendEvent::class);
 });
 
-test('does not dispatch when PostHog is disabled', function () {
+test('does not dispatch when PostHog is disabled', function (): void {
     config(['services.posthog.enabled' => false]);
 
     Bus::fake();
@@ -113,7 +113,7 @@ test('does not dispatch when PostHog is disabled', function () {
     Bus::assertNotDispatched(SendEvent::class);
 });
 
-test('does not identify connected platforms when self-hosted without PostHog', function () {
+test('does not identify connected platforms when self-hosted without PostHog', function (): void {
     config([
         'trypost.self_hosted' => true,
         'services.posthog.enabled' => false,
@@ -132,7 +132,7 @@ test('does not identify connected platforms when self-hosted without PostHog', f
     Bus::assertNotDispatched(SendEvent::class);
 });
 
-test('updating status on multiple batch-hydrated social accounts does not throw a lazy loading violation', function () {
+test('updating status on multiple batch-hydrated social accounts does not throw a lazy loading violation', function (): void {
 
     $accounts = SocialAccount::factory()->count(2)->create([
         'workspace_id' => $this->workspace->id,
@@ -148,7 +148,7 @@ test('updating status on multiple batch-hydrated social accounts does not throw 
     }
 })->throwsNoExceptions();
 
-test('connecting an included account dispatches its initial follower collection', function () {
+test('connecting an included account dispatches its initial follower collection', function (): void {
     Bus::fake();
 
     $socialAccount = SocialAccount::factory()->instagram()->create([
@@ -161,7 +161,7 @@ test('connecting an included account dispatches its initial follower collection'
         && $job->queue === 'analytics');
 });
 
-test('connecting an excluded account does not dispatch follower collection', function () {
+test('connecting an excluded account does not dispatch follower collection', function (): void {
     Bus::fake();
 
     SocialAccount::factory()->linkedin()->create([
@@ -172,7 +172,7 @@ test('connecting an excluded account does not dispatch follower collection', fun
     Bus::assertNotDispatched(BootstrapAccountAnalytics::class);
 });
 
-test('token expiry dispatches the lost connection with its status', function () {
+test('token expiry dispatches the lost connection with its status', function (): void {
     $socialAccount = SocialAccount::factory()->x()->create([
         'workspace_id' => $this->workspace->id,
         'status' => Status::Connected,
@@ -187,7 +187,7 @@ test('token expiry dispatches the lost connection with its status', function () 
         && $job->status === Status::TokenExpired);
 });
 
-test('a status change to disconnected dispatches the lost connection with that status', function () {
+test('a status change to disconnected dispatches the lost connection with that status', function (): void {
     $socialAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'status' => Status::Connected,
@@ -200,7 +200,7 @@ test('a status change to disconnected dispatches the lost connection with that s
     Bus::assertDispatched(TrackSocialAccountConnectionLost::class, fn (TrackSocialAccountConnectionLost $job): bool => $job->status === Status::Disconnected);
 });
 
-test('a channel that was not connected does not dispatch disconnected again', function () {
+test('a channel that was not connected does not dispatch disconnected again', function (): void {
     $socialAccount = SocialAccount::factory()->tokenExpired()->create(['workspace_id' => $this->workspace->id]);
 
     Bus::fake([TrackSocialAccountConnectionLost::class]);
@@ -211,7 +211,7 @@ test('a channel that was not connected does not dispatch disconnected again', fu
     Bus::assertNotDispatched(TrackSocialAccountConnectionLost::class);
 });
 
-test('a status change does not dispatch disconnected when PostHog is disabled', function () {
+test('a status change does not dispatch disconnected when PostHog is disabled', function (): void {
     config(['services.posthog.enabled' => false]);
 
     $socialAccount = SocialAccount::factory()->create([
@@ -226,7 +226,7 @@ test('a status change does not dispatch disconnected when PostHog is disabled', 
     Bus::assertNotDispatched(TrackSocialAccountConnectionLost::class);
 });
 
-test('a token expiry rolled back with its transaction sends no disconnected event', function () {
+test('a token expiry rolled back with its transaction sends no disconnected event', function (): void {
     $socialAccount = SocialAccount::factory()->x()->create([
         'workspace_id' => $this->workspace->id,
         'status' => Status::Connected,
@@ -248,7 +248,7 @@ test('a token expiry rolled back with its transaction sends no disconnected even
     Queue::assertPushed(SendEvent::class, fn (SendEvent $job): bool => data_get($job->payload, 'event') === SocialAccountEvent::Disconnected->value);
 });
 
-test('a status save survives a failing disconnected dispatch', function () {
+test('a status save survives a failing disconnected dispatch', function (): void {
     $socialAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'status' => Status::Connected,
@@ -261,7 +261,7 @@ test('a status save survives a failing disconnected dispatch', function () {
     expect(SocialAccount::query()->find($socialAccount->id)->status)->toBe(Status::TokenExpired);
 });
 
-test('a status saved inside a transaction survives a disconnected push that fails at commit', function () {
+test('a status saved inside a transaction survives a disconnected push that fails at commit', function (): void {
     $socialAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'status' => Status::Connected,

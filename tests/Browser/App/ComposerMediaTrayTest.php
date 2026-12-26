@@ -136,7 +136,7 @@ function composerMediaTrayPng(string $name): string
     return "new File([base64('{$base64}')], '{$name}', { type: 'image/png' })";
 }
 
-test('the toolbar has no plus button and the channel dropzone opens its own file dialog', function () {
+test('the toolbar has no plus button and the channel dropzone opens its own file dialog', function (): void {
     [$page, , $account] = openComposerMediaTray($this);
 
     $page->assertPresent('@composer-base-toolbar')
@@ -158,7 +158,7 @@ test('the toolbar has no plus button and the channel dropzone opens its own file
         ->assertNoJavaScriptErrors();
 });
 
-test('each file gets an uploading tile and becomes a ready tile in the order it was added', function () {
+test('each file gets an uploading tile and becomes a ready tile in the order it was added', function (): void {
     [$page] = openComposerMediaTray($this, 'hold');
 
     selectComposerMediaTrayFiles($page, '['.composerMediaTrayPng('first.png').', '.composerMediaTrayPng('second.png').']');
@@ -181,7 +181,7 @@ test('each file gets an uploading tile and becomes a ready tile in the order it 
     $page->assertNoJavaScriptErrors();
 });
 
-test('no more than three files upload at once', function () {
+test('no more than three files upload at once', function (): void {
     [$page] = openComposerMediaTray($this, 'hold');
 
     selectComposerMediaTrayFiles($page, '['.implode(', ', array_map(composerMediaTrayPng(...), ['a.png', 'b.png', 'c.png', 'd.png'])).']');
@@ -195,7 +195,7 @@ test('no more than three files upload at once', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('an unsupported file type becomes an error tile and is never sent', function () {
+test('an unsupported file type becomes an error tile and is never sent', function (): void {
     [$page] = openComposerMediaTray($this);
 
     selectComposerMediaTrayFiles($page, "[new File(['hello'], 'notes.txt', { type: 'text/plain' })]");
@@ -208,7 +208,7 @@ test('an unsupported file type becomes an error tile and is never sent', functio
         ->assertNoJavaScriptErrors();
 });
 
-test('saving is blocked while an upload is in flight and the finished upload is adopted by the save', function () {
+test('saving is blocked while an upload is in flight and the finished upload is adopted by the save', function (): void {
     [$page, $workspace, $account] = openComposerMediaTray($this, 'hold');
     $page->fill('@composer-base-content', 'Post with an upload');
 
@@ -235,7 +235,7 @@ test('saving is blocked while an upload is in flight and the finished upload is 
     $page->assertNoJavaScriptErrors();
 });
 
-test('save and reconnect keeps the composer open without creating a draft when an upload is pending or failed', function (string $mode) {
+test('save and reconnect keeps the composer open without creating a draft when an upload is pending or failed', function (string $mode): void {
     [$page, $workspace, $account] = openComposerMediaTray($this, $mode, select: true, accountAttributes: ['scopes' => ['openid', 'profile']]);
     $prefix = "composer-{$account->id}";
     $reconnect = "@channel-permission-warning-{$account->id}-reconnect";
@@ -255,7 +255,7 @@ test('save and reconnect keeps the composer open without creating a draft when a
     expect(Post::query()->whereBelongsTo($workspace)->exists())->toBeFalse();
 })->with(['pending' => 'hold', 'failed' => 'fail-first']);
 
-test('cancel removes an uploading tile and retry recovers a network failure', function () {
+test('cancel removes an uploading tile and retry recovers a network failure', function (): void {
     [$page] = openComposerMediaTray($this, 'hold', platform: ['instagram', 'threads'], select: true);
 
     selectComposerMediaTrayFiles($page, '['.composerMediaTrayPng('cancel-me.png').']');
@@ -277,7 +277,7 @@ test('cancel removes an uploading tile and retry recovers a network failure', fu
     expect(Media::where('collection', Media::COLLECTION_UPLOADS)->pluck('original_filename')->all())->toBe(['retry-me.png']);
 });
 
-test('a rejected upload shows the server message without Retry', function () {
+test('a rejected upload shows the server message without Retry', function (): void {
     [$page] = openComposerMediaTray($this);
 
     $page->script("window.__uploads.rejectNext = 'This HEIC file could not be read.'");
@@ -290,7 +290,7 @@ test('a rejected upload shows the server message without Retry', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('three uploads run at once across the shared and channel trays, and uploads survive step and channel changes', function () {
+test('three uploads run at once across the shared and channel trays, and uploads survive step and channel changes', function (): void {
     [$page, , $first, $accounts] = openComposerMediaTray($this, 'hold', platform: ['instagram', 'threads'], select: true);
     $second = $accounts[1];
 
@@ -325,7 +325,7 @@ test('three uploads run at once across the shared and channel trays, and uploads
     $page->assertNoJavaScriptErrors();
 });
 
-test('closing the composer aborts uploads still in flight', function () {
+test('closing the composer aborts uploads still in flight', function (): void {
     [$page] = openComposerMediaTray($this, 'hold');
 
     selectComposerMediaTrayFiles($page, '['.composerMediaTrayPng('left-behind.png').']');
@@ -338,7 +338,7 @@ test('closing the composer aborts uploads still in flight', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('an expired upload is reported on its tile in the shared tray and in a channel tray', function () {
+test('an expired upload is reported on its tile in the shared tray and in a channel tray', function (): void {
     [$page, , $account] = openComposerMediaTray($this, platform: ['instagram', 'threads'], select: true);
     $page->fill('@composer-base-content', 'Expired upload');
 
@@ -386,7 +386,7 @@ function composerMediaTrayOrder(mixed $page): array
     return array_map(fn (string $source): string => $names[$source], $sources);
 }
 
-test('dragging a tile before another reorders the tray and the save keeps the order', function () {
+test('dragging a tile before another reorders the tray and the save keeps the order', function (): void {
     [$page, $workspace, $account] = openComposerMediaTray($this);
     $page->fill('@composer-base-content', 'Reordered media');
     uploadComposerMediaTrayTiles($page, ['first.png', 'second.png']);
@@ -408,7 +408,7 @@ test('dragging a tile before another reorders the tray and the save keeps the or
     $page->assertNoJavaScriptErrors();
 });
 
-test('arrow keys on the drag handle move the tile, keep focus on its handle and announce the move', function () {
+test('arrow keys on the drag handle move the tile, keep focus on its handle and announce the move', function (): void {
     [$page] = openComposerMediaTray($this);
     uploadComposerMediaTrayTiles($page, ['first.png', 'second.png']);
 
@@ -430,7 +430,7 @@ test('arrow keys on the drag handle move the tile, keep focus on its handle and 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a tile is dragged only by its handle and a single tile has no handle', function () {
+test('a tile is dragged only by its handle and a single tile has no handle', function (): void {
     [$page] = openComposerMediaTray($this);
     uploadComposerMediaTrayTiles($page, ['only.png']);
 
@@ -470,7 +470,7 @@ function pasteIntoComposerMediaTray(mixed $page, string $testId, string $files, 
     JS);
 }
 
-test('pasting an image into the post content adds an upload and leaves text paste alone', function () {
+test('pasting an image into the post content adds an upload and leaves text paste alone', function (): void {
     [$page] = openComposerMediaTray($this);
 
     expect(pasteIntoComposerMediaTray($page, 'composer-base-content', '['.composerMediaTrayPng('pasted.png').']'))->toBeTrue();
@@ -482,7 +482,7 @@ test('pasting an image into the post content adds an upload and leaves text past
     $page->assertNoJavaScriptErrors();
 });
 
-test('pasting an image into a channel caption adds it to that channel tray only', function () {
+test('pasting an image into a channel caption adds it to that channel tray only', function (): void {
     [$page, , $account] = openComposerMediaTray($this, platform: ['instagram', 'threads'], select: true);
     $page->fill('@composer-base-content', 'Shared text');
     $page->click('@composer-next');
@@ -500,7 +500,7 @@ test('pasting an image into a channel caption adds it to that channel tray only'
     $page->assertNoJavaScriptErrors();
 });
 
-test('deselecting a channel aborts its uploads, unblocks saving and leaves nothing behind when it is re-selected', function () {
+test('deselecting a channel aborts its uploads, unblocks saving and leaves nothing behind when it is re-selected', function (): void {
     [$page, , $first, $accounts] = openComposerMediaTray($this, 'hold', platform: ['instagram', 'threads'], select: true);
     $second = $accounts[1];
     $page->fill('@composer-base-content', 'Deselect mid-upload');
@@ -529,7 +529,7 @@ test('deselecting a channel aborts its uploads, unblocks saving and leaves nothi
     $page->assertNoJavaScriptErrors();
 });
 
-test('a server error follows the expired item when an earlier item is removed', function () {
+test('a server error follows the expired item when an earlier item is removed', function (): void {
     [$page] = openComposerMediaTray($this, platform: ['instagram', 'threads'], select: true);
     $page->fill('@composer-base-content', 'Two uploads, one expired');
 
@@ -573,7 +573,7 @@ function removeComposerMediaTrayInstagramImage(mixed $test): array
     return [$page, $account];
 }
 
-test('dismissing suggested media hides the panel until the next removal', function () {
+test('dismissing suggested media hides the panel until the next removal', function (): void {
     [$page, $account] = removeComposerMediaTrayInstagramImage($this);
 
     $page->click("@composer-{$account->id}-suggested-dismiss")
@@ -612,7 +612,7 @@ function openComposerMediaTrayBlockedSubmit(mixed $test): array
     return [$page, $account];
 }
 
-test('hovering the blocked primary button names the first issue and the channel', function () {
+test('hovering the blocked primary button names the first issue and the channel', function (): void {
     [$page, $account] = openComposerMediaTrayBlockedSubmit($this);
 
     $page->hover('@composer-submit');
@@ -622,7 +622,7 @@ test('hovering the blocked primary button names the first issue and the channel'
         ->assertNoJavaScriptErrors();
 });
 
-test('the blocked primary button looks blocked in the dark theme, hovered or not', function () {
+test('the blocked primary button looks blocked in the dark theme, hovered or not', function (): void {
     [$page] = openComposerMediaTrayBlockedSubmit($this);
     $page->script("document.documentElement.classList.add('dark')");
 
@@ -638,7 +638,7 @@ test('the blocked primary button looks blocked in the dark theme, hovered or not
     $page->assertNoJavaScriptErrors();
 });
 
-test('a disabled primary button looks disabled in the dark theme', function () {
+test('a disabled primary button looks disabled in the dark theme', function (): void {
     [$page] = openComposerMediaTray($this, platform: 'instagram');
     $page->assertDisabled('@composer-submit');
     $page->script("document.documentElement.classList.add('dark')");
@@ -648,7 +648,7 @@ test('a disabled primary button looks disabled in the dark theme', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('an upload still running when customizing shows in every card and lands in a network added afterwards', function () {
+test('an upload still running when customizing shows in every card and lands in a network added afterwards', function (): void {
     [$page, , $first, $accounts] = openComposerMediaTray($this, 'hold', platform: ['instagram', 'threads', 'linkedin']);
     [, $second, $linkedin] = $accounts;
     selectComposerMediaTrayChannels($page, [$first, $second]);
@@ -677,7 +677,7 @@ test('an upload still running when customizing shows in every card and lands in 
     $page->assertNoJavaScriptErrors();
 });
 
-test('an upload that failed before customizing shows in the cards and removing it unblocks saving', function () {
+test('an upload that failed before customizing shows in the cards and removing it unblocks saving', function (): void {
     [$page, , $first] = openComposerMediaTray($this, 'fail-first', platform: ['instagram', 'threads'], select: true);
 
     selectComposerMediaTrayFiles($page, '['.composerMediaTrayPng('failed-early.png').']');
@@ -693,7 +693,7 @@ test('an upload that failed before customizing shows in the cards and removing i
     $page->assertNoJavaScriptErrors();
 });
 
-test('in a single-network thread the toolbar upload and the reply tray add to the active reply and block saving while in flight', function () {
+test('in a single-network thread the toolbar upload and the reply tray add to the active reply and block saving while in flight', function (): void {
     [$page, , $account] = openComposerMediaTray($this, 'hold', platform: 'x', select: true);
     $id = $account->id;
     $page->fill("@composer-caption-{$id}", 'First tweet');

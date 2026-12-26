@@ -21,7 +21,7 @@ use Inertia\Testing\AssertableInertia;
 use Stripe\ApiRequestor;
 use Stripe\Subscription as StripeSubscription;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->admin = admin();
     $this->now = CarbonImmutable::now('UTC')->startOfDay()->addHours(12);
     $this->travelTo($this->now);
@@ -38,7 +38,7 @@ function adminSubscriptionFor(string $name, array $attributes = []): Subscriptio
     return subscribeAccount($user->account, ['stripe_price' => 'price_socials_monthly', ...$attributes]);
 }
 
-test('counts subscriptions alive per day, new and canceled ones, churn and list-price MRR', function () {
+test('counts subscriptions alive per day, new and canceled ones, churn and list-price MRR', function (): void {
     $old = adminSubscriptionFor('Old', ['created_at' => $this->now->subDays(20)]);
     $leaver = adminSubscriptionFor('Leaver', ['stripe_status' => 'canceled', 'ends_at' => $this->now->subDays(2), 'created_at' => $this->now->subDays(20)]);
     $cancelling = adminSubscriptionFor('Cancelling', ['ends_at' => $this->now->addDays(5), 'created_at' => $this->now->subDays(3)]);
@@ -60,7 +60,7 @@ test('counts subscriptions alive per day, new and canceled ones, churn and list-
         ->and(collect($overview['plans'])->pluck('interval', 'name')->all())->toMatchArray(['Socials' => 'monthly', 'Unknown price' => null]);
 });
 
-test('an offer counts its redemptions and the accounts still subscribed', function () {
+test('an offer counts its redemptions and the accounts still subscribed', function (): void {
     $offer = Offer::factory()->create(['slug' => 'fm1']);
     $stayed = adminSubscriptionFor('Stayed');
     $left = adminSubscriptionFor('Left', ['stripe_status' => 'canceled', 'ends_at' => $this->now->subDay()]);
@@ -72,7 +72,7 @@ test('an offer counts its redemptions and the accounts still subscribed', functi
     expect($overview['offers'])->toBe([['slug' => 'fm1', 'redeemed' => 2, 'still_subscribed' => 1]]);
 });
 
-test('churn lists who left in the period, how long subscriptions lasted and retention by start month', function () {
+test('churn lists who left in the period, how long subscriptions lasted and retention by start month', function (): void {
     $leaver = adminSubscriptionFor('Leaver', ['stripe_status' => 'canceled', 'ends_at' => $this->now->subDays(2), 'created_at' => $this->now->subDays(40)]);
     adminSubscriptionFor('Stayer');
 
@@ -84,7 +84,7 @@ test('churn lists who left in the period, how long subscriptions lasted and rete
         ->and(collect($churn['cohorts'])->sum('started'))->toBe(2);
 });
 
-test('retention counts accounts by their first month, and one cancelling at its period end as lost', function () {
+test('retention counts accounts by their first month, and one cancelling at its period end as lost', function (): void {
     $stayer = adminSubscriptionFor('Stayer', ['created_at' => $this->now->subDays(3)]);
     adminSubscriptionFor('Switcher', ['stripe_status' => 'canceled', 'ends_at' => $this->now->subDay()]);
     $switcher = User::query()->where('name', 'Switcher')->first()->account;
@@ -98,7 +98,7 @@ test('retention counts accounts by their first month, and one cancelling at its 
         ->and($cohorts->sum('alive'))->toBe(2);
 });
 
-test('the MRR after coupons takes off the discounts still running, a yearly price as a twelfth', function () {
+test('the MRR after coupons takes off the discounts still running, a yearly price as a twelfth', function (): void {
     $now = CarbonImmutable::now('UTC');
     $subscription = StripeSubscription::constructFrom([
         'id' => 'sub_1',
@@ -118,7 +118,7 @@ test('the MRR after coupons takes off the discounts still running, a yearly pric
         ->and(round($monthly['net'], 2))->toBe(round(9500 / 12, 2));
 });
 
-test('the subscriptions table filters by where a subscription stands and searches its owner', function () {
+test('the subscriptions table filters by where a subscription stands and searches its owner', function (): void {
     adminSubscriptionFor('Active Ann');
     adminSubscriptionFor('Cancelling Carl', ['ends_at' => $this->now->addDays(3)]);
     adminSubscriptionFor('Gone Gina', ['stripe_status' => 'canceled', 'ends_at' => $this->now->subDay()]);
@@ -142,7 +142,7 @@ test('the subscriptions table filters by where a subscription stands and searche
         );
 });
 
-test('the subscriptions table merges the next page by id', function () {
+test('the subscriptions table merges the next page by id', function (): void {
     adminSubscriptionFor('Active Ann');
 
     $page = $this->actingAs($this->admin)->get(route('admin.billing.subscriptions.index'))->viewData('page');
@@ -150,7 +150,7 @@ test('the subscriptions table merges the next page by id', function () {
     expect(data_get($page, 'matchPropsOn'))->toContain('subscriptions.data.id');
 });
 
-test('searching a lone zero finds the owners whose name holds it', function () {
+test('searching a lone zero finds the owners whose name holds it', function (): void {
     adminSubscriptionFor('Active Ann');
     adminSubscriptionFor('Agent 007');
 
@@ -163,7 +163,7 @@ test('searching a lone zero finds the owners whose name holds it', function () {
         );
 });
 
-test('a subscription is in All and at most one other group; an unpaid one without an end is in All only', function () {
+test('a subscription is in All and at most one other group; an unpaid one without an end is in All only', function (): void {
     adminSubscriptionFor('Active Ann');
     adminSubscriptionFor('Unpaid Uma', ['stripe_status' => 'unpaid']);
     adminSubscriptionFor('Late Leo', ['stripe_status' => 'past_due', 'ends_at' => $this->now->addDays(3)]);
@@ -182,7 +182,7 @@ test('a subscription is in All and at most one other group; an unpaid one withou
         );
 });
 
-test('churn sums up the period, and the overview draws its daily cancellations and rolling rate', function () {
+test('churn sums up the period, and the overview draws its daily cancellations and rolling rate', function (): void {
     $leaver = adminSubscriptionFor('Leaver', ['stripe_status' => 'canceled', 'ends_at' => $this->now->subDays(2), 'created_at' => $this->now->subDays(40)]);
     $stayer = adminSubscriptionFor('Stayer', ['created_at' => $this->now->subDays(40)]);
 
@@ -195,7 +195,7 @@ test('churn sums up the period, and the overview draws its daily cancellations a
         ->and(end($overview['churn_rate_by_day']))->toBe(50.0);
 });
 
-test('churn lists every cancellation of the period, and counts how long only those lasted', function () {
+test('churn lists every cancellation of the period, and counts how long only those lasted', function (): void {
     foreach (range(1, 55) as $number) {
         adminSubscriptionFor("Leaver {$number}", ['stripe_status' => 'canceled', 'created_at' => $this->now->subDays(40), 'ends_at' => $this->now->subDays(2)]);
     }
@@ -207,7 +207,7 @@ test('churn lists every cancellation of the period, and counts how long only tho
         ->and(collect($churn['lifetimes'])->sum('count'))->toBe(55);
 });
 
-test('churn counts a subscription that started and ended in the period on both sides, so it never passes 100%', function () {
+test('churn counts a subscription that started and ended in the period on both sides, so it never passes 100%', function (): void {
     adminSubscriptionFor('Stayer', ['created_at' => $this->now->subDays(40)]);
     foreach (['Quick one', 'Quick two', 'Quick three'] as $name) {
         adminSubscriptionFor($name, ['stripe_status' => 'canceled', 'created_at' => $this->now->subDays(5), 'ends_at' => $this->now->subDays(2)]);
@@ -219,7 +219,7 @@ test('churn counts a subscription that started and ended in the period on both s
         ->and(end(BuildSubscriptionOverview::execute($range, SubscriptionHistory::read())['churn_rate_by_day']))->toBe(75.0);
 });
 
-test('churn loads right after the page when its tab is open, and only when asked for otherwise', function (array $query, array $deferred) {
+test('churn loads right after the page when its tab is open, and only when asked for otherwise', function (array $query, array $deferred): void {
     $response = $this->actingAs($this->admin)
         ->get(route('admin.billing.subscriptions.index', $query))
         ->assertInertia(fn (AssertableInertia $page) => $page->missing('churn'));
@@ -231,13 +231,13 @@ test('churn loads right after the page when its tab is open, and only when asked
     'no tab in the URL' => [[], ['netMrr']],
 ]);
 
-test('a user who is not an admin cannot see subscriptions', function () {
+test('a user who is not an admin cannot see subscriptions', function (): void {
     $this->actingAs(User::factory()->create())
         ->get(route('admin.billing.subscriptions.index'))
         ->assertForbidden();
 });
 
-test('the overview carries the period before, to compare with', function () {
+test('the overview carries the period before, to compare with', function (): void {
     $before = adminSubscriptionFor('Before', ['created_at' => $this->now->subDays(10)]);
     $leftBefore = adminSubscriptionFor('Left before', ['stripe_status' => 'canceled', 'ends_at' => $this->now->subDays(9), 'created_at' => $this->now->subDays(20)]);
     fakeStripeReads(['price_socials_monthly' => [1900, 'month']]);
@@ -247,7 +247,7 @@ test('the overview carries the period before, to compare with', function () {
     expect($previous)->toMatchArray(['new' => 1, 'canceled' => 1, 'churn_rate' => 50.0, 'mrr_cents' => 1900]);
 });
 
-test('an unpaid subscription that is cancelling counts in neither the money nor the subscriptions at risk', function () {
+test('an unpaid subscription that is cancelling counts in neither the money nor the subscriptions at risk', function (): void {
     adminSubscriptionFor('Paying cancelling', ['ends_at' => $this->now->addDays(5), 'created_at' => $this->now->subDays(20)]);
     adminSubscriptionFor('Unpaid cancelling', ['stripe_status' => 'unpaid', 'ends_at' => $this->now->addDays(5), 'created_at' => $this->now->subDays(20)]);
     fakeStripeReads(['price_socials_monthly' => [1900, 'month']]);
@@ -258,7 +258,7 @@ test('an unpaid subscription that is cancelling counts in neither the money nor 
         ->and($overview['now']['cancelling'])->toBe(2);
 });
 
-test('the overview compares each figure with the period before, with no change against a past of zero', function () {
+test('the overview compares each figure with the period before, with no change against a past of zero', function (): void {
     adminSubscriptionFor('Before', ['created_at' => $this->now->subDays(10)]);
     adminSubscriptionFor('New', ['created_at' => $this->now->subDays(2)]);
     fakeStripeReads(['price_socials_monthly' => [1900, 'month']]);
@@ -268,7 +268,7 @@ test('the overview compares each figure with the period before, with no change a
     expect($changes)->toBe(['mrr' => 100.0, 'alive' => 100.0, 'new' => 0.0, 'canceled' => null, 'churn_rate' => null]);
 });
 
-test('the MRR after coupons takes a fixed amount off once per invoice, however many items it has', function () {
+test('the MRR after coupons takes a fixed amount off once per invoice, however many items it has', function (): void {
     $now = CarbonImmutable::now('UTC');
     $subscription = StripeSubscription::constructFrom([
         'id' => 'sub_1',
@@ -288,7 +288,7 @@ test('the MRR after coupons takes a fixed amount off once per invoice, however m
         ->and(round($monthly['net'], 2))->toBe(1900.0);
 });
 
-test('the MRR after coupons keeps a failed Stripe read a minute, so the page does not ask again at once', function () {
+test('the MRR after coupons keeps a failed Stripe read a minute, so the page does not ask again at once', function (): void {
     $stripe = fakeStripeReads(down: true);
 
     expect(StripeNetMrr::read())->toHaveKey('error')
@@ -301,7 +301,7 @@ test('the MRR after coupons keeps a failed Stripe read a minute, so the page doe
     expect($stripe->requests)->toBe(2);
 });
 
-test('the MRR after coupons reads every paying subscription from Stripe', function () {
+test('the MRR after coupons reads every paying subscription from Stripe', function (): void {
     $item = fn (int $amount): array => ['object' => 'list', 'data' => [
         ['id' => "si_{$amount}", 'object' => 'subscription_item', 'quantity' => 1, 'price' => ['id' => "price_{$amount}", 'object' => 'price', 'unit_amount' => $amount, 'recurring' => ['interval' => 'month', 'interval_count' => 1]]],
     ]];
@@ -315,7 +315,7 @@ test('the MRR after coupons reads every paying subscription from Stripe', functi
     expect(StripeNetMrr::read())->toBe(['cents' => 6850]);
 });
 
-test('the overview counts a subscription on the day it started in the viewer\'s zone', function () {
+test('the overview counts a subscription on the day it started in the viewer\'s zone', function (): void {
     $today = $this->now->startOfDay();
     adminSubscriptionFor('Night owl', ['created_at' => $today->addHour()]);
 
@@ -326,7 +326,7 @@ test('the overview counts a subscription on the day it started in the viewer\'s 
         ->and($utc['new_by_day'])->toBe([0, 1]);
 });
 
-test('a subscription lists only the offers its account redeemed, not those it only claimed', function () {
+test('a subscription lists only the offers its account redeemed, not those it only claimed', function (): void {
     $redeemed = Offer::factory()->create(['slug' => 'fm1']);
     $claimed = Offer::factory()->create(['slug' => 'bf26']);
     $left = adminSubscriptionFor('Left', ['stripe_status' => 'canceled', 'ends_at' => $this->now->subDay()]);
@@ -342,7 +342,7 @@ test('a subscription lists only the offers its account redeemed, not those it on
         ->assertInertia(fn (AssertableInertia $page) => $page->where('subscriptions.data.0.offers', ['fm1']));
 });
 
-test('a canceled subscription in the churn list reads like a row of the subscriptions table, with how long it lasted', function () {
+test('a canceled subscription in the churn list reads like a row of the subscriptions table, with how long it lasted', function (): void {
     $leaver = adminSubscriptionFor('Leaver', ['stripe_status' => 'canceled', 'ends_at' => $this->now->subDays(2), 'created_at' => $this->now->subDays(40)]);
 
     $row = BuildSubscriptionChurn::execute(new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC'), SubscriptionHistory::read())['cancellations'][0];
@@ -355,7 +355,7 @@ test('a canceled subscription in the churn list reads like a row of the subscrip
     ]);
 });
 
-test('each status filter lists exactly the subscriptions its count says, each in that state', function (string $status, int $count, ?string $state) {
+test('each status filter lists exactly the subscriptions its count says, each in that state', function (string $status, int $count, ?string $state): void {
     adminSubscriptionFor('Active Ann');
     adminSubscriptionFor('Trial Tom', ['stripe_status' => 'trialing']);
     adminSubscriptionFor('Late Lia', ['stripe_status' => 'past_due']);
@@ -381,7 +381,7 @@ test('each status filter lists exactly the subscriptions its count says, each in
     'canceled' => ['canceled', 1, 'canceled'],
 ]);
 
-test('the status counts follow the search, and the filters keep every choice', function () {
+test('the status counts follow the search, and the filters keep every choice', function (): void {
     adminSubscriptionFor('Active Ann');
     adminSubscriptionFor('Cancelling Carl', ['ends_at' => $this->now->addDays(3)]);
     $today = now($this->admin->timezone);
@@ -399,7 +399,7 @@ test('the status counts follow the search, and the filters keep every choice', f
         );
 });
 
-test('a subscription in no status group sends no state, and its Stripe status apart', function () {
+test('a subscription in no status group sends no state, and its Stripe status apart', function (): void {
     adminSubscriptionFor('Unpaid Uma', ['stripe_status' => 'unpaid']);
 
     $this->actingAs($this->admin)
@@ -410,7 +410,7 @@ test('a subscription in no status group sends no state, and its Stripe status ap
         );
 });
 
-test('a subscription that converted after its trial, and one still trialing, stay in the history', function () {
+test('a subscription that converted after its trial, and one still trialing, stay in the history', function (): void {
     adminSubscriptionFor('Converted', ['created_at' => $this->now->subDays(20), 'trial_ends_at' => $this->now->subDays(13)]);
     adminSubscriptionFor('Trialing', ['stripe_status' => 'trialing', 'trial_ends_at' => $this->now->addDays(3)]);
     adminSubscriptionFor('Abandoned trial', ['stripe_status' => 'canceled', 'created_at' => $this->now->subDays(20), 'trial_ends_at' => $this->now->subDays(13), 'ends_at' => $this->now->subDays(13)]);
@@ -423,7 +423,7 @@ test('a subscription that converted after its trial, and one still trialing, sta
         ->and($overview['period']['canceled'])->toBe(0);
 });
 
-test('the daily series count every day like checking each subscription one by one, over a long range', function (string $timezone) {
+test('the daily series count every day like checking each subscription one by one, over a long range', function (string $timezone): void {
     $subscriptions = collect(range(0, 59))->map(function (int $index): Subscription {
         $createdAt = $this->now->subDays(200 - ($index * 3))->subHours($index % 7);
 
@@ -458,7 +458,7 @@ test('the daily series count every day like checking each subscription one by on
         ->and($history->churnRateByDay($range))->toBe($churn);
 })->with(['UTC', 'America/New_York']);
 
-test('today counts a subscription ending later today as still alive, as Right now does', function () {
+test('today counts a subscription ending later today as still alive, as Right now does', function (): void {
     adminSubscriptionFor('Leaving tonight', ['created_at' => $this->now->subDays(20), 'ends_at' => $this->now->addHours(3)]);
     fakeStripeReads(['price_socials_monthly' => [1900, 'month']]);
 
@@ -468,7 +468,7 @@ test('today counts a subscription ending later today as still alive, as Right no
         ->and($overview['now']['alive'])->toBe(1);
 });
 
-test('the MRR before the period leaves out a subscription still trialing at the period start', function () {
+test('the MRR before the period leaves out a subscription still trialing at the period start', function (): void {
     adminSubscriptionFor('Paying', ['created_at' => $this->now->subDays(20)]);
     adminSubscriptionFor('Trialing then', ['created_at' => $this->now->subDays(20), 'trial_ends_at' => $this->now->subDays(3)]);
     fakeStripeReads(['price_socials_monthly' => [1900, 'month']]);
@@ -478,7 +478,7 @@ test('the MRR before the period leaves out a subscription still trialing at the 
     expect($previous['mrr_cents'])->toBe(1900);
 });
 
-test('the list-price MRR counts a paying subscription whose price Stripe does not know as unpriced', function () {
+test('the list-price MRR counts a paying subscription whose price Stripe does not know as unpriced', function (): void {
     adminSubscriptionFor('Known');
     adminSubscriptionFor('Unknown', ['stripe_price' => 'price_not_in_stripe']);
     fakeStripeReads(['price_socials_monthly' => [1900, 'month']]);
@@ -488,7 +488,7 @@ test('the list-price MRR counts a paying subscription whose price Stripe does no
     expect($overview['mrr'])->toBe(['cents' => 1900, 'unpriced' => 1]);
 });
 
-test('the MRR after coupons never goes below zero, and skips an item it cannot price', function () {
+test('the MRR after coupons never goes below zero, and skips an item it cannot price', function (): void {
     $now = CarbonImmutable::now('UTC');
     $subscription = StripeSubscription::constructFrom([
         'id' => 'sub_1',
@@ -508,7 +508,7 @@ test('the MRR after coupons never goes below zero, and skips an item it cannot p
         ->and(round($monthly['net'], 2))->toBe(0.0);
 });
 
-test('the MRR after coupons keeps a good Stripe read, so the next read asks Stripe nothing', function () {
+test('the MRR after coupons keeps a good Stripe read, so the next read asks Stripe nothing', function (): void {
     $stripe = fakeStripeReads(subscriptions: [
         ['id' => 'sub_a', 'object' => 'subscription', 'status' => 'active', 'items' => ['object' => 'list', 'data' => [
             ['id' => 'si_a', 'object' => 'subscription_item', 'quantity' => 1, 'price' => ['id' => 'price_a', 'object' => 'price', 'unit_amount' => 1900, 'recurring' => ['interval' => 'month', 'interval_count' => 1]]],
@@ -522,7 +522,7 @@ test('the MRR after coupons keeps a good Stripe read, so the next read asks Stri
         ->and($stripe->requests)->toBe($requests);
 });
 
-test('the overview counts a cancellation on the day it happened in the viewer\'s zone', function () {
+test('the overview counts a cancellation on the day it happened in the viewer\'s zone', function (): void {
     $today = $this->now->startOfDay();
     adminSubscriptionFor('Night leaver', ['stripe_status' => 'canceled', 'created_at' => $this->now->subDays(40), 'ends_at' => $today->addHour()]);
 
@@ -535,7 +535,7 @@ test('the overview counts a cancellation on the day it happened in the viewer\'s
         ->and($utc['alive_by_day'])->toBe([1, 0]);
 });
 
-test('the overview groups plans by plan and interval', function () {
+test('the overview groups plans by plan and interval', function (): void {
     adminSubscriptionFor('Monthly Mo');
     adminSubscriptionFor('Yearly Yu', ['stripe_price' => 'price_socials_yearly']);
 
@@ -545,7 +545,7 @@ test('the overview groups plans by plan and interval', function () {
         ->toBe([['socials', 'monthly', 1], ['socials', 'yearly', 1]]);
 });
 
-test('the overview leaves out an offer that was only claimed', function () {
+test('the overview leaves out an offer that was only claimed', function (): void {
     $offer = Offer::factory()->create(['slug' => 'bf26']);
     adminSubscriptionFor('Claimer')->owner->offers()->attach($offer->id, ['claimed_at' => $this->now, 'redeemed_at' => null]);
 
@@ -554,7 +554,7 @@ test('the overview leaves out an offer that was only claimed', function () {
     expect($overview['offers'])->toBe([]);
 });
 
-test('the search finds an owner by email, and never by a workspace member\'s name', function () {
+test('the search finds an owner by email, and never by a workspace member\'s name', function (): void {
     $owner = workspaceOwner(['name' => 'Olga Owner', 'email' => 'billing-desk@acme.test']);
     subscribeAccount($owner->account, ['stripe_price' => 'price_socials_monthly']);
     $member = User::factory()->create(['name' => 'Mallory Member', 'email' => 'mm@acme.test']);
@@ -572,7 +572,7 @@ test('the search finds an owner by email, and never by a workspace member\'s nam
         ->assertInertia(fn (AssertableInertia $page) => $page->has('subscriptions.data', 0));
 });
 
-test('a trial abandoned before its first charge is not churn', function () {
+test('a trial abandoned before its first charge is not churn', function (): void {
     adminSubscriptionFor('Stayer', ['created_at' => $this->now->subDays(20)]);
     adminSubscriptionFor('Paid then left', ['stripe_status' => 'canceled', 'ends_at' => $this->now->subDays(2), 'created_at' => $this->now->subDays(20)]);
     adminSubscriptionFor('Tried', ['stripe_status' => 'canceled', 'trial_ends_at' => $this->now->addDays(4), 'ends_at' => $this->now->subDay(), 'created_at' => $this->now->subDays(3)]);
@@ -583,7 +583,7 @@ test('a trial abandoned before its first charge is not churn', function () {
     expect($churn['summary'])->toMatchArray(['canceled' => 1, 'churn_rate' => 50.0]);
 });
 
-test('retention counts an account only while it still pays', function () {
+test('retention counts an account only while it still pays', function (): void {
     adminSubscriptionFor('Paying', ['created_at' => $this->now->subDays(40)]);
     adminSubscriptionFor('Unpaid', ['stripe_status' => 'unpaid', 'created_at' => $this->now->subDays(40)]);
     $range = new DateRange(CarbonImmutable::parse($this->now->subDays(6)->toDateString(), 'UTC'), CarbonImmutable::parse($this->now->toDateString(), 'UTC'), timezone: 'UTC');
@@ -593,7 +593,7 @@ test('retention counts an account only while it still pays', function () {
     expect($cohort)->toMatchArray(['started' => 2, 'alive' => 1]);
 });
 
-test('the MRR before the period leaves out a subscription that is unpaid now, as the MRR of now does', function () {
+test('the MRR before the period leaves out a subscription that is unpaid now, as the MRR of now does', function (): void {
     adminSubscriptionFor('Paying', ['created_at' => $this->now->subDays(20)]);
     adminSubscriptionFor('Unpaid', ['stripe_status' => 'unpaid', 'created_at' => $this->now->subDays(20)]);
     fakeStripeReads(['price_socials_monthly' => [1900, 'month']]);

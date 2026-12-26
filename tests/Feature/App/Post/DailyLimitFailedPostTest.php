@@ -38,7 +38,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     $this->travelTo(now()->startOfMinute());
 
@@ -64,7 +64,7 @@ function dailyLimitExpectPublicationPending(Post $post): void
         ->and($post->retry_at)->toBeNull();
 }
 
-test('a limit-failed post can be rescheduled', function () {
+test('a limit-failed post can be rescheduled', function (): void {
     $post = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
     $tomorrow = now()->addDay()->toIso8601String();
 
@@ -80,7 +80,7 @@ test('a limit-failed post can be rescheduled', function () {
     dailyLimitExpectPublicationPending($post);
 });
 
-test('a limit-failed post can be retried with Publish now and publishes', function () {
+test('a limit-failed post can be retried with Publish now and publishes', function (): void {
     $post = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
 
     $this->actingAs($this->user)
@@ -104,7 +104,7 @@ test('a limit-failed post can be retried with Publish now and publishes', functi
         ->and($post->fresh()->publish_status)->toBe(PublishStatus::Published);
 });
 
-test('a limit-failed post can be added to the queue', function () {
+test('a limit-failed post can be added to the queue', function (): void {
     $post = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
 
     $this->actingAs($this->user)
@@ -120,7 +120,7 @@ test('a limit-failed post can be added to the queue', function () {
     dailyLimitExpectPublicationPending($post);
 });
 
-test('a limit-failed post saved as a draft no longer carries the failure', function () {
+test('a limit-failed post saved as a draft no longer carries the failure', function (): void {
     $post = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
 
     $this->actingAs($this->user)
@@ -133,7 +133,7 @@ test('a limit-failed post saved as a draft no longer carries the failure', funct
     dailyLimitExpectPublicationPending($post);
 });
 
-test('a limit-failed post can be edited in the composer and deleted', function () {
+test('a limit-failed post can be edited in the composer and deleted', function (): void {
     $post = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
     $tomorrow = now()->addDay()->toIso8601String();
 
@@ -166,7 +166,7 @@ test('a limit-failed post can be edited in the composer and deleted', function (
     expect(Post::query()->find($failedAgain->id))->toBeNull();
 });
 
-test('a limit-failed post sent for approval goes back to pending so it publishes once approved', function () {
+test('a limit-failed post sent for approval goes back to pending so it publishes once approved', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
     $post = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $member->id, 'content' => 'A caption'])->refresh();
 
@@ -180,7 +180,7 @@ test('a limit-failed post sent for approval goes back to pending so it publishes
     dailyLimitExpectPublicationPending($post);
 });
 
-test('other failed posts stay locked', function () {
+test('other failed posts stay locked', function (): void {
     $post = Post::factory()->forAccount($this->channel)->failed()->create([
         'user_id' => $this->user->id,
         'content' => 'A caption',
@@ -227,7 +227,7 @@ function dailyLimitFailedXThread(object $test): Post
     ])->refresh();
 }
 
-test('a retried X thread with a live root publishes the rest on a channel at its daily limit', function () {
+test('a retried X thread with a live root publishes the rest on a channel at its daily limit', function (): void {
     $post = dailyLimitFailedXThread($this);
     config()->set('trypost.platforms.x.daily_post_limit', 1);
     Post::factory()->forAccount($post->socialAccount)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
@@ -254,7 +254,7 @@ test('a retried X thread with a live root publishes the rest on a channel at its
     Http::assertSent(fn (Request $request): bool => $request->data() === ['text' => 'Second', 'reply' => ['in_reply_to_tweet_id' => '100']]);
 });
 
-test('a retried TikTok post TikTok already accepted resumes on a channel at its daily limit', function () {
+test('a retried TikTok post TikTok already accepted resumes on a channel at its daily limit', function (): void {
     config()->set('trypost.platforms.tiktok.daily_post_limit', 1);
     $channel = SocialAccount::factory()->tiktok()->create(['workspace_id' => $this->workspace->id]);
     Post::factory()->forAccount($channel)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
@@ -273,7 +273,7 @@ test('a retried TikTok post TikTok already accepted resumes on a channel at its 
     expect($post->fresh()->status)->toBe(PostStatus::Published);
 });
 
-test('a retried Threads post already live resumes on a channel at its daily limit without being counted', function () {
+test('a retried Threads post already live resumes on a channel at its daily limit without being counted', function (): void {
     config()->set('trypost.platforms.threads.daily_post_limit', 1);
     $channel = SocialAccount::factory()->threads()->create(['workspace_id' => $this->workspace->id]);
     Post::factory()->forAccount($channel)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
@@ -299,7 +299,7 @@ test('a retried Threads post already live resumes on a channel at its daily limi
     expect($post->fresh()->status)->toBe(PostStatus::Published);
 });
 
-test('a daily limit failure on a post that already reached the network stays locked and cannot take a queue slot', function (array $checkpoint) {
+test('a daily limit failure on a post that already reached the network stays locked and cannot take a queue slot', function (array $checkpoint): void {
     $post = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
     $post->writePublication(['error_context' => [...$post->error_context, ...$checkpoint]]);
     $post->refresh();
@@ -339,7 +339,7 @@ test('a daily limit failure on a post that already reached the network stays loc
     'an unanswered Pinterest Pin' => [[PublishCheckpoint::PINTEREST_PIN_PENDING => true]],
 ]);
 
-test('Publish now, the queue and draft refuse a limit-failed post that may be live', function (ScheduleAction $action) {
+test('Publish now, the queue and draft refuse a limit-failed post that may be live', function (ScheduleAction $action): void {
     $post = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
     $post->writePublication(['error_context' => [...$post->error_context, PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'abc', 'key' => 'x-post:key:0']]]);
 
@@ -386,7 +386,7 @@ function dailyLimitFailedInstagramPost(object $test, array $workflow): Post
     return $post->refresh();
 }
 
-test('a retried Instagram post whose publish went unanswered resumes its container on a channel at its daily limit, never a new one', function () {
+test('a retried Instagram post whose publish went unanswered resumes its container on a channel at its daily limit, never a new one', function (): void {
     config()->set('trypost.platforms.instagram.daily_post_limit', 1);
     $post = dailyLimitFailedInstagramPost($this, ['stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, 'container_id' => 'sent-container']);
     $post->writePublication(['error_context' => [
@@ -407,13 +407,13 @@ test('a retried Instagram post whose publish went unanswered resumes its contain
     Http::assertNotSent(fn (Request $request): bool => $request->url() === "{$graph}/ig_123456789/media");
 });
 
-test('a limit-failed Instagram post whose container was still processing can be sent again', function () {
+test('a limit-failed Instagram post whose container was still processing can be sent again', function (): void {
     $post = dailyLimitFailedInstagramPost($this, ['stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, 'container_id' => 'processing-container', PublishCheckpoint::PUBLISH_SENT => false]);
 
     expect($post->isFailedForDailyLimit())->toBeTrue();
 });
 
-test('an edited limit-failed Instagram post builds a new container with its new caption', function () {
+test('an edited limit-failed Instagram post builds a new container with its new caption', function (): void {
     $post = dailyLimitFailedInstagramPost($this, ['stage' => 'carousel_children', 'child_container_ids' => ['old-container'], 'processing_child_container_ids' => []]);
 
     $this->actingAs($this->user)
@@ -481,7 +481,7 @@ function fakeThreadsForDailyLimitResume(): void
     ]);
 }
 
-test('a retried Threads post whose publish went unanswered publishes the container it already made on a channel at its daily limit', function () {
+test('a retried Threads post whose publish went unanswered publishes the container it already made on a channel at its daily limit', function (): void {
     config()->set('trypost.platforms.threads.daily_post_limit', 1);
     $post = failedThreadsPost($this, category: ErrorCategory::PlatformUnavailable, workflow: [PublishCheckpoint::PUBLISH_SENT => true]);
     Post::factory()->forAccount($post->socialAccount)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
@@ -497,7 +497,7 @@ test('a retried Threads post whose publish went unanswered publishes the contain
     Http::assertNotSent(fn (Request $request): bool => $request->url() === config('trypost.platforms.threads.graph_api').'/123456789/threads');
 });
 
-test('an edited limit-failed Threads post makes a new container with its new text', function () {
+test('an edited limit-failed Threads post makes a new container with its new text', function (): void {
     $post = failedThreadsPost($this, 'carousel_children');
     fakeThreadsForDailyLimitResume();
 
@@ -517,7 +517,7 @@ test('an edited limit-failed Threads post makes a new container with its new tex
     Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'creation_id') === 'container-2');
 });
 
-test('Publish now while the channel is still at its limit fails again, and can be tried once more', function () {
+test('Publish now while the channel is still at its limit fails again, and can be tried once more', function (): void {
     config()->set('trypost.platforms.linkedin.daily_post_limit', 1);
     Post::factory()->forAccount($this->channel)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
     $post = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
@@ -541,7 +541,7 @@ test('Publish now while the channel is still at its limit fails again, and can b
     dailyLimitExpectPublicationPending($post->fresh());
 });
 
-test('a limit-failed post a member sends with Publish now waits for approval and publishes once approved', function () {
+test('a limit-failed post a member sends with Publish now waits for approval and publishes once approved', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
     $post = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $member->id, 'content' => 'A caption'])->refresh();
     $publisher = Mockery::mock(LinkedInPublisher::class);
@@ -567,7 +567,7 @@ test('a limit-failed post a member sends with Publish now waits for approval and
     expect($post->fresh()->status)->toBe(PostStatus::Published);
 });
 
-test('a limit-failed post a member publishes through MCP waits for approval', function () {
+test('a limit-failed post a member publishes through MCP waits for approval', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
     $post = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $member->id, 'content' => 'A caption'])->refresh();
 
@@ -577,7 +577,7 @@ test('a limit-failed post a member publishes through MCP waits for approval', fu
     dailyLimitExpectPublicationPending($post->fresh());
 });
 
-test('a limit-failed post dropped on a free queue slot takes it as a queue post', function () {
+test('a limit-failed post dropped on a free queue slot takes it as a queue post', function (): void {
     $post = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
     $slot = now('UTC')->addDays(2)->setTime(9, 0);
 
@@ -593,7 +593,7 @@ test('a limit-failed post dropped on a free queue slot takes it as a queue post'
     dailyLimitExpectPublicationPending($post);
 });
 
-test('a limit-failed post moved to the top of the queue becomes a queue post', function () {
+test('a limit-failed post moved to the top of the queue becomes a queue post', function (): void {
     $post = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
 
     $this->actingAs($this->user)
@@ -607,7 +607,7 @@ test('a limit-failed post moved to the top of the queue becomes a queue post', f
     dailyLimitExpectPublicationPending($post);
 });
 
-test('sending a limit-failed recurring post again schedules no extra occurrence', function () {
+test('sending a limit-failed recurring post again schedules no extra occurrence', function (): void {
     config()->set('trypost.platforms.linkedin.daily_post_limit', 1);
     $sent = Post::factory()->forAccount($this->channel)->published()->create(['submitted_at' => now()->subHour(), 'published_at' => now()->subHour()]);
     $post = Post::factory()->forAccount($this->channel)->create([
@@ -642,7 +642,7 @@ test('sending a limit-failed recurring post again schedules no extra occurrence'
         ->and(Post::query()->whereKeyNot([$post->id, $sent->id])->count())->toBe($occurrences);
 });
 
-test('a limit-failed post follows its channel reconnected as the other variant of the network and publishes', function (Platform $from, Platform $to, ContentType $type, ContentType $movedType, string $publisherClass) {
+test('a limit-failed post follows its channel reconnected as the other variant of the network and publishes', function (Platform $from, Platform $to, ContentType $type, ContentType $movedType, string $publisherClass): void {
     $channel = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => $from,

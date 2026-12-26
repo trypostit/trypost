@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 use Mockery\MockInterface;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $this->travelTo('2026-09-30 12:00 UTC');
 
@@ -67,7 +67,7 @@ function channelInsightsPublication(SocialAccount $account, string $publishedAt,
     return $publication;
 }
 
-test('the insights page renders the channel report and its publications', function () {
+test('the insights page renders the channel report and its publications', function (): void {
     $publication = channelInsightsPublication($this->instagram, '2026-09-20 10:00:00', ['reactions_count' => 8, 'comments_count' => 2], [
         'preview_metadata' => ['thumbnail_url' => 'https://cdn.example.com/a.jpg'],
     ]);
@@ -112,7 +112,7 @@ test('the insights page renders the channel report and its publications', functi
             ->etc());
 });
 
-test('publications show the post media from our bucket instead of the network preview', function () {
+test('publications show the post media from our bucket instead of the network preview', function (): void {
     $image = ['id' => 'image', 'path' => 'medias/a.jpg', 'url' => 'https://cdn.trypost.test/medias/a.jpg', 'type' => 'image', 'mime_type' => 'image/jpeg'];
     $video = ['id' => 'video', 'path' => 'medias/reel.mp4', 'url' => 'https://cdn.trypost.test/medias/reel.mp4', 'type' => 'video', 'mime_type' => 'video/mp4', 'meta' => ['cover_offset_ms' => 1500]];
     $imagePost = Post::factory()->forAccount($this->instagram)->published()->create(['media' => [$image]]);
@@ -133,7 +133,7 @@ test('publications show the post media from our bucket instead of the network pr
             ->etc());
 });
 
-test('publications sort by the chosen metric with nulls last and ties by published date', function () {
+test('publications sort by the chosen metric with nulls last and ties by published date', function (): void {
     $older = channelInsightsPublication($this->instagram, '2026-09-10 10:00:00', ['reactions_count' => 5, 'views_count' => 100]);
     $top = channelInsightsPublication($this->instagram, '2026-09-11 10:00:00', ['reactions_count' => 10, 'views_count' => null]);
     $middle = channelInsightsPublication($this->instagram, '2026-09-12 10:00:00', ['reactions_count' => null, 'views_count' => 50]);
@@ -155,7 +155,7 @@ test('publications sort by the chosen metric with nulls last and ties by publish
             ->etc());
 });
 
-test('engagement rate sorts by engagement over exposure', function () {
+test('engagement rate sorts by engagement over exposure', function (): void {
     $low = channelInsightsPublication($this->instagram, '2026-09-10 10:00:00', ['engagement_count' => 1, 'exposure_count' => 3]);
     $high = channelInsightsPublication($this->instagram, '2026-09-11 10:00:00', ['engagement_count' => 2, 'exposure_count' => 3]);
     $unexposed = channelInsightsPublication($this->instagram, '2026-09-12 10:00:00', ['engagement_count' => 5, 'exposure_count' => 0]);
@@ -170,7 +170,7 @@ test('engagement rate sorts by engagement over exposure', function () {
             ->etc());
 });
 
-test('the previous period lists only publications in the previous range', function () {
+test('the previous period lists only publications in the previous range', function (): void {
     $previous = channelInsightsPublication($this->instagram, '2026-09-05 10:00:00', ['reactions_count' => 1]);
     $current = channelInsightsPublication($this->instagram, '2026-09-20 10:00:00', ['reactions_count' => 1]);
     $query = ['account' => $this->instagram, 'range' => 'custom', 'start' => '2026-09-11', 'end' => '2026-09-20'];
@@ -195,7 +195,7 @@ test('the previous period lists only publications in the previous range', functi
             ->etc());
 });
 
-test('the publication table shows ten posts per numbered page whatever the default page size', function () {
+test('the publication table shows ten posts per numbered page whatever the default page size', function (): void {
     config(['app.pagination.default' => 25]);
     $size = ListChannelPublicationPerformance::INSIGHTS_PAGE_SIZE;
 
@@ -226,13 +226,13 @@ test('the publication table shows ten posts per numbered page whatever the defau
             ->etc());
 });
 
-test('the publication page must be a positive number', function () {
+test('the publication page must be a positive number', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.channels.insights', ['account' => $this->instagram, 'page' => 0]))
         ->assertSessionHasErrors('page');
 });
 
-test('the publication table lists only the top posts of the period', function () {
+test('the publication table lists only the top posts of the period', function (): void {
     $top = ListChannelPublicationPerformance::TOP_POSTS;
 
     foreach (range(1, $top + 5) as $index) {
@@ -255,7 +255,7 @@ test('the publication table lists only the top posts of the period', function ()
         ->etc());
 });
 
-test('a sort metric no publication reports falls back to published date order', function () {
+test('a sort metric no publication reports falls back to published date order', function (): void {
     $older = channelInsightsPublication($this->instagram, '2026-09-10 10:00:00', ['comments_count' => 3]);
     $newer = channelInsightsPublication($this->instagram, '2026-09-12 10:00:00', ['comments_count' => 1]);
 
@@ -271,7 +271,7 @@ test('a sort metric no publication reports falls back to published date order', 
         ->toBe([$newer->id, $older->id]);
 });
 
-test('a valid sort the channel does not report falls back to the first available sortable metric', function () {
+test('a valid sort the channel does not report falls back to the first available sortable metric', function (): void {
     $older = channelInsightsPublication($this->instagram, '2026-09-10 10:00:00', ['reactions_count' => 3]);
     $newer = channelInsightsPublication($this->instagram, '2026-09-12 10:00:00', ['reactions_count' => 1]);
 
@@ -285,7 +285,7 @@ test('a valid sort the channel does not report falls back to the first available
             ->etc());
 });
 
-test('the default sort is the first sortable metric the channel reports', function () {
+test('the default sort is the first sortable metric the channel reports', function (): void {
     $low = channelInsightsPublication($this->instagram, '2026-09-10 10:00:00', ['views_count' => 5]);
     $high = channelInsightsPublication($this->instagram, '2026-09-12 10:00:00', ['views_count' => 50]);
 
@@ -299,14 +299,14 @@ test('the default sort is the first sortable metric the channel reports', functi
             ->etc());
 });
 
-test('an unknown or injected sort is a validation error', function (string $sort) {
+test('an unknown or injected sort is a validation error', function (string $sort): void {
     $this->actingAs($this->user)
         ->get(route('app.channels.insights', ['account' => $this->instagram, 'sort' => $sort]))
         ->assertRedirect()
         ->assertSessionHasErrors('sort');
 })->with(['bogus', 'views;drop']);
 
-test('an unsupported channel renders without a report or publications', function () {
+test('an unsupported channel renders without a report or publications', function (): void {
     $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)
@@ -320,7 +320,7 @@ test('an unsupported channel renders without a report or publications', function
             ->missing('publications'));
 });
 
-test('a channel of another workspace is not found, even with an invalid sort', function () {
+test('a channel of another workspace is not found, even with an invalid sort', function (): void {
     $foreign = SocialAccount::factory()->create(['platform' => Platform::Instagram]);
 
     $this->actingAs($this->user)
@@ -332,7 +332,7 @@ test('a channel of another workspace is not found, even with an invalid sort', f
         ->assertNotFound();
 });
 
-test('a member who needs approval can open the insights page', function () {
+test('a member who needs approval can open the insights page', function (): void {
     $requester = User::factory()->create(['account_id' => $this->user->account_id]);
     $this->workspace->members()->attach($requester->id, membershipPivot('approval'));
     $requester->update(['current_workspace_id' => $this->workspace->id]);
@@ -346,7 +346,7 @@ test('a member who needs approval can open the insights page', function () {
             ->etc());
 });
 
-test('a range preset resolves through the preset action without clamping to the channel data', function () {
+test('a range preset resolves through the preset action without clamping to the channel data', function (): void {
     channelInsightsPublication($this->instagram, '2026-09-20 10:00:00', ['reactions_count' => 1]);
     $recent = channelInsightsPublication($this->instagram, '2026-09-28 10:00:00', ['reactions_count' => 1]);
 
@@ -364,7 +364,7 @@ test('a range preset resolves through the preset action without clamping to the 
             ->etc());
 });
 
-test('empty dates with a preset range are ignored instead of rejected', function () {
+test('empty dates with a preset range are ignored instead of rejected', function (): void {
     channelInsightsPublication($this->instagram, '2026-09-28 10:00:00', ['reactions_count' => 1]);
 
     $this->actingAs($this->user)
@@ -378,7 +378,7 @@ test('empty dates with a preset range are ignored instead of rejected', function
             ->etc());
 });
 
-test('a full load resolves the channel analytics key once', function () {
+test('a full load resolves the channel analytics key once', function (): void {
     channelInsightsPublication($this->instagram, '2026-09-20 10:00:00', ['reactions_count' => 1]);
     $this->partialMock(ResolveAnalyticsAccountKey::class, fn (MockInterface $mock) => $mock
         ->shouldReceive('for')
@@ -395,7 +395,7 @@ test('a full load resolves the channel analytics key once', function () {
             ->etc());
 });
 
-test('a sort or period change reloads the table and filters without the report', function () {
+test('a sort or period change reloads the table and filters without the report', function (): void {
     channelInsightsPublication($this->instagram, '2026-09-20 10:00:00', ['reactions_count' => 8, 'views_count' => 3]);
 
     $this->actingAs($this->user)
@@ -409,7 +409,7 @@ test('a sort or period change reloads the table and filters without the report',
                 ->missing('availableMetrics')));
 });
 
-test('a full load resolves the analytics bounds once', function () {
+test('a full load resolves the analytics bounds once', function (): void {
     channelInsightsPublication($this->instagram, '2026-09-20 10:00:00', ['reactions_count' => 1]);
     $boundsQueries = 0;
     DB::listen(function (QueryExecuted $query) use (&$boundsQueries): void {
@@ -425,7 +425,7 @@ test('a full load resolves the analytics bounds once', function () {
     expect($boundsQueries)->toBe(1);
 });
 
-test('the coverage poll reloads the report without recomputing the available metrics', function () {
+test('the coverage poll reloads the report without recomputing the available metrics', function (): void {
     channelInsightsPublication($this->instagram, '2026-09-20 10:00:00', ['reactions_count' => 8]);
 
     $this->actingAs($this->user)
@@ -438,7 +438,7 @@ test('the coverage poll reloads the report without recomputing the available met
                 ->missing('publications')));
 });
 
-test('a publication the network deleted stays in the table without its link', function () {
+test('a publication the network deleted stays in the table without its link', function (): void {
     $live = channelInsightsPublication($this->instagram, now('UTC')->subDays(4)->toDateTimeString(), ['reactions_count' => 9]);
     $deleted = channelInsightsPublication($this->instagram, now('UTC')->subDays(5)->toDateTimeString(), ['reactions_count' => 3], [
         'availability' => PublicationAvailability::Deleted,
@@ -456,7 +456,7 @@ test('a publication the network deleted stays in the table without its link', fu
             ->etc());
 });
 
-test('the channel page defers its own posting activity and applies its post type filter', function () {
+test('the channel page defers its own posting activity and applies its post type filter', function (): void {
     $other = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::Instagram]);
     $yesterday = now('UTC')->subDay()->setTime(12, 0)->toDateTimeString();
     channelInsightsPublication($this->instagram, $yesterday, attributes: ['content_type' => PublicationContentType::Story]);

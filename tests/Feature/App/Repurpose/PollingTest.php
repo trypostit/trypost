@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 });
 
@@ -67,7 +67,7 @@ function poll(SocialAccount $account): void
     (new PollRepurposeSource($account))->handle(app(SourceFetcherFactory::class));
 }
 
-test('a new video of the watched format creates a pending item and dispatches processing', function () {
+test('a new video of the watched format creates a pending item and dispatches processing', function (): void {
     Bus::fake();
     fakeInstagramMedia([mediaRow()]);
 
@@ -86,7 +86,7 @@ test('a new video of the watched format creates a pending item and dispatches pr
     Bus::assertDispatched(ProcessRepurposeItem::class);
 });
 
-test('a format the repurpose does not watch is ignored entirely', function () {
+test('a format the repurpose does not watch is ignored entirely', function (): void {
     Bus::fake();
     fakeInstagramMedia([mediaRow('feed-1', 'FEED')]);
 
@@ -100,7 +100,7 @@ test('a format the repurpose does not watch is ignored entirely', function () {
     Bus::assertNotDispatched(ProcessRepurposeItem::class);
 });
 
-test('two repurposes on one account share a single round of calls', function () {
+test('two repurposes on one account share a single round of calls', function (): void {
     Bus::fake();
     fakeInstagramMedia([mediaRow('r1', 'REELS'), mediaRow('f1', 'FEED')]);
 
@@ -118,7 +118,7 @@ test('two repurposes on one account share a single round of calls', function () 
     Bus::assertDispatchedTimes(ProcessRepurposeItem::class, 2);
 });
 
-test('a video without a download url is skipped', function () {
+test('a video without a download url is skipped', function (): void {
     Bus::fake();
     fakeInstagramMedia([mediaRow('m3', 'REELS', null)]);
 
@@ -132,7 +132,7 @@ test('a video without a download url is skipped', function () {
     Bus::assertNotDispatched(ProcessRepurposeItem::class);
 });
 
-test('media already published through trypost is skipped', function () {
+test('media already published through trypost is skipped', function (): void {
     Bus::fake();
     fakeInstagramMedia([mediaRow('known-1')]);
 
@@ -148,7 +148,7 @@ test('media already published through trypost is skipped', function () {
     Bus::assertNotDispatched(ProcessRepurposeItem::class);
 });
 
-test('another workspace publishing the same media id does not skip ours', function () {
+test('another workspace publishing the same media id does not skip ours', function (): void {
     Bus::fake();
     fakeInstagramMedia([mediaRow('known-1')]);
 
@@ -164,7 +164,7 @@ test('another workspace publishing the same media id does not skip ours', functi
     Bus::assertDispatched(ProcessRepurposeItem::class);
 });
 
-test('media published before the watermark is ignored', function () {
+test('media published before the watermark is ignored', function (): void {
     Bus::fake();
     fakeInstagramMedia([mediaRow()]);
 
@@ -177,7 +177,7 @@ test('media published before the watermark is ignored', function () {
     expect($repurpose->items()->count())->toBe(0);
 });
 
-test('polling twice logs the same media once', function () {
+test('polling twice logs the same media once', function (): void {
     Bus::fake();
     fakeInstagramMedia([mediaRow()]);
 
@@ -192,7 +192,7 @@ test('polling twice logs the same media once', function () {
     Bus::assertDispatchedTimes(ProcessRepurposeItem::class, 1);
 });
 
-test('an api error is recorded on every repurpose of the account', function () {
+test('an api error is recorded on every repurpose of the account', function (): void {
     Bus::fake();
     Http::fake([config('trypost.platforms.instagram.graph_api').'/*' => Http::response(['error' => ['message' => 'Invalid token']], 401)]);
 
@@ -207,7 +207,7 @@ test('an api error is recorded on every repurpose of the account', function () {
         ->and($first->items()->count())->toBe(0);
 });
 
-test('a rate limited source backs off instead of retrying next tick', function () {
+test('a rate limited source backs off instead of retrying next tick', function (): void {
     Bus::fake();
     config()->set('trypost.repurpose.backoff_minutes', 60);
     config()->set('trypost.repurpose.poll_interval_minutes', 15);
@@ -224,7 +224,7 @@ test('a rate limited source backs off instead of retrying next tick', function (
         ->and(now()->diffInMinutes($repurpose->next_poll_at, absolute: true))->toBeGreaterThan(30);
 });
 
-test('a disconnected source is not polled', function () {
+test('a disconnected source is not polled', function (): void {
     Bus::fake();
     Http::fake();
 
@@ -238,7 +238,7 @@ test('a disconnected source is not polled', function () {
     expect($repurpose->items()->count())->toBe(0);
 });
 
-test('the command dispatches one job per due account, not per repurpose', function () {
+test('the command dispatches one job per due account, not per repurpose', function (): void {
     Bus::fake();
 
     $account = instagramAccount();
@@ -254,7 +254,7 @@ test('the command dispatches one job per due account, not per repurpose', functi
     Bus::assertDispatchedTimes(PollRepurposeSource::class, 1);
 });
 
-test('the command polls through a real dispatch, not just a faked bus', function () {
+test('the command polls through a real dispatch, not just a faked bus', function (): void {
     $account = instagramAccount();
     $repurpose = activeRepurposeOn($account, SourceFormat::Reel);
 
@@ -266,7 +266,7 @@ test('the command polls through a real dispatch, not just a faked bus', function
         ->and($repurpose->items()->count())->toBe(1);
 });
 
-test('an account that is not due yet is not dispatched', function () {
+test('an account that is not due yet is not dispatched', function (): void {
     Bus::fake();
 
     $account = instagramAccount();
@@ -277,7 +277,7 @@ test('an account that is not due yet is not dispatched', function () {
     Bus::assertNotDispatched(PollRepurposeSource::class);
 });
 
-test('a business rate limit backs off even without the english wording', function () {
+test('a business rate limit backs off even without the english wording', function (): void {
     Bus::fake();
     config()->set('trypost.repurpose.backoff_minutes', 60);
     config()->set('trypost.repurpose.poll_interval_minutes', 15);
@@ -294,7 +294,7 @@ test('a business rate limit backs off even without the english wording', functio
     expect(now()->diffInMinutes($repurpose->fresh()->next_poll_at, absolute: true))->toBeGreaterThan(30);
 });
 
-test('a token echoed back by the source never lands in the stored error', function () {
+test('a token echoed back by the source never lands in the stored error', function (): void {
     Bus::fake();
     Http::fake([
         config('trypost.platforms.instagram.graph_api').'/*' => Http::response(
@@ -313,7 +313,7 @@ test('a token echoed back by the source never lands in the stored error', functi
         ->not->toContain('EAAG-super-secret');
 });
 
-test('a skipped poll reschedules without erasing the recorded error', function () {
+test('a skipped poll reschedules without erasing the recorded error', function (): void {
     $workspace = Workspace::factory()->create();
     $source = SocialAccount::factory()->for($workspace)->create([
         'platform' => Platform::Instagram,
@@ -335,7 +335,7 @@ test('a skipped poll reschedules without erasing the recorded error', function (
         ->and($fresh->next_poll_at->isFuture())->toBeTrue();
 });
 
-test('an orphaned repurpose is never dispatched for polling', function () {
+test('an orphaned repurpose is never dispatched for polling', function (): void {
     Bus::fake();
 
     $workspace = Workspace::factory()->create();
@@ -361,7 +361,7 @@ test('an orphaned repurpose is never dispatched for polling', function () {
     expect($healthy->fresh()->status)->toBe(Status::Active);
 });
 
-test('polling the same video twice queues it only once', function () {
+test('polling the same video twice queues it only once', function (): void {
     Bus::fake();
     fakeInstagramMedia([mediaRow('m1')]);
 
@@ -381,7 +381,7 @@ test('polling the same video twice queues it only once', function () {
     expect(RepurposeItem::query()->count())->toBe(1);
 });
 
-test('a post imported from the network does not count as published through trypost', function () {
+test('a post imported from the network does not count as published through trypost', function (): void {
     Bus::fake();
     fakeInstagramMedia([mediaRow('imported-1')]);
 
@@ -414,7 +414,7 @@ function facebookStoryRepurpose(): Repurpose
     return activeRepurposeOn($account, SourceFormat::Story);
 }
 
-test('a rate limited story file lookup backs off and keeps the story for the next poll', function () {
+test('a rate limited story file lookup backs off and keeps the story for the next poll', function (): void {
     Bus::fake();
     config()->set('trypost.repurpose.backoff_minutes', 60);
     fakeFacebookStory(Http::sequence()
@@ -438,7 +438,7 @@ test('a rate limited story file lookup backs off and keeps the story for the nex
     Bus::assertDispatched(ProcessRepurposeItem::class, fn (ProcessRepurposeItem $job) => $job->downloadUrl === 'https://cdn.example.com/story.mp4');
 });
 
-test('a story whose file is confirmed gone is skipped', function () {
+test('a story whose file is confirmed gone is skipped', function (): void {
     Bus::fake();
     fakeFacebookStory(Http::response(['error' => ['code' => 100, 'message' => 'Object does not exist']], 400));
 
@@ -450,7 +450,7 @@ test('a story whose file is confirmed gone is skipped', function () {
         ->and($repurpose->fresh()->last_error)->toBeNull();
 });
 
-test('a story already recorded does not look its file up again', function () {
+test('a story already recorded does not look its file up again', function (): void {
     Bus::fake();
     fakeFacebookStory(Http::response(['source' => 'https://cdn.example.com/story.mp4']));
 
@@ -463,7 +463,7 @@ test('a story already recorded does not look its file up again', function () {
     Bus::assertDispatchedTimes(ProcessRepurposeItem::class, 1);
 });
 
-test('an item left pending by a lost job is queued again on a later poll', function () {
+test('an item left pending by a lost job is queued again on a later poll', function (): void {
     Bus::fake();
     fakeInstagramMedia([mediaRow('m1')]);
 
@@ -482,7 +482,7 @@ test('an item left pending by a lost job is queued again on a later poll', funct
     Bus::assertDispatched(ProcessRepurposeItem::class, fn (ProcessRepurposeItem $job) => $job->item->is($item));
 });
 
-test('a pending item that was just queued is not queued again', function () {
+test('a pending item that was just queued is not queued again', function (): void {
     Bus::fake();
     fakeInstagramMedia([mediaRow('m1')]);
 

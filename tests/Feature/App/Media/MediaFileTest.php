@@ -8,7 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 
     $this->user = User::factory()->create();
@@ -18,7 +18,7 @@ beforeEach(function () {
     subscribeAccount($this->user->account);
 });
 
-test('the media file is served from the app for the media editor', function () {
+test('the media file is served from the app for the media editor', function (): void {
     $media = Media::factory()->temporaryUpload($this->workspace)->create(['path' => 'medias/photo.png', 'mime_type' => 'image/png']);
     Storage::put('medias/photo.png', 'png-bytes');
 
@@ -28,7 +28,7 @@ test('the media file is served from the app for the media editor', function () {
     expect($response->streamedContent())->toBe('png-bytes');
 });
 
-test('the media file of another workspace is not found', function () {
+test('the media file of another workspace is not found', function (): void {
     $other = Workspace::factory()->create();
     $media = Media::factory()->temporaryUpload($other)->create(['path' => 'medias/other.png', 'mime_type' => 'image/png']);
     Storage::put('medias/other.png', 'png-bytes');
@@ -36,13 +36,13 @@ test('the media file of another workspace is not found', function () {
     $this->actingAs($this->user)->get(route('app.media.file', $media))->assertNotFound();
 });
 
-test('a guest cannot read a media file', function () {
+test('a guest cannot read a media file', function (): void {
     $media = Media::factory()->temporaryUpload($this->workspace)->create(['path' => 'medias/photo.png', 'mime_type' => 'image/png']);
 
     $this->get(route('app.media.file', $media))->assertRedirect();
 });
 
-test('a media file already owned by a post is served too', function () {
+test('a media file already owned by a post is served too', function (): void {
     $post = Post::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
     $media = Media::factory()->ownedByPost($post)->create(['path' => 'medias/post.jpg', 'mime_type' => 'image/jpeg']);
     Storage::put('medias/post.jpg', 'jpg-bytes');
@@ -53,7 +53,7 @@ test('a media file already owned by a post is served too', function () {
     expect($response->streamedContent())->toBe('jpg-bytes');
 });
 
-test('a media row whose file is gone is not found', function () {
+test('a media row whose file is gone is not found', function (): void {
     $media = Media::factory()->temporaryUpload($this->workspace)->create(['path' => 'medias/missing.png', 'mime_type' => 'image/png']);
 
     $this->actingAs($this->user)->get(route('app.media.file', $media))->assertNotFound();

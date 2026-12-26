@@ -18,7 +18,7 @@ function rssFeedManagementFixture(string $name): string
     return (string) file_get_contents(base_path("tests/fixtures/feeds/{$name}"));
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->user = User::factory()->create();
@@ -32,7 +32,7 @@ beforeEach(function () {
     subscribeAccount($this->user->account);
 });
 
-test('adding a feed stores it with its items and opens it', function () {
+test('adding a feed stores it with its items and opens it', function (): void {
     Http::fake(['http://93.184.216.34/feed.xml' => Http::response(rssFeedManagementFixture('announcekit_rss.xml'))]);
 
     $response = $this->actingAs($this->user)->post(route('app.create.feeds.store'), ['url' => 'http://93.184.216.34/feed.xml']);
@@ -51,7 +51,7 @@ test('adding a feed stores it with its items and opens it', function () {
         ->and($feed->items()->count())->toBe(3);
 });
 
-test('adding an atom or json feed stores its format', function (string $fixture, Format $format) {
+test('adding an atom or json feed stores its format', function (string $fixture, Format $format): void {
     Http::fake(['http://93.184.216.34/feed' => Http::response(rssFeedManagementFixture($fixture))]);
 
     $this->actingAs($this->user)->post(route('app.create.feeds.store'), ['url' => 'http://93.184.216.34/feed'])->assertRedirect();
@@ -62,7 +62,7 @@ test('adding an atom or json feed stores its format', function (string $fixture,
     'json feed' => ['announcekit_jsonfeed.json', Format::JsonFeed],
 ]);
 
-test('adding from the directory stays on the page', function () {
+test('adding from the directory stays on the page', function (): void {
     Http::fake(['http://93.184.216.34/feed.xml' => Http::response(rssFeedManagementFixture('announcekit_rss.xml'))]);
 
     $this->actingAs($this->user)
@@ -73,7 +73,7 @@ test('adding from the directory stays on the page', function () {
     expect(RssFeed::query()->count())->toBe(1);
 });
 
-test('adding a feed can place it in one of the workspace collections', function () {
+test('adding a feed can place it in one of the workspace collections', function (): void {
     Http::fake(['http://93.184.216.34/feed.xml' => Http::response(rssFeedManagementFixture('announcekit_rss.xml'))]);
     $collection = RssFeedCollection::factory()->create(['workspace_id' => $this->workspace->id]);
 
@@ -84,7 +84,7 @@ test('adding a feed can place it in one of the workspace collections', function 
     expect(RssFeed::query()->sole()->rss_feed_collection_id)->toBe($collection->id);
 });
 
-test('adding a feed into a collection of another workspace is refused', function () {
+test('adding a feed into a collection of another workspace is refused', function (): void {
     Http::fake();
     $other = Workspace::factory()->create();
     $foreign = RssFeedCollection::factory()->create(['workspace_id' => $other->id]);
@@ -96,7 +96,7 @@ test('adding a feed into a collection of another workspace is refused', function
     expect(RssFeed::query()->count())->toBe(0);
 });
 
-test('a private address is refused', function () {
+test('a private address is refused', function (): void {
     Http::fake();
 
     $this->actingAs($this->user)
@@ -107,7 +107,7 @@ test('a private address is refused', function () {
     Http::assertNothingSent();
 });
 
-test('a site url is replaced by the feed it links to', function () {
+test('a site url is replaced by the feed it links to', function (): void {
     Http::fake([
         'http://93.184.216.34/' => Http::response(rssFeedManagementFixture('html_with_alternate.html')),
         'http://93.184.216.34/feed.xml' => Http::response(rssFeedManagementFixture('announcekit_rss.xml')),
@@ -118,7 +118,7 @@ test('a site url is replaced by the feed it links to', function () {
     expect(RssFeed::query()->sole()->url)->toBe('http://93.184.216.34/feed.xml');
 });
 
-test('a page without a feed is not a feed', function () {
+test('a page without a feed is not a feed', function (): void {
     Http::fake(['http://93.184.216.34/' => Http::response(rssFeedManagementFixture('not_a_feed.html'))]);
 
     $this->actingAs($this->user)
@@ -126,7 +126,7 @@ test('a page without a feed is not a feed', function () {
         ->assertSessionHasErrors(['url' => __('create.feeds.errors.not_a_feed')]);
 });
 
-test('the workspace feed limit stops an add before any request', function () {
+test('the workspace feed limit stops an add before any request', function (): void {
     config()->set('trypost.rss_feeds.max_feeds_per_workspace', 50);
     Http::fake();
     RssFeed::factory()->count(50)->create(['workspace_id' => $this->workspace->id]);
@@ -139,7 +139,7 @@ test('the workspace feed limit stops an add before any request', function () {
     expect(RssFeed::query()->count())->toBe(50);
 });
 
-test('a feed can be renamed, moved into a collection and back', function () {
+test('a feed can be renamed, moved into a collection and back', function (): void {
     $feed = RssFeed::factory()->create(['workspace_id' => $this->workspace->id, 'title' => 'Source']);
     $collection = RssFeedCollection::factory()->create(['workspace_id' => $this->workspace->id]);
 
@@ -158,7 +158,7 @@ test('a feed can be renamed, moved into a collection and back', function () {
     expect($feed->refresh()->display_title)->toBe('Source');
 });
 
-test('a feed cannot move into another workspace collection', function () {
+test('a feed cannot move into another workspace collection', function (): void {
     $feed = RssFeed::factory()->create(['workspace_id' => $this->workspace->id]);
     $foreign = RssFeedCollection::factory()->create();
 
@@ -169,7 +169,7 @@ test('a feed cannot move into another workspace collection', function () {
     expect($feed->refresh()->rss_feed_collection_id)->toBeNull();
 });
 
-test('a feed can be deleted with its items', function () {
+test('a feed can be deleted with its items', function (): void {
     $feed = RssFeed::factory()->create(['workspace_id' => $this->workspace->id]);
     RssFeedItem::factory()->for($feed, 'feed')->create();
 
@@ -179,7 +179,7 @@ test('a feed can be deleted with its items', function () {
         ->and(RssFeedItem::query()->count())->toBe(0);
 });
 
-test('deleting the feed or collection being viewed returns to all feeds, elsewhere it goes back', function () {
+test('deleting the feed or collection being viewed returns to all feeds, elsewhere it goes back', function (): void {
     $viewed = RssFeed::factory()->create(['workspace_id' => $this->workspace->id]);
     $other = RssFeed::factory()->create(['workspace_id' => $this->workspace->id]);
     $collection = RssFeedCollection::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -209,7 +209,7 @@ test('deleting the feed or collection being viewed returns to all feeds, elsewhe
         ->and(RssFeedCollection::query()->count())->toBe(0);
 });
 
-test('collections can be created, renamed and deleted without losing feeds', function () {
+test('collections can be created, renamed and deleted without losing feeds', function (): void {
     $this->actingAs($this->user)->post(route('app.create.feed-collections.store'), ['name' => 'Tech'])->assertRedirect();
     $this->actingAs($this->user)->post(route('app.create.feed-collections.store'), ['name' => 'News']);
 
@@ -228,7 +228,7 @@ test('collections can be created, renamed and deleted without losing feeds', fun
         ->and($feed->refresh()->rss_feed_collection_id)->toBeNull();
 });
 
-test('collection names are required and short', function (mixed $name) {
+test('collection names are required and short', function (mixed $name): void {
     $this->actingAs($this->user)
         ->post(route('app.create.feed-collections.store'), ['name' => $name])
         ->assertSessionHasErrors('name');
@@ -237,7 +237,7 @@ test('collection names are required and short', function (mixed $name) {
     'too long' => [str_repeat('a', 61)],
 ]);
 
-test('refresh queues feeds outside the cooldown and stamps them', function () {
+test('refresh queues feeds outside the cooldown and stamps them', function (): void {
     Queue::fake();
     $never = RssFeed::factory()->create(['workspace_id' => $this->workspace->id, 'last_fetched_at' => null]);
     $stale = RssFeed::factory()->create(['workspace_id' => $this->workspace->id, 'last_fetched_at' => now()->subMinutes(10)]);
@@ -255,7 +255,7 @@ test('refresh queues feeds outside the cooldown and stamps them', function () {
         ->and($recent->refresh()->refresh_requested_at)->toBeNull();
 });
 
-test('refresh can target one feed or one collection', function () {
+test('refresh can target one feed or one collection', function (): void {
     Queue::fake();
     $collection = RssFeedCollection::factory()->create(['workspace_id' => $this->workspace->id]);
     $collected = RssFeed::factory()->inCollection($collection)->create();
@@ -270,7 +270,7 @@ test('refresh can target one feed or one collection', function () {
     Queue::assertPushed(FetchRssFeed::class, fn (FetchRssFeed $job): bool => $job->feed->is($collected));
 });
 
-test('refresh refuses another workspace feed and is rate limited', function () {
+test('refresh refuses another workspace feed and is rate limited', function (): void {
     Queue::fake();
     $foreign = RssFeed::factory()->create();
 
@@ -285,7 +285,7 @@ test('refresh refuses another workspace feed and is rate limited', function () {
     $this->actingAs($this->user)->post(route('app.create.feeds.refresh'))->assertTooManyRequests();
 });
 
-test('saving an item as an idea puts it in Unassigned', function (?string $excerpt, string $body) {
+test('saving an item as an idea puts it in Unassigned', function (?string $excerpt, string $body): void {
     $feed = RssFeed::factory()->create(['workspace_id' => $this->workspace->id]);
     $item = RssFeedItem::factory()->for($feed, 'feed')->create([
         'title' => 'Knowledge Base beta',
@@ -309,7 +309,7 @@ test('saving an item as an idea puts it in Unassigned', function (?string $excer
     'without excerpt' => [null, 'https://example.com/kb'],
 ]);
 
-test('another workspace resources are forbidden', function () {
+test('another workspace resources are forbidden', function (): void {
     $feed = RssFeed::factory()->create();
     $collection = RssFeedCollection::factory()->create();
     $item = RssFeedItem::factory()->create();
@@ -327,7 +327,7 @@ test('another workspace resources are forbidden', function () {
         ->and(Idea::query()->count())->toBe(0);
 });
 
-test('a user outside the workspace cannot change feeds', function () {
+test('a user outside the workspace cannot change feeds', function (): void {
     Http::fake();
     $outsider = workspaceOutsider($this->workspace);
     $feed = RssFeed::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -347,7 +347,7 @@ test('a user outside the workspace cannot change feeds', function () {
     Http::assertNothingSent();
 });
 
-test('the feed limit holds when another add lands during the fetch', function () {
+test('the feed limit holds when another add lands during the fetch', function (): void {
     config()->set('trypost.rss_feeds.max_feeds_per_workspace', 50);
     RssFeed::factory()->count(49)->create(['workspace_id' => $this->workspace->id]);
     $workspace = $this->workspace;

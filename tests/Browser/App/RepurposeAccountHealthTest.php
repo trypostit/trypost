@@ -11,7 +11,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 
-test('a repurpose whose source was deleted explains itself instead of rendering a hole', function () {
+test('a repurpose whose source was deleted explains itself instead of rendering a hole', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,

@@ -9,7 +9,7 @@ use Illuminate\Http\Request;
 use Inertia\Support\Header;
 use Laravel\Passport\Scope;
 
-test('authorization view prefers the current workspace and maps consent props', function () {
+test('authorization view prefers the current workspace and maps consent props', function (): void {
     $user = User::factory()->create();
     $alpha = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -40,7 +40,7 @@ test('authorization view prefers the current workspace and maps consent props', 
         ->state->toBe('consent-state');
 });
 
-test('authorization view falls back to the first workspace when current is unavailable', function () {
+test('authorization view falls back to the first workspace when current is unavailable', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -56,7 +56,7 @@ test('authorization view falls back to the first workspace when current is unava
         ->and($props['workspaces'])->toHaveCount(1);
 });
 
-test('authorization view returns empty workspace props without a user', function () {
+test('authorization view returns empty workspace props without a user', function (): void {
     $props = authorizationViewProps(user: null);
 
     expect($props['workspaces'])->toBe([])

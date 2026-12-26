@@ -16,11 +16,11 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 });
 
-test('verifies account without refresh when token is not expired', function () {
+test('verifies account without refresh when token is not expired', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin.api').'/v2/userinfo' => Http::response(['sub' => '123'], 200),
     ]);
@@ -38,7 +38,7 @@ test('verifies account without refresh when token is not expired', function () {
     Http::assertSent(fn ($request) => str_contains($request->url(), config('trypost.platforms.linkedin.api').'/v2/userinfo'));
 });
 
-test('refreshes linkedin token before verifying when expired', function () {
+test('refreshes linkedin token before verifying when expired', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin.oauth_api').'/oauth/v2/accessToken' => Http::response([
             'access_token' => 'new_token',
@@ -62,7 +62,7 @@ test('refreshes linkedin token before verifying when expired', function () {
     Http::assertSent(fn ($request) => str_contains($request->url(), config('trypost.platforms.linkedin.oauth_api').'/oauth/v2/accessToken'));
 });
 
-test('refreshing one linkedin row leaves a sibling linkedin-page row untouched', function () {
+test('refreshing one linkedin row leaves a sibling linkedin-page row untouched', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin.oauth_api').'/oauth/v2/accessToken' => Http::response([
             'access_token' => 'new_token',
@@ -80,7 +80,7 @@ test('refreshing one linkedin row leaves a sibling linkedin-page row untouched',
     expect($page->fresh()->refresh_token)->toBe('old_refresh_token');
 });
 
-test('refreshes x token before verifying when expired', function () {
+test('refreshes x token before verifying when expired', function (): void {
     Http::fake([
         config('trypost.platforms.x.api').'/oauth2/token' => Http::response([
             'access_token' => 'new_token',
@@ -104,7 +104,7 @@ test('refreshes x token before verifying when expired', function () {
     Http::assertSent(fn ($request) => str_contains($request->url(), config('trypost.platforms.x.api').'/oauth2/token'));
 });
 
-test('refreshes bluesky token before verifying when expired', function () {
+test('refreshes bluesky token before verifying when expired', function (): void {
     Http::fake([
         config('trypost.platforms.bluesky.default_service').'/xrpc/com.atproto.server.refreshSession' => Http::response([
             'did' => 'did:plc:123',
@@ -130,7 +130,7 @@ test('refreshes bluesky token before verifying when expired', function () {
     Http::assertSent(fn ($request) => str_contains($request->url(), 'refreshSession'));
 });
 
-test('bluesky refresh and reauthentication accept typed sessions without requiring a confirmed email', function (bool $reauthenticate) {
+test('bluesky refresh and reauthentication accept typed sessions without requiring a confirmed email', function (bool $reauthenticate): void {
     $account = SocialAccount::factory()->bluesky()->create([
         'platform_user_id' => 'did:plc:account',
         'access_token' => 'old-access',
@@ -161,7 +161,7 @@ test('bluesky refresh and reauthentication accept typed sessions without requiri
     Http::assertSentCount($reauthenticate ? 2 : 1);
 })->with(['refresh' => false, 'reauthentication' => true]);
 
-test('bluesky preserves stored tokens when a renewed session is malformed or belongs to another account', function (array $overrides, bool $reauthenticate) {
+test('bluesky preserves stored tokens when a renewed session is malformed or belongs to another account', function (array $overrides, bool $reauthenticate): void {
     $account = SocialAccount::factory()->bluesky()->create([
         'platform_user_id' => 'did:plc:account',
         'access_token' => 'old-access',
@@ -197,7 +197,7 @@ test('bluesky preserves stored tokens when a renewed session is malformed or bel
     'missing identity' => [['did' => null]],
 ])->with(['refresh' => false, 'reauthentication' => true]);
 
-test('refreshes youtube token before verifying when expired', function () {
+test('refreshes youtube token before verifying when expired', function (): void {
     Http::fake([
         config('trypost.platforms.youtube.oauth_api').'/token' => Http::response([
             'access_token' => 'new_token',
@@ -219,7 +219,7 @@ test('refreshes youtube token before verifying when expired', function () {
     Http::assertSent(fn ($request) => str_contains($request->url(), config('trypost.platforms.youtube.oauth_api').'/token'));
 });
 
-test('refreshes tiktok token before verifying when expired', function () {
+test('refreshes tiktok token before verifying when expired', function (): void {
     Http::fake([
         config('trypost.platforms.tiktok.api').'/oauth/token/' => Http::response([
             'access_token' => 'new_token',
@@ -242,7 +242,7 @@ test('refreshes tiktok token before verifying when expired', function () {
     Http::assertSent(fn ($request) => str_contains($request->url(), config('trypost.platforms.tiktok.api').'/oauth/token'));
 });
 
-test('a tiktok refresh answered with a dead refresh token error expires the account, whatever the status', function (int $status, string $error) {
+test('a tiktok refresh answered with a dead refresh token error expires the account, whatever the status', function (int $status, string $error): void {
     Http::fake([
         config('trypost.platforms.tiktok.api').'/oauth/token/' => Http::response([
             'error' => $error,
@@ -266,7 +266,7 @@ test('a tiktok refresh answered with a dead refresh token error expires the acco
     expect($account->fresh()->access_token)->toBe('old_token');
 })->with([200, 400])->with(['invalid_grant']);
 
-test('a tiktok refresh answered with a json scalar stays transient', function (int $status) {
+test('a tiktok refresh answered with a json scalar stays transient', function (int $status): void {
     Http::fake([
         config('trypost.platforms.tiktok.api').'/oauth/token/' => Http::response('"unexpected"', $status),
     ]);
@@ -283,7 +283,7 @@ test('a tiktok refresh answered with a json scalar stays transient', function (i
     expect($account->fresh()->access_token)->toBe('old_token');
 })->with([200, 400]);
 
-test('a tiktok refresh answered with any error but invalid_grant stays transient, whatever the status', function (int $status, string $error) {
+test('a tiktok refresh answered with any error but invalid_grant stays transient, whatever the status', function (int $status, string $error): void {
     Http::fake([
         config('trypost.platforms.tiktok.api').'/oauth/token/' => Http::response([
             'error' => $error,
@@ -304,7 +304,7 @@ test('a tiktok refresh answered with any error but invalid_grant stays transient
     expect($account->fresh()->access_token)->toBe('old_token');
 })->with([200, 400])->with(['server_error', 'temporarily_unavailable', 'invalid_client', 'invalid_request', 'access_denied']);
 
-test('a tiktok refresh error body with non-string fields never breaks the classification', function (int $status, array $body, string $exception) {
+test('a tiktok refresh error body with non-string fields never breaks the classification', function (int $status, array $body, string $exception): void {
     Http::fake([
         config('trypost.platforms.tiktok.api').'/oauth/token/' => Http::response($body, $status),
     ]);
@@ -323,7 +323,7 @@ test('a tiktok refresh error body with non-string fields never breaks the classi
     'array description on a dead token with 200' => [200, ['error' => 'invalid_grant', 'error_description' => ['a']], TokenExpiredException::class],
 ]);
 
-test('tiktok refresh answered with 200 and neither a token nor an error stays transient', function () {
+test('tiktok refresh answered with 200 and neither a token nor an error stays transient', function (): void {
     Http::fake([
         config('trypost.platforms.tiktok.api').'/oauth/token/' => Http::response(['log_id' => '20261007182924'], 200),
     ]);
@@ -340,7 +340,7 @@ test('tiktok refresh answered with 200 and neither a token nor an error stays tr
     expect($account->fresh()->access_token)->toBe('old_token');
 });
 
-test('refreshes pinterest token before verifying when expired', function () {
+test('refreshes pinterest token before verifying when expired', function (): void {
     Http::fake([
         config('trypost.platforms.pinterest.api').'/oauth/token' => Http::response([
             'access_token' => 'new_token',
@@ -363,7 +363,7 @@ test('refreshes pinterest token before verifying when expired', function () {
     Http::assertSent(fn ($request) => str_contains($request->url(), config('trypost.platforms.pinterest.api').'/oauth/token'));
 });
 
-test('refreshes threads token before verifying when expired', function () {
+test('refreshes threads token before verifying when expired', function (): void {
     Http::fake([
         config('trypost.platforms.threads.auth_api').'/refresh_access_token*' => Http::response([
             'access_token' => 'new_token',
@@ -384,7 +384,7 @@ test('refreshes threads token before verifying when expired', function () {
     Http::assertSent(fn ($request) => str_contains($request->url(), 'refresh_access_token'));
 });
 
-test('throws exception when linkedin refresh fails', function () {
+test('throws exception when linkedin refresh fails', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin.oauth_api').'/oauth/v2/accessToken' => Http::response(['error' => 'invalid_grant'], 400),
     ]);
@@ -400,7 +400,7 @@ test('throws exception when linkedin refresh fails', function () {
         ->toThrow(TokenExpiredException::class, 'Failed to refresh LinkedIn token');
 });
 
-test('throws exception when x refresh fails', function () {
+test('throws exception when x refresh fails', function (): void {
     Http::fake([
         config('trypost.platforms.x.api').'/oauth2/token' => Http::response(['error' => 'invalid_grant'], 400),
     ]);
@@ -416,7 +416,7 @@ test('throws exception when x refresh fails', function () {
         ->toThrow(TokenExpiredException::class, 'Failed to refresh X token');
 });
 
-test('a refresh failure without a usable error_description falls back to the next message', function (array $body, string $expected) {
+test('a refresh failure without a usable error_description falls back to the next message', function (array $body, string $expected): void {
     Http::fake([
         config('trypost.platforms.linkedin.oauth_api').'/oauth/v2/accessToken' => Http::response($body, 400),
     ]);
@@ -435,7 +435,7 @@ test('a refresh failure without a usable error_description falls back to the nex
     'non-string description and message' => [['error_description' => 42, 'error' => ['message' => ['a']]], 'Failed to refresh LinkedIn token'],
 ]);
 
-test('does not refresh facebook token as it uses long-lived tokens', function () {
+test('does not refresh facebook token as it uses long-lived tokens', function (): void {
     Http::fake([
         config('trypost.platforms.facebook.graph_api').'/*' => Http::response(['id' => '123', 'name' => 'Test'], 200),
     ]);
@@ -454,7 +454,7 @@ test('does not refresh facebook token as it uses long-lived tokens', function ()
     Http::assertSent(fn ($request) => str_contains($request->url(), config('trypost.platforms.facebook.graph_api')));
 });
 
-test('refreshes instagram token when expired', function () {
+test('refreshes instagram token when expired', function (): void {
     Http::fake([
         config('trypost.platforms.instagram.auth_api').'/refresh_access_token*' => Http::response([
             'access_token' => 'new-instagram-token',
@@ -481,7 +481,7 @@ test('refreshes instagram token when expired', function () {
     Http::assertSent(fn ($request) => str_contains($request->url(), 'refresh_access_token'));
 });
 
-test('threads refresh records a 60-day expiry when the response omits expires_in', function () {
+test('threads refresh records a 60-day expiry when the response omits expires_in', function (): void {
     Http::fake([
         config('trypost.platforms.threads.auth_api').'/refresh_access_token*' => Http::response([
             'access_token' => 'new-threads-token',
@@ -499,7 +499,7 @@ test('threads refresh records a 60-day expiry when the response omits expires_in
     expect($account->token_expires_at->isAfter(now()->addDays(59)))->toBeTrue();
 });
 
-test('instagram refresh records a 60-day expiry when the response omits expires_in', function () {
+test('instagram refresh records a 60-day expiry when the response omits expires_in', function (): void {
     Http::fake([
         config('trypost.platforms.instagram.auth_api').'/refresh_access_token*' => Http::response([
             'access_token' => 'new-instagram-token',
@@ -517,7 +517,7 @@ test('instagram refresh records a 60-day expiry when the response omits expires_
     expect($account->token_expires_at->isAfter(now()->addDays(59)))->toBeTrue();
 });
 
-test('does NOT refresh proactively when token still works (lazy refresh)', function () {
+test('does NOT refresh proactively when token still works (lazy refresh)', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin.api').'/v2/userinfo' => Http::response(['sub' => '123'], 200),
     ]);
@@ -537,7 +537,7 @@ test('does NOT refresh proactively when token still works (lazy refresh)', funct
     Http::assertSent(fn ($request) => str_contains($request->url(), config('trypost.platforms.linkedin.api').'/v2/userinfo'));
 });
 
-test('refreshes lazily on 401 then retries verify', function () {
+test('refreshes lazily on 401 then retries verify', function (): void {
     Http::fake([
         // First verify call returns 401, second (after refresh) returns 200.
         config('trypost.platforms.linkedin.api').'/v2/userinfo' => Http::sequence()
@@ -562,7 +562,7 @@ test('refreshes lazily on 401 then retries verify', function () {
     Http::assertSent(fn ($request) => str_contains($request->url(), 'oauth/v2/accessToken'));
 });
 
-test('throws when verify returns 401 AND refresh also fails', function () {
+test('throws when verify returns 401 AND refresh also fails', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin.api').'/v2/userinfo' => Http::response(['error' => 'unauthorized'], 401),
         config('trypost.platforms.linkedin.oauth_api').'/oauth/v2/accessToken' => Http::response(['error' => 'invalid_grant'], 400),
@@ -578,7 +578,7 @@ test('throws when verify returns 401 AND refresh also fails', function () {
     expect(fn () => $verifier->verify($account))->toThrow(TokenExpiredException::class);
 });
 
-test('forces refresh when token is hard-expired', function () {
+test('forces refresh when token is hard-expired', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin.oauth_api').'/oauth/v2/accessToken' => Http::response([
             'access_token' => 'new_token',
@@ -600,7 +600,7 @@ test('forces refresh when token is hard-expired', function () {
     Http::assertSent(fn ($request) => str_contains($request->url(), 'oauth/v2/accessToken'));
 });
 
-test('throws when refresh fails AND token is hard-expired', function () {
+test('throws when refresh fails AND token is hard-expired', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin.oauth_api').'/oauth/v2/accessToken' => Http::response(['error' => 'invalid_grant'], 400),
     ]);
@@ -615,7 +615,7 @@ test('throws when refresh fails AND token is hard-expired', function () {
     expect(fn () => $verifier->verify($account))->toThrow(TokenExpiredException::class);
 });
 
-test('5xx during refresh raises PlatformUnavailableException, not TokenExpiredException', function () {
+test('5xx during refresh raises PlatformUnavailableException, not TokenExpiredException', function (): void {
     $service = config('trypost.platforms.bluesky.default_service');
 
     Http::fake([
@@ -633,7 +633,7 @@ test('5xx during refresh raises PlatformUnavailableException, not TokenExpiredEx
     expect(fn () => $verifier->refreshToken($account))->toThrow(PlatformUnavailableException::class);
 });
 
-test('connection failure during refresh raises PlatformUnavailableException', function () {
+test('connection failure during refresh raises PlatformUnavailableException', function (): void {
     Http::fake([
         config('trypost.platforms.youtube.oauth_api').'/token' => fn () => throw new ConnectionException('cURL error 7: connection refused'),
     ]);
@@ -648,7 +648,7 @@ test('connection failure during refresh raises PlatformUnavailableException', fu
     expect(fn () => $verifier->refreshToken($account))->toThrow(PlatformUnavailableException::class);
 });
 
-test('does not disconnect when a concurrent refresh already rotated the token (lost-rotation race)', function () {
+test('does not disconnect when a concurrent refresh already rotated the token (lost-rotation race)', function (): void {
     Http::fake([
         // Our stale refresh_token is rejected — a concurrent process already used it.
         config('trypost.platforms.x.api').'/oauth2/token' => Http::response(['error' => 'invalid_grant'], 400),
@@ -678,7 +678,7 @@ test('does not disconnect when a concurrent refresh already rotated the token (l
         && $request->header('Authorization')[0] === 'Bearer fresh-token');
 });
 
-test('does not disconnect when the verify after a refresh 401s once but a fresh token is available', function () {
+test('does not disconnect when the verify after a refresh 401s once but a fresh token is available', function (): void {
     Http::fake([
         // Refresh succeeds and rotates the token...
         config('trypost.platforms.x.api').'/oauth2/token' => Http::response([
@@ -705,7 +705,7 @@ test('does not disconnect when the verify after a refresh 401s once but a fresh 
     expect($account->fresh()->status)->toBe(Status::Connected);
 });
 
-test('4xx during refresh keeps raising TokenExpiredException', function () {
+test('4xx during refresh keeps raising TokenExpiredException', function (): void {
     Http::fake([
         config('trypost.platforms.x.api').'/oauth2/token' => Http::response(['error' => 'invalid_grant'], 400),
     ]);
@@ -720,7 +720,7 @@ test('4xx during refresh keeps raising TokenExpiredException', function () {
     expect(fn () => $verifier->refreshToken($account))->toThrow(TokenExpiredException::class);
 });
 
-test('429 during refresh raises PlatformUnavailableException (rate limit is transient)', function () {
+test('429 during refresh raises PlatformUnavailableException (rate limit is transient)', function (): void {
     Http::fake([
         config('trypost.platforms.x.api').'/oauth2/token' => Http::response(['error' => 'rate_limit_exceeded'], 429),
     ]);
@@ -735,7 +735,7 @@ test('429 during refresh raises PlatformUnavailableException (rate limit is tran
     expect(fn () => $verifier->refreshToken($account))->toThrow(PlatformUnavailableException::class);
 });
 
-test('bluesky 5xx during refresh raises PlatformUnavailable even when password fallback is stored', function () {
+test('bluesky 5xx during refresh raises PlatformUnavailable even when password fallback is stored', function (): void {
     $service = config('trypost.platforms.bluesky.default_service');
 
     Http::fake([
@@ -758,7 +758,7 @@ test('bluesky 5xx during refresh raises PlatformUnavailable even when password f
     expect(fn () => $verifier->refreshToken($account))->toThrow(PlatformUnavailableException::class);
 });
 
-test('verifies discord by checking the bot is still in the guild', function () {
+test('verifies discord by checking the bot is still in the guild', function (): void {
     config(['trypost.platforms.discord.bot_token' => 'BOTTOKEN']);
 
     Http::fake([
@@ -772,7 +772,7 @@ test('verifies discord by checking the bot is still in the guild', function () {
     expect((new ConnectionVerifier)->verify($account))->toBeTrue();
 });
 
-test('throws TokenExpiredException when the discord bot was removed from the guild', function () {
+test('throws TokenExpiredException when the discord bot was removed from the guild', function (): void {
     config(['trypost.platforms.discord.bot_token' => 'BOTTOKEN']);
 
     Http::fake([
@@ -792,7 +792,7 @@ test('throws TokenExpiredException when the discord bot was removed from the gui
     Http::assertSentCount(1);
 });
 
-test('throws TokenExpiredException when the discord bot is no longer in the guild (403)', function () {
+test('throws TokenExpiredException when the discord bot is no longer in the guild (403)', function (): void {
     config(['trypost.platforms.discord.bot_token' => 'BOTTOKEN']);
 
     Http::fake([
@@ -809,7 +809,7 @@ test('throws TokenExpiredException when the discord bot is no longer in the guil
     Http::assertSentCount(1);
 });
 
-test('throws PlatformUnavailableException, not TokenExpiredException, when the shared discord bot token is rejected', function () {
+test('throws PlatformUnavailableException, not TokenExpiredException, when the shared discord bot token is rejected', function (): void {
     config(['trypost.platforms.discord.bot_token' => 'BOTTOKEN']);
 
     // 401 means the app-wide DISCORD_BOT_TOKEN is misconfigured — every
@@ -827,7 +827,7 @@ test('throws PlatformUnavailableException, not TokenExpiredException, when the s
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('instagram refresh treats a Meta rate-limit (400 OAuthException code 4) as transient, not a dead token', function () {
+test('instagram refresh treats a Meta rate-limit (400 OAuthException code 4) as transient, not a dead token', function (): void {
     Http::fake([
         config('trypost.platforms.instagram.auth_api').'/refresh_access_token*' => Http::response([
             'error' => ['message' => 'Application request limit reached', 'type' => 'OAuthException', 'code' => 4],
@@ -842,7 +842,7 @@ test('instagram refresh treats a Meta rate-limit (400 OAuthException code 4) as 
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('threads refresh treats a Meta rate-limit (400 OAuthException code 17) as transient, not a dead token', function () {
+test('threads refresh treats a Meta rate-limit (400 OAuthException code 17) as transient, not a dead token', function (): void {
     Http::fake([
         config('trypost.platforms.threads.auth_api').'/refresh_access_token*' => Http::response([
             'error' => ['message' => 'User request limit reached', 'type' => 'OAuthException', 'code' => 17],
@@ -857,7 +857,7 @@ test('threads refresh treats a Meta rate-limit (400 OAuthException code 17) as t
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('instagram refresh treats code 190 as a genuinely expired token', function () {
+test('instagram refresh treats code 190 as a genuinely expired token', function (): void {
     Http::fake([
         config('trypost.platforms.instagram.auth_api').'/refresh_access_token*' => Http::response([
             'error' => ['message' => 'Access token has expired', 'type' => 'OAuthException', 'code' => 190],
@@ -872,7 +872,7 @@ test('instagram refresh treats code 190 as a genuinely expired token', function 
         ->toThrow(TokenExpiredException::class);
 });
 
-test('instagram verify treats a Meta rate-limit (OAuthException code 4) as transient, not a disconnect', function () {
+test('instagram verify treats a Meta rate-limit (OAuthException code 4) as transient, not a disconnect', function (): void {
     Http::fake([
         config('trypost.platforms.instagram.graph_api').'/me*' => Http::response([
             'error' => ['message' => 'Application request limit reached', 'type' => 'OAuthException', 'code' => 4],
@@ -891,7 +891,7 @@ test('instagram verify treats a Meta rate-limit (OAuthException code 4) as trans
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('threads verify treats a dead token reported under a non-190 code as genuinely expired', function () {
+test('threads verify treats a dead token reported under a non-190 code as genuinely expired', function (): void {
     // Meta doesn't always report a dead Threads token as code 190 — this
     // reproduces the "(#100) The requested resource does not exist" case
     // from issue #230, which the old code === 190-only check let through
@@ -913,7 +913,7 @@ test('threads verify treats a dead token reported under a non-190 code as genuin
         ->toThrow(TokenExpiredException::class);
 });
 
-test('threads verify treats a 5xx as platform unavailable, not a disconnect', function () {
+test('threads verify treats a 5xx as platform unavailable, not a disconnect', function (): void {
     Http::fake([
         config('trypost.platforms.threads.graph_api').'/me*' => Http::response('upstream timeout', 503),
     ]);
@@ -926,7 +926,7 @@ test('threads verify treats a 5xx as platform unavailable, not a disconnect', fu
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('facebook verify treats a dead token reported under a non-190 code as genuinely expired', function () {
+test('facebook verify treats a dead token reported under a non-190 code as genuinely expired', function (): void {
     Http::fake([
         config('trypost.platforms.facebook.graph_api').'/me*' => Http::response([
             'error' => ['message' => 'The requested resource does not exist', 'type' => 'OAuthException', 'code' => 100],
@@ -945,7 +945,7 @@ test('facebook verify treats a dead token reported under a non-190 code as genui
     Http::assertSentCount(1);
 });
 
-test('facebook verify treats a Meta rate-limit as transient, not a disconnect', function () {
+test('facebook verify treats a Meta rate-limit as transient, not a disconnect', function (): void {
     Http::fake([
         config('trypost.platforms.facebook.graph_api').'/me*' => Http::response([
             'error' => ['message' => 'Application request limit reached', 'type' => 'OAuthException', 'code' => 4],
@@ -960,7 +960,7 @@ test('facebook verify treats a Meta rate-limit as transient, not a disconnect', 
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('facebook verify treats a Business Use Case rate-limit (Page token, code 80001) as transient, not a disconnect', function () {
+test('facebook verify treats a Business Use Case rate-limit (Page token, code 80001) as transient, not a disconnect', function (): void {
     // Facebook and InstagramFacebook accounts use Page tokens, which are
     // throttled by BUC limits (code 80001) rather than Platform Rate Limits
     // (codes 4/17) — and BUC rejections come back as a plain 400, not 429.
@@ -978,7 +978,7 @@ test('facebook verify treats a Business Use Case rate-limit (Page token, code 80
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('instagram verify treats a Business Use Case rate-limit (code 80002) as transient, not a disconnect', function () {
+test('instagram verify treats a Business Use Case rate-limit (code 80002) as transient, not a disconnect', function (): void {
     Http::fake([
         config('trypost.platforms.instagram.graph_api').'/me*' => Http::response([
             'error' => ['message' => 'Instagram Platform rate limit reached.', 'code' => 80002],
@@ -993,7 +993,7 @@ test('instagram verify treats a Business Use Case rate-limit (code 80002) as tra
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('facebook verify treats a 5xx as platform unavailable, not a disconnect', function () {
+test('facebook verify treats a 5xx as platform unavailable, not a disconnect', function (): void {
     Http::fake([
         config('trypost.platforms.facebook.graph_api').'/me*' => Http::response('upstream timeout', 503),
     ]);
@@ -1006,7 +1006,7 @@ test('facebook verify treats a 5xx as platform unavailable, not a disconnect', f
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('facebook verify treats a non-JSON failure body as platform unavailable, not a confirmed dead token', function () {
+test('facebook verify treats a non-JSON failure body as platform unavailable, not a confirmed dead token', function (): void {
     Http::fake([
         config('trypost.platforms.facebook.graph_api').'/me*' => Http::response('<html>blocked</html>', 400),
     ]);
@@ -1019,7 +1019,7 @@ test('facebook verify treats a non-JSON failure body as platform unavailable, no
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('instagram verify treats a dead token reported under a non-190 code as genuinely expired', function () {
+test('instagram verify treats a dead token reported under a non-190 code as genuinely expired', function (): void {
     Http::fake([
         config('trypost.platforms.instagram.auth_api').'/refresh_access_token*' => Http::response([
             'error' => ['message' => 'Error validating access token', 'type' => 'OAuthException', 'code' => 190],
@@ -1037,7 +1037,7 @@ test('instagram verify treats a dead token reported under a non-190 code as genu
         ->toThrow(TokenExpiredException::class);
 });
 
-test('instagram verify treats a 5xx as platform unavailable, not a disconnect', function () {
+test('instagram verify treats a 5xx as platform unavailable, not a disconnect', function (): void {
     Http::fake([
         config('trypost.platforms.instagram.graph_api').'/me*' => Http::response('upstream timeout', 503),
     ]);
@@ -1050,7 +1050,7 @@ test('instagram verify treats a 5xx as platform unavailable, not a disconnect', 
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('threads refresh treats a dead token reported under a non-190 code as genuinely expired', function () {
+test('threads refresh treats a dead token reported under a non-190 code as genuinely expired', function (): void {
     Http::fake([
         config('trypost.platforms.threads.auth_api').'/refresh_access_token*' => Http::response([
             'error' => ['message' => 'The requested resource does not exist', 'type' => 'OAuthException', 'code' => 100],
@@ -1065,7 +1065,7 @@ test('threads refresh treats a dead token reported under a non-190 code as genui
         ->toThrow(TokenExpiredException::class);
 });
 
-test('threads verify treats a non-JSON failure body as platform unavailable, not a confirmed dead token', function () {
+test('threads verify treats a non-JSON failure body as platform unavailable, not a confirmed dead token', function (): void {
     // A WAF block page, truncated response, or gateway hiccup can return a
     // 4xx with a body that isn't parseable JSON. There's no confirmed
     // rejection from Meta in that case, so it must not disconnect the account.
@@ -1081,7 +1081,7 @@ test('threads verify treats a non-JSON failure body as platform unavailable, not
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('threads verify treats a failed response with a valid but unrecognized JSON shape as a confirmed rejection', function () {
+test('threads verify treats a failed response with a valid but unrecognized JSON shape as a confirmed rejection', function (): void {
     // Unlike an unparseable body, a body that DID parse but has no "error"
     // key at all is a real response from Meta, just not shaped like its
     // usual error object. This is deliberately NOT treated as transient —
@@ -1102,7 +1102,7 @@ test('threads verify treats a failed response with a valid but unrecognized JSON
         ->toThrow(TokenExpiredException::class);
 });
 
-test('threads refresh treats a non-JSON failure body as platform unavailable, not a confirmed dead token', function () {
+test('threads refresh treats a non-JSON failure body as platform unavailable, not a confirmed dead token', function (): void {
     Http::fake([
         config('trypost.platforms.threads.auth_api').'/refresh_access_token*' => Http::response('<html>blocked</html>', 400),
     ]);
@@ -1115,7 +1115,7 @@ test('threads refresh treats a non-JSON failure body as platform unavailable, no
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('instagram refresh treats a non-JSON failure body as platform unavailable, not a confirmed dead token', function () {
+test('instagram refresh treats a non-JSON failure body as platform unavailable, not a confirmed dead token', function (): void {
     Http::fake([
         config('trypost.platforms.instagram.auth_api').'/refresh_access_token*' => Http::response('<html>blocked</html>', 400),
     ]);
@@ -1128,7 +1128,7 @@ test('instagram refresh treats a non-JSON failure body as platform unavailable, 
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('throws PlatformUnavailableException when the discord guild lookup fails transiently', function () {
+test('throws PlatformUnavailableException when the discord guild lookup fails transiently', function (): void {
     config(['trypost.platforms.discord.bot_token' => 'BOTTOKEN']);
 
     Http::fake([
@@ -1143,7 +1143,7 @@ test('throws PlatformUnavailableException when the discord guild lookup fails tr
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('linkedin verify treats a 5xx as platform unavailable, not a disconnect', function () {
+test('linkedin verify treats a 5xx as platform unavailable, not a disconnect', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin.api').'/v2/userinfo' => Http::response(['message' => 'Internal Server Error'], 500),
     ]);
@@ -1154,7 +1154,7 @@ test('linkedin verify treats a 5xx as platform unavailable, not a disconnect', f
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('linkedin verify throws TokenExpiredException on a bare 401', function () {
+test('linkedin verify throws TokenExpiredException on a bare 401', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin.oauth_api').'/oauth/v2/accessToken' => Http::response(['error' => 'invalid_grant'], 400),
         config('trypost.platforms.linkedin.api').'/v2/userinfo' => Http::response(['message' => 'Unauthorized'], 401),
@@ -1166,7 +1166,7 @@ test('linkedin verify throws TokenExpiredException on a bare 401', function () {
         ->toThrow(TokenExpiredException::class);
 });
 
-test('linkedin page verify sends the configured LinkedIn-Version', function () {
+test('linkedin page verify sends the configured LinkedIn-Version', function (): void {
     config(['trypost.platforms.linkedin-page.api_version' => '202612']);
 
     Http::fake([
@@ -1183,7 +1183,7 @@ test('linkedin page verify sends the configured LinkedIn-Version', function () {
         ->and($request->header('LinkedIn-Version'))->toBe(['202612']);
 });
 
-test('linkedin page verify treats a 5xx as platform unavailable, not a disconnect', function () {
+test('linkedin page verify treats a 5xx as platform unavailable, not a disconnect', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin-page.api').'/rest/organizationAcls*' => Http::response(['message' => 'Internal Server Error'], 500),
     ]);
@@ -1194,7 +1194,7 @@ test('linkedin page verify treats a 5xx as platform unavailable, not a disconnec
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('linkedin page verify throws TokenExpiredException on a bare 401', function () {
+test('linkedin page verify throws TokenExpiredException on a bare 401', function (): void {
     Http::fake([
         config('trypost.platforms.linkedin.oauth_api').'/oauth/v2/accessToken' => Http::response(['error' => 'invalid_grant'], 400),
         config('trypost.platforms.linkedin-page.api').'/rest/organizationAcls*' => Http::response(['message' => 'Unauthorized'], 401),
@@ -1206,7 +1206,7 @@ test('linkedin page verify throws TokenExpiredException on a bare 401', function
         ->toThrow(TokenExpiredException::class);
 });
 
-test('x verify treats a 5xx as platform unavailable, not a disconnect', function () {
+test('x verify treats a 5xx as platform unavailable, not a disconnect', function (): void {
     Http::fake([
         config('trypost.platforms.x.api').'/users/me*' => Http::response(['title' => 'Internal Server Error'], 503),
     ]);
@@ -1217,7 +1217,7 @@ test('x verify treats a 5xx as platform unavailable, not a disconnect', function
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('x verify throws TokenExpiredException on a bare 401', function () {
+test('x verify throws TokenExpiredException on a bare 401', function (): void {
     Http::fake([
         config('trypost.platforms.x.api').'/oauth2/token' => Http::response(['error' => 'invalid_grant'], 400),
         config('trypost.platforms.x.api').'/users/me*' => Http::response(['title' => 'Unauthorized'], 401),
@@ -1229,7 +1229,7 @@ test('x verify throws TokenExpiredException on a bare 401', function () {
         ->toThrow(TokenExpiredException::class);
 });
 
-test('x verify throws TokenExpiredException on an unsupported-authentication error type', function () {
+test('x verify throws TokenExpiredException on an unsupported-authentication error type', function (): void {
     Http::fake([
         config('trypost.platforms.x.api').'/oauth2/token' => Http::response(['error' => 'invalid_grant'], 400),
         config('trypost.platforms.x.api').'/users/me*' => Http::response([
@@ -1244,7 +1244,7 @@ test('x verify throws TokenExpiredException on an unsupported-authentication err
         ->toThrow(TokenExpiredException::class);
 });
 
-test('youtube verify treats a 5xx as platform unavailable, not a disconnect', function () {
+test('youtube verify treats a 5xx as platform unavailable, not a disconnect', function (): void {
     Http::fake([
         config('trypost.platforms.youtube.data_api').'/channels*' => Http::response(['error' => ['message' => 'Backend Error']], 500),
     ]);
@@ -1255,7 +1255,7 @@ test('youtube verify treats a 5xx as platform unavailable, not a disconnect', fu
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('youtube verify throws TokenExpiredException on a bare 401', function () {
+test('youtube verify throws TokenExpiredException on a bare 401', function (): void {
     Http::fake([
         config('trypost.platforms.youtube.oauth_api').'/token' => Http::response(['error' => 'invalid_grant'], 400),
         config('trypost.platforms.youtube.data_api').'/channels*' => Http::response(['error' => ['message' => 'Unauthorized']], 401),
@@ -1267,7 +1267,7 @@ test('youtube verify throws TokenExpiredException on a bare 401', function () {
         ->toThrow(TokenExpiredException::class);
 });
 
-test('pinterest verify treats a 5xx as platform unavailable, not a disconnect', function () {
+test('pinterest verify treats a 5xx as platform unavailable, not a disconnect', function (): void {
     Http::fake([
         config('trypost.platforms.pinterest.api').'/user_account' => Http::response(['message' => 'Internal Server Error'], 500),
     ]);
@@ -1278,7 +1278,7 @@ test('pinterest verify treats a 5xx as platform unavailable, not a disconnect', 
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('pinterest verify throws TokenExpiredException on a bare 401', function () {
+test('pinterest verify throws TokenExpiredException on a bare 401', function (): void {
     Http::fake([
         config('trypost.platforms.pinterest.api').'/oauth/token' => Http::response(['error' => 'invalid_grant'], 400),
         config('trypost.platforms.pinterest.api').'/user_account' => Http::response(['message' => 'Unauthorized'], 401),
@@ -1290,7 +1290,7 @@ test('pinterest verify throws TokenExpiredException on a bare 401', function () 
         ->toThrow(TokenExpiredException::class);
 });
 
-test('tiktok verify treats a 5xx as platform unavailable, not a disconnect', function () {
+test('tiktok verify treats a 5xx as platform unavailable, not a disconnect', function (): void {
     Http::fake([
         config('trypost.platforms.tiktok.api').'/user/info/*' => Http::response(['error' => ['code' => 'internal_error']], 500),
     ]);
@@ -1301,7 +1301,7 @@ test('tiktok verify treats a 5xx as platform unavailable, not a disconnect', fun
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('tiktok verify throws TokenExpiredException on a bare 401 from user/info', function () {
+test('tiktok verify throws TokenExpiredException on a bare 401 from user/info', function (): void {
     // /v2/user/info/ only needs the always-granted user.info.basic scope, so
     // unlike a publish-time 401 (which can be a video.publish scope gap), a
     // 401 here is unambiguous — the token itself is dead. A 401 also triggers
@@ -1322,7 +1322,7 @@ test('tiktok verify throws TokenExpiredException on a bare 401 from user/info', 
         ->toThrow(TokenExpiredException::class);
 });
 
-test('tiktok verify throws TokenExpiredException on a bare 401 with no recognized error code', function () {
+test('tiktok verify throws TokenExpiredException on a bare 401 with no recognized error code', function (): void {
     // Isolates ConnectionVerifier's own status-based check from
     // TikTokPublishException::isConfirmedDeadToken()'s error-code check:
     // 'access_token_revoked' IS present as error.code, but it's not one of
@@ -1350,7 +1350,7 @@ test('tiktok verify throws TokenExpiredException on a bare 401 with no recognize
     Http::assertSentCount(4);
 });
 
-test('bluesky verify treats a 5xx as platform unavailable, not a disconnect', function () {
+test('bluesky verify treats a 5xx as platform unavailable, not a disconnect', function (): void {
     Http::fake([
         config('trypost.platforms.bluesky.default_service').'/xrpc/*' => Http::response(['message' => 'Internal Server Error'], 500),
     ]);
@@ -1361,7 +1361,7 @@ test('bluesky verify treats a 5xx as platform unavailable, not a disconnect', fu
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('bluesky verify throws TokenExpiredException when getProfile reports ExpiredToken', function () {
+test('bluesky verify throws TokenExpiredException when getProfile reports ExpiredToken', function (): void {
     Http::fake([
         // refreshSession and createSession (password re-auth fallback) both
         // rejected, so refreshThenVerify exhausts every recovery path.
@@ -1376,7 +1376,7 @@ test('bluesky verify throws TokenExpiredException when getProfile reports Expire
         ->toThrow(TokenExpiredException::class);
 });
 
-test('mastodon verify treats a 5xx as platform unavailable, not a disconnect', function () {
+test('mastodon verify treats a 5xx as platform unavailable, not a disconnect', function (): void {
     $account = SocialAccount::factory()->mastodon()->create();
     $instance = $account->mastodon_instance;
 
@@ -1388,7 +1388,7 @@ test('mastodon verify treats a 5xx as platform unavailable, not a disconnect', f
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('mastodon verify throws TokenExpiredException on a bare 401, with no refresh attempt (mastodon tokens do not expire)', function () {
+test('mastodon verify throws TokenExpiredException on a bare 401, with no refresh attempt (mastodon tokens do not expire)', function (): void {
     $account = SocialAccount::factory()->mastodon()->create();
     $instance = $account->mastodon_instance;
 
@@ -1404,7 +1404,7 @@ test('mastodon verify throws TokenExpiredException on a bare 401, with no refres
     Http::assertSentCount(1);
 });
 
-test('mastodon verify throws TokenExpiredException on a bare 403 from verify_credentials', function () {
+test('mastodon verify throws TokenExpiredException on a bare 403 from verify_credentials', function (): void {
     // verify_credentials is the lowest-privilege read endpoint every
     // authorized app token can reach, so unlike a publish-time 403 on the
     // write-scoped /statuses endpoint (which stays a Permission-category
@@ -1424,7 +1424,7 @@ test('mastodon verify throws TokenExpiredException on a bare 403 from verify_cre
     Http::assertSentCount(1);
 });
 
-test('verify calls the business information api with the short location name', function () {
+test('verify calls the business information api with the short location name', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create();
 
     Http::fake([
@@ -1438,7 +1438,7 @@ test('verify calls the business information api with the short location name', f
     Http::assertSent(fn ($request) => Str::before($request->url(), '?') === $expectedUrl);
 });
 
-test('verify throws an actionable exception when the google business location name is missing', function () {
+test('verify throws an actionable exception when the google business location name is missing', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create([
         'token_expires_at' => now()->addHour(),
         'meta' => ['location_id' => 'accounts/123456789/locations/987654321'],
@@ -1452,7 +1452,7 @@ test('verify throws an actionable exception when the google business location na
     Http::assertNothingSent();
 });
 
-test('verify throws platform unavailable for a google business 5xx', function () {
+test('verify throws platform unavailable for a google business 5xx', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create();
 
     Http::fake([
@@ -1463,7 +1463,7 @@ test('verify throws platform unavailable for a google business 5xx', function ()
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('verify throws token expired for a dead google business token', function () {
+test('verify throws token expired for a dead google business token', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create();
 
     Http::fake([
@@ -1474,7 +1474,7 @@ test('verify throws token expired for a dead google business token', function ()
     expect(fn () => app(ConnectionVerifier::class)->verify($account))->toThrow(TokenExpiredException::class);
 });
 
-test('refreshToken exchanges the refresh token for a new access token', function () {
+test('refreshToken exchanges the refresh token for a new access token', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create([
         'refresh_token' => 'refresh-abc',
     ]);
@@ -1492,7 +1492,7 @@ test('refreshToken exchanges the refresh token for a new access token', function
         ->and($account->fresh()->refresh_token)->toBe('refresh-abc');
 });
 
-test('refreshToken keeps a usable expiry when google omits expires_in', function () {
+test('refreshToken keeps a usable expiry when google omits expires_in', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create([
         'refresh_token' => 'refresh-abc',
         'token_expires_at' => now()->subMinute(),
@@ -1511,7 +1511,7 @@ test('refreshToken keeps a usable expiry when google omits expires_in', function
         ->and($account->fresh()->token_expires_at->greaterThan(now()->addMinutes(30)))->toBeTrue();
 });
 
-test('refreshToken persists a rotated google business refresh token', function () {
+test('refreshToken persists a rotated google business refresh token', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create([
         'refresh_token' => 'refresh-abc',
     ]);
@@ -1529,7 +1529,7 @@ test('refreshToken persists a rotated google business refresh token', function (
     expect($account->fresh()->refresh_token)->toBe('refresh-rotated');
 });
 
-test('a refresh that loses the race reuses the token the winner stored instead of replaying a used refresh token', function () {
+test('a refresh that loses the race reuses the token the winner stored instead of replaying a used refresh token', function (): void {
     Http::fake([
         config('trypost.platforms.x.api').'/*' => Http::response(['error' => 'invalid_request'], 400),
     ]);
@@ -1551,7 +1551,7 @@ test('a refresh that loses the race reuses the token the winner stored instead o
     Http::assertNothingSent();
 });
 
-test('instagram login verify remembers the professional account id of an account connected before it was stored', function () {
+test('instagram login verify remembers the professional account id of an account connected before it was stored', function (): void {
     Http::fake([
         config('trypost.platforms.instagram.graph_api').'/me*' => Http::response(['id' => 'app-scoped-1', 'username' => 'trypost', 'user_id' => '17841400000000001']),
     ]);
@@ -1566,7 +1566,7 @@ test('instagram login verify remembers the professional account id of an account
     Http::assertSent(fn ($request): bool => str_contains($request->url(), 'fields=id%2Cusername%2Cuser_id'));
 });
 
-test('instagram via facebook verify asks for no user_id, which a page token does not have', function () {
+test('instagram via facebook verify asks for no user_id, which a page token does not have', function (): void {
     Http::fake([
         config('trypost.platforms.instagram-facebook.graph_api').'/me*' => Http::response(['id' => 'page-1', 'username' => 'trypost']),
     ]);
@@ -1582,7 +1582,7 @@ test('instagram via facebook verify asks for no user_id, which a page token does
     Http::assertSent(fn ($request): bool => str_contains($request->url(), 'fields=id%2Cusername&'));
 });
 
-test('remembering the instagram account id keeps meta saved meanwhile by a reconnect', function () {
+test('remembering the instagram account id keeps meta saved meanwhile by a reconnect', function (): void {
     Http::fake([
         config('trypost.platforms.instagram.graph_api').'/me*' => Http::response(['id' => 'app-scoped-1', 'username' => 'trypost', 'user_id' => '17841400000000001']),
     ]);
@@ -1597,7 +1597,7 @@ test('remembering the instagram account id keeps meta saved meanwhile by a recon
     expect($account->fresh()->meta)->toEqual(['username' => 'trypost', 'account_type' => 'BUSINESS', 'ig_user_id' => '17841400000000001']);
 });
 
-test('remembering the instagram account id works on an account with empty meta', function (?array $meta) {
+test('remembering the instagram account id works on an account with empty meta', function (?array $meta): void {
     Http::fake([
         config('trypost.platforms.instagram.graph_api').'/me*' => Http::response(['id' => 'app-scoped-1', 'username' => 'trypost', 'user_id' => '17841400000000001']),
     ]);
@@ -1610,7 +1610,7 @@ test('remembering the instagram account id works on an account with empty meta',
         ->and($account->fresh()->meta)->toEqual(['ig_user_id' => '17841400000000001']);
 })->with(['no meta' => [null], 'empty meta' => [[]]]);
 
-test('instagram login verify leaves meta alone when the profile has no professional account id', function () {
+test('instagram login verify leaves meta alone when the profile has no professional account id', function (): void {
     Http::fake([
         config('trypost.platforms.instagram.graph_api').'/me*' => Http::response(['id' => 'app-scoped-1', 'username' => 'trypost']),
     ]);
@@ -1623,7 +1623,7 @@ test('instagram login verify leaves meta alone when the profile has no professio
         ->and($account->fresh()->meta)->toEqual(['username' => 'trypost']);
 });
 
-test('instagram login verify writes nothing when the professional account id is already stored', function () {
+test('instagram login verify writes nothing when the professional account id is already stored', function (): void {
     Http::fake([
         config('trypost.platforms.instagram.graph_api').'/me*' => Http::response(['id' => 'app-scoped-1', 'username' => 'trypost', 'user_id' => 17841400000000001]),
     ]);

@@ -50,7 +50,7 @@ function instagramFirstCommentDraft(Platform $platform, ContentType $type): Post
     return $post;
 }
 
-test('the instagram composer saves one text comment and shows it inside the post preview', function (Platform $platform, ContentType $type) {
+test('the instagram composer saves one text comment and shows it inside the post preview', function (Platform $platform, ContentType $type): void {
     $post = instagramFirstCommentDraft($platform, $type);
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
     waitFor($page, '@thread-start');
@@ -77,7 +77,7 @@ test('the instagram composer saves one text comment and shows it inside the post
     'facebook login reel' => [Platform::InstagramFacebook, ContentType::InstagramReel],
 ]);
 
-test('an instagram first comment takes no media and the media button says why', function (Platform $platform) {
+test('an instagram first comment takes no media and the media button says why', function (Platform $platform): void {
     $post = instagramFirstCommentDraft($platform, ContentType::InstagramFeed);
     $id = $post->social_account_id;
 
@@ -94,7 +94,7 @@ test('an instagram first comment takes no media and the media button says why', 
     $page->assertNoJavaScriptErrors();
 })->with([Platform::Instagram, Platform::InstagramFacebook]);
 
-test('switching a scheduled instagram post to story blocks saving until its comment is removed', function (bool $hasCommentGrant) {
+test('switching a scheduled instagram post to story blocks saving until its comment is removed', function (bool $hasCommentGrant): void {
     $post = instagramFirstCommentDraft(Platform::Instagram, ContentType::InstagramFeed);
     if (! $hasCommentGrant) {
         $post->socialAccount->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish']]);
@@ -131,7 +131,7 @@ test('switching a scheduled instagram post to story blocks saving until its comm
     $page->assertNoJavaScriptErrors();
 })->with(['with comment grant' => true, 'without comment grant' => false]);
 
-test('instagram previews the exact text sent to instagram', function (string $text) {
+test('instagram previews the exact text sent to instagram', function (string $text): void {
     $post = instagramFirstCommentDraft(Platform::Instagram, ContentType::InstagramFeed);
     $post->update(['meta' => ['thread_replies' => [$text]]]);
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
@@ -148,7 +148,7 @@ test('instagram previews the exact text sent to instagram', function (string $te
     'entities' => 'A &copy; &#x1F389; &#65; &#128; &copycat;',
 ]);
 
-test('the instagram comment counter counts non-breaking spaces like the publisher', function () {
+test('the instagram comment counter counts non-breaking spaces like the publisher', function (): void {
     $post = instagramFirstCommentDraft(Platform::Instagram, ContentType::InstagramFeed);
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
     waitFor($page, '@thread-start');
@@ -158,7 +158,7 @@ test('the instagram comment counter counts non-breaking spaces like the publishe
     $page->assertNoJavaScriptErrors();
 });
 
-test('the instagram comment field measures the text instagram receives, as the composer does', function () {
+test('the instagram comment field measures the text instagram receives, as the composer does', function (): void {
     $post = instagramFirstCommentDraft(Platform::Instagram, ContentType::InstagramFeed);
     $page = visit(route('app.posts.edit', $post))->resize(1280, 900);
     waitFor($page, '@thread-start');
@@ -172,7 +172,7 @@ test('the instagram comment field measures the text instagram receives, as the c
     $page->assertNoJavaScriptErrors();
 });
 
-test('the instagram first comment reconnect action is shown only to workspace users who can use it', function (bool $canReconnect) {
+test('the instagram first comment reconnect action is shown only to workspace users who can use it', function (bool $canReconnect): void {
     $post = instagramFirstCommentDraft(Platform::Instagram, ContentType::InstagramFeed);
     $post->socialAccount->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish']]);
     $post->update(['meta' => ['thread_replies' => ['A saved comment']]]);
@@ -198,7 +198,7 @@ test('the instagram first comment reconnect action is shown only to workspace us
     $page->assertNoJavaScriptErrors();
 })->with(['workspace owner' => true, 'workspace member' => false]);
 
-test('the composer applies first comment support separately for the two instagram login variants', function (bool $facebookEnabled) {
+test('the composer applies first comment support separately for the two instagram login variants', function (bool $facebookEnabled): void {
     $draft = instagramFirstCommentDraft(Platform::Instagram, ContentType::InstagramFeed);
     $instagram = $draft->socialAccount;
     $facebookScopes = data_get(configWith('trypost', ['INSTAGRAM_FACEBOOK_SCOPES' => '']), 'platforms.instagram-facebook.scopes');

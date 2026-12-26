@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Mail::fake();
     config(['trypost.self_hosted' => true]);
 
@@ -33,13 +33,13 @@ beforeEach(function () {
 });
 
 // Index tests
-test('members index requires authentication', function () {
+test('members index requires authentication', function (): void {
     $response = $this->get(route('app.members'));
 
     $response->assertRedirect(route('login'));
 });
 
-test('members page shows members and invites', function () {
+test('members page shows members and invites', function (): void {
     Invite::factory()->create([
         'account_id' => $this->account->id,
         'invited_by' => $this->user->id,
@@ -63,7 +63,7 @@ test('members page shows members and invites', function () {
 });
 
 // Store invite tests
-test('store invite requires authentication', function () {
+test('store invite requires authentication', function (): void {
     $response = $this->post(route('app.invites.store'), [
         'email' => 'test@example.com',
         ...membershipPivot('member'),
@@ -72,7 +72,7 @@ test('store invite requires authentication', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('store invite creates invite and sends email', function () {
+test('store invite creates invite and sends email', function (): void {
     $response = $this->actingAs($this->user)->post(route('app.invites.store'), [
         'email' => 'newmember@example.com',
         ...membershipPivot('member'),
@@ -88,7 +88,7 @@ test('store invite creates invite and sends email', function () {
     Mail::assertQueued(WorkspaceInviteMail::class);
 });
 
-test('store invite blocks an email that already belongs to a registered user', function () {
+test('store invite blocks an email that already belongs to a registered user', function (): void {
     User::factory()->create(['email' => 'existing@example.com']);
 
     $response = $this->actingAs($this->user)->post(route('app.invites.store'), [
@@ -101,7 +101,7 @@ test('store invite blocks an email that already belongs to a registered user', f
     Mail::assertNothingQueued();
 });
 
-test('store invite requires both access flags', function () {
+test('store invite requires both access flags', function (): void {
     $this->actingAs($this->user)->post(route('app.invites.store'), [
         'email' => 'newmember@example.com',
     ])->assertSessionHasErrors(['is_admin', 'requires_approval']);
@@ -109,7 +109,7 @@ test('store invite requires both access flags', function () {
     $this->assertDatabaseMissing('invites', ['email' => 'newmember@example.com']);
 });
 
-test('store invite persists the chosen access', function () {
+test('store invite persists the chosen access', function (): void {
     $this->actingAs($this->user)->post(route('app.invites.store'), [
         'email' => 'approval@example.com',
         'is_admin' => '0',
@@ -122,7 +122,7 @@ test('store invite persists the chosen access', function () {
         ->and($invite->requires_approval)->toBeTrue();
 });
 
-test('an admin invite never needs approval', function () {
+test('an admin invite never needs approval', function (): void {
     $this->actingAs($this->user)->post(route('app.invites.store'), [
         'email' => 'admin@example.com',
         'is_admin' => '1',
@@ -135,7 +135,7 @@ test('an admin invite never needs approval', function () {
         ->and($invite->requires_approval)->toBeFalse();
 });
 
-test('store invite fails if invite already exists', function () {
+test('store invite fails if invite already exists', function (): void {
     Invite::factory()->create([
         'account_id' => $this->account->id,
         'invited_by' => $this->user->id,
@@ -151,7 +151,7 @@ test('store invite fails if invite already exists', function () {
     $response->assertSessionHasErrors('email');
 });
 
-test('store invite fails if user is already member', function () {
+test('store invite fails if user is already member', function (): void {
     $member = User::factory()->create([
         'account_id' => $this->account->id,
     ]);
@@ -166,7 +166,7 @@ test('store invite fails if user is already member', function () {
 });
 
 // Destroy invite tests
-test('destroy invite requires authentication', function () {
+test('destroy invite requires authentication', function (): void {
     $invite = Invite::factory()->create([
         'account_id' => $this->account->id,
         'invited_by' => $this->user->id,
@@ -178,7 +178,7 @@ test('destroy invite requires authentication', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('destroy invite deletes invite', function () {
+test('destroy invite deletes invite', function (): void {
     $invite = Invite::factory()->create([
         'account_id' => $this->account->id,
         'invited_by' => $this->user->id,
@@ -191,7 +191,7 @@ test('destroy invite deletes invite', function () {
     expect(Invite::find($invite->id))->toBeNull();
 });
 
-test('destroy invite returns 404 for other account invite', function () {
+test('destroy invite returns 404 for other account invite', function (): void {
     $otherAccount = Account::factory()->create();
     $invite = Invite::factory()->create([
         'account_id' => $otherAccount->id,
@@ -204,7 +204,7 @@ test('destroy invite returns 404 for other account invite', function () {
 });
 
 // Remove member tests
-test('remove member requires authentication', function () {
+test('remove member requires authentication', function (): void {
     $member = User::factory()->create([
         'account_id' => $this->account->id,
     ]);
@@ -215,7 +215,7 @@ test('remove member requires authentication', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('remove member removes user from workspace', function () {
+test('remove member removes user from workspace', function (): void {
     $member = User::factory()->create([
         'account_id' => $this->account->id,
     ]);
@@ -227,7 +227,7 @@ test('remove member removes user from workspace', function () {
     expect($this->workspace->hasMember($member))->toBeFalse();
 });
 
-test('remove member deletes stranded members', function () {
+test('remove member deletes stranded members', function (): void {
     [
         'member' => $member,
     ] = strandedMemberOnSharedAccount(
@@ -243,7 +243,7 @@ test('remove member deletes stranded members', function () {
     expect(User::find($member->id))->toBeNull();
 });
 
-test('remove member fails for owner', function () {
+test('remove member fails for owner', function (): void {
     $response = $this->actingAs($this->user)->delete(route('app.members.remove', $this->user));
 
     $response->assertSessionHasErrors('member');
@@ -257,14 +257,14 @@ function inviteControllerMemberFlags(Workspace $workspace, User $member): array
     return ['is_admin' => (bool) $pivot->is_admin, 'requires_approval' => (bool) $pivot->requires_approval];
 }
 
-test('update member requires authentication', function () {
+test('update member requires authentication', function (): void {
     $member = workspaceMember($this->workspace);
 
     $this->put(route('app.members.update', $member), membershipPivot('admin'))
         ->assertRedirect(route('login'));
 });
 
-test('update member makes a member an admin', function () {
+test('update member makes a member an admin', function (): void {
     $member = workspaceMember($this->workspace);
 
     $this->actingAs($this->user)
@@ -275,7 +275,7 @@ test('update member makes a member an admin', function () {
     expect(inviteControllerMemberFlags($this->workspace, $member))->toBe(['is_admin' => true, 'requires_approval' => false]);
 });
 
-test('update member makes a member need approval', function () {
+test('update member makes a member need approval', function (): void {
     $member = workspaceMember($this->workspace);
 
     $this->actingAs($this->user)
@@ -285,7 +285,7 @@ test('update member makes a member need approval', function () {
     expect(inviteControllerMemberFlags($this->workspace, $member))->toBe(['is_admin' => false, 'requires_approval' => true]);
 });
 
-test('an admin is never stored as needing approval', function () {
+test('an admin is never stored as needing approval', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
 
     $this->actingAs($this->user)
@@ -295,7 +295,7 @@ test('an admin is never stored as needing approval', function () {
     expect(inviteControllerMemberFlags($this->workspace, $member))->toBe(['is_admin' => true, 'requires_approval' => false]);
 });
 
-test('an admin cannot change their own access', function () {
+test('an admin cannot change their own access', function (): void {
     $admin = workspaceMember($this->workspace, 'admin');
 
     $this->actingAs($admin)
@@ -305,7 +305,7 @@ test('an admin cannot change their own access', function () {
     expect(inviteControllerMemberFlags($this->workspace, $admin))->toBe(['is_admin' => true, 'requires_approval' => false]);
 });
 
-test('an admin cannot remove themselves', function () {
+test('an admin cannot remove themselves', function (): void {
     $admin = User::factory()->create([
         'account_id' => $this->account->id,
     ]);
@@ -318,7 +318,7 @@ test('an admin cannot remove themselves', function () {
     expect($this->workspace->members()->where('user_id', $admin->id)->exists())->toBeTrue();
 });
 
-test('removing admin access revokes the member api keys', function () {
+test('removing admin access revokes the member api keys', function (): void {
     $member = workspaceMember($this->workspace, 'admin');
     $result = $member->createToken('Admin Key');
     $token = AccessToken::query()->findOrFail($result->token->id);
@@ -332,7 +332,7 @@ test('removing admin access revokes the member api keys', function () {
         ->and($token->fresh()->revoked)->toBeTrue();
 });
 
-test('requiring approval keeps mcp oauth grants and still lets the member write posts', function () {
+test('requiring approval keeps mcp oauth grants and still lets the member write posts', function (): void {
     $member = workspaceMember($this->workspace);
     $oauth = mcpAccessToken($member, mcpOauthClient(), $this->workspace);
     $refreshTokenId = (string) Str::uuid();
@@ -353,7 +353,7 @@ test('requiring approval keeps mcp oauth grants and still lets the member write 
         ->and($member->fresh()->can('publishDirectly', $this->workspace))->toBeFalse();
 });
 
-test('the account owner cannot be demoted', function () {
+test('the account owner cannot be demoted', function (): void {
     $admin = workspaceMember($this->workspace, 'admin');
 
     $this->actingAs($admin)
@@ -365,7 +365,7 @@ test('the account owner cannot be demoted', function () {
         ->and(inviteControllerMemberFlags($this->workspace, $this->user))->toBe(['is_admin' => true, 'requires_approval' => false]);
 });
 
-test('update member validates both flags', function () {
+test('update member validates both flags', function (): void {
     $member = workspaceMember($this->workspace);
 
     $this->actingAs($this->user)
@@ -373,7 +373,7 @@ test('update member validates both flags', function () {
         ->assertSessionHasErrors(['is_admin', 'requires_approval']);
 });
 
-test('update member requires team management', function () {
+test('update member requires team management', function (): void {
     $member = workspaceMember($this->workspace);
     $nonAdmin = workspaceMember($this->workspace);
 
@@ -382,7 +382,7 @@ test('update member requires team management', function () {
         ->assertForbidden();
 });
 
-test('update member is forbidden before validation for non admins', function () {
+test('update member is forbidden before validation for non admins', function (): void {
     $member = workspaceMember($this->workspace);
     $nonAdmin = workspaceMember($this->workspace);
 
@@ -391,13 +391,13 @@ test('update member is forbidden before validation for non admins', function () 
         ->assertForbidden();
 });
 
-test('store invite validates email is required', function () {
+test('store invite validates email is required', function (): void {
     $response = $this->actingAs($this->user)->post(route('app.invites.store'), []);
 
     $response->assertSessionHasErrors('email');
 });
 
-test('store invite validates email format', function () {
+test('store invite validates email format', function (): void {
     $response = $this->actingAs($this->user)->post(route('app.invites.store'), [
         'email' => 'not-an-email',
     ]);
@@ -405,7 +405,7 @@ test('store invite validates email format', function () {
     $response->assertSessionHasErrors('email');
 });
 
-test('update member of a user outside the workspace is not found and revokes nothing', function () {
+test('update member of a user outside the workspace is not found and revokes nothing', function (): void {
     $stranger = User::factory()->create();
     $result = $stranger->createToken('Stranger Key');
     $token = AccessToken::query()->findOrFail($result->token->id);
@@ -418,7 +418,7 @@ test('update member of a user outside the workspace is not found and revokes not
     expect($token->fresh()->revoked)->toBeFalse();
 });
 
-test('inviting a member tracks admin and approval flags', function () {
+test('inviting a member tracks admin and approval flags', function (): void {
     enablePostHog();
     Queue::fake([CaptureAccountEvent::class]);
     $admin = workspaceMember($this->workspace, 'admin');
@@ -438,7 +438,7 @@ test('inviting a member tracks admin and approval flags', function () {
         ]);
 });
 
-test('inviting a member still creates and mails the invite when tracking it fails', function () {
+test('inviting a member still creates and mails the invite when tracking it fails', function (): void {
     enablePostHog();
     failDispatchOf(CaptureAccountEvent::class);
 

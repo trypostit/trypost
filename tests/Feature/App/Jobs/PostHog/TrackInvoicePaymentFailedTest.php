@@ -10,7 +10,7 @@ use App\Models\User;
 use App\Services\PostHogService;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     enablePostHog();
 
     $this->account = Account::factory()->create(['plan_id' => null]);
@@ -32,7 +32,7 @@ beforeEach(function () {
     ];
 });
 
-test('job is queued on the posthog queue', function () {
+test('job is queued on the posthog queue', function (): void {
     $job = new TrackInvoicePaymentFailed((string) $this->account->id, $this->payload);
 
     expect($job->queue)->toBe('posthog')
@@ -40,7 +40,7 @@ test('job is queued on the posthog queue', function () {
         ->and($job->timeout)->toBe(30);
 });
 
-test('captures invoice.payment_failed with attempt and amount', function () {
+test('captures invoice.payment_failed with attempt and amount', function (): void {
     Queue::fake();
 
     (new TrackInvoicePaymentFailed((string) $this->account->id, $this->payload))
@@ -62,7 +62,7 @@ test('captures invoice.payment_failed with attempt and amount', function () {
     });
 });
 
-test('marks the final attempt when Stripe schedules no retry', function () {
+test('marks the final attempt when Stripe schedules no retry', function (): void {
     $this->payload['data']['object']['next_payment_attempt'] = null;
     Queue::fake();
 
@@ -76,7 +76,7 @@ test('marks the final attempt when Stripe schedules no retry', function () {
     });
 });
 
-test('sends a null amount when the invoice has none', function () {
+test('sends a null amount when the invoice has none', function (): void {
     unset($this->payload['data']['object']['amount_due']);
     Queue::fake();
 
@@ -86,7 +86,7 @@ test('sends a null amount when the invoice has none', function () {
     Queue::assertPushed(SendEvent::class, fn (SendEvent $job): bool => $job->payload['properties']['amount'] === null);
 });
 
-test('returns silently when the account has no owner', function () {
+test('returns silently when the account has no owner', function (): void {
     $this->account->update(['owner_id' => null]);
     Queue::fake();
 

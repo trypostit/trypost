@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Models\Workspace;
 
-test('workspace metadata creation uses a centered dialog and still saves', function (string $resource, string $routeName, string $table) {
+test('workspace metadata creation uses a centered dialog and still saves', function (string $resource, string $routeName, string $table): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,

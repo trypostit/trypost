@@ -12,7 +12,7 @@ function xLongPostCounter(mixed $page, string $testId): string
     return trim((string) $page->script("document.querySelector('[data-testid=\"{$testId}\"]').textContent"));
 }
 
-test('a premium x card counts against the account limit', function () {
+test('a premium x card counts against the account limit', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));

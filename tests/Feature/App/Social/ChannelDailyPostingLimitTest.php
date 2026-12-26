@@ -6,7 +6,7 @@ use App\Enums\SocialAccount\Platform;
 use App\Models\SocialAccount;
 use App\Support\Social\DailyPostingLimit;
 
-test('every platform has its default daily posting limit', function (Platform $platform, int $limit) {
+test('every platform has its default daily posting limit', function (Platform $platform, int $limit): void {
     $account = SocialAccount::factory()->make(['platform' => $platform]);
 
     expect(DailyPostingLimit::forChannel($account))->toBe($limit);
@@ -28,13 +28,13 @@ test('every platform has its default daily posting limit', function (Platform $p
     [Platform::Discord, 100],
 ]);
 
-test('the default table covers every platform', function () {
+test('the default table covers every platform', function (): void {
     foreach (Platform::cases() as $platform) {
         expect(config("trypost.platforms.{$platform->value}"))->toHaveKey('daily_post_limit');
     }
 });
 
-test('only a verified X account gets the verified limit', function (SocialAccount $account, int $limit) {
+test('only a verified X account gets the verified limit', function (SocialAccount $account, int $limit): void {
     expect(DailyPostingLimit::forChannel($account))->toBe($limit);
 })->with([
     'a verified X account' => fn () => [SocialAccount::factory()->x()->make(['meta' => ['x_verified_type' => 'blue']]), 100],
@@ -45,7 +45,7 @@ test('only a verified X account gets the verified limit', function (SocialAccoun
     'an Instagram account with a verified badge in its meta' => fn () => [SocialAccount::factory()->instagram()->make(['meta' => ['x_verified_type' => 'blue']]), 50],
 ]);
 
-test('the limit follows config', function () {
+test('the limit follows config', function (): void {
     $account = SocialAccount::factory()->tiktok()->make();
 
     config(['trypost.platforms.tiktok.daily_post_limit' => 3]);

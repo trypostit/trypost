@@ -15,7 +15,7 @@ use App\Support\Social\ThreadProgress;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     Bus::fake([PublishToSocialPlatform::class]);
 
@@ -24,7 +24,7 @@ beforeEach(function () {
     $this->post = Post::factory()->forAccount($channel)->failed()->create(['user_id' => $owner->id]);
 });
 
-test('posts:retry queues a failed post once confirmed', function () {
+test('posts:retry queues a failed post once confirmed', function (): void {
     $this->artisan('posts:retry', ['post' => $this->post->id])
         ->expectsConfirmation('Queue a publish attempt for this post?', 'yes')
         ->expectsOutput('A publish attempt was queued.')
@@ -34,7 +34,7 @@ test('posts:retry queues a failed post once confirmed', function () {
     Bus::assertDispatchedTimes(PublishToSocialPlatform::class, 1);
 });
 
-test('posts:retry leaves the post alone when the confirmation is declined', function () {
+test('posts:retry leaves the post alone when the confirmation is declined', function (): void {
     $this->artisan('posts:retry', ['post' => $this->post->id])
         ->expectsConfirmation('Queue a publish attempt for this post?', 'no')
         ->assertSuccessful();
@@ -43,7 +43,7 @@ test('posts:retry leaves the post alone when the confirmation is declined', func
     Bus::assertNotDispatched(PublishToSocialPlatform::class);
 });
 
-test('posts:retry refuses a post that is not a failure, and one that does not exist', function () {
+test('posts:retry refuses a post that is not a failure, and one that does not exist', function (): void {
     $this->post->forceFill(['status' => PostStatus::Draft])->save();
 
     $this->artisan('posts:retry', ['post' => $this->post->id])
@@ -55,7 +55,7 @@ test('posts:retry refuses a post that is not a failure, and one that does not ex
         ->assertFailed();
 });
 
-test('posts:retry asks about the Instagram first comment and retries once it is confirmed missing', function () {
+test('posts:retry asks about the Instagram first comment and retries once it is confirmed missing', function (): void {
     $owner = workspaceOwner();
     $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $owner->current_workspace_id]);
     $post = Post::factory()->forAccount($instagram)->failed()->create(['user_id' => $owner->id]);
@@ -72,7 +72,7 @@ test('posts:retry asks about the Instagram first comment and retries once it is 
     Bus::assertDispatchedTimes(PublishToSocialPlatform::class, 1);
 });
 
-test('posts:retry asks whether an X post X never confirmed is missing before sending it again', function (string $answer, bool $retried) {
+test('posts:retry asks whether an X post X never confirmed is missing before sending it again', function (string $answer, bool $retried): void {
     $owner = workspaceOwner();
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $owner->current_workspace_id]);
     $post = Post::factory()->forAccount($x)->failed()->create(['user_id' => $owner->id]);
@@ -88,7 +88,7 @@ test('posts:retry asks whether an X post X never confirmed is missing before sen
     'not confirmed' => ['no', false],
 ]);
 
-test('posts:retry asks about the Pin on Pinterest and retries once it is confirmed missing', function () {
+test('posts:retry asks about the Pin on Pinterest and retries once it is confirmed missing', function (): void {
     $owner = workspaceOwner();
     $pinterest = SocialAccount::factory()->pinterest()->create(['workspace_id' => $owner->current_workspace_id]);
     $post = Post::factory()->forAccount($pinterest)->failed()->create(['user_id' => $owner->id]);
@@ -102,7 +102,7 @@ test('posts:retry asks about the Pin on Pinterest and retries once it is confirm
     Bus::assertDispatchedTimes(PublishToSocialPlatform::class, 1);
 });
 
-test('posts:retry fails when the Pin is not confirmed missing on Pinterest', function () {
+test('posts:retry fails when the Pin is not confirmed missing on Pinterest', function (): void {
     $owner = workspaceOwner();
     $pinterest = SocialAccount::factory()->pinterest()->create(['workspace_id' => $owner->current_workspace_id]);
     $post = Post::factory()->forAccount($pinterest)->failed()->create(['user_id' => $owner->id]);
@@ -115,7 +115,7 @@ test('posts:retry fails when the Pin is not confirmed missing on Pinterest', fun
     Bus::assertNotDispatched(PublishToSocialPlatform::class);
 });
 
-test('posts:retry refuses a post held by a block before asking anything', function () {
+test('posts:retry refuses a post held by a block before asking anything', function (): void {
     $this->post->user->forceFill(['blocked_at' => now()])->save();
 
     $this->artisan('posts:retry', ['post' => $this->post->id])
@@ -125,7 +125,7 @@ test('posts:retry refuses a post held by a block before asking anything', functi
     Bus::assertNotDispatched(PublishToSocialPlatform::class);
 });
 
-test('posts:retry refuses an Instagram comment pending on a post that never went live, before asking', function () {
+test('posts:retry refuses an Instagram comment pending on a post that never went live, before asking', function (): void {
     $this->post->forceFill(['error_context' => [PublishCheckpoint::INSTAGRAM_COMMENT_PENDING => true]])->save();
 
     $this->artisan('posts:retry', ['post' => $this->post->id])
@@ -133,7 +133,7 @@ test('posts:retry refuses an Instagram comment pending on a post that never went
         ->assertFailed();
 });
 
-test('posts:retry shows what it will retry, and fails when the Instagram comment is not confirmed missing', function () {
+test('posts:retry shows what it will retry, and fails when the Instagram comment is not confirmed missing', function (): void {
     $this->post->forceFill(['error_message' => 'Rate limited', 'error_context' => [
         ThreadProgress::KEY => [['hash' => 'root', 'id' => 'published-media']],
         PublishCheckpoint::INSTAGRAM_COMMENT_PENDING => true,
@@ -147,7 +147,7 @@ test('posts:retry shows what it will retry, and fails when the Instagram comment
     Bus::assertNotDispatched(PublishToSocialPlatform::class);
 });
 
-test('posts:retry resumes a post refused for balance that holds only its uploaded X media', function (ErrorCategory $category, string $mode) {
+test('posts:retry resumes a post refused for balance that holds only its uploaded X media', function (ErrorCategory $category, string $mode): void {
     $channel = SocialAccount::factory()->x()->create(['workspace_id' => $this->post->workspace_id]);
     $post = Post::factory()->forAccount($channel)->failed()->create([
         'user_id' => $this->post->user_id,

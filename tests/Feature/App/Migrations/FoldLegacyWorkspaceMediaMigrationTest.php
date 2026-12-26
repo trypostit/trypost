@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 
     $this->migration = require database_path('migrations/2026_10_02_205527_fold_legacy_workspace_media_into_library.php');
@@ -32,7 +32,7 @@ function legacyWorkspaceMedia(Workspace $workspace, array $legacy): Media
     return $media;
 }
 
-test('ai images join the library with a workspace owner, including rows stored with the class name', function () {
+test('ai images join the library with a workspace owner, including rows stored with the class name', function (): void {
     $classNamed = legacyWorkspaceMedia($this->workspace, ['collection' => 'ai-generated', 'mediable_type' => 'App\\Models\\Workspace', 'workspace_id' => null]);
     $aliased = legacyWorkspaceMedia($this->workspace, ['collection' => 'ai-generated']);
     $logo = legacyWorkspaceMedia($this->workspace, ['collection' => 'logo']);
@@ -54,7 +54,7 @@ test('ai images join the library with a workspace owner, including rows stored w
         ->and($row($gone))->toEqual(['collection' => 'ai-generated', 'mediable_type' => 'App\\Models\\Workspace', 'workspace_id' => null]);
 });
 
-test('once folded, the adoption copies a referenced ai image onto its post and deletes the unreferenced one', function () {
+test('once folded, the adoption copies a referenced ai image onto its post and deletes the unreferenced one', function (): void {
     $used = legacyWorkspaceMedia($this->workspace, ['collection' => 'ai-generated', 'mediable_type' => 'App\\Models\\Workspace', 'workspace_id' => null]);
     $unused = legacyWorkspaceMedia($this->workspace, ['collection' => 'ai-generated']);
     $post = Post::factory()->scheduled()->create([

@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
@@ -23,13 +23,13 @@ beforeEach(function () {
     fakePublicDns();
 });
 
-test('mastodon connect page can be rendered', function () {
+test('mastodon connect page can be rendered', function (): void {
     $response = $this->actingAs($this->user)->get(route('app.social.mastodon.connect'));
 
     $response->assertOk();
 });
 
-test('user can initiate mastodon oauth flow', function () {
+test('user can initiate mastodon oauth flow', function (): void {
     Http::fake([
         'https://mastodon.social/api/v1/apps' => Http::response([
             'client_id' => 'test-client-id',
@@ -54,7 +54,7 @@ test('user can initiate mastodon oauth flow', function () {
     Http::assertSent(fn (ClientRequest $request): bool => $request['scopes'] === 'read:accounts read:statuses write:statuses write:media');
 });
 
-test('mastodon registers and authorizes with the scopes the install configures, plus what connecting and publishing need', function () {
+test('mastodon registers and authorizes with the scopes the install configures, plus what connecting and publishing need', function (): void {
     config(['trypost.platforms.mastodon.scopes' => ['read:accounts', 'read:statuses']]);
     Http::fake([
         'https://mastodon.social/api/v1/apps' => Http::response([
@@ -71,7 +71,7 @@ test('mastodon registers and authorizes with the scopes the install configures, 
     Http::assertSent(fn (ClientRequest $request): bool => $request['scopes'] === 'read:accounts read:statuses write:statuses write:media');
 });
 
-test('a stale Inertia form registers the Mastodon app with its scopes and reconnects the original channel', function () {
+test('a stale Inertia form registers the Mastodon app with its scopes and reconnects the original channel', function (): void {
     $account = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
     $returnTo = route('app.posts.index', absolute: false);
     $this->actingAs($this->user)->get(route('app.social.mastodon.connect', ['return_to' => $returnTo, 'reconnect' => $account->id, 'switch' => '1']))->assertOk();
@@ -112,7 +112,7 @@ test('a stale Inertia form registers the Mastodon app with its scopes and reconn
     expect($other->socialAccounts()->exists())->toBeFalse();
 });
 
-test('mastodon checks permission in the workspace where the instance form opened before registering', function () {
+test('mastodon checks permission in the workspace where the instance form opened before registering', function (): void {
     $foreign = Workspace::factory()->create();
     startSocialConnect($foreign, Platform::Mastodon);
     session()->forget(PendingConnection::SESSION_KEY.'.requested_scopes');
@@ -126,7 +126,7 @@ test('mastodon checks permission in the workspace where the instance form opened
     Http::assertNothingSent();
 });
 
-test('user cannot connect to invalid mastodon instance', function () {
+test('user cannot connect to invalid mastodon instance', function (): void {
     Http::fake([
         'https://invalid-instance.com/api/v1/apps' => Http::response([], 404),
     ]);
@@ -139,7 +139,7 @@ test('user cannot connect to invalid mastodon instance', function () {
     $response->assertSessionHasErrors('instance');
 });
 
-test('mastodon oauth callback creates account', function () {
+test('mastodon oauth callback creates account', function (): void {
     // Setup session as if OAuth flow was initiated
     startSocialConnect($this->workspace->id, Platform::Mastodon);
     session([
@@ -186,7 +186,7 @@ test('mastodon oauth callback creates account', function () {
     expect($account->scopes)->toBe(['read:accounts', 'read:statuses', 'write:statuses', 'write:media']);
 });
 
-test('mastodon callback fails with invalid state', function () {
+test('mastodon callback fails with invalid state', function (): void {
     startSocialConnect($this->workspace->id, Platform::Mastodon);
     session([
         'mastodon_instance' => 'https://mastodon.social',
@@ -208,7 +208,7 @@ test('mastodon callback fails with invalid state', function () {
     ]);
 });
 
-test('mastodon callback fails with expired session', function () {
+test('mastodon callback fails with expired session', function (): void {
     // No session data - simulating expired session
 
     $response = $this->actingAs($this->user)->get(route('app.social.mastodon.callback', [
@@ -221,7 +221,7 @@ test('mastodon callback fails with expired session', function () {
     expect(socialConnectFailure())->toBeNull();
 });
 
-test('user can connect multiple mastodon accounts', function () {
+test('user can connect multiple mastodon accounts', function (): void {
 
     SocialAccount::factory()->mastodon()->create([
         'workspace_id' => $this->workspace->id,
@@ -260,7 +260,7 @@ test('user can connect multiple mastodon accounts', function () {
     expect($this->workspace->socialAccounts()->where('platform', Platform::Mastodon)->count())->toBe(2);
 });
 
-test('mastodon connection validates instance url', function () {
+test('mastodon connection validates instance url', function (): void {
     $response = $this->actingAs($this->user)->post(route('app.social.mastodon.authorize'), [
         'instance' => 'not-a-valid-url',
     ]);
@@ -268,7 +268,7 @@ test('mastodon connection validates instance url', function () {
     $response->assertSessionHasErrors('instance');
 });
 
-test('mastodon works with custom instances', function () {
+test('mastodon works with custom instances', function (): void {
     Http::fake([
         'https://techhub.social/api/v1/apps' => Http::response([
             'client_id' => 'custom-client-id',
@@ -289,7 +289,7 @@ test('mastodon works with custom instances', function () {
     expect(session('mastodon_instance'))->toBe('https://techhub.social');
 });
 
-test('mastodon callback reconnects the original card', function () {
+test('mastodon callback reconnects the original card', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Mastodon,
@@ -335,7 +335,7 @@ test('mastodon callback reconnects the original card', function () {
         ->and($account->fresh()->status)->toBe(Status::Connected);
 });
 
-test('mastodon reconnect that authorizes another account says so instead of connecting', function () {
+test('mastodon reconnect that authorizes another account says so instead of connecting', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Mastodon,
@@ -377,7 +377,7 @@ test('mastodon reconnect that authorizes another account says so instead of conn
         ->and($account->fresh()->platform_user_id)->toBe('123456789');
 });
 
-test('mastodon refuses an instance on a private network without calling it', function (string $instance) {
+test('mastodon refuses an instance on a private network without calling it', function (string $instance): void {
     Http::fake(['*' => Http::response(['client_id' => 'leaked-id', 'client_secret' => 'leaked-secret'])]);
 
     $this->actingAs($this->user)
@@ -393,7 +393,7 @@ test('mastodon refuses an instance on a private network without calling it', fun
     'private range' => 'https://10.0.0.5',
 ]);
 
-test('mastodon refuses an instance whose host resolves to a private address', function () {
+test('mastodon refuses an instance whose host resolves to a private address', function (): void {
     fakePublicDns('10.0.0.7');
     Http::fake(['*' => Http::response(['client_id' => 'leaked-id', 'client_secret' => 'leaked-secret'])]);
 
@@ -405,7 +405,7 @@ test('mastodon refuses an instance whose host resolves to a private address', fu
     Http::assertNothingSent();
 });
 
-test('mastodon connects an internal instance when the install allows private networks', function () {
+test('mastodon connects an internal instance when the install allows private networks', function (): void {
     config()->set('trypost.security.allow_private_network', true);
 
     Http::fake([
@@ -421,7 +421,7 @@ test('mastodon connects an internal instance when the install allows private net
     expect($response->headers->get('Location'))->toStartWith('https://10.0.0.5/oauth/authorize');
 });
 
-test('mastodon connect errors are shown in the user language', function () {
+test('mastodon connect errors are shown in the user language', function (): void {
     $this->user->update(['locale' => Locale::PortugueseBrazil]);
     fakePublicDns();
     Http::fake(['https://mastodon.example/api/v1/apps' => Http::response([], 500)]);
@@ -437,7 +437,7 @@ test('mastodon connect errors are shown in the user language', function () {
         ->assertSessionHasErrors(['instance' => 'Erro ao conectar à instância do Mastodon.']);
 });
 
-test('a token without reported scopes keeps only the scopes sent to Mastodon at consent', function () {
+test('a token without reported scopes keeps only the scopes sent to Mastodon at consent', function (): void {
     $this->actingAs($this->user);
     $scopes = ['read:accounts', 'write:statuses', 'write:media'];
     config(['trypost.platforms.mastodon.scopes' => $scopes]);

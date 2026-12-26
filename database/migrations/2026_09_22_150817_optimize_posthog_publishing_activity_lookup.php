@@ -13,11 +13,11 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::table('workspaces', function (Blueprint $table) {
+        Schema::table('workspaces', function (Blueprint $table): void {
             $table->index(['account_id', 'id']);
         });
 
-        Schema::table('post_platforms', function (Blueprint $table) {
+        Schema::table('post_platforms', function (Blueprint $table): void {
             $table->index(['post_id', 'status', 'published_at']);
         });
     }
@@ -27,19 +27,19 @@ return new class extends Migration
      */
     public function down(): void
     {
-        Schema::table('post_platforms', function (Blueprint $table) {
+        Schema::table('post_platforms', function (Blueprint $table): void {
             $table->dropIndex(['post_id', 'status', 'published_at']);
         });
 
-        Schema::table('workspaces', function (Blueprint $table) {
+        Schema::table('workspaces', function (Blueprint $table): void {
             $table->dropForeign(['account_id']);
         });
 
-        Schema::table('workspaces', function (Blueprint $table) {
+        Schema::table('workspaces', function (Blueprint $table): void {
             $table->dropIndex(['account_id', 'id']);
         });
 
-        Schema::table('workspaces', function (Blueprint $table) {
+        Schema::table('workspaces', function (Blueprint $table): void {
             $table->foreign('account_id')->references('id')->on('accounts')->cascadeOnDelete();
         });
     }

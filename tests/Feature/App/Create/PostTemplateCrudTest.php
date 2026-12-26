@@ -21,7 +21,7 @@ function templatePayload(array $overrides = []): array
     ];
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     $owner = User::factory()->create();
@@ -34,7 +34,7 @@ beforeEach(function () {
     subscribeAccount($owner->account);
 });
 
-test('storing a personal template redirects to the personal list', function () {
+test('storing a personal template redirects to the personal list', function (): void {
     $this->actingAs($this->alice)->post(route('app.create.templates.store'), templatePayload())
         ->assertRedirect(route('app.create.templates.index', ['view' => 'personal']));
 
@@ -46,7 +46,7 @@ test('storing a personal template redirects to the personal list', function () {
         ->and($template->title)->toBe('Launch day');
 });
 
-test('store validation rejects missing fields, long bodies and unknown visibilities', function () {
+test('store validation rejects missing fields, long bodies and unknown visibilities', function (): void {
     $this->actingAs($this->alice)->post(route('app.create.templates.store'), templatePayload(['title' => '']))->assertSessionHasErrors('title');
     $this->actingAs($this->alice)->post(route('app.create.templates.store'), templatePayload(['body' => '']))->assertSessionHasErrors('body');
     $this->actingAs($this->alice)->post(route('app.create.templates.store'), templatePayload(['body' => Str::repeat('a', 10001)]))->assertSessionHasErrors('body');
@@ -55,7 +55,7 @@ test('store validation rejects missing fields, long bodies and unknown visibilit
     expect(PostTemplate::query()->count())->toBe(0);
 });
 
-test('the creator updates every field including visibility', function () {
+test('the creator updates every field including visibility', function (): void {
     $template = PostTemplate::factory()->personal($this->alice)->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->alice)->put(route('app.create.templates.update', $template), templatePayload(['visibility' => 'team', 'title' => 'Renamed']))
@@ -70,7 +70,7 @@ test('the creator updates every field including visibility', function () {
         ->and($template->visibility)->toBe(Visibility::Team);
 });
 
-test('another member can edit a team template', function () {
+test('another member can edit a team template', function (): void {
     $template = PostTemplate::factory()->team()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->alice->id]);
 
     $this->actingAs($this->bob)->put(route('app.create.templates.update', $template), templatePayload(['visibility' => 'team', 'title' => 'Edited by Bob']))
@@ -80,7 +80,7 @@ test('another member can edit a team template', function () {
         ->and($template->fresh()->user_id)->toBe($this->alice->id);
 });
 
-test('another member can delete a team template but not a teammate personal one', function () {
+test('another member can delete a team template but not a teammate personal one', function (): void {
     $team = PostTemplate::factory()->team()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->alice->id]);
     $personal = PostTemplate::factory()->personal($this->alice)->create(['workspace_id' => $this->workspace->id]);
 
@@ -90,7 +90,7 @@ test('another member can delete a team template but not a teammate personal one'
     expect(PostTemplate::query()->pluck('id')->all())->toBe([$personal->id]);
 });
 
-test('only the creator changes visibility', function () {
+test('only the creator changes visibility', function (): void {
     $template = PostTemplate::factory()->team()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->alice->id]);
 
     $this->actingAs($this->bob)->put(route('app.create.templates.update', $template), templatePayload(['visibility' => 'personal']))
@@ -100,7 +100,7 @@ test('only the creator changes visibility', function () {
         ->and($template->fresh()->title)->toBe($template->title);
 });
 
-test('duplicating a custom template adds the copy suffix and redirects to the target scope', function () {
+test('duplicating a custom template adds the copy suffix and redirects to the target scope', function (): void {
     $source = PostTemplate::factory()->personal($this->alice)->create(['workspace_id' => $this->workspace->id, 'title' => 'Weekly recap']);
 
     $this->actingAs($this->alice)->post(route('app.create.templates.duplicate', $source), ['visibility' => 'team'])
@@ -114,7 +114,7 @@ test('duplicating a custom template adds the copy suffix and redirects to the ta
         ->and($copy->body)->toBe($source->body);
 });
 
-test('duplicating a library template copies the strings of the actor locale', function () {
+test('duplicating a library template copies the strings of the actor locale', function (): void {
     $user = workspaceMember($this->workspace, 'member', ['locale' => Locale::PortugueseBrazil]);
     app()->setLocale('pt-BR');
     $title = __('template_library.origin_story.title');
@@ -135,7 +135,7 @@ test('duplicating a library template copies the strings of the actor locale', fu
         ->and($copy->visibility)->toBe(Visibility::Personal);
 });
 
-test('no write sets a success flash', function () {
+test('no write sets a success flash', function (): void {
     $template = PostTemplate::factory()->team()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->alice->id]);
     $this->actingAs($this->alice);
 
@@ -146,7 +146,7 @@ test('no write sets a success flash', function () {
     $this->delete(route('app.create.templates.destroy', $template))->assertSessionMissing('flash')->assertSessionMissing('success');
 });
 
-test('the same routes answer JSON when the request expects it', function () {
+test('the same routes answer JSON when the request expects it', function (): void {
     $this->actingAs($this->alice);
 
     $created = $this->postJson(route('app.create.templates.store'), templatePayload())
@@ -183,7 +183,7 @@ test('the same routes answer JSON when the request expects it', function () {
     $this->postJson(route('app.create.templates.duplicate', $aliceOnly), ['visibility' => 'team'])->assertForbidden();
 });
 
-test('a user outside the workspace is forbidden on every write endpoint', function () {
+test('a user outside the workspace is forbidden on every write endpoint', function (): void {
     $outsider = workspaceOutsider($this->workspace);
     $template = PostTemplate::factory()->team()->create(['workspace_id' => $this->workspace->id]);
     $this->actingAs($outsider);
@@ -197,7 +197,7 @@ test('a user outside the workspace is forbidden on every write endpoint', functi
     expect(PostTemplate::query()->count())->toBe(1);
 });
 
-test('a template from another workspace is forbidden on every endpoint', function () {
+test('a template from another workspace is forbidden on every endpoint', function (): void {
     $stranger = User::factory()->create();
     $otherWorkspace = Workspace::factory()->create(['account_id' => $stranger->account_id, 'user_id' => $stranger->id]);
     $foreign = PostTemplate::factory()->team()->create(['workspace_id' => $otherWorkspace->id]);
@@ -210,7 +210,7 @@ test('a template from another workspace is forbidden on every endpoint', functio
     expect($foreign->fresh())->not->toBeNull();
 });
 
-test('a member can duplicate a teammate team template', function () {
+test('a member can duplicate a teammate team template', function (): void {
     $source = PostTemplate::factory()->team()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->alice->id, 'title' => 'Shared']);
 
     $this->actingAs($this->bob)->post(route('app.create.templates.duplicate', $source), ['visibility' => 'personal'])
@@ -223,7 +223,7 @@ test('a member can duplicate a teammate team template', function () {
         ->and($copy->title)->toBe('Shared (copy)');
 });
 
-test('duplicating a custom template uses the actor locale for the suffix', function () {
+test('duplicating a custom template uses the actor locale for the suffix', function (): void {
     $user = workspaceMember($this->workspace, 'member', ['locale' => Locale::PortugueseBrazil]);
     $source = PostTemplate::factory()->team()->create(['workspace_id' => $this->workspace->id, 'title' => 'Recap']);
 
@@ -232,7 +232,7 @@ test('duplicating a custom template uses the actor locale for the suffix', funct
     expect(PostTemplate::query()->where('id', '!=', $source->id)->sole()->title)->toBe('Recap (cópia)');
 });
 
-test('duplicate titles are cut to 120 characters, not width', function () {
+test('duplicate titles are cut to 120 characters, not width', function (): void {
     $title = Str::repeat('日', 120);
     $source = PostTemplate::factory()->team()->create(['workspace_id' => $this->workspace->id, 'title' => $title]);
 
@@ -244,7 +244,7 @@ test('duplicate titles are cut to 120 characters, not width', function () {
         ->and($copy->title)->toBe($title);
 });
 
-test('update and destroy send the visit back where it came from', function () {
+test('update and destroy send the visit back where it came from', function (): void {
     $template = PostTemplate::factory()->team()->create(['workspace_id' => $this->workspace->id]);
     $from = route('app.create.templates.index', ['view' => 'team']);
 
@@ -252,7 +252,7 @@ test('update and destroy send the visit back where it came from', function () {
     $this->actingAs($this->alice)->from($from)->delete(route('app.create.templates.destroy', $template))->assertRedirect($from);
 });
 
-test('the emoji is limited to 16 characters', function () {
+test('the emoji is limited to 16 characters', function (): void {
     $this->actingAs($this->alice)->post(route('app.create.templates.store'), templatePayload(['emoji' => Str::repeat('a', 17)]))->assertSessionHasErrors('emoji');
     $this->actingAs($this->alice)->post(route('app.create.templates.store'), templatePayload(['emoji' => Str::repeat('a', 16)]))->assertSessionDoesntHaveErrors();
 });

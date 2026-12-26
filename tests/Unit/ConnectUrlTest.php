@@ -6,7 +6,7 @@ use App\Enums\SocialAccount\Platform;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
-test('the composer reconnects every network through its connect route, a linkedin page through linkedin', function () {
+test('the composer reconnects every network through its connect route, a linkedin page through linkedin', function (): void {
     $node = (new ExecutableFinder)->find('node');
 
     if ($node === null) {

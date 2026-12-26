@@ -34,7 +34,7 @@ use Illuminate\Support\Facades\Storage;
  * the rows the owner owns, after every write path. Later tasks append their
  * paths to the dataset.
  */
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake(null, ['url' => 'https://cdn.example.com']);
 
     $this->user = User::factory()->create();
@@ -298,7 +298,7 @@ function ownedMediaInvariantWritePaths(): array
     ];
 }
 
-test('the media json ids equal the rows the owner owns', function (string $path) {
+test('the media json ids equal the rows the owner owns', function (string $path): void {
     $owner = ownedMediaInvariantWritePaths()[$path]($this)->fresh();
 
     expect(collect($owner->media)->pluck('id')->all())->toEqualCanonicalizing($owner->ownedMedia->pluck('id')->all())

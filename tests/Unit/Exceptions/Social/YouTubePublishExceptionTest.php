@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Http;
 
 // fromGoogleException tests
 
-test('invalidTitle reason maps to ContentPolicy category', function () {
+test('invalidTitle reason maps to ContentPolicy category', function (): void {
     $e = new Exception('message', 400, null, [['reason' => 'invalidTitle', 'message' => 'title invalid']]);
 
     $exception = YouTubePublishException::fromGoogleException($e);
@@ -23,7 +23,7 @@ test('invalidTitle reason maps to ContentPolicy category', function () {
         ->and($exception->platformErrorCode)->toBe('invalidTitle');
 });
 
-test('uploadLimitExceeded reason maps to RateLimit category', function () {
+test('uploadLimitExceeded reason maps to RateLimit category', function (): void {
     $e = new Exception('message', 403, null, [['reason' => 'uploadLimitExceeded', 'message' => 'limit exceeded']]);
 
     $exception = YouTubePublishException::fromGoogleException($e);
@@ -32,7 +32,7 @@ test('uploadLimitExceeded reason maps to RateLimit category', function () {
         ->and($exception->category)->toBe(ErrorCategory::RateLimit);
 });
 
-test('forbidden reason maps to Permission category', function () {
+test('forbidden reason maps to Permission category', function (): void {
     $e = new Exception('message', 403, null, [['reason' => 'forbidden', 'message' => 'no permission']]);
 
     $exception = YouTubePublishException::fromGoogleException($e);
@@ -41,25 +41,25 @@ test('forbidden reason maps to Permission category', function () {
         ->and($exception->category)->toBe(ErrorCategory::Permission);
 });
 
-test('HTTP 401 throws TokenExpiredException', function () {
+test('HTTP 401 throws TokenExpiredException', function (): void {
     $e = new Exception('Unauthorized', 401, null, [['reason' => 'someReason', 'message' => 'token expired']]);
 
     YouTubePublishException::fromGoogleException($e);
 })->throws(TokenExpiredException::class);
 
-test('authError reason throws TokenExpiredException', function () {
+test('authError reason throws TokenExpiredException', function (): void {
     $e = new Exception('Auth error', 403, null, [['reason' => 'authError', 'message' => 'auth failed']]);
 
     YouTubePublishException::fromGoogleException($e);
 })->throws(TokenExpiredException::class);
 
-test('unauthorized reason throws TokenExpiredException', function () {
+test('unauthorized reason throws TokenExpiredException', function (): void {
     $e = new Exception('Unauthorized', 403, null, [['reason' => 'unauthorized', 'message' => 'not authorized']]);
 
     YouTubePublishException::fromGoogleException($e);
 })->throws(TokenExpiredException::class);
 
-test('an unknown reason shows the message Google sent', function () {
+test('an unknown reason shows the message Google sent', function (): void {
     $e = new Exception('original error message', 400, null, [['reason' => 'someUnknownReason', 'message' => 'original error message']]);
 
     $exception = YouTubePublishException::fromGoogleException($e);
@@ -69,7 +69,7 @@ test('an unknown reason shows the message Google sent', function () {
         ->and($exception->rawResponse)->toBe('original error message');
 });
 
-test('a Google 5xx that reaches the mapper fails as an unconfirmed upload', function (int $status, array $errors) {
+test('a Google 5xx that reaches the mapper fails as an unconfirmed upload', function (int $status, array $errors): void {
     $e = new Exception('<!DOCTYPE html><html lang=en><title>Error 502 (Server Error)!!1</title></html>', $status, null, $errors);
 
     $exception = YouTubePublishException::fromGoogleException($e);
@@ -86,13 +86,13 @@ test('a Google 5xx that reaches the mapper fails as an unconfirmed upload', func
     '504 gateway timeout' => [504, []],
 ]);
 
-test('a 5xx the resumable upload guide does not list as retryable is not a server error', function () {
+test('a 5xx the resumable upload guide does not list as retryable is not a server error', function (): void {
     $e = new Exception('Not implemented', 501, null, [['reason' => 'notImplemented', 'message' => 'Not implemented']]);
 
     expect(YouTubePublishException::isServerError($e))->toBeFalse();
 });
 
-test('a failure without a documented reason never reaches the user message', function () {
+test('a failure without a documented reason never reaches the user message', function (): void {
     $e = new Exception('<!DOCTYPE html><html lang=en><p><b>400.</b> That’s an error.</html>', 400);
 
     $exception = YouTubePublishException::fromGoogleException($e);
@@ -103,7 +103,7 @@ test('a failure without a documented reason never reaches the user message', fun
         ->and($exception->rawResponse)->toContain('<!DOCTYPE html>');
 });
 
-test('platform returns youtube', function () {
+test('platform returns youtube', function (): void {
     $e = new Exception('message', 400, null, [['reason' => 'invalidTitle', 'message' => 'title invalid']]);
 
     $exception = YouTubePublishException::fromGoogleException($e);
@@ -113,7 +113,7 @@ test('platform returns youtube', function () {
 
 // fromApiResponse tests
 
-test('fromApiResponse with invalidTitle reason maps to ContentPolicy', function () {
+test('fromApiResponse with invalidTitle reason maps to ContentPolicy', function (): void {
     $response = Http::response([
         'error' => [
             'code' => 400,
@@ -135,7 +135,7 @@ test('fromApiResponse with invalidTitle reason maps to ContentPolicy', function 
         ->and($exception->platformErrorCode)->toBe('invalidTitle');
 });
 
-test('fromApiResponse with an unknown reason shows the message Google sent', function () {
+test('fromApiResponse with an unknown reason shows the message Google sent', function (): void {
     $response = Http::response([
         'error' => [
             'code' => 400,
@@ -154,7 +154,7 @@ test('fromApiResponse with an unknown reason shows the message Google sent', fun
         ->and($exception->userMessage)->toBe('Something went wrong on YouTube.');
 });
 
-test('only a reason YouTube documents as caused by the user is marked as a network rejection', function (string $reason, int $status, bool $marked) {
+test('only a reason YouTube documents as caused by the user is marked as a network rejection', function (string $reason, int $status, bool $marked): void {
     $fakeResponse = Http::fake(['*' => Http::response([
         'error' => ['code' => $status, 'message' => 'Rejected', 'errors' => [['reason' => $reason, 'message' => 'Rejected']]],
     ], $status)])->post(config('trypost.platforms.youtube.data_api').'/videos');
@@ -172,7 +172,7 @@ test('only a reason YouTube documents as caused by the user is marked as a netwo
     'video body missing from our request' => ['mediaBodyRequired', 400, false],
 ]);
 
-test('a Google exception is marked only for a reason caused by the user', function (string $reason, bool $marked) {
+test('a Google exception is marked only for a reason caused by the user', function (string $reason, bool $marked): void {
     $exception = new Exception('Rejected', 400, null, [['reason' => $reason, 'message' => 'Rejected']]);
 
     expect(YouTubePublishException::fromGoogleException($exception)->isNetworkRejection())->toBe($marked);
@@ -181,14 +181,14 @@ test('a Google exception is marked only for a reason caused by the user', functi
     'our project quota' => ['quotaExceeded', false],
 ]);
 
-test('an unknown reason without a Google message shows the generic message', function () {
+test('an unknown reason without a Google message shows the generic message', function (): void {
     $e = new Exception('{"error":{}}', 400, null, [['reason' => 'someUnknownReason']]);
 
     expect(YouTubePublishException::fromGoogleException($e)->userMessage)
         ->toBe(__('posts.errors.unrecognized_error', ['platform' => Platform::YouTube->label()]));
 });
 
-test('fromApiResponse shows the generic message without a Google message or on a 5xx', function (int $status, array $body) {
+test('fromApiResponse shows the generic message without a Google message or on a 5xx', function (int $status, array $body): void {
     $fakeResponse = Http::fake(['*' => Http::response($body, $status)])
         ->post(config('trypost.platforms.youtube.data_api').'/videos');
 

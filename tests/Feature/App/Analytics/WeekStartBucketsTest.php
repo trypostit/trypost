@@ -13,7 +13,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia as Assert;
 
-test('weekly buckets follow the given week start whatever the language', function (string $locale, WeekStart $weekStart, string $firstEnd, string $secondStart) {
+test('weekly buckets follow the given week start whatever the language', function (string $locale, WeekStart $weekStart, string $firstEnd, string $secondStart): void {
     app()->setLocale($locale);
     $range = new DateRange(CarbonImmutable::parse('2026-09-01', 'UTC'), CarbonImmutable::parse('2026-09-30', 'UTC'));
 
@@ -29,7 +29,7 @@ test('weekly buckets follow the given week start whatever the language', functio
     'arabic sunday' => ['ar', WeekStart::Sunday, '2026-09-05', '2026-09-06'],
 ]);
 
-test('the insights posts chart buckets weeks by the viewer week start', function (WeekStart $weekStart, string $firstEnd) {
+test('the insights posts chart buckets weeks by the viewer week start', function (WeekStart $weekStart, string $firstEnd): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $this->travelTo(CarbonImmutable::parse('2026-09-30 12:00:00', 'UTC'));
     $user = User::factory()->create(['timezone' => 'UTC', 'week_starts_on' => $weekStart, 'locale' => 'pt-BR']);

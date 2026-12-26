@@ -17,7 +17,7 @@ use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Tests\TestCase;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set('trypost.wallet.enabled', true);
     $this->admin = admin();
     $this->user = workspaceOwner();
@@ -28,7 +28,7 @@ function adjustWallet(TestCase $test, User $actor, User $target, array $body): T
     return $test->actingAs($actor)->post(route('admin.users.wallet.adjustments.store', $target), $body);
 }
 
-test('an admin credits the wallet with a reason, as an adjustment of the admin', function () {
+test('an admin credits the wallet with a reason, as an adjustment of the admin', function (): void {
     adjustWallet($this, $this->admin, $this->user, ['amount' => '5.00', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'Goodwill after the outage'])
         ->assertRedirect();
 
@@ -51,7 +51,7 @@ test('an admin credits the wallet with a reason, as an adjustment of the admin',
         ->and($activity->properties['reason'])->toBe('Goodwill after the outage');
 });
 
-test('a debit takes cents from the wallet and may leave it negative', function () {
+test('a debit takes cents from the wallet and may leave it negative', function (): void {
     fundWalletThroughLedger($this->user->account->wallet, 1_000_000);
 
     adjustWallet($this, $this->admin, $this->user, ['amount' => '2.50', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'debit', 'reason' => 'Chargeback'])
@@ -64,7 +64,7 @@ test('a debit takes cents from the wallet and may leave it negative', function (
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('the amount, idempotency key, direction and reason are required and checked', function (array $body, string $field) {
+test('the amount, idempotency key, direction and reason are required and checked', function (array $body, string $field): void {
     adjustWallet($this, $this->admin, $this->user, $body)->assertSessionHasErrors($field);
 
     expect(WalletTransaction::query()->exists())->toBeFalse();
@@ -85,7 +85,7 @@ test('the amount, idempotency key, direction and reason are required and checked
     'a reason over 500 characters' => [['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => Str::repeat('a', 501)], 'reason'],
 ]);
 
-test('dollars and cents typed as text are credited to the cent', function (string $amount, int $micros) {
+test('dollars and cents typed as text are credited to the cent', function (string $amount, int $micros): void {
     adjustWallet($this, $this->admin, $this->user, ['amount' => $amount, 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x']);
 
     expect(WalletTransaction::query()->sole()->amount_micros)->toBe($micros)
@@ -97,7 +97,7 @@ test('dollars and cents typed as text are credited to the cent', function (strin
     'just under the cap' => ['9999999.99', 9_999_999_990_000],
 ]);
 
-test('adjusting the wallet of a user without an account is not found and writes nothing', function () {
+test('adjusting the wallet of a user without an account is not found and writes nothing', function (): void {
     $user = User::factory()->create(['account_id' => null]);
 
     adjustWallet($this, $this->admin, $user, ['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x'])
@@ -107,7 +107,7 @@ test('adjusting the wallet of a user without an account is not found and writes 
         ->and(Activity::query()->where('event', ActionType::AdjustWallet->value)->exists())->toBeFalse();
 });
 
-test('a user who is not an admin cannot adjust a wallet', function () {
+test('a user who is not an admin cannot adjust a wallet', function (): void {
     adjustWallet($this, User::factory()->create(), $this->user, ['amount' => '5', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x'])
         ->assertForbidden();
 
@@ -115,7 +115,7 @@ test('a user who is not an admin cannot adjust a wallet', function () {
         ->and(Activity::query()->exists())->toBeFalse();
 });
 
-test('the billing tab shows the balance, auto top-up and the last 20 ledger rows', function () {
+test('the billing tab shows the balance, auto top-up and the last 20 ledger rows', function (): void {
     $wallet = Wallet::factory()->withBalance(21_000_000)->autoTopUp(5_000_000, 10_000_000, 50_000_000)->create(['account_id' => $this->user->account_id]);
     WalletTransaction::factory()
         ->count(21)
@@ -143,7 +143,7 @@ test('the billing tab shows the balance, auto top-up and the last 20 ledger rows
     expect($wallet->fresh()->balance_micros)->toBe(22_000_000);
 });
 
-test('the billing tab shows the difference when the balance is not the sum of the ledger', function () {
+test('the billing tab shows the difference when the balance is not the sum of the ledger', function (): void {
     $wallet = Wallet::factory()->withBalance(0)->create(['account_id' => $this->user->account_id]);
     adjustWallet($this, $this->admin, $this->user, ['amount' => '5.00', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x']);
     $wallet->forceFill(['balance_micros' => 7_000_000])->save();
@@ -159,7 +159,7 @@ test('the billing tab shows the difference when the balance is not the sum of th
         ));
 });
 
-test('the billing tab reads the balance with its ledger, so a charge written after the wallet was loaded shows no mismatch', function () {
+test('the billing tab reads the balance with its ledger, so a charge written after the wallet was loaded shows no mismatch', function (): void {
     $wallet = Wallet::factory()->withBalance(0)->create(['account_id' => $this->user->account_id]);
     $account = $this->user->account->load('wallet');
 
@@ -171,7 +171,7 @@ test('the billing tab reads the balance with its ledger, so a charge written aft
         ->and($walletLocks)->toHaveCount(1);
 });
 
-test('the same key twice adjusts the wallet once and logs once', function () {
+test('the same key twice adjusts the wallet once and logs once', function (): void {
     $body = ['amount' => '5.00', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'Double click'];
 
     adjustWallet($this, $this->admin, $this->user, $body)->assertRedirect();
@@ -183,7 +183,7 @@ test('the same key twice adjusts the wallet once and logs once', function () {
         ->and(walletLedgerFailedChecks($this->user->account->wallet))->toBe([]);
 });
 
-test('the billing tab shows a top-up charged in reais in US dollars only', function () {
+test('the billing tab shows a top-up charged in reais in US dollars only', function (): void {
     $wallet = Wallet::factory()->withBalance(0)->create(['account_id' => $this->user->account_id]);
     WalletTransaction::factory()->create(['wallet_id' => $wallet->id, 'type' => TransactionType::TopUp, 'operation' => null, 'unit_price_micros' => null, 'amount_micros' => 25_000_000, 'balance_after_micros' => 25_000_000, 'meta' => ['payment' => ['currency' => 'brl', 'amount' => 13_581, 'rate' => 5.4321]], 'created_at' => now()->subMinute()]);
     WalletTransaction::factory()->create(['wallet_id' => $wallet->id, 'type' => TransactionType::TopUp, 'operation' => null, 'unit_price_micros' => null, 'amount_micros' => 10_000_000, 'balance_after_micros' => 35_000_000, 'meta' => ['payment' => ['currency' => 'usd', 'amount' => 1000, 'rate' => null]]]);
@@ -198,7 +198,7 @@ test('the billing tab shows a top-up charged in reais in US dollars only', funct
         ));
 });
 
-test('a credit and a larger debit keep a ledger that adds up below zero', function () {
+test('a credit and a larger debit keep a ledger that adds up below zero', function (): void {
     adjustWallet($this, $this->admin, $this->user, ['amount' => '5.00', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'Goodwill'])->assertRedirect();
     adjustWallet($this, $this->admin, $this->user, ['amount' => '7.50', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'debit', 'reason' => 'Chargeback'])->assertRedirect();
 
@@ -209,7 +209,7 @@ test('a credit and a larger debit keep a ledger that adds up below zero', functi
         ->and(walletLedgerFailedChecks($wallet))->toBe([]);
 });
 
-test('the billing tab names every ledger check that fails, even when the sum adds up', function () {
+test('the billing tab names every ledger check that fails, even when the sum adds up', function (): void {
     $wallet = Wallet::factory()->withBalance(0)->create(['account_id' => $this->user->account_id]);
     adjustWallet($this, $this->admin, $this->user, ['amount' => '5.00', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'x']);
     $wallet->transactions()->firstOrFail()->forceFill(['balance_after_micros' => 9_000_000])->saveQuietly();
@@ -225,7 +225,7 @@ test('the billing tab names every ledger check that fails, even when the sum add
         ));
 });
 
-test('the billing tab labels each balance row in words', function () {
+test('the billing tab labels each balance row in words', function (): void {
     $wallet = Wallet::factory()->create(['account_id' => $this->user->account_id]);
     WalletTransaction::factory()->create(['wallet_id' => $wallet->id, 'type' => TransactionType::Charge, 'operation' => Operation::XPostRead]);
 
@@ -237,7 +237,7 @@ test('the billing tab labels each balance row in words', function () {
         ));
 });
 
-test('the wallet is neither shown nor adjusted while it is off', function () {
+test('the wallet is neither shown nor adjusted while it is off', function (): void {
     config()->set('trypost.wallet.enabled', false);
     Wallet::factory()->create(['account_id' => $this->user->account_id]);
 

@@ -6,7 +6,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->owner = User::factory()->create();
     $this->workspace = Workspace::factory()->create([
         'account_id' => $this->owner->account_id,
@@ -15,7 +15,7 @@ beforeEach(function () {
     $this->workspace->members()->attach($this->owner->id, membershipPivot('admin'));
 });
 
-test('the account owner is an admin who publishes directly whatever the pivot says', function () {
+test('the account owner is an admin who publishes directly whatever the pivot says', function (): void {
     $this->workspace->members()->updateExistingPivot($this->owner->id, membershipPivot('approval'));
     $owner = $this->owner->fresh();
 
@@ -25,7 +25,7 @@ test('the account owner is an admin who publishes directly whatever the pivot sa
         ->and($owner->canPublishDirectlyIn($this->workspace))->toBeTrue();
 });
 
-test('membership flags drive the admin and publishing abilities', function (string $access, bool $admin, bool $direct) {
+test('membership flags drive the admin and publishing abilities', function (string $access, bool $admin, bool $direct): void {
     $user = workspaceMember($this->workspace, $access);
 
     expect($user->ownsAccountOf($this->workspace))->toBeFalse()
@@ -38,7 +38,7 @@ test('membership flags drive the admin and publishing abilities', function (stri
     'needs approval' => ['approval', false, false],
 ]);
 
-test('an admin row that also carries the approval flag still publishes directly', function () {
+test('an admin row that also carries the approval flag still publishes directly', function (): void {
     $user = workspaceMember($this->workspace, 'admin');
     $this->workspace->members()->updateExistingPivot($user->id, ['is_admin' => true, 'requires_approval' => true]);
 
@@ -46,7 +46,7 @@ test('an admin row that also carries the approval flag still publishes directly'
         ->and($user->fresh()->canPublishDirectlyIn($this->workspace))->toBeTrue();
 });
 
-test('a user outside the workspace has no ability and is never gated', function () {
+test('a user outside the workspace has no ability and is never gated', function (): void {
     $outsider = workspaceOutsider($this->workspace);
 
     expect($outsider->isWorkspaceAdmin($this->workspace))->toBeFalse()
@@ -54,7 +54,7 @@ test('a user outside the workspace has no ability and is never gated', function 
         ->and($outsider->requiresApprovalIn($this->workspace))->toBeFalse();
 });
 
-test('a pivot row from another account grants nothing', function () {
+test('a pivot row from another account grants nothing', function (): void {
     $stranger = User::factory()->create();
     $this->workspace->members()->attach($stranger->id, membershipPivot('admin'));
 
@@ -62,7 +62,7 @@ test('a pivot row from another account grants nothing', function () {
         ->and($stranger->fresh()->canPublishDirectlyIn($this->workspace))->toBeFalse();
 });
 
-test('approvers are the owner and direct publishers, in a query count that does not grow with members', function () {
+test('approvers are the owner and direct publishers, in a query count that does not grow with members', function (): void {
     $publisher = workspaceMember($this->workspace, 'member');
     $admin = workspaceMember($this->workspace, 'admin');
     workspaceMember($this->workspace, 'approval');

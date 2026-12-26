@@ -10,7 +10,7 @@ use App\Models\Workspace;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
-test('delete workspace deletes stranded members', function () {
+test('delete workspace deletes stranded members', function (): void {
     [
         'member' => $member,
         'shared_workspaces' => [$workspace],
@@ -25,7 +25,7 @@ test('delete workspace deletes stranded members', function () {
     expect(User::find($member->id))->toBeNull();
 });
 
-test('delete workspace does not delete members who still have another workspace on the account', function () {
+test('delete workspace does not delete members who still have another workspace on the account', function (): void {
     [
         'owner' => $owner,
         'member' => $member,
@@ -43,7 +43,7 @@ test('delete workspace does not delete members who still have another workspace 
     expect($member->current_workspace_id)->toBe($second->id);
 });
 
-test('delete workspace falls back to an account workspace the owner is not pivoted into', function () {
+test('delete workspace falls back to an account workspace the owner is not pivoted into', function (): void {
     $owner = User::factory()->create();
 
     $current = Workspace::factory()->create([
@@ -67,7 +67,7 @@ test('delete workspace falls back to an account workspace the owner is not pivot
     expect($owner->belongsToWorkspace($memberCreated))->toBeTrue();
 });
 
-test('delete workspace removes pending invites that only target that workspace', function () {
+test('delete workspace removes pending invites that only target that workspace', function (): void {
     $owner = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $owner->account_id,
@@ -90,7 +90,7 @@ test('delete workspace removes pending invites that only target that workspace',
     expect(Invite::find($invite->id))->toBeNull();
 });
 
-test('delete workspace prunes the deleted workspace id from multi-workspace invites', function () {
+test('delete workspace prunes the deleted workspace id from multi-workspace invites', function (): void {
     $owner = User::factory()->create();
     $first = Workspace::factory()->create([
         'account_id' => $owner->account_id,
@@ -113,7 +113,7 @@ test('delete workspace prunes the deleted workspace id from multi-workspace invi
     expect($invite->fresh()->workspaces)->toBe([$second->id]);
 });
 
-test('delete workspace deletes workspace media files and rows', function () {
+test('delete workspace deletes workspace media files and rows', function (): void {
     Storage::fake();
 
     $owner = User::factory()->create();
@@ -141,7 +141,7 @@ test('delete workspace deletes workspace media files and rows', function () {
     Storage::assertMissing($mediaPath);
 });
 
-test('delete workspace returns false when saas blocks the last workspace', function () {
+test('delete workspace returns false when saas blocks the last workspace', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $owner = User::factory()->create();

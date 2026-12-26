@@ -17,14 +17,14 @@ use Illuminate\Support\Facades\Storage;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
 });
 
-test('youtube authorize url offers the account chooser', function () {
+test('youtube authorize url offers the account chooser', function (): void {
     $response = $this->actingAs($this->user)->get(route('app.social.youtube.connect'));
 
     expect(urldecode((string) $response->headers->get('Location')))
@@ -32,7 +32,7 @@ test('youtube authorize url offers the account chooser', function () {
         ->toContain('prompt=select_account consent');
 });
 
-test('youtube connect redirects to oauth provider', function () {
+test('youtube connect redirects to oauth provider', function (): void {
     $driverMock = Mockery::mock();
     $driverMock->shouldReceive('scopes')->andReturnSelf();
     $driverMock->shouldReceive('with')->with([
@@ -55,7 +55,7 @@ test('youtube connect redirects to oauth provider', function () {
     expect(PendingConnection::current()?->workspaceId())->toBe($this->workspace->id);
 });
 
-test('youtube oauth callback creates account with single channel', function () {
+test('youtube oauth callback creates account with single channel', function (): void {
     startSocialConnect($this->workspace->id, Platform::YouTube);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -108,7 +108,7 @@ test('youtube oauth callback creates account with single channel', function () {
     expect(data_get($this->workspace->socialAccounts()->sole()->meta, 'google_user_id'))->toBe('google_user_123');
 });
 
-test('youtube offers every channel google returns and connects the one picked', function () {
+test('youtube offers every channel google returns and connects the one picked', function (): void {
     startSocialConnect($this->workspace->id, Platform::YouTube);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -159,7 +159,7 @@ test('youtube offers every channel google returns and connects the one picked', 
     expect($this->workspace->socialAccounts()->where('platform', Platform::YouTube)->pluck('platform_user_id')->all())->toBe(['UC_channel_2']);
 });
 
-test('youtube callback fails when no channels found', function () {
+test('youtube callback fails when no channels found', function (): void {
     startSocialConnect($this->workspace->id, Platform::YouTube);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -187,7 +187,7 @@ test('youtube callback fails when no channels found', function () {
     expect(socialConnectFailure())->toBe('no_youtube_channels');
 });
 
-test('the youtube callback marks the google user as connecting before reading its channels', function () {
+test('the youtube callback marks the google user as connecting before reading its channels', function (): void {
     startSocialConnect($this->workspace->id, Platform::YouTube);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -211,7 +211,7 @@ test('the youtube callback marks the google user as connecting before reading it
     expect(GoogleGrantUsage::isPending('google_user_123'))->toBeTrue();
 });
 
-test('youtube callback fails with expired session', function () {
+test('youtube callback fails with expired session', function (): void {
     // No session data - simulating expired session
 
     $response = $this->actingAs($this->user)->get(route('app.social.youtube.callback'));
@@ -221,7 +221,7 @@ test('youtube callback fails with expired session', function () {
     expect(socialConnectFailure())->toBeNull();
 });
 
-test('user can connect multiple youtube accounts', function () {
+test('user can connect multiple youtube accounts', function (): void {
 
     SocialAccount::factory()->youtube()->create([
         'workspace_id' => $this->workspace->id,
@@ -266,7 +266,7 @@ test('user can connect multiple youtube accounts', function () {
     expect($this->workspace->socialAccounts()->where('platform', Platform::YouTube)->count())->toBe(2);
 });
 
-test('youtube callback handles oauth errors gracefully', function () {
+test('youtube callback handles oauth errors gracefully', function (): void {
     startSocialConnect($this->workspace->id, Platform::YouTube);
 
     $mock = Mockery::mock();
@@ -307,7 +307,7 @@ function reconnectYouTubeChannel(User $user, Workspace $workspace, SocialAccount
     finishSocialConnect(Platform::YouTube)->assertRedirect();
 }
 
-test('reconnecting a youtube channel with another google account queues the revoke of the account it leaves', function () {
+test('reconnecting a youtube channel with another google account queues the revoke of the account it leaves', function (): void {
     Queue::fake([RevokeGoogleGrant::class]);
     $account = SocialAccount::factory()->youtube()->create([
         'workspace_id' => $this->workspace->id,
@@ -322,7 +322,7 @@ test('reconnecting a youtube channel with another google account queues the revo
         && $job->token === 'old-refresh');
 });
 
-test('reconnecting a youtube channel with the same google account revokes nothing', function () {
+test('reconnecting a youtube channel with the same google account revokes nothing', function (): void {
     Queue::fake([RevokeGoogleGrant::class]);
     $account = SocialAccount::factory()->youtube()->create([
         'workspace_id' => $this->workspace->id,
@@ -335,7 +335,7 @@ test('reconnecting a youtube channel with the same google account revokes nothin
     Queue::assertNotPushed(RevokeGoogleGrant::class);
 });
 
-test('reconnecting a youtube channel deletes the photo it replaces', function () {
+test('reconnecting a youtube channel deletes the photo it replaces', function (): void {
     Storage::fake();
     Storage::put('avatars/old.jpg', 'image');
     $account = SocialAccount::factory()->youtube()->create([
@@ -351,7 +351,7 @@ test('reconnecting a youtube channel deletes the photo it replaces', function ()
     expect($account->fresh()->getRawOriginal('avatar_url'))->toBeNull();
 });
 
-test('reconnecting a youtube channel keeps the old photo while a post still shows it', function () {
+test('reconnecting a youtube channel keeps the old photo while a post still shows it', function (): void {
     Storage::fake();
     Storage::put('avatars/old.jpg', 'image');
     $account = SocialAccount::factory()->youtube()->create([
@@ -367,7 +367,7 @@ test('reconnecting a youtube channel keeps the old photo while a post still show
     Storage::assertExists('avatars/old.jpg');
 });
 
-test('youtube reconnect keeps the original card for a single channel', function () {
+test('youtube reconnect keeps the original card for a single channel', function (): void {
     $account = SocialAccount::factory()->youtube()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => 'UC_channel_123',
@@ -416,7 +416,7 @@ test('youtube reconnect keeps the original card for a single channel', function 
         ->and(data_get($account->fresh()->meta, 'google_user_id'))->toBe('google_user_123');
 });
 
-test('youtube reconnect shows channel_not_found when the channel is missing', function () {
+test('youtube reconnect shows channel_not_found when the channel is missing', function (): void {
     $account = SocialAccount::factory()->youtube()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => 'UC_missing',
@@ -457,7 +457,7 @@ test('youtube reconnect shows channel_not_found when the channel is missing', fu
     expect(socialConnectFailure())->toBe('channel_not_found');
 });
 
-test('youtube reconnect narrows a multi channel response to its own card', function () {
+test('youtube reconnect narrows a multi channel response to its own card', function (): void {
     $account = SocialAccount::factory()->youtube()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => 'UC_target',
@@ -507,7 +507,7 @@ test('youtube reconnect narrows a multi channel response to its own card', funct
         ->and($this->workspace->socialAccounts()->where('platform_user_id', 'UC_other')->exists())->toBeFalse();
 });
 
-test('youtube skips an already connected channel and takes the next one', function () {
+test('youtube skips an already connected channel and takes the next one', function (): void {
 
     SocialAccount::factory()->youtube()->create([
         'workspace_id' => $this->workspace->id,

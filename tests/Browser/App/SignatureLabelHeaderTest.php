@@ -14,7 +14,7 @@ test('signature and label pages keep the title and create action in the settings
     string $createButtonTestId,
     string $createSheetTestId,
     string $cancelCreateTestId,
-) {
+): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -47,7 +47,7 @@ test('signature and label pages keep the title and create action in the settings
     'labels' => ['app.labels.index', 'Labels', 'Search labels...', 'create-label-button', 'create-label-sheet', 'cancel-create-label'],
 ]);
 
-test('signature edit uses a centered dialog and resets canceled changes', function () {
+test('signature edit uses a centered dialog and resets canceled changes', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -103,7 +103,7 @@ test('signature edit uses a centered dialog and resets canceled changes', functi
         ->and($signature->fresh()->content)->toBe('#updated');
 });
 
-test('label and signature deletion use a plain confirmation without typing', function () {
+test('label and signature deletion use a plain confirmation without typing', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,

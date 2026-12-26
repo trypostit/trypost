@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::create('changelog_entry_views', function (Blueprint $table) {
+        Schema::create('changelog_entry_views', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('changelog_entry_id')->constrained()->cascadeOnDelete();
             $table->foreignUuid('user_id')->constrained()->cascadeOnDelete();

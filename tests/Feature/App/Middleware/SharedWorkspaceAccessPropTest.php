@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Models\Workspace;
 
-test('the current workspace shares the access flags of the current user', function (string $access, array $expected) {
+test('the current workspace shares the access flags of the current user', function (string $access, array $expected): void {
     $owner = User::factory()->create();
     $workspace = Workspace::factory()->create(['account_id' => $owner->account_id, 'user_id' => $owner->id]);
     $workspace->members()->attach($owner->id, membershipPivot('admin'));

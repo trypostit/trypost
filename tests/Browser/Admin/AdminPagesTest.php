@@ -18,7 +18,7 @@ use App\Models\WalletTransaction;
 use Stripe\ApiRequestor;
 use Stripe\Subscription as StripeSubscription;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->admin = admin(['name' => 'Admin']);
     $this->owner = workspaceOwner(['name' => 'Grace'], ['name' => 'Grace Co']);
     subscribeAccount($this->owner->account, ['stripe_price' => 'price_socials_monthly', 'created_at' => now()->subDays(40)]);
@@ -30,11 +30,11 @@ beforeEach(function () {
     fakeStripeReads(['price_socials_monthly' => [1900, 'month']]);
 });
 
-afterEach(function () {
+afterEach(function (): void {
     ApiRequestor::setHttpClient(null);
 });
 
-test('every admin page opens without a JavaScript error', function (string $route, array $parameters, string $content) {
+test('every admin page opens without a JavaScript error', function (string $route, array $parameters, string $content): void {
     $this->actingAs($this->admin);
 
     $page = visit(route($route, $parameters));
@@ -56,7 +56,7 @@ test('every admin page opens without a JavaScript error', function (string $rout
     'offers' => ['admin.billing.offers.index', [], 'admin-offers'],
 ]);
 
-test('the quotas page shows the X read charges of the day next to what X counted', function () {
+test('the quotas page shows the X read charges of the day next to what X counted', function (): void {
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
     $wallet = Wallet::factory()->create(['account_id' => $this->owner->account_id]);
     WalletTransaction::factory()->create([
@@ -75,7 +75,7 @@ test('the quotas page shows the X read charges of the day next to what X counted
     $page->assertNoJavaScriptErrors();
 });
 
-test('the X charges table opens on the newest day', function () {
+test('the X charges table opens on the newest day', function (): void {
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
     $this->actingAs($this->admin);
 
@@ -89,7 +89,7 @@ test('the X charges table opens on the newest day', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('each tab of a user page opens its content', function () {
+test('each tab of a user page opens its content', function (): void {
     $this->actingAs($this->admin);
 
     $page = visit(route('admin.users.show', $this->owner));
@@ -104,7 +104,7 @@ test('each tab of a user page opens its content', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the channels table opens on the channel with the most followers and links each channel to its profile', function () {
+test('the channels table opens on the channel with the most followers and links each channel to its profile', function (): void {
     $unnamed = SocialAccount::query()->where('workspace_id', $this->owner->current_workspace_id)->sole();
     $unnamed->update(['username' => null]);
     $instagram = SocialAccount::factory()->create([
@@ -134,7 +134,7 @@ test('the channels table opens on the channel with the most followers and links 
         ->assertNoJavaScriptErrors();
 });
 
-test('the posts by network table sorts counts and names', function () {
+test('the posts by network table sorts counts and names', function (): void {
     $instagram = SocialAccount::factory()->create([
         'workspace_id' => $this->owner->current_workspace_id,
         'platform' => Platform::Instagram,
@@ -169,7 +169,7 @@ test('the posts by network table sorts counts and names', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the activity tab shows changelog views as read-only rows', function () {
+test('the activity tab shows changelog views as read-only rows', function (): void {
     $entry = ChangelogEntry::factory()->create(['slug' => 'reel-covers', 'title' => 'Reel covers']);
     ChangelogEntryView::factory()->create([
         'user_id' => $this->owner->id,
@@ -186,7 +186,7 @@ test('the activity tab shows changelog views as read-only rows', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the overview links the Stripe customer to its dashboard', function () {
+test('the overview links the Stripe customer to its dashboard', function (): void {
     $this->owner->account->forceFill(['stripe_id' => 'cus_admin_link'])->saveQuietly();
     $this->actingAs($this->admin);
 
@@ -198,7 +198,7 @@ test('the overview links the Stripe customer to its dashboard', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('an unknown profile tab opens the overview', function () {
+test('an unknown profile tab opens the overview', function (): void {
     $this->actingAs($this->admin);
 
     $page = visit(route('admin.users.show', ['user' => $this->owner, 'tab' => 'unknown']));
@@ -208,7 +208,7 @@ test('an unknown profile tab opens the overview', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the billing tab of a user shows their card with its brand', function () {
+test('the billing tab of a user shows their card with its brand', function (): void {
     fakeStripeBilling($this->owner->account, cardBrand: 'visa');
     $this->actingAs($this->admin);
 
@@ -219,7 +219,7 @@ test('the billing tab of a user shows their card with its brand', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('billing distinguishes an ended subscription from an upcoming cancellation', function (string $status, int $days, string $label) {
+test('billing distinguishes an ended subscription from an upcoming cancellation', function (string $status, int $days, string $label): void {
     $this->owner->account->subscription(Account::SUBSCRIPTION_NAME)->update([
         'stripe_status' => $status,
         'ends_at' => now()->addDays($days),
@@ -235,7 +235,7 @@ test('billing distinguishes an ended subscription from an upcoming cancellation'
     'still in the grace period' => [StripeSubscription::STATUS_ACTIVE, 3, 'Cancelling'],
 ]);
 
-test('the sidebar moves between the admin pages', function () {
+test('the sidebar moves between the admin pages', function (): void {
     $this->actingAs($this->admin);
 
     $page = visit(route('admin.dashboard'));
@@ -252,7 +252,7 @@ test('the sidebar moves between the admin pages', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a scheduled post that never went out sends the dashboard to Horizon as a full page', function () {
+test('a scheduled post that never went out sends the dashboard to Horizon as a full page', function (): void {
     Post::factory()->forAccount(SocialAccount::factory()->create())->scheduled()->create(['scheduled_at' => now()->subHour()]);
     $this->actingAs($this->admin);
 
@@ -264,7 +264,7 @@ test('a scheduled post that never went out sends the dashboard to Horizon as a f
         ->assertNoJavaScriptErrors();
 });
 
-test('the signup insights show the time to subscribe in hours past an hour and under two days', function () {
+test('the signup insights show the time to subscribe in hours past an hour and under two days', function (): void {
     $this->travelTo(now()->subDays(2));
     $owner = workspaceOwner(['name' => 'Quick Quinn'], ['name' => 'Quinn Co']);
     $this->travelBack();
@@ -278,7 +278,7 @@ test('the signup insights show the time to subscribe in hours past an hour and u
     $page->assertNoJavaScriptErrors();
 });
 
-test('the people insights load each tab when it opens and keep it in the URL', function () {
+test('the people insights load each tab when it opens and keep it in the URL', function (): void {
     $this->actingAs($this->admin);
 
     $page = visit(route('admin.users.insights.index'));
@@ -295,7 +295,7 @@ test('the people insights load each tab when it opens and keep it in the URL', f
     $page->assertNoJavaScriptErrors();
 });
 
-test('a user profile shows the account health', function () {
+test('a user profile shows the account health', function (): void {
     $this->actingAs($this->admin);
 
     $page = visit(route('admin.users.show', $this->owner));
@@ -305,7 +305,7 @@ test('a user profile shows the account health', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the churn tab of the subscriptions opens from its tab and keeps it in the URL', function () {
+test('the churn tab of the subscriptions opens from its tab and keeps it in the URL', function (): void {
     $leaver = workspaceOwner(['name' => 'Leaver Lou'], ['name' => 'Lou Co']);
     subscribeAccount($leaver->account, ['stripe_price' => 'price_socials_monthly', 'stripe_status' => StripeSubscription::STATUS_CANCELED, 'created_at' => now()->subDays(40), 'ends_at' => now()->subDays(2)]);
     $this->actingAs($this->admin);
@@ -321,7 +321,7 @@ test('the churn tab of the subscriptions opens from its tab and keeps it in the 
     $page->assertNoJavaScriptErrors();
 });
 
-test('the overview shows the MRR after coupons as unread when Stripe is down', function () {
+test('the overview shows the MRR after coupons as unread when Stripe is down', function (): void {
     fakeStripeReads(down: true);
     $this->actingAs($this->admin);
 

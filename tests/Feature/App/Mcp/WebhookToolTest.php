@@ -27,7 +27,7 @@ use App\Services\WebhookService;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\Fluent\AssertableJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
@@ -39,14 +39,14 @@ beforeEach(function () {
     $this->app->instance(WebhookService::class, $mock);
 });
 
-test('list webhooks returns wrapped webhooks without signing secret', function () {
+test('list webhooks returns wrapped webhooks without signing secret', function (): void {
     Webhook::factory()->count(2)->create(['workspace_id' => $this->workspace->id]);
 
     TryPostServer::actingAs($this->user)
         ->tool(ListWebhooksTool::class, [])
         ->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
-            $json->where('current_page', 1)->where('per_page', (int) config('app.pagination.default'))->etc()->has('webhooks', 2, function (AssertableJson $webhook) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
+            $json->where('current_page', 1)->where('per_page', (int) config('app.pagination.default'))->etc()->has('webhooks', 2, function (AssertableJson $webhook): void {
                 $webhook->hasAll(['id', 'endpoint', 'events', 'status', 'created_at', 'updated_at'])
                     ->missing('signing_secret')
                     ->missing('workspace_id')
@@ -55,7 +55,7 @@ test('list webhooks returns wrapped webhooks without signing secret', function (
         });
 });
 
-test('list webhooks only returns own workspace webhooks', function () {
+test('list webhooks only returns own workspace webhooks', function (): void {
     Webhook::factory()->create(['workspace_id' => $this->workspace->id]);
     Webhook::factory()->create();
 
@@ -65,7 +65,7 @@ test('list webhooks only returns own workspace webhooks', function () {
         ->assertStructuredContent(fn (AssertableJson $json) => $json->has('webhooks', 1)->etc());
 });
 
-test('get webhook includes the signing secret', function () {
+test('get webhook includes the signing secret', function (): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
         'signing_secret' => 'whsec_visible',
@@ -74,14 +74,14 @@ test('get webhook includes the signing secret', function () {
     TryPostServer::actingAs($this->user)
         ->tool(GetWebhookTool::class, ['webhook_id' => $webhook->id])
         ->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) use ($webhook) {
+        ->assertStructuredContent(function (AssertableJson $json) use ($webhook): void {
             $json->where('id', $webhook->id)
                 ->where('signing_secret', 'whsec_visible')
                 ->etc();
         });
 });
 
-test('cannot get webhook from another workspace', function () {
+test('cannot get webhook from another workspace', function (): void {
     $webhook = Webhook::factory()->create();
 
     TryPostServer::actingAs($this->user)
@@ -89,14 +89,14 @@ test('cannot get webhook from another workspace', function () {
         ->assertHasErrors(['Webhook not found.']);
 });
 
-test('create webhook returns signing secret', function () {
+test('create webhook returns signing secret', function (): void {
     TryPostServer::actingAs($this->user)
         ->tool(CreateWebhookTool::class, [
             'endpoint' => 'https://example.com/webhooks',
             'events' => [EventType::PostPublished->value],
         ])
         ->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->where('endpoint', 'https://example.com/webhooks')
                 ->where('status', Status::Enabled->value)
                 ->has('signing_secret')
@@ -106,13 +106,13 @@ test('create webhook returns signing secret', function () {
     expect($this->workspace->webhooks()->count())->toBe(1);
 });
 
-test('create webhook validates required fields', function () {
+test('create webhook validates required fields', function (): void {
     TryPostServer::actingAs($this->user)
         ->tool(CreateWebhookTool::class, [])
         ->assertHasErrors();
 });
 
-test('create webhook rejects wildcard events', function () {
+test('create webhook rejects wildcard events', function (): void {
     TryPostServer::actingAs($this->user)
         ->tool(CreateWebhookTool::class, [
             'endpoint' => 'https://example.com/webhooks',
@@ -121,7 +121,7 @@ test('create webhook rejects wildcard events', function () {
         ->assertHasErrors();
 });
 
-test('create webhook does not ping the endpoint', function () {
+test('create webhook does not ping the endpoint', function (): void {
     $mock = Mockery::mock(WebhookService::class);
     $mock->shouldReceive('assertEndpointAllowed')->once();
     $mock->shouldNotReceive('ping');
@@ -135,7 +135,7 @@ test('create webhook does not ping the endpoint', function () {
         ->assertOk();
 });
 
-test('create webhook fails when the endpoint is not allowed', function () {
+test('create webhook fails when the endpoint is not allowed', function (): void {
     $failingMock = Mockery::mock(WebhookService::class);
     $failingMock->shouldReceive('assertEndpointAllowed')
         ->andThrow(new RuntimeException(__('webhooks.errors.endpoint_not_allowed')));
@@ -153,7 +153,7 @@ test('create webhook fails when the endpoint is not allowed', function () {
     ]);
 });
 
-test('update webhook', function () {
+test('update webhook', function (): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -164,14 +164,14 @@ test('update webhook', function () {
             'status' => Status::Disabled->value,
         ])
         ->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->where('status', Status::Disabled->value)
                 ->missing('signing_secret')
                 ->etc();
         });
 });
 
-test('update webhook cannot set paused status', function () {
+test('update webhook cannot set paused status', function (): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -184,7 +184,7 @@ test('update webhook cannot set paused status', function () {
         ->assertHasErrors();
 });
 
-test('re-enabling a webhook via mcp resets consecutive failures', function () {
+test('re-enabling a webhook via mcp resets consecutive failures', function (): void {
     $webhook = Webhook::factory()->paused()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -195,7 +195,7 @@ test('re-enabling a webhook via mcp resets consecutive failures', function () {
             'status' => Status::Enabled->value,
         ])
         ->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->where('status', Status::Enabled->value)
                 ->where('consecutive_failures', 0)
                 ->where('paused_at', null)
@@ -203,7 +203,7 @@ test('re-enabling a webhook via mcp resets consecutive failures', function () {
         });
 });
 
-test('updating an already enabled webhook via mcp does not reset consecutive failures', function () {
+test('updating an already enabled webhook via mcp does not reset consecutive failures', function (): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
         'consecutive_failures' => 3,
@@ -215,12 +215,12 @@ test('updating an already enabled webhook via mcp does not reset consecutive fai
             'status' => Status::Enabled->value,
         ])
         ->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->where('consecutive_failures', 3)->etc();
         });
 });
 
-test('update webhook rejects wildcard events', function () {
+test('update webhook rejects wildcard events', function (): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -233,7 +233,7 @@ test('update webhook rejects wildcard events', function () {
         ->assertHasErrors();
 });
 
-test('update webhook fails when the endpoint is not allowed', function () {
+test('update webhook fails when the endpoint is not allowed', function (): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
         'endpoint' => 'https://old.example.com/hook',
@@ -254,7 +254,7 @@ test('update webhook fails when the endpoint is not allowed', function () {
     expect($webhook->fresh()->endpoint)->toBe('https://old.example.com/hook');
 });
 
-test('cannot update webhook from another workspace', function () {
+test('cannot update webhook from another workspace', function (): void {
     $webhook = Webhook::factory()->create();
 
     TryPostServer::actingAs($this->user)
@@ -265,7 +265,7 @@ test('cannot update webhook from another workspace', function () {
         ->assertHasErrors(['Webhook not found.']);
 });
 
-test('send webhook test succeeds', function () {
+test('send webhook test succeeds', function (): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -276,7 +276,7 @@ test('send webhook test succeeds', function () {
         ->assertStructuredContent(['tested' => true]);
 });
 
-test('send webhook test failure returns an error', function () {
+test('send webhook test failure returns an error', function (): void {
     $failingMock = Mockery::mock(WebhookService::class);
     $failingMock->shouldReceive('assertEndpointAllowed')->andReturnNull();
     $failingMock->shouldReceive('ping')
@@ -292,7 +292,7 @@ test('send webhook test failure returns an error', function () {
         ->assertHasErrors(['Endpoint unreachable']);
 });
 
-test('rotate webhook secret returns a new secret', function () {
+test('rotate webhook secret returns a new secret', function (): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
         'signing_secret' => 'whsec_oldsecretoldsecretoldsecre',
@@ -301,14 +301,14 @@ test('rotate webhook secret returns a new secret', function () {
     TryPostServer::actingAs($this->user)
         ->tool(RotateWebhookSecretTool::class, ['webhook_id' => $webhook->id])
         ->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->has('signing_secret')
                 ->where('signing_secret', fn (string $secret) => $secret !== 'whsec_oldsecretoldsecretoldsecre' && str_starts_with($secret, 'whsec_'))
                 ->etc();
         });
 });
 
-test('list webhook logs', function () {
+test('list webhook logs', function (): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -319,15 +319,15 @@ test('list webhook logs', function () {
     TryPostServer::actingAs($this->user)
         ->tool(ListWebhookLogsTool::class, ['webhook_id' => $webhook->id])
         ->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
-            $json->has('logs', 2, function (AssertableJson $log) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
+            $json->has('logs', 2, function (AssertableJson $log): void {
                 $log->hasAll(['id', 'event_type', 'payload', 'response_status', 'created_at'])
                     ->etc();
             })->where('total', 2)->etc();
         });
 });
 
-test('list webhook logs pages by the app default', function () {
+test('list webhook logs pages by the app default', function (): void {
     config()->set('app.pagination.default', 1);
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -345,7 +345,7 @@ test('list webhook logs pages by the app default', function () {
         ->assertStructuredContent(fn (AssertableJson $json) => $json->has('logs', 1)->where('total', 3)->where('per_page', 1)->where('current_page', 2)->where('last_page', 3));
 });
 
-test('replay webhook log', function () {
+test('replay webhook log', function (): void {
     Queue::fake();
 
     $webhook = Webhook::factory()->create([
@@ -376,7 +376,7 @@ test('replay webhook log', function () {
     });
 });
 
-test('cannot replay a log from another webhook', function () {
+test('cannot replay a log from another webhook', function (): void {
     Queue::fake();
 
     $webhook = Webhook::factory()->create([
@@ -399,7 +399,7 @@ test('cannot replay a log from another webhook', function () {
     Queue::assertNothingPushed();
 });
 
-test('delete webhook', function () {
+test('delete webhook', function (): void {
     $webhook = Webhook::factory()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -412,7 +412,7 @@ test('delete webhook', function () {
     $this->assertDatabaseMissing('webhooks', ['id' => $webhook->id]);
 });
 
-test('cannot delete webhook from another workspace', function () {
+test('cannot delete webhook from another workspace', function (): void {
     $webhook = Webhook::factory()->create();
 
     TryPostServer::actingAs($this->user)
@@ -422,7 +422,7 @@ test('cannot delete webhook from another workspace', function () {
     expect($webhook->fresh())->not->toBeNull();
 });
 
-test('cannot send test rotate or list logs for a webhook from another workspace', function () {
+test('cannot send test rotate or list logs for a webhook from another workspace', function (): void {
     $webhook = Webhook::factory()->create();
 
     TryPostServer::actingAs($this->user)
@@ -438,7 +438,7 @@ test('cannot send test rotate or list logs for a webhook from another workspace'
         ->assertHasErrors(['Webhook not found.']);
 });
 
-test('members who are not admins cannot manage webhooks through mcp', function (string $role) {
+test('members who are not admins cannot manage webhooks through mcp', function (string $role): void {
     $teammate = User::factory()->create(['account_id' => $this->user->account_id]);
     $this->workspace->members()->attach($teammate->id, membershipPivot($role));
     $teammate->update(['current_workspace_id' => $this->workspace->id]);
@@ -521,7 +521,7 @@ dataset('mcp tools with a uuid id', function () {
     ];
 });
 
-it('rejects a non uuid id with a validation error', function (string $tool, array $arguments) {
+it('rejects a non uuid id with a validation error', function (string $tool, array $arguments): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));

@@ -15,7 +15,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     Queue::fake();
 
@@ -58,7 +58,7 @@ function videoCoverOffsetApiHeaders(Workspace $workspace): array
     return ['Authorization' => 'Bearer '.createApiTestToken(['workspace' => $workspace])['plain_token']];
 }
 
-test('the web composer stores the video cover offset on the media item', function () {
+test('the web composer stores the video cover offset on the media item', function (): void {
     $this->actingAs($this->user)->put(route('app.posts.update', $this->post), [
         'status' => 'draft',
         'content' => 'hi',
@@ -68,7 +68,7 @@ test('the web composer stores the video cover offset on the media item', functio
     expect($this->post->fresh()->media[0]['meta'])->toEqual(['duration' => 10, 'cover_offset_ms' => 1500]);
 });
 
-test('the rest api stores the video cover offset on the media item', function () {
+test('the rest api stores the video cover offset on the media item', function (): void {
     $this->withHeaders(videoCoverOffsetApiHeaders($this->workspace))->putJson(route('api.posts.update', $this->post), [
         'status' => 'draft',
         'media' => [['id' => $this->video->id, 'meta' => ['cover_offset_ms' => 1500]]],
@@ -77,7 +77,7 @@ test('the rest api stores the video cover offset on the media item', function ()
     expect(data_get($this->post->fresh()->media, '0.meta.cover_offset_ms'))->toBe(1500);
 });
 
-test('a numeric string or float cover offset is stored as an integer', function (string|float $offset) {
+test('a numeric string or float cover offset is stored as an integer', function (string|float $offset): void {
     $this->withHeaders(videoCoverOffsetApiHeaders($this->workspace))->putJson(route('api.posts.update', $this->post), [
         'status' => 'draft',
         'media' => [['id' => $this->video->id, 'meta' => ['cover_offset_ms' => $offset]]],
@@ -86,7 +86,7 @@ test('a numeric string or float cover offset is stored as an integer', function 
     expect(data_get($this->post->fresh()->media, '0.meta.cover_offset_ms'))->toBe(1500);
 })->with(['string' => ['1500'], 'float' => [1500.0]]);
 
-test('mcp stores the video cover offset on the media item', function () {
+test('mcp stores the video cover offset on the media item', function (): void {
     TryPostServer::actingAs($this->user)->tool(UpdatePostTool::class, [
         'post_id' => $this->post->id,
         'media' => [['id' => $this->video->id, 'meta' => ['cover_offset_ms' => 1500]]],
@@ -95,7 +95,7 @@ test('mcp stores the video cover offset on the media item', function () {
     expect(data_get($this->post->fresh()->media, '0.meta.cover_offset_ms'))->toBe(1500);
 });
 
-test('the web composer rejects a negative or past-the-end cover offset', function (int $offset, string $message) {
+test('the web composer rejects a negative or past-the-end cover offset', function (int $offset, string $message): void {
     $this->actingAs($this->user)->put(route('app.posts.update', $this->post), [
         'status' => 'draft',
         'content' => 'hi',
@@ -108,7 +108,7 @@ test('the web composer rejects a negative or past-the-end cover offset', functio
     'past the end of a 10 s video' => [99999999, 'The video cover time must be 10000 ms or less.'],
 ]);
 
-test('the rest api rejects a negative or past-the-end cover offset', function (int $offset, string $key, string $message) {
+test('the rest api rejects a negative or past-the-end cover offset', function (int $offset, string $key, string $message): void {
     $this->withHeaders(videoCoverOffsetApiHeaders($this->workspace))->putJson(route('api.posts.update', $this->post), [
         'status' => 'draft',
         'media' => [['id' => $this->video->id, 'meta' => ['cover_offset_ms' => $offset]]],
@@ -120,7 +120,7 @@ test('the rest api rejects a negative or past-the-end cover offset', function (i
     'past the end of a 10 s video' => [99999999, 'media.0.meta', '10000 ms or less'],
 ]);
 
-test('mcp rejects a negative or past-the-end cover offset', function (int $offset, string $message) {
+test('mcp rejects a negative or past-the-end cover offset', function (int $offset, string $message): void {
     TryPostServer::actingAs($this->user)->tool(UpdatePostTool::class, [
         'post_id' => $this->post->id,
         'media' => [['id' => $this->video->id, 'meta' => ['cover_offset_ms' => $offset]]],
@@ -132,7 +132,7 @@ test('mcp rejects a negative or past-the-end cover offset', function (int $offse
     'past the end of a 10 s video' => [99999999, 'The video cover time must be 10000 ms or less.'],
 ]);
 
-test('a forged duration cannot stretch the measured one', function () {
+test('a forged duration cannot stretch the measured one', function (): void {
     $this->actingAs($this->user)->put(route('app.posts.update', $this->post), [
         'status' => 'draft',
         'content' => 'hi',
@@ -142,7 +142,7 @@ test('a forged duration cannot stretch the measured one', function () {
     expect(data_get($this->post->fresh()->media, '0.meta.cover_offset_ms'))->toBeNull();
 });
 
-test('the media item reads its cover offset', function () {
+test('the media item reads its cover offset', function (): void {
     expect(MediaItem::fromArray(['meta' => ['cover_offset_ms' => 1500]])->coverOffsetMs())->toBe(1500)
         ->and(MediaItem::fromArray(['meta' => []])->coverOffsetMs())->toBeNull();
 });

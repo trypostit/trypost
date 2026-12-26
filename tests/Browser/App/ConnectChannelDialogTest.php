@@ -50,7 +50,7 @@ function connectDialogAdmin(): User
     return $user->fresh();
 }
 
-test('the connect button opens the network grid', function () {
+test('the connect button opens the network grid', function (): void {
     $this->actingAs(connectDialogAdmin());
 
     $page = visit(route('app.workspace.channels'));
@@ -63,7 +63,7 @@ test('the connect button opens the network grid', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('instagram shows its method step inside the same dialog and can go back', function () {
+test('instagram shows its method step inside the same dialog and can go back', function (): void {
     $this->actingAs(connectDialogAdmin());
 
     $page = visit(route('app.workspace.channels'));
@@ -82,7 +82,7 @@ test('instagram shows its method step inside the same dialog and can go back', f
     $page->assertVisible('@connect-channel-linkedin')->assertNoJavaScriptErrors();
 });
 
-test('an oauth network leaves for its consent screen in the same tab', function () {
+test('an oauth network leaves for its consent screen in the same tab', function (): void {
     $this->actingAs(connectDialogAdmin());
     stubConnectDialogProviders();
 
@@ -96,7 +96,7 @@ test('an oauth network leaves for its consent screen in the same tab', function 
     $page->assertMissing('@connect-channel-dialog')->assertNoJavaScriptErrors();
 });
 
-test('the connect dialog is a fixed 840 by 700 frame with the grid scrolling inside', function () {
+test('the connect dialog is a fixed 840 by 700 frame with the grid scrolling inside', function (): void {
     $this->actingAs(connectDialogAdmin());
 
     $page = visit(route('app.workspace.channels'));
@@ -128,7 +128,7 @@ test('the connect dialog is a fixed 840 by 700 frame with the grid scrolling ins
     $page->assertNoJavaScriptErrors();
 });
 
-test('the info button opens the network details and back returns to the grid', function () {
+test('the info button opens the network details and back returns to the grid', function (): void {
     $this->actingAs(connectDialogAdmin());
 
     $page = visit(route('app.workspace.channels'));
@@ -152,7 +152,7 @@ test('the info button opens the network details and back returns to the grid', f
         ->assertNoJavaScriptErrors();
 });
 
-test('connecting from the details view starts the same flow as the card', function () {
+test('connecting from the details view starts the same flow as the card', function (): void {
     $this->actingAs(connectDialogAdmin());
     stubConnectDialogProviders();
 
@@ -169,7 +169,7 @@ test('connecting from the details view starts the same flow as the card', functi
     $page->assertMissing('@connect-channel-dialog')->assertNoJavaScriptErrors();
 });
 
-test('instagram details connect opens the method step in the dialog', function () {
+test('instagram details connect opens the method step in the dialog', function (): void {
     $this->actingAs(connectDialogAdmin());
 
     $page = visit(route('app.workspace.channels'));
@@ -199,7 +199,7 @@ function openInstagramConnectStep(): mixed
     return $page;
 }
 
-test('the instagram step offers the instagram login and facebook cards side by side, links its help and asks before closing', function () {
+test('the instagram step offers the instagram login and facebook cards side by side, links its help and asks before closing', function (): void {
     $this->actingAs(connectDialogAdmin());
 
     $page = openInstagramConnectStep();
@@ -286,7 +286,7 @@ test('the instagram step offers the instagram login and facebook cards side by s
         ->assertNoJavaScriptErrors();
 });
 
-test('on a phone the instagram step stacks the facebook card under the instagram login card', function () {
+test('on a phone the instagram step stacks the facebook card under the instagram login card', function (): void {
     $this->actingAs(connectDialogAdmin());
 
     $page = visit(route('app.workspace.channels'))->resize(390, 844);
@@ -309,7 +309,7 @@ test('on a phone the instagram step stacks the facebook card under the instagram
     $page->assertNoJavaScriptErrors();
 });
 
-test('connect to instagram leaves for the instagram login', function () {
+test('connect to instagram leaves for the instagram login', function (): void {
     $this->actingAs(connectDialogAdmin());
     stubConnectDialogProviders();
 
@@ -320,7 +320,7 @@ test('connect to instagram leaves for the instagram login', function () {
     $page->assertMissing('@connect-channel-dialog')->assertNoJavaScriptErrors();
 });
 
-test('connect through facebook on the instagram step leaves for the facebook login', function () {
+test('connect through facebook on the instagram step leaves for the facebook login', function (): void {
     $this->actingAs(connectDialogAdmin());
     stubConnectDialogProviders();
 
@@ -355,7 +355,7 @@ function openTelegramConnectStep(): mixed
     return $page;
 }
 
-test('the telegram step shows its instructions, copies and regenerates the command, links the help and asks before closing', function () {
+test('the telegram step shows its instructions, copies and regenerates the command, links the help and asks before closing', function (): void {
     config()->set('trypost.platforms.telegram.bot_username', 'TryPost_Bot');
     $this->actingAs(connectDialogAdmin());
 
@@ -447,7 +447,7 @@ test('the telegram step shows its instructions, copies and regenerates the comma
     $page->assertMissing('@connect-channel-dialog')->assertNoJavaScriptErrors();
 });
 
-test('closing the network list does not ask for confirmation', function () {
+test('closing the network list does not ask for confirmation', function (): void {
     $this->actingAs(connectDialogAdmin());
 
     $page = visit(route('app.workspace.channels'));

@@ -15,11 +15,11 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 });
 
-test('editing one Instagram post changes its type, media and caption without changing its sibling', function () {
+test('editing one Instagram post changes its type, media and caption without changing its sibling', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $accounts = SocialAccount::factory()->instagram()->count(2)->create(['workspace_id' => $workspace->id]);
@@ -49,7 +49,7 @@ test('editing one Instagram post changes its type, media and caption without cha
         ->and($posts[1]->fresh()->content_type)->toBe(ContentType::InstagramFeed);
 });
 
-test('an incompatible type and media leaves the edited post unchanged', function () {
+test('an incompatible type and media leaves the edited post unchanged', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);
@@ -73,7 +73,7 @@ test('an incompatible type and media leaves the edited post unchanged', function
         ->and($post->fresh()->content_type)->toBe(ContentType::InstagramFeed);
 });
 
-test('the selected social account cannot change during edit', function () {
+test('the selected social account cannot change during edit', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $accounts = SocialAccount::factory()->instagram()->count(2)->create(['workspace_id' => $workspace->id]);
@@ -95,7 +95,7 @@ test('the selected social account cannot change during edit', function () {
     expect($post->fresh()->social_account_id)->toBe($accounts[0]->id);
 });
 
-test('a settled post cannot use the independent editor', function () {
+test('a settled post cannot use the independent editor', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);
@@ -113,7 +113,7 @@ test('a settled post cannot use the independent editor', function () {
         ->and($post->fresh()->content_type)->toBe(ContentType::InstagramFeed);
 });
 
-test('an edit stores only known meta keys and keeps the system-written ones', function () {
+test('an edit stores only known meta keys and keeps the system-written ones', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $account = SocialAccount::factory()->linkedin()->create(['workspace_id' => $workspace->id]);

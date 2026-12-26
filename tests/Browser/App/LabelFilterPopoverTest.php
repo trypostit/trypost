@@ -11,7 +11,7 @@ function waitForLabelPopoverUrl(mixed $page, string $condition): void
     waitForCondition($page, "((params) => {$condition})(new URLSearchParams(location.search))");
 }
 
-test('the label filter offers untagged, clears the selection and links to the labels page', function () {
+test('the label filter offers untagged, clears the selection and links to the labels page', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['account_id' => $user->account_id, 'user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -44,7 +44,7 @@ test('the label filter offers untagged, clears the selection and links to the la
         ->assertNoJavaScriptErrors();
 });
 
-test('the label filter offers to create a label when the workspace has none', function () {
+test('the label filter offers to create a label when the workspace has none', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['account_id' => $user->account_id, 'user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -84,7 +84,7 @@ test('the label filter offers to create a label when the workspace has none', fu
     $page->assertNoJavaScriptErrors();
 });
 
-test('the label filter search ignores accents and hides untagged when it does not match', function () {
+test('the label filter search ignores accents and hides untagged when it does not match', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['account_id' => $user->account_id, 'user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -109,7 +109,7 @@ test('the label filter search ignores accents and hides untagged when it does no
         ->assertNoJavaScriptErrors();
 });
 
-test('each label in the filter shows as a chip in its own color', function () {
+test('each label in the filter shows as a chip in its own color', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['account_id' => $user->account_id, 'user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));

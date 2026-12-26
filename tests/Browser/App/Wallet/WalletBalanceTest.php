@@ -19,7 +19,7 @@ afterEach(function (): void {
     ApiRequestor::setHttpClient(null);
 });
 
-test('the balance tab shows the balance and not the payments list', function () {
+test('the balance tab shows the balance and not the payments list', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.billing.index'));
@@ -34,7 +34,7 @@ test('the balance tab shows the balance and not the payments list', function () 
         ->assertNoJavaScriptErrors();
 });
 
-test('coming back from a top-up checkout shows the balance once the payment is credited', function () {
+test('coming back from a top-up checkout shows the balance once the payment is credited', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.billing.index', ['tab' => 'balance', 'topped_up' => 1]));
@@ -47,7 +47,7 @@ test('coming back from a top-up checkout shows the balance once the payment is c
     $page->assertNoJavaScriptErrors();
 });
 
-test('the balance tab reached any other way is not read again', function () {
+test('the balance tab reached any other way is not read again', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.billing.index', ['tab' => 'balance']));
@@ -60,7 +60,7 @@ test('the balance tab reached any other way is not read again', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('add funds opens a dialog with the preset amounts, Cancel first', function () {
+test('add funds opens a dialog with the preset amounts, Cancel first', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.billing.index', ['tab' => 'balance']));
@@ -81,7 +81,7 @@ test('add funds opens a dialog with the preset amounts, Cancel first', function 
         ->assertNoJavaScriptErrors();
 });
 
-test('the owner saves auto top-up and sees the rule', function () {
+test('the owner saves auto top-up and sees the rule', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.billing.index', ['tab' => 'balance']));
@@ -104,7 +104,7 @@ test('the owner saves auto top-up and sees the rule', function () {
         ->auto_top_up_amount_micros->toBe(25_000_000);
 });
 
-test('a failed auto top-up shows that auto top-up is off and how to turn it back on', function () {
+test('a failed auto top-up shows that auto top-up is off and how to turn it back on', function (): void {
     $this->wallet->update(['auto_top_up_failed_at' => now()->subHour()]);
     $this->actingAs($this->owner->fresh());
 
@@ -117,7 +117,7 @@ test('a failed auto top-up shows that auto top-up is off and how to turn it back
         ->assertNoJavaScriptErrors();
 });
 
-test('an owner on the trial without a card is asked to subscribe instead of adding funds', function () {
+test('an owner on the trial without a card is asked to subscribe instead of adding funds', function (): void {
     putOnGenericTrial($this->owner->account);
     $this->actingAs($this->owner->fresh());
 
@@ -131,7 +131,7 @@ test('an owner on the trial without a card is asked to subscribe instead of addi
         ->assertNoJavaScriptErrors();
 });
 
-test('a custom amount shows on the button as dollars, without cents', function (string $typed, string $label) {
+test('a custom amount shows on the button as dollars, without cents', function (string $typed, string $label): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.billing.index', ['tab' => 'balance']));
@@ -148,7 +148,7 @@ test('a custom amount shows on the button as dollars, without cents', function (
     'cents dropped' => ['5.50', '$5.00'],
 ]);
 
-test('a cleared amount turns the add funds button off', function () {
+test('a cleared amount turns the add funds button off', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.billing.index', ['tab' => 'balance']));
@@ -162,7 +162,7 @@ test('a cleared amount turns the add funds button off', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('an amount the server refuses shows its error in the dialog, which stays open', function () {
+test('an amount the server refuses shows its error in the dialog, which stays open', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.billing.index', ['tab' => 'balance']));
@@ -178,7 +178,7 @@ test('an amount the server refuses shows its error in the dialog, which stays op
     $page->assertVisible('@wallet-top-up-submit')->assertNoJavaScriptErrors();
 });
 
-test('the dialog opens again on the first preset, whatever was typed before', function () {
+test('the dialog opens again on the first preset, whatever was typed before', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.billing.index', ['tab' => 'balance']));
@@ -197,7 +197,7 @@ test('the dialog opens again on the first preset, whatever was typed before', fu
     $page->assertSeeIn('@wallet-top-up-submit', '$10.00')->assertNoJavaScriptErrors();
 });
 
-test('without a saved card auto top-up cannot be turned on, but can be turned off', function (bool $isEnabled) {
+test('without a saved card auto top-up cannot be turned on, but can be turned off', function (bool $isEnabled): void {
     $this->wallet->update(['auto_top_up_payment_method_id' => null, 'auto_top_up_enabled' => $isEnabled, 'auto_top_up_threshold_micros' => 5_000_000, 'auto_top_up_amount_micros' => 25_000_000]);
     $this->actingAs($this->owner->fresh());
 
@@ -218,7 +218,7 @@ test('without a saved card auto top-up cannot be turned on, but can be turned of
     'on' => [true],
 ]);
 
-test('the balance card says auto top-up is off, or its rule with the monthly limit', function () {
+test('the balance card says auto top-up is off, or its rule with the monthly limit', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $off = visit(route('app.billing.index', ['tab' => 'balance']));
@@ -234,7 +234,7 @@ test('the balance card says auto top-up is off, or its rule with the monthly lim
         ->assertNoJavaScriptErrors();
 });
 
-test('auto top-up saved without a threshold says what is missing', function () {
+test('auto top-up saved without a threshold says what is missing', function (): void {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.billing.index', ['tab' => 'balance']));
@@ -250,7 +250,7 @@ test('auto top-up saved without a threshold says what is missing', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('subscribe on the balance tab opens the Stripe Checkout of the plan', function () {
+test('subscribe on the balance tab opens the Stripe Checkout of the plan', function (): void {
     putOnGenericTrial($this->owner->account);
     $socials = Plan::where('slug', Slug::Socials)->firstOrFail();
     $socials->update(['stripe_monthly_price_id' => 'price_socials_monthly']);

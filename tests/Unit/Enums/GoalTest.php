@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\User\Goal;
 
-test('containsCurrent is true only when at least one stored goal still exists', function (?array $goals, bool $expected) {
+test('containsCurrent is true only when at least one stored goal still exists', function (?array $goals, bool $expected): void {
     expect(Goal::containsCurrent($goals))->toBe($expected);
 })->with([
     'null' => [null, false],

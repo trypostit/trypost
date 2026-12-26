@@ -33,7 +33,7 @@ function webhookShowFixture(array $attributes = []): array
     return [$user->fresh(), $webhook];
 }
 
-test('the header shows the host, the path and the status', function () {
+test('the header shows the host, the path and the status', function (): void {
     [$user, $webhook] = webhookShowFixture();
     $this->actingAs($user);
 
@@ -63,7 +63,7 @@ test('the header shows the host, the path and the status', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the newest delivery is selected by default and selecting a row shows its payload inline', function () {
+test('the newest delivery is selected by default and selecting a row shows its payload inline', function (): void {
     [$user, $webhook] = webhookShowFixture();
     $older = WebhookLog::factory()->create([
         'webhook_id' => $webhook->id,
@@ -101,7 +101,7 @@ test('the newest delivery is selected by default and selecting a row shows its p
         ->assertNoJavaScriptErrors();
 });
 
-test('the actions menu pauses, edits and deletes the webhook after a plain confirmation', function () {
+test('the actions menu pauses, edits and deletes the webhook after a plain confirmation', function (): void {
     [$user, $webhook] = webhookShowFixture();
     $this->actingAs($user);
 
@@ -146,7 +146,7 @@ test('the actions menu pauses, edits and deletes the webhook after a plain confi
     $page->assertNoJavaScriptErrors();
 });
 
-test('send test event pings the endpoint from the header and from the empty deliveries state', function () {
+test('send test event pings the endpoint from the header and from the empty deliveries state', function (): void {
     [$user, $webhook] = webhookShowFixture();
     $pings = 0;
     $this->mock(WebhookService::class)
@@ -184,7 +184,7 @@ test('send test event pings the endpoint from the header and from the empty deli
     expect($pings)->toBe(2);
 });
 
-test('a live delivery update never shows the same delivery twice', function () {
+test('a live delivery update never shows the same delivery twice', function (): void {
     [$user, $webhook] = webhookShowFixture();
     WebhookLog::factory()->count(2)->create(['webhook_id' => $webhook->id, 'created_at' => now()->subHour()]);
     $this->actingAs($user);
@@ -227,7 +227,7 @@ test('a live delivery update never shows the same delivery twice', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the signing secret and a delivery\'s payload copy with a toast', function () {
+test('the signing secret and a delivery\'s payload copy with a toast', function (): void {
     [$user, $webhook] = webhookShowFixture();
     WebhookLog::factory()->create([
         'webhook_id' => $webhook->id,

@@ -11,7 +11,7 @@ use App\Models\User;
 use Stripe\ApiRequestor;
 use Stripe\HttpClient\ClientInterface;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['cashier.secret' => 'sk_test_fake']);
 
     $this->socials = Plan::where('slug', Slug::Socials)->firstOrFail();
@@ -44,7 +44,7 @@ beforeEach(function () {
     ApiRequestor::setHttpClient($this->stripe);
 });
 
-test('a checkout without an offer charges the full price and takes a promotion code', function () {
+test('a checkout without an offer charges the full price and takes a promotion code', function (): void {
     app(StartSubscriptionCheckout::class)->redirect($this->account, 'price_socials_monthly', route('app.welcome.plan'), $this->socials);
 
     expect(data_get($this->stripe->session, 'allow_promotion_codes'))->toBe('true')
@@ -52,7 +52,7 @@ test('a checkout without an offer charges the full price and takes a promotion c
         ->and(data_get($this->stripe->session, 'subscription_data.trial_end'))->toBeNull();
 });
 
-test('a coupon offer sends its coupon and no promotion code field, which Stripe rejects together', function () {
+test('a coupon offer sends its coupon and no promotion code field, which Stripe rejects together', function (): void {
     $offer = Offer::factory()->create(['stripe_coupon_id' => 'BF26_TEST']);
 
     app(StartSubscriptionCheckout::class)->redirect($this->account, 'price_socials_monthly', route('app.welcome.plan'), $this->socials, $offer);
@@ -61,7 +61,7 @@ test('a coupon offer sends its coupon and no promotion code field, which Stripe 
         ->and(data_get($this->stripe->session, 'allow_promotion_codes'))->toBeNull();
 });
 
-test('a trial offer that does not allow promotion codes sends the trial without the field', function () {
+test('a trial offer that does not allow promotion codes sends the trial without the field', function (): void {
     $offer = Offer::factory()->trial(8)->create();
 
     app(StartSubscriptionCheckout::class)->redirect($this->account, 'price_socials_monthly', route('app.welcome.plan'), $this->socials, $offer);

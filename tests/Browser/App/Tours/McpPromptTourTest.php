@@ -30,7 +30,7 @@ function mcpPromptAvatars(mixed $page): array
     return elementsMap($page, '@mcp-prompt-avatars [data-testid]', "element.dataset.testid.replace('mcp-prompt-avatar-', '')");
 }
 
-test('a new user is invited to connect an AI, and closing it hides it for good in that browser', function () {
+test('a new user is invited to connect an AI, and closing it hides it for good in that browser', function (): void {
     $this->actingAs(mcpPromptUser());
 
     $page = visit(route('app.calendar'))->resize(1280, 900);
@@ -54,7 +54,7 @@ test('a new user is invited to connect an AI, and closing it hides it for good i
         ->assertNoJavaScriptErrors();
 });
 
-test('the card waits while a tour is open and shows once the tour closes', function () {
+test('the card waits while a tour is open and shows once the tour closes', function (): void {
     config(['trypost.tours.enabled' => true]);
     $this->actingAs(mcpPromptUser());
 
@@ -69,7 +69,7 @@ test('the card waits while a tour is open and shows once the tour closes', funct
     $page->assertNoJavaScriptErrors();
 });
 
-test('the card shows once a tour open here is closed in another tab', function () {
+test('the card shows once a tour open here is closed in another tab', function (): void {
     config(['trypost.tours.enabled' => true]);
     $user = mcpPromptUser();
     $this->actingAs($user);
@@ -87,7 +87,7 @@ test('the card shows once a tour open here is closed in another tab', function (
     $page->assertNoJavaScriptErrors();
 });
 
-test('answering where they found us opens the waiting tour first, and the card still waits for it', function () {
+test('answering where they found us opens the waiting tour first, and the card still waits for it', function (): void {
     config(['trypost.tours.enabled' => true]);
     $this->actingAs(mcpPromptUser(['referral_source' => null, 'created_at' => now()->subDays(2)]));
 
@@ -109,7 +109,7 @@ test('answering where they found us opens the waiting tour first, and the card s
     $page->assertNoJavaScriptErrors();
 });
 
-test('closing the card keeps it in the user\'s one browser storage key, leaving the workspaces block as it was', function () {
+test('closing the card keeps it in the user\'s one browser storage key, leaving the workspaces block as it was', function (): void {
     $user = mcpPromptUser();
     $this->actingAs($user);
 
@@ -130,7 +130,7 @@ test('closing the card keeps it in the user\'s one browser storage key, leaving 
     $page->assertNoJavaScriptErrors();
 });
 
-test('closing the card in another tab hides it here at once', function () {
+test('closing the card in another tab hides it here at once', function (): void {
     $user = mcpPromptUser();
     $this->actingAs($user);
 
@@ -144,7 +144,7 @@ test('closing the card in another tab hides it here at once', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('an unreadable, older or malformed browser storage value reads as empty and is replaced on the next save', function (string $stored, array $workspaces = []) {
+test('an unreadable, older or malformed browser storage value reads as empty and is replaced on the next save', function (string $stored, array $workspaces = []): void {
     $user = mcpPromptUser();
     $this->actingAs($user);
 
@@ -174,7 +174,7 @@ test('an unreadable, older or malformed browser storage value reads as empty and
     'a workspace block that is not an object' => ['{"version":1,"user":{},"workspaces":{"workspace-a":"draft"}}', ['workspace-a' => []]],
 ]);
 
-test('a browser that refuses storage still shows the card and closes it, on the defaults', function () {
+test('a browser that refuses storage still shows the card and closes it, on the defaults', function (): void {
     $this->actingAs(mcpPromptUser());
 
     $page = visit(route('app.calendar'))->resize(1280, 900);
@@ -191,7 +191,7 @@ test('a browser that refuses storage still shows the card and closes it, on the 
         ->assertNoJavaScriptErrors();
 });
 
-test('the Claude button opens its steps on the page, which close once the AI connects', function () {
+test('the Claude button opens its steps on the page, which close once the AI connects', function (): void {
     $user = mcpPromptUser();
     $this->actingAs($user);
     $calendarPath = route('app.calendar', absolute: false);
@@ -213,7 +213,7 @@ test('the Claude button opens its steps on the page, which close once the AI con
         ->assertNoJavaScriptErrors();
 });
 
-test('on Cloud the steps open TryPost in the app directory, with nothing to paste', function (string $client, string $name, string $url) {
+test('on Cloud the steps open TryPost in the app directory, with nothing to paste', function (string $client, string $name, string $url): void {
     $this->actingAs(mcpPromptUser());
 
     $page = visit(route('app.calendar'))->resize(1280, 900);
@@ -232,7 +232,7 @@ test('on Cloud the steps open TryPost in the app directory, with nothing to past
     'ChatGPT' => ['chatgpt', 'ChatGPT', 'https://chatgpt.com/plugins/plugin_asdk_app_6ad0fbec07f4819191139b8a00f5f129'],
 ]);
 
-test('on a self-hosted install the steps add the server by hand, with its address to copy', function (string $client, string $url, string $step) {
+test('on a self-hosted install the steps add the server by hand, with its address to copy', function (string $client, string $url, string $step): void {
     $user = mcpPromptUser();
     config(['trypost.self_hosted' => true]);
     $this->actingAs($user);
@@ -257,7 +257,7 @@ test('on a self-hosted install the steps add the server by hand, with its addres
     'ChatGPT' => ['chatgpt', 'https://chatgpt.com/plugins#settings/Connectors?create-connector=true&redirectAfter=%2Fplugins', 'Turn on Developer mode in ChatGPT'],
 ]);
 
-test('the pages where an AI is connected do not carry the invitation', function (string $route, array $parameters) {
+test('the pages where an AI is connected do not carry the invitation', function (string $route, array $parameters): void {
     $this->actingAs(mcpPromptUser());
 
     $page = visit(route($route, $parameters))->resize(1280, 900);
@@ -272,7 +272,7 @@ test('the pages where an AI is connected do not carry the invitation', function 
     'an integration' => ['app.integrations.show', ['claude']],
 ]);
 
-test('an AI connected from anywhere else hides the card on its own, without a click', function () {
+test('an AI connected from anywhere else hides the card on its own, without a click', function (): void {
     $user = mcpPromptUser();
     $this->actingAs($user);
 
@@ -287,7 +287,7 @@ test('an AI connected from anywhere else hides the card on its own, without a cl
         ->assertNoJavaScriptErrors();
 });
 
-test('the steps stay open while nothing connected, even when the account loses access meanwhile', function () {
+test('the steps stay open while nothing connected, even when the account loses access meanwhile', function (): void {
     $user = mcpPromptUser();
     $this->actingAs($user);
 
@@ -303,7 +303,7 @@ test('the steps stay open while nothing connected, even when the account loses a
         ->assertNoJavaScriptErrors();
 });
 
-test('the invitation waits while the user is asked where they found us', function () {
+test('the invitation waits while the user is asked where they found us', function (): void {
     $this->actingAs(mcpPromptUser(['referral_source' => null, 'created_at' => now()->subDays(2)]));
 
     $page = visit(route('app.calendar'))->resize(1280, 900);
@@ -313,7 +313,7 @@ test('the invitation waits while the user is asked where they found us', functio
         ->assertNoJavaScriptErrors();
 });
 
-test('a user with an AI connected is never invited', function () {
+test('a user with an AI connected is never invited', function (): void {
     $user = mcpPromptUser();
     connectAiTo($user);
     $this->actingAs($user);
@@ -325,7 +325,7 @@ test('a user with an AI connected is never invited', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a phone never shows the invitation', function () {
+test('a phone never shows the invitation', function (): void {
     $this->actingAs(mcpPromptUser());
 
     $page = visit(route('app.calendar'))->on()->mobile();

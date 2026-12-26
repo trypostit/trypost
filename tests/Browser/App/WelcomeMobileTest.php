@@ -99,7 +99,7 @@ function welcomeMobileContinueFits(mixed $page, string $testId, string $optionPr
     JS);
 }
 
-test('the welcome header fits a phone and the continue button stays on screen', function (string $route, array $attributes, ?string $continue, ?string $optionPrefix, bool $hasBack) {
+test('the welcome header fits a phone and the continue button stays on screen', function (string $route, array $attributes, ?string $continue, ?string $optionPrefix, bool $hasBack): void {
     config(['trypost.self_hosted' => false]);
 
     $this->actingAs(welcomeMobileOwner($attributes));

@@ -7,7 +7,7 @@ use App\Models\Invite;
 use App\Models\User;
 use App\Models\Workspace;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->account = Account::factory()->create();
     $this->owner = User::factory()->create([
         'account_id' => $this->account->id,
@@ -19,7 +19,7 @@ beforeEach(function () {
     ]);
 });
 
-test('show invite displays invite details for guest when not self_hosted', function () {
+test('show invite displays invite details for guest when not self_hosted', function (): void {
     config()->set('trypost.self_hosted', false);
 
     $invite = Invite::factory()->create([
@@ -43,7 +43,7 @@ test('show invite displays invite details for guest when not self_hosted', funct
     );
 });
 
-test('show invite displays invite details for guest when self_hosted (page renders, gate happens on /register)', function () {
+test('show invite displays invite details for guest when self_hosted (page renders, gate happens on /register)', function (): void {
     config()->set('trypost.self_hosted', true);
 
     $invite = Invite::factory()->create([
@@ -64,7 +64,7 @@ test('show invite displays invite details for guest when self_hosted (page rende
     );
 });
 
-test('show invite displays invite details for authenticated user', function () {
+test('show invite displays invite details for authenticated user', function (): void {
     $user = User::factory()->create([
         'email' => 'invitee@example.com',
     ]);
@@ -86,7 +86,7 @@ test('show invite displays invite details for authenticated user', function () {
     );
 });
 
-test('show invite marks expired when workspace is gone without mutating on GET', function () {
+test('show invite marks expired when workspace is gone without mutating on GET', function (): void {
     $invite = Invite::factory()->create([
         'account_id' => $this->account->id,
         'invited_by' => $this->owner->id,
@@ -109,13 +109,13 @@ test('show invite marks expired when workspace is gone without mutating on GET',
     expect(Invite::find($invite->id))->not->toBeNull();
 });
 
-test('show invite returns 404 for non-existent invite', function () {
+test('show invite returns 404 for non-existent invite', function (): void {
     $response = $this->get(route('app.invites.show', 'non-existent-uuid'));
 
     $response->assertNotFound();
 });
 
-test('accept invite requires authentication', function () {
+test('accept invite requires authentication', function (): void {
     $invite = Invite::factory()->create([
         'account_id' => $this->account->id,
         'invited_by' => $this->owner->id,
@@ -126,7 +126,7 @@ test('accept invite requires authentication', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('accept invite adds user to account and workspaces', function () {
+test('accept invite adds user to account and workspaces', function (): void {
     $user = User::factory()->create([
         'email' => 'invitee@example.com',
     ]);
@@ -159,7 +159,7 @@ test('accept invite adds user to account and workspaces', function () {
     expect($invite->accepted_at)->not->toBeNull();
 });
 
-test('accept invite assigns the exact access from the invite', function (string $access) {
+test('accept invite assigns the exact access from the invite', function (string $access): void {
     $user = User::factory()->create(['email' => 'invitee@example.com']);
     $invite = Invite::factory()->create([
         'account_id' => $this->account->id,
@@ -179,7 +179,7 @@ test('accept invite assigns the exact access from the invite', function (string 
         ->toBe(membershipPivot($access));
 })->with(['admin', 'member', 'approval']);
 
-test('accept invite fails for wrong email', function () {
+test('accept invite fails for wrong email', function (): void {
     $user = User::factory()->create([
         'email' => 'different@example.com',
     ]);
@@ -201,7 +201,7 @@ test('accept invite fails for wrong email', function () {
     expect($invite->accepted_at)->toBeNull();
 });
 
-test('accept invite handles already member of account', function () {
+test('accept invite handles already member of account', function (): void {
     $user = User::factory()->create([
         'email' => 'invitee@example.com',
         'account_id' => $this->account->id,
@@ -229,7 +229,7 @@ test('accept invite handles already member of account', function () {
     expect($user->fresh()->current_workspace_id)->toBe($this->workspace->id);
 });
 
-test('accept invite rejects invites whose workspaces were deleted', function () {
+test('accept invite rejects invites whose workspaces were deleted', function (): void {
     $user = User::factory()->create([
         'email' => 'invitee@example.com',
     ]);
@@ -256,7 +256,7 @@ test('accept invite rejects invites whose workspaces were deleted', function () 
     expect($user->fresh()->isAccountOwner())->toBeTrue();
 });
 
-test('accept invite does not demote an existing workspace admin', function () {
+test('accept invite does not demote an existing workspace admin', function (): void {
     $user = User::factory()->create(['email' => 'invitee@example.com', 'account_id' => $this->account->id]);
     $this->workspace->members()->attach($user->id, membershipPivot('admin'));
     $invite = Invite::factory()->create([
@@ -276,7 +276,7 @@ test('accept invite does not demote an existing workspace admin', function () {
         ->and($invite->fresh()->accepted_at)->not->toBeNull();
 });
 
-test('the accept page shows the invite access', function () {
+test('the accept page shows the invite access', function (): void {
     $invite = Invite::factory()->create([
         'account_id' => $this->account->id,
         'invited_by' => $this->owner->id,
@@ -291,7 +291,7 @@ test('the accept page shows the invite access', function () {
             ->missing('invite.role'));
 });
 
-test('accepting an already accepted invite does not claim the workspace was deleted', function () {
+test('accepting an already accepted invite does not claim the workspace was deleted', function (): void {
     $user = User::factory()->create([
         'email' => 'invitee@example.com',
         'account_id' => $this->account->id,
@@ -314,7 +314,7 @@ test('accepting an already accepted invite does not claim the workspace was dele
     $response->assertSessionHas('flash.bannerStyle', 'info');
 });
 
-test('invite redirect deletes a stranded non-owner', function () {
+test('invite redirect deletes a stranded non-owner', function (): void {
     [
         'member' => $member,
     ] = strandedMemberOnSharedAccount(
@@ -339,7 +339,7 @@ test('invite redirect deletes a stranded non-owner', function () {
     expect(User::find($member->id))->toBeNull();
 });
 
-test('decline of a dead invite deletes a stranded non-owner', function () {
+test('decline of a dead invite deletes a stranded non-owner', function (): void {
     [
         'member' => $member,
     ] = strandedMemberOnSharedAccount(
@@ -365,7 +365,7 @@ test('decline of a dead invite deletes a stranded non-owner', function () {
     expect(User::find($member->id))->toBeNull();
 });
 
-test('decline invite requires authentication', function () {
+test('decline invite requires authentication', function (): void {
     $invite = Invite::factory()->create([
         'account_id' => $this->account->id,
         'invited_by' => $this->owner->id,
@@ -376,7 +376,7 @@ test('decline invite requires authentication', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('decline invite deletes the invite', function () {
+test('decline invite deletes the invite', function (): void {
     $user = User::factory()->create([
         'email' => 'invitee@example.com',
     ]);
@@ -397,7 +397,7 @@ test('decline invite deletes the invite', function () {
     expect(Invite::find($invite->id))->toBeNull();
 });
 
-test('decline invite fails for wrong email', function () {
+test('decline invite fails for wrong email', function (): void {
     $user = User::factory()->create([
         'email' => 'different@example.com',
     ]);

@@ -10,7 +10,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
 
     $this->user = User::factory()->create();
@@ -54,7 +54,7 @@ function connectChannelForOrder(Workspace $workspace, string $platformUserId, ?S
     ], $reconnect);
 }
 
-test('reorder persists the new order and both the sidebar and settings list follow it', function () {
+test('reorder persists the new order and both the sidebar and settings list follow it', function (): void {
     [$a, $b, $c] = reorderChannelsAccounts($this->workspace);
 
     $this->actingAs($this->user)
@@ -77,7 +77,7 @@ test('reorder persists the new order and both the sidebar and settings list foll
         );
 });
 
-test('reorder rejects a stale id list and changes nothing', function (string $case) {
+test('reorder rejects a stale id list and changes nothing', function (string $case): void {
     [$a, $b] = reorderChannelsAccounts($this->workspace, 2);
     $foreign = SocialAccount::factory()->linkedin()->create();
 
@@ -98,7 +98,7 @@ test('reorder rejects a stale id list and changes nothing', function (string $ca
         ->and($foreign->fresh()->position)->toBe(0);
 })->with(['missing', 'extra', 'foreign', 'duplicate', 'unknown']);
 
-test('reorder requires a list of ids', function () {
+test('reorder requires a list of ids', function (): void {
     reorderChannelsAccounts($this->workspace, 1);
 
     $this->actingAs($this->user)
@@ -112,7 +112,7 @@ test('reorder requires a list of ids', function () {
         ->assertJsonValidationErrors('social_account_ids');
 });
 
-test('only members who manage channels can reorder them', function (string $role) {
+test('only members who manage channels can reorder them', function (string $role): void {
     [$a, $b] = reorderChannelsAccounts($this->workspace, 2);
 
     $this->actingAs(reorderChannelsMember($this->workspace, $role))
@@ -122,7 +122,7 @@ test('only members who manage channels can reorder them', function (string $role
     expect($this->workspace->socialAccounts()->pluck('id')->all())->toBe([$a->id, $b->id]);
 })->with(['member', 'approval']);
 
-test('a new channel is appended after the workspace channels', function () {
+test('a new channel is appended after the workspace channels', function (): void {
     [$a, $b] = reorderChannelsAccounts($this->workspace, 2);
     $b->forceFill(['position' => 7])->saveQuietly();
     SocialAccount::factory()->linkedin()->create(['position' => 50]);
@@ -136,7 +136,7 @@ test('a new channel is appended after the workspace channels', function () {
         ->and($this->workspace->socialAccounts()->pluck('id')->last())->toBe($connected->id);
 });
 
-test('reconnecting a channel keeps its position', function () {
+test('reconnecting a channel keeps its position', function (): void {
     $first = connectChannelForOrder($this->workspace, 'identity-1');
     $second = connectChannelForOrder($this->workspace, 'identity-2');
 
@@ -151,7 +151,7 @@ test('reconnecting a channel keeps its position', function () {
         ->and($first->fresh()->position)->toBe(1);
 });
 
-test('the global scope orders every list by position, then created_at and id', function () {
+test('the global scope orders every list by position, then created_at and id', function (): void {
     [$a, $b, $c] = reorderChannelsAccounts($this->workspace);
     $a->forceFill(['position' => 2])->saveQuietly();
     $b->forceFill(['position' => 0])->saveQuietly();
@@ -164,7 +164,7 @@ test('the global scope orders every list by position, then created_at and id', f
         ->and($this->workspace->socialAccounts()->withoutGlobalScopes()->orderBy('created_at')->pluck('id')->all())->toBe([$a->id, $b->id, $c->id]);
 });
 
-test('the global scope does not break aggregates, grouping, distinct or relation sub-queries', function () {
+test('the global scope does not break aggregates, grouping, distinct or relation sub-queries', function (): void {
     [$a, $b] = reorderChannelsAccounts($this->workspace, 2);
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     Post::factory()->forAccount($x)->scheduled()->create();

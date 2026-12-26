@@ -28,7 +28,7 @@ function createSinglePostForActionTest(Workspace $workspace, User $user, array $
     ])->sole();
 }
 
-test('execute relies on the observer to dispatch PostCreated', function () {
+test('execute relies on the observer to dispatch PostCreated', function (): void {
     Event::fake([PostCreated::class]);
 
     $user = User::factory()->create();
@@ -46,7 +46,7 @@ test('execute relies on the observer to dispatch PostCreated', function () {
     );
 });
 
-test('execute persists created_via for each entry point', function (CreatedVia $createdVia) {
+test('execute persists created_via for each entry point', function (CreatedVia $createdVia): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
 
@@ -62,7 +62,7 @@ test('execute persists created_via for each entry point', function (CreatedVia $
     'api' => CreatedVia::Api,
 ]);
 
-test('execute leaves created_via null when omitted', function () {
+test('execute leaves created_via null when omitted', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
 

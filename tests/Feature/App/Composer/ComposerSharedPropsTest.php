@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Tests\TestCase;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
 
     $api = createApiTestToken();
@@ -70,7 +70,7 @@ function composerApiHeaders(TestCase $test): array
     return ['Authorization' => "Bearer {$test->token}"];
 }
 
-test('guests get no composer, tld list or x prices', function () {
+test('guests get no composer, tld list or x prices', function (): void {
     $props = data_get(composerPage($this, route('login')), 'props');
 
     expect($props)->not->toHaveKey('composer')
@@ -81,7 +81,7 @@ test('guests get no composer, tld list or x prices', function () {
         ->and($props)->toHaveKey('legal');
 });
 
-test('the first visit carries the composer once prop keyed by its fingerprint', function () {
+test('the first visit carries the composer once prop keyed by its fingerprint', function (): void {
     $page = $this->actingAs($this->user)->get(route('app.posts.index'))->assertOk()->viewData('page');
     $key = ComposerResource::key($this->workspace);
 
@@ -94,7 +94,7 @@ test('the first visit carries the composer once prop keyed by its fingerprint', 
         ->and(collect(data_get($page, 'props.channels'))->firstWhere('id', $this->channel->id))->toHaveKeys(['display_label', 'handle_label']);
 });
 
-test('a visit that already holds the current key skips the composer and its queries', function () {
+test('a visit that already holds the current key skips the composer and its queries', function (): void {
     $key = ComposerResource::key($this->workspace);
     $version = (string) data_get(composerPage($this->actingAs($this->user), route('app.posts.index')), 'version');
 
@@ -108,7 +108,7 @@ test('a visit that already holds the current key skips the composer and its quer
         ->and($queries->filter(fn (string $query): bool => (bool) preg_match('/content\W+from\W+workspace_signatures/i', $query)))->toBeEmpty();
 });
 
-test('a visit holding an older key gets the composer again', function () {
+test('a visit holding an older key gets the composer again', function (): void {
     $version = (string) data_get(composerPage($this->actingAs($this->user), route('app.posts.index')), 'version');
 
     $page = composerInertiaVisit($this, route('app.posts.index'), $version, ['X-Inertia-Except-Once-Props' => 'composer:stale']);
@@ -116,7 +116,7 @@ test('a visit holding an older key gets the composer again', function () {
     expect(data_get($page, "props.composer.accounts.{$this->channel->id}"))->not->toBeNull();
 });
 
-test('a partial reload that leaves the composer out never computes its key', function () {
+test('a partial reload that leaves the composer out never computes its key', function (): void {
     $version = (string) data_get(composerPage($this->actingAs($this->user), route('app.posts.index')), 'version');
 
     DB::enableQueryLog();
@@ -131,7 +131,7 @@ test('a partial reload that leaves the composer out never computes its key', fun
         ->and($queries->filter(fn (string $query): bool => str_contains($query, 'workspace_signatures')))->toBeEmpty();
 });
 
-test('static shared data is sent once', function () {
+test('static shared data is sent once', function (): void {
     $first = composerPage($this->actingAs($this->user), route('app.posts.index'));
     $again = composerInertiaVisit($this, route('app.posts.index'), (string) data_get($first, 'version'), ['X-Inertia-Except-Once-Props' => 'mediaSources,mediaUploadLimits,languages,legal']);
 
@@ -140,7 +140,7 @@ test('static shared data is sent once', function () {
         ->and(data_get($again, 'props'))->toHaveKeys(['auth', 'channels', 'usage', 'features']);
 });
 
-test('the composer key changes when its data changes', function (Closure $change) {
+test('the composer key changes when its data changes', function (Closure $change): void {
     $before = composerOnceKey($this);
 
     $change($this);
@@ -171,7 +171,7 @@ test('the composer key changes when its data changes', function (Closure $change
     ], ['HTTP_HOST' => 'api.trypost.test'])->assertSuccessful()],
 ]);
 
-test('the composer key follows the workspace and the language', function () {
+test('the composer key follows the workspace and the language', function (): void {
     $other = Workspace::factory()->create(['account_id' => $this->workspace->account_id, 'user_id' => $this->user->id]);
     $key = ComposerResource::key($this->workspace);
 
@@ -181,7 +181,7 @@ test('the composer key follows the workspace and the language', function () {
         ->and(ComposerResource::key($other))->not->toBe(ComposerResource::key($this->workspace));
 });
 
-test('the tld list and the x prices are shared only with the wallet on', function (bool $walletEnabled) {
+test('the tld list and the x prices are shared only with the wallet on', function (bool $walletEnabled): void {
     config()->set('trypost.wallet.enabled', $walletEnabled);
     subscribeAccount($this->user->account);
 
@@ -200,7 +200,7 @@ test('the tld list and the x prices are shared only with the wallet on', functio
     }
 })->with(['wallet on' => [true], 'wallet off' => [false]]);
 
-test('two edits of the same label within one second still change the key', function () {
+test('two edits of the same label within one second still change the key', function (): void {
     $this->freezeSecond();
     $this->label->update(['name' => 'First']);
     $before = ComposerResource::key($this->workspace);

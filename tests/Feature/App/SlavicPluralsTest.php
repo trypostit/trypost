@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-test('slavic plurals pick the grammatical form for every count', function (string $locale, string $key, array $expected) {
+test('slavic plurals pick the grammatical form for every count', function (string $locale, string $key, array $expected): void {
     $rendered = collect($expected)->map(fn (string $text, int $count): string => trans_choice($key, $count, [
         'count' => $count,
         'time' => '9:00',

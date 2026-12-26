@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Dto\Analytics\DateRange;
 use Carbon\CarbonImmutable;
 
-test('a range built from calendar days keeps those days in a zone ahead of UTC', function () {
+test('a range built from calendar days keeps those days in a zone ahead of UTC', function (): void {
     $today = CarbonImmutable::now('Asia/Tokyo')->startOfDay();
     $range = new DateRange(CarbonImmutable::parse($today->subDays(2)->toDateString(), 'UTC'), CarbonImmutable::parse($today->toDateString(), 'UTC'), timezone: 'Asia/Tokyo');
 

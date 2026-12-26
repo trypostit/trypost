@@ -23,11 +23,11 @@ use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Symfony\Component\HttpFoundation\Response;
 
-beforeEach(function () {
+beforeEach(function (): void {
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
 });
 
-test('listing channels returns the same accounts on the api and mcp, including timezone and posting_goal', function () {
+test('listing channels returns the same accounts on the api and mcp, including timezone and posting_goal', function (): void {
     $first = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn, 'timezone' => 'America/Sao_Paulo']);
     $second = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X]);
     SocialAccount::factory()->create(['workspace_id' => Workspace::factory()->create()->id, 'platform' => Platform::Bluesky]);
@@ -45,7 +45,7 @@ test('listing channels returns the same accounts on the api and mcp, including t
         ->and(collect($api)->firstWhere('id', $first->id)['timezone'])->toBe('America/Sao_Paulo');
 });
 
-test('the api and mcp list what a channel cannot do until it is reconnected', function () {
+test('the api and mcp list what a channel cannot do until it is reconnected', function (): void {
     $account = SocialAccount::factory()->instagram()->create([
         'workspace_id' => $this->workspace->id,
         'scopes' => ['instagram_business_basic', 'instagram_business_content_publish'],
@@ -59,7 +59,7 @@ test('the api and mcp list what a channel cannot do until it is reconnected', fu
     expect(collect($apiResponse->json('data'))->firstWhere('id', $account->id)['missing_permissions'])->toBe(['thread_replies', 'post_insights']);
 });
 
-test('the api and mcp say whether a channel reads its analytics, which an x channel does only once its owner turns it on', function () {
+test('the api and mcp say whether a channel reads its analytics, which an x channel does only once its owner turns it on', function (): void {
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
     Queue::fake();
     subscribeAccount($this->workspace->account);
@@ -82,7 +82,7 @@ test('the api and mcp say whether a channel reads its analytics, which an x chan
     expect($listed())->toBe([$linkedin->id => true, $x->id => true]);
 });
 
-test('every channel reads its analytics with the wallet off', function () {
+test('every channel reads its analytics with the wallet off', function (): void {
     config()->set('trypost.wallet.enabled', false);
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
 
@@ -92,7 +92,7 @@ test('every channel reads its analytics with the wallet off', function () {
         ->assertJsonPath('data.0.analytics_enabled', true);
 });
 
-test('the api exposes exactly the channel list, boards, instagram audio, discord channels, insights, posting schedule and queue routes', function () {
+test('the api exposes exactly the channel list, boards, instagram audio, discord channels, insights, posting schedule and queue routes', function (): void {
     $apiChannelRoutes = collect(Route::getRoutes()->getRoutesByName())
         ->keys()
         ->filter(fn (string $name): bool => str_starts_with($name, 'api.social-accounts') || str_starts_with($name, 'api.channels'))
@@ -105,7 +105,7 @@ test('the api exposes exactly the channel list, boards, instagram audio, discord
         ->and(Route::has('app.channels.reorder'))->toBeTrue();
 });
 
-test('pinterest boards refuse a non pinterest account differently on the web, api and mcp', function () {
+test('pinterest boards refuse a non pinterest account differently on the web, api and mcp', function (): void {
     $linkedIn = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn]);
 
     $this->actingAs($this->user)->getJson(route('app.pinterest.boards.index', $linkedIn))->assertNotFound();
@@ -114,7 +114,7 @@ test('pinterest boards refuse a non pinterest account differently on the web, ap
     TryPostServer::actingAs($this->user)->tool(ListPinterestBoardsTool::class, ['account_id' => $linkedIn->id])->assertHasErrors();
 });
 
-test('pinterest boards of another workspace are refused on the api and mcp', function () {
+test('pinterest boards of another workspace are refused on the api and mcp', function (): void {
     $foreign = SocialAccount::factory()->pinterest()->create(['workspace_id' => Workspace::factory()->create()->id]);
 
     auth()->forgetGuards();
@@ -122,7 +122,7 @@ test('pinterest boards of another workspace are refused on the api and mcp', fun
     TryPostServer::actingAs($this->user)->tool(ListPinterestBoardsTool::class, ['account_id' => $foreign->id])->assertHasErrors();
 });
 
-test('discord channels degrade to an empty list on the web but fail on the api and mcp when discord is unavailable', function () {
+test('discord channels degrade to an empty list on the web but fail on the api and mcp when discord is unavailable', function (): void {
     $discord = SocialAccount::factory()->discord()->create(['workspace_id' => $this->workspace->id]);
 
     $this->mock(DiscordClient::class)
@@ -135,7 +135,7 @@ test('discord channels degrade to an empty list on the web but fail on the api a
     TryPostServer::actingAs($this->user)->tool(ListDiscordChannelsTool::class, ['account_id' => $discord->id])->assertHasErrors();
 });
 
-test('discord channels return the same list on the web, api and mcp', function () {
+test('discord channels return the same list on the web, api and mcp', function (): void {
     $discord = SocialAccount::factory()->discord()->create(['workspace_id' => $this->workspace->id]);
     $channels = [['id' => '1', 'name' => 'general']];
 
@@ -147,12 +147,12 @@ test('discord channels return the same list on the web, api and mcp', function (
     TryPostServer::actingAs($this->user)->tool(ListDiscordChannelsTool::class, ['account_id' => $discord->id])->assertOk()->assertStructuredContent(['channels' => $channels]);
 });
 
-test('discord mentions are a web-only route with no api counterpart', function () {
+test('discord mentions are a web-only route with no api counterpart', function (): void {
     expect(Route::has('app.discord.mentions'))->toBeTrue()
         ->and(Route::has('api.social-accounts.mentions'))->toBeFalse();
 });
 
-test('creating a pinterest board works the same on the web, api and mcp and refreshes the cached boards', function () {
+test('creating a pinterest board works the same on the web, api and mcp and refreshes the cached boards', function (): void {
     $api = config('trypost.platforms.pinterest.api');
     Http::fake([
         "{$api}/boards" => Http::response(['id' => '549755885175', 'name' => 'Summer recipes', 'media' => ['image_cover_url' => null]], Response::HTTP_CREATED),
@@ -180,7 +180,7 @@ test('creating a pinterest board works the same on the web, api and mcp and refr
         ->and($boardRequests->every(fn (array $pair): bool => $pair[0]->data() === ['name' => 'Summer recipes'] && $pair[0]->hasHeader('Authorization', 'Bearer pinterest-token')))->toBeTrue();
 });
 
-test('pinterest board creation failures get the web message on the api and mcp', function (int $status, string $key) {
+test('pinterest board creation failures get the web message on the api and mcp', function (int $status, string $key): void {
     Http::fake([
         config('trypost.platforms.pinterest.api').'/boards' => Http::response(['code' => 8, 'message' => 'Failed'], $status),
     ]);
@@ -197,7 +197,7 @@ test('pinterest board creation failures get the web message on the api and mcp',
     'server error' => [Response::HTTP_INTERNAL_SERVER_ERROR, 'posts.form.pinterest.boards_failed'],
 ]);
 
-test('pinterest board creation refuses the same names and accounts on the web, api and mcp without calling pinterest', function () {
+test('pinterest board creation refuses the same names and accounts on the web, api and mcp without calling pinterest', function (): void {
     Http::fake();
     $pinterest = SocialAccount::factory()->pinterest()->create(['workspace_id' => $this->workspace->id]);
     $linkedIn = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn]);
@@ -221,7 +221,7 @@ test('pinterest board creation refuses the same names and accounts on the web, a
     Http::assertNotSent(fn (Request $request): bool => str_ends_with($request->url(), '/boards'));
 });
 
-test('instagram audio search and details return the same tracks on the web, api and mcp', function () {
+test('instagram audio search and details return the same tracks on the web, api and mcp', function (): void {
     $graph = config('trypost.platforms.instagram-facebook.graph_api');
     Http::fake([
         "{$graph}/ig_audio?audio_type=music*" => Http::response(['audio' => [['audio_id' => '111', 'title' => 'Grudge', 'display_artist' => 'Tash', 'audio_type' => 'music', 'duration_in_ms' => 15000]]]),
@@ -240,7 +240,7 @@ test('instagram audio search and details return the same tracks on the web, api 
     TryPostServer::actingAs($this->user)->tool(GetInstagramAudioTool::class, ['account_id' => $instagram->id, 'audio_id' => '111'])->assertOk()->assertStructuredContent($track);
 });
 
-test('instagram audio asks an account connected without facebook to link it on the web, api and mcp', function () {
+test('instagram audio asks an account connected without facebook to link it on the web, api and mcp', function (): void {
     $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     $message = __('posts.form.instagram.music.requires_facebook');
     Http::fake();
@@ -254,7 +254,7 @@ test('instagram audio asks an account connected without facebook to link it on t
     Http::assertNothingSent();
 });
 
-test('instagram audio says the lookup failed when instagram does not answer on the web, api and mcp', function (string $failure) {
+test('instagram audio says the lookup failed when instagram does not answer on the web, api and mcp', function (string $failure): void {
     $graph = config('trypost.platforms.instagram-facebook.graph_api');
     Http::fake(["{$graph}/*" => fn () => $failure === 'server error' ? Http::response(['error' => ['message' => 'Boom']], Response::HTTP_INTERNAL_SERVER_ERROR) : Http::failedConnection()]);
     $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::InstagramFacebook]);
@@ -269,7 +269,7 @@ test('instagram audio says the lookup failed when instagram does not answer on t
     TryPostServer::actingAs($this->user)->tool(GetInstagramAudioTool::class, ['account_id' => $instagram->id, 'audio_id' => '111'])->assertHasErrors([$message]);
 })->with(['server error', 'failed connection']);
 
-test('instagram audio says the lookup failed for a removed track on the web, api and mcp', function () {
+test('instagram audio says the lookup failed for a removed track on the web, api and mcp', function (): void {
     $graph = config('trypost.platforms.instagram-facebook.graph_api');
     Http::fake(["{$graph}/111*" => Http::response(['error' => ['message' => 'Unsupported get request.']], Response::HTTP_NOT_FOUND)]);
     $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::InstagramFacebook]);
@@ -281,7 +281,7 @@ test('instagram audio says the lookup failed for a removed track on the web, api
     TryPostServer::actingAs($this->user)->tool(GetInstagramAudioTool::class, ['account_id' => $instagram->id, 'audio_id' => '111'])->assertHasErrors([$message]);
 });
 
-test('instagram audio refuses an account of another network on the web, api and mcp', function () {
+test('instagram audio refuses an account of another network on the web, api and mcp', function (): void {
     $linkedIn = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn]);
     $apiMessage = 'Instagram audio is only available for Instagram accounts.';
     $mcpMessage = 'This tool only works with Instagram social accounts.';
@@ -298,7 +298,7 @@ test('instagram audio refuses an account of another network on the web, api and 
     Http::assertNothingSent();
 });
 
-test('instagram audio lookups of another workspace are refused on the api and mcp', function () {
+test('instagram audio lookups of another workspace are refused on the api and mcp', function (): void {
     $foreign = SocialAccount::factory()->instagram()->create(['workspace_id' => Workspace::factory()->create()->id, 'platform' => Platform::InstagramFacebook]);
     Http::fake();
 
@@ -309,7 +309,7 @@ test('instagram audio lookups of another workspace are refused on the api and mc
     Http::assertNothingSent();
 });
 
-test('instagram audio refuses lookups past the workspace allowance on the api and mcp', function () {
+test('instagram audio refuses lookups past the workspace allowance on the api and mcp', function (): void {
     $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::InstagramFacebook]);
     $message = __('posts.form.instagram.music.too_many_searches');
     Http::fake();
@@ -329,7 +329,7 @@ test('instagram audio refuses lookups past the workspace allowance on the api an
     Http::assertNothingSent();
 });
 
-test('instagram audio refuses an id that is not a number and a search that is too long on the web, api and mcp', function () {
+test('instagram audio refuses an id that is not a number and a search that is too long on the web, api and mcp', function (): void {
     $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::InstagramFacebook]);
     Http::fake();
 

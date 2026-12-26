@@ -11,14 +11,14 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\Fluent\AssertableJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
 });
 
-test('lists pinterest boards as id and name', function () {
+test('lists pinterest boards as id and name', function (): void {
     $account = SocialAccount::factory()->pinterest()->create([
         'workspace_id' => $this->workspace->id,
         'access_token' => 'pinterest-token',
@@ -37,7 +37,7 @@ test('lists pinterest boards as id and name', function () {
         ->tool(ListPinterestBoardsTool::class, ['account_id' => $account->id]);
 
     $response->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->has('boards', 2)
                 ->where('boards.0.id', 'board_1')
                 ->where('boards.0.name', 'Ideas')
@@ -47,7 +47,7 @@ test('lists pinterest boards as id and name', function () {
         });
 });
 
-test('returns an actionable error when pinterest token is expired', function () {
+test('returns an actionable error when pinterest token is expired', function (): void {
     $account = SocialAccount::factory()->pinterest()->create([
         'workspace_id' => $this->workspace->id,
         'access_token' => 'expired-token',
@@ -65,7 +65,7 @@ test('returns an actionable error when pinterest token is expired', function () 
     $response->assertHasErrors(['Access token has expired or been revoked']);
 });
 
-test('rejects non-pinterest accounts', function () {
+test('rejects non-pinterest accounts', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -77,7 +77,7 @@ test('rejects non-pinterest accounts', function () {
     $response->assertHasErrors(['This tool only works with Pinterest social accounts.']);
 });
 
-test('cannot list boards for another workspace account', function () {
+test('cannot list boards for another workspace account', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->pinterest()->create([
         'workspace_id' => $otherWorkspace->id,
@@ -89,7 +89,7 @@ test('cannot list boards for another workspace account', function () {
     $response->assertHasErrors(['Social account not found.']);
 });
 
-test('validates account_id is required', function () {
+test('validates account_id is required', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(ListPinterestBoardsTool::class, []);
 

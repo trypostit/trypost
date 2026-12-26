@@ -9,13 +9,13 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 
-test('login screen can be rendered', function () {
+test('login screen can be rendered', function (): void {
     $response = $this->get(route('login'));
 
     $response->assertOk();
 });
 
-test('logging out asks Inertia to clear the browser history', function () {
+test('logging out asks Inertia to clear the browser history', function (): void {
     $this->actingAs(User::factory()->create())
         ->post(route('logout'))
         ->assertRedirect(route('app.home'));
@@ -25,7 +25,7 @@ test('logging out asks Inertia to clear the browser history', function () {
         ->assertViewHas('page', fn (array $page): bool => data_get($page, 'clearHistory') === true);
 });
 
-test('login page exposes selfHosted as false when SELF_HOSTED is off', function () {
+test('login page exposes selfHosted as false when SELF_HOSTED is off', function (): void {
     config()->set('trypost.self_hosted', false);
 
     $response = $this->get(route('login'));
@@ -35,7 +35,7 @@ test('login page exposes selfHosted as false when SELF_HOSTED is off', function 
     expect($page['props']['selfHosted'])->toBeFalse();
 });
 
-test('login page exposes selfHosted as true when SELF_HOSTED is on', function () {
+test('login page exposes selfHosted as true when SELF_HOSTED is on', function (): void {
     config()->set('trypost.self_hosted', true);
 
     $response = $this->get(route('login'));
@@ -45,7 +45,7 @@ test('login page exposes selfHosted as true when SELF_HOSTED is on', function ()
     expect($page['props']['selfHosted'])->toBeTrue();
 });
 
-test('users can authenticate using the login screen', function () {
+test('users can authenticate using the login screen', function (): void {
     $user = User::factory()->create();
 
     $response = $this->post(route('login.store'), [
@@ -58,7 +58,7 @@ test('users can authenticate using the login screen', function () {
     $response->assertRedirect(route('app.calendar', absolute: false));
 });
 
-test('login with a valid invite param redirects to the invite page instead of the calendar', function () {
+test('login with a valid invite param redirects to the invite page instead of the calendar', function (): void {
     $inviterAccount = Account::factory()->create();
     $inviter = User::factory()->create(['account_id' => $inviterAccount->id]);
     $inviterAccount->update(['owner_id' => $inviter->id]);
@@ -85,7 +85,7 @@ test('login with a valid invite param redirects to the invite page instead of th
     $response->assertRedirect(route('app.invites.show', $invite, absolute: false));
 });
 
-test('login with an unknown invite param falls back to the calendar redirect', function () {
+test('login with an unknown invite param falls back to the calendar redirect', function (): void {
     $user = User::factory()->create();
 
     $response = $this->post(route('login.store'), [
@@ -99,7 +99,7 @@ test('login with an unknown invite param falls back to the calendar redirect', f
     $response->assertRedirect(route('app.calendar', absolute: false));
 });
 
-test('users can not authenticate with invalid password', function () {
+test('users can not authenticate with invalid password', function (): void {
     $user = User::factory()->create();
 
     $this->post(route('login.store'), [
@@ -111,7 +111,7 @@ test('users can not authenticate with invalid password', function () {
     $this->assertGuest();
 });
 
-test('users can logout', function () {
+test('users can logout', function (): void {
     $user = User::factory()->create();
 
     $response = $this->actingAs($user)->post(route('logout'));
@@ -120,7 +120,7 @@ test('users can logout', function () {
     $response->assertRedirect('/');
 });
 
-test('users are rate limited', function () {
+test('users are rate limited', function (): void {
     $user = User::factory()->create();
 
     $throttleKey = Str::transliterate(Str::lower($user->email).'|127.0.0.1');

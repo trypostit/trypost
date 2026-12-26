@@ -9,7 +9,7 @@ use App\Models\Workspace;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config([
         'trypost.self_hosted' => false,
         'trypost.google_auth_enabled' => true,
@@ -20,14 +20,14 @@ beforeEach(function () {
     ]);
 });
 
-test('google redirect returns redirect response', function () {
+test('google redirect returns redirect response', function (): void {
     $response = $this->get(route('auth.google.redirect'));
 
     $response->assertRedirect();
     expect($response->headers->get('Location'))->toContain('accounts.google.com');
 });
 
-test('google callback logs in existing user by email', function () {
+test('google callback logs in existing user by email', function (): void {
     $user = User::factory()->create([
         'email' => 'existing@example.com',
     ]);
@@ -50,7 +50,7 @@ test('google callback logs in existing user by email', function () {
     $this->assertAuthenticatedAs($user);
 });
 
-test('an existing user signing in with google or github returns to the page that asked for the login', function (string $driver, string $callback, bool $deepLink) {
+test('an existing user signing in with google or github returns to the page that asked for the login', function (string $driver, string $callback, bool $deepLink): void {
     $user = User::factory()->create(['email' => 'deep-link@example.com']);
     $intended = route('app.insights', ['range' => '30d']);
 
@@ -75,7 +75,7 @@ test('an existing user signing in with google or github returns to the page that
     'without one' => false,
 ]);
 
-test('google callback creates new user when email does not exist', function () {
+test('google callback creates new user when email does not exist', function (): void {
     $socialiteUser = new SocialiteUser;
     $socialiteUser->map([
         'id' => '789',
@@ -103,7 +103,7 @@ test('google callback creates new user when email does not exist', function () {
     $this->assertAuthenticatedAs($user);
 });
 
-test('github callback creates new user with a default workspace', function () {
+test('github callback creates new user with a default workspace', function (): void {
     $socialiteUser = new SocialiteUser;
     $socialiteUser->map([
         'id' => '987',
@@ -134,7 +134,7 @@ test('github callback creates new user with a default workspace', function () {
 // Invite acceptance via OAuth
 // ========================================
 
-test('google registration with an invite param completes it instead of creating a default workspace', function () {
+test('google registration with an invite param completes it instead of creating a default workspace', function (): void {
     $inviterAccount = Account::factory()->create();
     $inviter = User::factory()->create(['account_id' => $inviterAccount->id]);
     $inviterAccount->update(['owner_id' => $inviter->id]);
@@ -176,7 +176,7 @@ test('google registration with an invite param completes it instead of creating 
     expect($user->workspaces()->count())->toBe(0);
 });
 
-test('google login with a pending invite sends an existing user there instead of the calendar', function () {
+test('google login with a pending invite sends an existing user there instead of the calendar', function (): void {
     $inviterAccount = Account::factory()->create();
     $inviter = User::factory()->create(['account_id' => $inviterAccount->id]);
     $inviterAccount->update(['owner_id' => $inviter->id]);
@@ -215,7 +215,7 @@ test('google login with a pending invite sends an existing user there instead of
     $this->assertAuthenticatedAs($existingUser);
 });
 
-test('github registration with an invite param completes it instead of creating a default workspace', function () {
+test('github registration with an invite param completes it instead of creating a default workspace', function (): void {
     $inviterAccount = Account::factory()->create();
     $inviter = User::factory()->create(['account_id' => $inviterAccount->id]);
     $inviterAccount->update(['owner_id' => $inviter->id]);
@@ -255,7 +255,7 @@ test('github registration with an invite param completes it instead of creating 
     expect($user->workspaces()->count())->toBe(0);
 });
 
-test('github login with a pending invite sends an existing user there instead of the calendar', function () {
+test('github login with a pending invite sends an existing user there instead of the calendar', function (): void {
     $inviterAccount = Account::factory()->create();
     $inviter = User::factory()->create(['account_id' => $inviterAccount->id]);
     $inviterAccount->update(['owner_id' => $inviter->id]);
@@ -294,7 +294,7 @@ test('github login with a pending invite sends an existing user there instead of
     $this->assertAuthenticatedAs($existingUser);
 });
 
-test('google registration rejects an invite issued to a different email and creates no account', function () {
+test('google registration rejects an invite issued to a different email and creates no account', function (): void {
     $inviterAccount = Account::factory()->create();
     $inviter = User::factory()->create(['account_id' => $inviterAccount->id]);
     $inviterAccount->update(['owner_id' => $inviter->id]);
@@ -331,7 +331,7 @@ test('google registration rejects an invite issued to a different email and crea
     $this->assertGuest();
 });
 
-test('github registration rejects an invite issued to a different email and creates no account', function () {
+test('github registration rejects an invite issued to a different email and creates no account', function (): void {
     $inviterAccount = Account::factory()->create();
     $inviter = User::factory()->create(['account_id' => $inviterAccount->id]);
     $inviterAccount->update(['owner_id' => $inviter->id]);
@@ -368,7 +368,7 @@ test('github registration rejects an invite issued to a different email and crea
     $this->assertGuest();
 });
 
-test('a stale invite id from an aborted oauth attempt does not leak into a later invite-less signup', function () {
+test('a stale invite id from an aborted oauth attempt does not leak into a later invite-less signup', function (): void {
     $inviterAccount = Account::factory()->create();
     $inviter = User::factory()->create(['account_id' => $inviterAccount->id]);
     $inviterAccount->update(['owner_id' => $inviter->id]);
@@ -416,7 +416,7 @@ test('a stale invite id from an aborted oauth attempt does not leak into a later
 // Self-hosted registration gate
 // ========================================
 
-test('google registration 404s in self-hosted mode without an invite param', function () {
+test('google registration 404s in self-hosted mode without an invite param', function (): void {
     config()->set('trypost.self_hosted', true);
 
     $socialiteUser = new SocialiteUser;
@@ -436,7 +436,7 @@ test('google registration 404s in self-hosted mode without an invite param', fun
     expect(User::where('email', 'no-invite@example.com')->exists())->toBeFalse();
 });
 
-test('google registration succeeds in self-hosted mode with an invite param', function () {
+test('google registration succeeds in self-hosted mode with an invite param', function (): void {
     config()->set('trypost.self_hosted', true);
 
     $inviterAccount = Account::factory()->create();
@@ -473,7 +473,7 @@ test('google registration succeeds in self-hosted mode with an invite param', fu
     expect(User::where('email', 'self-hosted-invite@example.com')->exists())->toBeTrue();
 });
 
-test('google login for an existing user is never blocked by the self-hosted gate', function () {
+test('google login for an existing user is never blocked by the self-hosted gate', function (): void {
     config()->set('trypost.self_hosted', true);
 
     $user = User::factory()->create(['email' => 'existing-self-hosted@example.com']);
@@ -496,7 +496,7 @@ test('google login for an existing user is never blocked by the self-hosted gate
     $this->assertAuthenticatedAs($user);
 });
 
-test('github registration 404s in self-hosted mode without an invite param', function () {
+test('github registration 404s in self-hosted mode without an invite param', function (): void {
     config()->set('trypost.self_hosted', true);
 
     $socialiteUser = new SocialiteUser;
@@ -516,7 +516,7 @@ test('github registration 404s in self-hosted mode without an invite param', fun
     expect(User::where('email', 'gh-no-invite@example.com')->exists())->toBeFalse();
 });
 
-test('github registration succeeds in self-hosted mode with an invite param', function () {
+test('github registration succeeds in self-hosted mode with an invite param', function (): void {
     config()->set('trypost.self_hosted', true);
 
     $inviterAccount = Account::factory()->create();
@@ -553,7 +553,7 @@ test('github registration succeeds in self-hosted mode with an invite param', fu
     expect(User::where('email', 'gh-self-hosted-invite@example.com')->exists())->toBeTrue();
 });
 
-test('github login for an existing user is never blocked by the self-hosted gate', function () {
+test('github login for an existing user is never blocked by the self-hosted gate', function (): void {
     config()->set('trypost.self_hosted', true);
 
     $user = User::factory()->create(['email' => 'gh-existing-self-hosted@example.com']);
@@ -576,7 +576,7 @@ test('github login for an existing user is never blocked by the self-hosted gate
     $this->assertAuthenticatedAs($user);
 });
 
-test('google callback marks unverified existing user as verified', function () {
+test('google callback marks unverified existing user as verified', function (): void {
     $user = User::factory()->create([
         'email' => 'unverified@example.com',
         'email_verified_at' => null,

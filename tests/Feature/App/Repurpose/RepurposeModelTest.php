@@ -15,7 +15,7 @@ use App\Models\Workspace;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Str;
 
-test('a repurpose belongs to a workspace, a source account and many items', function () {
+test('a repurpose belongs to a workspace, a source account and many items', function (): void {
     $repurpose = Repurpose::factory()->create();
     $item = RepurposeItem::factory()->for($repurpose)->create();
 
@@ -26,7 +26,7 @@ test('a repurpose belongs to a workspace, a source account and many items', func
         ->and($item->status)->toBe(ItemStatus::Pending);
 });
 
-test('destinations round-trip as an array', function () {
+test('destinations round-trip as an array', function (): void {
     $destinations = [
         ['social_account_id' => (string) Str::uuid(), 'content_type' => 'tiktok_video', 'meta' => ['privacy_level' => PrivacyLevel::PublicToEveryone->value]],
     ];
@@ -36,7 +36,7 @@ test('destinations round-trip as an array', function () {
     expect($repurpose->fresh()->destinations)->toEqual($destinations);
 });
 
-test('the same source media id cannot be logged twice for one repurpose', function () {
+test('the same source media id cannot be logged twice for one repurpose', function (): void {
     $repurpose = Repurpose::factory()->create();
     RepurposeItem::factory()->for($repurpose)->create(['source_media_id' => 'media-1']);
 
@@ -44,7 +44,7 @@ test('the same source media id cannot be logged twice for one repurpose', functi
         ->toThrow(QueryException::class);
 });
 
-test('one source account can feed a repurpose per watched format', function () {
+test('one source account can feed a repurpose per watched format', function (): void {
     $repurpose = Repurpose::factory()->create(['source_format' => SourceFormat::Reel]);
 
     Repurpose::factory()->create([
@@ -56,7 +56,7 @@ test('one source account can feed a repurpose per watched format', function () {
     expect(Repurpose::where('source_social_account_id', $repurpose->source_social_account_id)->count())->toBe(2);
 });
 
-test('a workspace can have one repurpose per connected account of the same network', function () {
+test('a workspace can have one repurpose per connected account of the same network', function (): void {
 
     $workspace = Workspace::factory()->create();
     $first = SocialAccount::factory()->for($workspace)->create();
@@ -68,7 +68,7 @@ test('a workspace can have one repurpose per connected account of the same netwo
     expect(Repurpose::where('workspace_id', $workspace->id)->count())->toBe(2);
 });
 
-test('the database refuses a duplicate source and format for one workspace', function () {
+test('the database refuses a duplicate source and format for one workspace', function (): void {
     $repurpose = Repurpose::factory()->create(['source_format' => SourceFormat::Reel]);
 
     expect(fn () => Repurpose::factory()->create([
@@ -78,7 +78,7 @@ test('the database refuses a duplicate source and format for one workspace', fun
     ]))->toThrow(QueryException::class);
 });
 
-test('a repurpose knows which accounts it depends on', function () {
+test('a repurpose knows which accounts it depends on', function (): void {
     $workspace = Workspace::factory()->create();
     $source = SocialAccount::factory()->for($workspace)->create(['platform' => Platform::Instagram]);
     $destination = SocialAccount::factory()->for($workspace)->create(['platform' => Platform::TikTok]);
@@ -98,7 +98,7 @@ test('a repurpose knows which accounts it depends on', function () {
         ->and($repurpose->hasDestination($source->id))->toBeFalse();
 });
 
-test('a repurpose with no destinations depends only on its source', function () {
+test('a repurpose with no destinations depends only on its source', function (): void {
     $workspace = Workspace::factory()->create();
     $source = SocialAccount::factory()->for($workspace)->create(['platform' => Platform::Instagram]);
     $other = SocialAccount::factory()->for($workspace)->create(['platform' => Platform::TikTok]);

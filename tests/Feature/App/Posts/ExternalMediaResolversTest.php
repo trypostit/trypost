@@ -21,7 +21,7 @@ use Illuminate\Http\Client\RequestException;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 });
 
@@ -46,7 +46,7 @@ function resolvedUrls(array $files): array
     return array_map(fn (RemoteFile $file): string => $file->url, $files);
 }
 
-test('the factory picks one resolver per network', function (Platform $platform, string $resolver) {
+test('the factory picks one resolver per network', function (Platform $platform, string $resolver): void {
     expect(app(ExternalMediaResolverFactory::class)->for($platform))->toBeInstanceOf($resolver);
 })->with([
     [Platform::Instagram, MetaCarouselResolver::class],
@@ -57,7 +57,7 @@ test('the factory picks one resolver per network', function (Platform $platform,
     [Platform::YouTube, CoverOnlyResolver::class],
 ]);
 
-test('instagram returns carousel children in order and drops items without a file', function () {
+test('instagram returns carousel children in order and drops items without a file', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     Http::fake([config('trypost.platforms.instagram.graph_api').'/ig-carousel*' => Http::response([
         'media_type' => 'CAROUSEL_ALBUM',
@@ -74,7 +74,7 @@ test('instagram returns carousel children in order and drops items without a fil
     Http::assertSent(fn ($request): bool => str_contains((string) $request['fields'], 'children{media_type,media_url}'));
 });
 
-test('instagram through facebook uses the facebook graph host for a single reel', function () {
+test('instagram through facebook uses the facebook graph host for a single reel', function (): void {
     $account = SocialAccount::factory()->create(['platform' => Platform::InstagramFacebook]);
     Http::fake([config('trypost.platforms.instagram-facebook.graph_api').'/ig-reel*' => Http::response([
         'media_type' => 'VIDEO',
@@ -86,14 +86,14 @@ test('instagram through facebook uses the facebook graph host for a single reel'
     expect(resolvedUrls($files))->toBe(['https://scontent.example.test/reel.mp4']);
 });
 
-test('instagram media with copyrighted audio exposes no file', function () {
+test('instagram media with copyrighted audio exposes no file', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     Http::fake([config('trypost.platforms.instagram.graph_api').'/ig-music*' => Http::response(['media_type' => 'VIDEO'])]);
 
     expect(app(MetaCarouselResolver::class)->files($account, resolverPublication($account, ['remote_id' => 'ig-music'])))->toBe([]);
 });
 
-test('threads returns carousel children in order', function () {
+test('threads returns carousel children in order', function (): void {
     $account = SocialAccount::factory()->threads()->create();
     Http::fake([config('trypost.platforms.threads.graph_api').'/th-1*' => Http::response([
         'media_type' => 'CAROUSEL_ALBUM',
@@ -108,7 +108,7 @@ test('threads returns carousel children in order', function () {
     expect(resolvedUrls($files))->toBe(['https://scontent.example.test/t1.jpg', 'https://scontent.example.test/t2.jpg']);
 });
 
-test('facebook returns album photos in order and resolves video sources', function () {
+test('facebook returns album photos in order and resolves video sources', function (): void {
     $account = SocialAccount::factory()->facebook()->create();
     $api = config('trypost.platforms.facebook.graph_api');
     Http::fake([
@@ -127,14 +127,14 @@ test('facebook returns album photos in order and resolves video sources', functi
     expect(resolvedUrls($files))->toBe(['https://scontent.example.test/p1.jpg', 'https://video.example.test/v7.mp4']);
 });
 
-test('a facebook text post exposes no file', function () {
+test('a facebook text post exposes no file', function (): void {
     $account = SocialAccount::factory()->facebook()->create();
     Http::fake([config('trypost.platforms.facebook.graph_api').'/page_post-2*' => Http::response(['id' => 'page_post-2'])]);
 
     expect(app(FacebookMediaResolver::class)->files($account, resolverPublication($account, ['remote_id' => 'page_post-2'])))->toBe([]);
 });
 
-test('a facebook link share keeps its preview image out of the post media', function () {
+test('a facebook link share keeps its preview image out of the post media', function (): void {
     $account = SocialAccount::factory()->facebook()->create();
     Http::fake([config('trypost.platforms.facebook.graph_api').'/page_post-3*' => Http::response(['attachments' => ['data' => [[
         'media_type' => 'link',
@@ -146,7 +146,7 @@ test('a facebook link share keeps its preview image out of the post media', func
     expect(app(FacebookMediaResolver::class)->files($account, resolverPublication($account, ['remote_id' => 'page_post-3'])))->toBe([]);
 });
 
-test('a facebook single photo post returns its image', function () {
+test('a facebook single photo post returns its image', function (): void {
     $account = SocialAccount::factory()->facebook()->create();
     Http::fake([config('trypost.platforms.facebook.graph_api').'/page_post-4*' => Http::response(['attachments' => ['data' => [[
         'media_type' => 'photo',
@@ -158,7 +158,7 @@ test('a facebook single photo post returns its image', function () {
         ->toBe(['https://scontent.example.test/single.jpg']);
 });
 
-test('a graph error surfaces as a request exception', function () {
+test('a graph error surfaces as a request exception', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     Http::fake([config('trypost.platforms.instagram.graph_api').'/*' => Http::response(['error' => ['code' => 4]], 429)]);
 
@@ -166,7 +166,7 @@ test('a graph error surfaces as a request exception', function () {
         ->toThrow(RequestException::class);
 });
 
-test('x picks photos and the highest bitrate mp4 without calling the network', function () {
+test('x picks photos and the highest bitrate mp4 without calling the network', function (): void {
     Http::fake();
     $account = SocialAccount::factory()->x()->create();
     $publication = resolverPublication($account, ['provider_metadata' => ['media' => [
@@ -184,13 +184,13 @@ test('x picks photos and the highest bitrate mp4 without calling the network', f
     Http::assertNothingSent();
 });
 
-test('an x publication collected before media was stored exposes no file', function () {
+test('an x publication collected before media was stored exposes no file', function (): void {
     $account = SocialAccount::factory()->x()->create();
 
     expect(app(XMediaResolver::class)->files($account, resolverPublication($account, ['provider_metadata' => null])))->toBe([]);
 });
 
-test('the factory covers the open networks', function (Platform $platform, string $resolver) {
+test('the factory covers the open networks', function (Platform $platform, string $resolver): void {
     expect(app(ExternalMediaResolverFactory::class)->for($platform))->toBeInstanceOf($resolver);
 })->with([
     [Platform::Mastodon, MastodonMediaResolver::class],
@@ -198,7 +198,7 @@ test('the factory covers the open networks', function (Platform $platform, strin
     [Platform::Pinterest, PinterestMediaResolver::class],
 ]);
 
-test('mastodon returns image video and gifv attachments in order', function () {
+test('mastodon returns image video and gifv attachments in order', function (): void {
     $account = SocialAccount::factory()->mastodon()->create(['scopes' => ['read']]);
     $instance = $account->mastodon_instance;
     Http::fake(["{$instance}/api/v1/statuses/1100" => Http::response(['media_attachments' => [
@@ -214,7 +214,7 @@ test('mastodon returns image video and gifv attachments in order', function () {
     Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization'));
 });
 
-test('mastodon reads a public status without a token when the account lacks a read scope', function () {
+test('mastodon reads a public status without a token when the account lacks a read scope', function (): void {
     $account = SocialAccount::factory()->mastodon()->create(['scopes' => ['write:statuses'], 'meta' => []]);
     $instance = config('trypost.platforms.mastodon.default_instance');
     Http::fake(["{$instance}/api/v1/statuses/1200" => Http::response(['media_attachments' => [
@@ -227,7 +227,7 @@ test('mastodon reads a public status without a token when the account lacks a re
     Http::assertSent(fn (Request $request): bool => ! $request->hasHeader('Authorization'));
 });
 
-test('bluesky returns full size images and nothing for a video', function () {
+test('bluesky returns full size images and nothing for a video', function (): void {
     $account = SocialAccount::factory()->bluesky()->create();
     $appView = config('trypost.platforms.bluesky.public_appview');
     Http::fake(["{$appView}/xrpc/app.bsky.feed.getPosts*" => Http::sequence()
@@ -244,7 +244,7 @@ test('bluesky returns full size images and nothing for a video', function () {
         ->and($resolver->files($account, resolverPublication($account, ['remote_id' => 'rkey2'])))->toBe([]);
 });
 
-test('pinterest returns the largest image, the video file and carousel items', function () {
+test('pinterest returns the largest image, the video file and carousel items', function (): void {
     $account = SocialAccount::factory()->pinterest()->create();
     $api = config('trypost.platforms.pinterest.api');
     Http::fake([
@@ -262,7 +262,7 @@ test('pinterest returns the largest image, the video file and carousel items', f
         ->and(resolvedUrls($resolver->files($account, resolverPublication($account, ['remote_id' => 'pin-carousel']))))->toBe(['https://i.pinimg.example.test/1.jpg', 'https://i.pinimg.example.test/2.jpg']);
 });
 
-test('a pinterest video without a file url exposes no file and a mixed pin keeps only its images', function () {
+test('a pinterest video without a file url exposes no file and a mixed pin keeps only its images', function (): void {
     $account = SocialAccount::factory()->pinterest()->create();
     $api = config('trypost.platforms.pinterest.api');
     Http::fake([

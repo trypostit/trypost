@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Services\Social\BlueskyLexicon;
 
-test('bluesky lexicon constants match their AT Protocol NSIDs', function (string $constant, string $nsid) {
+test('bluesky lexicon constants match their AT Protocol NSIDs', function (string $constant, string $nsid): void {
     expect($constant)->toBe($nsid);
 })->with([
     [BlueskyLexicon::RESOLVE_HANDLE, 'com.atproto.identity.resolveHandle'],

@@ -6,7 +6,7 @@ use App\Models\Post;
 use App\Support\Social\GoogleBusinessDerivativeCleaner;
 use Illuminate\Support\Facades\Storage;
 
-test('it deletes the managed google business jpeg for a post', function () {
+test('it deletes the managed google business jpeg for a post', function (): void {
     Storage::fake();
     $post = Post::factory()->make(['id' => '123e4567-e89b-12d3-a456-426614174000']);
     $path = GoogleBusinessDerivativeCleaner::pathFor($post);
@@ -20,7 +20,7 @@ test('it deletes the managed google business jpeg for a post', function () {
     Storage::assertExists('uploads/keep.jpg');
 });
 
-test('it no-ops when the derivative is already gone', function () {
+test('it no-ops when the derivative is already gone', function (): void {
     Storage::fake();
 
     app(GoogleBusinessDerivativeCleaner::class)->cleanup(Post::factory()->make(['id' => '123e4567-e89b-12d3-a456-426614174000']));

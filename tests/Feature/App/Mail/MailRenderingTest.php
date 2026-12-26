@@ -39,7 +39,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Mail;
 use Symfony\Component\DomCrawler\Crawler;
 
-test('the shared email layout keeps the action and the appropriate footer', function (string $template, bool $hasPreferences, Locale $locale) {
+test('the shared email layout keeps the action and the appropriate footer', function (string $template, bool $hasPreferences, Locale $locale): void {
     app()->setLocale($locale->value);
 
     $html = view("mail.{$template}", [
@@ -71,7 +71,7 @@ test('the shared email layout keeps the action and the appropriate footer', func
     'password reset' => ['password-reset', false],
 ])->with([Locale::English, Locale::PortugueseBrazil, Locale::Arabic]);
 
-test('the workspace invite renders in the requested locale and names the workspace', function () {
+test('the workspace invite renders in the requested locale and names the workspace', function (): void {
     $account = Account::factory()->create(['name' => 'Acme Co']);
     $workspace = Workspace::factory()->create(['account_id' => $account->id, 'name' => 'Launch Team']);
     $invite = Invite::factory()->create([
@@ -91,7 +91,7 @@ test('the workspace invite renders in the requested locale and names the workspa
     $mailable->assertSeeInHtml(__('mail.workspace_invite.roles.needs_approval', [], 'pt-BR'));
 });
 
-test('the workspace invite names the invited access', function (string $access, string $label) {
+test('the workspace invite names the invited access', function (string $access, string $label): void {
     $invite = Invite::factory()->create(membershipPivot($access));
 
     $mailable = new WorkspaceInvite($invite);
@@ -108,7 +108,7 @@ test('the workspace invite names the invited access', function (string $access, 
     'needs approval' => ['approval', 'needs_approval'],
 ]);
 
-test('the post note email renders the note, the post and its channel', function (Locale $locale) {
+test('the post note email renders the note, the post and its channel', function (Locale $locale): void {
     $author = User::factory()->create(['name' => 'Ana Author']);
     $workspace = Workspace::factory()->create([
         'account_id' => $author->account_id,
@@ -143,7 +143,7 @@ test('the post note email renders the note, the post and its channel', function 
     $mailable->assertSeeInHtml(route('app.posts.edit', ['post' => $post, 'comment' => $note->id]), false);
 })->with([Locale::English, Locale::PortugueseBrazil]);
 
-test('the mention email renders the note with its mentions as names', function (Locale $locale) {
+test('the mention email renders the note with its mentions as names', function (Locale $locale): void {
     $author = User::factory()->create(['name' => 'Ana Author']);
     $mentioned = User::factory()->create(['name' => 'Bia Lima']);
     $workspace = Workspace::factory()->create(['account_id' => $author->account_id, 'user_id' => $author->id, 'name' => 'Acme Workspace']);
@@ -165,7 +165,7 @@ test('the mention email renders the note with its mentions as names', function (
     $mailable->assertSeeInHtml(route('app.posts.edit', ['post' => $post, 'comment' => $note->id]), false);
 })->with([Locale::English, Locale::PortugueseBrazil]);
 
-test('the post note email shows mentions as names', function () {
+test('the post note email shows mentions as names', function (): void {
     $author = User::factory()->create();
     $mentioned = User::factory()->create(['name' => 'Bia Lima']);
     $post = Post::factory()->create(['user_id' => $author->id]);
@@ -181,7 +181,7 @@ test('the post note email shows mentions as names', function () {
         ->assertDontSeeInHtml("user:{$mentioned->id}", false);
 });
 
-test('the mention email names everyone in the recipient\'s language', function (Locale $locale, string $word) {
+test('the mention email names everyone in the recipient\'s language', function (Locale $locale, string $word): void {
     $author = User::factory()->create();
     $post = Post::factory()->create(['user_id' => $author->id]);
     $note = PostNote::factory()->create(['post_id' => $post->id, 'user_id' => $author->id, 'body' => '@[everyone] please review']);
@@ -194,7 +194,7 @@ test('the mention email names everyone in the recipient\'s language', function (
     [Locale::PortugueseBrazil, 'todos'],
 ]);
 
-test('a mention of someone no longer there reads as unknown in the email', function () {
+test('a mention of someone no longer there reads as unknown in the email', function (): void {
     $author = User::factory()->create();
     $gone = User::factory()->create();
     $post = Post::factory()->create(['user_id' => $author->id]);
@@ -210,7 +210,7 @@ test('a mention of someone no longer there reads as unknown in the email', funct
         ->assertDontSeeInHtml("user:{$gone->id}", false);
 });
 
-test('the post note email falls back when the post has no text and no channel', function () {
+test('the post note email falls back when the post has no text and no channel', function (): void {
     $author = User::factory()->create();
     $post = Post::factory()->create(['user_id' => $author->id, 'content' => '']);
     $note = PostNote::factory()->create(['post_id' => $post->id, 'user_id' => $author->id]);
@@ -220,7 +220,7 @@ test('the post note email falls back when the post has no text and no channel', 
         ->assertDontSeeInHtml('images/accounts/', false);
 });
 
-test('the disconnected-connections digest renders every account and reason', function () {
+test('the disconnected-connections digest renders every account and reason', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'account_id' => $user->account_id,
@@ -267,7 +267,7 @@ function sentNotificationHtml(User $user, BaseNotification $notification): strin
     return (string) $message->getOriginalMessage()->getHtmlBody();
 }
 
-test('the verification email is sent in the user locale', function () {
+test('the verification email is sent in the user locale', function (): void {
     $user = User::factory()->create(['locale' => Locale::Spanish]);
 
     expect(sentNotificationHtml($user, new VerifyEmail))
@@ -277,7 +277,7 @@ test('the verification email is sent in the user locale', function () {
         ->not->toContain(__('mail.email_verification.body', [], 'en'));
 });
 
-test('the password reset email is sent in the user locale', function () {
+test('the password reset email is sent in the user locale', function (): void {
     $user = User::factory()->create(['locale' => Locale::Japanese]);
 
     expect(sentNotificationHtml($user, new ResetPassword('token-123')))
@@ -286,7 +286,7 @@ test('the password reset email is sent in the user locale', function () {
         ->not->toContain(__('mail.password_reset.body', [], 'en'));
 });
 
-test('the approval request email renders who asked, the channel, the excerpt and the queue slot', function (Locale $locale) {
+test('the approval request email renders who asked, the channel, the excerpt and the queue slot', function (Locale $locale): void {
     $requester = User::factory()->create(['name' => 'Rita Requester', 'email' => 'rita@example.com']);
     $approver = User::factory()->create(['account_id' => $requester->account_id, 'timezone' => 'UTC']);
     $workspace = Workspace::factory()->create(['account_id' => $requester->account_id, 'user_id' => $requester->id, 'name' => 'Acme Workspace']);
@@ -311,7 +311,7 @@ test('the approval request email renders who asked, the channel, the excerpt and
     $mailable->assertSeeInHtml(route('app.posts.index', ['tab' => 'approvals']), false);
 })->with([Locale::English, Locale::PortugueseBrazil]);
 
-test('the approved and rejected emails render the approver, the channel and their button', function (Locale $locale) {
+test('the approved and rejected emails render the approver, the channel and their button', function (Locale $locale): void {
     $author = User::factory()->create(['timezone' => 'UTC']);
     $approver = User::factory()->create(['account_id' => $author->account_id, 'name' => 'Ada Approver']);
     $workspace = Workspace::factory()->create(['account_id' => $author->account_id, 'user_id' => $author->id, 'name' => 'Acme Workspace']);
@@ -366,7 +366,7 @@ function approvalEmailTimeLabel(CarbonImmutable $at, User $recipient, Locale $lo
     return $label;
 }
 
-test('the approval request email keeps the paragraph breaks of the post', function () {
+test('the approval request email keeps the paragraph breaks of the post', function (): void {
     $requester = User::factory()->create();
     $approver = User::factory()->create(['account_id' => $requester->account_id]);
     $workspace = Workspace::factory()->create(['account_id' => $requester->account_id, 'user_id' => $requester->id]);
@@ -380,7 +380,7 @@ test('the approval request email keeps the paragraph breaks of the post', functi
     expect($html)->toContain("First paragraph\nSecond paragraph\nand a line");
 });
 
-test('the post note email keeps the paragraph breaks of the post', function () {
+test('the post note email keeps the paragraph breaks of the post', function (): void {
     $author = User::factory()->create();
     $post = Post::factory()->create(['user_id' => $author->id, 'content' => '<p>Tom &amp; Jerry</p><p>are back</p>']);
     $note = PostNote::factory()->create(['post_id' => $post->id, 'user_id' => $author->id]);
@@ -390,7 +390,7 @@ test('the post note email keeps the paragraph breaks of the post', function () {
     expect($html)->toContain("Tom &amp; Jerry\nare back");
 });
 
-test('a queue request holding its slot shows that time, not the next queue slot', function (Locale $locale) {
+test('a queue request holding its slot shows that time, not the next queue slot', function (Locale $locale): void {
     $requester = User::factory()->create();
     $approver = User::factory()->create(['account_id' => $requester->account_id, 'timezone' => 'UTC']);
     $workspace = Workspace::factory()->create(['account_id' => $requester->account_id, 'user_id' => $requester->id]);
@@ -407,7 +407,7 @@ test('a queue request holding its slot shows that time, not the next queue slot'
         ->assertDontSeeInHtml(__('mail.post_approval_requested.next_queue_slot', [], $locale->value));
 })->with([Locale::English, Locale::PortugueseBrazil]);
 
-test('a publish now request says it goes out as soon as it is approved', function (Locale $locale) {
+test('a publish now request says it goes out as soon as it is approved', function (Locale $locale): void {
     $requester = User::factory()->create();
     $approver = User::factory()->create(['account_id' => $requester->account_id]);
     $workspace = Workspace::factory()->create(['account_id' => $requester->account_id, 'user_id' => $requester->id]);
@@ -423,7 +423,7 @@ test('a publish now request says it goes out as soon as it is approved', functio
         ->assertDontSeeInHtml(__('mail.post_approval_requested.next_queue_slot', [], $locale->value));
 })->with([Locale::English, Locale::PortugueseBrazil]);
 
-test('the approved email shows its channel and when its post goes out', function (Locale $locale) {
+test('the approved email shows its channel and when its post goes out', function (Locale $locale): void {
     $author = User::factory()->create(['timezone' => 'UTC']);
     $approver = User::factory()->create(['account_id' => $author->account_id]);
     $workspace = Workspace::factory()->create(['account_id' => $author->account_id, 'user_id' => $author->id]);
@@ -439,7 +439,7 @@ test('the approved email shows its channel and when its post goes out', function
         ->assertSeeInOrderInHtml([$publishing->display_name, __('mail.post_approved.publishing_now', [], $locale->value)]);
 })->with([Locale::English, Locale::PortugueseBrazil, Locale::French]);
 
-test('approval emails show the time in the recipient zone and clock', function (TimeFormat $format, Locale $locale, string $expected) {
+test('approval emails show the time in the recipient zone and clock', function (TimeFormat $format, Locale $locale, string $expected): void {
     $author = User::factory()->create(['timezone' => 'America/Sao_Paulo', 'time_format' => $format]);
     $approver = User::factory()->create(['account_id' => $author->account_id]);
     $workspace = Workspace::factory()->create(['account_id' => $author->account_id, 'user_id' => $author->id]);
@@ -457,7 +457,7 @@ test('approval emails show the time in the recipient zone and clock', function (
     'german 24-hour' => [TimeFormat::TwentyFourHour, Locale::German, '7. Oktober 2026 12:00 (America/Sao_Paulo)'],
 ]);
 
-test('approval emails name the canonical zone of a legacy alias', function () {
+test('approval emails name the canonical zone of a legacy alias', function (): void {
     $author = User::factory()->create(['timezone' => 'Asia/Calcutta', 'time_format' => TimeFormat::TwentyFourHour]);
     $approver = User::factory()->create(['account_id' => $author->account_id]);
     $workspace = Workspace::factory()->create(['account_id' => $author->account_id, 'user_id' => $author->id]);
@@ -469,7 +469,7 @@ test('approval emails name the canonical zone of a legacy alias', function () {
     expect((new PostApproved($post->id, $approver, $author))->render())->toContain('October 7, 2026 20:30 (Asia/Kolkata)');
 });
 
-test('approval emails name the canonical zone of an alias missing from PHP\'s list', function () {
+test('approval emails name the canonical zone of an alias missing from PHP\'s list', function (): void {
     $author = User::factory()->create(['timezone' => 'Canada/East-Saskatchewan', 'time_format' => TimeFormat::TwentyFourHour]);
     $approver = User::factory()->create(['account_id' => $author->account_id]);
     $workspace = Workspace::factory()->create(['account_id' => $author->account_id, 'user_id' => $author->id]);
@@ -481,7 +481,7 @@ test('approval emails name the canonical zone of an alias missing from PHP\'s li
     expect((new PostApproved($post->id, $approver, $author))->render())->toContain('09:00 (America/Regina)');
 });
 
-test('the email layout carries the recipient locale and direction', function (Locale $locale, string $direction) {
+test('the email layout carries the recipient locale and direction', function (Locale $locale, string $direction): void {
     $account = Account::factory()->create(['name' => 'Acme Co']);
     $invite = Invite::factory()->create([
         'account_id' => $account->id,
@@ -497,7 +497,7 @@ test('the email layout carries the recipient locale and direction', function (Lo
     'portuguese' => [Locale::PortugueseBrazil, 'ltr'],
 ]);
 
-test('approval emails show one channel card and escape its name', function () {
+test('approval emails show one channel card and escape its name', function (): void {
     $author = User::factory()->create(['timezone' => 'UTC']);
     $workspace = Workspace::factory()->create(['account_id' => $author->account_id, 'user_id' => $author->id]);
     $post = approvalEmailPost($workspace, $author, Platform::Instagram, 'Studio <Team>');
@@ -530,12 +530,12 @@ function walletMailables(): Collection
     ]);
 }
 
-test('every wallet email renders without a missing translation key in every locale', function (Locale $locale) {
+test('every wallet email renders without a missing translation key in every locale', function (Locale $locale): void {
     walletMailables()->each(fn (Mailable $mailable) => expect($mailable->locale($locale->value)->render())
         ->not->toContain('mail.wallet_', ':amount', ':balance', ':count', ':total', ':limit'));
 })->with(Locale::cases());
 
-test('every wallet email links to the balance tab of the billing page', function () {
+test('every wallet email links to the balance tab of the billing page', function (): void {
     $balanceTab = e(route('app.billing.index', ['tab' => 'balance']));
 
     walletMailables()->each(fn (Mailable $mailable) => expect($mailable->render())->toContain("href=\"{$balanceTab}\""));

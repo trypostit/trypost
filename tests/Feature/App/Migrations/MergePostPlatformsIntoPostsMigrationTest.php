@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->prepare = require database_path('migrations/2026_10_08_222940_prepare_post_platforms_for_merge_into_posts.php');
     $this->backfill = require database_path('migrations/2026_10_08_222943_backfill_posts_from_post_platforms.php');
     $this->drop = require database_path('migrations/2026_10_08_222944_drop_post_platforms_table.php');
@@ -80,7 +80,7 @@ beforeEach(function () {
     };
 });
 
-afterEach(function () {
+afterEach(function (): void {
     if (Schema::hasColumn('analytics_publications', 'post_platform_id')) {
         Schema::table('analytics_publications', function (Blueprint $table): void {
             $table->dropForeign(['post_platform_id']);
@@ -92,7 +92,7 @@ afterEach(function () {
     Schema::dropIfExists('post_platforms');
 });
 
-test('prepare drops disabled destinations that never published', function () {
+test('prepare drops disabled destinations that never published', function (): void {
     $account = SocialAccount::factory()->create();
     $post = Post::factory()->create(['workspace_id' => $account->workspace_id, 'status' => PostStatus::Failed]);
     $kept = ($this->target)($post, ['social_account_id' => $account->id, 'status' => 'failed']);
@@ -103,7 +103,7 @@ test('prepare drops disabled destinations that never published', function () {
     expect(DB::table('post_platforms')->where('post_id', $post->id)->pluck('id')->all())->toBe([$kept]);
 });
 
-test('prepare turns non-draft posts left without a destination into drafts and keeps channel-less drafts', function () {
+test('prepare turns non-draft posts left without a destination into drafts and keeps channel-less drafts', function (): void {
     $workspace = Workspace::factory()->create();
     $scheduled = Post::factory()->create([
         'workspace_id' => $workspace->id,
@@ -131,7 +131,7 @@ test('prepare turns non-draft posts left without a destination into drafts and k
         ->content->toBe('Keep me');
 });
 
-test('prepare settles a partially published post from its only destination', function () {
+test('prepare settles a partially published post from its only destination', function (): void {
     $account = SocialAccount::factory()->create();
     $publishedAt = now()->subHour()->startOfSecond();
     $post = Post::factory()->create(['workspace_id' => $account->workspace_id]);
@@ -149,7 +149,7 @@ test('prepare settles a partially published post from its only destination', fun
         ->and(DB::table('posts')->where('id', $failed->id)->value('published_at'))->toBeNull();
 });
 
-test('prepare refuses posts that still have several destinations', function () {
+test('prepare refuses posts that still have several destinations', function (): void {
     $account = SocialAccount::factory()->create();
     $post = Post::factory()->create(['workspace_id' => $account->workspace_id, 'status' => PostStatus::Scheduled]);
     ($this->target)($post, ['social_account_id' => $account->id]);
@@ -158,7 +158,7 @@ test('prepare refuses posts that still have several destinations', function () {
     $this->prepare->up();
 })->throws(RuntimeException::class, '1 posts with more than one destination');
 
-test('prepare refuses a destination whose account belongs to another workspace', function () {
+test('prepare refuses a destination whose account belongs to another workspace', function (): void {
     $account = SocialAccount::factory()->create();
     $post = Post::factory()->create(['status' => PostStatus::Draft]);
     ($this->target)($post, ['social_account_id' => $account->id]);
@@ -166,7 +166,7 @@ test('prepare refuses a destination whose account belongs to another workspace',
     $this->prepare->up();
 })->throws(RuntimeException::class, 'account belongs to another workspace');
 
-test('prepare refuses a disabled destination that published', function () {
+test('prepare refuses a disabled destination that published', function (): void {
     $account = SocialAccount::factory()->create();
     $post = Post::factory()->create(['workspace_id' => $account->workspace_id, 'status' => PostStatus::Published]);
     ($this->target)($post, ['social_account_id' => $account->id, 'status' => 'published']);
@@ -175,7 +175,7 @@ test('prepare refuses a disabled destination that published', function () {
     $this->prepare->up();
 })->throws(RuntimeException::class, 'disabled destinations that published');
 
-test('backfill copies every destination onto its post without touching updated_at', function () {
+test('backfill copies every destination onto its post without touching updated_at', function (): void {
     $account = SocialAccount::factory()->create();
     $updatedAt = now()->subDays(3)->startOfSecond();
     $post = Post::factory()->create(['workspace_id' => $account->workspace_id, 'status' => PostStatus::Publishing]);
@@ -222,7 +222,7 @@ test('backfill copies every destination onto its post without touching updated_a
         ->and($fresh->updated_at->toIso8601String())->toBe($updatedAt->toIso8601String());
 });
 
-test('backfill keeps the publish time the post already shows, only for a published destination', function () {
+test('backfill keeps the publish time the post already shows, only for a published destination', function (): void {
     $account = SocialAccount::factory()->create();
     $postTime = now()->subDay()->startOfSecond();
     $published = Post::factory()->create(['workspace_id' => $account->workspace_id, 'status' => PostStatus::Published, 'published_at' => $postTime]);
@@ -239,7 +239,7 @@ test('backfill keeps the publish time the post already shows, only for a publish
         ->and(Post::query()->find($failed->id)->published_at)->toBeNull();
 });
 
-test('backfill links analytics publications by post and replaces the partially published webhook event', function () {
+test('backfill links analytics publications by post and replaces the partially published webhook event', function (): void {
     $account = SocialAccount::factory()->create();
     $post = Post::factory()->create(['workspace_id' => $account->workspace_id, 'status' => PostStatus::Published]);
     $target = ($this->target)($post, ['social_account_id' => $account->id, 'status' => 'published', 'platform_post_id' => 'remote-1']);
@@ -256,7 +256,7 @@ test('backfill links analytics publications by post and replaces the partially p
         ->and($mixed->fresh()->events)->toEqualCanonicalizing(['post.published', 'post.failed']);
 });
 
-test('backfill clears the copy of a destination that vanished before it runs again', function () {
+test('backfill clears the copy of a destination that vanished before it runs again', function (): void {
     $account = SocialAccount::factory()->create();
     $post = Post::factory()->create(['workspace_id' => $account->workspace_id, 'status' => PostStatus::Draft]);
     $target = ($this->target)($post, ['social_account_id' => $account->id]);
@@ -270,7 +270,7 @@ test('backfill clears the copy of a destination that vanished before it runs aga
         ->platform->toBeNull();
 });
 
-test('backfill parity fails when a copied column differs', function () {
+test('backfill parity fails when a copied column differs', function (): void {
     $account = SocialAccount::factory()->create();
     $post = Post::factory()->create(['workspace_id' => $account->workspace_id]);
     ($this->target)($post, ['social_account_id' => $account->id, 'meta' => json_encode(['title' => 'A'])]);
@@ -281,7 +281,7 @@ test('backfill parity fails when a copied column differs', function () {
     (fn () => $this->assertParity())->call($this->backfill);
 })->throws(RuntimeException::class, 'Backfill parity failed');
 
-test('drop refuses destinations that were not copied, then drops the table', function () {
+test('drop refuses destinations that were not copied, then drops the table', function (): void {
     $account = SocialAccount::factory()->create();
     $post = Post::factory()->create(['workspace_id' => $account->workspace_id]);
     ($this->target)($post, ['social_account_id' => $account->id]);
@@ -295,7 +295,7 @@ test('drop refuses destinations that were not copied, then drops the table', fun
         ->and(Schema::hasColumn('analytics_publications', 'post_platform_id'))->toBeFalse();
 });
 
-test('prepare changes nothing when its guard stops', function () {
+test('prepare changes nothing when its guard stops', function (): void {
     $account = SocialAccount::factory()->create();
     $blocked = Post::factory()->create(['workspace_id' => $account->workspace_id, 'status' => PostStatus::Scheduled]);
     ($this->target)($blocked, ['social_account_id' => $account->id]);
@@ -309,7 +309,7 @@ test('prepare changes nothing when its guard stops', function () {
         ->and(DB::table('post_platforms')->where('id', $disabled)->exists())->toBeTrue();
 });
 
-test('prepare deletes published posts left without a destination, with their media files after commit', function () {
+test('prepare deletes published posts left without a destination, with their media files after commit', function (): void {
     Storage::fake();
     $account = SocialAccount::factory()->create();
     $orphan = Post::factory()->create(['workspace_id' => $account->workspace_id, 'status' => PostStatus::Published, 'published_at' => now()]);
@@ -332,7 +332,7 @@ test('prepare deletes published posts left without a destination, with their med
     Storage::assertExists($shared->path);
 });
 
-test('prepare drops destinations whose account is gone, as disconnecting a channel does', function () {
+test('prepare drops destinations whose account is gone, as disconnecting a channel does', function (): void {
     $workspace = Workspace::factory()->create();
     $published = Post::factory()->create(['workspace_id' => $workspace->id, 'status' => PostStatus::Published, 'published_at' => now()]);
     ($this->target)($published, ['social_account_id' => null, 'status' => 'published']);
@@ -346,7 +346,7 @@ test('prepare drops destinations whose account is gone, as disconnecting a chann
         ->and(DB::table('post_platforms')->where('post_id', $scheduled->id)->exists())->toBeFalse();
 });
 
-test('backfill refuses a destination that is switched off', function () {
+test('backfill refuses a destination that is switched off', function (): void {
     $account = SocialAccount::factory()->create();
     $post = Post::factory()->create(['workspace_id' => $account->workspace_id]);
     ($this->target)($post, ['social_account_id' => $account->id, 'enabled' => false]);
@@ -354,7 +354,7 @@ test('backfill refuses a destination that is switched off', function () {
     $this->backfill->up();
 })->throws(RuntimeException::class, 'switched off or lost their channel');
 
-test('drop refuses analytics publications that were not linked to their post', function () {
+test('drop refuses analytics publications that were not linked to their post', function (): void {
     $account = SocialAccount::factory()->create();
     $post = Post::factory()->create(['workspace_id' => $account->workspace_id, 'status' => PostStatus::Published]);
     $target = ($this->target)($post, ['social_account_id' => $account->id, 'status' => 'published']);
@@ -366,7 +366,7 @@ test('drop refuses analytics publications that were not linked to their post', f
         ->and(Schema::hasTable('post_platforms'))->toBeTrue();
 });
 
-test('backfill parity refuses a post that still has two destinations', function () {
+test('backfill parity refuses a post that still has two destinations', function (): void {
     $account = SocialAccount::factory()->create();
     $post = Post::factory()->create(['workspace_id' => $account->workspace_id]);
     ($this->target)($post, ['social_account_id' => $account->id]);
@@ -375,7 +375,7 @@ test('backfill parity refuses a post that still has two destinations', function 
     $this->backfill->up();
 })->throws(RuntimeException::class, 'Backfill parity failed');
 
-test('prepare deletes a partially published post whose only destination lost its account', function () {
+test('prepare deletes a partially published post whose only destination lost its account', function (): void {
     $workspace = Workspace::factory()->create();
     $post = Post::factory()->create(['workspace_id' => $workspace->id]);
     DB::table('posts')->where('id', $post->id)->update(['status' => 'partially_published', 'published_at' => now()]);

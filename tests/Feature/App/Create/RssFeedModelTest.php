@@ -8,7 +8,7 @@ use App\Models\RssFeedItem;
 use App\Models\Workspace;
 use Illuminate\Database\UniqueConstraintViolationException;
 
-test('two items with the same guid hash in one feed violate the unique index', function () {
+test('two items with the same guid hash in one feed violate the unique index', function (): void {
     $feed = RssFeed::factory()->create();
     $hash = RssFeedItem::hashGuid('445968');
 
@@ -18,7 +18,7 @@ test('two items with the same guid hash in one feed violate the unique index', f
         ->toThrow(UniqueConstraintViolationException::class);
 });
 
-test('a 2048 character url is stored', function () {
+test('a 2048 character url is stored', function (): void {
     $url = 'https://example.com/'.str_repeat('a', 2048 - strlen('https://example.com/'));
 
     $feed = RssFeed::factory()->create(['url' => $url]);
@@ -26,7 +26,7 @@ test('a 2048 character url is stored', function () {
     expect(strlen($feed->fresh()->url))->toBe(2048);
 });
 
-test('deleting a collection uncollects its feeds', function () {
+test('deleting a collection uncollects its feeds', function (): void {
     $collection = RssFeedCollection::factory()->create();
     $feed = RssFeed::factory()->inCollection($collection)->create();
 
@@ -35,7 +35,7 @@ test('deleting a collection uncollects its feeds', function () {
     expect($feed->fresh()->rss_feed_collection_id)->toBeNull();
 });
 
-test('deleting a feed deletes its items', function () {
+test('deleting a feed deletes its items', function (): void {
     $feed = RssFeed::factory()->create();
     RssFeedItem::factory()->count(2)->for($feed, 'feed')->create();
 
@@ -44,7 +44,7 @@ test('deleting a feed deletes its items', function () {
     expect(RssFeedItem::query()->count())->toBe(0);
 });
 
-test('deleting the workspace cascades collections, feeds and items', function () {
+test('deleting the workspace cascades collections, feeds and items', function (): void {
     $workspace = Workspace::factory()->create();
     $collection = RssFeedCollection::factory()->create(['workspace_id' => $workspace->id]);
     $feed = RssFeed::factory()->inCollection($collection)->create();
@@ -57,7 +57,7 @@ test('deleting the workspace cascades collections, feeds and items', function ()
         ->and(RssFeedItem::query()->count())->toBe(0);
 });
 
-test('the due scope returns feeds never fetched or past their next fetch', function () {
+test('the due scope returns feeds never fetched or past their next fetch', function (): void {
     $never = RssFeed::factory()->create(['next_fetch_at' => null]);
     $past = RssFeed::factory()->create(['next_fetch_at' => now()->subMinute()]);
     RssFeed::factory()->create(['next_fetch_at' => now()->addHour()]);
@@ -66,7 +66,7 @@ test('the due scope returns feeds never fetched or past their next fetch', funct
         ->toBe(collect([$never->id, $past->id])->sort()->values()->all());
 });
 
-test('the display title prefers the custom title', function () {
+test('the display title prefers the custom title', function (): void {
     $feed = RssFeed::factory()->make(['title' => 'Source', 'custom_title' => null]);
 
     expect($feed->display_title)->toBe('Source');
@@ -76,13 +76,13 @@ test('the display title prefers the custom title', function () {
     expect($feed->display_title)->toBe('Mine');
 });
 
-test('models use their morph aliases', function () {
+test('models use their morph aliases', function (): void {
     expect((new RssFeed)->getMorphClass())->toBe('rssFeed')
         ->and((new RssFeedCollection)->getMorphClass())->toBe('rssFeedCollection')
         ->and((new RssFeedItem)->getMorphClass())->toBe('rssFeedItem');
 });
 
-test('the directory and limits are configured', function () {
+test('the directory and limits are configured', function (): void {
     $directory = config('trypost.rss_feeds.directory');
 
     expect(array_keys($directory))->toBe(['favorites', 'tech', 'news', 'business', 'art_media', 'entertainment', 'science'])
@@ -102,7 +102,7 @@ test('the directory and limits are configured', function () {
     }
 });
 
-test('url variants of one feed cannot be added twice to a workspace', function () {
+test('url variants of one feed cannot be added twice to a workspace', function (): void {
     $workspace = Workspace::factory()->create();
 
     RssFeed::factory()->create(['workspace_id' => $workspace->id, 'url' => 'http://example.com/feed/']);
@@ -111,7 +111,7 @@ test('url variants of one feed cannot be added twice to a workspace', function (
         ->toThrow(UniqueConstraintViolationException::class);
 });
 
-test('the same feed may be added to two workspaces', function () {
+test('the same feed may be added to two workspaces', function (): void {
     RssFeed::factory()->create(['url' => 'http://example.com/feed/']);
     RssFeed::factory()->create(['url' => 'https://EXAMPLE.com/feed']);
 

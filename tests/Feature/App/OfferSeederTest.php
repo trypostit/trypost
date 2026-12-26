@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Models\Offer;
 use Database\Seeders\OfferSeeder;
 
-test('seeds the local offers and can run again', function () {
+test('seeds the local offers and can run again', function (): void {
     (new OfferSeeder)->run();
     (new OfferSeeder)->run();
 

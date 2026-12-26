@@ -21,7 +21,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\Fluent\AssertableJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     $this->travelTo(CarbonImmutable::parse('2026-10-05 08:00', 'America/Sao_Paulo'));
 
@@ -48,7 +48,7 @@ function mcpQueueDraft(object $test): Post
     ]);
 }
 
-test('create posts with queue next queues the post', function () {
+test('create posts with queue next queues the post', function (): void {
     TryPostServer::actingAs($this->user)->tool(CreatePostsTool::class, [
         'status' => 'scheduled',
         'queue' => 'next',
@@ -62,7 +62,7 @@ test('create posts with queue next queues the post', function () {
         ->and($post->scheduled_at)->not->toBeNull();
 });
 
-test('update post with queue next queues the post', function () {
+test('update post with queue next queues the post', function (): void {
     $post = mcpQueueDraft($this);
 
     TryPostServer::actingAs($this->user)->tool(UpdatePostTool::class, [
@@ -75,7 +75,7 @@ test('update post with queue next queues the post', function () {
         ->and($post->fresh()->scheduled_at)->not->toBeNull();
 });
 
-test('publish post with queue top queues the post', function () {
+test('publish post with queue top queues the post', function (): void {
     $post = mcpQueueDraft($this);
 
     TryPostServer::actingAs($this->user)->tool(PublishPostTool::class, [
@@ -89,7 +89,7 @@ test('publish post with queue top queues the post', function () {
         ->and($post->scheduled_at)->not->toBeNull();
 });
 
-test('publish post with queue next keeps the slot of an already queued post', function () {
+test('publish post with queue next keeps the slot of an already queued post', function (): void {
     $post = mcpQueueDraft($this);
     TryPostServer::actingAs($this->user)->tool(UpdatePostTool::class, [
         'post_id' => $post->id,
@@ -109,7 +109,7 @@ test('publish post with queue next keeps the slot of an already queued post', fu
         ->and($post->status)->toBe(PostStatus::Scheduled);
 });
 
-test('a busy channel queue returns the queue busy error', function () {
+test('a busy channel queue returns the queue busy error', function (): void {
     $this->travelBack();
     $post = mcpQueueDraft($this);
     $lock = Cache::lock("queue:{$this->channel->id}", 10);
@@ -125,7 +125,7 @@ test('a busy channel queue returns the queue busy error', function () {
     expect($post->refresh()->status)->toBe(PostStatus::Draft);
 });
 
-test('queue combined with scheduled_at is rejected by the tools', function () {
+test('queue combined with scheduled_at is rejected by the tools', function (): void {
     $post = mcpQueueDraft($this);
     $message = __('posts.errors.queue_with_scheduled_at');
 
@@ -148,7 +148,7 @@ test('queue combined with scheduled_at is rejected by the tools', function () {
         ->and($post->scheduled_at)->toBeNull();
 });
 
-test('update post with queue on a channel without posting times is rejected', function () {
+test('update post with queue on a channel without posting times is rejected', function (): void {
     $bare = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -169,16 +169,16 @@ test('update post with queue on a channel without posting times is rejected', fu
         ->and($post->scheduled_at)->toBeNull();
 });
 
-test('list social accounts shows has_posting_schedule', function () {
+test('list social accounts shows has_posting_schedule', function (): void {
     TryPostServer::actingAs($this->user)
         ->tool(ListSocialAccountsTool::class, [])
         ->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->where('social_accounts.0.has_posting_schedule', true)->etc();
         });
 });
 
-test('list social accounts shows false for an account without posting times', function () {
+test('list social accounts shows false for an account without posting times', function (): void {
     $this->channel->delete();
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -188,7 +188,7 @@ test('list social accounts shows false for an account without posting times', fu
     TryPostServer::actingAs($this->user)
         ->tool(ListSocialAccountsTool::class, [])
         ->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->where('social_accounts.0.has_posting_schedule', false)->etc();
         });
 });

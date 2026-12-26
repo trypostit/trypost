@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Models\User;
 use Illuminate\Database\Eloquent\MassAssignmentException;
 
-test('account onboarding timestamps are not mass assignable', function () {
+test('account onboarding timestamps are not mass assignable', function (): void {
     $user = User::factory()->create();
     $account = $user->account;
 
@@ -18,7 +18,7 @@ test('account onboarding timestamps are not mass assignable', function () {
         ->and($account->fresh()->onboarding_dismissed_at)->toBeNull();
 });
 
-test('account can store onboarding completed and dismissed timestamps via forceFill', function () {
+test('account can store onboarding completed and dismissed timestamps via forceFill', function (): void {
     $user = User::factory()->create();
     $account = $user->account;
 

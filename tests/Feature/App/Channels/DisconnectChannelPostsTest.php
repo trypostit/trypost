@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class, SendNotification::class]);
     config()->set('trypost.external_posts.import_limit', 50);
@@ -58,7 +58,7 @@ function channelPost(SocialAccount $account, ?string $state = null): array
     return [$post, $media];
 }
 
-test('disconnecting deletes every post of the channel, whatever its status or origin, with its media', function () {
+test('disconnecting deletes every post of the channel, whatever its status or origin, with its media', function (): void {
     Event::fake([PostDeleted::class]);
     $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
 
@@ -93,7 +93,7 @@ test('disconnecting deletes every post of the channel, whatever its status or or
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('disconnecting deletes a post waiting for a network limit, so no retry runs for it', function () {
+test('disconnecting deletes a post waiting for a network limit, so no retry runs for it', function (): void {
     $account = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
     $waiting = Post::factory()->forAccount($account)->publishing()->create([
         'publish_status' => PublishStatus::Retrying,
@@ -108,7 +108,7 @@ test('disconnecting deletes a post waiting for a network limit, so no retry runs
         ->and(Post::query()->dueForLimitRetry()->exists())->toBeFalse();
 });
 
-test('disconnecting leaves other channels and other workspaces alone', function () {
+test('disconnecting leaves other channels and other workspaces alone', function (): void {
     $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     $sibling = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     $elsewhere = SocialAccount::factory()->instagram()->create();
@@ -125,7 +125,7 @@ test('disconnecting leaves other channels and other workspaces alone', function 
         ->and($siblingPost->fresh()->social_account_id)->toBe($sibling->id);
 });
 
-test('disconnecting prunes the google business image of a post still waiting for review', function () {
+test('disconnecting prunes the google business image of a post still waiting for review', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->pendingReview()->create([
         'platform_post_id' => 'accounts/1/locations/2/localPosts/3',
@@ -140,7 +140,7 @@ test('disconnecting prunes the google business image of a post still waiting for
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('reconnecting the same identity imports its posts again without duplicates', function () {
+test('reconnecting the same identity imports its posts again without duplicates', function (): void {
     CarbonImmutable::setTestNow('2026-10-01 12:00:00');
     $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     $discovered = new DiscoveredPublication(
@@ -173,7 +173,7 @@ test('reconnecting the same identity imports its posts again without duplicates'
         ->and($publication->fresh()->post_id)->toBe($imported->id);
 });
 
-test('a disconnect that fails to delete the channel keeps its posts, media and images', function () {
+test('a disconnect that fails to delete the channel keeps its posts, media and images', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]);
     $post = Post::factory()->forAccount($account)->scheduled()->create();
     $media = Media::factory()->ownedByPost($post)->create();
@@ -191,7 +191,7 @@ test('a disconnect that fails to delete the channel keeps its posts, media and i
     Storage::assertExists(GoogleBusinessDerivativeCleaner::pathFor($post));
 });
 
-test('a disconnect waits for the channel queue lock and changes nothing while a save holds it', function () {
+test('a disconnect waits for the channel queue lock and changes nothing while a save holds it', function (): void {
     $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $this->workspace->id]);
     [$post] = channelPost($account, 'scheduled');
     $lock = Cache::lock("queue:{$account->id}", 10);
@@ -210,7 +210,7 @@ test('a disconnect waits for the channel queue lock and changes nothing while a 
         ->and(Post::query()->find($post->id))->not->toBeNull();
 });
 
-test('disconnecting tracks social_account.disconnected with reason removed', function () {
+test('disconnecting tracks social_account.disconnected with reason removed', function (): void {
     enablePostHog();
     $account = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
 
@@ -239,7 +239,7 @@ test('disconnecting tracks social_account.disconnected with reason removed', fun
         && $job->payload['properties']['$groups']['account'] === (string) $this->workspace->account_id);
 });
 
-test('disconnecting tracks nothing when PostHog is disabled', function () {
+test('disconnecting tracks nothing when PostHog is disabled', function (): void {
     config(['services.posthog.enabled' => false]);
     $account = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id]);
 
@@ -250,7 +250,7 @@ test('disconnecting tracks nothing when PostHog is disabled', function () {
     Bus::assertNotDispatched(TrackSocialAccountRemoved::class);
 });
 
-test('disconnecting still succeeds when tracking it fails', function () {
+test('disconnecting still succeeds when tracking it fails', function (): void {
     enablePostHog();
     $account = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
     failDispatchOf(TrackSocialAccountRemoved::class);
@@ -260,7 +260,7 @@ test('disconnecting still succeeds when tracking it fails', function () {
     expect(SocialAccount::find($account->id))->toBeNull();
 });
 
-test('a disconnect refused by a busy queue tracks nothing and shows the error', function () {
+test('a disconnect refused by a busy queue tracks nothing and shows the error', function (): void {
     enablePostHog();
     $account = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
     $lock = Cache::lock("queue:{$account->id}", 10);

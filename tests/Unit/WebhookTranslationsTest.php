@@ -26,7 +26,7 @@ function webhookTranslationKeys(array $translations, string $prefix = ''): array
     return $keys;
 }
 
-test('every locale has the same webhook translation keys as english', function () {
+test('every locale has the same webhook translation keys as english', function (): void {
     $english = webhookTranslationKeys(require lang_path('en/webhooks.php'));
 
     $locales = collect(glob(lang_path('*')) ?: [])
@@ -44,7 +44,7 @@ test('every locale has the same webhook translation keys as english', function (
     }
 });
 
-test('every webhook event type has a translated label', function () {
+test('every webhook event type has a translated label', function (): void {
     $originalLocale = app()->getLocale();
 
     $locales = collect(glob(lang_path('*')) ?: [])
@@ -66,14 +66,14 @@ test('every webhook event type has a translated label', function () {
     app()->setLocale($originalLocale);
 });
 
-test('http status reason keys resolve in php', function () {
+test('http status reason keys resolve in php', function (): void {
     expect(__('webhooks.http_reasons.200'))->toBe('OK')
         ->and(__('webhooks.http_reasons.unknown'))->toBe('Unknown')
         ->and(__('webhooks.show.status_code', ['code' => '404', 'reason' => 'Not Found']))->toBe('404 - Not Found')
         ->and(__('webhooks.delete.cancel'))->toBe('Cancel');
 });
 
-test('non-english locales translate webhook chrome instead of leaving english copy', function () {
+test('non-english locales translate webhook chrome instead of leaving english copy', function (): void {
     $english = require lang_path('en/webhooks.php');
 
     $mustDiffer = [

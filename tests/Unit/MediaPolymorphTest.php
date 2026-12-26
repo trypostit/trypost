@@ -13,7 +13,7 @@ use App\Models\Workspace;
  * (`$workspace->media()->create([...])` or
  * `$media->mediable()->associate($workspace)`) is the correct path.
  */
-test('Workspace::media()->create persists the morphMap alias, not the FQCN', function () {
+test('Workspace::media()->create persists the morphMap alias, not the FQCN', function (): void {
     $workspace = Workspace::factory()->create();
 
     $media = $workspace->media()->create([

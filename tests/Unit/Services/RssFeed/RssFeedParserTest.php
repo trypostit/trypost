@@ -20,7 +20,7 @@ function rssFeedParserTestParse(string $name, string $baseUrl = 'https://example
     return app(RssFeedParser::class)->parse(rssFeedParserTestFixture($name), $baseUrl);
 }
 
-test('parses the AnnounceKit RSS feed', function () {
+test('parses the AnnounceKit RSS feed', function (): void {
     $feed = rssFeedParserTestParse('announcekit_rss.xml', RSS_FEED_PARSER_TEST_ANNOUNCEKIT_BASE);
     [$first, $second, $third] = $feed->items;
 
@@ -50,7 +50,7 @@ test('parses the AnnounceKit RSS feed', function () {
         ->and(mb_strlen($first->excerpt))->toBeGreaterThan(143);
 });
 
-test('parses the AnnounceKit Atom feed', function () {
+test('parses the AnnounceKit Atom feed', function (): void {
     $feed = rssFeedParserTestParse('announcekit_atom.xml', 'https://changelog.announcekit.app/atom.xml');
     $first = $feed->items[0];
 
@@ -68,7 +68,7 @@ test('parses the AnnounceKit Atom feed', function () {
         ->and($feed->items[1]->imageUrl)->toBeNull();
 });
 
-test('prefers published, rel alternate and the entry author in Atom', function () {
+test('prefers published, rel alternate and the entry author in Atom', function (): void {
     $feed = rssFeedParserTestParse('atom_published.xml', 'https://example.net/atom.xml');
     [$first, $second] = $feed->items;
 
@@ -85,7 +85,7 @@ test('prefers published, rel alternate and the entry author in Atom', function (
         ->and($second->excerpt)->toBe('XHTML content');
 });
 
-test('parses the AnnounceKit JSON Feed', function () {
+test('parses the AnnounceKit JSON Feed', function (): void {
     $feed = rssFeedParserTestParse('announcekit_jsonfeed.json', 'https://changelog.announcekit.app/jsonfeed.json');
     $first = $feed->items[0];
 
@@ -102,7 +102,7 @@ test('parses the AnnounceKit JSON Feed', function () {
         ->and($feed->items[1]->imageUrl)->toBeNull();
 });
 
-test('maps JSON Feed 1.1 images, authors, external urls and missing titles', function () {
+test('maps JSON Feed 1.1 images, authors, external urls and missing titles', function (): void {
     $feed = rssFeedParserTestParse('jsonfeed_1_1.json', 'https://example.io/feed.json');
     [$first, $second, $third] = $feed->items;
 
@@ -119,7 +119,7 @@ test('maps JSON Feed 1.1 images, authors, external urls and missing titles', fun
         ->and(mb_strlen($third->title))->toBe(80);
 });
 
-test('parses RSS 1.0 with Dublin Core fields', function () {
+test('parses RSS 1.0 with Dublin Core fields', function (): void {
     $feed = rssFeedParserTestParse('rss1.xml', 'https://example.org/index.rdf');
     $item = $feed->items[0];
 
@@ -134,7 +134,7 @@ test('parses RSS 1.0 with Dublin Core fields', function () {
         ->and($item->publishedAt->toIso8601String())->toBe('2026-09-01T08:00:00+00:00');
 });
 
-test('picks images in media, enclosure, inline order and resolves relative urls', function () {
+test('picks images in media, enclosure, inline order and resolves relative urls', function (): void {
     $feed = rssFeedParserTestParse('media_rss.xml');
     [$a, $b, $c, $d, $e] = $feed->items;
 
@@ -152,7 +152,7 @@ test('picks images in media, enclosure, inline order and resolves relative urls'
         ->and(mb_strlen($e->title))->toBe(255);
 });
 
-test('detects the format from the body whatever the content type said', function (string $fixture, Format $format) {
+test('detects the format from the body whatever the content type said', function (string $fixture, Format $format): void {
     expect(rssFeedParserTestParse($fixture)->format)->toBe($format);
 })->with([
     'json feed' => ['announcekit_jsonfeed.json', Format::JsonFeed],
@@ -160,13 +160,13 @@ test('detects the format from the body whatever the content type said', function
     'atom' => ['announcekit_atom.xml', Format::Atom],
 ]);
 
-test('accepts a UTF-8 BOM and leading whitespace', function () {
+test('accepts a UTF-8 BOM and leading whitespace', function (): void {
     $body = "\xEF\xBB\xBF\n  ".rssFeedParserTestFixture('announcekit_rss.xml');
 
     expect(app(RssFeedParser::class)->parse($body, RSS_FEED_PARSER_TEST_ANNOUNCEKIT_BASE)->items)->toHaveCount(3);
 });
 
-test('never expands an external entity', function () {
+test('never expands an external entity', function (): void {
     $feed = rssFeedParserTestParse('xxe.xml');
     $item = $feed->items[0];
 
@@ -176,11 +176,11 @@ test('never expands an external entity', function () {
         ->and($item->title.$item->excerpt.$feed->title)->not->toContain('root:');
 });
 
-test('rejects an entity expansion bomb', function () {
+test('rejects an entity expansion bomb', function (): void {
     rssFeedParserTestParse('billion_laughs.xml');
 })->throws(InvalidRssFeedException::class);
 
-test('rejects bodies that are not a feed', function (string $fixture) {
+test('rejects bodies that are not a feed', function (string $fixture): void {
     rssFeedParserTestParse($fixture);
 })->with([
     'malformed.xml',
@@ -189,7 +189,7 @@ test('rejects bodies that are not a feed', function (string $fixture) {
     'not_a_feed.html',
 ])->throws(InvalidRssFeedException::class);
 
-test('rejects plain text and other XML roots', function (string $body) {
+test('rejects plain text and other XML roots', function (string $body): void {
     app(RssFeedParser::class)->parse($body, 'https://example.com/');
 })->with([
     'plain text' => 'hello world',
@@ -198,17 +198,17 @@ test('rejects plain text and other XML roots', function (string $body) {
     'json array' => '[1, 2, 3]',
 ])->throws(InvalidRssFeedException::class);
 
-test('discovers the first feed link in document order', function () {
+test('discovers the first feed link in document order', function (): void {
     expect(app(RssFeedParser::class)->discover(rssFeedParserTestFixture('html_with_alternate.html'), 'https://blog.example.com/posts/'))
         ->toBe('https://blog.example.com/feed.xml');
 });
 
-test('discovers a plain application/json alternate', function () {
+test('discovers a plain application/json alternate', function (): void {
     expect(app(RssFeedParser::class)->discover(rssFeedParserTestFixture('html_with_json_alternate.html'), 'https://changelog.example.com/'))
         ->toBe('https://changelog.example.com/jsonfeed.json');
 });
 
-test('discovers each feed link type', function (string $type) {
+test('discovers each feed link type', function (string $type): void {
     $html = "<html><head><link rel=\"alternate\" type=\"{$type}\" href=\"feed\"></head></html>";
 
     expect(app(RssFeedParser::class)->discover($html, 'https://example.com/blog/'))->toBe('https://example.com/blog/feed');
@@ -219,11 +219,11 @@ test('discovers each feed link type', function (string $type) {
     'application/json',
 ]);
 
-test('discovers nothing on a page without a feed link', function () {
+test('discovers nothing on a page without a feed link', function (): void {
     expect(app(RssFeedParser::class)->discover(rssFeedParserTestFixture('not_a_feed.html'), 'https://example.com/'))->toBeNull();
 });
 
-test('casts a numeric JSON Feed id to a string and ignores a string tags field', function () {
+test('casts a numeric JSON Feed id to a string and ignores a string tags field', function (): void {
     $body = json_encode([
         'version' => 'https://jsonfeed.org/version/1',
         'title' => 'Quirks',
@@ -239,7 +239,7 @@ test('casts a numeric JSON Feed id to a string and ignores a string tags field',
         ->and($item->excerpt)->toBe('Body');
 });
 
-test('drops urls longer than the column allows', function () {
+test('drops urls longer than the column allows', function (): void {
     $long = 'https://example.com/'.str_repeat('a', 2048);
     $body = <<<XML
         <?xml version="1.0"?>

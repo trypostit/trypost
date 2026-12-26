@@ -33,7 +33,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\Fluent\AssertableJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $this->user = User::factory()->create();
@@ -57,7 +57,7 @@ function tiktokDestinationForMcp(SocialAccount $account): array
     ];
 }
 
-test('a repurpose is created with its watched format and destination meta', function () {
+test('a repurpose is created with its watched format and destination meta', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(CreateRepurposeTool::class, [
             'source_social_account_id' => $this->source->id,
@@ -74,7 +74,7 @@ test('a repurpose is created with its watched format and destination meta', func
         ->and($repurpose->destinations)->toEqual([tiktokDestinationForMcp($this->tiktok)]);
 });
 
-test('destination meta survives a read back through the get tool', function () {
+test('destination meta survives a read back through the get tool', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -87,7 +87,7 @@ test('destination meta survives a read back through the get tool', function () {
         ->assertSee(PrivacyLevel::PublicToEveryone->value);
 });
 
-test('the list tool returns the workspace repurposes and nobody else\'s', function () {
+test('the list tool returns the workspace repurposes and nobody else\'s', function (): void {
     $reel = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -124,7 +124,7 @@ test('the list tool returns the workspace repurposes and nobody else\'s', functi
             ->etc());
 });
 
-test('updating replaces the destinations and the watched format', function () {
+test('updating replaces the destinations and the watched format', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -144,7 +144,7 @@ test('updating replaces the destinations and the watched format', function () {
         ->and($repurpose->fresh()->destinations)->toEqual([tiktokDestinationForMcp($this->tiktok)]);
 });
 
-test('activate and pause move the status', function () {
+test('activate and pause move the status', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -164,7 +164,7 @@ test('activate and pause move the status', function () {
     expect($repurpose->fresh()->status)->toBe(Status::Paused);
 });
 
-test('activating without a destination reports an error instead of activating', function () {
+test('activating without a destination reports an error instead of activating', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -177,7 +177,7 @@ test('activating without a destination reports an error instead of activating', 
     expect($repurpose->fresh()->status)->toBe(Status::Draft);
 });
 
-test('the items tool exposes why a video was skipped', function () {
+test('the items tool exposes why a video was skipped', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -194,7 +194,7 @@ test('the items tool exposes why a video was skipped', function () {
         ->assertSee('published_via_trypost');
 });
 
-test('a repurpose from another workspace is not reachable', function () {
+test('a repurpose from another workspace is not reachable', function (): void {
     $stranger = Repurpose::factory()->create();
 
     TryPostServer::actingAs($this->user)
@@ -202,7 +202,7 @@ test('a repurpose from another workspace is not reachable', function () {
         ->assertHasErrors();
 });
 
-test('deleting removes the repurpose', function () {
+test('deleting removes the repurpose', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -215,7 +215,7 @@ test('deleting removes the repurpose', function () {
     expect(Repurpose::count())->toBe(0);
 });
 
-test('an account from another workspace is rejected as a destination', function () {
+test('an account from another workspace is rejected as a destination', function (): void {
     $stranger = SocialAccount::factory()->create(['platform' => Platform::TikTok]);
 
     TryPostServer::actingAs($this->user)
@@ -228,7 +228,7 @@ test('an account from another workspace is rejected as a destination', function 
     expect(Repurpose::count())->toBe(0);
 });
 
-test('the list tool pages instead of returning everything at once', function () {
+test('the list tool pages instead of returning everything at once', function (): void {
     config()->set('app.pagination.default', 1);
 
     foreach ([SourceFormat::Reel, SourceFormat::Story] as $format) {
@@ -259,7 +259,7 @@ test('the list tool pages instead of returning everything at once', function () 
             ->etc());
 });
 
-test('the publishing mode is settable through mcp', function () {
+test('the publishing mode is settable through mcp', function (): void {
     TryPostServer::actingAs($this->user)
         ->tool(CreateRepurposeTool::class, [
             'source_social_account_id' => $this->source->id,
@@ -274,7 +274,7 @@ test('the publishing mode is settable through mcp', function () {
         ->toBe(PublishMode::Draft);
 });
 
-test('the get tool reports why a repurpose stopped', function () {
+test('the get tool reports why a repurpose stopped', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -289,7 +289,7 @@ test('the get tool reports why a repurpose stopped', function () {
         ->assertSee(PauseReason::SourceRemoved->value);
 });
 
-test('activating through the tool is refused while the source is unusable', function () {
+test('activating through the tool is refused while the source is unusable', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -305,7 +305,7 @@ test('activating through the tool is refused while the source is unusable', func
     expect($repurpose->fresh()->status)->toBe(Status::Draft);
 });
 
-test('the items tool carries each replicated post status', function () {
+test('the items tool carries each replicated post status', function (): void {
     $repurpose = Repurpose::factory()->create([
         'workspace_id' => $this->workspace->id,
         'source_social_account_id' => $this->source->id,
@@ -324,7 +324,7 @@ test('the items tool carries each replicated post status', function () {
         ->assertSee(PublishStatus::Published->value);
 });
 
-test('the update tool keeps a draft destination that is still missing its board', function () {
+test('the update tool keeps a draft destination that is still missing its board', function (): void {
     $pinterest = SocialAccount::factory()->for($this->workspace)->create(['platform' => Platform::Pinterest]);
 
     $repurpose = Repurpose::factory()->create([
@@ -352,7 +352,7 @@ test('the update tool keeps a draft destination that is still missing its board'
     expect($repurpose->fresh()->status)->toBe(Status::Draft);
 });
 
-test('the update tool refuses to drop the board an active repurpose publishes with', function () {
+test('the update tool refuses to drop the board an active repurpose publishes with', function (): void {
     $pinterest = SocialAccount::factory()->for($this->workspace)->create(['platform' => Platform::Pinterest]);
 
     $repurpose = Repurpose::factory()->active()->create([
@@ -379,14 +379,14 @@ test('the update tool refuses to drop the board an active repurpose publishes wi
     expect(data_get($repurpose->fresh()->destinations, '0.meta.board_id'))->toBe('board-1');
 });
 
-test('the source formats tool lists what a repurpose can watch', function () {
+test('the source formats tool lists what a repurpose can watch', function (): void {
     TryPostServer::actingAs($this->user)
         ->tool(ListRepurposeSourceFormatsTool::class)
         ->assertOk()
         ->assertSee(SourceFormat::Reel->value);
 });
 
-test('google business is rejected as a destination', function () {
+test('google business is rejected as a destination', function (): void {
     $googleBusiness = SocialAccount::factory()->for($this->workspace)->create(['platform' => Platform::GoogleBusiness]);
 
     TryPostServer::actingAs($this->user)
@@ -402,7 +402,7 @@ test('google business is rejected as a destination', function () {
     expect(Repurpose::count())->toBe(0);
 });
 
-test('activating through the tool returns the same body when PostHog is enabled', function () {
+test('activating through the tool returns the same body when PostHog is enabled', function (): void {
     enablePostHog();
     Queue::fake();
 

@@ -7,7 +7,7 @@ use App\Enums\Analytics\PublicationContentType;
 use App\Enums\User\Locale;
 use Illuminate\Support\Arr;
 
-test('locale ships every base translation file with identical keys', function (string $locale) {
+test('locale ships every base translation file with identical keys', function (string $locale): void {
     $missingFiles = [];
     $keyDrift = [];
 
@@ -39,7 +39,7 @@ test('locale ships every base translation file with identical keys', function (s
     expect($keyDrift)->toBe([], "{$locale} has key drift: ".json_encode($keyDrift, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE));
 })->with(Locale::values());
 
-test('every analytics enum value has a display translation', function (string $locale) {
+test('every analytics enum value has a display translation', function (string $locale): void {
     $analytics = require lang_path("{$locale}/analytics.php");
 
     foreach (MetricKey::cases() as $metric) {
@@ -58,7 +58,7 @@ test('every analytics enum value has a display translation', function (string $l
     }
 })->with(Locale::values());
 
-test('analytics interface copy does not fall back to English', function (string $locale) {
+test('analytics interface copy does not fall back to English', function (string $locale): void {
     $english = require lang_path('en/analytics.php');
     $translated = require lang_path("{$locale}/analytics.php");
 
@@ -82,7 +82,7 @@ test('analytics interface copy does not fall back to English', function (string 
 // Destructive account/workspace delete copy is additionally asserted in
 // tests/Unit/Settings/DeleteAccountCopyTest.php with per-locale content markers.
 
-test('the mcp authorize copy is translated in every locale', function (Locale $locale) {
+test('the mcp authorize copy is translated in every locale', function (Locale $locale): void {
     $english = require lang_path('en/mcp.php');
     $translated = require lang_path("{$locale->value}/mcp.php");
     $allowedSameAsEnglish = ['workspace' => ['de', 'es', 'it', 'nl', 'pt-BR', 'id'], 'error_code' => ['es']];

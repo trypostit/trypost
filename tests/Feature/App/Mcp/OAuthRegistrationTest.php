@@ -45,7 +45,7 @@ function mcpNativeAgentSchemes(): array
     ];
 }
 
-test('dynamic oauth client registration is rate limited', function () {
+test('dynamic oauth client registration is rate limited', function (): void {
     $payload = [
         'client_name' => 'MCP Client',
         'redirect_uris' => ['https://client.example/callback'],
@@ -61,7 +61,7 @@ test('dynamic oauth client registration is rate limited', function () {
     $this->postJson('/oauth/register', $payload)->assertTooManyRequests();
 });
 
-test('dynamic oauth client registration is not rate limited from chatgpt or claude', function (string $ip) {
+test('dynamic oauth client registration is not rate limited from chatgpt or claude', function (string $ip): void {
     fakeChatGptEgressRanges(['203.0.113.0/24']);
 
     $payload = [
@@ -82,7 +82,7 @@ test('dynamic oauth client registration is not rate limited from chatgpt or clau
     'claude' => '160.79.104.10',
 ]);
 
-test('oauth discovery metadata is never rate limited', function (string $routeName, array $parameters) {
+test('oauth discovery metadata is never rate limited', function (string $routeName, array $parameters): void {
     for ($attempt = 0; $attempt < 31; $attempt++) {
         $this->getJson(route($routeName, $parameters))->assertSuccessful();
     }
@@ -93,7 +93,7 @@ test('oauth discovery metadata is never rate limited', function (string $routeNa
     'nested authorization server' => ['mcp.oauth.authorization-server.nested', ['path' => 'mcp/trypost']],
 ]);
 
-test('oauth discovery advertises the authentication method used by public clients', function (string $routeName, array $parameters) {
+test('oauth discovery advertises the authentication method used by public clients', function (string $routeName, array $parameters): void {
     $registration = $this->postJson(route('mcp.oauth.register'), [
         'client_name' => 'Discovery Test Client',
         'redirect_uris' => ['https://client.example/callback'],
@@ -115,11 +115,11 @@ test('oauth discovery advertises the authentication method used by public client
     'nested authorization server' => ['mcp.oauth.authorization-server.nested', ['path' => 'mcp/trypost']],
 ]);
 
-test('mcp custom schemes config lists every supported native agent', function () {
+test('mcp custom schemes config lists every supported native agent', function (): void {
     expect(config('mcp.custom_schemes'))->toEqual(mcpNativeAgentSchemes());
 });
 
-test('dynamic oauth registration accepts every configured custom callback scheme', function (string $scheme) {
+test('dynamic oauth registration accepts every configured custom callback scheme', function (string $scheme): void {
     $this->postJson('/oauth/register', [
         'client_name' => 'Native MCP Client',
         'redirect_uris' => ["{$scheme}://oauth/callback"],
@@ -129,7 +129,7 @@ test('dynamic oauth registration accepts every configured custom callback scheme
     ])->assertCreated();
 })->with(mcpNativeAgentSchemes());
 
-test('dynamic oauth registration accepts documented native and loopback callbacks', function (string $redirectUri) {
+test('dynamic oauth registration accepts documented native and loopback callbacks', function (string $redirectUri): void {
     $this->postJson('/oauth/register', [
         'client_name' => 'Native MCP Client',
         'redirect_uris' => [$redirectUri],
@@ -150,7 +150,7 @@ test('dynamic oauth registration accepts documented native and loopback callback
     'antigravity https' => 'https://antigravity.google/oauth-callback',
 ]);
 
-test('dynamic oauth registration rejects unknown and unsafe callback schemes', function (string $redirectUri) {
+test('dynamic oauth registration rejects unknown and unsafe callback schemes', function (string $redirectUri): void {
     $this->postJson('/oauth/register', [
         'client_name' => 'Native MCP Client',
         'redirect_uris' => [$redirectUri],
@@ -170,7 +170,7 @@ test('dynamic oauth registration rejects unknown and unsafe callback schemes', f
     'cursor missing host' => 'cursor:/callback',
 ]);
 
-test('dynamic oauth registration accepts extra custom schemes from config', function () {
+test('dynamic oauth registration accepts extra custom schemes from config', function (): void {
     config()->set('mcp.custom_schemes', [...config('mcp.custom_schemes'), 'myagent']);
 
     $this->postJson('/oauth/register', [
@@ -182,7 +182,7 @@ test('dynamic oauth registration accepts extra custom schemes from config', func
     ])->assertCreated();
 });
 
-test('mcp oauth consent page is available for members who need approval', function () {
+test('mcp oauth consent page is available for members who need approval', function (): void {
     $account = Account::factory()->create();
     $owner = User::factory()->create(['account_id' => $account->id]);
     $account->update(['owner_id' => $owner->id]);
@@ -222,7 +222,7 @@ test('mcp oauth consent page is available for members who need approval', functi
         ->and(class_exists(EnsureCanAuthorizeMcp::class))->toBeFalse();
 });
 
-test('mcp oauth consent page uses the active locale', function () {
+test('mcp oauth consent page uses the active locale', function (): void {
     app()->setLocale('pt-BR');
 
     expect(__('mcp.authorize.heading', ['client' => 'Claude']))->toBe('Autorizar Claude')
@@ -232,7 +232,7 @@ test('mcp oauth consent page uses the active locale', function () {
         ->and(__('mcp.authorize.cancel'))->toBe('Cancelar');
 });
 
-test('mcp oauth consent page lists every workspace the user can access', function () {
+test('mcp oauth consent page lists every workspace the user can access', function (): void {
     $account = Account::factory()->create();
     $user = User::factory()->create(['account_id' => $account->id]);
     $account->update(['owner_id' => $user->id]);
@@ -269,7 +269,7 @@ test('mcp oauth consent page lists every workspace the user can access', functio
             ->where('workspaces.1.id', (string) $beta->id));
 });
 
-test('mcp oauth always shows consent even when scopes were previously granted', function () {
+test('mcp oauth always shows consent even when scopes were previously granted', function (): void {
     $account = Account::factory()->create();
     $user = User::factory()->create(['account_id' => $account->id]);
     $account->update(['owner_id' => $user->id]);
@@ -298,7 +298,7 @@ test('mcp oauth always shows consent even when scopes were previously granted', 
             ->where('selectedWorkspaceId', (string) $workspace->id));
 });
 
-test('passport approve route has no mcp create-post role gate', function () {
+test('passport approve route has no mcp create-post role gate', function (): void {
     $route = app('router')->getRoutes()->getByName('passport.authorizations.approve');
 
     expect($route)->not->toBeNull();
@@ -310,14 +310,14 @@ test('passport approve route has no mcp create-post role gate', function () {
     expect($middleware)->not->toContain('EnsureCanAuthorizeMcp');
 });
 
-test('guests are redirected to login before an unknown oauth client is rejected', function () {
+test('guests are redirected to login before an unknown oauth client is rejected', function (): void {
     $unknownClientId = (string) Str::uuid();
 
     $this->get(route('passport.authorizations.authorize', oauthAuthorizeQuery($unknownClientId)))
         ->assertRedirect(route('login'));
 });
 
-test('guests are redirected to login before consent for a registered oauth client', function () {
+test('guests are redirected to login before consent for a registered oauth client', function (): void {
     $clientId = mcpOauthClient('Guest Login Agent');
     DB::table('oauth_clients')->where('id', $clientId)->update([
         'redirect_uris' => json_encode(['https://client.example/callback']),
@@ -327,7 +327,7 @@ test('guests are redirected to login before consent for a registered oauth clien
         ->assertRedirect(route('login'));
 });
 
-test('authenticated users still receive invalid_client for an unknown oauth client', function () {
+test('authenticated users still receive invalid_client for an unknown oauth client', function (): void {
     $user = User::factory()->create();
     $unknownClientId = (string) Str::uuid();
 
@@ -339,7 +339,7 @@ test('authenticated users still receive invalid_client for an unknown oauth clie
         ]);
 });
 
-test('browser requests render an inertia error page for an unknown oauth client', function () {
+test('browser requests render an inertia error page for an unknown oauth client', function (): void {
     $user = User::factory()->create();
     $unknownClientId = (string) Str::uuid();
 
@@ -352,7 +352,7 @@ test('browser requests render an inertia error page for an unknown oauth client'
             ->where('errorDescription', 'Client authentication failed'));
 });
 
-test('post-login redirect to authorize renders inertia instead of raw oauth json', function () {
+test('post-login redirect to authorize renders inertia instead of raw oauth json', function (): void {
     $unknownClientId = (string) Str::uuid();
     $user = User::factory()->create();
 
@@ -374,7 +374,7 @@ test('post-login redirect to authorize renders inertia instead of raw oauth json
             ->where('error', 'invalid_client'));
 });
 
-test('prompt=none guests receive login_required redirect instead of an inertia error page', function () {
+test('prompt=none guests receive login_required redirect instead of an inertia error page', function (): void {
     $redirectUri = 'https://client.example/callback';
     $clientId = mcpOauthClient('Silent Auth Guest');
     DB::table('oauth_clients')->where('id', $clientId)->update([
@@ -392,7 +392,7 @@ test('prompt=none guests receive login_required redirect instead of an inertia e
         ->toContain('error=login_required');
 });
 
-test('prompt=none authenticated users receive consent_required redirect instead of an inertia error page', function () {
+test('prompt=none authenticated users receive consent_required redirect instead of an inertia error page', function (): void {
     $user = User::factory()->create();
     $redirectUri = 'https://client.example/callback';
     $clientId = mcpOauthClient('Silent Auth User');

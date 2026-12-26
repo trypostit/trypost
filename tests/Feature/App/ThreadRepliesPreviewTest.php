@@ -12,7 +12,7 @@ use App\Services\Social\ContentSanitizer;
 use App\Support\ChannelPermissions;
 use App\Support\Social\MastodonPoll;
 
-test('previews thread replies with the network sanitizer', function () {
+test('previews thread replies with the network sanitizer', function (): void {
     $post = Post::factory()->bluesky()->create([
         'content' => 'Root',
         'meta' => ['thread_replies' => ['<p>Second</p>', ['text' => '<p>Third</p>', 'media' => [['id' => 'media-1', 'url' => 'https://cdn.test/one.jpg']]]]],
@@ -26,7 +26,7 @@ test('previews thread replies with the network sanitizer', function () {
     ]);
 });
 
-test('a linkedin preview shows its comment with the linkedin sanitizer', function () {
+test('a linkedin preview shows its comment with the linkedin sanitizer', function (): void {
     $post = Post::factory()->linkedin()->create([
         'content' => 'Root',
         'meta' => ['thread_replies' => ['<p>Read more at <strong>example.com</strong></p>']],
@@ -37,7 +37,7 @@ test('a linkedin preview shows its comment with the linkedin sanitizer', functio
     ]);
 });
 
-test('an instagram preview shows the first comment of a feed post or reel as the plain text instagram receives', function (Platform $platform, ContentType $type) {
+test('an instagram preview shows the first comment of a feed post or reel as the plain text instagram receives', function (Platform $platform, ContentType $type): void {
     config(["trypost.platforms.{$platform->value}.scopes" => ChannelPermissions::missingFrom([], $platform, GatedFeature::ThreadReplies)]);
     $account = SocialAccount::factory()->create(['platform' => $platform]);
     $post = Post::factory()->forAccount($account, $type)->create([
@@ -50,7 +50,7 @@ test('an instagram preview shows the first comment of a feed post or reel as the
     ]);
 })->with([Platform::Instagram, Platform::InstagramFacebook])->with([ContentType::InstagramFeed, ContentType::InstagramReel]);
 
-test('an instagram preview leaves out the comment of a story and of a login whose comments are off', function (Platform $platform, ContentType $type, bool $commentsOn) {
+test('an instagram preview leaves out the comment of a story and of a login whose comments are off', function (Platform $platform, ContentType $type, bool $commentsOn): void {
     $scopes = ChannelPermissions::missingFrom([], $platform, GatedFeature::ThreadReplies);
     config(["trypost.platforms.{$platform->value}.scopes" => $commentsOn ? $scopes : ChannelPermissions::missingFrom([], $platform, GatedFeature::Publish)]);
     $account = SocialAccount::factory()->create(['platform' => $platform]);
@@ -67,7 +67,7 @@ test('an instagram preview leaves out the comment of a story and of a login whos
     'facebook login comments off' => [Platform::InstagramFacebook, ContentType::InstagramReel, false],
 ]);
 
-test('networks that cannot chain get no thread preview', function () {
+test('networks that cannot chain get no thread preview', function (): void {
     $post = Post::factory()->telegram()->create([
         'content' => 'Root',
         'meta' => ['thread_replies' => ['Two']],
@@ -76,7 +76,7 @@ test('networks that cannot chain get no thread preview', function () {
     expect(app(PostPreviewer::class)->forPost($post->fresh()))->not->toHaveKey('thread_replies');
 });
 
-test('a type configured without replies omits them from the preview', function () {
+test('a type configured without replies omits them from the preview', function (): void {
     config(['trypost.platforms.x.replies.standalone_types' => [ContentType::XPoll->value => 'posts.form.thread.unsupported']]);
     $post = Post::factory()->x()->create([
         'content' => 'Pick one',
@@ -92,7 +92,7 @@ test('a type configured without replies omits them from the preview', function (
         ->not->toHaveKey('thread_replies');
 });
 
-test('an x preview shows the poll of the post and of each reply that has one', function () {
+test('an x preview shows the poll of the post and of each reply that has one', function (): void {
     $post = Post::factory()->x()->create([
         'content' => 'Pick one',
         'content_type' => ContentType::XPoll,
@@ -114,7 +114,7 @@ test('an x preview shows the poll of the post and of each reply that has one', f
         ]);
 });
 
-test('a mastodon preview shows its poll with the defaults it publishes with, on the post and a reply', function () {
+test('a mastodon preview shows its poll with the defaults it publishes with, on the post and a reply', function (): void {
     $post = Post::factory()->mastodon()->create([
         'content' => 'Pick one',
         'content_type' => ContentType::MastodonPoll,
@@ -130,7 +130,7 @@ test('a mastodon preview shows its poll with the defaults it publishes with, on 
         ->and($preview['thread_replies'][0]['poll'])->toEqual(['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 120, 'multiple' => false, 'hide_totals' => true]);
 });
 
-test('a threads preview shows only the choices of its poll', function () {
+test('a threads preview shows only the choices of its poll', function (): void {
     $post = Post::factory()->threads()->create([
         'content' => 'Pick one',
         'content_type' => ContentType::ThreadsPoll,
@@ -140,7 +140,7 @@ test('a threads preview shows only the choices of its poll', function () {
     expect(app(PostPreviewer::class)->forPost($post->fresh())['poll'])->toEqual(['options' => ['Yes', 'No']]);
 });
 
-test('a bluesky reply shows no poll in the preview', function () {
+test('a bluesky reply shows no poll in the preview', function (): void {
     $post = Post::factory()->bluesky()->create([
         'content' => 'Root',
         'meta' => ['thread_replies' => [['text' => 'Two', 'poll' => ['options' => ['Yes', 'No']]]]],

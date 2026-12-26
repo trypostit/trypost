@@ -120,7 +120,7 @@ function runNextInvoiceSync(Worker $worker): void
     $worker->runNextJob('database', 'default', new WorkerOptions(sleep: 0, maxTries: 1));
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->account = Account::factory()->create(['stripe_id' => 'cus_invoice']);
     $this->plan = Plan::query()->where('slug', Slug::Socials)->firstOrFail();
     $this->plan->update(['stripe_monthly_price_id' => 'price_socials_monthly']);
@@ -128,7 +128,7 @@ beforeEach(function () {
 
 afterEach(fn () => ApiRequestor::setHttpClient(null));
 
-test('a paid invoice in dollars is copied with its plan, offer, card and stripe fee in dollars', function () {
+test('a paid invoice in dollars is copied with its plan, offer, card and stripe fee in dollars', function (): void {
     $offer = Offer::factory()->create();
     fakeStripeInvoices(
         ['in_usd' => stripeInvoicePayload([
@@ -166,7 +166,7 @@ test('a paid invoice in dollars is copied with its plan, offer, card and stripe 
     ]);
 });
 
-test('an invoice in reais keeps its own amounts and converts at the rate of the closest dollar charge', function () {
+test('an invoice in reais keeps its own amounts and converts at the rate of the closest dollar charge', function (): void {
     Invoice::factory()->create(['stripe_exchange_rate' => 5.0, 'paid_at' => now()->subDays(10)]);
     Invoice::factory()->create(['stripe_exchange_rate' => 5.5, 'paid_at' => now()->subDay()]);
     Invoice::factory()->create(['stripe_exchange_rate' => 6.0, 'paid_at' => now()->addDays(5)]);
@@ -188,7 +188,7 @@ test('an invoice in reais keeps its own amounts and converts at the rate of the 
     ]);
 });
 
-test('a refunded invoice keeps its paid status and records the refund on the day it was made', function () {
+test('a refunded invoice keeps its paid status and records the refund on the day it was made', function (): void {
     $refundedAt = now()->subMinutes(5)->startOfSecond();
     fakeStripeInvoices(
         ['in_usd' => stripeInvoicePayload()],
@@ -206,7 +206,7 @@ test('a refunded invoice keeps its paid status and records the refund on the day
         ->and($invoice->refunded_at->equalTo($refundedAt))->toBeTrue();
 });
 
-test('an open invoice is copied without a charge and syncing it again updates the same row', function () {
+test('an open invoice is copied without a charge and syncing it again updates the same row', function (): void {
     fakeStripeInvoices(['in_usd' => stripeInvoicePayload(['status' => 'open', 'amount_paid' => 0, 'amount_remaining' => 1900, 'status_transitions' => ['paid_at' => null], 'payments' => ['data' => []]])]);
 
     SyncStripeInvoice::execute('in_usd');
@@ -220,7 +220,7 @@ test('an open invoice is copied without a charge and syncing it again updates th
         ->and($invoice->amount_paid_usd)->toBe(0);
 });
 
-test('an invoice deleted in stripe is deleted here', function () {
+test('an invoice deleted in stripe is deleted here', function (): void {
     Invoice::factory()->create(['stripe_id' => 'in_gone']);
     fakeStripeInvoices([]);
 
@@ -228,7 +228,7 @@ test('an invoice deleted in stripe is deleted here', function () {
         ->and(Invoice::query()->exists())->toBeFalse();
 });
 
-test('invoice and refund webhooks queue a sync of the invoice they name', function (string $type, array $object, string $job) {
+test('invoice and refund webhooks queue a sync of the invoice they name', function (string $type, array $object, string $job): void {
     Queue::fake();
 
     (new StripeInvoiceListener)->handle(new WebhookReceived(['type' => $type, 'data' => ['object' => $object]]));
@@ -242,7 +242,7 @@ test('invoice and refund webhooks queue a sync of the invoice they name', functi
     'refund updated' => ['charge.refund.updated', ['id' => 're_1', 'payment_intent' => 'pi_1'], SyncRefundedInvoice::class],
 ]);
 
-test('other webhooks and a charge without a payment queue nothing', function (string $type, array $object) {
+test('other webhooks and a charge without a payment queue nothing', function (string $type, array $object): void {
     Queue::fake();
 
     (new StripeInvoiceListener)->handle(new WebhookReceived(['type' => $type, 'data' => ['object' => $object]]));
@@ -253,7 +253,7 @@ test('other webhooks and a charge without a payment queue nothing', function (st
     'charge without payment intent' => ['charge.refunded', ['id' => 'ch_1', 'payment_intent' => null]],
 ]);
 
-test('a refund finds its invoice through the payment and syncs it', function () {
+test('a refund finds its invoice through the payment and syncs it', function (): void {
     Queue::fake();
     fakeStripeInvoices([], [], ['pi_usd' => 'in_usd']);
 
@@ -264,7 +264,7 @@ test('a refund finds its invoice through the payment and syncs it', function () 
     Queue::assertPushed(SyncInvoice::class, fn (SyncInvoice $job): bool => $job->stripeInvoiceId === 'in_usd');
 });
 
-test('the import copies every invoice once, however often it runs', function () {
+test('the import copies every invoice once, however often it runs', function (): void {
     fakeStripeInvoices(
         ['in_usd' => stripeInvoicePayload(), 'in_open' => stripeInvoicePayload(['id' => 'in_open', 'status' => 'open', 'payments' => ['data' => []]])],
         ['pi_usd' => stripePaymentIntentPayload('pi_usd')],
@@ -276,7 +276,7 @@ test('the import copies every invoice once, however often it runs', function () 
     expect(Invoice::query()->pluck('stripe_id')->sort()->values()->all())->toBe(['in_open', 'in_usd']);
 });
 
-test('an invoice in reais synced before any dollar invoice is converted once the import has them all', function () {
+test('an invoice in reais synced before any dollar invoice is converted once the import has them all', function (): void {
     fakeStripeInvoices(
         [
             'in_brl' => stripeBrlInvoicePayload(),
@@ -296,7 +296,7 @@ test('an invoice in reais synced before any dollar invoice is converted once the
         ->and($invoice->amount_paid_usd)->toBe(1800);
 });
 
-test('an invoice in reais with no dollar invoice to borrow a rate from has no dollar values', function () {
+test('an invoice in reais with no dollar invoice to borrow a rate from has no dollar values', function (): void {
     fakeStripeInvoices(
         ['in_brl' => stripeBrlInvoicePayload()],
         ['pi_brl' => stripePaymentIntentPayload('pi_brl', ['balance_transaction' => ['exchange_rate' => null]])],
@@ -313,7 +313,7 @@ test('an invoice in reais with no dollar invoice to borrow a rate from has no do
     ]);
 });
 
-test('a plan change takes the plan of the line it charges, not of the credit for the old one', function () {
+test('a plan change takes the plan of the line it charges, not of the credit for the old one', function (): void {
     $workspaces = Plan::query()->where('slug', Slug::Workspaces)->firstOrFail();
     $workspaces->update(['stripe_yearly_price_id' => 'price_workspaces_yearly']);
     fakeStripeInvoices(
@@ -330,7 +330,7 @@ test('a plan change takes the plan of the line it charges, not of the credit for
         ->and($invoice->interval)->toBe(Interval::Yearly);
 });
 
-test('an invoice carrying a balance top-up is a top-up, and any other is a subscription', function () {
+test('an invoice carrying a balance top-up is a top-up, and any other is a subscription', function (): void {
     fakeStripeInvoices(
         [
             'in_top_up' => stripeInvoicePayload([
@@ -349,7 +349,7 @@ test('an invoice carrying a balance top-up is a top-up, and any other is a subsc
         ->and(SyncStripeInvoice::execute('in_top_up')->stripe_subscription_id)->toBeNull();
 });
 
-test('a stripe error other than a missing invoice is thrown and keeps the invoice', function () {
+test('a stripe error other than a missing invoice is thrown and keeps the invoice', function (): void {
     Invoice::factory()->create(['stripe_id' => 'in_usd']);
     fakeStripeInvoices([], errorCode: 'parameter_invalid');
 
@@ -357,7 +357,7 @@ test('a stripe error other than a missing invoice is thrown and keeps the invoic
         ->and(Invoice::query()->where('stripe_id', 'in_usd')->exists())->toBeTrue();
 });
 
-test('an offer id that names no offer is left out', function (string $offerId) {
+test('an offer id that names no offer is left out', function (string $offerId): void {
     fakeStripeInvoices(
         ['in_usd' => stripeInvoicePayload(['parent' => ['subscription_details' => ['metadata' => ['trypost_offer_id' => $offerId]]]])],
         ['pi_usd' => stripePaymentIntentPayload('pi_usd')],
@@ -369,7 +369,7 @@ test('an offer id that names no offer is left out', function (string $offerId) {
     'unknown uuid' => [(string) Str::uuid()],
 ]);
 
-test('an invoice paid outside stripe for an unknown customer reads no charge and takes the billing address country', function () {
+test('an invoice paid outside stripe for an unknown customer reads no charge and takes the billing address country', function (): void {
     $client = fakeStripeInvoices(['in_usd' => stripeInvoicePayload([
         'customer' => 'cus_unknown',
         'customer_address' => ['country' => 'BR'],
@@ -382,7 +382,7 @@ test('an invoice paid outside stripe for an unknown customer reads no charge and
         ->and($client->requests)->not->toContain('payment_intents');
 });
 
-test('a dispatched WebhookReceived reaches the invoice listener once', function () {
+test('a dispatched WebhookReceived reaches the invoice listener once', function (): void {
     Queue::fake();
 
     event(new WebhookReceived(['type' => 'invoice.paid', 'data' => ['object' => ['id' => 'in_usd']]]));
@@ -390,7 +390,7 @@ test('a dispatched WebhookReceived reaches the invoice listener once', function 
     Queue::assertPushedOnce(SyncInvoice::class);
 });
 
-test('a failing dispatch is swallowed and the webhook is still answered', function () {
+test('a failing dispatch is swallowed and the webhook is still answered', function (): void {
     config(['cashier.webhook.secret' => null]);
     failDispatchOf(SyncInvoice::class);
     Log::spy();
@@ -404,7 +404,7 @@ test('a failing dispatch is swallowed and the webhook is still answered', functi
     Log::shouldHaveReceived('error')->withArgs(fn (string $message): bool => Str::contains($message, 'Stripe invoice sync error'))->once();
 });
 
-test('the import goes on past an invoice it cannot store and reports the failure', function () {
+test('the import goes on past an invoice it cannot store and reports the failure', function (): void {
     fakeStripeInvoices(
         ['in_eur' => stripeInvoicePayload(['id' => 'in_eur', 'currency' => 'eur', 'payments' => ['data' => []]]), 'in_usd' => stripeInvoicePayload()],
         ['pi_usd' => stripePaymentIntentPayload('pi_usd')],
@@ -415,7 +415,7 @@ test('the import goes on past an invoice it cannot store and reports the failure
     expect(Invoice::query()->pluck('stripe_id')->all())->toBe(['in_usd']);
 });
 
-test('an invoice in reais borrows the rate of a later dollar charge when it is the closest', function () {
+test('an invoice in reais borrows the rate of a later dollar charge when it is the closest', function (): void {
     Invoice::factory()->create(['stripe_exchange_rate' => 5.0, 'paid_at' => now()->subDays(10)]);
     Invoice::factory()->create(['stripe_exchange_rate' => 6.0, 'paid_at' => now()->subMinutes(30)]);
     fakeStripeInvoices(['in_brl' => stripeBrlInvoicePayload()], ['pi_brl' => stripePaymentIntentPayload('pi_brl', ['balance_transaction' => ['exchange_rate' => null]])]);
@@ -423,7 +423,7 @@ test('an invoice in reais borrows the rate of a later dollar charge when it is t
     expect(SyncStripeInvoice::execute('in_brl')->amount_paid_usd)->toBe(1650);
 });
 
-test('the country of the card that paid wins over the billing address', function () {
+test('the country of the card that paid wins over the billing address', function (): void {
     fakeStripeInvoices(
         ['in_usd' => stripeInvoicePayload(['customer_address' => ['country' => 'BR']])],
         ['pi_usd' => stripePaymentIntentPayload('pi_usd')],
@@ -432,7 +432,7 @@ test('the country of the card that paid wins over the billing address', function
     expect(SyncStripeInvoice::execute('in_usd')->customer_country)->toBe('US');
 });
 
-test('a sync stripe answers as busy goes back to the queue and leaves the stored invoice alone', function (string $resource, string $code) {
+test('a sync stripe answers as busy goes back to the queue and leaves the stored invoice alone', function (string $resource, string $code): void {
     $invoice = Invoice::factory()->create(['stripe_id' => 'in_usd', 'status' => Status::Open]);
     $client = fakeStripeInvoices(['in_usd' => stripeInvoicePayload()], ['pi_usd' => stripePaymentIntentPayload('pi_usd')]);
     $client->busyResponses = [$resource => 1];
@@ -450,7 +450,7 @@ test('a sync stripe answers as busy goes back to the queue and leaves the stored
     'too many requests' => ['invoices', 'rate_limit'],
 ]);
 
-test('a sync stripe keeps answering as busy waits longer each time, up to ten minutes', function (int $attempt, int $seconds) {
+test('a sync stripe keeps answering as busy waits longer each time, up to ten minutes', function (int $attempt, int $seconds): void {
     fakeStripeInvoices(['in_usd' => stripeInvoicePayload()])->busyResponses = ['invoices' => 1];
     $job = (new SyncInvoice('in_usd'))->withFakeQueueInteractions();
     $job->job->attempts = $attempt;
@@ -466,7 +466,7 @@ test('a sync stripe keeps answering as busy waits longer each time, up to ten mi
     'every later one' => [12, 600],
 ]);
 
-test('a sync that finds the invoice locked more often than its allowed exceptions still stores it, without reporting', function () {
+test('a sync that finds the invoice locked more often than its allowed exceptions still stores it, without reporting', function (): void {
     $worker = invoiceSyncWorker();
     $client = fakeStripeInvoices(['in_usd' => stripeInvoicePayload()], ['pi_usd' => stripePaymentIntentPayload('pi_usd')]);
     $client->busyResponses = ['invoices' => 5];
@@ -488,7 +488,7 @@ test('a sync that finds the invoice locked more often than its allowed exception
     Exceptions::assertNothingReported();
 });
 
-test('a sync whose invoice is still locked after six hours fails and is reported', function () {
+test('a sync whose invoice is still locked after six hours fails and is reported', function (): void {
     $worker = invoiceSyncWorker();
     $client = fakeStripeInvoices(['in_usd' => stripeInvoicePayload()]);
     $client->busyResponses = ['invoices' => 2];
@@ -503,7 +503,7 @@ test('a sync whose invoice is still locked after six hours fails and is reported
     Exceptions::assertReported(MaxAttemptsExceededException::class);
 });
 
-test('a sync stripe refuses for any other reason is reported and fails after three exceptions', function () {
+test('a sync stripe refuses for any other reason is reported and fails after three exceptions', function (): void {
     $worker = invoiceSyncWorker();
     fakeStripeInvoices([], errorCode: 'parameter_invalid');
     SyncInvoice::dispatch('in_usd')->onConnection('database');

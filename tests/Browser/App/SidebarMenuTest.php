@@ -19,7 +19,7 @@ function waitForSidebarTestId(mixed $page, string $testId): void
     waitForWebFonts($page);
 }
 
-test('account owners see settings, channels and plans and billing in the sidebar menu', function () {
+test('account owners see settings, channels and plans and billing in the sidebar menu', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $plan = Plan::query()->where('slug', Slug::Socials)->firstOrFail();
@@ -86,7 +86,7 @@ test('account owners see settings, channels and plans and billing in the sidebar
         ->assertNoJavaScriptErrors();
 });
 
-test('account billing is hidden in the sidebar menu when self-hosted', function () {
+test('account billing is hidden in the sidebar menu when self-hosted', function (): void {
     config(['trypost.self_hosted' => true]);
 
     $user = User::factory()->create();
@@ -117,7 +117,7 @@ test('account billing is hidden in the sidebar menu when self-hosted', function 
         ->toBe('0 channels');
 });
 
-test('workspace members do not see channels or plans and billing in the sidebar menu', function () {
+test('workspace members do not see channels or plans and billing in the sidebar menu', function (): void {
     config(['trypost.self_hosted' => false]);
 
     [
@@ -152,7 +152,7 @@ test('workspace members do not see channels or plans and billing in the sidebar 
         ->assertVisible('@logout-button');
 });
 
-test('the sidebar new button and its menu use the brand colors', function () {
+test('the sidebar new button and its menu use the brand colors', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -201,7 +201,7 @@ test('the sidebar new button and its menu use the brand colors', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('workspaces without a logo use the brand colors in the workspace menu', function () {
+test('workspaces without a logo use the brand colors in the workspace menu', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -244,7 +244,7 @@ test('workspaces without a logo use the brand colors in the workspace menu', fun
     $page->assertNoJavaScriptErrors();
 });
 
-test('the main sidebar navigation is ordered and the logo is the vector mark with the wordmark', function () {
+test('the main sidebar navigation is ordered and the logo is the vector mark with the wordmark', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -289,7 +289,7 @@ test('the main sidebar navigation is ordered and the logo is the vector mark wit
     $page->assertNoJavaScriptErrors();
 });
 
-test('the sidebar menu opens right to left for a right-to-left language', function () {
+test('the sidebar menu opens right to left for a right-to-left language', function (): void {
     $user = User::factory()->create(['locale' => Locale::Arabic]);
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -317,7 +317,7 @@ function waitForSidebarState(mixed $page, string $state): void
     waitForState($page, '[data-slot="sidebar"][data-state]', "element.dataset.state === '{$state}'");
 }
 
-test('the sidebar footer toggle collapses and expands the sidebar and the state survives a reload', function () {
+test('the sidebar footer toggle collapses and expands the sidebar and the state survives a reload', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -365,7 +365,7 @@ test('the sidebar footer toggle collapses and expands the sidebar and the state 
     $page->assertNoJavaScriptErrors();
 });
 
-test('the sidebar auto-collapses below 1024px, can be expanded there, and restores the saved state above it', function () {
+test('the sidebar auto-collapses below 1024px, can be expanded there, and restores the saved state above it', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -403,7 +403,7 @@ test('the sidebar auto-collapses below 1024px, can be expanded there, and restor
     $page->assertNoJavaScriptErrors();
 });
 
-test('on a phone a global bar with the menu button and logo sits above the content card on every page', function (string $routeName) {
+test('on a phone a global bar with the menu button and logo sits above the content card on every page', function (string $routeName): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,

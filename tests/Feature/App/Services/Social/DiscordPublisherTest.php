@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Cache::flush(); // channel list is cached per guild — isolate between tests
     config([
         'trypost.platforms.discord.bot_token' => 'BOTTOKEN',
@@ -57,7 +57,7 @@ function fakeDiscord(array $messageResponse = ['id' => '777'], int $status = 200
     ]);
 }
 
-test('publishes a text-only message and suppresses accidental pings', function () {
+test('publishes a text-only message and suppresses accidental pings', function (): void {
     fakeDiscord();
 
     $result = $this->publisher->publish(($this->postWithMeta)());
@@ -77,7 +77,7 @@ test('publishes a text-only message and suppresses accidental pings', function (
     });
 });
 
-test('builds allowed_mentions from explicit mention chips only', function () {
+test('builds allowed_mentions from explicit mention chips only', function (): void {
     fakeDiscord();
 
     $this->publisher->publish(($this->postWithMeta)([
@@ -100,7 +100,7 @@ test('builds allowed_mentions from explicit mention chips only', function () {
     });
 });
 
-test('includes rich embeds with clamped color', function () {
+test('includes rich embeds with clamped color', function (): void {
     fakeDiscord(['id' => '888']);
 
     $this->publisher->publish(($this->postWithMeta)([
@@ -125,7 +125,7 @@ test('includes rich embeds with clamped color', function () {
     });
 });
 
-test('a dropped attachment download removes its temp file and waits for the publish retry ladder', function () {
+test('a dropped attachment download removes its temp file and waits for the publish retry ladder', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'm1', 'path' => 'media/2026-01/pic.jpg', 'url' => 'https://example.com/media/2026-01/pic.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'pic.jpg',
@@ -153,7 +153,7 @@ test('a dropped attachment download removes its temp file and waits for the publ
     Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), '/messages'));
 });
 
-test('a refused attachment download fails without sending the message', function (int $status, string $body) {
+test('a refused attachment download fails without sending the message', function (int $status, string $body): void {
     $this->post->update([
         'media' => [[
             'id' => 'm1', 'path' => 'media/2026-01/pic.jpg', 'url' => 'https://example.com/media/2026-01/pic.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'pic.jpg',
@@ -177,7 +177,7 @@ test('a refused attachment download fails without sending the message', function
     'empty' => [200, ''],
 ]);
 
-test('uploads media as a multipart attachment', function () {
+test('uploads media as a multipart attachment', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'm1',
@@ -214,7 +214,7 @@ test('uploads media as a multipart attachment', function () {
     });
 });
 
-test('sets the attachment description from image alt text, capped at the platform max', function () {
+test('sets the attachment description from image alt text, capped at the platform max', function (): void {
     $longAlt = str_repeat('a', 2000);
 
     $this->post->update([
@@ -256,7 +256,7 @@ test('sets the attachment description from image alt text, capped at the platfor
     });
 });
 
-test('omits the attachment description when the image has no alt text', function () {
+test('omits the attachment description when the image has no alt text', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'm1',
@@ -292,7 +292,7 @@ test('omits the attachment description when the image has no alt text', function
     });
 });
 
-test('sets the attachment description from a video alt text', function () {
+test('sets the attachment description from a video alt text', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'm1',
@@ -325,19 +325,19 @@ test('sets the attachment description from a video alt text', function () {
     });
 });
 
-test('throws when no channel is selected', function () {
+test('throws when no channel is selected', function (): void {
     expect(fn () => $this->publisher->publish(($this->postWithMeta)(meta: [])))
         ->toThrow(DiscordPublishException::class);
 });
 
-test('throws when the channel is not part of the guild', function () {
+test('throws when the channel is not part of the guild', function (): void {
     fakeDiscord();
 
     expect(fn () => $this->publisher->publish(($this->postWithMeta)(['channel_id' => '999999999'])))
         ->toThrow(DiscordPublishException::class);
 });
 
-test('retries (does not permanently fail) when the channel lookup is transiently down', function () {
+test('retries (does not permanently fail) when the channel lookup is transiently down', function (): void {
     Http::fake([
         config('trypost.platforms.discord.api').'/guilds/*/channels' => Http::response('upstream down', 500),
         config('trypost.platforms.discord.api').'/channels/*/messages' => Http::response(['id' => '777'], 200),
@@ -349,14 +349,14 @@ test('retries (does not permanently fail) when the channel lookup is transiently
         ->toThrow(PlatformUnavailableException::class);
 });
 
-test('maps a missing-permission error to a publish exception', function () {
+test('maps a missing-permission error to a publish exception', function (): void {
     fakeDiscord(['code' => 50013, 'message' => 'Missing Permissions'], 403);
 
     expect(fn () => $this->publisher->publish(($this->postWithMeta)()))
         ->toThrow(DiscordPublishException::class);
 });
 
-test('discord publisher keeps links intact', function () {
+test('discord publisher keeps links intact', function (): void {
 
     $this->post->update(['content' => 'New post: https://acme.com/blog']);
 

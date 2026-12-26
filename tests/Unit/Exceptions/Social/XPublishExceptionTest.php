@@ -8,7 +8,7 @@ use App\Exceptions\Social\XPublishException;
 use App\Exceptions\TokenExpiredException;
 use Illuminate\Support\Facades\Http;
 
-test('HTTP 401 throws TokenExpiredException', function () {
+test('HTTP 401 throws TokenExpiredException', function (): void {
     $response = Http::response([
         'type' => 'https://api.x.com/2/problems/not-authorized-for-resource',
         'title' => 'Unauthorized',
@@ -20,7 +20,7 @@ test('HTTP 401 throws TokenExpiredException', function () {
     XPublishException::fromApiResponse($fakeResponse);
 })->throws(TokenExpiredException::class);
 
-test('type unsupported-authentication throws TokenExpiredException', function () {
+test('type unsupported-authentication throws TokenExpiredException', function (): void {
     $response = Http::response([
         'type' => 'https://api.x.com/2/problems/unsupported-authentication',
         'title' => 'Unsupported Authentication',
@@ -32,7 +32,7 @@ test('type unsupported-authentication throws TokenExpiredException', function ()
     XPublishException::fromApiResponse($fakeResponse);
 })->throws(TokenExpiredException::class);
 
-test('type usage-capped maps to RateLimit category', function () {
+test('type usage-capped maps to RateLimit category', function (): void {
     $response = Http::response([
         'type' => 'https://api.x.com/2/problems/usage-capped',
         'title' => 'Usage Capped',
@@ -49,7 +49,7 @@ test('type usage-capped maps to RateLimit category', function () {
         ->and($exception->userMessage)->toBe('Usage limit exceeded. Please try again later.');
 });
 
-test('type client-forbidden maps to Permission category', function () {
+test('type client-forbidden maps to Permission category', function (): void {
     $response = Http::response([
         'type' => 'https://api.x.com/2/problems/client-forbidden',
         'title' => 'Client Forbidden',
@@ -64,7 +64,7 @@ test('type client-forbidden maps to Permission category', function () {
         ->and($exception->userMessage)->toBe('App not enrolled or lacks required access.');
 });
 
-test('HTTP 500 maps to ServerError category', function () {
+test('HTTP 500 maps to ServerError category', function (): void {
     $response = Http::response([
         'title' => 'Internal Server Error',
         'detail' => 'Something went wrong on our end.',
@@ -78,7 +78,7 @@ test('HTTP 500 maps to ServerError category', function () {
         ->and($exception->userMessage)->toBe('X server error. Please try again later.');
 });
 
-test('HTTP 413 with empty body maps to MediaFormat category', function () {
+test('HTTP 413 with empty body maps to MediaFormat category', function (): void {
     $response = Http::response('', 413);
 
     $fakeResponse = Http::fake(['*' => $response])->post('https://api.x.com/test');
@@ -90,7 +90,7 @@ test('HTTP 413 with empty body maps to MediaFormat category', function () {
         ->and($exception->platformErrorCode)->toBe('413');
 });
 
-test('an unmapped type shows the detail X sent', function () {
+test('an unmapped type shows the detail X sent', function (): void {
     $response = Http::response([
         'type' => 'https://api.x.com/2/problems/some-unknown-problem',
         'title' => 'Some Unknown Problem',
@@ -105,7 +105,7 @@ test('an unmapped type shows the detail X sent', function () {
         ->and($exception->userMessage)->toBe('An unknown issue occurred.');
 });
 
-test('a duplicate post has no documented code and stays unclassified', function () {
+test('a duplicate post has no documented code and stays unclassified', function (): void {
     $response = Http::response([
         'detail' => 'You are not allowed to create a Tweet with duplicate content.',
         'type' => 'about:blank',
@@ -120,7 +120,7 @@ test('a duplicate post has no documented code and stays unclassified', function 
     expect($exception->category)->toBe(ErrorCategory::Unknown);
 });
 
-test('the free-text detail never changes how an invalid-request is classified', function (array $body) {
+test('the free-text detail never changes how an invalid-request is classified', function (array $body): void {
     $fakeResponse = Http::fake(['*' => Http::response([
         'type' => 'https://api.x.com/2/problems/invalid-request',
         'title' => 'Invalid Request',
@@ -139,7 +139,7 @@ test('the free-text detail never changes how an invalid-request is classified', 
     'JSON body requirement' => [['detail' => 'One or more parameters to your request was invalid.', 'errors' => [['message' => 'Request body must be a JSON object.']]]],
 ]);
 
-test('platform returns x', function () {
+test('platform returns x', function (): void {
     $response = Http::response([
         'type' => 'https://api.x.com/2/problems/some-unknown-problem',
         'title' => 'Error',
@@ -153,7 +153,7 @@ test('platform returns x', function () {
     expect($exception->platform())->toBe('x');
 });
 
-test('only a problem type X documents as caused by the account is marked as a network rejection', function (int $status, string $type, bool $marked) {
+test('only a problem type X documents as caused by the account is marked as a network rejection', function (int $status, string $type, bool $marked): void {
     $fakeResponse = Http::fake(['*' => Http::response([
         'type' => "https://api.twitter.com/2/problems/{$type}",
         'title' => 'Rejected',
@@ -169,14 +169,14 @@ test('only a problem type X documents as caused by the account is marked as a ne
     'a user or app rate limit' => [429, 'rate-limit-exceeded', false],
 ]);
 
-test('a payload too large and a bare 429 from X are not network rejections', function (int $status) {
+test('a payload too large and a bare 429 from X are not network rejections', function (int $status): void {
     $fakeResponse = Http::fake(['*' => Http::response([], $status)])
         ->post(config('trypost.platforms.x.api').'/media/upload');
 
     expect(XPublishException::fromApiResponse($fakeResponse)->isNetworkRejection())->toBeFalse();
 })->with([413, 429]);
 
-test('an unmapped type without a valid detail shows the title X sent', function (mixed $detail) {
+test('an unmapped type without a valid detail shows the title X sent', function (mixed $detail): void {
     $fakeResponse = Http::fake(['*' => Http::response([
         'type' => 'about:blank',
         'title' => 'Forbidden',
@@ -194,7 +194,7 @@ test('an unmapped type without a valid detail shows the title X sent', function 
     'array' => [['message' => 'Invalid shape']],
 ]);
 
-test('an unmapped error shows the generic message when X sent no explanation', function (int $status, array $body) {
+test('an unmapped error shows the generic message when X sent no explanation', function (int $status, array $body): void {
     $fakeResponse = Http::fake(['*' => Http::response($body, $status)])
         ->post(config('trypost.platforms.x.api').'/tweets');
 

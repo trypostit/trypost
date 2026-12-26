@@ -9,7 +9,7 @@ use App\Support\Social\PendingConnection;
 use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
@@ -30,7 +30,7 @@ function connectRedirectScopes(string $location): array
         ->all();
 }
 
-test('connect asks for required scopes even when the env leaves them out', function (Platform $platform, string $route, array $required, ?string $leftOut = null, array $settings = []) {
+test('connect asks for required scopes even when the env leaves them out', function (Platform $platform, string $route, array $required, ?string $leftOut = null, array $settings = []): void {
     config(["trypost.platforms.{$platform->value}.scopes" => ['trypost.sentinel'], ...$settings]);
 
     $scopes = connectRedirectScopes($this->actingAs($this->user)->get(route($route))->headers->get('Location'));
@@ -55,7 +55,7 @@ test('connect asks for required scopes even when the env leaves them out', funct
     'discord' => [Platform::Discord, 'app.social.discord.connect', ['bot', 'identify', 'guilds']],
 ]);
 
-test('google business asks for its configured scopes and the identity and publishing permissions', function (string $configured, array $expected) {
+test('google business asks for its configured scopes and the identity and publishing permissions', function (string $configured, array $expected): void {
     config(['trypost.platforms.google_business.scopes' => data_get(configWith('trypost', ['GOOGLE_BUSINESS_SCOPES' => $configured]), 'platforms.google_business.scopes')]);
 
     $redirect = $this->actingAs($this->user)->get(route('app.social.google-business.connect'));

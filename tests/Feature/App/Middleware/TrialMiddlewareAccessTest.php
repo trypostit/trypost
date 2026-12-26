@@ -8,12 +8,12 @@ use App\Models\User;
 use App\Models\Workspace;
 use Database\Seeders\PlanSeeder;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
     $this->seed(PlanSeeder::class);
 });
 
-test('user without subscription is redirected to subscribe', function () {
+test('user without subscription is redirected to subscribe', function (): void {
     $user = CreateUser::execute([
         'name' => 'Alice',
         'email' => 'alice@example.com',
@@ -33,7 +33,7 @@ test('user without subscription is redirected to subscribe', function () {
     $response->assertRedirect(route('app.welcome.plan'));
 });
 
-test('user with active subscription can access the app', function () {
+test('user with active subscription can access the app', function (): void {
     $user = CreateUser::execute([
         'name' => 'Alice',
         'email' => 'alice2@example.com',
@@ -60,7 +60,7 @@ test('user with active subscription can access the app', function () {
     $response->assertOk();
 });
 
-test('user on trialing subscription (legacy trial-with-card) can access the app', function () {
+test('user on trialing subscription (legacy trial-with-card) can access the app', function (): void {
     $account = Account::factory()->create([
         'trial_ends_at' => null,
         'stripe_id' => 'cus_test_'.fake()->uuid(),
@@ -88,7 +88,7 @@ test('user on trialing subscription (legacy trial-with-card) can access the app'
     $response->assertOk();
 });
 
-test('user with past_due subscription can access the app instead of being forced to subscribe', function () {
+test('user with past_due subscription can access the app instead of being forced to subscribe', function (): void {
     $account = Account::factory()->create([
         'trial_ends_at' => null,
         'stripe_id' => 'cus_test_'.fake()->uuid(),
@@ -116,7 +116,7 @@ test('user with past_due subscription can access the app instead of being forced
     $response->assertSessionMissing('errors');
 });
 
-test('a trial without a card can use the app until it ends', function () {
+test('a trial without a card can use the app until it ends', function (): void {
     $user = CreateUser::execute([
         'name' => 'Alice',
         'email' => 'alice-generic@example.com',

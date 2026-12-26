@@ -18,7 +18,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     app()->setLocale(Locale::DEFAULT->value);
 });
@@ -34,7 +34,7 @@ function finalizeWorkspaceOf(User $owner): Workspace
     return $workspace;
 }
 
-test('a post the network deleted before it was finalized still counts as published', function () {
+test('a post the network deleted before it was finalized still counts as published', function (): void {
     $owner = User::factory()->create();
     $account = SocialAccount::factory()->facebook()->create(['workspace_id' => finalizeWorkspaceOf($owner)->id]);
     $post = Post::factory()->forAccount($account)->facebook()->scheduled()->create([
@@ -50,7 +50,7 @@ test('a post the network deleted before it was finalized still counts as publish
     Queue::assertNotPushed(SendNotification::class, fn (SendNotification $job): bool => $job->type === Type::PostFailed);
 });
 
-test('a published post queues the published email for the owner', function () {
+test('a published post queues the published email for the owner', function (): void {
     $owner = User::factory()->create(['locale' => Locale::PortugueseBrazil]);
     $workspace = finalizeWorkspaceOf($owner);
     $account = SocialAccount::factory()->facebook()->create([
@@ -75,7 +75,7 @@ test('a published post queues the published email for the owner', function () {
     });
 });
 
-test('every member of the workspace gets the email, the owner included', function () {
+test('every member of the workspace gets the email, the owner included', function (): void {
     $owner = User::factory()->create();
     $workspace = finalizeWorkspaceOf($owner);
     $member = workspaceMember($workspace, 'member');
@@ -93,7 +93,7 @@ test('every member of the workspace gets the email, the owner included', functio
         ->toBe(collect([$owner->id, $member->id, $requester->id])->sort()->values()->all());
 });
 
-test('a failed post queues the failed email for the owner', function () {
+test('a failed post queues the failed email for the owner', function (): void {
     $owner = User::factory()->create(['locale' => Locale::PortugueseBrazil]);
     $workspace = finalizeWorkspaceOf($owner);
     $account = SocialAccount::factory()->facebook()->create([
@@ -118,7 +118,7 @@ test('a failed post queues the failed email for the owner', function () {
     });
 });
 
-test('a publishing post without a destination is failed', function () {
+test('a publishing post without a destination is failed', function (): void {
     $owner = User::factory()->create();
     $workspace = finalizeWorkspaceOf($owner);
     $post = Post::factory()->create([
@@ -133,7 +133,7 @@ test('a publishing post without a destination is failed', function () {
     Queue::assertPushed(SendNotification::class, fn (SendNotification $job) => $job->type === Type::PostFailed);
 });
 
-test('a draft without a destination is left alone', function () {
+test('a draft without a destination is left alone', function (): void {
     $owner = User::factory()->create();
     $workspace = finalizeWorkspaceOf($owner);
     $post = Post::factory()->create([
@@ -148,7 +148,7 @@ test('a draft without a destination is left alone', function () {
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('a google business post still in review is not settled', function () {
+test('a google business post still in review is not settled', function (): void {
     $owner = User::factory()->create();
     $workspace = finalizeWorkspaceOf($owner);
     $post = Post::factory()->state(['workspace_id' => $workspace->id])->googleBusiness()->pendingReview()->create([
@@ -162,7 +162,7 @@ test('a google business post still in review is not settled', function () {
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('a google business post rejected in review is failed', function () {
+test('a google business post rejected in review is failed', function (): void {
     $owner = User::factory()->create();
     $workspace = finalizeWorkspaceOf($owner);
     $post = Post::factory()->state(['workspace_id' => $workspace->id])->googleBusiness()->publishing()->create([
@@ -178,7 +178,7 @@ test('a google business post rejected in review is failed', function () {
     Queue::assertPushed(SendNotification::class, fn (SendNotification $job) => $job->type === Type::PostFailed);
 });
 
-test('a second settle does not notify again', function () {
+test('a second settle does not notify again', function (): void {
     $owner = User::factory()->create();
     $workspace = finalizeWorkspaceOf($owner);
     $post = Post::factory()->state(['workspace_id' => $workspace->id])->facebook()->publishing()->create([
@@ -195,7 +195,7 @@ test('a second settle does not notify again', function () {
     Queue::assertPushedTimes(SendNotification::class, 1);
 });
 
-test('an already settled post is left alone', function (PostStatus $status) {
+test('an already settled post is left alone', function (PostStatus $status): void {
     $owner = User::factory()->create();
     $workspace = finalizeWorkspaceOf($owner);
     $post = Post::factory()->state(['workspace_id' => $workspace->id])->facebook()->create([
@@ -215,7 +215,7 @@ test('an already settled post is left alone', function (PostStatus $status) {
     PostStatus::Failed,
 ]);
 
-test('a google review whose channel is gone is left to the review ceiling', function () {
+test('a google review whose channel is gone is left to the review ceiling', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create();
     $post = Post::factory()->forAccount($account)->pendingReview()->create(['platform_post_id' => 'accounts/1/locations/1/localPosts/9']);
     $post->forceFill(['social_account_id' => null])->save();
@@ -228,7 +228,7 @@ test('a google review whose channel is gone is left to the review ceiling', func
         ->platform_post_id->toBe('accounts/1/locations/1/localPosts/9');
 });
 
-test('finalize dispatches published or failed tracking once per settlement', function () {
+test('finalize dispatches published or failed tracking once per settlement', function (): void {
     enablePostHog();
     $owner = User::factory()->create();
     $workspace = finalizeWorkspaceOf($owner);
@@ -255,7 +255,7 @@ test('finalize dispatches published or failed tracking once per settlement', fun
     Queue::assertPushed(TrackPostFailed::class, fn (TrackPostFailed $job) => $job->postId === (string) $failed->id);
 });
 
-test('finalize does not dispatch tracking when PostHog is disabled', function () {
+test('finalize does not dispatch tracking when PostHog is disabled', function (): void {
     config(['services.posthog.api_key' => null]);
     $owner = User::factory()->create();
     $workspace = finalizeWorkspaceOf($owner);
@@ -280,7 +280,7 @@ test('finalize does not dispatch tracking when PostHog is disabled', function ()
     Queue::assertNotPushed(TrackPostFailed::class);
 });
 
-test('a post still settles and notifies when tracking its publication fails', function (PublishStatus $publishStatus, PostStatus $settled, Type $notification, string $trackingJob) {
+test('a post still settles and notifies when tracking its publication fails', function (PublishStatus $publishStatus, PostStatus $settled, Type $notification, string $trackingJob): void {
     enablePostHog();
     $owner = User::factory()->create();
     $workspace = finalizeWorkspaceOf($owner);

@@ -19,7 +19,7 @@ use App\Support\ChannelPermissions;
 use App\Support\PostingSchedule;
 use Illuminate\Validation\ValidationException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
 });
 
@@ -32,7 +32,7 @@ function postOnChannelWithoutPublishScope(): Post
     return $post;
 }
 
-test('a channel without the publish scope cannot schedule on the web, api and mcp, and the refusal names the network', function (string $surface) {
+test('a channel without the publish scope cannot schedule on the web, api and mcp, and the refusal names the network', function (string $surface): void {
     $post = postOnChannelWithoutPublishScope();
     $message = __('channels.permissions.publish.message', ['network' => Platform::X->label()]);
 
@@ -48,7 +48,7 @@ test('a channel without the publish scope cannot schedule on the web, api and mc
     expect($post->fresh()->status)->toBe(Status::Draft);
 })->with(['web', 'api', 'mcp']);
 
-test('a channel without the publish scope still saves a draft on the web, api and mcp', function (string $surface) {
+test('a channel without the publish scope still saves a draft on the web, api and mcp', function (string $surface): void {
     $post = postOnChannelWithoutPublishScope();
 
     $response = pollParityUpdate($surface, $post, ['content' => 'Kept as a draft']);
@@ -60,7 +60,7 @@ test('a channel without the publish scope still saves a draft on the web, api an
     expect($post->fresh()->content)->toContain('Kept as a draft');
 })->with(['web', 'api', 'mcp']);
 
-test('publishing a stored post on a channel without the publish scope is refused before anything goes out', function () {
+test('publishing a stored post on a channel without the publish scope is refused before anything goes out', function (): void {
     $post = postOnChannelWithoutPublishScope();
 
     TryPostServer::actingAs($this->user)
@@ -70,7 +70,7 @@ test('publishing a stored post on a channel without the publish scope is refused
     expect($post->fresh()->status)->toBe(Status::Draft);
 });
 
-test('scheduling to several channels refuses only the one that lacks the publish scope, naming its destination', function () {
+test('scheduling to several channels refuses only the one that lacks the publish scope, naming its destination', function (): void {
     $granted = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $lacking = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id, 'scopes' => ['tweet.read', 'users.read']]);
 
@@ -87,7 +87,7 @@ test('scheduling to several channels refuses only the one that lacks the publish
     expect($this->workspace->posts()->onChannels([$granted->id, $lacking->id])->exists())->toBeFalse();
 });
 
-test('a channel missing only analytics scopes still schedules on the web, api and mcp', function (string $surface) {
+test('a channel missing only analytics scopes still schedules on the web, api and mcp', function (string $surface): void {
     $post = pollParityPost(ContentType::XPost);
     $post->socialAccount->update(['scopes' => ['tweet.write']]);
 
@@ -103,7 +103,7 @@ test('a channel missing only analytics scopes still schedules on the web, api an
     expect($post->fresh()->status)->toBe(Status::Scheduled);
 })->with(['web', 'api', 'mcp']);
 
-test('the web composer refuses only the channel that lacks the publish scope, on its own destination', function () {
+test('the web composer refuses only the channel that lacks the publish scope, on its own destination', function (): void {
     $granted = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $lacking = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id, 'scopes' => ['tweet.read', 'users.read']]);
 
@@ -119,7 +119,7 @@ test('the web composer refuses only the channel that lacks the publish scope, on
         ->assertJsonMissingValidationErrors(['destinations.0.social_account_id']);
 });
 
-test('a thread on a channel without the replies scope is refused on its replies on the web, api and mcp', function (string $surface) {
+test('a thread on a channel without the replies scope is refused on its replies on the web, api and mcp', function (string $surface): void {
     gateFeature(Platform::X, GatedFeature::ThreadReplies, ['tweet.moderate.write']);
     $post = pollParityPost(ContentType::XPost);
     $message = __('channels.permissions.thread_replies.message', ['network' => Platform::X->label()]);
@@ -137,7 +137,7 @@ test('a thread on a channel without the replies scope is refused on its replies 
     expect($post->fresh()->status)->toBe(Status::Draft);
 })->with(['web', 'api', 'mcp']);
 
-test('a member who cannot reconnect the channel is told an admin needs to, on the web and mcp', function (string $surface) {
+test('a member who cannot reconnect the channel is told an admin needs to, on the web and mcp', function (string $surface): void {
     $member = workspaceMember($this->workspace);
     $post = postOnChannelWithoutPublishScope();
     $post->update(['user_id' => $member->id]);
@@ -155,7 +155,7 @@ test('a member who cannot reconnect the channel is told an admin needs to, on th
     };
 })->with(['web', 'mcp']);
 
-test('publishing now or rescheduling a post on a channel without the publish scope is refused and leaves it as it was', function (array $action) {
+test('publishing now or rescheduling a post on a channel without the publish scope is refused and leaves it as it was', function (array $action): void {
     $post = postOnChannelWithoutPublishScope();
     $at = now()->addDays(2)->startOfHour();
     $post->update(['status' => Status::Scheduled, 'scheduled_at' => $at]);
@@ -172,7 +172,7 @@ test('publishing now or rescheduling a post on a channel without the publish sco
     'reschedule' => [fn (): array => ['action' => 'reschedule', 'scheduled_at' => now()->addDays(3)->startOfHour()->toIso8601String()]],
 ]);
 
-test('a member creating a post on a channel without the publish scope is told an admin needs to reconnect it', function () {
+test('a member creating a post on a channel without the publish scope is told an admin needs to reconnect it', function (): void {
     $member = workspaceMember($this->workspace);
     $lacking = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id, 'scopes' => ['tweet.read', 'users.read']]);
 
@@ -184,7 +184,7 @@ test('a member creating a post on a channel without the publish scope is told an
     ])->assertHasErrors([__('channels.permissions.publish.member_message', ['network' => Platform::X->label()])]);
 });
 
-test('adding a post on a channel without the publish scope to the queue is refused and leaves it a draft', function (string $action) {
+test('adding a post on a channel without the publish scope to the queue is refused and leaves it a draft', function (string $action): void {
     $post = postOnChannelWithoutPublishScope();
     $schedule = collect(range(0, 6))->reduce(fn (PostingSchedule $schedule, int $day): PostingSchedule => $schedule->withTime($day, '12:00'), PostingSchedule::empty());
     $post->socialAccount->update(['posting_schedule' => $schedule]);
@@ -198,7 +198,7 @@ test('adding a post on a channel without the publish scope to the queue is refus
         ->scheduled_at->toBeNull();
 })->with(['queue_next', 'queue_top']);
 
-test('a member whose posts need approval is told an admin needs to reconnect the channel, and no request goes to approval', function () {
+test('a member whose posts need approval is told an admin needs to reconnect the channel, and no request goes to approval', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
     $lacking = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id, 'scopes' => ['tweet.read', 'users.read']]);
 
@@ -212,7 +212,7 @@ test('a member whose posts need approval is told an admin needs to reconnect the
     expect($lacking->posts()->exists())->toBeFalse();
 });
 
-test('publishing a reel with a cover now on the web, on a channel without the cover scopes, is refused and leaves it a draft', function () {
+test('publishing a reel with a cover now on the web, on a channel without the cover scopes, is refused and leaves it a draft', function (): void {
     $post = reelWithCoverOnChannelWithoutCoverScopes();
 
     $this->actingAs($this->user)
@@ -222,7 +222,7 @@ test('publishing a reel with a cover now on the web, on a channel without the co
     expect($post->fresh()->status)->toBe(Status::Draft);
 });
 
-test('reordering a queue holding a reel with a cover, on a channel without the cover scopes, is refused and moves nothing', function () {
+test('reordering a queue holding a reel with a cover, on a channel without the cover scopes, is refused and moves nothing', function (): void {
     $post = reelWithCoverOnChannelWithoutCoverScopes();
     $account = $post->socialAccount;
     $first = Post::factory()->forAccount($account, ContentType::FacebookPost)->scheduled()->create([
@@ -276,7 +276,7 @@ function reelCoverChanges(string $surface, Post $post): array
     return [...$changes, 'media' => $post->media];
 }
 
-test('a reel with a cover on a channel without the cover scopes is refused on its media on the web, api and mcp', function (string $surface) {
+test('a reel with a cover on a channel without the cover scopes is refused on its media on the web, api and mcp', function (string $surface): void {
     $post = reelWithCoverOnChannelWithoutCoverScopes();
     $message = __('channels.permissions.facebook_reel_cover.message', ['network' => Platform::Facebook->label()]);
 
@@ -289,7 +289,7 @@ test('a reel with a cover on a channel without the cover scopes is refused on it
     expect($post->fresh()->status)->toBe(Status::Draft);
 })->with(['web', 'api', 'mcp']);
 
-test('a reel with a cover on a channel without the cover scopes still saves a draft', function (string $surface) {
+test('a reel with a cover on a channel without the cover scopes still saves a draft', function (string $surface): void {
     $post = reelWithCoverOnChannelWithoutCoverScopes();
     $changes = ['content' => 'Kept as a draft'];
 
@@ -306,7 +306,7 @@ test('a reel with a cover on a channel without the cover scopes still saves a dr
     expect($post->fresh()->content)->toContain('Kept as a draft');
 })->with(['web', 'api', 'mcp']);
 
-test('publishing a stored reel with a cover on a channel without the cover scopes is refused before anything goes out', function () {
+test('publishing a stored reel with a cover on a channel without the cover scopes is refused before anything goes out', function (): void {
     $post = reelWithCoverOnChannelWithoutCoverScopes();
 
     TryPostServer::actingAs($this->user)
@@ -316,7 +316,7 @@ test('publishing a stored reel with a cover on a channel without the cover scope
     expect($post->fresh()->status)->toBe(Status::Draft);
 });
 
-test('a member who cannot reconnect the channel is told an admin needs to when publishing a stored reel with a cover', function () {
+test('a member who cannot reconnect the channel is told an admin needs to when publishing a stored reel with a cover', function (): void {
     $member = workspaceMember($this->workspace);
     $post = reelWithCoverOnChannelWithoutCoverScopes();
     $post->update(['user_id' => $member->id]);
@@ -326,7 +326,7 @@ test('a member who cannot reconnect the channel is told an admin needs to when p
         ->assertHasErrors([__('channels.permissions.facebook_reel_cover.member_message', ['network' => Platform::Facebook->label()])]);
 });
 
-test('approving a reel with a cover on a channel without the cover scopes is refused on its media on the web, api and mcp', function (string $surface) {
+test('approving a reel with a cover on a channel without the cover scopes is refused on its media on the web, api and mcp', function (string $surface): void {
     $post = reelWithCoverOnChannelWithoutCoverScopes();
     $post->forceFill([
         'user_id' => workspaceMember($this->workspace, 'approval')->id,
@@ -348,7 +348,7 @@ test('approving a reel with a cover on a channel without the cover scopes is ref
     expect($post->fresh()->status)->toBe(Status::PendingApproval);
 })->with(['web', 'api', 'mcp']);
 
-test('attaching media to a scheduled reel with a cover on a channel without the cover scopes is refused on the api and mcp', function (string $surface) {
+test('attaching media to a scheduled reel with a cover on a channel without the cover scopes is refused on the api and mcp', function (string $surface): void {
     $post = reelWithCoverOnChannelWithoutCoverScopes();
     $post->update(['status' => Status::Scheduled, 'scheduled_at' => now()->addDay()]);
     $urls = [['url' => 'https://example.com/another.mp4']];
@@ -364,7 +364,7 @@ test('attaching media to a scheduled reel with a cover on a channel without the 
     expect($post->fresh()->media)->toHaveCount(1);
 })->with(['api', 'mcp']);
 
-test('a scheduled reel with a cover on a channel without the cover scopes cannot change', function () {
+test('a scheduled reel with a cover on a channel without the cover scopes cannot change', function (): void {
     $post = reelWithCoverOnChannelWithoutCoverScopes();
     $post->update(['status' => Status::Scheduled, 'scheduled_at' => now()->addDay()]);
 
@@ -372,7 +372,7 @@ test('a scheduled reel with a cover on a channel without the cover scopes cannot
         ->toThrow(ValidationException::class, __('channels.permissions.facebook_reel_cover.message', ['network' => Platform::Facebook->label()]));
 });
 
-test('with the reel cover turned off, a reel with a cover schedules on the web, api and mcp and saves without its cover', function (string $surface) {
+test('with the reel cover turned off, a reel with a cover schedules on the web, api and mcp and saves without its cover', function (string $surface): void {
     config(['trypost.platforms.facebook.scopes' => ['public_profile', 'pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'read_insights', 'business_management']]);
     $post = reelWithCoverOnChannelWithoutCoverScopes();
 
@@ -387,7 +387,7 @@ test('with the reel cover turned off, a reel with a cover schedules on the web, 
         ->and(data_get($post->media, '0.meta.cover'))->toBeNull();
 })->with(['web', 'api', 'mcp']);
 
-test('a reel with a cover on a channel granted the cover scopes schedules on the web, api and mcp and keeps its cover', function (string $surface) {
+test('a reel with a cover on a channel granted the cover scopes schedules on the web, api and mcp and keeps its cover', function (string $surface): void {
     $post = reelWithCoverOnChannelWithoutCoverScopes();
     $post->socialAccount->update(['scopes' => ['pages_show_list', 'pages_read_engagement', 'pages_manage_posts', 'pages_read_user_content', 'pages_manage_engagement']]);
 
@@ -402,7 +402,7 @@ test('a reel with a cover on a channel granted the cover scopes schedules on the
         ->and(data_get($post->media, '0.meta.cover.id'))->toBe('cover-1');
 })->with(['web', 'api', 'mcp']);
 
-test('rescheduling a reel with a cover on a channel without the cover scopes is refused and leaves it as it was', function () {
+test('rescheduling a reel with a cover on a channel without the cover scopes is refused and leaves it as it was', function (): void {
     $post = reelWithCoverOnChannelWithoutCoverScopes();
     $at = now()->addDays(2)->startOfHour();
     $post->update(['status' => Status::Scheduled, 'scheduled_at' => $at]);
@@ -416,7 +416,7 @@ test('rescheduling a reel with a cover on a channel without the cover scopes is 
         ->and($post->scheduled_at->equalTo($at))->toBeTrue();
 });
 
-test('adding a reel with a cover on a channel without the cover scopes to the queue is refused and leaves it a draft', function (string $action) {
+test('adding a reel with a cover on a channel without the cover scopes to the queue is refused and leaves it a draft', function (string $action): void {
     $post = reelWithCoverOnChannelWithoutCoverScopes();
     $schedule = collect(range(0, 6))->reduce(fn (PostingSchedule $schedule, int $day): PostingSchedule => $schedule->withTime($day, '12:00'), PostingSchedule::empty());
     $post->socialAccount->update(['posting_schedule' => $schedule]);
@@ -430,7 +430,7 @@ test('adding a reel with a cover on a channel without the cover scopes to the qu
         ->scheduled_at->toBeNull();
 })->with(['queue_next', 'queue_top']);
 
-test('an approver who cannot reconnect the channel is told an admin needs to when approving a reel with a cover', function () {
+test('an approver who cannot reconnect the channel is told an admin needs to when approving a reel with a cover', function (): void {
     $approver = workspaceMember($this->workspace);
     $post = reelWithCoverOnChannelWithoutCoverScopes();
     $post->forceFill([

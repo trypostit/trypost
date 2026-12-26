@@ -6,7 +6,7 @@ use App\Enums\Plan\Slug;
 use App\Models\Plan;
 use Database\Seeders\PlanSeeder;
 
-test('seeder creates the two active plans and the archived legacy plan', function () {
+test('seeder creates the two active plans and the archived legacy plan', function (): void {
     expect(Plan::count())->toBe(3);
 
     $socials = Plan::where('slug', Slug::Socials)->first();
@@ -24,13 +24,13 @@ test('seeder creates the two active plans and the archived legacy plan', functio
         ->and($legacy->is_archived)->toBeTrue();
 });
 
-test('seeder is idempotent', function () {
+test('seeder is idempotent', function (): void {
     $this->seed(PlanSeeder::class);
 
     expect(Plan::count())->toBe(3);
 });
 
-test('only the two new plans are active, ordered by sort', function () {
+test('only the two new plans are active, ordered by sort', function (): void {
     $active = Plan::active()->orderBy('sort')->get();
 
     expect($active)->toHaveCount(2)

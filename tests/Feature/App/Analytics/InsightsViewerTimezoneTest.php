@@ -16,7 +16,7 @@ use App\Models\Workspace;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Bus;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Bus::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $this->travelTo('2026-11-20 12:00:00 UTC');
 
@@ -53,7 +53,7 @@ function viewerTimezoneReport(Workspace $workspace, array $range, string $timezo
     return app(BuildWorkspaceAnalyticsReport::class)->forSelection($workspace, $selection, clampToBounds: $clamped, weekStart: $weekStart);
 }
 
-test('a post at 22:00 in sao paulo counts on the viewer local day, not the next utc day', function () {
+test('a post at 22:00 in sao paulo counts on the viewer local day, not the next utc day', function (): void {
     $evening = ($this->publishAt)('2026-09-11 01:00:00', 5);
     ($this->publishAt)('2026-09-10 02:00:00', 3);
 
@@ -68,7 +68,7 @@ test('a post at 22:00 in sao paulo counts on the viewer local day, not the next 
         ->and(data_get($report, 'top_posts.reactions.0.id'))->toBe($evening->id);
 });
 
-test('the same instants land on their utc days for a utc viewer', function () {
+test('the same instants land on their utc days for a utc viewer', function (): void {
     ($this->publishAt)('2026-09-11 01:00:00');
     ($this->publishAt)('2026-09-10 02:00:00');
 
@@ -78,7 +78,7 @@ test('the same instants land on their utc days for a utc viewer', function () {
         ->and(data_get($report, 'summary.posts.previous'))->toBe(0);
 });
 
-test('a custom range starting on the local day of the earliest post is not clamped to its utc day', function () {
+test('a custom range starting on the local day of the earliest post is not clamped to its utc day', function (): void {
     ($this->publishAt)('2026-09-04 01:00:00');
 
     $report = viewerTimezoneReport($this->workspace, ['start' => '2026-09-03', 'end' => '2026-09-03'], 'America/Sao_Paulo');
@@ -88,7 +88,7 @@ test('a custom range starting on the local day of the earliest post is not clamp
         ->and(data_get($report, 'summary.posts.value'))->toBe(1);
 });
 
-test('month to date covers the viewer month, not the utc one', function () {
+test('month to date covers the viewer month, not the utc one', function (): void {
     $this->travelTo('2026-10-01 02:00:00 UTC');
     ($this->publishAt)('2026-09-01 02:00:00');
     ($this->publishAt)('2026-09-01 04:00:00');
@@ -101,7 +101,7 @@ test('month to date covers the viewer month, not the utc one', function () {
         ->and(data_get($report, 'summary.posts.previous'))->toBe(1);
 });
 
-test('a range crossing the end of daylight saving time keeps whole local days', function () {
+test('a range crossing the end of daylight saving time keeps whole local days', function (): void {
     ($this->publishAt)('2026-10-29 03:30:00');
     ($this->publishAt)('2026-11-01 04:30:00');
     ($this->publishAt)('2026-11-02 04:30:00');
@@ -124,7 +124,7 @@ test('a range crossing the end of daylight saving time keeps whole local days', 
         ]);
 });
 
-test('weekly buckets place a saturday evening post in the week ending that saturday', function () {
+test('weekly buckets place a saturday evening post in the week ending that saturday', function (): void {
     ($this->publishAt)('2026-09-01 15:00:00');
     ($this->publishAt)('2026-09-06 01:00:00');
     ($this->publishAt)('2026-09-30 15:00:00');
@@ -136,7 +136,7 @@ test('weekly buckets place a saturday evening post in the week ending that satur
         ->and(data_get($report, 'posts.buckets.1.total'))->toBe(0);
 });
 
-test('channel series and post list count posts on the viewer local day', function () {
+test('channel series and post list count posts on the viewer local day', function (): void {
     $evening = ($this->publishAt)('2026-09-11 01:00:00');
     ($this->publishAt)('2026-09-10 02:00:00');
     $selection = app(ResolveAnalyticsRangePreset::class)->selection(['start' => '2026-09-10', 'end' => '2026-09-10'], 'America/Sao_Paulo')['selection'];

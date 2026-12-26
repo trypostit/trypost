@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
 
@@ -50,7 +50,7 @@ beforeEach(function () {
         ->byDefault();
 });
 
-test('bluesky publisher can publish text-only post', function () {
+test('bluesky publisher can publish text-only post', function (): void {
     Http::fake([
         'https://bsky.social/xrpc/com.atproto.repo.createRecord' => Http::response([
             'uri' => 'at://did:plc:testuser123/app.bsky.feed.post/3abc123xyz',
@@ -71,7 +71,7 @@ test('bluesky publisher can publish text-only post', function () {
     });
 });
 
-test('bluesky publisher parses URLs as facets', function () {
+test('bluesky publisher parses URLs as facets', function (): void {
     $this->post->update(['content' => 'Check out https://example.com for more info!']);
 
     Http::fake([
@@ -92,7 +92,7 @@ test('bluesky publisher parses URLs as facets', function () {
     });
 });
 
-test('bluesky publisher parses hashtags as facets', function () {
+test('bluesky publisher parses hashtags as facets', function (): void {
     $this->post->update(['content' => 'Hello #bluesky #test']);
 
     Http::fake([
@@ -111,7 +111,7 @@ test('bluesky publisher parses hashtags as facets', function () {
     });
 });
 
-test('bluesky publisher strips trailing punctuation from URL facets', function () {
+test('bluesky publisher strips trailing punctuation from URL facets', function (): void {
     $this->post->update(['content' => 'see https://example.com).']);
 
     Http::fake([
@@ -133,7 +133,7 @@ test('bluesky publisher strips trailing punctuation from URL facets', function (
     });
 });
 
-test('bluesky publisher keeps a closing paren that has a matching open paren', function () {
+test('bluesky publisher keeps a closing paren that has a matching open paren', function (): void {
     $this->post->update(['content' => 'see https://en.wikipedia.org/wiki/Foo_(bar)']);
 
     Http::fake([
@@ -154,7 +154,7 @@ test('bluesky publisher keeps a closing paren that has a matching open paren', f
     });
 });
 
-test('bluesky publisher computes byte offsets after multibyte characters', function () {
+test('bluesky publisher computes byte offsets after multibyte characters', function (): void {
     $this->post->update(['content' => 'Olá 🎉 #café']);
 
     Http::fake([
@@ -178,7 +178,7 @@ test('bluesky publisher computes byte offsets after multibyte characters', funct
     });
 });
 
-test('bluesky publisher resolves mentions to DIDs as facets', function () {
+test('bluesky publisher resolves mentions to DIDs as facets', function (): void {
     $this->post->update(['content' => 'Shout out to @friend.bsky.social']);
 
     Http::fake([
@@ -215,7 +215,7 @@ test('bluesky publisher resolves mentions to DIDs as facets', function () {
     });
 });
 
-test('bluesky publisher skips mention facet when handle cannot be resolved', function () {
+test('bluesky publisher skips mention facet when handle cannot be resolved', function (): void {
     $this->post->update(['content' => 'Shout out to @ghost.bsky.social']);
 
     Http::fake([
@@ -246,7 +246,7 @@ test('bluesky publisher skips mention facet when handle cannot be resolved', fun
     });
 });
 
-test('bluesky publisher publishes as plain text when handle resolution errors', function () {
+test('bluesky publisher publishes as plain text when handle resolution errors', function (): void {
     $this->post->update(['content' => 'hi @friend.bsky.social']);
 
     Http::fake(function ($request) {
@@ -277,7 +277,7 @@ test('bluesky publisher publishes as plain text when handle resolution errors', 
     });
 });
 
-test('bluesky publisher builds the post url from the configured web app host', function () {
+test('bluesky publisher builds the post url from the configured web app host', function (): void {
     config(['trypost.platforms.bluesky.web_app' => 'https://custom.bsky.example']);
 
     Http::fake([
@@ -292,7 +292,7 @@ test('bluesky publisher builds the post url from the configured web app host', f
     expect($result['url'])->toBe('https://custom.bsky.example/profile/testuser.bsky.social/post/3abc123xyz');
 });
 
-test('bluesky publisher resolves some mentions and skips the unresolvable ones', function () {
+test('bluesky publisher resolves some mentions and skips the unresolvable ones', function (): void {
     $this->post->update(['content' => 'cc @good.bsky.social and @bad.bsky.social']);
 
     Http::fake(function ($request) {
@@ -329,7 +329,7 @@ test('bluesky publisher resolves some mentions and skips the unresolvable ones',
     });
 });
 
-test('bluesky publisher resolves a repeated handle only once', function () {
+test('bluesky publisher resolves a repeated handle only once', function (): void {
     $this->post->update(['content' => 'thanks @dup.bsky.social, really @dup.bsky.social']);
 
     Http::fake([
@@ -362,7 +362,7 @@ test('bluesky publisher resolves a repeated handle only once', function () {
     });
 });
 
-test('bluesky publisher attaches an uploaded image as an embed', function () {
+test('bluesky publisher attaches an uploaded image as an embed', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -412,7 +412,7 @@ test('bluesky publisher attaches an uploaded image as an embed', function () {
     });
 });
 
-test('bluesky publisher includes image alt text in the embed', function () {
+test('bluesky publisher includes image alt text in the embed', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -458,7 +458,7 @@ test('bluesky publisher includes image alt text in the embed', function () {
     });
 });
 
-test('bluesky publisher sends the aspect ratio of every image that has its dimensions', function (array $meta, ?array $expected) {
+test('bluesky publisher sends the aspect ratio of every image that has its dimensions', function (array $meta, ?array $expected): void {
     $this->post->update([
         'media' => collect([1, 2])->map(fn (int $n): array => [
             'id' => "test-media-{$n}",
@@ -511,7 +511,7 @@ test('bluesky publisher sends the aspect ratio of every image that has its dimen
     'zero width' => [['width' => 0, 'height' => 630], null],
 ]);
 
-test('bluesky publisher sends empty-string alt when none is set', function () {
+test('bluesky publisher sends empty-string alt when none is set', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -556,7 +556,7 @@ test('bluesky publisher sends empty-string alt when none is set', function () {
     });
 });
 
-test('bluesky publisher refreshes token when expired', function () {
+test('bluesky publisher refreshes token when expired', function (): void {
     $this->socialAccount->update(['token_expires_at' => now()->subHour()]);
 
     Http::fake([
@@ -582,7 +582,7 @@ test('bluesky publisher refreshes token when expired', function () {
     expect($this->socialAccount->access_token)->toBe('new-access-token');
 });
 
-test('bluesky publisher throws exception on api error', function () {
+test('bluesky publisher throws exception on api error', function (): void {
     Http::fake([
         'https://bsky.social/xrpc/com.atproto.repo.createRecord' => Http::response([
             'error' => 'InvalidRequest',
@@ -594,7 +594,7 @@ test('bluesky publisher throws exception on api error', function () {
         ->toThrow(Exception::class);
 });
 
-test('bluesky publisher throws token expired exception on auth error', function () {
+test('bluesky publisher throws token expired exception on auth error', function (): void {
     Http::fake([
         'https://bsky.social/xrpc/com.atproto.repo.createRecord' => Http::response([
             'error' => 'ExpiredToken',
@@ -606,7 +606,7 @@ test('bluesky publisher throws token expired exception on auth error', function 
         ->toThrow(TokenExpiredException::class);
 });
 
-test('bluesky publisher optimizes images before upload', function () {
+test('bluesky publisher optimizes images before upload', function (): void {
     $tempFile = tempnam(sys_get_temp_dir(), 'bsky_test_');
     file_put_contents($tempFile, str_repeat('x', 1024));
 
@@ -658,7 +658,7 @@ test('bluesky publisher optimizes images before upload', function () {
     @unlink($tempFile);
 });
 
-test('a dropped bluesky media download removes its temp file and waits for the publish retry ladder', function () {
+test('a dropped bluesky media download removes its temp file and waits for the publish retry ladder', function (): void {
     $this->post->update([
         'media' => [
             ['id' => 'test-media-id', 'path' => 'media/2026-01/test-image.jpg', 'url' => 'https://example.com/media/2026-01/test-image.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'test.jpg'],
@@ -684,7 +684,7 @@ test('a dropped bluesky media download removes its temp file and waits for the p
     Http::assertNotSent(fn (Request $request): bool => Str::contains($request->url(), 'createRecord'));
 });
 
-test('bluesky publisher stops publication when an image download fails', function () {
+test('bluesky publisher stops publication when an image download fails', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -717,7 +717,7 @@ test('bluesky publisher stops publication when an image download fails', functio
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'createRecord'));
 });
 
-test('bluesky publisher limits images to 4', function () {
+test('bluesky publisher limits images to 4', function (): void {
     $mediaItems = [];
     for ($i = 0; $i < 6; $i++) {
         $mediaItems[] = [
@@ -763,7 +763,7 @@ test('bluesky publisher limits images to 4', function () {
     });
 });
 
-test('bluesky publisher never publishes a partial image set', function (string $failure) {
+test('bluesky publisher never publishes a partial image set', function (string $failure): void {
     $this->post->update(['media' => collect(['first', 'second'])->map(fn (string $id): array => [
         'id' => $id,
         'path' => "media/{$id}.gif",
@@ -870,7 +870,7 @@ function fakeBlueskyVideoPipeline(string $jobState = 'JOB_STATE_COMPLETED', bool
     });
 }
 
-test('bluesky publisher sends the video alt text, capped to the network limit, in the embed', function () {
+test('bluesky publisher sends the video alt text, capped to the network limit, in the embed', function (): void {
     $longAlt = str_repeat('a', 2100);
     attachBlueskyVideo($this->post, meta: ['alt_text' => $longAlt]);
 
@@ -888,7 +888,7 @@ test('bluesky publisher sends the video alt text, capped to the network limit, i
     });
 });
 
-test('bluesky publisher uploads a video and embeds it', function () {
+test('bluesky publisher uploads a video and embeds it', function (): void {
     attachBlueskyVideo($this->post);
 
     fakeBlueskyVideoPipeline();
@@ -912,7 +912,7 @@ test('bluesky publisher uploads a video and embeds it', function () {
     Http::assertSent(fn ($request) => str_contains($request->url(), 'app.bsky.video.uploadVideo'));
 });
 
-test('bluesky publisher scopes the upload service-auth to the resolved PDS host', function () {
+test('bluesky publisher scopes the upload service-auth to the resolved PDS host', function (): void {
     attachBlueskyVideo($this->post);
 
     fakeBlueskyVideoPipeline();
@@ -928,7 +928,7 @@ test('bluesky publisher scopes the upload service-auth to the resolved PDS host'
     });
 });
 
-test('bluesky publisher stops after one upload when the account email is unconfirmed', function () {
+test('bluesky publisher stops after one upload when the account email is unconfirmed', function (): void {
     attachBlueskyVideo($this->post);
 
     $body = ['jobStatus' => ['did' => '', 'error' => 'unconfirmed_email', 'jobId' => '', 'state' => '']];
@@ -955,7 +955,7 @@ test('bluesky publisher stops after one upload when the account email is unconfi
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/app.bsky.video.getJobStatus') || str_contains($request->url(), 'createRecord'));
 });
 
-test('bluesky publisher preserves video upload retries for other service failures', function (array|string $body, int $status) {
+test('bluesky publisher preserves video upload retries for other service failures', function (array|string $body, int $status): void {
     attachBlueskyVideo($this->post);
 
     Http::fake([
@@ -981,7 +981,7 @@ test('bluesky publisher preserves video upload retries for other service failure
     'email error with a server failure' => [['jobStatus' => ['error' => 'unconfirmed_email']], 503],
 ]);
 
-test('bluesky publisher stops publication when video processing fails', function () {
+test('bluesky publisher stops publication when video processing fails', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-video-id',
@@ -1000,7 +1000,7 @@ test('bluesky publisher stops publication when video processing fails', function
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'createRecord'));
 });
 
-test('bluesky publisher retries a transient video transcode failure', function () {
+test('bluesky publisher retries a transient video transcode failure', function (): void {
     attachBlueskyVideo($this->post);
     config(['trypost.platforms.bluesky.video_poll_seconds' => 0]);
 
@@ -1055,7 +1055,7 @@ test('bluesky publisher retries a transient video transcode failure', function (
     });
 });
 
-test('bluesky publisher stops publication for an oversized video', function () {
+test('bluesky publisher stops publication for an oversized video', function (): void {
     attachBlueskyVideo($this->post);
     config(['trypost.platforms.bluesky.video_max_bytes' => 1024]);
 
@@ -1075,7 +1075,7 @@ test('bluesky publisher stops publication for an oversized video', function () {
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'app.bsky.video.uploadVideo'));
 });
 
-test('bluesky publisher stops publication when the video download fails', function () {
+test('bluesky publisher stops publication when the video download fails', function (): void {
     attachBlueskyVideo($this->post);
 
     Http::fake(function ($request) {
@@ -1093,7 +1093,7 @@ test('bluesky publisher stops publication when the video download fails', functi
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'getServiceAuth'));
 });
 
-test('bluesky publisher stops publication when service-auth minting fails', function () {
+test('bluesky publisher stops publication when service-auth minting fails', function (): void {
     attachBlueskyVideo($this->post);
 
     Http::fake(function ($request) {
@@ -1119,7 +1119,7 @@ test('bluesky publisher stops publication when service-auth minting fails', func
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'app.bsky.video.uploadVideo'));
 });
 
-test('bluesky publisher embeds the existing blob when upload returns 409 already-exists', function () {
+test('bluesky publisher embeds the existing blob when upload returns 409 already-exists', function (): void {
     attachBlueskyVideo($this->post);
 
     Http::fake(function ($request) {
@@ -1164,7 +1164,7 @@ test('bluesky publisher embeds the existing blob when upload returns 409 already
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'xrpc/app.bsky.video.getJobStatus'));
 });
 
-test('bluesky publisher stops publication when upload returns no job id', function () {
+test('bluesky publisher stops publication when upload returns no job id', function (): void {
     attachBlueskyVideo($this->post);
     config(['trypost.platforms.bluesky.video_poll_seconds' => 0]);
 
@@ -1193,7 +1193,7 @@ test('bluesky publisher stops publication when upload returns no job id', functi
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'createRecord'));
 });
 
-test('bluesky publisher stops publication when getJobStatus errors', function () {
+test('bluesky publisher stops publication when getJobStatus errors', function (): void {
     attachBlueskyVideo($this->post);
     config(['trypost.platforms.bluesky.video_poll_seconds' => 0]);
 
@@ -1227,7 +1227,7 @@ test('bluesky publisher stops publication when getJobStatus errors', function ()
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'createRecord'));
 });
 
-test('bluesky publisher backs off while video processing remains pending', function () {
+test('bluesky publisher backs off while video processing remains pending', function (): void {
     attachBlueskyVideo($this->post);
     config([
         'trypost.platforms.bluesky.video_poll_seconds' => 2,
@@ -1281,7 +1281,7 @@ test('bluesky publisher backs off while video processing remains pending', funct
     ]);
 });
 
-test('bluesky publisher caps video poll backoff at the configured maximum', function () {
+test('bluesky publisher caps video poll backoff at the configured maximum', function (): void {
     attachBlueskyVideo($this->post);
     config([
         'trypost.platforms.bluesky.video_poll_seconds' => 10,
@@ -1335,7 +1335,7 @@ test('bluesky publisher caps video poll backoff at the configured maximum', func
     ]);
 });
 
-test('bluesky publisher retries the upload up to three times before giving up', function () {
+test('bluesky publisher retries the upload up to three times before giving up', function (): void {
     attachBlueskyVideo($this->post);
     config(['trypost.platforms.bluesky.video_poll_seconds' => 0]);
 
@@ -1371,7 +1371,7 @@ test('bluesky publisher retries the upload up to three times before giving up', 
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'createRecord'));
 });
 
-test('bluesky publisher times out and stops publication when the job never completes', function () {
+test('bluesky publisher times out and stops publication when the job never completes', function (): void {
     attachBlueskyVideo($this->post);
     config(['trypost.platforms.bluesky.video_poll_seconds' => 0]);
 
@@ -1404,7 +1404,7 @@ test('bluesky publisher times out and stops publication when the job never compl
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'createRecord'));
 });
 
-test('bluesky publisher falls back to the entryway when the DID document is unavailable', function () {
+test('bluesky publisher falls back to the entryway when the DID document is unavailable', function (): void {
     attachBlueskyVideo($this->post);
 
     Http::fake(function ($request) {
@@ -1436,7 +1436,7 @@ test('bluesky publisher falls back to the entryway when the DID document is unav
     });
 });
 
-test('bluesky publisher resolves the PDS from a did:web document', function () {
+test('bluesky publisher resolves the PDS from a did:web document', function (): void {
     $this->socialAccount->update(['platform_user_id' => 'did:web:example.com']);
     attachBlueskyVideo($this->post);
 
@@ -1469,7 +1469,7 @@ test('bluesky publisher resolves the PDS from a did:web document', function () {
     });
 });
 
-test('bluesky publisher builds the did:web document url from colon path segments', function () {
+test('bluesky publisher builds the did:web document url from colon path segments', function (): void {
     $this->socialAccount->update(['platform_user_id' => 'did:web:example.com:user:alice']);
     attachBlueskyVideo($this->post);
 
@@ -1498,7 +1498,7 @@ test('bluesky publisher builds the did:web document url from colon path segments
     Http::assertSent(fn ($request) => str_contains($request->url(), 'example.com/user/alice/did.json'));
 });
 
-test('bluesky publisher scopes the status service-auth to the video service', function () {
+test('bluesky publisher scopes the status service-auth to the video service', function (): void {
     attachBlueskyVideo($this->post);
 
     fakeBlueskyVideoPipeline();
@@ -1513,7 +1513,7 @@ test('bluesky publisher scopes the status service-auth to the video service', fu
     });
 });
 
-test('bluesky publisher picks the PDS entry even when other services come first', function () {
+test('bluesky publisher picks the PDS entry even when other services come first', function (): void {
     attachBlueskyVideo($this->post);
     config(['trypost.platforms.bluesky.video_poll_seconds' => 0]);
 
@@ -1550,7 +1550,7 @@ test('bluesky publisher picks the PDS entry even when other services come first'
     });
 });
 
-test('bluesky publisher uploads a webm video with the correct content type', function () {
+test('bluesky publisher uploads a webm video with the correct content type', function (): void {
     attachBlueskyVideo($this->post, 'video/webm');
 
     fakeBlueskyVideoPipeline();
@@ -1565,7 +1565,7 @@ test('bluesky publisher uploads a webm video with the correct content type', fun
     });
 });
 
-test('bluesky publisher uploads a mov video with the quicktime content type', function () {
+test('bluesky publisher uploads a mov video with the quicktime content type', function (): void {
     attachBlueskyVideo($this->post, 'video/quicktime');
 
     fakeBlueskyVideoPipeline();
@@ -1579,7 +1579,7 @@ test('bluesky publisher uploads a mov video with the quicktime content type', fu
     });
 });
 
-test('bluesky publisher sends an unsupported video format as mp4', function () {
+test('bluesky publisher sends an unsupported video format as mp4', function (): void {
     attachBlueskyVideo($this->post, 'video/x-matroska'); // .mkv is not one of Bluesky's four formats
 
     fakeBlueskyVideoPipeline();
@@ -1594,7 +1594,7 @@ test('bluesky publisher sends an unsupported video format as mp4', function () {
     });
 });
 
-test('bluesky publisher polls when a 409 carries an in-flight job without a blob', function () {
+test('bluesky publisher polls when a 409 carries an in-flight job without a blob', function (): void {
     attachBlueskyVideo($this->post);
 
     Http::fake(function ($request) {
@@ -1635,7 +1635,7 @@ test('bluesky publisher polls when a 409 carries an in-flight job without a blob
     });
 });
 
-test('bluesky publisher embeds images and skips the video when a post carries both', function () {
+test('bluesky publisher embeds images and skips the video when a post carries both', function (): void {
     $this->post->update([
         'media' => [
             ['id' => 'img', 'path' => 'media/2026-01/test.jpg', 'url' => 'https://example.com/test.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'test.jpg'],
@@ -1673,7 +1673,7 @@ test('bluesky publisher embeds images and skips the video when a post carries bo
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'xrpc/app.bsky.video.uploadVideo'));
 });
 
-test('bluesky publisher stops publication when only the status token fails', function () {
+test('bluesky publisher stops publication when only the status token fails', function (): void {
     attachBlueskyVideo($this->post);
 
     Http::fake(function ($request) {
@@ -1702,7 +1702,7 @@ test('bluesky publisher stops publication when only the status token fails', fun
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'xrpc/app.bsky.video.uploadVideo'));
 });
 
-test('bluesky publisher uploads an mpeg video with the correct content type', function () {
+test('bluesky publisher uploads an mpeg video with the correct content type', function (): void {
     attachBlueskyVideo($this->post, 'video/mpeg');
 
     fakeBlueskyVideoPipeline();
@@ -1716,7 +1716,7 @@ test('bluesky publisher uploads an mpeg video with the correct content type', fu
     });
 });
 
-test('bluesky publisher uploads a gif without optimizing it', function () {
+test('bluesky publisher uploads a gif without optimizing it', function (): void {
     $this->post->update([
         'media' => [['id' => 'gif', 'path' => 'media/2026-01/test.gif', 'url' => 'https://example.com/test.gif', 'mime_type' => 'image/gif', 'original_filename' => 'test.gif']],
     ]);
@@ -1744,7 +1744,7 @@ test('bluesky publisher uploads a gif without optimizing it', function () {
         && $request->hasHeader('Content-Type', 'image/gif'));
 });
 
-test('bluesky publisher attaches an external card with a thumb for a bare link', function () {
+test('bluesky publisher attaches an external card with a thumb for a bare link', function (): void {
     $this->post->update(['content' => 'read this https://example.com/article']);
 
     $this->mock(LinkCardFetcher::class)
@@ -1792,7 +1792,7 @@ test('bluesky publisher attaches an external card with a thumb for a bare link',
     });
 });
 
-test('bluesky publisher attaches no external card when the user dropped the link preview', function () {
+test('bluesky publisher attaches no external card when the user dropped the link preview', function (): void {
     $this->post->update(['content' => 'read this https://example.com/article']);
     $this->post->update(['meta' => ['link_preview' => false]]);
 
@@ -1808,7 +1808,7 @@ test('bluesky publisher attaches no external card when the user dropped the link
         && ! isset($request['record']['embed']));
 });
 
-test('bluesky publisher builds an external card without a thumb when there is no image', function () {
+test('bluesky publisher builds an external card without a thumb when there is no image', function (): void {
     $this->post->update(['content' => 'read this https://example.com/article']);
 
     $this->mock(LinkCardFetcher::class)
@@ -1843,7 +1843,7 @@ test('bluesky publisher builds an external card without a thumb when there is no
     });
 });
 
-test('bluesky publisher keeps the card when the thumb upload fails', function () {
+test('bluesky publisher keeps the card when the thumb upload fails', function (): void {
     $this->post->update(['content' => 'read this https://example.com/article']);
 
     $this->mock(LinkCardFetcher::class)
@@ -1888,7 +1888,7 @@ test('bluesky publisher keeps the card when the thumb upload fails', function ()
     });
 });
 
-test('bluesky publisher does not consult the link card fetcher when media is present', function () {
+test('bluesky publisher does not consult the link card fetcher when media is present', function (): void {
     $this->post->update([
         'content' => 'has media and a link https://example.com/article',
         'media' => [[
@@ -1924,7 +1924,7 @@ test('bluesky publisher does not consult the link card fetcher when media is pre
         && ($request['record']['embed']['$type'] ?? null) === 'app.bsky.embed.images');
 });
 
-test('bluesky publisher blocks the thumb download when the card image points at a private address', function () {
+test('bluesky publisher blocks the thumb download when the card image points at a private address', function (): void {
     $this->post->update(['content' => 'read this https://example.com/article']);
 
     $this->mock(LinkCardFetcher::class)
@@ -1962,7 +1962,7 @@ test('bluesky publisher blocks the thumb download when the card image points at 
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '127.0.0.1'));
 });
 
-test('bluesky publisher does not follow a redirect on the card thumb download', function () {
+test('bluesky publisher does not follow a redirect on the card thumb download', function (): void {
     $this->post->update(['content' => 'read this https://example.com/article']);
 
     $this->mock(LinkCardFetcher::class)
@@ -2002,7 +2002,7 @@ test('bluesky publisher does not follow a redirect on the card thumb download', 
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '127.0.0.1'));
 });
 
-test('bluesky publisher downloads the card thumb through the size-capped fetcher', function () {
+test('bluesky publisher downloads the card thumb through the size-capped fetcher', function (): void {
     $this->post->update(['content' => 'read this https://example.com/article']);
 
     $this->mock(LinkCardFetcher::class)
@@ -2033,7 +2033,7 @@ test('bluesky publisher downloads the card thumb through the size-capped fetcher
         ->and(fn () => $thumbOptions['progress'](MediaType::Image->maxSizeInBytes() + 1, 0))->toThrow(RuntimeException::class);
 });
 
-test('bluesky publisher does not attach a card when a non-embeddable media item is attached', function () {
+test('bluesky publisher does not attach a card when a non-embeddable media item is attached', function (): void {
     $this->post->update([
         'content' => 'read this https://example.com/article',
         'media' => [[
@@ -2072,7 +2072,7 @@ test('bluesky publisher does not attach a card when a non-embeddable media item 
     });
 });
 
-test('bluesky publisher publishes with only a facet when no card is available', function () {
+test('bluesky publisher publishes with only a facet when no card is available', function (): void {
     $this->post->update(['content' => 'read this https://example.com/article']);
 
     // beforeEach default mock returns null (no card).
@@ -2099,7 +2099,7 @@ test('bluesky publisher publishes with only a facet when no card is available', 
     });
 });
 
-test('bluesky publisher keeps links intact', function () {
+test('bluesky publisher keeps links intact', function (): void {
 
     $this->post->update(['content' => 'New post: https://acme.com/blog']);
 
@@ -2116,7 +2116,7 @@ test('bluesky publisher keeps links intact', function () {
         && $request['record']['text'] === 'New post: https://acme.com/blog');
 });
 
-test('a bluesky thread replies with root and parent strong refs', function () {
+test('a bluesky thread replies with root and parent strong refs', function (): void {
     $this->post->update(['meta' => ['thread_replies' => ['Two', 'Three']]]);
     $service = data_get($this->socialAccount->meta, 'service');
     Http::fake(["{$service}/xrpc/com.atproto.repo.createRecord" => Http::sequence()
@@ -2146,7 +2146,7 @@ test('a bluesky thread replies with root and parent strong refs', function () {
     Http::assertNotSent(fn ($request): bool => str_contains($request->url(), 'getPostThread'));
 });
 
-test('a bluesky thread embeds each reply media in that reply only', function () {
+test('a bluesky thread embeds each reply media in that reply only', function (): void {
     $image = ['id' => 'reply-image', 'path' => 'media/2026-01/photo.jpg', 'url' => 'https://example.com/media/2026-01/photo.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'photo.jpg', 'meta' => ['alt_text' => 'A photo']];
     $this->post->update(['meta' => ['thread_replies' => [['text' => 'Two', 'media' => [$image]], 'Three']]]);
 
@@ -2185,7 +2185,7 @@ test('a bluesky thread embeds each reply media in that reply only', function () 
         && data_get($request->data(), 'record.embed.$type') === 'app.bsky.embed.images');
 });
 
-test('a bluesky thread resumes from the stored segments without posting the root again', function () {
+test('a bluesky thread resumes from the stored segments without posting the root again', function (): void {
     $this->post->update(['meta' => ['thread_replies' => ['Two', 'Three']]]);
     $service = data_get($this->socialAccount->meta, 'service');
     $appView = config('trypost.platforms.bluesky.public_appview');
@@ -2213,7 +2213,7 @@ test('a bluesky thread resumes from the stored segments without posting the root
         && data_get($request->data(), 'record.reply.parent') === ['uri' => 'at://did:plc:testuser123/app.bsky.feed.post/r2', 'cid' => 'c2']);
 });
 
-test('a bluesky thread stops on reply media failure and resumes without repeating its root', function () {
+test('a bluesky thread stops on reply media failure and resumes without repeating its root', function (): void {
     $image = [
         'id' => 'reply-image',
         'path' => 'media/reply.gif',
@@ -2285,7 +2285,7 @@ function blueskyThreadReply(string $did, string $text, string $rkey): array
     ];
 }
 
-test('a resumed bluesky thread adopts a reply already live instead of posting it again', function () {
+test('a resumed bluesky thread adopts a reply already live instead of posting it again', function (): void {
     $this->post->update(['meta' => ['thread_replies' => ['Two', 'Three']]]);
     blueskyThreadCheckpoint($this->post);
     $service = data_get($this->socialAccount->meta, 'service');
@@ -2312,7 +2312,7 @@ test('a resumed bluesky thread adopts a reply already live instead of posting it
         && (string) data_get($request->data(), 'parentHeight') === '0');
 });
 
-test('a resumed bluesky thread posts the missing reply when none of ours is live', function () {
+test('a resumed bluesky thread posts the missing reply when none of ours is live', function (): void {
     $this->post->update(['meta' => ['thread_replies' => ['Two', 'Three']]]);
     blueskyThreadCheckpoint($this->post);
     $service = data_get($this->socialAccount->meta, 'service');
@@ -2336,7 +2336,7 @@ test('a resumed bluesky thread posts the missing reply when none of ours is live
         && data_get($request->data(), 'record.reply.parent') === ['uri' => 'at://did:plc:testuser123/app.bsky.feed.post/r2', 'cid' => 'c2']);
 });
 
-test('a resumed bluesky thread still posts when the thread lookup fails', function () {
+test('a resumed bluesky thread still posts when the thread lookup fails', function (): void {
     $this->post->update(['meta' => ['thread_replies' => ['Two', 'Three']]]);
     blueskyThreadCheckpoint($this->post);
     $service = data_get($this->socialAccount->meta, 'service');

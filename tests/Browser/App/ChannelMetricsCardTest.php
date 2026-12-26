@@ -51,7 +51,7 @@ function metricsCardFollowers(SocialAccount $account, CarbonImmutable $date, int
     ]);
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $this->user = User::factory()->create();
@@ -90,7 +90,7 @@ beforeEach(function () {
     $this->actingAs($this->user);
 });
 
-test('the metrics card loads after the page and opens on content impact', function () {
+test('the metrics card loads after the page and opens on content impact', function (): void {
     $page = visit(route('app.channels.insights', $this->instagram));
     waitFor($page, '@insights-metrics-chart');
 
@@ -131,7 +131,7 @@ test('the metrics card loads after the page and opens on content impact', functi
         ->assertNoJavaScriptErrors();
 });
 
-test('the card shows a skeleton while the series reloads for a new range', function () {
+test('the card shows a skeleton while the series reloads for a new range', function (): void {
     $page = visit(route('app.channels.insights', $this->instagram));
     waitFor($page, '@insights-metrics-chart');
 
@@ -153,7 +153,7 @@ test('the card shows a skeleton while the series reloads for a new range', funct
         ->assertNoJavaScriptErrors();
 });
 
-test('the metric menu lists the channel metrics and switches the chart to one metric', function () {
+test('the metric menu lists the channel metrics and switches the chart to one metric', function (): void {
     $page = visit(route('app.channels.insights', $this->instagram));
     waitFor($page, '@insights-metric-menu');
 
@@ -182,7 +182,7 @@ test('the metric menu lists the channel metrics and switches the chart to one me
         ->assertNoJavaScriptErrors();
 });
 
-test('the follower growth rate preset draws the last twelve months and ignores the filters', function () {
+test('the follower growth rate preset draws the last twelve months and ignores the filters', function (): void {
     $page = visit(route('app.channels.insights', ['account' => $this->instagram, 'range' => '7d']));
     waitFor($page, '@insights-preset-follower_growth_rate');
 
@@ -206,7 +206,7 @@ test('the follower growth rate preset draws the last twelve months and ignores t
         ->assertNoJavaScriptErrors();
 });
 
-test('presets swap the chart series and the selected preset and period survive a filter change', function () {
+test('presets swap the chart series and the selected preset and period survive a filter change', function (): void {
     $page = visit(route('app.channels.insights', $this->instagram));
     waitFor($page, '@insights-preset-audience_growth');
 
@@ -236,7 +236,7 @@ test('presets swap the chart series and the selected preset and period survive a
         ->assertNoJavaScriptErrors();
 });
 
-test('a one-day range still draws the posts of that day', function () {
+test('a one-day range still draws the posts of that day', function (): void {
     $today = CarbonImmutable::today('UTC');
     $page = visit(route('app.channels.insights', ['account' => $this->instagram, 'range' => 'custom', 'start' => $today->subDays(2)->toDateString(), 'end' => $today->subDays(2)->toDateString()]));
     waitFor($page, '@insights-metrics-legend-posts-value');
@@ -247,7 +247,7 @@ test('a one-day range still draws the posts of that day', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the mode toggle shows the comparison period and both periods', function () {
+test('the mode toggle shows the comparison period and both periods', function (): void {
     $page = visit(route('app.channels.insights', $this->instagram));
     waitFor($page, '@insights-metrics-mode-both');
 
@@ -269,7 +269,7 @@ test('the mode toggle shows the comparison period and both periods', function ()
         ->assertNoJavaScriptErrors();
 });
 
-test('the insight banner reads the selected chart against the previous period', function () {
+test('the insight banner reads the selected chart against the previous period', function (): void {
     $page = visit(route('app.channels.insights', $this->instagram));
     waitFor($page, '@insights-metrics-insight');
 
@@ -299,7 +299,7 @@ test('the insight banner reads the selected chart against the previous period', 
         ->assertNoJavaScriptErrors();
 });
 
-test('on a phone the presets wrap and the mode toggle sits under the legend', function () {
+test('on a phone the presets wrap and the mode toggle sits under the legend', function (): void {
     $page = visit(route('app.channels.insights', $this->instagram))->resize(390, 844);
     waitFor($page, '@insights-metrics-chart');
 
@@ -321,7 +321,7 @@ test('on a phone the presets wrap and the mode toggle sits under the legend', fu
         ->assertNoJavaScriptErrors();
 });
 
-test('the column chooser hides and adds columns and remembers the choice', function () {
+test('the column chooser hides and adds columns and remembers the choice', function (): void {
     $page = visit(route('app.channels.insights', $this->instagram));
     waitFor($page, '@insights-columns-trigger');
 
@@ -348,7 +348,7 @@ test('the column chooser hides and adds columns and remembers the choice', funct
         ->assertNoJavaScriptErrors();
 });
 
-test('columns kept in a shape the table cannot read fall back to the default ones', function () {
+test('columns kept in a shape the table cannot read fall back to the default ones', function (): void {
     $page = visit(route('app.channels.insights', $this->instagram));
     waitFor($page, '@insights-columns-trigger');
     setBrowserStorageItem($page, $this->user, 'insights.columns.instagram', 5);
@@ -361,7 +361,7 @@ test('columns kept in a shape the table cannot read fall back to the default one
         ->assertNoJavaScriptErrors();
 });
 
-test('a chart whose metrics have nothing in the previous period offers no comparison', function () {
+test('a chart whose metrics have nothing in the previous period offers no comparison', function (): void {
     $fresh = SocialAccount::factory()->create([
         'workspace_id' => $this->instagram->workspace_id,
         'platform' => Platform::Instagram,
@@ -385,7 +385,7 @@ test('a chart whose metrics have nothing in the previous period offers no compar
         ->assertNoJavaScriptErrors();
 });
 
-test('the axis prints each tick exactly, with the decimals a half step needs', function () {
+test('the axis prints each tick exactly, with the decimals a half step needs', function (): void {
     $busy = SocialAccount::factory()->create([
         'workspace_id' => $this->instagram->workspace_id,
         'platform' => Platform::Instagram,
@@ -403,7 +403,7 @@ test('the axis prints each tick exactly, with the decimals a half step needs', f
         ->assertNoJavaScriptErrors();
 });
 
-test('net new followers change by a count, never a percentage', function () {
+test('net new followers change by a count, never a percentage', function (): void {
     $page = visit(route('app.channels.insights', $this->instagram));
     waitFor($page, '@insights-metric-menu');
     $page->click('@insights-metric-menu');
@@ -415,7 +415,7 @@ test('net new followers change by a count, never a percentage', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a metric shows no change when the previous period had none of it', function () {
+test('a metric shows no change when the previous period had none of it', function (): void {
     $fresh = SocialAccount::factory()->create([
         'workspace_id' => $this->instagram->workspace_id,
         'platform' => Platform::Instagram,
@@ -435,7 +435,7 @@ test('a metric shows no change when the previous period had none of it', functio
         ->assertNoJavaScriptErrors();
 });
 
-test('the channel chart shares the period the view shows: the previous one in Comparison, both in Both', function (string $mode) {
+test('the channel chart shares the period the view shows: the previous one in Comparison, both in Both', function (string $mode): void {
     $page = visit(route('app.channels.insights', $this->instagram));
     waitFor($page, '@insights-metrics-legend-followers-value');
     $current = trim((string) $page->script('document.querySelector(\'[data-testid="insights-metrics-legend-followers-value"]\').innerText'));
@@ -454,7 +454,7 @@ test('the channel chart shares the period the view shows: the previous one in Co
         ->assertNoJavaScriptErrors();
 })->with(['previous', 'both']);
 
-test('a wide legend in the Both view shrinks on the share card to leave the channel’s name its room', function () {
+test('a wide legend in the Both view shrinks on the share card to leave the channel’s name its room', function (): void {
     $wide = SocialAccount::factory()->create([
         'workspace_id' => $this->instagram->workspace_id,
         'platform' => Platform::Instagram,

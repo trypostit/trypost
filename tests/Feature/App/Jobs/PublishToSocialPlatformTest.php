@@ -70,7 +70,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Mail::fake();
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
@@ -99,7 +99,7 @@ function publishJobRetarget(Post $post, SocialAccount $account, array $attribute
     return $post->fresh();
 }
 
-test('publish to social platform marks platform as publishing', function () {
+test('publish to social platform marks platform as publishing', function (): void {
     Event::fake();
 
     $publisher = Mockery::mock(LinkedInPublisher::class);
@@ -115,7 +115,7 @@ test('publish to social platform marks platform as publishing', function () {
     Event::assertDispatched(PostStatusUpdated::class);
 });
 
-test('publish to social platform marks platform as published on success', function () {
+test('publish to social platform marks platform as published on success', function (): void {
     Event::fake();
 
     $publisher = Mockery::mock(LinkedInPublisher::class);
@@ -134,7 +134,7 @@ test('publish to social platform marks platform as published on success', functi
     expect($this->post->platform_url)->toBe('https://linkedin.com/post/123');
 });
 
-test('publish job dispatches a linkedin-page post to the page publisher', function () {
+test('publish job dispatches a linkedin-page post to the page publisher', function (): void {
     Event::fake();
 
     $workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
@@ -162,7 +162,7 @@ test('publish job dispatches a linkedin-page post to the page publisher', functi
     expect($pagePost->platform_post_id)->toBe('org-post-1');
 });
 
-test('publish job runs the real document flow end-to-end for a LinkedIn PDF post', function () {
+test('publish job runs the real document flow end-to-end for a LinkedIn PDF post', function (): void {
     Event::fake();
 
     // Real publisher (no mock) — exercise the full job -> getPublisher -> publishDocument chain.
@@ -217,7 +217,7 @@ test('publish job runs the real document flow end-to-end for a LinkedIn PDF post
     });
 });
 
-test('publish to social platform marks platform as failed on error', function () {
+test('publish to social platform marks platform as failed on error', function (): void {
     Event::fake();
 
     $publisher = Mockery::mock(LinkedInPublisher::class);
@@ -232,7 +232,7 @@ test('publish to social platform marks platform as failed on error', function ()
     expect($this->post->error_message)->toBe('An unexpected error occurred while publishing. Please try again.');
 });
 
-test('publish keeps the vetted user message from a publish exception', function () {
+test('publish keeps the vetted user message from a publish exception', function (): void {
     Event::fake();
 
     $publisher = Mockery::mock(LinkedInPublisher::class);
@@ -250,7 +250,7 @@ test('publish keeps the vetted user message from a publish exception', function 
     expect($this->post->error_message)->toBe('LinkedIn rejected this post.');
 });
 
-test('publish reports an unmapped publish exception so Nightwatch sees it', function () {
+test('publish reports an unmapped publish exception so Nightwatch sees it', function (): void {
     Event::fake();
     Exceptions::fake();
 
@@ -273,7 +273,7 @@ test('publish reports an unmapped publish exception so Nightwatch sees it', func
         ->and($this->post->error_message)->toBe($exception->userMessage);
 });
 
-test('publish logs but does not report a documented rejection the user must act on', function (LinkedInPublishException $exception) {
+test('publish logs but does not report a documented rejection the user must act on', function (LinkedInPublishException $exception): void {
     Event::fake();
     Exceptions::fake();
     Log::spy();
@@ -297,7 +297,7 @@ test('publish logs but does not report a documented rejection the user must act 
     'permission' => fn () => linkedInRejection(403),
 ]);
 
-test('a Bluesky email rejection saves actionable failure details without refreshing the valid account', function () {
+test('a Bluesky email rejection saves actionable failure details without refreshing the valid account', function (): void {
     $this->socialAccount->update(['platform' => Platform::Bluesky]);
     $this->post->update(['platform' => Platform::Bluesky, 'content_type' => ContentType::BlueskyPost]);
     Event::fake();
@@ -326,7 +326,7 @@ test('a Bluesky email rejection saves actionable failure details without refresh
     Exceptions::assertNothingReported();
 });
 
-test('publish reports a failure that can be ours, even when categorized', function (SocialPublishException $exception) {
+test('publish reports a failure that can be ours, even when categorized', function (SocialPublishException $exception): void {
     Event::fake();
     Exceptions::fake();
     Log::spy();
@@ -360,7 +360,7 @@ test('publish reports a failure that can be ours, even when categorized', functi
     'a request LinkedIn could not process' => fn () => linkedInRejection(422),
 ]);
 
-test('publish reports a YouTube download that came back empty, though it is a media format failure', function () {
+test('publish reports a YouTube download that came back empty, though it is a media format failure', function (): void {
     Event::fake();
     Exceptions::fake();
 
@@ -397,7 +397,7 @@ function linkedInRejection(int $status): LinkedInPublishException
     );
 }
 
-test('publish reports unexpected errors so Nightwatch sees them', function () {
+test('publish reports unexpected errors so Nightwatch sees them', function (): void {
     Event::fake();
     Exceptions::fake();
 
@@ -414,7 +414,7 @@ test('publish reports unexpected errors so Nightwatch sees them', function () {
     expect($this->post->error_message)->toBe('An unexpected error occurred while publishing. Please try again.');
 });
 
-test('publish does not report a token expiry it settles', function () {
+test('publish does not report a token expiry it settles', function (): void {
     Event::fake();
     Exceptions::fake();
     Mail::fake();
@@ -434,7 +434,7 @@ test('publish does not report a token expiry it settles', function () {
     expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::Failed);
 });
 
-test('publish does not report a token refresh that confirms the token is dead', function () {
+test('publish does not report a token refresh that confirms the token is dead', function (): void {
     Event::fake();
     Exceptions::fake();
     Mail::fake();
@@ -453,7 +453,7 @@ test('publish does not report a token refresh that confirms the token is dead', 
     expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::Failed);
 });
 
-test('publish reports an unexpected error from the token refresh once', function () {
+test('publish reports an unexpected error from the token refresh once', function (): void {
     Event::fake();
     Exceptions::fake();
     Mail::fake();
@@ -473,7 +473,7 @@ test('publish reports an unexpected error from the token refresh once', function
     expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::Failed);
 });
 
-test('publish does not report a platform-unavailable retry', function () {
+test('publish does not report a platform-unavailable retry', function (): void {
     Event::fake();
     Exceptions::fake();
     Mail::fake();
@@ -490,7 +490,7 @@ test('publish does not report a platform-unavailable retry', function () {
     expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::Retrying);
 });
 
-test('publish log includes media so Nightwatch can tell a CDN miss from an API rejection', function () {
+test('publish log includes media so Nightwatch can tell a CDN miss from an API rejection', function (): void {
     Exceptions::fake();
 
     $this->post->update([
@@ -535,7 +535,7 @@ test('publish log includes media so Nightwatch can tell a CDN miss from an API r
         ->and(data_get($entry->context, 'raw_response'))->toBe('{"status":"ERROR","detail":"download failed"}');
 });
 
-test('publish reports when platform-unavailable retries are exhausted', function () {
+test('publish reports when platform-unavailable retries are exhausted', function (): void {
     Event::fake();
     Exceptions::fake();
     Mail::fake();
@@ -557,7 +557,7 @@ test('publish reports when platform-unavailable retries are exhausted', function
     expect($this->post->fresh()->publish_status)->toBe(PlatformStatus::Failed);
 });
 
-test('publish never leaks a raw internal error to the failure record (and the email)', function () {
+test('publish never leaks a raw internal error to the failure record (and the email)', function (): void {
     Event::fake();
 
     $publisher = Mockery::mock(LinkedInPublisher::class);
@@ -576,7 +576,7 @@ test('publish never leaks a raw internal error to the failure record (and the em
         ->and($this->post->error_message)->not->toContain('getMediaCategory');
 });
 
-test('the job-failed hook also genericizes a raw internal error', function () {
+test('the job-failed hook also genericizes a raw internal error', function (): void {
     Event::fake();
 
     (new PublishToSocialPlatform($this->post))->failed(new TypeError(
@@ -589,7 +589,7 @@ test('the job-failed hook also genericizes a raw internal error', function () {
         ->and($this->post->error_message)->not->toContain('/home/forge');
 });
 
-test('publish to social platform marks account as token expired on auth failure', function () {
+test('publish to social platform marks account as token expired on auth failure', function (): void {
     Event::fake();
     Mail::fake();
 
@@ -607,7 +607,7 @@ test('publish to social platform marks account as token expired on auth failure'
     expect($this->socialAccount->status)->toBe(AccountStatus::TokenExpired);
 });
 
-test('publish releases a platform unavailable retry back to the queue (not marked Failed, not expired)', function () {
+test('publish releases a platform unavailable retry back to the queue (not marked Failed, not expired)', function (): void {
     Event::fake();
     Mail::fake();
 
@@ -640,7 +640,7 @@ test('publish releases a platform unavailable retry back to the queue (not marke
     $job->assertReleased(delay: 600);
 });
 
-test('publish reschedules when pinterest video processing times out', function () {
+test('publish reschedules when pinterest video processing times out', function (): void {
     Event::fake();
     Mail::fake();
     $this->post->update(['media' => [[
@@ -685,7 +685,7 @@ test('publish reschedules when pinterest video processing times out', function (
     $job->assertReleased(delay: 600);
 });
 
-test('publish reschedules retry when retry-refresh path hits platform unavailable', function () {
+test('publish reschedules retry when retry-refresh path hits platform unavailable', function (): void {
     Event::fake();
     Mail::fake();
 
@@ -716,7 +716,7 @@ test('publish reschedules retry when retry-refresh path hits platform unavailabl
     $job->assertReleased();
 });
 
-test('publish reschedules retry exactly 10 minutes into the future', function () {
+test('publish reschedules retry exactly 10 minutes into the future', function (): void {
     Event::fake();
     Mail::fake();
 
@@ -743,7 +743,7 @@ test('publish reschedules retry exactly 10 minutes into the future', function ()
     Carbon::setTestNow();
 });
 
-test('publish honors a platform-specific retry delay and retry limit', function () {
+test('publish honors a platform-specific retry delay and retry limit', function (): void {
     Event::fake();
     Mail::fake();
 
@@ -777,7 +777,7 @@ test('publish honors a platform-specific retry delay and retry limit', function 
     Carbon::setTestNow();
 });
 
-test('a retry ladder waits each delay in turn and fails once it is spent', function () {
+test('a retry ladder waits each delay in turn and fails once it is spent', function (): void {
     Event::fake();
     Mail::fake();
 
@@ -808,7 +808,7 @@ test('a retry ladder waits each delay in turn and fails once it is spent', funct
 
 });
 
-test('earlier outages of the post do not spend its retry ladder', function () {
+test('earlier outages of the post do not spend its retry ladder', function (): void {
     Event::fake();
     Mail::fake();
 
@@ -834,7 +834,7 @@ test('earlier outages of the post do not spend its retry ladder', function () {
 
 });
 
-test('publish fails with the failure the platform gave once its retries are spent', function () {
+test('publish fails with the failure the platform gave once its retries are spent', function (): void {
     Event::fake();
     Mail::fake();
 
@@ -900,7 +900,7 @@ function publishJobPinterestCarousel(Post $post, Workspace $workspace): Post
     return $carousel->fresh();
 }
 
-test('a pin pinterest keeps refusing fails with pinterest message once the retries are spent', function () {
+test('a pin pinterest keeps refusing fails with pinterest message once the retries are spent', function (): void {
     Event::fake();
     Mail::fake();
 
@@ -932,7 +932,7 @@ test('a pin pinterest keeps refusing fails with pinterest message once the retri
     Http::assertSentCount(6);
 });
 
-test('a pin pinterest refuses once is published on the next try', function () {
+test('a pin pinterest refuses once is published on the next try', function (): void {
     Event::fake();
     Mail::fake();
 
@@ -959,7 +959,7 @@ test('a pin pinterest refuses once is published on the next try', function () {
         ->and($carousel->error_context)->toBeNull();
 });
 
-test('publish records last_attempt_at when rescheduling for retry', function () {
+test('publish records last_attempt_at when rescheduling for retry', function (): void {
     Event::fake();
     Mail::fake();
 
@@ -982,7 +982,7 @@ test('publish records last_attempt_at when rescheduling for retry', function () 
     Carbon::setTestNow();
 });
 
-test('publish preserves resumable context when a later transient error has no context', function () {
+test('publish preserves resumable context when a later transient error has no context', function (): void {
     Event::fake();
     Mail::fake();
 
@@ -1014,7 +1014,7 @@ test('publish preserves resumable context when a later transient error has no co
         ->and($context['http_status'] ?? null)->toBe(503);
 });
 
-test('an unrelated outage after a processing reschedule does not inherit the processing retry policy', function () {
+test('an unrelated outage after a processing reschedule does not inherit the processing retry policy', function (): void {
     Event::fake();
     Mail::fake();
     $this->freezeTime();
@@ -1050,7 +1050,7 @@ test('an unrelated outage after a processing reschedule does not inherit the pro
         ->and($context['next_attempt_at'] ?? null)->toBe(now()->addSeconds(600)->toIso8601String());
 });
 
-test('a processing reschedule keeps counting against its own retry policy', function () {
+test('a processing reschedule keeps counting against its own retry policy', function (): void {
     Event::fake();
     $this->freezeTime();
 
@@ -1076,7 +1076,7 @@ test('a processing reschedule keeps counting against its own retry policy', func
         ->and($context['next_attempt_at'] ?? null)->toBe(now()->addSeconds(60)->toIso8601String());
 });
 
-test('alternating processing reschedules and outages still exhausts the outage retries', function () {
+test('alternating processing reschedules and outages still exhausts the outage retries', function (): void {
     Event::fake();
     Mail::fake();
 
@@ -1097,7 +1097,7 @@ test('alternating processing reschedules and outages still exhausts the outage r
     $job->assertNotReleased();
 });
 
-test('an outage after a processing reschedule is released for the outage delay', function () {
+test('an outage after a processing reschedule is released for the outage delay', function (): void {
     Event::fake();
 
     $this->post->update([
@@ -1116,7 +1116,7 @@ test('an outage after a processing reschedule is released for the outage delay',
     $job->assertReleased(delay: 600);
 });
 
-test('an outage on a status poll rescheduled before 2.0 restarts the outage retries', function () {
+test('an outage on a status poll rescheduled before 2.0 restarts the outage retries', function (): void {
     Event::fake();
     Mail::fake();
     $this->freezeTime();
@@ -1145,7 +1145,7 @@ test('an outage on a status poll rescheduled before 2.0 restarts the outage retr
     $job->assertReleased(delay: 600);
 });
 
-test('a status poll rescheduled before 2.0 keeps counting its poll budget', function () {
+test('a status poll rescheduled before 2.0 keeps counting its poll budget', function (): void {
     Event::fake();
     $this->freezeTime();
 
@@ -1172,7 +1172,7 @@ test('a status poll rescheduled before 2.0 keeps counting its poll budget', func
     $job->assertReleased(delay: 10);
 });
 
-test('successful publish after a retry transitions the platform to Published', function () {
+test('successful publish after a retry transitions the platform to Published', function (): void {
     // Pre-condition: this platform already failed once and is currently Retrying.
     $this->post->forceFill([
         'publish_status' => PlatformStatus::Retrying,
@@ -1196,7 +1196,7 @@ test('successful publish after a retry transitions the platform to Published', f
     expect($this->post->platform_post_id)->toBe('post-after-retry');
 });
 
-test('publish retry count increments across successive platform_unavailable attempts', function () {
+test('publish retry count increments across successive platform_unavailable attempts', function (): void {
     Event::fake();
     Mail::fake();
 
@@ -1219,7 +1219,7 @@ test('publish retry count increments across successive platform_unavailable atte
     expect($this->post->error_context['retry_count'] ?? null)->toBe(6);
 });
 
-test('publish hard-fails when platform unavailable retries are exhausted', function () {
+test('publish hard-fails when platform unavailable retries are exhausted', function (): void {
     Event::fake();
     Mail::fake();
 
@@ -1247,7 +1247,7 @@ test('publish hard-fails when platform unavailable retries are exhausted', funct
     $job->assertNotReleased();
 });
 
-test('publish keeps a resumable checkpoint when platform unavailable retries are exhausted', function () {
+test('publish keeps a resumable checkpoint when platform unavailable retries are exhausted', function (): void {
     Event::fake();
     Mail::fake();
 
@@ -1282,7 +1282,7 @@ test('publish keeps a resumable checkpoint when platform unavailable retries are
     $job->assertNotReleased();
 });
 
-test('publish skips platforms that are already failed', function () {
+test('publish skips platforms that are already failed', function (): void {
     Event::fake();
     Mail::fake();
 
@@ -1303,7 +1303,7 @@ test('publish skips platforms that are already failed', function () {
         ->and($this->post->error_message)->toBe(__('posts.errors.publishing_timed_out'));
 });
 
-test('publish job timeout leaves headroom above the pinterest media poll budget', function () {
+test('publish job timeout leaves headroom above the pinterest media poll budget', function (): void {
     $job = new PublishToSocialPlatform($this->post);
     $horizonTimeout = (int) config('horizon.defaults.social-publishing.timeout');
     $retryAfter = (int) config('queue.connections.redis.retry_after');
@@ -1317,7 +1317,7 @@ test('publish job timeout leaves headroom above the pinterest media poll budget'
         ->and($job->uniqueFor)->toBeGreaterThanOrEqual($job->timeout);
 });
 
-test('publish job unique id is the post', function () {
+test('publish job unique id is the post', function (): void {
     $job = new PublishToSocialPlatform($this->post);
 
     expect($job)->toBeInstanceOf(ShouldBeUnique::class)
@@ -1325,7 +1325,7 @@ test('publish job unique id is the post', function () {
         ->and($job->uniqueFor)->toBe(960);
 });
 
-test('publish job prevents concurrent execution and counts its own retries', function () {
+test('publish job prevents concurrent execution and counts its own retries', function (): void {
     $job = new PublishToSocialPlatform($this->post);
     $middleware = $job->middleware();
 
@@ -1339,7 +1339,7 @@ test('publish job prevents concurrent execution and counts its own retries', fun
         ->and($job->maxExceptions)->toBe(1);
 });
 
-test('publish job releases an overlapping execution for the same platform', function () {
+test('publish job releases an overlapping execution for the same platform', function (): void {
     $runningJob = new PublishToSocialPlatform($this->post);
     $overlappingJob = (new PublishToSocialPlatform($this->post))->withFakeQueueInteractions();
     /** @var WithoutOverlapping $middleware */
@@ -1368,7 +1368,7 @@ test('publish job releases an overlapping execution for the same platform', func
     expect($handled)->toBeTrue();
 });
 
-test('publish job unique lock drops a duplicate dispatch for the same post', function () {
+test('publish job unique lock drops a duplicate dispatch for the same post', function (): void {
     Bus::fake([PublishToSocialPlatform::class]);
 
     PublishToSocialPlatform::dispatch($this->post);
@@ -1377,7 +1377,7 @@ test('publish job unique lock drops a duplicate dispatch for the same post', fun
     Bus::assertDispatchedTimes(PublishToSocialPlatform::class, 1);
 });
 
-test('failed hook skips platforms that are already failed', function () {
+test('failed hook skips platforms that are already failed', function (): void {
     Event::fake();
     Mail::fake();
 
@@ -1396,7 +1396,7 @@ test('failed hook skips platforms that are already failed', function () {
         ->and($this->post->error_context['category'] ?? null)->toBe('timeout');
 });
 
-test('failed hook skips platforms that are already published', function () {
+test('failed hook skips platforms that are already published', function (): void {
     Event::fake();
     Mail::fake();
 
@@ -1415,7 +1415,7 @@ test('failed hook skips platforms that are already published', function () {
         ->and($this->post->error_message)->toBeNull();
 });
 
-test('failed hook keeps TikTok photo derivatives while a publish_id can be resumed', function () {
+test('failed hook keeps TikTok photo derivatives while a publish_id can be resumed', function (): void {
     Event::fake();
     Mail::fake();
     Storage::fake();
@@ -1443,7 +1443,7 @@ test('failed hook keeps TikTok photo derivatives while a publish_id can be resum
     ]);
 });
 
-test('failed hook prunes TikTok photo derivatives when there is no publish_id', function () {
+test('failed hook prunes TikTok photo derivatives when there is no publish_id', function (): void {
     Event::fake();
     Mail::fake();
     Storage::fake();
@@ -1464,7 +1464,7 @@ test('failed hook prunes TikTok photo derivatives when there is no publish_id', 
     expect($this->post->fresh()->error_context['category'] ?? null)->toBe('job_failed');
 });
 
-test('terminal TikTok account guards keep derivatives while a publish_id can be resumed', function (string $guard) {
+test('terminal TikTok account guards keep derivatives while a publish_id can be resumed', function (string $guard): void {
     Event::fake();
     Mail::fake();
     Storage::fake();
@@ -1518,7 +1518,7 @@ test('terminal TikTok account guards keep derivatives while a publish_id can be 
     'missing publish scopes' => 'missing_scopes',
 ]);
 
-test('terminal TikTok account guards prune derivatives when there is no publish_id', function (string $guard) {
+test('terminal TikTok account guards prune derivatives when there is no publish_id', function (string $guard): void {
     Event::fake();
     Mail::fake();
     Storage::fake();
@@ -1554,7 +1554,7 @@ test('terminal TikTok account guards prune derivatives when there is no publish_
     'missing publish scopes' => 'missing_scopes',
 ]);
 
-test('tiktok photo publish resumes after a status-fetch token expiry without a second init', function () {
+test('tiktok photo publish resumes after a status-fetch token expiry without a second init', function (): void {
     Event::fake();
     Mail::fake();
     Storage::fake();
@@ -1628,7 +1628,7 @@ test('tiktok photo publish resumes after a status-fetch token expiry without a s
         ->toHaveCount(1);
 });
 
-test('a tiktok publish whose status TikTok refuses right after accepting it waits for the next check instead of failing', function () {
+test('a tiktok publish whose status TikTok refuses right after accepting it waits for the next check instead of failing', function (): void {
     Event::fake();
     Queue::fake();
     $this->freezeSecond();
@@ -1679,7 +1679,7 @@ test('a tiktok publish whose status TikTok refuses right after accepting it wait
     $job->assertReleased(delay: $acceptedAt->addSeconds(30));
 });
 
-test('a tiktok publish TikTok still refuses to report five minutes after accepting it fails without being sent again', function () {
+test('a tiktok publish TikTok still refuses to report five minutes after accepting it fails without being sent again', function (): void {
     Event::fake();
     Queue::fake();
     $this->freezeSecond();
@@ -1719,7 +1719,7 @@ test('a tiktok publish TikTok still refuses to report five minutes after accepti
     Queue::assertNotPushed(PublishToSocialPlatform::class);
 });
 
-test('pinterest media status 401 marks the account token expired and notifies to reconnect', function () {
+test('pinterest media status 401 marks the account token expired and notifies to reconnect', function (): void {
     Event::fake();
     Queue::fake();
     Mail::fake();
@@ -1793,7 +1793,7 @@ test('pinterest media status 401 marks the account token expired and notifies to
     });
 });
 
-test('publish to social platform updates post status when all platforms finished', function () {
+test('publish to social platform updates post status when all platforms finished', function (): void {
     Event::fake();
 
     $publisher = Mockery::mock(LinkedInPublisher::class);
@@ -1810,7 +1810,7 @@ test('publish to social platform updates post status when all platforms finished
     expect($this->post->status)->toBe(PostStatus::Published);
 });
 
-test('publish to social platform marks post as failed when all platforms fail', function () {
+test('publish to social platform marks post as failed when all platforms fail', function (): void {
     Event::fake();
 
     $publisher = Mockery::mock(LinkedInPublisher::class);
@@ -1824,7 +1824,7 @@ test('publish to social platform marks post as failed when all platforms fail', 
     expect($this->post->status)->toBe(PostStatus::Failed);
 });
 
-test('publish to social platform skips publishing when account is disconnected', function () {
+test('publish to social platform skips publishing when account is disconnected', function (): void {
     Event::fake();
 
     $this->socialAccount->update([
@@ -1844,7 +1844,7 @@ test('publish to social platform skips publishing when account is disconnected',
     expect($this->post->error_message)->toBe(__('posts.errors.account_disconnected'));
 });
 
-test('publish to social platform skips publishing when account token is expired', function () {
+test('publish to social platform skips publishing when account token is expired', function (): void {
     Event::fake();
 
     $this->socialAccount->update([
@@ -1865,7 +1865,7 @@ test('publish to social platform skips publishing when account token is expired'
     expect($this->post->error_context['category'])->toBe('token_expired');
 });
 
-test('publish to social platform dispatches success notification when all platforms published', function () {
+test('publish to social platform dispatches success notification when all platforms published', function (): void {
     Event::fake();
     Queue::fake();
 
@@ -1884,7 +1884,7 @@ test('publish to social platform dispatches success notification when all platfo
     Queue::assertPushed(SendNotification::class);
 });
 
-test('publish to social platform dispatches failure notification when platform fails', function () {
+test('publish to social platform dispatches failure notification when platform fails', function (): void {
     Event::fake();
     Queue::fake();
 
@@ -1900,7 +1900,7 @@ test('publish to social platform dispatches failure notification when platform f
     Queue::assertPushed(SendNotification::class);
 });
 
-test('a published post queues the published email for the owner', function () {
+test('a published post queues the published email for the owner', function (): void {
     Event::fake();
     Queue::fake();
 
@@ -1934,7 +1934,7 @@ test('a published post queues the published email for the owner', function () {
     });
 });
 
-test('a failed post queues the failed email for the owner', function () {
+test('a failed post queues the failed email for the owner', function (): void {
     Event::fake();
     Queue::fake();
 
@@ -1965,7 +1965,7 @@ test('a failed post queues the failed email for the owner', function () {
     });
 });
 
-test('it retries with token refresh when token expires during publish', function () {
+test('it retries with token refresh when token expires during publish', function (): void {
     Event::fake();
 
     $callCount = 0;
@@ -1997,7 +1997,7 @@ test('it retries with token refresh when token expires during publish', function
     expect($this->socialAccount->status)->not->toBe(AccountStatus::Disconnected);
 });
 
-test('it marks account as token expired when refresh fails during publish retry', function () {
+test('it marks account as token expired when refresh fails during publish retry', function (): void {
     Event::fake();
 
     $publisher = Mockery::mock(LinkedInPublisher::class);
@@ -2021,7 +2021,7 @@ test('it marks account as token expired when refresh fails during publish retry'
     expect($this->socialAccount->status)->toBe(AccountStatus::TokenExpired);
 });
 
-test('publish to social platform skips if already published (idempotency)', function () {
+test('publish to social platform skips if already published (idempotency)', function (): void {
     Event::fake();
 
     // Mark as already published
@@ -2042,7 +2042,7 @@ test('publish to social platform skips if already published (idempotency)', func
     expect($this->post->platform_post_id)->toBe('existing-123');
 });
 
-test('publish to social platform saves error context on generic failure', function () {
+test('publish to social platform saves error context on generic failure', function (): void {
     Event::fake();
 
     $this->post->update(['content' => 'Test content here']);
@@ -2062,7 +2062,7 @@ test('publish to social platform saves error context on generic failure', functi
     expect($this->post->error_context['media_count'])->toBe(0);
 });
 
-test('publish to social platform saves error context on social publish exception', function () {
+test('publish to social platform saves error context on social publish exception', function (): void {
     Event::fake();
 
     $this->post->update(['content' => 'Hello world']);
@@ -2089,7 +2089,7 @@ test('publish to social platform saves error context on social publish exception
     expect($this->post->error_context['raw_response'])->toBe('{"error": "forbidden"}');
 });
 
-test('publish keeps a resumable checkpoint when a later publish exception is terminal', function () {
+test('publish keeps a resumable checkpoint when a later publish exception is terminal', function (): void {
     Event::fake();
 
     $workflow = [
@@ -2124,7 +2124,7 @@ test('publish keeps a resumable checkpoint when a later publish exception is ter
         ->and($context['category'] ?? null)->toBe('content_policy');
 });
 
-test('publish to social platform fails when scopes are missing', function () {
+test('publish to social platform fails when scopes are missing', function (): void {
     Event::fake();
 
     $this->socialAccount->update(['scopes' => ['user.info.basic']]); // missing w_member_social
@@ -2139,7 +2139,7 @@ test('publish to social platform fails when scopes are missing', function () {
     expect($this->post->error_context['missing_scopes'])->toContain('w_member_social');
 });
 
-test('a post failed for a missing publish grant emails the workspace and sends post.failed without calling the network', function () {
+test('a post failed for a missing publish grant emails the workspace and sends post.failed without calling the network', function (): void {
     Queue::fake([SendNotification::class, DispatchWebhook::class]);
     Http::fake();
     Webhook::factory()->create([
@@ -2166,7 +2166,7 @@ test('a post failed for a missing publish grant emails the workspace and sends p
     Http::assertNothingSent();
 });
 
-test('publish to social platform saves error context on token expired', function () {
+test('publish to social platform saves error context on token expired', function (): void {
     Event::fake();
     Mail::fake();
 
@@ -2187,7 +2187,7 @@ test('publish to social platform saves error context on token expired', function
     expect($this->post->error_context['platform_error_code'])->toBe('190');
 });
 
-test('dispatches google business posts to GoogleBusinessPublisher', function () {
+test('dispatches google business posts to GoogleBusinessPublisher', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create([
         'workspace_id' => $this->workspace->id,
         'token_expires_at' => now()->addHour(),
@@ -2208,7 +2208,7 @@ test('dispatches google business posts to GoogleBusinessPublisher', function () 
     expect($channelPost->fresh()->publish_status)->toBe(PlatformStatus::Published);
 });
 
-test('a google business post rejected in review is not reported as published', function () {
+test('a google business post rejected in review is not reported as published', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create([
         'workspace_id' => $this->workspace->id,
         'token_expires_at' => now()->addHour(),
@@ -2236,7 +2236,7 @@ test('a google business post rejected in review is not reported as published', f
         ->and($channelPost->fresh()->platform_url)->toBe('https://business.google.com/dashboard/l/u987654321');
 });
 
-test('a rejected google business target finalizes the post instead of leaving it publishing', function () {
+test('a rejected google business target finalizes the post instead of leaving it publishing', function (): void {
     Queue::fake([SendNotification::class]);
     $account = SocialAccount::factory()->googleBusiness()->create([
         'workspace_id' => $this->workspace->id,
@@ -2264,7 +2264,7 @@ test('a rejected google business target finalizes the post instead of leaving it
     Queue::assertPushed(SendNotification::class);
 });
 
-test('a google business post still in review is held, not reported as published', function () {
+test('a google business post still in review is held, not reported as published', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create([
         'workspace_id' => $this->workspace->id,
         'token_expires_at' => now()->addHour(),
@@ -2290,7 +2290,7 @@ test('a google business post still in review is held, not reported as published'
         ->and($channelPost->fresh()->published_at)->toBeNull();
 });
 
-test('a google business post Google scheduled is held in review', function () {
+test('a google business post Google scheduled is held in review', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create([
         'workspace_id' => $this->workspace->id,
         'token_expires_at' => now()->addHour(),
@@ -2312,7 +2312,7 @@ test('a google business post Google scheduled is held in review', function () {
         ->and($channelPost->fresh()->platform_post_id)->toBe('accounts/1/locations/2/localPosts/3');
 });
 
-test('a google business post that Google reports as recurring is published', function () {
+test('a google business post that Google reports as recurring is published', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create([
         'workspace_id' => $this->workspace->id,
         'token_expires_at' => now()->addHour(),
@@ -2333,7 +2333,7 @@ test('a google business post that Google reports as recurring is published', fun
     expect($channelPost->fresh()->publish_status)->toBe(PlatformStatus::Published);
 });
 
-test('an unspecified google business create state is held in review and keeps the jpeg', function () {
+test('an unspecified google business create state is held in review and keeps the jpeg', function (): void {
     Storage::fake();
     Storage::put('uploads/promo.png', base64_decode(
         'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
@@ -2367,7 +2367,7 @@ test('an unspecified google business create state is held in review and keeps th
     Storage::assertExists(GoogleBusinessDerivativeCleaner::pathFor($channelPost));
 });
 
-test('a failed google business publish prunes the jpeg derivative', function () {
+test('a failed google business publish prunes the jpeg derivative', function (): void {
     Storage::fake();
     Storage::put('uploads/promo.png', base64_decode(
         'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
@@ -2399,7 +2399,7 @@ test('a failed google business publish prunes the jpeg derivative', function () 
     Storage::assertMissing(GoogleBusinessDerivativeCleaner::pathFor($channelPost));
 });
 
-test('an unknown google business create state is held in review and keeps the jpeg', function () {
+test('an unknown google business create state is held in review and keeps the jpeg', function (): void {
     Storage::fake();
     Storage::put('uploads/promo.png', base64_decode(
         'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='
@@ -2433,7 +2433,7 @@ test('an unknown google business create state is held in review and keeps the jp
     Storage::assertExists(GoogleBusinessDerivativeCleaner::pathFor($channelPost));
 });
 
-test('a publishing parent stays publishing while google business is in review', function () {
+test('a publishing parent stays publishing while google business is in review', function (): void {
     Queue::fake([SendNotification::class]);
     $account = SocialAccount::factory()->googleBusiness()->create([
         'workspace_id' => $this->workspace->id,
@@ -2462,7 +2462,7 @@ test('a publishing parent stays publishing while google business is in review', 
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('a google business target in review on its own post does not settle or notify', function () {
+test('a google business target in review on its own post does not settle or notify', function (): void {
     Queue::fake([SendNotification::class]);
     $account = SocialAccount::factory()->googleBusiness()->create([
         'workspace_id' => $this->workspace->id,
@@ -2490,7 +2490,7 @@ test('a google business target in review on its own post does not settle or noti
     Queue::assertNotPushed(SendNotification::class);
 });
 
-test('a google business create that is rate limited waits for a retry instead of failing', function () {
+test('a google business create that is rate limited waits for a retry instead of failing', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create([
         'workspace_id' => $this->workspace->id,
         'token_expires_at' => now()->addHour(),
@@ -2517,7 +2517,7 @@ test('a google business create that is rate limited waits for a retry instead of
         ->and($post->fresh()->status)->not->toBe(PostStatus::Failed);
 });
 
-test('a google business target already in review is not published a second time', function () {
+test('a google business target already in review is not published a second time', function (): void {
     $account = SocialAccount::factory()->googleBusiness()->create([
         'workspace_id' => $this->workspace->id,
         'token_expires_at' => now()->addHour(),
@@ -2537,7 +2537,7 @@ test('a google business target already in review is not published a second time'
         ->and($channelPost->fresh()->platform_post_id)->toBe('accounts/1/locations/2/localPosts/3');
 });
 
-test('a thread result stores the reply ids on the target', function () {
+test('a thread result stores the reply ids on the target', function (): void {
     Event::fake();
     $publisher = Mockery::mock(LinkedInPublisher::class);
     $publisher->shouldReceive('publish')->andReturn(['id' => 'root-1', 'url' => 'https://example.com/root-1', 'thread_reply_ids' => ['a', 'b']]);
@@ -2550,7 +2550,7 @@ test('a thread result stores the reply ids on the target', function () {
         ->and($this->post->fresh()->publish_status)->toBe(PlatformStatus::Published);
 });
 
-test('a mastodon thread that fails midway is visible and its retry never posts a live segment again', function () {
+test('a mastodon thread that fails midway is visible and its retry never posts a live segment again', function (): void {
     Event::fake();
     $account = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
     $this->post->update(['content' => 'Root']);
@@ -2585,7 +2585,7 @@ test('a mastodon thread that fails midway is visible and its retry never posts a
     Http::assertSent(fn ($request): bool => data_get($request->data(), 'status') === 'Three' && data_get($request->data(), 'in_reply_to_id') === '2');
 });
 
-test('a thread retry still reports live segments when replies are disabled', function () {
+test('a thread retry still reports live segments when replies are disabled', function (): void {
     Event::fake();
     $account = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
     $this->post->update(['content' => 'Root']);
@@ -2613,7 +2613,7 @@ test('a thread retry still reports live segments when replies are disabled', fun
     Http::assertSentCount(2);
 });
 
-test('the reply ids are written in the same update that publishes the target', function () {
+test('the reply ids are written in the same update that publishes the target', function (): void {
     Event::fake();
     $publisher = Mockery::mock(LinkedInPublisher::class);
     $publisher->shouldReceive('publish')->andReturn(['id' => 'root-1', 'url' => 'https://example.com/root-1', 'thread_reply_ids' => ['a', 'b']]);
@@ -2632,7 +2632,7 @@ test('the reply ids are written in the same update that publishes the target', f
         ->and($writes[0])->toContain('published_at');
 });
 
-test('a thread that stops on any error says how much of it is live', function () {
+test('a thread that stops on any error says how much of it is live', function (): void {
     Event::fake();
     $account = SocialAccount::factory()->mastodon()->create(['workspace_id' => $this->workspace->id]);
     $this->post->update(['content' => 'Root']);
@@ -2654,7 +2654,7 @@ test('a thread that stops on any error says how much of it is live', function ()
         ]));
 });
 
-test('a youtube video published with a cover image sets it once youtube processes the video', function (bool $hasCover) {
+test('a youtube video published with a cover image sets it once youtube processes the video', function (bool $hasCover): void {
     Event::fake();
     Mail::fake();
     Queue::fake([SetYouTubeCover::class]);
@@ -2695,7 +2695,7 @@ test('a youtube video published with a cover image sets it once youtube processe
     'without one' => [false],
 ]);
 
-test('a facebook reel published with a cover image sets it a minute later', function (ContentType $type, bool $hasCover, bool $sets) {
+test('a facebook reel published with a cover image sets it a minute later', function (ContentType $type, bool $hasCover, bool $sets): void {
     Event::fake();
     Mail::fake();
     Queue::fake([SetFacebookReelCover::class]);
@@ -2738,7 +2738,7 @@ test('a facebook reel published with a cover image sets it a minute later', func
     'a feed video, whose cover went with the upload' => [ContentType::FacebookPost, true, false],
 ]);
 
-test('a facebook post marked as AI-generated is labeled once it is live', function (ContentType $type, array $meta, array $media, ?int $delay) {
+test('a facebook post marked as AI-generated is labeled once it is live', function (ContentType $type, array $meta, array $media, ?int $delay): void {
     Event::fake();
     Mail::fake();
     Queue::fake([LabelFacebookPost::class]);
@@ -2773,7 +2773,7 @@ test('a facebook post marked as AI-generated is labeled once it is live', functi
     'not a reel, labeled as it is published' => [ContentType::FacebookReel, ['is_ai_generated' => true], [['id' => 'video', 'path' => 'media/video.mp4', 'url' => 'https://example.com/media/video.mp4', 'type' => 'video', 'mime_type' => 'video/mp4']], null],
 ]);
 
-test('a facebook feed video whose cover could not go with it is published with a cover warning', function () {
+test('a facebook feed video whose cover could not go with it is published with a cover warning', function (): void {
     Event::fake();
     Mail::fake();
 
@@ -2799,7 +2799,7 @@ test('a facebook feed video whose cover could not go with it is published with a
         ->and($post->fresh()->publish_status)->toBe(PlatformStatus::Published);
 });
 
-test('a tiktok post published before TikTok reports its video id asks again a minute later', function (string $platformPostId, PrivacyLevel $privacy, bool $asks) {
+test('a tiktok post published before TikTok reports its video id asks again a minute later', function (string $platformPostId, PrivacyLevel $privacy, bool $asks): void {
     Event::fake();
     Mail::fake();
     Queue::fake([ResolveTikTokVideoId::class]);
@@ -2845,7 +2845,7 @@ test('a tiktok post published before TikTok reports its video id asks again a mi
     'followers only post' => ['p_pub_url~v2.followers', PrivacyLevel::FollowerOfCreator, false],
 ]);
 
-test('a post on another network never asks TikTok for a video id', function () {
+test('a post on another network never asks TikTok for a video id', function (): void {
     Event::fake();
     Queue::fake([ResolveTikTokVideoId::class]);
 
@@ -2862,7 +2862,7 @@ test('a post on another network never asks TikTok for a video id', function () {
     Queue::assertNotPushed(ResolveTikTokVideoId::class);
 });
 
-test('a linkedin post whose comment fails is marked failed with the thread progress and a retry only comments', function () {
+test('a linkedin post whose comment fails is marked failed with the thread progress and a retry only comments', function (): void {
     Event::fake();
     Http::fake([
         config('trypost.platforms.linkedin.api').'/rest/posts' => Http::response(null, 201, ['x-restli-id' => 'urn:li:share:123']),
@@ -2892,7 +2892,7 @@ test('a linkedin post whose comment fails is marked failed with the thread progr
         ->and(Http::recorded(fn ($request) => str_ends_with($request->url(), '/rest/posts')))->toHaveCount(1);
 });
 
-test('a linkedin comment refused because the post is not ready yet is retried from the queue and only comments', function () {
+test('a linkedin comment refused because the post is not ready yet is retried from the queue and only comments', function (): void {
     Event::fake();
     $now = now()->startOfSecond();
     Carbon::setTestNow($now);
@@ -2923,7 +2923,7 @@ test('a linkedin comment refused because the post is not ready yet is retried fr
     Carbon::setTestNow();
 });
 
-test('a linkedin comment still refused after five minutes fails the publish with the thread progress', function () {
+test('a linkedin comment still refused after five minutes fails the publish with the thread progress', function (): void {
     Event::fake();
     Http::fake([
         config('trypost.platforms.linkedin.api').'/v2/socialActions/*' => Http::response(['message' => 'Unable to obtain activity', 'status' => 404], 404),
@@ -2951,7 +2951,7 @@ test('a linkedin comment still refused after five minutes fails the publish with
     $job->assertNotReleased();
 });
 
-test('a thread on a channel without the replies scope fails as a permission before anything goes out', function () {
+test('a thread on a channel without the replies scope fails as a permission before anything goes out', function (): void {
     gateFeature(Platform::X, GatedFeature::ThreadReplies, ['tweet.moderate.write']);
     $account = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
     $post = publishJobRetarget($this->post, $account, [

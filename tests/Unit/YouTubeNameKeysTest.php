@@ -46,7 +46,7 @@ function youtubeNamesAnalyticsCopy(Locale $locale): array
     return Arr::dot(['analytics' => require lang_path("{$locale->value}/analytics.php")]);
 }
 
-test('every analytics text about followers or reactions has a youtube version', function () {
+test('every analytics text about followers or reactions has a youtube version', function (): void {
     $english = Arr::except(youtubeNamesAnalyticsCopy(Locale::DEFAULT), YOUTUBE_NAME_KEYS_NOT_SHOWN_FOR_YOUTUBE);
     $aboutFollowersOrReactions = collect($english)
         ->reject(fn (mixed $text, string $key): bool => Str::startsWith($key, 'analytics.youtube.'))
@@ -57,7 +57,7 @@ test('every analytics text about followers or reactions has a youtube version', 
     expect(array_keys(youtubeNameKeys()))->toEqualCanonicalizing($aboutFollowersOrReactions);
 });
 
-test('every youtube version exists in every locale and never says followers or reactions in english', function () {
+test('every youtube version exists in every locale and never says followers or reactions in english', function (): void {
     $youtubeKeys = array_values(youtubeNameKeys());
 
     foreach (Locale::cases() as $locale) {

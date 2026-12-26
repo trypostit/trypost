@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Mcp\Servers\TryPostServer;
 use Illuminate\Testing\TestResponse;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
     $result = createApiTestToken();
     subscribeAccount($result['user']->account);
@@ -30,14 +30,14 @@ function listMcpTools(object $test, array $params = []): TestResponse
     ])->assertSuccessful();
 }
 
-test('tools/list returns every registered tool in one page, without a next cursor', function () {
+test('tools/list returns every registered tool in one page, without a next cursor', function (): void {
     $response = listMcpTools($this);
 
     expect($response->json('result.tools'))->toHaveCount($this->registeredTools)
         ->and($response->json('result'))->not->toHaveKey('nextCursor');
 });
 
-test('tools/list leaves out the balance tool with the wallet off', function () {
+test('tools/list leaves out the balance tool with the wallet off', function (): void {
     $walletOnTools = collect(listMcpTools($this)->json('result.tools'))->pluck('name');
     config()->set('trypost.wallet.enabled', false);
     $walletOffTools = collect(listMcpTools($this)->json('result.tools'))->pluck('name');
@@ -47,14 +47,14 @@ test('tools/list leaves out the balance tool with the wallet off', function () {
         ->and($walletOffTools)->toHaveCount($this->registeredTools - 1);
 });
 
-test('a client asking for a bigger page still gets one page of up to 200 tools', function () {
+test('a client asking for a bigger page still gets one page of up to 200 tools', function (): void {
     $response = listMcpTools($this, ['per_page' => 1000]);
 
     expect($response->json('result.tools'))->toHaveCount($this->registeredTools)
         ->and($response->json('result'))->not->toHaveKey('nextCursor');
 });
 
-test('a client asking for a smaller page can still follow the cursor', function () {
+test('a client asking for a smaller page can still follow the cursor', function (): void {
     $first = listMcpTools($this, ['per_page' => 5]);
     $second = listMcpTools($this, ['per_page' => 5, 'cursor' => $first->json('result.nextCursor')]);
 

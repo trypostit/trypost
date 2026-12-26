@@ -76,7 +76,7 @@ function writeUnfinishedPost(mixed $page, SocialAccount $account, string $conten
         ->fill("@composer-caption-{$account->id}", $content);
 }
 
-test('an unfinished post is offered back and resume restores its text and channel', function () {
+test('an unfinished post is offered back and resume restores its text and channel', function (): void {
     [$user, $workspace, $account] = composerAutosaveWorkspace();
     $this->actingAs($user);
 
@@ -102,7 +102,7 @@ test('an unfinished post is offered back and resume restores its text and channe
         ->assertNoJavaScriptErrors();
 });
 
-test('discarding the unfinished post clears it so the next open does not ask again', function () {
+test('discarding the unfinished post clears it so the next open does not ask again', function (): void {
     [$user, $workspace, $account] = composerAutosaveWorkspace();
     $this->actingAs($user);
 
@@ -126,7 +126,7 @@ test('discarding the unfinished post clears it so the next open does not ask aga
         ->assertNoJavaScriptErrors();
 });
 
-test('saving a draft clears the unfinished post', function () {
+test('saving a draft clears the unfinished post', function (): void {
     [$user, $workspace, $account] = composerAutosaveWorkspace();
     $this->actingAs($user);
 
@@ -146,7 +146,7 @@ test('saving a draft clears the unfinished post', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('saving a duplicated post keeps the unfinished post', function () {
+test('saving a duplicated post keeps the unfinished post', function (): void {
     [$user, $workspace, $account] = composerAutosaveWorkspace();
     $original = Post::factory()->forAccount($account)->create([
         'user_id' => $user->id,
@@ -171,7 +171,7 @@ test('saving a duplicated post keeps the unfinished post', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('editing an existing post never offers the unfinished post', function () {
+test('editing an existing post never offers the unfinished post', function (): void {
     [$user, $workspace, $account] = composerAutosaveWorkspace();
     $post = Post::factory()->draft()->create([
         'workspace_id' => $workspace->id,
@@ -195,7 +195,7 @@ test('editing an existing post never offers the unfinished post', function () {
     $edit->assertNoJavaScriptErrors();
 });
 
-test('resume drops expired temporary uploads and keeps media owned by an idea or post', function () {
+test('resume drops expired temporary uploads and keeps media owned by an idea or post', function (): void {
     [$user, $workspace, $account] = composerAutosaveWorkspace();
     $this->actingAs($user);
 
@@ -222,7 +222,7 @@ test('resume drops expired temporary uploads and keeps media owned by an idea or
     $page->assertNoJavaScriptErrors();
 });
 
-test('the composer still works when browser storage throws', function () {
+test('the composer still works when browser storage throws', function (): void {
     [$user, $workspace, $account] = composerAutosaveWorkspace();
     $this->actingAs($user);
 
@@ -252,7 +252,7 @@ test('the composer still works when browser storage throws', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('an idea opened as a post neither prompts nor overwrites the unfinished post', function () {
+test('an idea opened as a post neither prompts nor overwrites the unfinished post', function (): void {
     [$user, $workspace, $account] = composerAutosaveWorkspace();
     $idea = Idea::factory()->create([
         'workspace_id' => $workspace->id,
@@ -285,7 +285,7 @@ test('an idea opened as a post neither prompts nor overwrites the unfinished pos
         ->assertNoJavaScriptErrors();
 });
 
-test('a custom date already in the past falls back to the default mode', function () {
+test('a custom date already in the past falls back to the default mode', function (): void {
     [$user, $workspace, $account] = composerAutosaveWorkspace();
     $this->actingAs($user);
 
@@ -307,7 +307,7 @@ test('a custom date already in the past falls back to the default mode', functio
     $page->assertNoJavaScriptErrors();
 });
 
-test('a failed save keeps the unfinished post and marks a pruned upload on its tile', function () {
+test('a failed save keeps the unfinished post and marks a pruned upload on its tile', function (): void {
     [$user, $workspace, $account] = composerAutosaveWorkspace();
     $this->actingAs($user);
 
@@ -335,7 +335,7 @@ test('a failed save keeps the unfinished post and marks a pruned upload on its t
     $page->assertNoJavaScriptErrors();
 });
 
-test('resuming a single channel adopts its own caption as the post text', function () {
+test('resuming a single channel adopts its own caption as the post text', function (): void {
     [$user, $workspace, $account] = composerAutosaveWorkspace();
     $this->actingAs($user);
 
@@ -361,7 +361,7 @@ test('resuming a single channel adopts its own caption as the post text', functi
     $page->assertNoJavaScriptErrors();
 });
 
-test('logging out removes the user\'s unfinished posts in every workspace, keeping their other items', function () {
+test('logging out removes the user\'s unfinished posts in every workspace, keeping their other items', function (): void {
     [$user, $workspace, $account] = composerAutosaveWorkspace();
     $this->actingAs($user);
     $draft = composerAutosaveJs($user, $workspace);
@@ -383,7 +383,7 @@ test('logging out removes the user\'s unfinished posts in every workspace, keepi
         ->and($page->script("localStorage.getItem('trypost:unrelated')"))->toBe('kept');
 });
 
-test('a restored custom time keeps its moment in the channel zone', function () {
+test('a restored custom time keeps its moment in the channel zone', function (): void {
     [$user, $workspace, $account] = composerAutosaveWorkspace();
     $user->update(['timezone' => 'Asia/Tokyo', 'time_format' => TimeFormat::TwentyFourHour]);
     $account->update(['timezone' => 'America/Sao_Paulo']);
@@ -417,7 +417,7 @@ test('a restored custom time keeps its moment in the channel zone', function () 
     $page->assertNoJavaScriptErrors();
 });
 
-test('an unfinished post from the old shared editor restores one card per network with its own text', function () {
+test('an unfinished post from the old shared editor restores one card per network with its own text', function (): void {
     [$user, $workspace, $linkedin] = composerAutosaveWorkspace();
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
     $this->actingAs($user);
@@ -456,7 +456,7 @@ function composerAutosaveSavedContents(Workspace $workspace): array
         ->all();
 }
 
-test('two pages of one network restore the text of the page that owns one', function () {
+test('two pages of one network restore the text of the page that owns one', function (): void {
     [$user, $workspace] = composerAutosaveWorkspace();
     [$first, $second] = SocialAccount::factory()->facebook()->count(2)->create(['workspace_id' => $workspace->id])->all();
     $this->actingAs($user);
@@ -485,7 +485,7 @@ test('two pages of one network restore the text of the page that owns one', func
     ]);
 });
 
-test('resuming an unfinished post keeps its thread replies', function () {
+test('resuming an unfinished post keeps its thread replies', function (): void {
     [$user, $workspace] = composerAutosaveWorkspace();
     $bluesky = SocialAccount::factory()->bluesky()->create(['workspace_id' => $workspace->id]);
     $this->actingAs($user);
@@ -510,7 +510,7 @@ test('resuming an unfinished post keeps its thread replies', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the sidebar new button marks an unfinished post as soon as the composer closes and drops the mark once it is discarded', function () {
+test('the sidebar new button marks an unfinished post as soon as the composer closes and drops the mark once it is discarded', function (): void {
     [$user, , $account] = composerAutosaveWorkspace();
     $this->actingAs($user);
 
@@ -549,7 +549,7 @@ test('the sidebar new button marks an unfinished post as soon as the composer cl
         ->assertNoJavaScriptErrors();
 });
 
-test('the sidebar new button marks only a draft the composer offers back, not one left with labels, a disconnected channel or expired uploads', function (Closure $draft, bool $marked) {
+test('the sidebar new button marks only a draft the composer offers back, not one left with labels, a disconnected channel or expired uploads', function (Closure $draft, bool $marked): void {
     [$user, $workspace, $account] = composerAutosaveWorkspace();
     $this->actingAs($user);
 
@@ -585,7 +585,7 @@ test('the sidebar new button marks only a draft the composer offers back, not on
     'an expired upload' => [fn (SocialAccount $account): array => ['media' => [['id' => 'expired', 'upload_token' => 'expired-token', 'created_at' => now()->subHours(25)->toISOString(), 'url' => '/images/expired.png', 'type' => 'image', 'mime_type' => 'image/png']]], false],
 ]);
 
-test('resume keeps the media a network edited with that network and the shared media as it was added', function () {
+test('resume keeps the media a network edited with that network and the shared media as it was added', function (): void {
     [$user, $workspace, $linkedin] = composerAutosaveWorkspace();
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
     $this->actingAs($user);
@@ -624,7 +624,7 @@ test('resume keeps the media a network edited with that network and the shared m
     $page->assertNoJavaScriptErrors();
 });
 
-test('alt text that came with the media reaches every network, not only the first one picked', function () {
+test('alt text that came with the media reaches every network, not only the first one picked', function (): void {
     [$user, $workspace, $linkedin] = composerAutosaveWorkspace();
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
     $this->actingAs($user);
@@ -652,7 +652,7 @@ test('alt text that came with the media reaches every network, not only the firs
     $page->assertNoJavaScriptErrors();
 });
 
-test('resuming a step 1 draft whose shared upload expired keeps the file a network edited', function () {
+test('resuming a step 1 draft whose shared upload expired keeps the file a network edited', function (): void {
     [$user, $workspace, $linkedin] = composerAutosaveWorkspace();
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
     $this->actingAs($user);
@@ -688,7 +688,7 @@ test('resuming a step 1 draft whose shared upload expired keeps the file a netwo
     $page->assertNoJavaScriptErrors();
 });
 
-test('resuming a one channel draft whose edited file outlived its original keeps that file when a network is added', function () {
+test('resuming a one channel draft whose edited file outlived its original keeps that file when a network is added', function (): void {
     [$user, $workspace, $linkedin] = composerAutosaveWorkspace();
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
     $this->actingAs($user);
@@ -714,7 +714,7 @@ test('resuming a one channel draft whose edited file outlived its original keeps
     $page->assertNoJavaScriptErrors();
 });
 
-test('resuming a draft whose edited file expired brings back the file it was made from', function () {
+test('resuming a draft whose edited file expired brings back the file it was made from', function (): void {
     [$user, $workspace, $linkedin] = composerAutosaveWorkspace();
     $this->actingAs($user);
     $original = ['id' => 'photo', 'upload_token' => null, 'url' => '/images/photo.png', 'type' => 'image', 'mime_type' => 'image/png'];
@@ -737,7 +737,7 @@ test('resuming a draft whose edited file expired brings back the file it was mad
     $page->assertNoJavaScriptErrors();
 });
 
-test('resuming a draft whose shared upload expired keeps each network the file it edited', function () {
+test('resuming a draft whose shared upload expired keeps each network the file it edited', function (): void {
     [$user, $workspace, $linkedin] = composerAutosaveWorkspace();
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
     $this->actingAs($user);

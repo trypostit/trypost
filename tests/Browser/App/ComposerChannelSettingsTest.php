@@ -96,7 +96,7 @@ function fakeChannelSettingsApis(): void
     ]);
 }
 
-test('every network with settings renders them as label and control rows under the editor', function (Platform $platform, ContentType $contentType, array $media) {
+test('every network with settings renders them as label and control rows under the editor', function (Platform $platform, ContentType $contentType, array $media): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost($platform, $contentType, $media);
 
@@ -153,7 +153,7 @@ test('every network with settings renders them as label and control rows under t
     ]]],
 ]);
 
-test('the instagram channel card picks its content type from a radio row above the editor', function () {
+test('the instagram channel card picks its content type from a radio row above the editor', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Instagram, ContentType::InstagramFeed);
     $id = $post->social_account_id;
@@ -183,7 +183,7 @@ test('the instagram channel card picks its content type from a radio row above t
     expect($post->fresh()->content_type)->toBe(ContentType::InstagramReel);
 });
 
-test('a pinterest pin takes its type from the media', function () {
+test('a pinterest pin takes its type from the media', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Pinterest, ContentType::PinterestPin);
     $id = $post->social_account_id;
@@ -201,7 +201,7 @@ test('a pinterest pin takes its type from the media', function () {
     expect($post->fresh()->content_type)->toBe(ContentType::PinterestCarousel);
 });
 
-test('the pinterest board picker searches, refreshes and creates boards', function () {
+test('the pinterest board picker searches, refreshes and creates boards', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Pinterest, ContentType::PinterestPin);
 
@@ -250,7 +250,7 @@ test('the pinterest board picker searches, refreshes and creates boards', functi
     expect(data_get($post->fresh()->meta, 'board_id'))->toBe('board_3');
 });
 
-test('the google business card picks its type in the header and lists the fields in the reference order', function () {
+test('the google business card picks its type in the header and lists the fields in the reference order', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::GoogleBusiness, ContentType::GoogleBusinessPost);
 
@@ -310,7 +310,7 @@ test('the google business card picks its type in the header and lists the fields
         ->and(data_get($meta, 'call_to_action'))->toBeNull();
 });
 
-test('the google business panel shows a server validation error under its field', function () {
+test('the google business panel shows a server validation error under its field', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::GoogleBusiness, ContentType::GoogleBusinessPost);
 
@@ -332,7 +332,7 @@ test('the google business panel shows a server validation error under its field'
     expect(data_get($post->fresh()->meta, 'call_to_action'))->toBeNull();
 });
 
-test('the google business event shows start and end time fields beside the dates when add time is on', function () {
+test('the google business event shows start and end time fields beside the dates when add time is on', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::GoogleBusiness, ContentType::GoogleBusinessPost);
     $post->update(['meta' => ['topic_type' => 'EVENT', 'event' => ['title' => 'Launch night', 'start_date' => channelSettingsEventDay(0), 'end_date' => channelSettingsEventDay(2)]]]);
@@ -373,7 +373,7 @@ test('the google business event shows start and end time fields beside the dates
     ]);
 });
 
-test('the youtube card saves its fields in the reference order with the AI label last', function () {
+test('the youtube card saves its fields in the reference order with the AI label last', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::YouTube, ContentType::YouTubeShort);
 
@@ -429,7 +429,7 @@ test('the youtube card saves its fields in the reference order with the AI label
     ]);
 });
 
-test('the tiktok AI label is the last row and saves is_aigc', function () {
+test('the tiktok AI label is the last row and saves is_aigc', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::TikTok, ContentType::TikTokVideo);
 
@@ -451,7 +451,7 @@ test('the tiktok AI label is the last row and saves is_aigc', function () {
     expect(data_get($post->fresh()->meta, 'is_aigc'))->toBeTrue();
 });
 
-test('a facebook post, reel and story take the AI label', function (ContentType $contentType, ?MediaType $mediaType) {
+test('a facebook post, reel and story take the AI label', function (ContentType $contentType, ?MediaType $mediaType): void {
     $media = Arr::whereNotNull([transform($mediaType, facebookLabelMedia(...))]);
     $post = seedChannelSettingsPost(Platform::Facebook, $contentType, $media);
     $post->update(['meta' => ['link_preview' => false]]);
@@ -475,7 +475,7 @@ test('a facebook post, reel and story take the AI label', function (ContentType 
     'story without media' => [ContentType::FacebookStory, null],
 ]);
 
-test('a facebook photo story turns the AI label off and says why, until its photo goes', function () {
+test('a facebook photo story turns the AI label off and says why, until its photo goes', function (): void {
     $post = seedChannelSettingsPost(Platform::Facebook, ContentType::FacebookStory, [facebookLabelMedia(MediaType::Image)]);
     $post->update(['meta' => ['is_ai_generated' => true]]);
 
@@ -489,7 +489,7 @@ test('a facebook photo story turns the AI label off and says why, until its phot
     $page->assertMissing('@facebook-ai-generated-unavailable')->assertNoJavaScriptErrors();
 });
 
-test('google business seeds event dates in the user time zone and an offer drops the event times', function () {
+test('google business seeds event dates in the user time zone and an offer drops the event times', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::GoogleBusiness, ContentType::GoogleBusinessPost);
     $timezone = now('Pacific/Kiritimati')->toDateString() === now('UTC')->toDateString() ? 'Pacific/Pago_Pago' : 'Pacific/Kiritimati';
@@ -527,7 +527,7 @@ test('google business seeds event dates in the user time zone and an offer drops
         ]);
 });
 
-test('the instagram card shows share to feed on reels, the AI label last and on every type', function () {
+test('the instagram card shows share to feed on reels, the AI label last and on every type', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Instagram, ContentType::InstagramReel);
     $id = $post->social_account_id;
@@ -573,7 +573,7 @@ test('the instagram card shows share to feed on reels, the AI label last and on 
     ]);
 });
 
-test('the instagram reel card adds collaborators and a checked trial reel, and asks to link Facebook for music', function () {
+test('the instagram reel card adds collaborators and a checked trial reel, and asks to link Facebook for music', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Instagram, ContentType::InstagramReel);
 
@@ -619,7 +619,7 @@ test('the instagram reel card adds collaborators and a checked trial reel, and a
         ->and(data_get($post->fresh()->meta, 'collaborators'))->toBe([]);
 });
 
-test('save and link keeps a scheduled reel scheduled and opens the Facebook requirements to reconnect the account', function () {
+test('save and link keeps a scheduled reel scheduled and opens the Facebook requirements to reconnect the account', function (): void {
     fakeChannelSettingsApis();
     $video = [['id' => (string) Str::uuid(), 'type' => 'video', 'path' => 'medias/clip.mp4', 'url' => 'https://example.com/clip.mp4', 'mime_type' => 'video/mp4', 'original_filename' => 'clip.mp4']];
     $post = seedChannelSettingsPost(Platform::Instagram, ContentType::InstagramReel, $video);
@@ -650,7 +650,7 @@ test('save and link keeps a scheduled reel scheduled and opens the Facebook requ
     expect($page->script('window.__connectUrl'))->toContain("reconnect={$post->social_account_id}");
 });
 
-test('save and link never publishes a scheduled reel switched to share now', function () {
+test('save and link never publishes a scheduled reel switched to share now', function (): void {
     fakeChannelSettingsApis();
     $video = [['id' => (string) Str::uuid(), 'type' => 'video', 'path' => 'medias/clip.mp4', 'url' => 'https://example.com/clip.mp4', 'mime_type' => 'video/mp4', 'original_filename' => 'clip.mp4']];
     $post = seedChannelSettingsPost(Platform::Instagram, ContentType::InstagramReel, $video);
@@ -674,7 +674,7 @@ test('save and link never publishes a scheduled reel switched to share now', fun
     expect($post->fresh()->status)->toBe(Status::Draft);
 });
 
-test('save and link explains why a scheduled reel that cannot be saved stays open', function () {
+test('save and link explains why a scheduled reel that cannot be saved stays open', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Instagram, ContentType::InstagramReel);
     $post->update(['status' => Status::Scheduled, 'scheduled_at' => now()->addDay()]);
@@ -694,7 +694,7 @@ test('save and link explains why a scheduled reel that cannot be saved stays ope
     expect($post->fresh()->status)->toBe(Status::Scheduled);
 });
 
-test('save and link keeps a pending reel pending for a member who needs approval', function () {
+test('save and link keeps a pending reel pending for a member who needs approval', function (): void {
     fakeChannelSettingsApis();
     $video = [['id' => (string) Str::uuid(), 'type' => 'video', 'path' => 'medias/clip.mp4', 'url' => 'https://example.com/clip.mp4', 'mime_type' => 'video/mp4', 'original_filename' => 'clip.mp4']];
     $post = seedChannelSettingsPost(Platform::Instagram, ContentType::InstagramReel, $video);
@@ -713,7 +713,7 @@ test('save and link keeps a pending reel pending for a member who needs approval
     expect($post->fresh()->status)->toBe(Status::PendingApproval);
 });
 
-test('save and link asks an approver to decide on a pending reel first', function () {
+test('save and link asks an approver to decide on a pending reel first', function (): void {
     fakeChannelSettingsApis();
     $video = [['id' => (string) Str::uuid(), 'type' => 'video', 'path' => 'medias/clip.mp4', 'url' => 'https://example.com/clip.mp4', 'mime_type' => 'video/mp4', 'original_filename' => 'clip.mp4']];
     $post = seedChannelSettingsPost(Platform::Instagram, ContentType::InstagramReel, $video);
@@ -732,7 +732,7 @@ test('save and link asks an approver to decide on a pending reel first', functio
     expect($post->fresh()->status)->toBe(Status::PendingApproval);
 });
 
-test('save and link saves a draft reel as a draft before linking Facebook', function () {
+test('save and link saves a draft reel as a draft before linking Facebook', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Instagram, ContentType::InstagramReel);
 
@@ -748,7 +748,7 @@ test('save and link saves a draft reel as a draft before linking Facebook', func
     expect($post->fresh()->status)->toBe(Status::Draft);
 });
 
-test('the collaborators notice shows once in this browser', function () {
+test('the collaborators notice shows once in this browser', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Instagram, ContentType::InstagramReel);
 
@@ -772,7 +772,7 @@ test('the collaborators notice shows once in this browser', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('an invalid collaborator in any position shows its error', function () {
+test('an invalid collaborator in any position shows its error', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Instagram, ContentType::InstagramReel);
 
@@ -794,7 +794,7 @@ test('an invalid collaborator in any position shows its error', function () {
     expect(data_get($post->fresh()->meta, 'collaborators'))->toBeNull();
 });
 
-test('a picked track whose cover link expired gets a fresh cover from instagram', function () {
+test('a picked track whose cover link expired gets a fresh cover from instagram', function (): void {
     $freshCover = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7';
     Http::fake([config('trypost.platforms.instagram-facebook.graph_api').'/846373660299207*' => Http::response([
         'audio_id' => '846373660299207',
@@ -819,7 +819,7 @@ test('a picked track whose cover link expired gets a fresh cover from instagram'
     $page->assertNoJavaScriptErrors();
 });
 
-test('a picked track whose cover cannot be refreshed shows the music icon instead', function () {
+test('a picked track whose cover cannot be refreshed shows the music icon instead', function (): void {
     Http::fake([config('trypost.platforms.instagram-facebook.graph_api').'/846373660299207*' => Http::response(['error' => ['code' => 100]], 400)]);
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::InstagramFacebook, ContentType::InstagramReel);
@@ -838,7 +838,7 @@ test('a picked track whose cover cannot be refreshed shows the music icon instea
         ->assertSeeIn('@instagram-music-selected', 'Summer Song');
 });
 
-test('the instagram reel card picks music for an account connected through Facebook', function () {
+test('the instagram reel card picks music for an account connected through Facebook', function (): void {
     Http::fake([config('trypost.platforms.instagram-facebook.graph_api').'/ig_audio*' => Http::response(['audio' => [[
         'audio_id' => '1234567890',
         'title' => 'Summer Song',
@@ -897,7 +897,7 @@ test('the instagram reel card picks music for an account connected through Faceb
     ])->and($page->script('window.__trackLookups'))->toBe(0);
 });
 
-test('the instagram card counts hashtags down to five and warns past the limit', function () {
+test('the instagram card counts hashtags down to five and warns past the limit', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Instagram, ContentType::InstagramFeed);
     $id = $post->social_account_id;
@@ -931,7 +931,7 @@ test('the instagram card counts hashtags down to five and warns past the limit',
         ->assertNoJavaScriptErrors();
 });
 
-test('the mastodon content warning counts against the post', function () {
+test('the mastodon content warning counts against the post', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Mastodon, ContentType::MastodonPost);
     $id = $post->social_account_id;
@@ -950,7 +950,7 @@ test('the mastodon content warning counts against the post', function () {
     expect($post->fresh()->meta)->toEqual(['spoiler_text' => 'Spoilers']);
 });
 
-test('a duplicated followers-only mastodon post stays followers only', function () {
+test('a duplicated followers-only mastodon post stays followers only', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Mastodon, ContentType::MastodonPost);
     $post->update(['status' => Status::Draft, 'meta' => ['visibility' => 'private']]);
@@ -970,7 +970,7 @@ test('a duplicated followers-only mastodon post stays followers only', function 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a mastodon draft without a visibility asks for one until it is picked', function () {
+test('a mastodon draft without a visibility asks for one until it is picked', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Mastodon, ContentType::MastodonPost);
     $id = $post->social_account_id;
@@ -991,7 +991,7 @@ test('a mastodon draft without a visibility asks for one until it is picked', fu
     $page->assertNoJavaScriptErrors();
 });
 
-test('the threads card offers a topic and a ghost post drops the topic and the media tray', function () {
+test('the threads card offers a topic and a ghost post drops the topic and the media tray', function (): void {
     fakeChannelSettingsApis();
     config(['services.unsplash.access_key' => 'test-unsplash-key']);
     $post = seedChannelSettingsPost(Platform::Threads, ContentType::ThreadsPost);
@@ -1021,7 +1021,7 @@ test('the threads card offers a topic and a ghost post drops the topic and the m
     expect($post->fresh()->meta)->toEqual(['topic_tag' => 'laravel']);
 });
 
-test('a threads card with a link card can switch to a ghost post, which keeps the link and drops the card', function () {
+test('a threads card with a link card can switch to a ghost post, which keeps the link and drops the card', function (): void {
     $url = 'https://93.184.216.34/article';
     Http::fake([
         $url => Http::response('<meta property="og:title" content="Article card">'),
@@ -1047,7 +1047,7 @@ test('a threads card with a link card can switch to a ghost post, which keeps th
     expect($post->fresh()->content_type)->toBe(ContentType::ThreadsGhostPost);
 });
 
-test('a bluesky thread starts from the toolbar and stacks its replies under the post', function () {
+test('a bluesky thread starts from the toolbar and stacks its replies under the post', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Bluesky, ContentType::BlueskyPost);
     $id = $post->social_account_id;
@@ -1079,7 +1079,7 @@ test('a bluesky thread starts from the toolbar and stacks its replies under the 
     expect($post->fresh()->meta)->toEqual(['thread_replies' => [['text' => 'Third post', 'media' => []]]]);
 });
 
-test('a threads ghost post offers no thread', function () {
+test('a threads ghost post offers no thread', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Threads, ContentType::ThreadsPost);
     $id = $post->social_account_id;
@@ -1095,7 +1095,7 @@ test('a threads ghost post offers no thread', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a threads thread switched to a ghost post is held back with a warning until it is a thread again', function () {
+test('a threads thread switched to a ghost post is held back with a warning until it is a thread again', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Threads, ContentType::ThreadsPost);
     $id = $post->social_account_id;
@@ -1118,7 +1118,7 @@ test('a threads thread switched to a ghost post is held back with a warning unti
     $page->assertNoJavaScriptErrors();
 });
 
-test('a threads thread on an account connected before the replies permission asks to reconnect and stays a draft', function () {
+test('a threads thread on an account connected before the replies permission asks to reconnect and stays a draft', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Threads, ContentType::ThreadsPost);
     $post->socialAccount->update(['scopes' => ['threads_basic', 'threads_content_publish', 'threads_manage_insights']]);
@@ -1141,7 +1141,7 @@ test('a threads thread on an account connected before the replies permission ask
     $page->assertNoJavaScriptErrors();
 });
 
-test('a member who cannot manage channels is told an admin needs to reconnect, with no button', function () {
+test('a member who cannot manage channels is told an admin needs to reconnect, with no button', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Threads, ContentType::ThreadsPost);
     $post->socialAccount->update(['scopes' => ['threads_basic', 'threads_content_publish', 'threads_manage_insights']]);
@@ -1161,7 +1161,7 @@ test('a member who cannot manage channels is told an admin needs to reconnect, w
         ->assertNoJavaScriptErrors();
 });
 
-test('a thread reply of invisible characters is empty like on the server', function () {
+test('a thread reply of invisible characters is empty like on the server', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Bluesky, ContentType::BlueskyPost);
 
@@ -1176,7 +1176,7 @@ test('a thread reply of invisible characters is empty like on the server', funct
     $page->assertNoJavaScriptErrors();
 });
 
-test('a server error on a thread reply shows under that reply', function () {
+test('a server error on a thread reply shows under that reply', function (): void {
     fakeChannelSettingsApis();
     app()->instance(ContentSanitizer::class, new class extends ContentSanitizer
     {
@@ -1201,7 +1201,7 @@ test('a server error on a thread reply shows under that reply', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a Mastodon reply keeps its media inside the preview, in line with its text', function () {
+test('a Mastodon reply keeps its media inside the preview, in line with its text', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Mastodon, ContentType::MastodonPost);
     $image = Media::factory()->ownedByPost($post)->create(['mime_type' => 'image/png']);
@@ -1228,7 +1228,7 @@ test('a Mastodon reply keeps its media inside the preview, in line with its text
     $page->assertNoJavaScriptErrors();
 });
 
-test('a thread reply shows its own media under it and keeps it on save', function () {
+test('a thread reply shows its own media under it and keeps it on save', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::X, ContentType::XPost);
     $id = $post->social_account_id;
@@ -1266,7 +1266,7 @@ test('a thread reply shows its own media under it and keeps it on save', functio
         ->and($post->fresh()->media)->toBe([]);
 });
 
-test('the mastodon preview hides the post behind its content warning on every post of the thread', function () {
+test('the mastodon preview hides the post behind its content warning on every post of the thread', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Mastodon, ContentType::MastodonPost);
     $post->update(['meta' => ['spoiler_text' => 'Spoilers', 'thread_replies' => [['text' => 'Hidden reply', 'media' => []]]]]);
@@ -1282,7 +1282,7 @@ test('the mastodon preview hides the post behind its content warning on every po
         ->assertNoJavaScriptErrors();
 });
 
-test('the mastodon preview marks every post of the thread with its visibility', function () {
+test('the mastodon preview marks every post of the thread with its visibility', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Mastodon, ContentType::MastodonPost);
     $post->update(['meta' => ['visibility' => 'private', 'thread_replies' => [['text' => 'Reply', 'media' => []]]]]);
@@ -1300,7 +1300,7 @@ test('the mastodon preview marks every post of the thread with its visibility', 
     $page->assertNoJavaScriptErrors();
 });
 
-test('an x thread starts from the toolbar and counts each reply against the account limit', function (array $accountMeta, int $limit) {
+test('an x thread starts from the toolbar and counts each reply against the account limit', function (array $accountMeta, int $limit): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::X, ContentType::XPost);
     $post->socialAccount->update(['meta' => [...(array) $post->socialAccount->meta, ...$accountMeta]]);
@@ -1325,7 +1325,7 @@ test('an x thread starts from the toolbar and counts each reply against the acco
     'premium account' => [['x_subscription_type' => 'Premium'], 25000],
 ]);
 
-test('the x card offers the ai-generated switch with its explanation and saves it', function () {
+test('the x card offers the ai-generated switch with its explanation and saves it', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::X, ContentType::XPost);
 
@@ -1341,7 +1341,7 @@ test('the x card offers the ai-generated switch with its explanation and saves i
     expect($post->fresh()->meta)->toEqual(['is_ai_generated' => true]);
 });
 
-test('a story with a stored thread can be saved to the schedule after removing its replies', function (Platform $platform, ContentType $type, string $warningKey) {
+test('a story with a stored thread can be saved to the schedule after removing its replies', function (Platform $platform, ContentType $type, string $warningKey): void {
     fakeChannelSettingsApis();
     $photo = [[
         'id' => (string) Str::uuid(),
@@ -1384,7 +1384,7 @@ test('a story with a stored thread can be saved to the schedule after removing i
     'Facebook' => [Platform::Facebook, ContentType::FacebookStory, 'posts.form.thread.unsupported'],
 ]);
 
-test('shift enter opens the next post of an x thread and backspace on an empty post folds it back', function () {
+test('shift enter opens the next post of an x thread and backspace on an empty post folds it back', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::X, ContentType::XPost);
     $id = $post->social_account_id;
@@ -1416,7 +1416,7 @@ test('shift enter opens the next post of an x thread and backspace on an empty p
         ->assertNoJavaScriptErrors();
 });
 
-test('arrow keys move between the posts of a thread from the end and the start of each one', function () {
+test('arrow keys move between the posts of a thread from the end and the start of each one', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::X, ContentType::XPost);
     $post->update(['content' => 'Root']);
@@ -1451,7 +1451,7 @@ test('arrow keys move between the posts of a thread from the end and the start o
     $page->assertNoJavaScriptErrors();
 });
 
-test('the preview scrolls to the thread post being edited', function () {
+test('the preview scrolls to the thread post being edited', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::X, ContentType::XPost);
     $post->update(['content' => str_repeat('Root post text. ', 40)]);
@@ -1471,7 +1471,7 @@ test('the preview scrolls to the thread post being edited', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('editing a scheduled post offers to move it back to drafts', function () {
+test('editing a scheduled post offers to move it back to drafts', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::X, ContentType::XPost);
     $post->update(['content' => 'Scheduled post', 'status' => Status::Scheduled, 'scheduled_at' => now()->addDays(2)]);
@@ -1487,7 +1487,7 @@ test('editing a scheduled post offers to move it back to drafts', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the google business preview shows no verified badge', function () {
+test('the google business preview shows no verified badge', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::GoogleBusiness, ContentType::GoogleBusinessPost);
 
@@ -1498,7 +1498,7 @@ test('the google business preview shows no verified badge', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a youtube video with neither text nor a title warns in its card until a title is set', function () {
+test('a youtube video with neither text nor a title warns in its card until a title is set', function (): void {
     fakeChannelSettingsApis();
     $video = [['id' => (string) Str::uuid(), 'type' => 'video', 'path' => 'medias/clip.mp4', 'url' => 'https://example.com/clip.mp4', 'mime_type' => 'video/mp4', 'original_filename' => 'clip.mp4']];
     $post = seedChannelSettingsPost(Platform::YouTube, ContentType::YouTubeShort, $video);
@@ -1516,7 +1516,7 @@ test('a youtube video with neither text nor a title warns in its card until a ti
         ->assertNoJavaScriptErrors();
 });
 
-test('the tiktok interactions read as full sentences and the compliance text lines up with the fields', function () {
+test('the tiktok interactions read as full sentences and the compliance text lines up with the fields', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::TikTok, ContentType::TikTokVideo);
 
@@ -1541,7 +1541,7 @@ test('the tiktok interactions read as full sentences and the compliance text lin
     $page->assertNoJavaScriptErrors();
 });
 
-test('tiktok has no post type choice: photos make a photo post and a video a video post', function () {
+test('tiktok has no post type choice: photos make a photo post and a video a video post', function (): void {
     fakeChannelSettingsApis();
     $photos = collect(range(1, 2))->map(fn (int $index): array => ['id' => (string) Str::uuid(), 'type' => 'image', 'path' => "medias/photo-{$index}.jpg", 'url' => "https://example.com/photo-{$index}.jpg", 'mime_type' => 'image/jpeg', 'original_filename' => "photo-{$index}.jpg"])->all();
     $post = seedChannelSettingsPost(Platform::TikTok, ContentType::TikTokVideo, $photos);
@@ -1565,7 +1565,7 @@ test('tiktok has no post type choice: photos make a photo post and a video a vid
     $page->assertNoJavaScriptErrors();
 });
 
-test('tiktok takes photos or a single video, never both, and says so in its card', function (array $kinds, string $warning, array $params) {
+test('tiktok takes photos or a single video, never both, and says so in its card', function (array $kinds, string $warning, array $params): void {
     fakeChannelSettingsApis();
     $media = collect($kinds)->map(fn (string $kind, int $index): array => $kind === 'image'
         ? ['id' => (string) Str::uuid(), 'type' => 'image', 'path' => "medias/photo-{$index}.jpg", 'url' => "https://example.com/photo-{$index}.jpg", 'mime_type' => 'image/jpeg', 'original_filename' => "photo-{$index}.jpg"]
@@ -1583,7 +1583,7 @@ test('tiktok takes photos or a single video, never both, and says so in its card
     'two videos' => [['video', 'video'], 'max_files_exceeded', ['max' => '1', 'current' => '2']],
 ]);
 
-test('every action on a media tile shows its name in a tooltip', function () {
+test('every action on a media tile shows its name in a tooltip', function (): void {
     fakeChannelSettingsApis();
     $media = collect(range(1, 2))->map(fn (int $index): array => ['id' => (string) Str::uuid(), 'type' => 'image', 'path' => "medias/photo-{$index}.jpg", 'url' => "https://example.com/photo-{$index}.jpg", 'mime_type' => 'image/jpeg', 'original_filename' => "photo-{$index}.jpg"])->all();
     $post = seedChannelSettingsPost(Platform::Instagram, ContentType::InstagramFeed, $media);
@@ -1611,7 +1611,7 @@ test('every action on a media tile shows its name in a tooltip', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the tiktok preview shows a photo on black, with no blurred fill around it', function () {
+test('the tiktok preview shows a photo on black, with no blurred fill around it', function (): void {
     fakeChannelSettingsApis();
     $photo = [['id' => (string) Str::uuid(), 'type' => 'image', 'path' => 'medias/photo.jpg', 'url' => 'https://example.com/photo.jpg', 'mime_type' => 'image/jpeg', 'original_filename' => 'photo.jpg']];
     $post = seedChannelSettingsPost(Platform::TikTok, ContentType::TikTokPhoto, $photo);
@@ -1624,7 +1624,7 @@ test('the tiktok preview shows a photo on black, with no blurred fill around it'
     $page->assertNoJavaScriptErrors();
 });
 
-test('the google business event times follow the user clock and pick from a list', function (TimeFormat $format, string $typed, string $shown, string $typedShown) {
+test('the google business event times follow the user clock and pick from a list', function (TimeFormat $format, string $typed, string $shown, string $typedShown): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::GoogleBusiness, ContentType::GoogleBusinessPost);
     auth()->user()->update(['time_format' => $format]);
@@ -1658,7 +1658,7 @@ test('the google business event times follow the user clock and pick from a list
     '12h' => [TimeFormat::TwelveHour, '9 pm', '6:30 PM', '9:00 PM'],
 ]);
 
-test('the facebook preview lays several photos out as the feed collage, not stacked', function (int $count, array $spans, ?string $more) {
+test('the facebook preview lays several photos out as the feed collage, not stacked', function (int $count, array $spans, ?string $more): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Facebook, ContentType::FacebookPost);
     $images = Media::factory()->count($count)->temporaryUpload($post->workspace)->create(['mime_type' => 'image/png']);
@@ -1685,7 +1685,7 @@ test('the facebook preview lays several photos out as the feed collage, not stac
     'seven: +2 on the last tile' => [7, [3, 3, 2, 2, 2], '+2'],
 ]);
 
-test('every character counter in the composer shares one design', function (Platform $platform, ContentType $contentType, string $counter) {
+test('every character counter in the composer shares one design', function (Platform $platform, ContentType $contentType, string $counter): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost($platform, $contentType);
     $testId = str_replace('{id}', $post->social_account_id, $counter);
@@ -1728,7 +1728,7 @@ test('every character counter in the composer shares one design', function (Plat
     'characters left' => [Platform::X, ContentType::XPost, 'composer-char-count-{id}'],
 ]);
 
-test('a failed instagram music search says so and lets the picker close', function () {
+test('a failed instagram music search says so and lets the picker close', function (): void {
     Http::fake([config('trypost.platforms.instagram-facebook.graph_api').'/ig_audio*' => Http::response(['error' => ['code' => 2]], 500)]);
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::InstagramFacebook, ContentType::InstagramReel);
@@ -1746,7 +1746,7 @@ test('a failed instagram music search says so and lets the picker close', functi
     $page->assertNoJavaScriptErrors();
 });
 
-test('searching instagram music asks instagram once the typing stops', function () {
+test('searching instagram music asks instagram once the typing stops', function (): void {
     $graph = config('trypost.platforms.instagram-facebook.graph_api');
     Http::fake(["{$graph}/ig_audio*" => fn (Request $request) => Http::response(['audio' => str_contains($request->url(), 'search_query=grudge')
         ? [['audio_id' => 'audio-grudge', 'title' => 'Grudge', 'display_artist' => 'Tash']]
@@ -1772,7 +1772,7 @@ test('searching instagram music asks instagram once the typing stops', function 
         ->and($musicSearches->first())->toContain('search_query=grudge');
 });
 
-test('the picked track plays and pauses from its card and can be removed', function () {
+test('the picked track plays and pauses from its card and can be removed', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::InstagramFacebook, ContentType::InstagramReel);
     $post->update(['meta' => ['audio' => [
@@ -1803,7 +1803,7 @@ test('the picked track plays and pauses from its card and can be removed', funct
     expect(data_get($post->fresh()->meta, 'audio'))->toBeNull();
 });
 
-test('a trial reel shows its explanation under the options and its badge on the preview', function () {
+test('a trial reel shows its explanation under the options and its badge on the preview', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Instagram, ContentType::InstagramReel);
     $post->update(['meta' => ['trial_graduation' => 'MANUAL']]);
@@ -1816,7 +1816,7 @@ test('a trial reel shows its explanation under the options and its badge on the 
         ->assertNoJavaScriptErrors();
 });
 
-test('collaborators added on the instagram card are saved with the post', function () {
+test('collaborators added on the instagram card are saved with the post', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Instagram, ContentType::InstagramReel);
 
@@ -1837,7 +1837,7 @@ test('collaborators added on the instagram card are saved with the post', functi
     expect(data_get($post->fresh()->meta, 'collaborators'))->toBe(['alice', 'bob']);
 });
 
-test('a collaborator typed without pressing Enter is added when the field loses focus and saved with the post', function () {
+test('a collaborator typed without pressing Enter is added when the field loses focus and saved with the post', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Instagram, ContentType::InstagramReel);
 
@@ -1851,7 +1851,7 @@ test('a collaborator typed without pressing Enter is added when the field loses 
     expect(data_get($post->fresh()->meta, 'collaborators'))->toBe(['alice']);
 });
 
-test('playing the reel preview video plays the picked track at the chosen music volume and pausing it stops the track', function () {
+test('playing the reel preview video plays the picked track at the chosen music volume and pausing it stops the track', function (): void {
     fakeChannelSettingsApis();
     $video = [['id' => (string) Str::uuid(), 'type' => 'video', 'path' => 'medias/clip.mp4', 'url' => 'https://example.com/clip.mp4', 'mime_type' => 'video/mp4', 'original_filename' => 'clip.mp4']];
     $post = seedChannelSettingsPost(Platform::InstagramFacebook, ContentType::InstagramReel, $video);
@@ -1902,7 +1902,7 @@ test('playing the reel preview video plays the picked track at the chosen music 
     $page->assertNoJavaScriptErrors();
 });
 
-test('playing the picked track from its card plays the music only and leaves the reel preview video still', function () {
+test('playing the picked track from its card plays the music only and leaves the reel preview video still', function (): void {
     fakeChannelSettingsApis();
     $video = [['id' => (string) Str::uuid(), 'type' => 'video', 'path' => 'medias/clip.mp4', 'url' => 'https://example.com/clip.mp4', 'mime_type' => 'video/mp4', 'original_filename' => 'clip.mp4']];
     $post = seedChannelSettingsPost(Platform::InstagramFacebook, ContentType::InstagramReel, $video);
@@ -1936,7 +1936,7 @@ test('playing the picked track from its card plays the music only and leaves the
     $page->assertNoJavaScriptErrors();
 });
 
-test('a collaborator link shows the link cursor of a link that opens a new tab', function () {
+test('a collaborator link shows the link cursor of a link that opens a new tab', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::Instagram, ContentType::InstagramReel);
     $post->update(['meta' => ['collaborators' => ['alice']]]);
@@ -1949,7 +1949,7 @@ test('a collaborator link shows the link cursor of a link that opens a new tab',
     $page->assertNoJavaScriptErrors();
 });
 
-test('shift enter in an earlier post of an x thread opens the new post right below it', function () {
+test('shift enter in an earlier post of an x thread opens the new post right below it', function (): void {
     fakeChannelSettingsApis();
     $post = seedChannelSettingsPost(Platform::X, ContentType::XPost);
     $post->update(['content' => 'Root', 'meta' => ['thread_replies' => [['text' => 'Second tweet', 'media' => []], ['text' => 'Third tweet', 'media' => []]]]]);

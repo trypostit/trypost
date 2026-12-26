@@ -14,7 +14,7 @@ use App\Models\User;
 use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->now = CarbonImmutable::now('UTC')->startOfDay()->addHours(12);
     $this->travelTo($this->now);
     $this->admin = admin();
@@ -27,7 +27,7 @@ function revenueTotalsByKind(array $revenue): array
     return collect($revenue['kinds'])->mapWithKeys(fn (array $kind): array => [$kind['key'] => collect($kind['cents_by_day'])->sum()])->all();
 }
 
-test('splits what was paid into new subscriptions, renewals, plan changes, balance top-ups and other, in dollars', function () {
+test('splits what was paid into new subscriptions, renewals, plan changes, balance top-ups and other, in dollars', function (): void {
     Invoice::factory()->create(['stripe_subscription_id' => 'sub_old', 'paid_at' => $this->now->subMonths(2)]);
     Invoice::factory()->create(['stripe_subscription_id' => 'sub_old', 'paid_at' => $this->now->subDay()]);
     Invoice::factory()->create(['stripe_subscription_id' => 'sub_old', 'billing_reason' => BillingReason::SubscriptionUpdate, 'amount_paid_usd' => 500, 'paid_at' => $this->now->subDay()]);
@@ -43,7 +43,7 @@ test('splits what was paid into new subscriptions, renewals, plan changes, balan
         ->and(collect($revenue['plans'])->pluck('label'))->toContain('Balance top-up');
 });
 
-test('a subscription opened by a free invoice is new on its first paid one', function () {
+test('a subscription opened by a free invoice is new on its first paid one', function (): void {
     Invoice::factory()->create(['stripe_subscription_id' => 'sub_trial', 'billing_reason' => BillingReason::SubscriptionCreate, 'amount_paid' => 0, 'amount_paid_usd' => 0, 'paid_at' => $this->now->subDays(14)]);
     Invoice::factory()->create(['stripe_subscription_id' => 'sub_trial', 'paid_at' => $this->now]);
 
@@ -52,7 +52,7 @@ test('a subscription opened by a free invoice is new on its first paid one', fun
     expect(revenueTotalsByKind($revenue))->toMatchArray(['new' => 1900, 'renewal' => 0]);
 });
 
-test('payments are split by plan and interval, offer and country, the largest first', function () {
+test('payments are split by plan and interval, offer and country, the largest first', function (): void {
     $offer = Offer::factory()->create();
     $plan = Plan::query()->where('slug', Slug::Socials)->firstOrFail();
     Invoice::factory()->create(['plan_id' => $plan->id, 'interval' => Interval::Monthly, 'offer_id' => $offer->id, 'customer_country' => 'BR', 'amount_paid_usd' => 100]);
@@ -65,7 +65,7 @@ test('payments are split by plan and interval, offer and country, the largest fi
         ->and(collect($revenue['countries'])->pluck('code')->all())->toBe([null, 'BR']);
 });
 
-test("a payment counts on the admin's own day", function () {
+test("a payment counts on the admin's own day", function (): void {
     Invoice::factory()->create(['paid_at' => $this->now->addDay()->startOfDay()->addHour()]);
 
     $revenue = BuildRevenue::execute(new DateRange($this->now->subDays(6), $this->now, timezone: 'America/Sao_Paulo'));
@@ -74,7 +74,7 @@ test("a payment counts on the admin's own day", function () {
         ->and(collect($revenue['kinds'])->firstWhere('key', 'new')['cents_by_day'])->toBe([0, 0, 0, 0, 0, 0, 1900]);
 });
 
-test('a refund counts below zero on the day it was made, against the period before', function () {
+test('a refund counts below zero on the day it was made, against the period before', function (): void {
     Invoice::factory()->create(['paid_at' => $this->now->subDays(10), 'stripe_subscription_id' => 'sub_a']);
     Invoice::factory()->refunded(1900)->create(['paid_at' => $this->now->subDays(9), 'stripe_subscription_id' => 'sub_b', 'refunded_at' => $this->now->subDay()]);
     Invoice::factory()->create(['paid_at' => $this->now, 'stripe_subscription_id' => 'sub_a']);
@@ -86,7 +86,7 @@ test('a refund counts below zero on the day it was made, against the period befo
         ->and($revenue['changes'])->toMatchArray(['gross_cents' => -50.0, 'refunds_cents' => null]);
 });
 
-test('the revenue page shows the chart and the breakdowns', function () {
+test('the revenue page shows the chart and the breakdowns', function (): void {
     Invoice::factory()->create(['customer_country' => 'BR']);
 
     $this->actingAs($this->admin)
@@ -99,7 +99,7 @@ test('the revenue page shows the chart and the breakdowns', function () {
             ->where('revenue.plans.0.label', 'No plan'));
 });
 
-test('a user who is not an admin cannot see the revenue', function () {
+test('a user who is not an admin cannot see the revenue', function (): void {
     $this->actingAs(User::factory()->create())
         ->get(route('admin.billing.revenue.index'))
         ->assertForbidden();

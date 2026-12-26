@@ -25,13 +25,13 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
     $this->post = Post::factory()->draft()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
     $this->unauthorized = (new AuthorizationException)->getMessage();
 });
 
-test('a note added on the web, the api and mcp is stored the same way with the author', function () {
+test('a note added on the web, the api and mcp is stored the same way with the author', function (): void {
     $this->actingAs($this->user)->postJson(route('app.posts.notes.store', $this->post), ['body' => 'Web note'])->assertCreated();
     auth()->forgetGuards();
 
@@ -54,7 +54,7 @@ test('a note added on the web, the api and mcp is stored the same way with the a
     ]);
 });
 
-test('the api and mcp store a mention by its id in lower case, drop one of someone outside and return the names', function () {
+test('the api and mcp store a mention by its id in lower case, drop one of someone outside and return the names', function (): void {
     $teammate = workspaceMember($this->workspace, 'member', ['name' => 'Bia Lima']);
     $outsider = workspaceOutsider($this->workspace);
     $upperId = Str::upper($teammate->id);
@@ -78,7 +78,7 @@ test('the api and mcp store a mention by its id in lower case, drop one of someo
         ->and($notes->map(fn (PostNote $note): array => $note->mentions()->pluck('users.id')->all())->all())->toBe([[$teammate->id], [$teammate->id]]);
 });
 
-test('the api and mcp note lists paginate newest first with the app page size and expose only safe author fields', function () {
+test('the api and mcp note lists paginate newest first with the app page size and expose only safe author fields', function (): void {
     config(['app.pagination.default' => 2]);
     $notes = collect(range(1, 3))->map(fn (int $minutes): PostNote => PostNote::factory()->create([
         'post_id' => $this->post->id,
@@ -104,7 +104,7 @@ test('the api and mcp note lists paginate newest first with the app page size an
         ->and(array_keys($first->json('data.0.author')))->toBe(['id', 'name', 'photo_url']);
 });
 
-test('the web and the api show one note the same way, with its mentions and reactions', function () {
+test('the web and the api show one note the same way, with its mentions and reactions', function (): void {
     $teammate = workspaceMember($this->workspace, 'member', ['name' => 'Bia Lima']);
     $note = PostNote::factory()->create(['post_id' => $this->post->id, 'user_id' => $this->user->id, 'body' => "Ask @[user:{$teammate->id}]"]);
     $note->mentions()->attach($teammate);
@@ -122,7 +122,7 @@ test('the web and the api show one note the same way, with its mentions and reac
     }
 });
 
-test('the author edits and deletes their own note through the api and mcp', function () {
+test('the author edits and deletes their own note through the api and mcp', function (): void {
     $apiNote = PostNote::factory()->create(['post_id' => $this->post->id, 'user_id' => $this->user->id]);
     $mcpNote = PostNote::factory()->create(['post_id' => $this->post->id, 'user_id' => $this->user->id]);
 
@@ -142,7 +142,7 @@ test('the author edits and deletes their own note through the api and mcp', func
     expect(PostNote::query()->count())->toBe(0);
 });
 
-test('only the author may edit or delete a note, on the web, the api and mcp', function () {
+test('only the author may edit or delete a note, on the web, the api and mcp', function (): void {
     $admin = workspaceMember($this->workspace, 'admin');
     $note = PostNote::factory()->create(['post_id' => $this->post->id, 'user_id' => $this->user->id, 'body' => 'Original']);
     $adminToken = passportToken($admin, $this->workspace);
@@ -162,7 +162,7 @@ test('only the author may edit or delete a note, on the web, the api and mcp', f
     expect($note->fresh()->body)->toBe('Original');
 });
 
-test('a note of another post is not found on the web, the api and mcp', function () {
+test('a note of another post is not found on the web, the api and mcp', function (): void {
     $otherPost = Post::factory()->draft()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
     $note = PostNote::factory()->create(['post_id' => $otherPost->id, 'user_id' => $this->user->id, 'body' => 'Original']);
 
@@ -183,7 +183,7 @@ test('a note of another post is not found on the web, the api and mcp', function
     expect($note->fresh()->body)->toBe('Original');
 });
 
-test('a post of another workspace is not found on the web, the api and mcp', function () {
+test('a post of another workspace is not found on the web, the api and mcp', function (): void {
     $other = parityContext();
     $foreignPost = Post::factory()->draft()->create(['workspace_id' => $other['workspace']->id, 'user_id' => $other['user']->id]);
     $foreignNote = PostNote::factory()->create(['post_id' => $foreignPost->id, 'user_id' => $other['user']->id, 'body' => 'Original']);
@@ -231,7 +231,7 @@ test('a post of another workspace is not found on the web, the api and mcp', fun
         ->and(PostNoteReaction::query()->count())->toBe(0);
 });
 
-test('a member who cannot see another member pending request gets not found on the web and mcp, while the requester reads it', function () {
+test('a member who cannot see another member pending request gets not found on the web and mcp, while the requester reads it', function (): void {
     $requester = workspaceMember($this->workspace, 'approval');
     $bystander = workspaceMember($this->workspace, 'approval');
     $pending = Post::factory()->create([
@@ -253,7 +253,7 @@ test('a member who cannot see another member pending request gets not found on t
     expect(PostNote::query()->where('post_id', $pending->id)->count())->toBe(1);
 });
 
-test('the web, the api and mcp refuse the same note bodies', function () {
+test('the web, the api and mcp refuse the same note bodies', function (): void {
     $note = PostNote::factory()->create(['post_id' => $this->post->id, 'user_id' => $this->user->id, 'body' => 'Original']);
 
     foreach ([[], ['body' => ''], ['body' => str_repeat('a', 2001)], ['body' => ['array']]] as $payload) {
@@ -271,7 +271,7 @@ test('the web, the api and mcp refuse the same note bodies', function () {
     expect(PostNote::query()->pluck('body')->all())->toBe(['Original']);
 });
 
-test('the mcp note tools refuse ids that are not uuids with a validation error', function () {
+test('the mcp note tools refuse ids that are not uuids with a validation error', function (): void {
     $note = PostNote::factory()->create(['post_id' => $this->post->id, 'user_id' => $this->user->id]);
 
     TryPostServer::actingAs($this->user)->tool(ListPostNotesTool::class, ['post_id' => 'not-a-uuid'])->assertHasErrors()->assertDontSee('SQLSTATE');
@@ -283,7 +283,7 @@ test('the mcp note tools refuse ids that are not uuids with a validation error',
     expect($note->fresh())->not->toBeNull();
 });
 
-test('a user outside the workspace cannot read or add notes on the web or mcp', function () {
+test('a user outside the workspace cannot read or add notes on the web or mcp', function (): void {
     $outsider = workspaceOutsider($this->workspace);
 
     $this->actingAs($outsider)->get(route('app.posts.index', ['notes' => $this->post->id]))->assertForbidden();
@@ -295,7 +295,7 @@ test('a user outside the workspace cannot read or add notes on the web or mcp', 
     expect(PostNote::query()->count())->toBe(0);
 });
 
-test('a note added through the api on a pending request emails the requester and mentions only those who see it', function () {
+test('a note added through the api on a pending request emails the requester and mentions only those who see it', function (): void {
     Mail::fake();
     $requester = workspaceMember($this->workspace, 'approval');
     $bystander = workspaceMember($this->workspace, 'approval');
@@ -315,7 +315,7 @@ test('a note added through the api on a pending request emails the requester and
         ->and(noteRecipients(PostNoteMentioned::class))->toBe([$approver->email]);
 });
 
-test('a note added through mcp by the requester on their pending request mentions only the approvers', function () {
+test('a note added through mcp by the requester on their pending request mentions only the approvers', function (): void {
     Mail::fake();
     $requester = workspaceMember($this->workspace, 'approval');
     $bystander = workspaceMember($this->workspace, 'approval');
@@ -336,7 +336,7 @@ test('a note added through mcp by the requester on their pending request mention
         ->and(noteRecipients(PostNoteMentioned::class))->toBe([$approver->email]);
 });
 
-test('a note added through mcp on a draft emails its participants', function () {
+test('a note added through mcp on a draft emails its participants', function (): void {
     Mail::fake();
     $member = workspaceMember($this->workspace, 'approval');
     workspaceMember($this->workspace);
@@ -347,7 +347,7 @@ test('a note added through mcp on a draft emails its participants', function () 
     expect(pendingNoteRecipients())->toBe([$member->email]);
 });
 
-test('reactions added and removed on the web, the api and mcp are stored once per member and emoji', function () {
+test('reactions added and removed on the web, the api and mcp are stored once per member and emoji', function (): void {
     Event::fake([PostNoteChanged::class]);
     $teammate = workspaceMember($this->workspace, 'admin');
     $note = PostNote::factory()->create(['post_id' => $this->post->id, 'user_id' => $teammate->id]);
@@ -385,7 +385,7 @@ test('reactions added and removed on the web, the api and mcp are stored once pe
     expect(PostNoteReaction::query()->count())->toBe(0);
 });
 
-test('the web, the api and mcp refuse a reaction that is not exactly one emoji', function () {
+test('the web, the api and mcp refuse a reaction that is not exactly one emoji', function (): void {
     $note = PostNote::factory()->create(['post_id' => $this->post->id, 'user_id' => $this->user->id]);
 
     $invalid = [
@@ -410,7 +410,7 @@ test('the web, the api and mcp refuse a reaction that is not exactly one emoji',
     expect(PostNoteReaction::query()->count())->toBe(0);
 });
 
-test('every kind of emoji is a reaction on the web, the api and mcp', function (string $emoji) {
+test('every kind of emoji is a reaction on the web, the api and mcp', function (string $emoji): void {
     $note = PostNote::factory()->create(['post_id' => $this->post->id, 'user_id' => $this->user->id]);
     $admin = workspaceMember($this->workspace, 'admin');
     $member = workspaceMember($this->workspace);
@@ -432,7 +432,7 @@ test('every kind of emoji is a reaction on the web, the api and mcp', function (
     'keycap' => '1️⃣',
 ]);
 
-test('taking back a reaction you do not have changes nothing on the web, the api and mcp', function () {
+test('taking back a reaction you do not have changes nothing on the web, the api and mcp', function (): void {
     Event::fake([PostNoteChanged::class]);
     $teammate = workspaceMember($this->workspace);
     $note = PostNote::factory()->create(['post_id' => $this->post->id, 'user_id' => $teammate->id]);
@@ -450,7 +450,7 @@ test('taking back a reaction you do not have changes nothing on the web, the api
     Event::assertNotDispatched(PostNoteChanged::class);
 });
 
-test('reactions on a note of another post are not found on the web, the api and mcp', function () {
+test('reactions on a note of another post are not found on the web, the api and mcp', function (): void {
     $otherPost = Post::factory()->draft()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
     $note = PostNote::factory()->create(['post_id' => $otherPost->id, 'user_id' => $this->user->id]);
 
@@ -467,7 +467,7 @@ test('reactions on a note of another post are not found on the web, the api and 
     expect(PostNoteReaction::query()->count())->toBe(0);
 });
 
-test('a member who cannot see a pending request cannot read, react to its notes or list who to mention, on the web and mcp', function () {
+test('a member who cannot see a pending request cannot read, react to its notes or list who to mention, on the web and mcp', function (): void {
     $requester = workspaceMember($this->workspace, 'approval');
     $bystander = workspaceMember($this->workspace, 'approval');
     $pending = Post::factory()->create([
@@ -491,7 +491,7 @@ test('a member who cannot see a pending request cannot read, react to its notes 
     expect(PostNoteReaction::query()->count())->toBe(0);
 });
 
-test('an edit through the api and mcp emails only the teammates it mentions for the first time', function () {
+test('an edit through the api and mcp emails only the teammates it mentions for the first time', function (): void {
     Mail::fake();
     $alreadyMentioned = workspaceMember($this->workspace);
     $apiMention = workspaceMember($this->workspace);
@@ -514,7 +514,7 @@ test('an edit through the api and mcp emails only the teammates it mentions for 
         ->and(pendingNoteRecipients())->toBe([]);
 });
 
-test('the web, the api and mcp list the same people to mention: who sees the post, the viewer included', function () {
+test('the web, the api and mcp list the same people to mention: who sees the post, the viewer included', function (): void {
     $this->user->update(['name' => 'Diego Owner']);
     $requester = workspaceMember($this->workspace, 'approval', ['name' => 'Bia Requester']);
     workspaceMember($this->workspace, 'approval', ['name' => 'Caio Bystander']);

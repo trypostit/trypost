@@ -6,11 +6,11 @@ use App\Jobs\PostHog\SyncAccountPublishingActivity;
 use App\Models\Account;
 use Illuminate\Support\Facades\Bus;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
 });
 
-test('command queues publishing activity for every existing account', function () {
+test('command queues publishing activity for every existing account', function (): void {
     $accounts = Account::factory()->count(3)->create();
     Bus::fake([SyncAccountPublishingActivity::class]);
 
@@ -28,7 +28,7 @@ test('command queues publishing activity for every existing account', function (
     }
 });
 
-test('command does not queue jobs when PostHog is disabled', function () {
+test('command does not queue jobs when PostHog is disabled', function (): void {
     config(['services.posthog.enabled' => false]);
     Account::factory()->create();
     Bus::fake([SyncAccountPublishingActivity::class]);

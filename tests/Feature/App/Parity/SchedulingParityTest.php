@@ -54,7 +54,7 @@ function schedulingParityDraft(SocialAccount $account, string $workspaceId, stri
     return Post::factory()->forAccount($account, ContentType::LinkedInPost)->draft()->create(['workspace_id' => $workspaceId, 'user_id' => $userId, 'content' => 'Parity draft']);
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
     $this->account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -67,7 +67,7 @@ beforeEach(function () {
     $this->destination = ['social_account_id' => $this->account->id, 'content_type' => 'linkedin_post'];
 });
 
-test('queue next through the api and the mcp batch tool takes the first two free slots', function () {
+test('queue next through the api and the mcp batch tool takes the first two free slots', function (): void {
     $this->withHeaders(parityApi($this->token))->postJson(route('api.posts.store'), [
         'content' => 'From the API',
         'status' => 'scheduled',
@@ -90,7 +90,7 @@ test('queue next through the api and the mcp batch tool takes the first two free
         ->and($posts[0]->scheduled_at->lt($posts[1]->scheduled_at))->toBeTrue();
 });
 
-test('queue top through the api and the mcp batch tool puts the new post first', function () {
+test('queue top through the api and the mcp batch tool puts the new post first', function (): void {
     $this->withHeaders(parityApi($this->token))->postJson(route('api.posts.store'), [
         'content' => 'Next from the API',
         'status' => 'scheduled',
@@ -118,7 +118,7 @@ test('queue top through the api and the mcp batch tool puts the new post first',
         ->and($ordered)->toHaveCount(3);
 });
 
-test('a custom time scheduled through the api and the mcp batch tool is stored the same way', function () {
+test('a custom time scheduled through the api and the mcp batch tool is stored the same way', function (): void {
     $when = Carbon::now()->addDays(3)->startOfHour()->utc();
 
     $this->withHeaders(parityApi($this->token))->postJson(route('api.posts.store'), [
@@ -144,7 +144,7 @@ test('a custom time scheduled through the api and the mcp batch tool is stored t
         ->and($posts[1]->scheduled_at->equalTo($when))->toBeTrue();
 });
 
-test('the single-post mcp create tool queues next like the api', function () {
+test('the single-post mcp create tool queues next like the api', function (): void {
     $this->withHeaders(parityApi($this->token))->postJson(route('api.posts.store'), [
         'content' => 'Queued via API',
         'status' => 'scheduled',
@@ -168,7 +168,7 @@ test('the single-post mcp create tool queues next like the api', function () {
         ->and($viaApi->scheduled_at->lt($viaMcp->scheduled_at))->toBeTrue();
 });
 
-test('a custom time scheduled through the api and the single-post mcp create tool is stored the same way', function () {
+test('a custom time scheduled through the api and the single-post mcp create tool is stored the same way', function (): void {
     $when = Carbon::now()->addDays(3)->startOfHour()->utc();
 
     $this->withHeaders(parityApi($this->token))->postJson(route('api.posts.store'), [
@@ -194,7 +194,7 @@ test('a custom time scheduled through the api and the single-post mcp create too
         ->and($viaMcp->scheduled_at->equalTo($when))->toBeTrue();
 });
 
-test('queue with a custom time is refused with the same message by the api and the single-post mcp create tool', function () {
+test('queue with a custom time is refused with the same message by the api and the single-post mcp create tool', function (): void {
     $payload = [
         'content' => 'Both',
         'status' => 'scheduled',
@@ -213,7 +213,7 @@ test('queue with a custom time is refused with the same message by the api and t
     expect(Post::query()->where('workspace_id', $this->workspace->id)->count())->toBe(0);
 });
 
-test('scheduling an existing draft at a custom time through the api and the mcp update tool is stored the same way', function () {
+test('scheduling an existing draft at a custom time through the api and the mcp update tool is stored the same way', function (): void {
     $viaApi = schedulingParityDraft($this->account, $this->workspace->id, $this->user->id);
     $viaMcp = schedulingParityDraft($this->account, $this->workspace->id, $this->user->id);
     $when = Carbon::now()->addDays(2)->startOfHour()->utc();
@@ -235,7 +235,7 @@ test('scheduling an existing draft at a custom time through the api and the mcp 
         ->and($viaMcp->fresh()->scheduled_at->equalTo($when))->toBeTrue();
 });
 
-test('queueing an existing draft through the api, the mcp update tool and the mcp publish tool all take free slots', function () {
+test('queueing an existing draft through the api, the mcp update tool and the mcp publish tool all take free slots', function (): void {
     $viaApi = schedulingParityDraft($this->account, $this->workspace->id, $this->user->id);
     $viaUpdate = schedulingParityDraft($this->account, $this->workspace->id, $this->user->id);
     $viaPublish = schedulingParityDraft($this->account, $this->workspace->id, $this->user->id);
@@ -263,7 +263,7 @@ test('queueing an existing draft through the api, the mcp update tool and the mc
         ->and($posts->pluck('scheduled_at')->map->toIso8601String()->unique()->all())->toHaveCount(3);
 });
 
-test('publishing at a custom time through the api and the mcp publish tool is stored the same way', function () {
+test('publishing at a custom time through the api and the mcp publish tool is stored the same way', function (): void {
     $viaApi = schedulingParityDraft($this->account, $this->workspace->id, $this->user->id);
     $viaMcp = schedulingParityDraft($this->account, $this->workspace->id, $this->user->id);
     $when = Carbon::now()->addDays(4)->startOfHour()->utc();
@@ -281,7 +281,7 @@ test('publishing at a custom time through the api and the mcp publish tool is st
     expect(schedulingParitySnapshot($viaApi->fresh()))->toEqual(schedulingParitySnapshot($viaMcp->fresh()));
 });
 
-test('queue_slot stores a queue post in that free slot on the api and the mcp tool', function () {
+test('queue_slot stores a queue post in that free slot on the api and the mcp tool', function (): void {
     $slots = collect($this->withHeaders(parityApi($this->token))->getJson(route('api.channels.queue.slots', $this->account))->assertOk()->json('slots'));
 
     $this->withHeaders(parityApi($this->token))->postJson(route('api.posts.store'), [
@@ -306,7 +306,7 @@ test('queue_slot stores a queue post in that free slot on the api and the mcp to
         ->and($posts->pluck('status')->unique()->all())->toBe([Status::Scheduled]);
 });
 
-test('queue_slot on a slot already taken is refused with the web message on the api and the mcp tool', function () {
+test('queue_slot on a slot already taken is refused with the web message on the api and the mcp tool', function (): void {
     $slot = $this->withHeaders(parityApi($this->token))->getJson(route('api.channels.queue.slots', $this->account))->assertOk()->json('slots.1');
     $payload = ['content' => 'Slot', 'status' => 'scheduled', 'queue_slot' => $slot, ...$this->destination];
 
@@ -321,7 +321,7 @@ test('queue_slot on a slot already taken is refused with the web message on the 
     expect(Post::query()->where('workspace_id', $this->workspace->id)->count())->toBe(1);
 });
 
-test('queue_slot at an instant that is not a free slot is refused', function () {
+test('queue_slot at an instant that is not a free slot is refused', function (): void {
     $this->withHeaders(parityApi($this->token))->postJson(route('api.posts.store'), [
         'content' => 'Off schedule',
         'status' => 'scheduled',
@@ -332,7 +332,7 @@ test('queue_slot at an instant that is not a free slot is refused', function () 
     expect(Post::query()->where('workspace_id', $this->workspace->id)->count())->toBe(0);
 });
 
-test('queue_slot is refused with queue or without status scheduled', function () {
+test('queue_slot is refused with queue or without status scheduled', function (): void {
     $slot = $this->withHeaders(parityApi($this->token))->getJson(route('api.channels.queue.slots', $this->account))->assertOk()->json('slots.0');
 
     $this->withHeaders(parityApi($this->token))->postJson(route('api.posts.store'), [
@@ -343,7 +343,7 @@ test('queue_slot is refused with queue or without status scheduled', function ()
     ])->assertUnprocessable()->assertJsonValidationErrors(['queue_slot']);
 });
 
-test('a member who needs approval creating at a queue_slot holds the slot as a pending request', function () {
+test('a member who needs approval creating at a queue_slot holds the slot as a pending request', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
     $slot = $this->withHeaders(parityApi($this->token))->getJson(route('api.channels.queue.slots', $this->account))->assertOk()->json('slots.0');
     auth()->forgetGuards();
@@ -363,7 +363,7 @@ test('a member who needs approval creating at a queue_slot holds the slot as a p
         ->and($free->contains($slot))->toBeFalse();
 });
 
-test('publishing a draft through mcp refuses a time past the 2038-01-19 ceiling like the api', function () {
+test('publishing a draft through mcp refuses a time past the 2038-01-19 ceiling like the api', function (): void {
     $draft = schedulingParityDraft($this->account, $this->workspace->id, $this->user->id);
 
     $this->withHeaders(parityApi($this->token))
@@ -380,7 +380,7 @@ test('publishing a draft through mcp refuses a time past the 2038-01-19 ceiling 
         ->and($draft->fresh()->status)->toBe(Status::Draft);
 });
 
-test('the posting schedule reads the same on the web settings page, the api and the mcp tool', function () {
+test('the posting schedule reads the same on the web settings page, the api and the mcp tool', function (): void {
     $this->account->update(['timezone' => 'America/Sao_Paulo', 'posting_goal' => 7]);
     $expected = ChannelPostingScheduleResource::make($this->account->fresh())->resolve();
 
@@ -404,7 +404,7 @@ test('the posting schedule reads the same on the web settings page, the api and 
         ->and($api['posting_schedule'])->toHaveCount(7);
 });
 
-test('a channel without a schedule reads a null schedule', function () {
+test('a channel without a schedule reads a null schedule', function (): void {
     $bare = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X, 'posting_schedule' => null]);
 
     $this->withHeaders(parityApi($this->token))->getJson(route('api.channels.posting-schedule.show', $bare))
@@ -414,7 +414,7 @@ test('a channel without a schedule reads a null schedule', function () {
         ->assertOk()->assertExactJson(['slots' => []]);
 });
 
-test('the posting schedule and free slots of a foreign channel are refused on the api and mcp', function () {
+test('the posting schedule and free slots of a foreign channel are refused on the api and mcp', function (): void {
     $foreign = SocialAccount::factory()->create(['workspace_id' => Workspace::factory()->create()->id, 'platform' => Platform::LinkedIn]);
 
     $this->withHeaders(parityApi($this->token))->getJson(route('api.channels.posting-schedule.show', $foreign))->assertNotFound();
@@ -426,7 +426,7 @@ test('the posting schedule and free slots of a foreign channel are refused on th
     TryPostServer::actingAs($this->user)->tool(ListFreeSlotsTool::class, ['account_id' => 'nope'])->assertHasErrors();
 });
 
-test('free slots skip a scheduled post and a pending queue request holding a slot, on the api and the mcp tool', function () {
+test('free slots skip a scheduled post and a pending queue request holding a slot, on the api and the mcp tool', function (): void {
     $slots = collect($this->account->posting_schedule->nextSlots(now()->addMinute(), 'UTC', 4));
 
     $scheduled = schedulingParityDraft($this->account, $this->workspace->id, $this->user->id);
@@ -448,7 +448,7 @@ test('free slots skip a scheduled post and a pending queue request holding a slo
     }
 });
 
-test('free slots stop at the queue horizon and every listed slot is accepted by move to slot on the api and the mcp tool', function () {
+test('free slots stop at the queue horizon and every listed slot is accepted by move to slot on the api and the mcp tool', function (): void {
     $this->account->update(['posting_schedule' => collect(range(0, 6))
         ->map(fn (int $day) => ['day' => $day, 'enabled' => $day === 2, 'times' => $day === 2 ? ['09:00'] : []])
         ->all()]);
@@ -478,7 +478,7 @@ test('free slots stop at the queue horizon and every listed slot is accepted by 
     TryPostServer::actingAs($this->user)->tool(MovePostToSlotTool::class, ['account_id' => $this->account->id, 'post_id' => $posts[1]->id, 'slot_at' => $secondLast])->assertOk();
 });
 
-test('free slots follow the channel time zone', function () {
+test('free slots follow the channel time zone', function (): void {
     $this->account->update(['timezone' => 'Asia/Tokyo']);
     $expected = collect($this->account->fresh()->posting_schedule->nextSlots(now()->addMinute(), 'Asia/Tokyo', 3))
         ->map(fn ($slot) => $slot->toIso8601ZuluString())->all();
@@ -504,7 +504,7 @@ function schedulingParityQueueOrder(SocialAccount $account): array
     return Post::query()->queuedOn($account->id, now())->orderBy('scheduled_at')->pluck('id')->all();
 }
 
-test('the next post in a full weekly schedule skips occupied and pending slots across batches', function () {
+test('the next post in a full weekly schedule skips occupied and pending slots across batches', function (): void {
     $this->travelTo(now('UTC')->startOfDay());
     $times = array_map(fn (int $hour): string => sprintf('%02d:00', $hour), range(0, 19));
     $schedule = PostingSchedule::fromArray(array_map(fn (int $day): array => ['day' => $day, 'enabled' => true, 'times' => $times], range(0, 6)));
@@ -539,7 +539,7 @@ test('the next post in a full weekly schedule skips occupied and pending slots a
         ->and($pending->fresh()->scheduled_at->toIso8601String())->toBe($slots[64]->toIso8601String());
 });
 
-test('reordering the queue through the web, the api and the mcp tool swaps the posts among their slots', function () {
+test('reordering the queue through the web, the api and the mcp tool swaps the posts among their slots', function (): void {
     [$a, $b, $c] = schedulingParityQueued($this->account, $this->workspace->id, $this->user->id, 3);
     $slots = collect([$a, $b, $c])->map->scheduled_at->map->toIso8601String()->all();
 
@@ -557,7 +557,7 @@ test('reordering the queue through the web, the api and the mcp tool swaps the p
         ->and(Post::query()->queuedOn($this->account->id, now())->orderBy('scheduled_at')->get()->map->scheduled_at->map->toIso8601String()->all())->toBe($slots);
 });
 
-test('a channel missing its publish permission keeps its occupied slots on the web, API and MCP', function () {
+test('a channel missing its publish permission keeps its occupied slots on the web, API and MCP', function (): void {
     [$first, $second] = schedulingParityQueued($this->account, $this->workspace->id, $this->user->id, 2);
     $this->account->update(['scopes' => ['openid']]);
     $order = ['post_ids' => [$second->id, $first->id]];
@@ -574,7 +574,7 @@ test('a channel missing its publish permission keeps its occupied slots on the w
     expect(schedulingParityQueueOrder($this->account))->toBe([$first->id, $second->id]);
 });
 
-test('reordering with ids that are not the head of the queue is refused with the web message on every surface', function () {
+test('reordering with ids that are not the head of the queue is refused with the web message on every surface', function (): void {
     [$a, $b, $c] = schedulingParityQueued($this->account, $this->workspace->id, $this->user->id, 3);
     $stale = [$b->id, $c->id];
 
@@ -592,7 +592,7 @@ test('reordering with ids that are not the head of the queue is refused with the
     expect(schedulingParityQueueOrder($this->account))->toBe([$a->id, $b->id, $c->id]);
 });
 
-test('moving a scheduled post onto a free slot through the web, the api and the mcp tool makes it a queue post there', function () {
+test('moving a scheduled post onto a free slot through the web, the api and the mcp tool makes it a queue post there', function (): void {
     $slots = collect($this->account->posting_schedule->nextSlots(now()->addMinute(), 'UTC', 6));
     $posts = collect(range(0, 2))->map(function (int $index): Post {
         $post = schedulingParityDraft($this->account, $this->workspace->id, $this->user->id);
@@ -627,7 +627,7 @@ function schedulingParityFailedPost(SocialAccount $account, string $workspaceId,
     ])->refresh();
 }
 
-test('moving a post failed for the daily limit onto a free slot reschedules it on the web, the api and the mcp tool', function () {
+test('moving a post failed for the daily limit onto a free slot reschedules it on the web, the api and the mcp tool', function (): void {
     $slots = collect($this->account->posting_schedule->nextSlots(now()->addMinute(), 'UTC', 6));
     $posts = collect(range(0, 2))->map(fn (): Post => schedulingParityFailedPost($this->account, $this->workspace->id, $this->user->id, ErrorCategory::DailyLimit));
 
@@ -650,7 +650,7 @@ test('moving a post failed for the daily limit onto a free slot reschedules it o
     }
 });
 
-test('moving a post failed for another reason onto a free slot is refused on every surface', function () {
+test('moving a post failed for another reason onto a free slot is refused on every surface', function (): void {
     $slot = $this->account->posting_schedule->nextSlots(now()->addMinute(), 'UTC', 2)[1]->toIso8601ZuluString();
     $post = schedulingParityFailedPost($this->account, $this->workspace->id, $this->user->id, ErrorCategory::Permission);
 
@@ -667,7 +667,7 @@ test('moving a post failed for another reason onto a free slot is refused on eve
         ->and($fresh->schedule_mode)->toBe(ScheduleMode::Custom);
 });
 
-test('moving a post onto a taken, pending-held or off-schedule slot, or another workspace post, is refused on every surface', function () {
+test('moving a post onto a taken, pending-held or off-schedule slot, or another workspace post, is refused on every surface', function (): void {
     $slots = collect($this->account->posting_schedule->nextSlots(now()->addMinute(), 'UTC', 4));
     $held = schedulingParityDraft($this->account, $this->workspace->id, $this->user->id);
     $held->update(['status' => Status::PendingApproval, 'schedule_mode' => ScheduleMode::Queue, 'scheduled_at' => $slots[0]]);
@@ -695,7 +695,7 @@ test('moving a post onto a taken, pending-held or off-schedule slot, or another 
         ->and($foreignPost->fresh()->schedule_mode)->toBe(ScheduleMode::Custom);
 });
 
-test('a foreign channel is refused on the queue order and slot routes and tools', function () {
+test('a foreign channel is refused on the queue order and slot routes and tools', function (): void {
     $foreign = SocialAccount::factory()->create(['workspace_id' => Workspace::factory()->create()->id, 'platform' => Platform::LinkedIn]);
     $id = (string) Str::uuid();
 
@@ -707,7 +707,7 @@ test('a foreign channel is refused on the queue order and slot routes and tools'
     TryPostServer::actingAs($this->user)->tool(ReorderQueueTool::class, ['account_id' => $this->account->id, 'post_ids' => ['nope']])->assertHasErrors();
 });
 
-test('a busy channel lock answers 409 on the api and an error on the mcp tools, and changes nothing', function () {
+test('a busy channel lock answers 409 on the api and an error on the mcp tools, and changes nothing', function (): void {
     [$a, $b] = schedulingParityQueued($this->account, $this->workspace->id, $this->user->id, 2);
     $mover = schedulingParityDraft($this->account, $this->workspace->id, $this->user->id);
     $mover->update(['status' => Status::Scheduled, 'schedule_mode' => ScheduleMode::Custom, 'scheduled_at' => now()->addDays(9)->setTime(10, 7)]);
@@ -730,7 +730,7 @@ test('a busy channel lock answers 409 on the api and an error on the mcp tools, 
         ->and($mover->fresh()->schedule_mode)->toBe(ScheduleMode::Custom);
 });
 
-test('a member who needs approval is refused on both queue routes of the api', function () {
+test('a member who needs approval is refused on both queue routes of the api', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
     $headers = parityApi(passportToken($member, $this->workspace));
     $id = (string) Str::uuid();
@@ -758,7 +758,7 @@ function schedulingParityRecurrence(Post $post): array
     ];
 }
 
-test('setting a recurrence through the web, the api and the mcp tool stores the same rule', function () {
+test('setting a recurrence through the web, the api and the mcp tool stores the same rule', function (): void {
     $rule = ['interval' => 2, 'frequency' => 'week', 'times' => 4];
     $expected = ['interval' => 2, 'frequency' => 'week', 'remaining' => 4];
     $posts = collect(range(1, 3))->map(fn () => schedulingParityRecurring($this->account, $this->workspace->id, $this->user->id));
@@ -774,7 +774,7 @@ test('setting a recurrence through the web, the api and the mcp tool stores the 
     }
 });
 
-test('clearing a recurrence through the web, the api and the mcp tool removes the rule', function () {
+test('clearing a recurrence through the web, the api and the mcp tool removes the rule', function (): void {
     $posts = collect(range(1, 3))->map(function () {
         $post = schedulingParityRecurring($this->account, $this->workspace->id, $this->user->id);
         UpdatePostRecurrence::execute($post, ['interval' => 1, 'frequency' => 'day', 'times' => 3]);
@@ -793,7 +793,7 @@ test('clearing a recurrence through the web, the api and the mcp tool removes th
     }
 });
 
-test('an invalid recurrence is refused with the web messages on every surface', function () {
+test('an invalid recurrence is refused with the web messages on every surface', function (): void {
     $post = schedulingParityRecurring($this->account, $this->workspace->id, $this->user->id);
     $invalid = ['interval' => 0, 'frequency' => 'decade', 'times' => 101];
 
@@ -816,7 +816,7 @@ test('an invalid recurrence is refused with the web messages on every surface', 
     expect(schedulingParityRecurrence($post)['interval'])->toBeNull();
 });
 
-test('the recurrence ceiling is checked in the channel time zone on every surface', function () {
+test('the recurrence ceiling is checked in the channel time zone on every surface', function (): void {
     $this->user->update(['timezone' => 'UTC']);
     $newYork = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
@@ -838,7 +838,7 @@ test('the recurrence ceiling is checked in the channel time zone on every surfac
     expect(schedulingParityRecurrence($post)['interval'])->toBeNull();
 });
 
-test('the recurrence ceiling is checked in the canonical zone of a channel stored with a legacy alias on every surface', function () {
+test('the recurrence ceiling is checked in the canonical zone of a channel stored with a legacy alias on every surface', function (): void {
     $regina = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -863,7 +863,7 @@ test('the recurrence ceiling is checked in the canonical zone of a channel store
     }
 });
 
-test('a post that is not scheduled cannot get a recurrence on any surface', function () {
+test('a post that is not scheduled cannot get a recurrence on any surface', function (): void {
     $draft = schedulingParityRecurring($this->account, $this->workspace->id, $this->user->id, Status::Draft);
     $rule = ['interval' => 1, 'frequency' => 'day', 'times' => 2];
 
@@ -878,7 +878,7 @@ test('a post that is not scheduled cannot get a recurrence on any surface', func
     expect(schedulingParityRecurrence($draft)['interval'])->toBeNull();
 });
 
-test('a post of another workspace cannot get or lose a recurrence on any surface', function () {
+test('a post of another workspace cannot get or lose a recurrence on any surface', function (): void {
     $foreignAccount = SocialAccount::factory()->create(['workspace_id' => Workspace::factory()->create()->id, 'platform' => Platform::LinkedIn]);
     $foreign = schedulingParityRecurring($foreignAccount, $foreignAccount->workspace_id, $this->user->id);
     UpdatePostRecurrence::execute($foreign, ['interval' => 1, 'frequency' => 'day', 'times' => 3]);
@@ -892,7 +892,7 @@ test('a post of another workspace cannot get or lose a recurrence on any surface
     expect(schedulingParityRecurrence($foreign))->toBe(['interval' => 1, 'frequency' => 'day', 'remaining' => 3]);
 });
 
-test('a member who needs approval cannot set a recurrence through the api or the mcp tool', function () {
+test('a member who needs approval cannot set a recurrence through the api or the mcp tool', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
     $post = schedulingParityRecurring($this->account, $this->workspace->id, $member->id);
     $rule = ['interval' => 1, 'frequency' => 'day', 'times' => 2];
@@ -930,7 +930,7 @@ function schedulingParityStored(SocialAccount $channel): array
     return [$channel->timezone, $channel->posting_goal, $channel->posting_schedule?->toArray()];
 }
 
-test('a busy channel lock fails a posting schedule change on the api and the mcp tools and stores nothing', function () {
+test('a busy channel lock fails a posting schedule change on the api and the mcp tools and stores nothing', function (): void {
     $source = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -962,7 +962,7 @@ test('a busy channel lock fails a posting schedule change on the api and the mcp
     expect(schedulingParityStored($this->account))->toEqual($before);
 });
 
-test('updating the posting schedule stores twenty times per day and the same zone on the web, the api and the mcp tool', function () {
+test('updating the posting schedule stores twenty times per day and the same zone on the web, the api and the mcp tool', function (): void {
     $times = array_map(fn (int $hour): string => sprintf('%02d:00', $hour), range(0, 19));
     $schedule = array_map(fn (int $day): array => ['day' => $day, 'enabled' => true, 'times' => $times], range(0, 6));
     $payload = [
@@ -988,7 +988,7 @@ test('updating the posting schedule stores twenty times per day and the same zon
         ->and($response->json('id'))->toBe($api->id);
 });
 
-test('twenty-one times on one day are refused on the web, the api and the mcp tool without changing the schedule', function () {
+test('twenty-one times on one day are refused on the web, the api and the mcp tool without changing the schedule', function (): void {
     $schedule = $this->account->posting_schedule->toArray();
     $schedule[2]['times'] = array_map(fn (int $hour): string => sprintf('%02d:00', $hour), range(0, 20));
     $payload = ['timezone' => 'UTC', 'posting_schedule' => $schedule];
@@ -1006,7 +1006,7 @@ test('twenty-one times on one day are refused on the web, the api and the mcp to
     expect(schedulingParityStored($this->account))->toBe($before);
 });
 
-test('a legacy time zone alias is refused for a posting schedule on every surface, and nothing is stored', function () {
+test('a legacy time zone alias is refused for a posting schedule on every surface, and nothing is stored', function (): void {
     $payload = [
         'timezone' => 'Asia/Calcutta',
         'posting_goal' => 2,
@@ -1024,7 +1024,7 @@ test('a legacy time zone alias is refused for a posting schedule on every surfac
     expect($this->account->fresh()->timezone)->toBe('UTC');
 });
 
-test('an invalid posting schedule is refused with the web messages on every surface', function () {
+test('an invalid posting schedule is refused with the web messages on every surface', function (): void {
     $payload = ['timezone' => 'Nope/Zone', 'posting_goal' => 141, 'posting_schedule' => [['day' => 1]]];
 
     $web = $this->actingAs($this->user)->putJson(route('app.channels.posting-schedule.update', $this->account), $payload)->assertUnprocessable()->json('errors');
@@ -1037,7 +1037,7 @@ test('an invalid posting schedule is refused with the web messages on every surf
     $mcp->assertHasErrors([data_get($web, 'timezone.0'), data_get($web, 'posting_goal.0')]);
 });
 
-test('a time zone change through the api and the mcp tool reflows the queue to the same instants as the web', function () {
+test('a time zone change through the api and the mcp tool reflows the queue to the same instants as the web', function (): void {
     $payload = ['timezone' => 'America/Sao_Paulo', 'posting_goal' => null, 'posting_schedule' => $this->account->posting_schedule->toArray()];
     $web = schedulingParityChannelWithQueue($this->workspace, $this->user->id);
     $api = schedulingParityChannelWithQueue($this->workspace, $this->user->id);
@@ -1057,7 +1057,7 @@ test('a time zone change through the api and the mcp tool reflows the queue to t
         ->and(schedulingParityQueueInstants($mcp))->toBe($expected);
 });
 
-test('a schedule change through the api and the mcp tool re-places only the posts whose slot vanished, like the web', function () {
+test('a schedule change through the api and the mcp tool re-places only the posts whose slot vanished, like the web', function (): void {
     $payload = ['timezone' => 'UTC', 'posting_goal' => null, 'posting_schedule' => collect(range(0, 6))
         ->map(fn (int $day) => ['day' => $day, 'enabled' => true, 'times' => ['09:00', '18:00']])
         ->all()];
@@ -1082,7 +1082,7 @@ test('a schedule change through the api and the mcp tool re-places only the post
         ->and(schedulingParityQueueInstants($mcp))->toBe($expected);
 });
 
-test('generating a posting schedule stores the same schedule on the web, the api and the mcp tool', function (int $goal) {
+test('generating a posting schedule stores the same schedule on the web, the api and the mcp tool', function (int $goal): void {
     $this->app->instance(RandomMinute::class, new class extends RandomMinute
     {
         public function __invoke(): int
@@ -1105,7 +1105,7 @@ test('generating a posting schedule stores the same schedule on the web, the api
         ->and($web->fresh()->posting_schedule->slotCount())->toBe($goal);
 })->with([4, 140]);
 
-test('an invalid generate request is refused with the web messages on every surface and stores nothing', function (array $payload) {
+test('an invalid generate request is refused with the web messages on every surface and stores nothing', function (array $payload): void {
     $before = $this->account->fresh()->posting_schedule;
 
     $web = $this->actingAs($this->user)->postJson(route('app.channels.posting-schedule.generate', $this->account), $payload)->assertUnprocessable()->json('errors');
@@ -1125,7 +1125,7 @@ test('an invalid generate request is refused with the web messages on every surf
     'goal below one' => [['mode' => 'goal', 'goal' => 0]],
 ]);
 
-test('copying a posting schedule stores the same schedule on the web, the api and the mcp tool', function () {
+test('copying a posting schedule stores the same schedule on the web, the api and the mcp tool', function (): void {
     $bare = fn () => SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn, 'posting_schedule' => null]);
     [$web, $api, $mcp] = [$bare(), $bare(), $bare()];
 
@@ -1140,7 +1140,7 @@ test('copying a posting schedule stores the same schedule on the web, the api an
         ->and(schedulingParityStored($mcp)[2])->toEqual(schedulingParityStored($api)[2]);
 });
 
-test('copying from a foreign channel or one without a schedule is refused on every surface', function () {
+test('copying from a foreign channel or one without a schedule is refused on every surface', function (): void {
     $foreign = SocialAccount::factory()->create(['workspace_id' => Workspace::factory()->create()->id, 'platform' => Platform::LinkedIn]);
     $empty = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::X, 'posting_schedule' => null]);
     $target = SocialAccount::factory()->create(['workspace_id' => $this->workspace->id, 'platform' => Platform::LinkedIn, 'posting_schedule' => null]);
@@ -1157,7 +1157,7 @@ test('copying from a foreign channel or one without a schedule is refused on eve
     expect($target->fresh()->posting_schedule)->toBeNull();
 });
 
-test('a non-admin member is refused on the posting schedule routes and tools', function () {
+test('a non-admin member is refused on the posting schedule routes and tools', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
     $headers = parityApi(passportToken($member, $this->workspace));
     $before = schedulingParityStored($this->account);
@@ -1173,7 +1173,7 @@ test('a non-admin member is refused on the posting schedule routes and tools', f
     expect(schedulingParityStored($this->account))->toEqual($before);
 });
 
-test('the posting schedule routes and tools of a foreign channel are refused', function () {
+test('the posting schedule routes and tools of a foreign channel are refused', function (): void {
     $foreign = SocialAccount::factory()->create(['workspace_id' => Workspace::factory()->create()->id, 'platform' => Platform::LinkedIn]);
     $payload = ['timezone' => 'UTC', 'posting_goal' => null, 'posting_schedule' => null];
 

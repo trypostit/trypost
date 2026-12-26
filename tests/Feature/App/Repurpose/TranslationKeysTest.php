@@ -17,7 +17,7 @@ dataset('locales', fn () => array_map(
     array_filter(glob(base_path('lang/*')), 'is_dir'),
 ));
 
-test('every enum value the interface interpolates has a string', function (string $locale) {
+test('every enum value the interface interpolates has a string', function (string $locale): void {
     $strings = repurposeStrings($locale);
 
     foreach (Status::cases() as $status) {

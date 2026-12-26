@@ -6,11 +6,11 @@ use App\Actions\Account\ResolveLifecycleStage;
 use App\Enums\Account\LifecycleStage;
 use App\Models\Account;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 });
 
-test('each stage is resolved from access, channels and the last published post', function (?string $subscriptionStatus, bool $hasConnectedChannel, ?int $daysSinceLastPublish, LifecycleStage $expected) {
+test('each stage is resolved from access, channels and the last published post', function (?string $subscriptionStatus, bool $hasConnectedChannel, ?int $daysSinceLastPublish, LifecycleStage $expected): void {
     $this->freezeTime();
 
     $account = Account::factory()->create(['trial_ends_at' => null, 'first_paid_at' => $subscriptionStatus === 'canceled' ? now()->subMonth() : null]);
@@ -41,7 +41,7 @@ test('each stage is resolved from access, channels and the last published post',
     'dormant when the last post went out 22 days ago' => ['active', true, ResolveLifecycleStage::AT_RISK_WITHIN_DAYS + 1, LifecycleStage::Dormant],
 ]);
 
-test('a card trial cancelled before its first charge is signed up, not churned', function () {
+test('a card trial cancelled before its first charge is signed up, not churned', function (): void {
     $this->freezeTime();
 
     $account = Account::factory()->create(['trial_ends_at' => null, 'first_paid_at' => null]);
@@ -58,7 +58,7 @@ test('a card trial cancelled before its first charge is signed up, not churned',
         ->and($account->hasHadBillableSubscription())->toBeTrue();
 });
 
-test('a paying account keeps its stage while past due or cancelled on its grace period', function (string $status, bool $onGracePeriod) {
+test('a paying account keeps its stage while past due or cancelled on its grace period', function (string $status, bool $onGracePeriod): void {
     $this->freezeTime();
 
     $account = Account::factory()->create(['trial_ends_at' => null]);
@@ -76,7 +76,7 @@ test('a paying account keeps its stage while past due or cancelled on its grace 
     'cancelled on its grace period' => ['active', true],
 ]);
 
-test('a trial without a card and without channels is onboarding', function () {
+test('a trial without a card and without channels is onboarding', function (): void {
     $account = Account::factory()->create(['trial_ends_at' => now()->addDays(5)]);
 
     expect(ResolveLifecycleStage::execute($account->load('subscriptions'), null, false))->toBe(LifecycleStage::Onboarding);

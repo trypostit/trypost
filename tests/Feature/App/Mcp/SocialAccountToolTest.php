@@ -10,14 +10,14 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Testing\Fluent\AssertableJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
 });
 
-test('list returns wrapped social_accounts array with SocialAccountResource shape', function () {
+test('list returns wrapped social_accounts array with SocialAccountResource shape', function (): void {
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -31,8 +31,8 @@ test('list returns wrapped social_accounts array with SocialAccountResource shap
         ->tool(ListSocialAccountsTool::class, []);
 
     $response->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
-            $json->where('current_page', 1)->where('per_page', (int) config('app.pagination.default'))->etc()->has('social_accounts', 2, function (AssertableJson $account) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
+            $json->where('current_page', 1)->where('per_page', (int) config('app.pagination.default'))->etc()->has('social_accounts', 2, function (AssertableJson $account): void {
                 $account->hasAll(['id', 'platform', 'display_name', 'username', 'status', 'has_posting_schedule', 'timezone', 'posting_goal', 'max_content_length', 'long_posts', 'verified_badge', 'analytics_enabled', 'missing_permissions'])
                     ->missing('is_active')
                     ->missing('access_token')
@@ -42,7 +42,7 @@ test('list returns wrapped social_accounts array with SocialAccountResource shap
         });
 });
 
-test('list only returns own workspace accounts', function () {
+test('list only returns own workspace accounts', function (): void {
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -58,12 +58,12 @@ test('list only returns own workspace accounts', function () {
         ->tool(ListSocialAccountsTool::class, []);
 
     $response->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->has('social_accounts', 1)->etc();
         });
 });
 
-test('list never exposes access_token or refresh_token', function () {
+test('list never exposes access_token or refresh_token', function (): void {
     SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,

@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Queue;
 
-test('creating a workspace dispatches the defaults job', function () {
+test('creating a workspace dispatches the defaults job', function (): void {
     Queue::fake();
     $user = User::factory()->create();
 
@@ -16,7 +16,7 @@ test('creating a workspace dispatches the defaults job', function () {
     Queue::assertPushed(SetupWorkspaceDefaults::class, fn (SetupWorkspaceDefaults $job) => $job->workspaceId === $workspace->id);
 });
 
-test('the defaults job is dispatched after commit', function () {
+test('the defaults job is dispatched after commit', function (): void {
     Queue::fake();
     $user = User::factory()->create();
 

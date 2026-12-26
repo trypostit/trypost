@@ -29,7 +29,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     Storage::fake();
     $this->travelTo(CarbonImmutable::parse('2026-10-05 08:00', 'UTC'));
@@ -88,7 +88,7 @@ function attachMediaApprovalCall(object $test, User $user, string $tool): void
     TryPostServer::actingAs($user)->tool($tool, $arguments)->assertOk();
 }
 
-test('a requester attaching media to an approved post sends it back for approval', function (string $tool) {
+test('a requester attaching media to an approved post sends it back for approval', function (string $tool): void {
     attachMediaApprovalCall($this, $this->requester, $tool);
 
     $post = $this->scheduled->fresh();
@@ -103,7 +103,7 @@ test('a requester attaching media to an approved post sends it back for approval
     'from upload' => [AttachMediaFromUploadTool::class],
 ]);
 
-test('a direct publisher attaching media keeps the post scheduled', function (string $tool) {
+test('a direct publisher attaching media keeps the post scheduled', function (string $tool): void {
     attachMediaApprovalCall($this, $this->publisher, $tool);
 
     $post = $this->scheduled->fresh();
@@ -116,7 +116,7 @@ test('a direct publisher attaching media keeps the post scheduled', function (st
     'from upload' => [AttachMediaFromUploadTool::class],
 ]);
 
-test('a requester attaching media to a draft keeps it a draft', function () {
+test('a requester attaching media to a draft keeps it a draft', function (): void {
     $this->scheduled->update(['status' => PostStatus::Draft, 'schedule_mode' => null]);
 
     attachMediaApprovalCall($this, $this->requester, AttachMediaFromUploadTool::class);
@@ -139,7 +139,7 @@ function attachMediaApprovalItems(object $test): array
     return [MediaItem::fromMedia($media)->toArray()];
 }
 
-test('media attached to a request that was just approved sends it back for approval', function () {
+test('media attached to a request that was just approved sends it back for approval', function (): void {
     $request = CreatePosts::execute($this->workspace, $this->requester, [
         'status' => 'scheduled',
         'scheduled_at' => now()->addDays(2)->toIso8601String(),
@@ -164,7 +164,7 @@ test('media attached to a request that was just approved sends it back for appro
         ->and($request->approval_requested_by)->toBe($this->requester->id);
 });
 
-test('attaching media takes the approval lock and changes nothing while an approval holds it', function () {
+test('attaching media takes the approval lock and changes nothing while an approval holds it', function (): void {
     $lock = Mockery::mock(Lock::class);
     $lock->shouldReceive('block')->andThrow(new LockTimeoutException);
     Cache::partialMock()->shouldReceive('lock')->with("post-approval:{$this->scheduled->id}", PostApproval::LOCK_SECONDS)->andReturn($lock);

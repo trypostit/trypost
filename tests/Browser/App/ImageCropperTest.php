@@ -153,7 +153,7 @@ function photoEditorChrome(mixed $page): array
     JS), true);
 }
 
-test('a profile photo opens the media editor locked to a square 1:1 crop and saves a 512x512 avatar', function () {
+test('a profile photo opens the media editor locked to a square 1:1 crop and saves a 512x512 avatar', function (): void {
     $this->actingAs(User::factory()->create());
 
     $page = visit(route('app.profile.edit'));
@@ -207,7 +207,7 @@ test('a profile photo opens the media editor locked to a square 1:1 crop and sav
     expect($page->script("Boolean(document.querySelector('[data-testid=\"media-editor\"]'))"))->toBeFalse();
 });
 
-test('cancelling the editor discards the photo without uploading', function () {
+test('cancelling the editor discards the photo without uploading', function (): void {
     $this->actingAs(User::factory()->create());
 
     $page = visit(route('app.profile.edit'));
@@ -225,7 +225,7 @@ test('cancelling the editor discards the photo without uploading', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the workspace logo opens the same editor with a square 1:1 crop', function () {
+test('the workspace logo opens the same editor with a square 1:1 crop', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('member'));

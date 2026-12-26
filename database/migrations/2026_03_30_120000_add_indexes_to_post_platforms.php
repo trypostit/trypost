@@ -10,7 +10,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('post_platforms', function (Blueprint $table) {
+        Schema::table('post_platforms', function (Blueprint $table): void {
             $table->index(['post_id', 'enabled']);
             $table->index('social_account_id');
         });
@@ -18,7 +18,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('post_platforms', function (Blueprint $table) {
+        Schema::table('post_platforms', function (Blueprint $table): void {
             $table->dropIndex(['post_id', 'enabled']);
             $table->dropIndex(['social_account_id']);
         });

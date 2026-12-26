@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Model;
 
-test('delete workspace does not lazy load account while reassigning current workspace', function () {
+test('delete workspace does not lazy load account while reassigning current workspace', function (): void {
     Model::preventLazyLoading();
 
     $owner = User::factory()->create();

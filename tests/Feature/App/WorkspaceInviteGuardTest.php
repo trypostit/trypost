@@ -7,7 +7,7 @@ use App\Models\Invite;
 use App\Models\User;
 use App\Models\Workspace;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => true]);
 
     $this->account = Account::factory()->create();
@@ -28,13 +28,13 @@ beforeEach(function () {
     ]);
 });
 
-test('invitee cannot open workspace create form while invite is pending', function () {
+test('invitee cannot open workspace create form while invite is pending', function (): void {
     $this->actingAs($this->invitee)
         ->get(route('app.workspaces.create'))
         ->assertForbidden();
 });
 
-test('invitee cannot store a workspace while invite is pending', function () {
+test('invitee cannot store a workspace while invite is pending', function (): void {
     $this->actingAs($this->invitee)
         ->post(route('app.workspaces.store'), [
             'name' => 'Shell workspace',
@@ -44,7 +44,7 @@ test('invitee cannot store a workspace while invite is pending', function () {
     expect($this->invitee->fresh()->account->workspaces()->count())->toBe(0);
 });
 
-test('invitee can create a workspace after the invite is gone', function () {
+test('invitee can create a workspace after the invite is gone', function (): void {
     Invite::query()->delete();
 
     $this->actingAs($this->invitee)

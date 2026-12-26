@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\Log;
 
 const MANAGED_PAGES_FIELDS = 'id,name,access_token';
 
-beforeEach(function () {
+beforeEach(function (): void {
     Log::spy();
 });
 
@@ -31,7 +31,7 @@ function managedPagesIds(ManagedPageList $walk): array
     return collect($walk->pages)->pluck('id')->all();
 }
 
-test('business portfolio pages are found when me/accounts is empty', function () {
+test('business portfolio pages are found when me/accounts is empty', function (): void {
     $graphApi = managedPagesGraphApi();
 
     $walk = managedPagesWalk([
@@ -49,7 +49,7 @@ test('business portfolio pages are found when me/accounts is empty', function ()
         ->and($walk->complete)->toBeTrue();
 });
 
-test('a page listed in both me/accounts and a portfolio is returned once, keeping its user token', function () {
+test('a page listed in both me/accounts and a portfolio is returned once, keeping its user token', function (): void {
     $graphApi = managedPagesGraphApi();
 
     $walk = managedPagesWalk([
@@ -67,7 +67,7 @@ test('a page listed in both me/accounts and a portfolio is returned once, keepin
         ->and(data_get($walk->pages, '0.access_token'))->toBe('role-token');
 });
 
-test('a page reached with a token wins over the same page reached without one', function () {
+test('a page reached with a token wins over the same page reached without one', function (): void {
     $graphApi = managedPagesGraphApi();
 
     $walk = managedPagesWalk([
@@ -86,7 +86,7 @@ test('a page reached with a token wins over the same page reached without one', 
         ->and(ManagedPages::publishable($walk->pages))->toHaveCount(1);
 });
 
-test('every page meta lists is returned, token or not', function () {
+test('every page meta lists is returned, token or not', function (): void {
     $graphApi = managedPagesGraphApi();
 
     $walk = managedPagesWalk([
@@ -104,7 +104,7 @@ test('every page meta lists is returned, token or not', function () {
     expect(collect($walk->pages)->pluck('id')->sort()->values()->all())->toBe(['page_1', 'page_2']);
 });
 
-test('only the pages carrying a token are publishable', function () {
+test('only the pages carrying a token are publishable', function (): void {
     $publishable = ManagedPages::publishable([
         ['id' => 'page_1', 'name' => 'No Access'],
         ['id' => 'page_2', 'name' => 'Usable', 'access_token' => 'page-token'],
@@ -114,7 +114,7 @@ test('only the pages carrying a token are publishable', function () {
     expect(collect($publishable)->pluck('id')->all())->toBe(['page_2']);
 });
 
-test('a login meta reports as refusing business_management never touches the portfolio edges', function () {
+test('a login meta reports as refusing business_management never touches the portfolio edges', function (): void {
     $graphApi = managedPagesGraphApi();
 
     $walk = managedPagesWalk([
@@ -130,7 +130,7 @@ test('a login meta reports as refusing business_management never touches the por
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '/me/businesses'));
 });
 
-test('a refused portfolio index says nothing about the pages behind it', function () {
+test('a refused portfolio index says nothing about the pages behind it', function (): void {
     $graphApi = managedPagesGraphApi();
 
     $walk = managedPagesWalk([
@@ -146,7 +146,7 @@ test('a refused portfolio index says nothing about the pages behind it', functio
         ->and($walk->complete)->toBeFalse();
 });
 
-test('a throttled portfolio index leaves the walk unable to vouch for itself', function () {
+test('a throttled portfolio index leaves the walk unable to vouch for itself', function (): void {
     $graphApi = managedPagesGraphApi();
 
     $walk = managedPagesWalk([
@@ -162,7 +162,7 @@ test('a throttled portfolio index leaves the walk unable to vouch for itself', f
         ->and($walk->complete)->toBeFalse();
 });
 
-test('the walk gives up on time rather than outliving the request', function () {
+test('the walk gives up on time rather than outliving the request', function (): void {
     config()->set('trypost.meta_page_walk_seconds', 0);
 
     $graphApi = managedPagesGraphApi();
@@ -180,7 +180,7 @@ test('the walk gives up on time rather than outliving the request', function () 
     Http::assertNotSent(fn ($request) => str_contains($request->url(), '_pages'));
 });
 
-test('a refused single edge is an answer about that edge, and leaves the walk complete', function () {
+test('a refused single edge is an answer about that edge, and leaves the walk complete', function (): void {
     $graphApi = managedPagesGraphApi();
 
     $walk = managedPagesWalk([
@@ -198,7 +198,7 @@ test('a refused single edge is an answer about that edge, and leaves the walk co
         ->and($walk->complete)->toBeTrue();
 });
 
-test('a continuation cut short keeps the pages it already read', function () {
+test('a continuation cut short keeps the pages it already read', function (): void {
     $graphApi = managedPagesGraphApi();
     $cursor = "{$graphApi}/biz_1/owned_pages?access_token=user-token&after=";
 
@@ -222,7 +222,7 @@ test('a continuation cut short keeps the pages it already read', function () {
         ->and($walk->complete)->toBeFalse();
 });
 
-test('the cursor budget counts requests, not edges', function () {
+test('the cursor budget counts requests, not edges', function (): void {
     $graphApi = managedPagesGraphApi();
 
     $walk = managedPagesWalk([
@@ -242,7 +242,7 @@ test('the cursor budget counts requests, not edges', function () {
     ))->toHaveCount(ManagedPages::MAX_CONTINUATIONS);
 });
 
-test('a throttled portfolio edge keeps the pages it has and admits it is incomplete', function () {
+test('a throttled portfolio edge keeps the pages it has and admits it is incomplete', function (): void {
     $graphApi = managedPagesGraphApi();
 
     $walk = managedPagesWalk([
@@ -260,7 +260,7 @@ test('a throttled portfolio edge keeps the pages it has and admits it is incompl
         ->and($walk->complete)->toBeFalse();
 });
 
-test('an upstream failure listing portfolios keeps the me/accounts pages', function () {
+test('an upstream failure listing portfolios keeps the me/accounts pages', function (): void {
     $graphApi = managedPagesGraphApi();
 
     $walk = managedPagesWalk([
@@ -274,7 +274,7 @@ test('an upstream failure listing portfolios keeps the me/accounts pages', funct
         ->and($walk->complete)->toBeFalse();
 });
 
-test('a failing me/accounts still aborts instead of reporting no pages', function () {
+test('a failing me/accounts still aborts instead of reporting no pages', function (): void {
     $graphApi = managedPagesGraphApi();
 
     managedPagesWalk([
@@ -282,7 +282,7 @@ test('a failing me/accounts still aborts instead of reporting no pages', functio
     ]);
 })->throws(IncompleteMetaGraphPaginationException::class);
 
-test('pages spread across several portfolios are all collected', function () {
+test('pages spread across several portfolios are all collected', function (): void {
     $graphApi = managedPagesGraphApi();
 
     $walk = managedPagesWalk([
@@ -304,7 +304,7 @@ test('pages spread across several portfolios are all collected', function () {
         ->and($walk->complete)->toBeTrue();
 });
 
-test('a paginated portfolio edge is followed to the end', function () {
+test('a paginated portfolio edge is followed to the end', function (): void {
     $graphApi = managedPagesGraphApi();
 
     $walk = managedPagesWalk([
@@ -325,7 +325,7 @@ test('a paginated portfolio edge is followed to the end', function () {
         ->and($walk->complete)->toBeTrue();
 });
 
-test('a cursor that fails after the first page keeps that page and admits it is incomplete', function () {
+test('a cursor that fails after the first page keeps that page and admits it is incomplete', function (): void {
     $graphApi = managedPagesGraphApi();
 
     $walk = managedPagesWalk([
@@ -344,7 +344,7 @@ test('a cursor that fails after the first page keeps that page and admits it is 
         ->and($walk->complete)->toBeFalse();
 });
 
-test('a portfolio entry without an id is skipped', function () {
+test('a portfolio entry without an id is skipped', function (): void {
     $graphApi = managedPagesGraphApi();
 
     $walk = managedPagesWalk([
@@ -360,7 +360,7 @@ test('a portfolio entry without an id is skipped', function () {
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'owned_pages'));
 });
 
-test('more portfolios than the walk reads is an incomplete walk, not a failed one', function () {
+test('more portfolios than the walk reads is an incomplete walk, not a failed one', function (): void {
     $graphApi = managedPagesGraphApi();
 
     $walk = managedPagesWalk([
@@ -378,7 +378,7 @@ test('more portfolios than the walk reads is an incomplete walk, not a failed on
         ->and($walk->complete)->toBeFalse();
 });
 
-test('the portfolio list is read in one request, never paginated', function () {
+test('the portfolio list is read in one request, never paginated', function (): void {
     $graphApi = managedPagesGraphApi();
 
     managedPagesWalk([
@@ -395,7 +395,7 @@ test('the portfolio list is read in one request, never paginated', function () {
     ))->toHaveCount(1);
 });
 
-test('portfolio edges are read concurrently rather than one after another', function () {
+test('portfolio edges are read concurrently rather than one after another', function (): void {
     $graphApi = managedPagesGraphApi();
     $portfolios = collect(range(1, 30))->map(fn (int $n) => ['id' => "biz_{$n}"])->all();
 
@@ -408,7 +408,7 @@ test('portfolio edges are read concurrently rather than one after another', func
     Http::assertSentCount(2 + (30 * 2));
 });
 
-test('pages from every round survive the merge, not just the first', function () {
+test('pages from every round survive the merge, not just the first', function (): void {
     $graphApi = managedPagesGraphApi();
     $portfolios = collect(range(1, 26))->map(fn (int $n) => ['id' => "biz_{$n}"])->all();
 
@@ -431,7 +431,7 @@ test('pages from every round survive the merge, not just the first', function ()
         ->toBe(collect(range(1, 26))->map(fn (int $n) => "page_{$n}")->sort()->values()->all());
 });
 
-test('a portfolio edge paging off-host never gets the token', function () {
+test('a portfolio edge paging off-host never gets the token', function (): void {
     $graphApi = managedPagesGraphApi();
 
     managedPagesWalk([
@@ -447,7 +447,7 @@ test('a portfolio edge paging off-host never gets the token', function () {
     Http::assertNotSent(fn ($request) => str_contains($request->url(), 'evil.example'));
 });
 
-test('an off-host cursor stops the edge instead of re-reading it', function () {
+test('an off-host cursor stops the edge instead of re-reading it', function (): void {
     $graphApi = managedPagesGraphApi();
 
     $walk = managedPagesWalk([
@@ -469,7 +469,7 @@ test('an off-host cursor stops the edge instead of re-reading it', function () {
     ))->toHaveCount(1);
 });
 
-test('the cursor budget stops a walk that would never end', function () {
+test('the cursor budget stops a walk that would never end', function (): void {
     $graphApi = managedPagesGraphApi();
 
     $walk = managedPagesWalk([
@@ -488,7 +488,7 @@ test('the cursor budget stops a walk that would never end', function () {
     expect($walk->complete)->toBeFalse();
 });
 
-test('the deadline stops me/accounts from paginating forever', function () {
+test('the deadline stops me/accounts from paginating forever', function (): void {
     config()->set('trypost.meta_page_walk_seconds', 0);
 
     $graphApi = managedPagesGraphApi();
@@ -501,7 +501,7 @@ test('the deadline stops me/accounts from paginating forever', function () {
     ]);
 })->throws(IncompleteMetaGraphPaginationException::class);
 
-test('a pages-api throttle on a user token is a throttle, not an answer', function () {
+test('a pages-api throttle on a user token is a throttle, not an answer', function (): void {
     $graphApi = managedPagesGraphApi();
 
     $walk = managedPagesWalk([

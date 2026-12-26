@@ -28,7 +28,7 @@ function forMediaFixtures(): array
     ];
 }
 
-test('pinterest takes a video pin for any video, a carousel for several images and a pin otherwise', function (string $media, ContentType $expected) {
+test('pinterest takes a video pin for any video, a carousel for several images and a pin otherwise', function (string $media, ContentType $expected): void {
     expect(ContentType::forMedia(Platform::Pinterest, forMediaFixtures()[$media]))->toBe($expected);
 })->with([
     ['none', ContentType::PinterestPin],
@@ -39,7 +39,7 @@ test('pinterest takes a video pin for any video, a carousel for several images a
     ['image and video', ContentType::PinterestVideoPin],
 ]);
 
-test('tiktok takes photos for images only and a video otherwise', function (string $media, ContentType $expected) {
+test('tiktok takes photos for images only and a video otherwise', function (string $media, ContentType $expected): void {
     expect(ContentType::forMedia(Platform::TikTok, forMediaFixtures()[$media]))->toBe($expected);
 })->with([
     ['none', ContentType::TikTokVideo],
@@ -50,7 +50,7 @@ test('tiktok takes photos for images only and a video otherwise', function (stri
     ['image and video', ContentType::TikTokVideo],
 ]);
 
-test('every other network takes its default type whatever the media', function (Platform $platform) {
+test('every other network takes its default type whatever the media', function (Platform $platform): void {
     foreach (forMediaFixtures() as $media) {
         expect(ContentType::forMedia($platform, $media))->toBe(ContentType::defaultFor($platform));
     }
@@ -61,12 +61,12 @@ test('every other network takes its default type whatever the media', function (
     ->values()
     ->all());
 
-test('only pinterest and tiktok derive their type from the media', function () {
+test('only pinterest and tiktok derive their type from the media', function (): void {
     expect(ContentType::derivesFromMedia(Platform::Pinterest))->toBeTrue()
         ->and(ContentType::derivesFromMedia(Platform::TikTok))->toBeTrue();
 });
 
-test('the composer picks the same type as forMedia for every network and media mix', function () {
+test('the composer picks the same type as forMedia for every network and media mix', function (): void {
     $node = (new ExecutableFinder)->find('node');
 
     if ($node === null) {

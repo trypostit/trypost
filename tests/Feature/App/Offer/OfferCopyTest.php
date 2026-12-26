@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Enums\User\Locale;
 use Illuminate\Support\Facades\Lang;
 
-test('every offer has its price in every locale, and its banner in all or none', function () {
+test('every offer has its price in every locale, and its banner in all or none', function (): void {
     $offers = Lang::get('offers', [], Locale::DEFAULT->value);
 
     $missing = collect(Locale::cases())->flatMap(fn (Locale $locale) => collect($offers)

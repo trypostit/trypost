@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use Illuminate\Console\Scheduling\Schedule;
 
-test('analytics work is scheduled at the expected UTC times', function () {
+test('analytics work is scheduled at the expected UTC times', function (): void {
     $events = collect(app(Schedule::class)->events());
     $command = fn (string $needle) => $events->first(fn ($event): bool => str_contains((string) $event->command, $needle));
     $collection = $command('analytics:dispatch-account-daily');

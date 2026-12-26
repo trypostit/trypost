@@ -47,7 +47,7 @@ function composerApprovalSubmitText(mixed $page): string
     return $page->script('document.querySelector("[data-testid=composer-submit]").textContent.trim()');
 }
 
-test('a requester never sees publish now and requests approval for the queue', function () {
+test('a requester never sees publish now and requests approval for the queue', function (): void {
     [$workspace, $channel, $requester] = composerApprovalSetup();
     $this->actingAs($requester);
 
@@ -80,7 +80,7 @@ test('a requester never sees publish now and requests approval for the queue', f
     $page->assertNoJavaScriptErrors();
 });
 
-test('editing a pending queue request starts on its stored position', function () {
+test('editing a pending queue request starts on its stored position', function (): void {
     [$workspace, $channel, $requester] = composerApprovalSetup();
     $post = CreatePosts::execute($workspace, $requester, [
         'status' => 'scheduled',
@@ -105,7 +105,7 @@ test('editing a pending queue request starts on its stored position', function (
     $page->assertNoJavaScriptErrors();
 });
 
-test('owners and admins keep publish now and their default action', function (string $who) {
+test('owners and admins keep publish now and their default action', function (string $who): void {
     [$workspace, $channel] = composerApprovalSetup();
     $user = $who === 'owner'
         ? $workspace->owner
@@ -131,7 +131,7 @@ test('owners and admins keep publish now and their default action', function (st
         ->assertNoJavaScriptErrors();
 })->with(['admin']);
 
-test('editing a pending custom time request starts on custom with its date', function () {
+test('editing a pending custom time request starts on custom with its date', function (): void {
     [$workspace, $channel, $requester] = composerApprovalSetup();
     $at = now()->utc()->addDays(2)->setTime(15, 0);
     $post = CreatePosts::execute($workspace, $requester, [

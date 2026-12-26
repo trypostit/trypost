@@ -51,7 +51,7 @@ function waitForChannelSaved(mixed $page, SocialAccount $channel, callable $pred
     waitForDatabase($page, fn (): bool => $predicate($channel->fresh()));
 }
 
-test('adding a weekday time, removing one and toggling a day persist', function () {
+test('adding a weekday time, removing one and toggling a day persist', function (): void {
     [$user, $channel] = channelSettingsPageSetup();
     $this->actingAs($user);
 
@@ -79,7 +79,7 @@ test('adding a weekday time, removing one and toggling a day persist', function 
     $page->assertNoJavaScriptErrors();
 });
 
-test('the time zone and goal save from the page', function () {
+test('the time zone and goal save from the page', function (): void {
     [$user, $channel] = channelSettingsPageSetup();
     $this->actingAs($user);
 
@@ -98,7 +98,7 @@ test('the time zone and goal save from the page', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a typed posting goal saves on Enter, blur or a step, is rounded to a whole number and is limited to one through 140', function () {
+test('a typed posting goal saves on Enter, blur or a step, is rounded to a whole number and is limited to one through 140', function (): void {
     [$user, $channel] = channelSettingsPageSetup();
     $this->actingAs($user);
 
@@ -130,7 +130,7 @@ test('a typed posting goal saves on Enter, blur or a step, is rounded to a whole
     expect($channel->fresh()->posting_schedule->slotCount())->toBe(1);
 });
 
-test('clear all, generate from goal and copy from another channel', function () {
+test('clear all, generate from goal and copy from another channel', function (): void {
     [$user, $channel] = channelSettingsPageSetup();
     $other = SocialAccount::factory()->x()->create([
         'workspace_id' => $channel->workspace_id,
@@ -165,7 +165,7 @@ test('clear all, generate from goal and copy from another channel', function () 
     $page->assertNoJavaScriptErrors();
 });
 
-test('the copy from channel search filters the list and a pick asks to confirm', function () {
+test('the copy from channel search filters the list and a pick asks to confirm', function (): void {
     [$user, $channel] = channelSettingsPageSetup();
     $x = SocialAccount::factory()->x()->create([
         'workspace_id' => $channel->workspace_id,
@@ -198,7 +198,7 @@ test('the copy from channel search filters the list and a pick asks to confirm',
         ->assertNoJavaScriptErrors();
 });
 
-test('a twentieth time is saved and a twenty-first time on the same day is blocked', function () {
+test('a twentieth time is saved and a twenty-first time on the same day is blocked', function (): void {
     $schedule = PostingSchedule::empty()->toArray();
     $schedule[2]['times'] = array_map(fn (int $hour): string => sprintf('%02d:00', $hour), range(0, 18));
     [$user, $channel] = channelSettingsPageSetup(PostingSchedule::fromArray($schedule));
@@ -218,7 +218,7 @@ test('a twentieth time is saved and a twenty-first time on the same day is block
     $page->assertSee('Up to 20 times per day')->assertMissing('@schedule-add-submit')->assertNoJavaScriptErrors();
 });
 
-test('a channel without a schedule shows the empty state', function () {
+test('a channel without a schedule shows the empty state', function (): void {
     [$user, $channel] = channelSettingsPageSetup();
     $channel->update(['posting_schedule' => null]);
     $this->actingAs($user);
@@ -229,7 +229,7 @@ test('a channel without a schedule shows the empty state', function () {
     $page->assertVisible('@schedule-empty')->assertVisible('@schedule-generate')->assertNoJavaScriptErrors();
 });
 
-test('two rapid removes on different days both persist', function () {
+test('two rapid removes on different days both persist', function (): void {
     [$user, $channel] = channelSettingsPageSetup(
         PostingSchedule::empty()->withTime(1, '09:00')->withTime(2, '10:00')->withTime(3, '11:00'),
     );
@@ -247,7 +247,7 @@ test('two rapid removes on different days both persist', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('meet my posting goal is disabled with a hint once the goal is met', function () {
+test('meet my posting goal is disabled with a hint once the goal is met', function (): void {
     [$user, $channel] = channelSettingsPageSetup(
         PostingSchedule::empty()->withTime(1, '09:00')->withTime(2, '10:00')->withTime(3, '11:00'),
     );
@@ -274,7 +274,7 @@ test('meet my posting goal is disabled with a hint once the goal is met', functi
     $page->assertNoJavaScriptErrors();
 });
 
-test('the schedule grid follows the week start and the 12-hour clock', function () {
+test('the schedule grid follows the week start and the 12-hour clock', function (): void {
     [$user, $channel] = channelSettingsPageSetup(PostingSchedule::empty()->withTime(0, '14:30'));
     $user->update(['week_starts_on' => WeekStart::Sunday, 'time_format' => TimeFormat::TwelveHour]);
     $this->actingAs($user);
@@ -288,7 +288,7 @@ test('the schedule grid follows the week start and the 12-hour clock', function 
         ->assertNoJavaScriptErrors();
 });
 
-test('the channel time zone picker suggests the browser time zone first', function () {
+test('the channel time zone picker suggests the browser time zone first', function (): void {
     [$user, $channel] = channelSettingsPageSetup();
     $this->actingAs($user);
 
@@ -300,7 +300,7 @@ test('the channel time zone picker suggests the browser time zone first', functi
     $page->assertVisible('@channel-timezone-detected')->assertNoJavaScriptErrors();
 });
 
-test('changing the time zone asks first and cancel and escape keep the old zone', function () {
+test('changing the time zone asks first and cancel and escape keep the old zone', function (): void {
     [$user, $channel] = channelSettingsPageSetup();
     $this->actingAs($user);
 
@@ -327,7 +327,7 @@ test('changing the time zone asks first and cancel and escape keep the old zone'
     $page->assertNoJavaScriptErrors();
 });
 
-test('confirming the time zone saves it and reflows the queue into the new zone slots', function () {
+test('confirming the time zone saves it and reflows the queue into the new zone slots', function (): void {
     [$user, $channel] = channelSettingsPageSetup();
     $post = Post::factory()->forAccount($channel)->create([
         'user_id' => $user->id,
@@ -352,7 +352,7 @@ test('confirming the time zone saves it and reflows the queue into the new zone 
     $page->assertNoJavaScriptErrors();
 });
 
-test('on a phone the schedule stacks one day per row in week-start order without horizontal scroll', function () {
+test('on a phone the schedule stacks one day per row in week-start order without horizontal scroll', function (): void {
     [$user, $channel] = channelSettingsPageSetup(PostingSchedule::empty()->withTime(1, '09:42')->withTime(0, '14:30'));
     $user->update(['week_starts_on' => WeekStart::Sunday, 'time_format' => TimeFormat::TwelveHour]);
     $this->actingAs($user);
@@ -376,7 +376,7 @@ test('on a phone the schedule stacks one day per row in week-start order without
         ->assertNoJavaScriptErrors();
 });
 
-test('on a phone toggling a day, adding and removing a time persist', function () {
+test('on a phone toggling a day, adding and removing a time persist', function (): void {
     [$user, $channel] = channelSettingsPageSetup();
     $this->actingAs($user);
 

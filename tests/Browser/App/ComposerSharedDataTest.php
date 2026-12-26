@@ -67,7 +67,7 @@ function composerSharedDataPost(Workspace $workspace, SocialAccount $account, Co
     ]);
 }
 
-test('editing from the calendar opens the post with its board', function () {
+test('editing from the calendar opens the post with its board', function (): void {
     [$user, $workspace, $pinterest] = composerSharedDataSetup();
     $post = composerSharedDataPost($workspace, $pinterest, ContentType::PinterestPin, ['board_id' => 'board_live']);
     $this->actingAs($user);
@@ -127,7 +127,7 @@ function composerSharedDataZoneLabel(mixed $page, SocialAccount $channel): strin
     return trim((string) $page->script('document.querySelector("[data-testid=composer-schedule-timezone]").textContent'));
 }
 
-test('the next composer open shows a channel time zone the user just changed without a page visit', function () {
+test('the next composer open shows a channel time zone the user just changed without a page visit', function (): void {
     [$user, $workspace] = composerSharedDataSetup();
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $workspace->id, 'timezone' => 'UTC']);
     $this->actingAs($user);
@@ -151,7 +151,7 @@ test('the next composer open shows a channel time zone the user just changed wit
     $page->assertNoJavaScriptErrors();
 });
 
-test('a signature created in the composer is there when the composer opens again', function () {
+test('a signature created in the composer is there when the composer opens again', function (): void {
     [$user, $workspace] = composerSharedDataSetup();
     $this->actingAs($user);
 
@@ -174,7 +174,7 @@ test('a signature created in the composer is there when the composer opens again
     expect($workspace->signatures()->where('name', 'Launch tags')->exists())->toBeTrue();
 });
 
-test('editing a tiktok post keeps its stored interaction flags', function () {
+test('editing a tiktok post keeps its stored interaction flags', function (): void {
     [$user, $workspace, , $tiktok] = composerSharedDataSetup();
     Http::fake([
         config('trypost.platforms.tiktok.api').'/post/publish/creator_info/query/' => Http::response(['data' => [
@@ -227,7 +227,7 @@ function openNewMastodonPost(mixed $page, SocialAccount $mastodon): void
     waitFor($page, '@mastodon-visibility');
 }
 
-test('a new mastodon post starts public', function () {
+test('a new mastodon post starts public', function (): void {
     [$user, $workspace] = composerSharedDataSetup();
     $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $workspace->id, 'timezone' => 'UTC']);
     $this->actingAs($user);
@@ -245,7 +245,7 @@ test('a new mastodon post starts public', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a new mastodon post keeps the visibility picked for it', function () {
+test('a new mastodon post keeps the visibility picked for it', function (): void {
     [$user, $workspace] = composerSharedDataSetup();
     $mastodon = SocialAccount::factory()->mastodon()->create(['workspace_id' => $workspace->id, 'timezone' => 'UTC']);
     $this->actingAs($user);
@@ -266,7 +266,7 @@ test('a new mastodon post keeps the visibility picked for it', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a new tiktok post starts public to everyone with comments allowed', function () {
+test('a new tiktok post starts public to everyone with comments allowed', function (): void {
     [$user, , , $tiktok] = composerSharedDataSetup(['privacy_level_options' => ['PUBLIC_TO_EVERYONE', 'FOLLOWER_OF_CREATOR', 'SELF_ONLY']]);
     $this->actingAs($user);
 
@@ -284,7 +284,7 @@ test('a new tiktok post starts public to everyone with comments allowed', functi
     $page->assertNoJavaScriptErrors();
 });
 
-test('a new tiktok post leaves what the creator cannot use unset and says why', function () {
+test('a new tiktok post leaves what the creator cannot use unset and says why', function (): void {
     [$user, , , $tiktok] = composerSharedDataSetup(['comment_disabled' => true, 'duet_disabled' => true, 'stitch_disabled' => true]);
     $this->actingAs($user);
 
@@ -302,7 +302,7 @@ test('a new tiktok post leaves what the creator cannot use unset and says why', 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a new tiktok post saved with another network gets its defaults without opening its settings', function () {
+test('a new tiktok post saved with another network gets its defaults without opening its settings', function (): void {
     [$user, , $pinterest, $tiktok] = composerSharedDataSetup(['privacy_level_options' => ['PUBLIC_TO_EVERYONE', 'SELF_ONLY']]);
     $this->actingAs($user);
 
@@ -324,7 +324,7 @@ test('a new tiktok post saved with another network gets its defaults without ope
     $page->assertNoJavaScriptErrors();
 });
 
-test('editing a post shows a server media error on the item it belongs to', function () {
+test('editing a post shows a server media error on the item it belongs to', function (): void {
     [$user, $workspace] = composerSharedDataSetup();
     $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $workspace->id, 'timezone' => 'UTC']);
     $post = Post::factory()->forAccount($linkedin, ContentType::LinkedInPost)->draft()->create(['user_id' => $user->id, 'content' => 'Two images']);

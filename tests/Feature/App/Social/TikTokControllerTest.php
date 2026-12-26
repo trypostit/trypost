@@ -16,14 +16,14 @@ use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 use Psr\Http\Message\RequestInterface;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
 });
 
-test('tiktok authorize url disables auto auth', function () {
+test('tiktok authorize url disables auto auth', function (): void {
     $response = $this->actingAs($this->user)->get(route('app.social.tiktok.connect'));
 
     expect(urldecode((string) $response->headers->get('Location')))
@@ -31,7 +31,7 @@ test('tiktok authorize url disables auto auth', function () {
         ->toContain('disable_auto_auth=1');
 });
 
-test('tiktok authorize url carries the default scopes', function () {
+test('tiktok authorize url carries the default scopes', function (): void {
     $response = $this->actingAs($this->user)->get(route('app.social.tiktok.connect'));
 
     expect(urldecode((string) $response->headers->get('Location')))
@@ -74,7 +74,7 @@ function captureTikTokConnectScopes(object $test): array
     return $captured;
 }
 
-test('tiktok connect requests scopes from config', function () {
+test('tiktok connect requests scopes from config', function (): void {
     config(['trypost.platforms.tiktok.scopes' => ['user.info.basic', 'video.publish', 'video.upload']]);
 
     expect(captureTikTokConnectScopes($this))->toEqual([
@@ -84,7 +84,7 @@ test('tiktok connect requests scopes from config', function () {
     ]);
 });
 
-test('tiktok connect redirects to oauth provider', function () {
+test('tiktok connect redirects to oauth provider', function (): void {
     $driverMock = Mockery::mock();
     $driverMock->shouldReceive('scopes')->andReturnSelf();
     $driverMock->shouldReceive('with')->with(['disable_auto_auth' => 1])->once()->andReturnSelf();
@@ -104,7 +104,7 @@ test('tiktok connect redirects to oauth provider', function () {
     expect(PendingConnection::current()?->workspaceId())->toBe($this->workspace->id);
 });
 
-test('tiktok oauth callback creates account', function () {
+test('tiktok oauth callback creates account', function (): void {
     startSocialConnect($this->workspace->id, Platform::TikTok);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -140,7 +140,7 @@ test('tiktok oauth callback creates account', function () {
     ]);
 });
 
-test('tiktok connects using only the profile fields allowed by the token', function (?string $scope, ?string $username) {
+test('tiktok connects using only the profile fields allowed by the token', function (?string $scope, ?string $username): void {
     $token = ['access_token' => 'test-token', ...Arr::whereNotNull(['scope' => $scope])];
     $profile = ['open_id' => 'tiktok123', 'display_name' => 'TikTok User', 'avatar_large_url' => null];
     $stack = HandlerStack::create(new MockHandler([
@@ -182,7 +182,7 @@ test('tiktok connects using only the profile fields allowed by the token', funct
     'grant omitted after consent' => [null, 'tiktoker'],
 ]);
 
-test('tiktok callback fails with expired session', function () {
+test('tiktok callback fails with expired session', function (): void {
     // No session data - simulating expired session
 
     $response = $this->actingAs($this->user)->get(route('app.social.tiktok.callback'));
@@ -192,7 +192,7 @@ test('tiktok callback fails with expired session', function () {
     expect(socialConnectFailure())->toBeNull();
 });
 
-test('user can connect multiple tiktok accounts', function () {
+test('user can connect multiple tiktok accounts', function (): void {
 
     SocialAccount::factory()->tiktok()->create([
         'workspace_id' => $this->workspace->id,
@@ -227,7 +227,7 @@ test('user can connect multiple tiktok accounts', function () {
     expect($this->workspace->socialAccounts()->where('platform', Platform::TikTok)->count())->toBe(2);
 });
 
-test('tiktok callback handles oauth errors gracefully', function () {
+test('tiktok callback handles oauth errors gracefully', function (): void {
     startSocialConnect($this->workspace->id, Platform::TikTok);
 
     $mock = Mockery::mock();
@@ -245,7 +245,7 @@ test('tiktok callback handles oauth errors gracefully', function () {
     expect(socialConnectFailure())->toBe('error_connecting');
 });
 
-test('tiktok connect carries a reconnect id into the session', function () {
+test('tiktok connect carries a reconnect id into the session', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::TikTok,
@@ -268,7 +268,7 @@ test('tiktok connect carries a reconnect id into the session', function () {
     expect(PendingConnection::current()?->reconnectId())->toBe($account->id);
 });
 
-test('tiktok callback reconnects the original card', function () {
+test('tiktok callback reconnects the original card', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::TikTok,
@@ -308,7 +308,7 @@ test('tiktok callback reconnects the original card', function () {
         ->and($account->fresh()->status)->toBe(Status::Connected);
 });
 
-test('tiktok reconnect that authorizes another account says so instead of connecting', function () {
+test('tiktok reconnect that authorizes another account says so instead of connecting', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::TikTok,

@@ -18,14 +18,14 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
 });
 
-test('the content rule measures an x account against its own tier', function (array $meta, bool $passes) {
+test('the content rule measures an x account against its own tier', function (array $meta, bool $passes): void {
     $account = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id, 'meta' => $meta]);
     $validator = Validator::make(
         ['content' => str_repeat('a', 1000)],
@@ -38,7 +38,7 @@ test('the content rule measures an x account against its own tier', function (ar
     'premium account' => [['x_subscription_type' => 'Premium'], true],
 ]);
 
-test('the composer receives the account limit', function () {
+test('the composer receives the account limit', function (): void {
     $premium = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id, 'meta' => ['x_subscription_type' => 'Premium']]);
     $free = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id, 'meta' => []]);
 
@@ -49,7 +49,7 @@ test('the composer receives the account limit', function () {
             ->where("composer.accounts.{$free->id}.platform_config.maxContentLength", 280));
 });
 
-test('a premium x account publishes a long post', function () {
+test('a premium x account publishes a long post', function (): void {
     $account = SocialAccount::factory()->x()->create([
         'workspace_id' => $this->workspace->id,
         'meta' => ['x_subscription_type' => 'Premium'],
@@ -62,7 +62,7 @@ test('a premium x account publishes a long post', function () {
     Http::assertSent(fn (Request $request): bool => mb_strlen((string) data_get($request->data(), 'text')) === 2000);
 });
 
-test('an account that lost premium fails the long post at publish', function () {
+test('an account that lost premium fails the long post at publish', function (): void {
     $account = SocialAccount::factory()->x()->create([
         'workspace_id' => $this->workspace->id,
         'meta' => ['x_subscription_type' => 'None'],
@@ -76,7 +76,7 @@ test('an account that lost premium fails the long post at publish', function () 
     Http::assertNothingSent();
 });
 
-test('post content accepts up to the long post size on the api', function () {
+test('post content accepts up to the long post size on the api', function (): void {
     $result = createApiTestToken();
     $account = SocialAccount::factory()->x()->create(['workspace_id' => $result['workspace']->id, 'meta' => ['x_subscription_type' => 'Premium']]);
 
@@ -88,7 +88,7 @@ test('post content accepts up to the long post size on the api', function () {
         ])->assertCreated();
 });
 
-test('post content stores the longest post in four byte characters', function () {
+test('post content stores the longest post in four byte characters', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -98,7 +98,7 @@ test('post content stores the longest post in four byte characters', function ()
     expect(mb_strlen((string) $post->fresh()->content))->toBe(Post::CONTENT_MAX_LENGTH);
 });
 
-test('the post content cap counts the text a reader sees, not the editor markup', function (string $content, bool $accepted) {
+test('the post content cap counts the text a reader sees, not the editor markup', function (string $content, bool $accepted): void {
     $result = createApiTestToken();
     $account = SocialAccount::factory()->x()->create(['workspace_id' => $result['workspace']->id, 'meta' => ['x_subscription_type' => 'Premium']]);
 
@@ -115,7 +115,7 @@ test('the post content cap counts the text a reader sees, not the editor markup'
     'text over the cap' => [str_repeat('a', 25001), false],
 ]);
 
-test('a poll question is capped at 280 characters even with long posts', function (ContentType $type, bool $passes) {
+test('a poll question is capped at 280 characters even with long posts', function (ContentType $type, bool $passes): void {
     $account = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id, 'meta' => ['x_subscription_type' => 'Premium']]);
     $validator = Validator::make(
         ['content' => Str::repeat('a', 281)],
@@ -128,7 +128,7 @@ test('a poll question is capped at 280 characters even with long posts', functio
     'post' => [ContentType::XPost, true],
 ]);
 
-test('the publisher refuses a 281-character poll question', function () {
+test('the publisher refuses a 281-character poll question', function (): void {
     $account = SocialAccount::factory()->x()->create([
         'workspace_id' => $this->workspace->id,
         'meta' => ['x_subscription_type' => 'Premium'],
@@ -145,7 +145,7 @@ test('the publisher refuses a 281-character poll question', function () {
     Http::assertNothingSent();
 });
 
-test('the api and mcp previews report the limit of the post type on a long post account', function (ContentType $type, int $limit) {
+test('the api and mcp previews report the limit of the post type on a long post account', function (ContentType $type, int $limit): void {
     $token = createApiTestToken();
     $account = SocialAccount::factory()->x()->create(['workspace_id' => $token['workspace']->id, 'meta' => ['x_subscription_type' => 'Premium']]);
     $post = Post::factory()->forAccount($account, $type)->create([

@@ -30,7 +30,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 });
 
@@ -77,7 +77,7 @@ function analyticsReportPublication(SocialAccount $account, string $publishedAt,
     return $publication;
 }
 
-test('workspace report keeps accounts separate and aggregates only latest normalized facts', function () {
+test('workspace report keeps accounts separate and aggregates only latest normalized facts', function (): void {
     $workspace = Workspace::factory()->create();
     $instagramA = analyticsReportAccount($workspace, Platform::Instagram);
     $instagramB = analyticsReportAccount($workspace, Platform::Instagram);
@@ -146,7 +146,7 @@ test('workspace report keeps accounts separate and aggregates only latest normal
     expect($performanceKeys)->toContain($instagramA->id, $instagramB->id, $x->id);
 });
 
-test('top posts include the source post id for TryPost publications', function () {
+test('top posts include the source post id for TryPost publications', function (): void {
     $workspace = Workspace::factory()->create();
     $account = analyticsReportAccount($workspace, Platform::Instagram);
     $post = Post::factory()->forAccount($account)->published()->create();
@@ -161,7 +161,7 @@ test('top posts include the source post id for TryPost publications', function (
     expect($report['top_posts']['reactions'][0]['post_id'])->toBe($post->id);
 });
 
-test('top posts carry the post media from our bucket instead of the network preview', function () {
+test('top posts carry the post media from our bucket instead of the network preview', function (): void {
     $workspace = Workspace::factory()->create();
     $account = analyticsReportAccount($workspace, Platform::Instagram);
     $video = ['id' => 'video', 'path' => 'medias/reel.mp4', 'url' => 'https://cdn.trypost.test/medias/reel.mp4', 'type' => 'video', 'mime_type' => 'video/mp4', 'meta' => ['cover_offset_ms' => 1500]];
@@ -188,7 +188,7 @@ test('top posts carry the post media from our bucket instead of the network prev
         ->and($reactions[$external->id]['preview_metadata']['thumbnail_url'])->toBe('https://pbs.twimg.com/media/external.jpg');
 });
 
-test('workspace follower total stays unavailable until every connected account has an observation', function () {
+test('workspace follower total stays unavailable until every connected account has an observation', function (): void {
     $workspace = Workspace::factory()->create();
     $first = analyticsReportAccount($workspace, Platform::Instagram);
     $second = analyticsReportAccount($workspace, Platform::Instagram);
@@ -209,7 +209,7 @@ test('workspace follower total stays unavailable until every connected account h
         ->and($complete['followers']['total'])->toBe(150);
 });
 
-test('workspace import coverage includes every connected account and excludes disconnected ones', function () {
+test('workspace import coverage includes every connected account and excludes disconnected ones', function (): void {
     $workspace = Workspace::factory()->create();
     $active = analyticsReportAccount($workspace, Platform::Instagram);
     $second = analyticsReportAccount($workspace, Platform::Instagram);
@@ -233,7 +233,7 @@ test('workspace import coverage includes every connected account and excludes di
     expect(array_column($report['coverage'], 'social_account_id'))->toEqualCanonicalizing([$active->id, $second->id]);
 });
 
-test('reauthorizing an already connected account resumes analytics without treating a token refresh as a reconnect', function () {
+test('reauthorizing an already connected account resumes analytics without treating a token refresh as a reconnect', function (): void {
     $workspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id]);
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
@@ -268,7 +268,7 @@ test('reauthorizing an already connected account resumes analytics without treat
     Queue::assertNotPushed(CollectAccountDailySnapshot::class);
 });
 
-test('range boundaries and bucket resolutions are deterministic', function (int $days, string $resolution) {
+test('range boundaries and bucket resolutions are deterministic', function (int $days, string $resolution): void {
     $range = new DateRange(
         CarbonImmutable::parse('2026-09-23', 'UTC')->subDays($days - 1),
         CarbonImmutable::parse('2026-09-23', 'UTC'),
@@ -278,7 +278,7 @@ test('range boundaries and bucket resolutions are deterministic', function (int 
         ->and($range->previous()->days())->toBe($days);
 })->with([[14, 'daily'], [15, 'weekly'], [90, 'weekly'], [91, 'monthly']]);
 
-test('date ranges count both endpoints and preserve length across month boundaries', function (string $start, string $end, int $days, string $previousStart, string $previousEnd) {
+test('date ranges count both endpoints and preserve length across month boundaries', function (string $start, string $end, int $days, string $previousStart, string $previousEnd): void {
     $range = new DateRange(
         CarbonImmutable::parse($start, 'UTC'),
         CarbonImmutable::parse($end, 'UTC'),
@@ -293,14 +293,14 @@ test('date ranges count both endpoints and preserve length across month boundari
     ['2024-02-28', '2024-03-01', 3, '2024-02-25', '2024-02-27'],
 ]);
 
-test('invalid reversed date range is rejected', function () {
+test('invalid reversed date range is rejected', function (): void {
     expect(fn () => new DateRange(
         CarbonImmutable::parse('2026-09-10', 'UTC'),
         CarbonImmutable::parse('2026-09-01', 'UTC'),
     ))->toThrow(InvalidArgumentException::class);
 });
 
-test('a deleted social account retains its historical performance row', function () {
+test('a deleted social account retains its historical performance row', function (): void {
     $workspace = Workspace::factory()->create();
     $account = analyticsReportAccount($workspace, Platform::Instagram);
     analyticsReportPublication($account, '2026-09-05 10:00:00', 0, null, 0, 100);
@@ -316,7 +316,7 @@ test('a deleted social account retains its historical performance row', function
         ->and($report['summary']['comments']['value'])->toBeNull();
 });
 
-test('workspace report keeps only the five highest-ranked posts while streaming publication rows', function () {
+test('workspace report keeps only the five highest-ranked posts while streaming publication rows', function (): void {
     $workspace = Workspace::factory()->create();
     $account = analyticsReportAccount($workspace, Platform::Instagram);
     $publications = [];
@@ -347,7 +347,7 @@ test('workspace report keeps only the five highest-ranked posts while streaming 
         ));
 });
 
-test('publication detail uses the latest persisted metric snapshot without provider reads', function () {
+test('publication detail uses the latest persisted metric snapshot without provider reads', function (): void {
     Http::fake();
     $workspace = Workspace::factory()->create();
     $account = analyticsReportAccount($workspace, Platform::Instagram);
@@ -387,7 +387,7 @@ test('publication detail uses the latest persisted metric snapshot without provi
     Http::assertNothingSent();
 });
 
-test('publication detail remains scoped to the post workspace and excludes unsupported networks', function () {
+test('publication detail remains scoped to the post workspace and excludes unsupported networks', function (): void {
     $workspace = Workspace::factory()->create();
     $foreign = analyticsReportAccount(Workspace::factory()->create(), Platform::Instagram);
     $post = Post::factory()->forAccount($foreign)->published()->create(['workspace_id' => $workspace->id]);
@@ -403,7 +403,7 @@ test('publication detail remains scoped to the post workspace and excludes unsup
     expect(app(ReadPublicationAnalytics::class)->latestFor($post)['reason'])->toBe(MetricsUnavailableReason::PlatformNotSupported->value);
 });
 
-test('external YouTube upload stays a video and not a short without authoritative metadata', function () {
+test('external YouTube upload stays a video and not a short without authoritative metadata', function (): void {
     $workspace = Workspace::factory()->create();
     $account = analyticsReportAccount($workspace, Platform::YouTube);
     $publication = AnalyticsPublication::factory()->create([
@@ -420,7 +420,7 @@ test('external YouTube upload stays a video and not a short without authoritativ
         ->and($detail['snapshot'])->toBeNull();
 });
 
-test('dashboard query count is independent of the number of account rows', function () {
+test('dashboard query count is independent of the number of account rows', function (): void {
     $workspace = Workspace::factory()->create();
     $range = new DateRange(CarbonImmutable::parse('2026-09-01', 'UTC'), CarbonImmutable::parse('2026-09-10', 'UTC'));
     $queries = [];
@@ -442,7 +442,7 @@ test('dashboard query count is independent of the number of account rows', funct
     expect(count($queries))->toBe($baseCount);
 });
 
-test('workspace report reuses date bounds already read by the controller', function () {
+test('workspace report reuses date bounds already read by the controller', function (): void {
     $workspace = Workspace::factory()->create();
     $range = new DateRange(CarbonImmutable::parse('2026-09-01', 'UTC'), CarbonImmutable::parse('2026-09-10', 'UTC'));
     $bounds = ['min' => '2026-08-01', 'max' => '2026-09-10'];
@@ -454,7 +454,7 @@ test('workspace report reuses date bounds already read by the controller', funct
     expect($report['bounds'])->toBe($bounds);
 });
 
-test('a live account shows its current avatar instead of the url frozen in the analytics rows', function () {
+test('a live account shows its current avatar instead of the url frozen in the analytics rows', function (): void {
     Storage::fake(null, ['url' => 'https://current-cdn.test']);
     $workspace = Workspace::factory()->create();
     $account = analyticsReportAccount($workspace, Platform::Instagram);
@@ -476,7 +476,7 @@ test('a live account shows its current avatar instead of the url frozen in the a
         ->and($report['top_posts']['reactions'][0]['avatar_url'])->toBe($current);
 });
 
-test('a deleted account keeps the avatar stored in its analytics rows', function () {
+test('a deleted account keeps the avatar stored in its analytics rows', function (): void {
     $workspace = Workspace::factory()->create();
     $account = analyticsReportAccount($workspace, Platform::Instagram);
     $publication = analyticsReportPublication($account, '2026-09-05 10:00:00', 5, 1, 6, 100);
@@ -491,7 +491,7 @@ test('a deleted account keeps the avatar stored in its analytics rows', function
     expect($report['performance'][0]['avatar_url'])->toBe('https://old-cdn.test/avatar.jpg');
 });
 
-test('publication detail shows the current avatar of a live account', function () {
+test('publication detail shows the current avatar of a live account', function (): void {
     Storage::fake(null, ['url' => 'https://current-cdn.test']);
     $workspace = Workspace::factory()->create();
     $account = analyticsReportAccount($workspace, Platform::Instagram);
@@ -504,7 +504,7 @@ test('publication detail shows the current avatar of a live account', function (
     expect(data_get($detail, 'publication.account_avatar_url'))->toBe('https://current-cdn.test/social-accounts/avatar.jpg');
 });
 
-test('top posts drop the link of a publication the network deleted', function () {
+test('top posts drop the link of a publication the network deleted', function (): void {
     $workspace = Workspace::factory()->create();
     $account = analyticsReportAccount($workspace, Platform::Instagram);
     $start = now('UTC')->subDays(10)->startOfDay();
@@ -520,7 +520,7 @@ test('top posts drop the link of a publication the network deleted', function ()
         ->and(data_get($top->get($deleted->id), 'permalink'))->toBeNull();
 });
 
-test('publication detail opens a publication the network deleted, without its link', function () {
+test('publication detail opens a publication the network deleted, without its link', function (): void {
     $workspace = Workspace::factory()->create();
     $account = analyticsReportAccount($workspace, Platform::Instagram);
     $publication = analyticsReportPublication($account, now('UTC')->subDays(3)->toDateTimeString(), 5, 1, 6, 100);
@@ -533,7 +533,7 @@ test('publication detail opens a publication the network deleted, without its li
         ->and(data_get($detail, 'metrics'))->not->toBeEmpty();
 });
 
-test('publication detail never opens a publication that is no longer available', function () {
+test('publication detail never opens a publication that is no longer available', function (): void {
     $workspace = Workspace::factory()->create();
     $account = analyticsReportAccount($workspace, Platform::Instagram);
     $publication = analyticsReportPublication($account, now('UTC')->subDays(3)->toDateTimeString(), 5, 1, 6, 100);
@@ -543,7 +543,7 @@ test('publication detail never opens a publication that is no longer available',
         ->toThrow(ModelNotFoundException::class);
 });
 
-test('the previous period adds up every channel, one that posted only then included', function () {
+test('the previous period adds up every channel, one that posted only then included', function (): void {
     $workspace = Workspace::factory()->create();
     $active = analyticsReportAccount($workspace, Platform::Instagram);
     $quiet = analyticsReportAccount($workspace, Platform::Instagram);
@@ -562,7 +562,7 @@ test('the previous period adds up every channel, one that posted only then inclu
         ->and(data_get($report, 'summary.posts.value'))->toBe(1);
 });
 
-test('the workspace totals weigh the average watch time by post and keep a metric only one channel measures', function () {
+test('the workspace totals weigh the average watch time by post and keep a metric only one channel measures', function (): void {
     $workspace = Workspace::factory()->create();
     $shorts = analyticsReportAccount($workspace, Platform::YouTube);
     $reels = analyticsReportAccount($workspace, Platform::Instagram);
@@ -586,7 +586,7 @@ test('the workspace totals weigh the average watch time by post and keep a metri
         ->and(data_get($report, 'summary.saves.value'))->toBeNull();
 });
 
-test('a youtube channel carries none of the numbers insights works out from its data nor its previous period, beside another network', function () {
+test('a youtube channel carries none of the numbers insights works out from its data nor its previous period, beside another network', function (): void {
     $workspace = Workspace::factory()->create();
     $youtube = analyticsReportAccount($workspace, Platform::YouTube);
     $instagram = analyticsReportAccount($workspace, Platform::Instagram);
@@ -620,7 +620,7 @@ test('a youtube channel carries none of the numbers insights works out from its 
         ->and(data_get($topComments, 'instagram.rank'))->not->toBeNull();
 });
 
-test('a workspace whose only channel is youtube gets no change and no previous period in its summary, with no channel picked', function () {
+test('a workspace whose only channel is youtube gets no change and no previous period in its summary, with no channel picked', function (): void {
     $workspace = Workspace::factory()->create();
     $youtube = analyticsReportAccount($workspace, Platform::YouTube);
     $today = CarbonImmutable::parse(now('UTC')->toDateString(), 'UTC');
@@ -640,7 +640,7 @@ test('a workspace whose only channel is youtube gets no change and no previous p
         ->and(data_get($summary, 'engagement_rate.value'))->toBeNull();
 });
 
-test('a workspace without channels gets an empty report', function () {
+test('a workspace without channels gets an empty report', function (): void {
     $workspace = Workspace::factory()->create();
     $today = CarbonImmutable::parse(now('UTC')->toDateString(), 'UTC');
 
@@ -651,7 +651,7 @@ test('a workspace without channels gets an empty report', function () {
         ->and(data_get($report, 'summary.reactions'))->toBe(['value' => null, 'previous' => null, 'change' => null]);
 });
 
-test('a workspace whose only connected channel is youtube hides the changes even beside the history of a disconnected channel', function () {
+test('a workspace whose only connected channel is youtube hides the changes even beside the history of a disconnected channel', function (): void {
     $workspace = Workspace::factory()->create();
     $youtube = analyticsReportAccount($workspace, Platform::YouTube);
     $instagram = analyticsReportAccount($workspace, Platform::Instagram);

@@ -19,7 +19,7 @@ function adminBrowserFailedPost(array $attributes = []): Post
     return Post::factory()->forAccount($channel)->failed()->create(['user_id' => $owner->id, ...$attributes]);
 }
 
-test('an admin reads a failed post and retries it', function () {
+test('an admin reads a failed post and retries it', function (): void {
     Queue::fake();
     $this->actingAs(admin());
     $post = adminBrowserFailedPost(['content' => '<p>Launch day</p>']);
@@ -44,7 +44,7 @@ test('an admin reads a failed post and retries it', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the causes filter picks one or more causes of the failed posts', function () {
+test('the causes filter picks one or more causes of the failed posts', function (): void {
     $this->actingAs(admin());
     $limited = adminBrowserFailedPost(['error_context' => ['category' => 'rate_limit']]);
     $timedOut = adminBrowserFailedPost(['error_context' => ['category' => 'timeout']]);
@@ -67,7 +67,7 @@ test('the causes filter picks one or more causes of the failed posts', function 
     $page->assertNoJavaScriptErrors();
 });
 
-test('the failed list loads its next page on scroll and filters by network', function () {
+test('the failed list loads its next page on scroll and filters by network', function (): void {
     config(['app.pagination.default' => 2]);
     $this->actingAs(admin());
     $older = adminBrowserFailedPost(['publication_updated_at' => now()->subDays(3)]);
@@ -93,7 +93,7 @@ test('the failed list loads its next page on scroll and filters by network', fun
     $page->assertNoJavaScriptErrors();
 });
 
-test('a cause on Insights opens the failed posts of that cause', function () {
+test('a cause on Insights opens the failed posts of that cause', function (): void {
     $this->actingAs(admin());
     $limited = adminBrowserFailedPost(['error_context' => ['category' => 'rate_limit'], 'publication_updated_at' => now()->subHour()]);
     $other = adminBrowserFailedPost(['error_context' => ['category' => 'server_error'], 'publication_updated_at' => now()->subHour()]);
@@ -108,7 +108,7 @@ test('a cause on Insights opens the failed posts of that cause', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a picked cause stays picked when the period changes', function () {
+test('a picked cause stays picked when the period changes', function (): void {
     $this->actingAs(admin());
     $limited = adminBrowserFailedPost(['error_context' => ['category' => 'rate_limit']]);
     $other = adminBrowserFailedPost(['error_context' => ['category' => 'server_error']]);
@@ -126,7 +126,7 @@ test('a picked cause stays picked when the period changes', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('retrying an Instagram post asks first whether the first comment is missing', function () {
+test('retrying an Instagram post asks first whether the first comment is missing', function (): void {
     Queue::fake();
     $this->actingAs(admin());
     $owner = workspaceOwner();
@@ -152,7 +152,7 @@ test('retrying an Instagram post asks first whether the first comment is missing
     $page->assertNoJavaScriptErrors();
 });
 
-test('retrying an X post X never answered asks first whether the post is missing on X', function () {
+test('retrying an X post X never answered asks first whether the post is missing on X', function (): void {
     Queue::fake();
     $this->actingAs(admin());
     $post = adminBrowserFailedPost();

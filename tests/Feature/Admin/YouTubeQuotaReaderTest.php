@@ -14,7 +14,7 @@ use GuzzleHttp\Middleware;
 use GuzzleHttp\Psr7\Response;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set('admin.quotas.youtube', [
         'enabled' => true,
         'project_id' => 'trypost-test',
@@ -42,7 +42,7 @@ function adminFakeGoogleMonitoring(array $bodies, array &$sent = []): GoogleClie
     return $client;
 }
 
-test('reads each series\' latest point, whole or decimal, and an empty point as zero', function () {
+test('reads each series\' latest point, whole or decimal, and an empty point as zero', function (): void {
     $sent = [];
     $client = adminFakeGoogleMonitoring([['timeSeries' => [
         ['metric' => ['labels' => ['quota_metric' => 'youtube.googleapis.com/default']], 'resource' => ['labels' => ['service' => 'youtube.googleapis.com']], 'points' => [['value' => ['int64Value' => '3200']]]],
@@ -61,13 +61,13 @@ test('reads each series\' latest point, whole or decimal, and an empty point as 
         ->and((string) $sent[0]['request']->getUri())->toContain('projects/trypost-test/timeSeries');
 });
 
-test('reads no series when Google reports none', function () {
+test('reads no series when Google reports none', function (): void {
     adminFakeGoogleMonitoring([[]]);
 
     expect(app(YouTubeQuotaReader::class)->fetchTimeSeries(['filter' => 'metric.type="x"']))->toBe([]);
 });
 
-test('keeps the YouTube reading when X fails', function () {
+test('keeps the YouTube reading when X fails', function (): void {
     config()->set('admin.quotas.x', ['enabled' => true, 'bearer_token' => 'x-bearer']);
     Http::fake(['*' => Http::response(['title' => 'Service Unavailable'], 503)]);
     adminFakeGoogleMonitoring([

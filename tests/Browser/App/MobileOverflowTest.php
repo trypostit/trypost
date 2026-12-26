@@ -44,7 +44,7 @@ function assertNoHorizontalOverflow(mixed $page, string $label): void
     expect($sw - $iw)->toBeLessThanOrEqual(2, "{$label} overflows: scrollWidth {$sw} > innerWidth {$iw}.{$detail}");
 }
 
-test('key pages do not overflow horizontally on a phone', function () {
+test('key pages do not overflow horizontally on a phone', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create([
         'user_id' => $user->id,
@@ -74,7 +74,7 @@ test('key pages do not overflow horizontally on a phone', function () {
     }
 });
 
-test('the integrations do not overflow horizontally on a phone', function (?Integration $integration, string $content) {
+test('the integrations do not overflow horizontally on a phone', function (?Integration $integration, string $content): void {
     config(['trypost.self_hosted' => false]);
     $owner = workspaceOwner();
     subscribeAccount($owner->account);
@@ -91,7 +91,7 @@ test('the integrations do not overflow horizontally on a phone', function (?Inte
     'one with a config' => [Integration::Mcp, '@integration-page'],
 ]);
 
-test('auth and welcome pages do not overflow horizontally on a phone', function () {
+test('auth and welcome pages do not overflow horizontally on a phone', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $guestPages = [

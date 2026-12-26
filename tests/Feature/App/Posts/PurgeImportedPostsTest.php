@@ -10,7 +10,7 @@ use App\Models\Post;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 });
 
@@ -25,7 +25,7 @@ function purgeImportedPost(array $attributes = []): array
     return [$post, $publication, $snapshot, $media];
 }
 
-test('purging deletes only network posts and their media and keeps analytics', function () {
+test('purging deletes only network posts and their media and keeps analytics', function (): void {
     Event::fake([PostDeleted::class]);
     [$imported, $publication, $snapshot, $media] = purgeImportedPost();
     $ours = Post::factory()->instagram()->published()->create();
@@ -46,7 +46,7 @@ test('purging deletes only network posts and their media and keeps analytics', f
     Event::assertNotDispatched(PostDeleted::class);
 });
 
-test('purging can be limited to one workspace', function () {
+test('purging can be limited to one workspace', function (): void {
     [$kept] = purgeImportedPost();
     [$purged] = purgeImportedPost();
 
@@ -56,7 +56,7 @@ test('purging can be limited to one workspace', function () {
         ->and(Post::query()->whereKey($purged->id)->exists())->toBeFalse();
 });
 
-test('a workspace purge keeps that workspace trypost posts and their media', function () {
+test('a workspace purge keeps that workspace trypost posts and their media', function (): void {
     [$imported] = purgeImportedPost();
     $ours = Post::factory()->instagram()->published()->create(['workspace_id' => $imported->workspace_id]);
     $ourMedia = Media::factory()->ownedByPost($ours)->create();
@@ -72,7 +72,7 @@ test('a workspace purge keeps that workspace trypost posts and their media', fun
     Storage::assertExists($ourMedia->path);
 });
 
-test('a workspace that is not a uuid stops the purge with a clear error', function () {
+test('a workspace that is not a uuid stops the purge with a clear error', function (): void {
     [$imported] = purgeImportedPost();
 
     $this->artisan('posts:purge-imported', ['--workspace' => 'not-a-uuid'])

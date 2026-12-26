@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 });
 
@@ -39,7 +39,7 @@ $onPlan = function (Slug $slug): User {
     return $user->fresh();
 };
 
-test('an account with no plan can create its first workspace', function () {
+test('an account with no plan can create its first workspace', function (): void {
     $user = User::factory()->create();
     $user->account->update(['plan_id' => null]);
 
@@ -48,7 +48,7 @@ test('an account with no plan can create its first workspace', function () {
         ->and($user->fresh()->account->canCreateWorkspace())->toBeTrue();
 });
 
-test('an account with no plan cannot create a second workspace', function () {
+test('an account with no plan cannot create a second workspace', function (): void {
     $user = User::factory()->create();
     $user->account->update(['plan_id' => null]);
 
@@ -61,7 +61,7 @@ test('an account with no plan cannot create a second workspace', function () {
         ->and($user->fresh()->account->canCreateWorkspace())->toBeFalse();
 });
 
-test('a subscribed account without a plan is still capped at one workspace', function () {
+test('a subscribed account without a plan is still capped at one workspace', function (): void {
     $user = User::factory()->create();
     $user->account->update(['plan_id' => null]);
 
@@ -80,14 +80,14 @@ test('a subscribed account without a plan is still capped at one workspace', fun
         ->assertSessionHas('flash.error', __('workspaces.limit_reached'));
 });
 
-test('the socials plan blocks a second workspace', function () use ($onPlan) {
+test('the socials plan blocks a second workspace', function () use ($onPlan): void {
     $user = $onPlan(Slug::Socials);
 
     expect($user->account->workspaces()->count())->toBe(1)
         ->and($user->account->canCreateWorkspace())->toBeFalse();
 });
 
-test('the workspaces plan allows more workspaces', function () use ($onPlan) {
+test('the workspaces plan allows more workspaces', function () use ($onPlan): void {
     $user = $onPlan(Slug::Workspaces);
 
     Workspace::factory()->count(3)->create([
@@ -98,13 +98,13 @@ test('the workspaces plan allows more workspaces', function () use ($onPlan) {
     expect($user->account->canCreateWorkspace())->toBeTrue();
 });
 
-test('the legacy plan is capped at one workspace', function () use ($onPlan) {
+test('the legacy plan is capped at one workspace', function () use ($onPlan): void {
     $user = $onPlan(Slug::Workspace);
 
     expect($user->account->canCreateWorkspace())->toBeFalse();
 });
 
-test('self-hosted ignores the cap', function () use ($onPlan) {
+test('self-hosted ignores the cap', function () use ($onPlan): void {
     $user = $onPlan(Slug::Socials);
 
     config(['trypost.self_hosted' => true]);
@@ -112,7 +112,7 @@ test('self-hosted ignores the cap', function () use ($onPlan) {
     expect($user->account->canCreateWorkspace())->toBeTrue();
 });
 
-test('the create page sends the user to the workspaces list when the plan is at its cap', function () use ($onPlan) {
+test('the create page sends the user to the workspaces list when the plan is at its cap', function () use ($onPlan): void {
     $user = $onPlan(Slug::Socials);
 
     $this->actingAs($user)
@@ -122,7 +122,7 @@ test('the create page sends the user to the workspaces list when the plan is at 
         ->assertSessionHas('flash.error', __('workspaces.limit_reached'));
 });
 
-test('the create page renders below the cap', function () use ($onPlan) {
+test('the create page renders below the cap', function () use ($onPlan): void {
     $user = $onPlan(Slug::Workspaces);
 
     $this->actingAs($user)
@@ -134,7 +134,7 @@ test('the create page renders below the cap', function () use ($onPlan) {
         );
 });
 
-test('a subscribed account without a plan cannot store a second workspace', function () {
+test('a subscribed account without a plan cannot store a second workspace', function (): void {
     $user = User::factory()->create();
     $user->account->update(['plan_id' => null]);
 
@@ -154,7 +154,7 @@ test('a subscribed account without a plan cannot store a second workspace', func
     expect($user->account->workspaces()->count())->toBe(1);
 });
 
-test('a direct store POST cannot exceed the cap', function () use ($onPlan) {
+test('a direct store POST cannot exceed the cap', function () use ($onPlan): void {
     $user = $onPlan(Slug::Socials);
 
     $this->actingAs($user)
@@ -166,7 +166,7 @@ test('a direct store POST cannot exceed the cap', function () use ($onPlan) {
     expect($user->account->workspaces()->count())->toBe(1);
 });
 
-test('the workspaces plan can store another workspace', function () use ($onPlan) {
+test('the workspaces plan can store another workspace', function () use ($onPlan): void {
     $user = $onPlan(Slug::Workspaces);
 
     $this->actingAs($user)
@@ -176,7 +176,7 @@ test('the workspaces plan can store another workspace', function () use ($onPlan
     expect($user->account->workspaces()->count())->toBe(2);
 });
 
-test('storing a workspace checks the cap under a lock on the account row', function () use ($onPlan) {
+test('storing a workspace checks the cap under a lock on the account row', function () use ($onPlan): void {
     $user = $onPlan(Slug::Workspaces);
     $statements = [];
     DB::listen(function (QueryExecuted $query) use (&$statements): void {
@@ -204,7 +204,7 @@ $limitHitPushed = fn (User $user) => fn (TrackWorkspaceLimitHit $job): bool => $
     && $job->planSlug === $user->account->plan?->slug->value
     && $job->workspaceLimit === $user->account->workspaceLimit();
 
-test('the creation check at the limit refuses and tracks limit_hit', function () use ($onPlan, $enablePostHog, $limitHitPushed) {
+test('the creation check at the limit refuses and tracks limit_hit', function () use ($onPlan, $enablePostHog, $limitHitPushed): void {
     $enablePostHog();
     $user = $onPlan(Slug::Socials);
 
@@ -217,7 +217,7 @@ test('the creation check at the limit refuses and tracks limit_hit', function ()
     Queue::assertPushedTimes(TrackWorkspaceLimitHit::class, 1);
 });
 
-test('the creation check below the limit allows and does not track', function () use ($onPlan, $enablePostHog) {
+test('the creation check below the limit allows and does not track', function () use ($onPlan, $enablePostHog): void {
     $enablePostHog();
     $user = $onPlan(Slug::Workspaces);
 
@@ -229,7 +229,7 @@ test('the creation check below the limit allows and does not track', function ()
     Queue::assertNotPushed(TrackWorkspaceLimitHit::class);
 });
 
-test('the creation check allows self-hosted at any count and does not track', function () use ($onPlan, $enablePostHog) {
+test('the creation check allows self-hosted at any count and does not track', function () use ($onPlan, $enablePostHog): void {
     $enablePostHog();
     $user = $onPlan(Slug::Socials);
     config(['trypost.self_hosted' => true]);
@@ -241,7 +241,7 @@ test('the creation check allows self-hosted at any count and does not track', fu
     Queue::assertNotPushed(TrackWorkspaceLimitHit::class);
 });
 
-test('the creation check allows the first workspace and does not track', function () use ($enablePostHog) {
+test('the creation check allows the first workspace and does not track', function () use ($enablePostHog): void {
     $enablePostHog();
     $user = User::factory()->create();
     $user->account->update(['plan_id' => Plan::where('slug', Slug::Socials)->value('id')]);
@@ -254,7 +254,7 @@ test('the creation check allows the first workspace and does not track', functio
     Queue::assertNotPushed(TrackWorkspaceLimitHit::class);
 });
 
-test('the creation check refuses an account without a plan at one workspace, as the props did on main', function () use ($enablePostHog) {
+test('the creation check refuses an account without a plan at one workspace, as the props did on main', function () use ($enablePostHog): void {
     $enablePostHog();
     $user = User::factory()->create();
     $user->account->update(['plan_id' => null]);
@@ -265,7 +265,7 @@ test('the creation check refuses an account without a plan at one workspace, as 
         ->assertExactJson(['allowed' => false]);
 });
 
-test('the creation check counts the account workspaces, not the ones the owner created, as the props did on main', function () use ($enablePostHog, $limitHitPushed) {
+test('the creation check counts the account workspaces, not the ones the owner created, as the props did on main', function () use ($enablePostHog, $limitHitPushed): void {
     $enablePostHog();
     $owner = User::factory()->create();
     $owner->account->update(['plan_id' => Plan::where('slug', Slug::Socials)->value('id')]);
@@ -284,7 +284,7 @@ test('the creation check counts the account workspaces, not the ones the owner c
     Queue::assertPushedTimes(TrackWorkspaceLimitHit::class, 1);
 });
 
-test('the creation check is for the account owner only', function () use ($onPlan) {
+test('the creation check is for the account owner only', function () use ($onPlan): void {
     $owner = $onPlan(Slug::Socials);
     $member = User::factory()->create(['account_id' => $owner->account_id]);
     $workspace = $owner->account->workspaces()->first();
@@ -296,7 +296,7 @@ test('the creation check is for the account owner only', function () use ($onPla
         ->assertForbidden();
 });
 
-test('a failed limit_hit dispatch still refuses the creation check', function () use ($onPlan) {
+test('a failed limit_hit dispatch still refuses the creation check', function () use ($onPlan): void {
     enablePostHog();
     failDispatchOf(TrackWorkspaceLimitHit::class);
     $user = $onPlan(Slug::Socials);
@@ -307,7 +307,7 @@ test('a failed limit_hit dispatch still refuses the creation check', function ()
         ->assertExactJson(['allowed' => false]);
 });
 
-test('opening the create page at the limit sends the user to the workspaces list and tracks limit_hit once', function () use ($onPlan, $enablePostHog, $limitHitPushed) {
+test('opening the create page at the limit sends the user to the workspaces list and tracks limit_hit once', function () use ($onPlan, $enablePostHog, $limitHitPushed): void {
     $enablePostHog();
     $user = $onPlan(Slug::Socials);
 
@@ -321,7 +321,7 @@ test('opening the create page at the limit sends the user to the workspaces list
     Queue::assertPushedTimes(TrackWorkspaceLimitHit::class, 1);
 });
 
-test('the create page at the limit still renders for a user without a current workspace, so it never loops with the workspace guard', function () use ($onPlan) {
+test('the create page at the limit still renders for a user without a current workspace, so it never loops with the workspace guard', function () use ($onPlan): void {
     $user = $onPlan(Slug::Socials);
     $user->update(['current_workspace_id' => null]);
 
@@ -331,7 +331,7 @@ test('the create page at the limit still renders for a user without a current wo
         ->assertInertia(fn ($page) => $page->component('app/workspaces/Create', false));
 });
 
-test('opening the create page below the limit renders it and does not track', function () use ($onPlan, $enablePostHog) {
+test('opening the create page below the limit renders it and does not track', function () use ($onPlan, $enablePostHog): void {
     $enablePostHog();
     $user = $onPlan(Slug::Workspaces);
 
@@ -343,7 +343,7 @@ test('opening the create page below the limit renders it and does not track', fu
     Queue::assertNotPushed(TrackWorkspaceLimitHit::class);
 });
 
-test('a store refused at the limit creates nothing and is tracked once', function () use ($onPlan, $enablePostHog, $limitHitPushed) {
+test('a store refused at the limit creates nothing and is tracked once', function () use ($onPlan, $enablePostHog, $limitHitPushed): void {
     $enablePostHog();
     $user = $onPlan(Slug::Socials);
 
@@ -360,7 +360,7 @@ test('a store refused at the limit creates nothing and is tracked once', functio
         ->and(Workspace::where('name', 'Second')->exists())->toBeFalse();
 });
 
-test('a store refused for a missing subscription does not track limit_hit', function () use ($enablePostHog) {
+test('a store refused for a missing subscription does not track limit_hit', function () use ($enablePostHog): void {
     $enablePostHog();
     $user = User::factory()->create();
     $user->account->update(['plan_id' => Plan::where('slug', Slug::Socials)->value('id')]);
@@ -373,7 +373,7 @@ test('a store refused for a missing subscription does not track limit_hit', func
     Queue::assertNotPushed(TrackWorkspaceLimitHit::class);
 });
 
-test('a failed limit_hit dispatch still sends the user away from the create page', function () use ($onPlan) {
+test('a failed limit_hit dispatch still sends the user away from the create page', function () use ($onPlan): void {
     enablePostHog();
     failDispatchOf(TrackWorkspaceLimitHit::class);
     $user = $onPlan(Slug::Socials);

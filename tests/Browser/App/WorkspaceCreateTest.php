@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Models\User;
 use App\Models\Workspace;
 
-test('a workspace is created from its name alone', function () {
+test('a workspace is created from its name alone', function (): void {
     config(['trypost.self_hosted' => true]);
 
     $user = User::factory()->create();

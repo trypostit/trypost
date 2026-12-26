@@ -13,7 +13,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('automation_node_runs', function (Blueprint $table) {
+        Schema::create('automation_node_runs', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->foreignUuid('run_id')->constrained('automation_runs')->cascadeOnDelete();
             $table->string('node_id');

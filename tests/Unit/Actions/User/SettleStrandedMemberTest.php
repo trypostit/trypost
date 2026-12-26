@@ -11,7 +11,7 @@ use App\Models\Workspace;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
 
-test('no-ops when the user still has a membership on the leaving account', function () {
+test('no-ops when the user still has a membership on the leaving account', function (): void {
     ['owner' => $owner, 'member' => $member] = strandedMemberOnSharedAccount();
 
     $workspace = Workspace::factory()->create([
@@ -26,7 +26,7 @@ test('no-ops when the user still has a membership on the leaving account', funct
     expect($member->fresh()->account_id)->toBe($owner->account_id);
 });
 
-test('no-ops for the account owner', function () {
+test('no-ops for the account owner', function (): void {
     $owner = User::factory()->create();
 
     SettleStrandedMember::execute($owner->fresh(), $owner->account);
@@ -35,7 +35,7 @@ test('no-ops for the account owner', function () {
     expect(Account::find($owner->account_id))->not->toBeNull();
 });
 
-test('deletes a stranded invitee', function () {
+test('deletes a stranded invitee', function (): void {
     ['owner' => $owner, 'member' => $member] = strandedMemberOnSharedAccount();
 
     SettleStrandedMember::execute($member->fresh(), $owner->account);
@@ -43,7 +43,7 @@ test('deletes a stranded invitee', function () {
     expect(User::find($member->id))->toBeNull();
 });
 
-test('deletes stranded invitee and revokes their passport tokens', function () {
+test('deletes stranded invitee and revokes their passport tokens', function (): void {
     ['owner' => $owner, 'member' => $member] = strandedMemberOnSharedAccount();
 
     $token = $member->createToken('API Key')->token;
@@ -55,7 +55,7 @@ test('deletes stranded invitee and revokes their passport tokens', function () {
     expect(AccessToken::find($token->id)->revoked)->toBeTrue();
 });
 
-test('deletes stranded invitee avatar media files from storage', function () {
+test('deletes stranded invitee avatar media files from storage', function (): void {
     Storage::fake();
 
     ['owner' => $owner, 'member' => $member] = strandedMemberOnSharedAccount();
@@ -74,7 +74,7 @@ test('deletes stranded invitee avatar media files from storage', function () {
     Storage::assertMissing($avatarPath);
 });
 
-test('forAccountMembers only deletes members without remaining account workspaces', function () {
+test('forAccountMembers only deletes members without remaining account workspaces', function (): void {
     [
         'owner' => $owner,
         'member' => $stranded,
@@ -103,7 +103,7 @@ test('forAccountMembers only deletes members without remaining account workspace
     expect($stillMember->fresh()->account_id)->toBe($owner->account_id);
 });
 
-test('forAccountMembers deletes every non-owner member of the account', function () {
+test('forAccountMembers deletes every non-owner member of the account', function (): void {
     [
         'owner' => $owner,
         'member' => $member,

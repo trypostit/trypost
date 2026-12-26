@@ -7,7 +7,7 @@ use App\Enums\SocialAccount\Platform;
 use App\Support\RandomMinute;
 use Carbon\CarbonImmutable;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->app->instance(RandomMinute::class, new class extends RandomMinute
     {
         public function __invoke(): int
@@ -17,19 +17,19 @@ beforeEach(function () {
     });
 });
 
-test('the goal decides how many times are generated', function (int $goal) {
+test('the goal decides how many times are generated', function (int $goal): void {
     $schedule = app(GeneratePostingSchedule::class)->handle(Platform::Instagram, $goal);
 
     expect($schedule->slotCount())->toBe($goal);
 })->with([1, 3, 7, 10, 28, 29, 139, 140]);
 
-test('up to seven posts land on distinct days', function () {
+test('up to seven posts land on distinct days', function (): void {
     $days = app(GeneratePostingSchedule::class)->handle(Platform::LinkedIn, 7)->days();
 
     expect(array_map(fn (array $d): int => count($d['times']), $days))->toBe([1, 1, 1, 1, 1, 1, 1]);
 });
 
-test('a generated schedule keeps its configured times when the spring-forward week has a collision', function () {
+test('a generated schedule keeps its configured times when the spring-forward week has a collision', function (): void {
     $schedule = app(GeneratePostingSchedule::class)->handle(Platform::Facebook, 140);
     $timezone = 'America/New_York';
     $year = now($timezone)->addYear()->year;
@@ -42,7 +42,7 @@ test('a generated schedule keeps its configured times when the spring-forward we
         ->and($schedule->slotsBetween($until, $until->addWeek(), $timezone))->toHaveCount(140);
 });
 
-test('times follow the best windows with the random minute', function () {
+test('times follow the best windows with the random minute', function (): void {
     $windows = Platform::X->recommendedPostingWindows();
     $schedule = app(GeneratePostingSchedule::class)->handle(Platform::X, 3);
 
@@ -51,7 +51,7 @@ test('times follow the best windows with the random minute', function () {
     }
 });
 
-test('goals outside 1..140 are clamped', function () {
+test('goals outside 1..140 are clamped', function (): void {
     $action = app(GeneratePostingSchedule::class);
 
     expect($action->handle(Platform::X, 0)->slotCount())->toBe(1)

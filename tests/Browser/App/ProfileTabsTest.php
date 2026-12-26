@@ -6,7 +6,7 @@ use App\Enums\User\Theme;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
-test('the profile tabs keep password, login and sessions apart and remember the open tab in the url', function () {
+test('the profile tabs keep password, login and sessions apart and remember the open tab in the url', function (): void {
     $this->actingAs(User::factory()->create());
 
     $page = visit(route('app.profile.edit'));
@@ -27,7 +27,7 @@ test('the profile tabs keep password, login and sessions apart and remember the 
         ->assertNoJavaScriptErrors();
 });
 
-test('a link to the login tab opens it', function () {
+test('a link to the login tab opens it', function (): void {
     $this->actingAs(User::factory()->create());
 
     $page = visit(route('app.profile.edit', ['tab' => 'login']));
@@ -38,7 +38,7 @@ test('a link to the login tab opens it', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the delete account button sits under a neutral warning', function () {
+test('the delete account button sits under a neutral warning', function (): void {
     $this->actingAs(User::factory()->create());
 
     $page = visit(route('app.profile.edit'));
@@ -56,7 +56,7 @@ test('the delete account button sits under a neutral warning', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('each session shows its browser and system icons under the log out button', function () {
+test('each session shows its browser and system icons under the log out button', function (): void {
     config(['session.driver' => 'database']);
     $user = User::factory()->create();
     DB::table(config('session.table', 'sessions'))->insert([
@@ -86,7 +86,7 @@ test('each session shows its browser and system icons under the log out button',
     $page->assertNoJavaScriptErrors();
 });
 
-test('the apple logo of a mac session turns light on the dark theme', function () {
+test('the apple logo of a mac session turns light on the dark theme', function (): void {
     config(['session.driver' => 'database']);
     $user = User::factory()->create(['theme' => Theme::Dark]);
     DB::table(config('session.table', 'sessions'))->insert([
@@ -106,7 +106,7 @@ test('the apple logo of a mac session turns light on the dark theme', function (
     $page->assertNoJavaScriptErrors();
 });
 
-test('the github mark is drawn in the text color on the dark theme while google keeps its colors', function () {
+test('the github mark is drawn in the text color on the dark theme while google keeps its colors', function (): void {
     $this->actingAs(User::factory()->create(['theme' => Theme::Dark]));
 
     $page = visit(route('app.profile.edit', ['tab' => 'login']));
@@ -126,7 +126,7 @@ test('the github mark is drawn in the text color on the dark theme while google 
     $page->assertNoJavaScriptErrors();
 });
 
-test('logging out other devices asks for a plain confirmation without a password', function () {
+test('logging out other devices asks for a plain confirmation without a password', function (): void {
     config(['session.driver' => 'database']);
     $user = User::factory()->create();
     $table = config('session.table', 'sessions');

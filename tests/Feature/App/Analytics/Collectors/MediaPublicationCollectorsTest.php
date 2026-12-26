@@ -21,11 +21,11 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Bus::fake();
 });
 
-test('x reads one owned timeline page with only discovery fields', function () {
+test('x reads one owned timeline page with only discovery fields', function (): void {
     Http::fake(['*' => Http::response([
         'data' => [[
             'id' => 'tweet-1',
@@ -65,7 +65,7 @@ test('x reads one owned timeline page with only discovery fields', function () {
         && ! str_contains((string) $request['tweet.fields'], 'public_metrics'));
 });
 
-test('pinterest reads one pin page and records lifetime metric semantics', function () {
+test('pinterest reads one pin page and records lifetime metric semantics', function (): void {
     Http::fake(['*' => Http::response([
         'items' => [[
             'id' => 'pin-1',
@@ -99,7 +99,7 @@ test('pinterest reads one pin page and records lifetime metric semantics', funct
         && $request['page_size'] === 250);
 });
 
-test('pinterest takes the pin thumbnail from the documented sizes before the originals', function () {
+test('pinterest takes the pin thumbnail from the documented sizes before the originals', function (): void {
     Http::fake(['*' => Http::response([
         'items' => [
             ['id' => 'pin-large', 'created_at' => '2026-09-20T12:00:00Z', 'media' => ['media_type' => 'image', 'images' => [
@@ -119,7 +119,7 @@ test('pinterest takes the pin thumbnail from the documented sizes before the ori
         ->toBe(['https://cdn.example/large.jpg', 'https://cdn.example/original.jpg']);
 });
 
-test('pinterest keeps paging when an older pin precedes an eligible pin', function () {
+test('pinterest keeps paging when an older pin precedes an eligible pin', function (): void {
     Http::fake(['*' => Http::response([
         'items' => [
             ['id' => 'old-pin', 'created_at' => '2025-01-01T12:00:00Z'],
@@ -141,7 +141,7 @@ test('pinterest keeps paging when an older pin precedes an eligible pin', functi
         ->and($page->canStopAtTarget)->toBeFalse();
 });
 
-test('youtube pages the uploads playlist and hydrates videos in one batch without inferring shorts', function () {
+test('youtube pages the uploads playlist and hydrates videos in one batch without inferring shorts', function (): void {
     $api = config('trypost.platforms.youtube.data_api');
     Http::fake([
         "{$api}/channels*" => Http::response([
@@ -199,7 +199,7 @@ test('youtube pages the uploads playlist and hydrates videos in one batch withou
         && $request['id'] === 'video-1,video-2');
 });
 
-test('youtube classifies an invalid saved page token for bounded backfill recovery', function () {
+test('youtube classifies an invalid saved page token for bounded backfill recovery', function (): void {
     $api = config('trypost.platforms.youtube.data_api');
     Http::fake([
         "{$api}/channels*" => Http::response([
@@ -218,7 +218,7 @@ test('youtube classifies an invalid saved page token for bounded backfill recove
     ))->toThrow(AnalyticsCollectionException::class, 'publication history cursor expired');
 });
 
-test('x classifies an invalid pagination token without confusing other bad requests', function () {
+test('x classifies an invalid pagination token without confusing other bad requests', function (): void {
     $account = SocialAccount::factory()->x()->create();
     Http::fake(['*' => Http::response(['detail' => 'The pagination_token is invalid'], 400)]);
 
@@ -229,7 +229,7 @@ test('x classifies an invalid pagination token without confusing other bad reque
     ))->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === 'invalid_cursor');
 });
 
-test('a cursor-like provider error cannot restart a first-page request', function () {
+test('a cursor-like provider error cannot restart a first-page request', function (): void {
     $account = SocialAccount::factory()->x()->create();
     Http::fake(['*' => Http::response(['detail' => 'The pagination_token is invalid'], 400)]);
 
@@ -240,7 +240,7 @@ test('a cursor-like provider error cannot restart a first-page request', functio
     ))->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === 'malformed');
 });
 
-test('tiktok classifies an invalid saved cursor from its successful HTTP envelope', function () {
+test('tiktok classifies an invalid saved cursor from its successful HTTP envelope', function (): void {
     $account = SocialAccount::factory()->create([
         'platform' => Platform::TikTok,
         'scopes' => ['video.list'],
@@ -256,7 +256,7 @@ test('tiktok classifies an invalid saved cursor from its successful HTTP envelop
     ))->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === 'invalid_cursor');
 });
 
-test('tiktok classifies an invalid saved cursor from HTTP 400', function () {
+test('tiktok classifies an invalid saved cursor from HTTP 400', function (): void {
     $account = SocialAccount::factory()->create([
         'platform' => Platform::TikTok,
         'scopes' => ['video.list'],
@@ -272,7 +272,7 @@ test('tiktok classifies an invalid saved cursor from HTTP 400', function () {
     ))->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === 'invalid_cursor');
 });
 
-test('tiktok reads at most twenty videos and marks expiring covers', function () {
+test('tiktok reads at most twenty videos and marks expiring covers', function (): void {
     Http::fake(['*' => Http::response(['data' => [
         'videos' => [[
             'id' => 'video-1',
@@ -308,7 +308,7 @@ test('tiktok reads at most twenty videos and marks expiring covers', function ()
         && $request['cursor'] === 1_789_000_000_000);
 });
 
-test('tiktok reports provider limited coverage when video list scope is missing', function () {
+test('tiktok reports provider limited coverage when video list scope is missing', function (): void {
     Http::fake();
     $account = SocialAccount::factory()->create([
         'platform' => Platform::TikTok,
@@ -328,7 +328,7 @@ test('tiktok reports provider limited coverage when video list scope is missing'
     Http::assertNothingSent();
 });
 
-test('publication collector factory supports media networks', function (Platform $platform, string $collector) {
+test('publication collector factory supports media networks', function (Platform $platform, string $collector): void {
     $account = SocialAccount::factory()->create(['platform' => $platform]);
 
     expect(app(PublicationHistoryCollectorFactory::class)->for($account))->toBeInstanceOf($collector);
@@ -339,7 +339,7 @@ test('publication collector factory supports media networks', function (Platform
     [Platform::TikTok, TikTokPublicationCollector::class],
 ]);
 
-test('x keeps the full text of long posts and the attached media for the import', function () {
+test('x keeps the full text of long posts and the attached media for the import', function (): void {
     Http::fake(['*' => Http::response([
         'data' => [[
             'id' => 'tweet-2',
@@ -371,7 +371,7 @@ test('x keeps the full text of long posts and the attached media for the import'
         ]]);
 });
 
-test('youtube resolves the uploads playlist once and reuses it on every later discovery page', function () {
+test('youtube resolves the uploads playlist once and reuses it on every later discovery page', function (): void {
     $api = config('trypost.platforms.youtube.data_api');
     Http::fake([
         "{$api}/channels*" => Http::response([
@@ -390,7 +390,7 @@ test('youtube resolves the uploads playlist once and reuses it on every later di
     expect(collect(Http::recorded())->filter(fn (array $pair): bool => str_contains($pair[0]->url(), '/channels'))->count())->toBe(1);
 });
 
-test('x asks the timeline only for posts since the cutoff', function () {
+test('x asks the timeline only for posts since the cutoff', function (): void {
     Http::fake(['*' => Http::response(['data' => [], 'meta' => []])]);
     $account = SocialAccount::factory()->create(['platform' => Platform::X]);
 
@@ -404,7 +404,7 @@ test('x asks the timeline only for posts since the cutoff', function () {
         && $request['start_time'] === '2026-10-09T18:00:00Z');
 });
 
-test('an x page with nothing since the cutoff ends the sync', function () {
+test('an x page with nothing since the cutoff ends the sync', function (): void {
     Http::fake(['*' => Http::response(['meta' => ['result_count' => 0]])]);
     $account = SocialAccount::factory()->create(['platform' => Platform::X]);
 
@@ -419,7 +419,7 @@ test('an x page with nothing since the cutoff ends the sync', function () {
         ->and($page->providerExhausted)->toBeTrue();
 });
 
-test('x tracks a post, never a reply, so a thread is its root', function () {
+test('x tracks a post, never a reply, so a thread is its root', function (): void {
     Http::fake(['*' => Http::response([
         'data' => [
             ['id' => 'thread-reply', 'text' => '2/2', 'created_at' => '2026-10-09T12:01:00.000Z', 'referenced_tweets' => [['type' => 'replied_to', 'id' => 'thread-root']]],
@@ -437,7 +437,7 @@ test('x tracks a post, never a reply, so a thread is its root', function () {
     Http::assertSent(fn (Request $request): bool => str_contains((string) $request['tweet.fields'], 'referenced_tweets'));
 });
 
-test('x counts every returned post when a page crosses the history cutoff', function () {
+test('x counts every returned post when a page crosses the history cutoff', function (): void {
     $cutoff = now('UTC')->toImmutable()->subDays(10)->startOfDay();
     Http::fake(['*' => Http::response([
         'data' => [
@@ -456,7 +456,7 @@ test('x counts every returned post when a page crosses the history cutoff', func
         ->and($page->nextCursor)->toBeNull();
 });
 
-test('x discovery keeps the poll of a post made on x', function () {
+test('x discovery keeps the poll of a post made on x', function (): void {
     $createdAt = now()->subDay()->toIso8601ZuluString();
     $endsAt = now()->addHour()->toIso8601ZuluString();
     Http::fake(['*' => Http::response([
@@ -509,7 +509,7 @@ test('x discovery keeps the poll of a post made on x', function () {
         && $request['poll.fields'] === XPoll::LOOKUP_FIELDS);
 });
 
-test('mastodon discovery keeps the poll of a status made on mastodon', function () {
+test('mastodon discovery keeps the poll of a status made on mastodon', function (): void {
     $createdAt = now()->subDay()->toIso8601ZuluString();
     $endsAt = now()->addDay()->toIso8601ZuluString();
     Http::fake(['*' => Http::response([
@@ -546,7 +546,7 @@ test('mastodon discovery keeps the poll of a status made on mastodon', function 
     Http::assertSentCount(1);
 });
 
-test('threads discovery reads the poll in the same request and works out its votes', function () {
+test('threads discovery reads the poll in the same request and works out its votes', function (): void {
     $endsAt = now()->addHours(12)->startOfSecond();
     Http::fake(['*' => Http::response(['data' => [
         [
@@ -584,7 +584,7 @@ test('threads discovery reads the poll in the same request and works out its vot
     Http::assertSent(fn (Request $request): bool => str_contains((string) $request['fields'], ThreadsPoll::LOOKUP_FIELDS));
 });
 
-test('a threads poll whose end has passed is closed', function () {
+test('a threads poll whose end has passed is closed', function (): void {
     $result = ThreadsPoll::result([
         'option_a' => 'Tabs',
         'option_b' => 'Spaces',

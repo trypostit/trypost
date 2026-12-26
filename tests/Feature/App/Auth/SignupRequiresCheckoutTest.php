@@ -5,12 +5,12 @@ declare(strict_types=1);
 use App\Actions\User\CreateUser;
 use Database\Seeders\PlanSeeder;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
     $this->seed(PlanSeeder::class);
 });
 
-test('new signup does not create a trial before checkout', function () {
+test('new signup does not create a trial before checkout', function (): void {
     $user = CreateUser::execute([
         'name' => 'Alice',
         'email' => 'alice@example.com',

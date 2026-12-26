@@ -62,7 +62,7 @@ function blockedXPost(SocialAccount $channel, User $owner, CarbonImmutable $fail
     ]);
 }
 
-test('each wallet email renders its amounts in every checked locale', function (Locale $locale) {
+test('each wallet email renders its amounts in every checked locale', function (Locale $locale): void {
     [, , $wallet, $channel] = walletEmailOwner([
         'balance_micros' => Micros::fromDollars(30),
         'auto_top_up_monthly_limit_micros' => Micros::fromDollars(400),
@@ -95,7 +95,7 @@ test('each wallet email renders its amounts in every checked locale', function (
     $blocked->assertSeeInHtml(route('app.posts.index', ['tab' => 'sent', 'post' => $post->id]));
 })->with([Locale::English, Locale::PortugueseBrazil]);
 
-test('the blocked X posts email shows each post as plain text and names a post without text', function () {
+test('the blocked X posts email shows each post as plain text and names a post without text', function (): void {
     [, , $wallet, $channel] = walletEmailOwner();
     $withText = Post::factory()->forAccount($channel)->scheduled()->create(['content' => '<p>Tom &amp; Jerry&#39;s launch</p>']);
     $withoutText = Post::factory()->forAccount($channel)->scheduled()->create(['content' => '']);
@@ -107,7 +107,7 @@ test('the blocked X posts email shows each post as plain text and names a post w
     $blocked->assertSeeInHtml(__('mail.post_preview.no_text'));
 });
 
-test('the posts at risk email counts several posts per channel and lists their times', function () {
+test('the posts at risk email counts several posts per channel and lists their times', function (): void {
     [$owner, $workspace, $wallet, $channel] = walletEmailOwner();
     $owner->update(['time_format' => TimeFormat::TwentyFourHour]);
     $otherChannel = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id]);
@@ -124,7 +124,7 @@ test('the posts at risk email counts several posts per channel and lists their t
     $atRisk->assertSeeInHtml($otherChannel->accountDisplayName());
 });
 
-test('the posts at risk email leaves out a post that became a draft after it was queued', function () {
+test('the posts at risk email leaves out a post that became a draft after it was queued', function (): void {
     [, , $wallet, $channel] = walletEmailOwner();
     $day = now('UTC')->addDay()->startOfDay();
     $scheduled = Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => $day->setTime(9, 0)]);
@@ -137,7 +137,7 @@ test('the posts at risk email leaves out a post that became a draft after it was
     $atRisk->assertSeeInHtml('1 post scheduled');
 });
 
-test('the posts at risk email is not sent once none of its posts is still scheduled', function () {
+test('the posts at risk email is not sent once none of its posts is still scheduled', function (): void {
     [$owner, , $wallet, $channel] = walletEmailOwner();
     $post = Post::factory()->forAccount($channel)->scheduled()->create();
     $atRisk = new WalletPostsAtRisk($wallet->account->fresh()->owner, [$post->id], Micros::fromDollars(1), 0);
@@ -148,7 +148,7 @@ test('the posts at risk email is not sent once none of its posts is still schedu
     expect(Mail::mailer()->getSymfonyTransport()->messages())->toHaveCount(0);
 });
 
-test('the blocked X posts email lists every post it counts', function () {
+test('the blocked X posts email lists every post it counts', function (): void {
     [, , $wallet, $channel] = walletEmailOwner();
     $first = Post::factory()->forAccount($channel)->scheduled()->create(['content' => '<p>First launch</p>']);
     $second = Post::factory()->forAccount($channel)->scheduled()->create(['content' => '<p>Second launch</p>']);
@@ -161,14 +161,14 @@ test('the blocked X posts email lists every post it counts', function () {
     $blocked->assertSeeInHtml(route('app.posts.index', ['tab' => 'sent', 'post' => $second->id]));
 });
 
-test('an automatic top-up without a monthly limit shows only the month total', function () {
+test('an automatic top-up without a monthly limit shows only the month total', function (): void {
     $mailable = new WalletAutoToppedUp(Micros::fromDollars(25), '4242', Micros::fromDollars(75), Micros::fromDollars(30), null);
 
     $mailable->assertSeeInHtml('$75.00');
     $mailable->assertDontSeeInHtml(' of $');
 });
 
-test('a balance holding a fraction of a cent is emailed in whole cents, while a cost keeps its fraction', function () {
+test('a balance holding a fraction of a cent is emailed in whole cents, while a cost keeps its fraction', function (): void {
     $balanceMicros = 14_995_000;
 
     (new WalletLowBalance($balanceMicros))->assertHasSubject('Your balance is low: $14.99');
@@ -185,7 +185,7 @@ test('a balance holding a fraction of a cent is emailed in whole cents, while a 
     (new WalletPostsBlocked($balanceMicros, 15_000, []))->assertSeeInHtml('$0.015');
 });
 
-test('the balance emails speak of the balance, never a wallet', function () {
+test('the balance emails speak of the balance, never a wallet', function (): void {
     (new WalletToppedUp(Micros::fromDollars(25), Micros::fromDollars(30)))->assertHasSubject('We added $25.00 to your balance');
     (new WalletAutoToppedUp(Micros::fromDollars(25), '4242', Micros::fromDollars(25), Micros::fromDollars(30), null))->assertHasSubject('We added $25.00 to your balance automatically');
     (new WalletLowBalance(Micros::fromDollars(3)))->assertHasSubject('Your balance is low: $3.00');
@@ -200,7 +200,7 @@ test('the balance emails speak of the balance, never a wallet', function () {
     });
 });
 
-test('three X posts blocked in one hour queue one digest and no failed-post email', function () {
+test('three X posts blocked in one hour queue one digest and no failed-post email', function (): void {
     Queue::fake();
     $this->travelTo(CarbonImmutable::now('UTC')->startOfHour()->addMinutes(10));
     [$owner, , $wallet, $channel] = walletEmailOwner();
@@ -220,7 +220,7 @@ test('three X posts blocked in one hour queue one digest and no failed-post emai
     expect($job->uniqueId())->toBe("{$wallet->account_id}:{$hour}");
 });
 
-test('a thread blocked for balance after its first post went out emails the members and stays out of the digest', function () {
+test('a thread blocked for balance after its first post went out emails the members and stays out of the digest', function (): void {
     Queue::fake();
     $this->travelTo(CarbonImmutable::now('UTC')->startOfHour()->addMinutes(10));
     [$owner, , $wallet, $channel] = walletEmailOwner();
@@ -244,7 +244,7 @@ test('a thread blocked for balance after its first post went out emails the memb
     Mail::assertQueued(WalletPostsBlocked::class, fn (WalletPostsBlocked $mail): bool => $mail->postIds === [$blocked->id]);
 });
 
-test('the digest lists the posts blocked in that hour in one email', function () {
+test('the digest lists the posts blocked in that hour in one email', function (): void {
     Mail::fake();
     $hour = CarbonImmutable::now('UTC')->startOfHour()->subHour();
     [$owner, , $wallet, $channel] = walletEmailOwner();
@@ -261,7 +261,7 @@ test('the digest lists the posts blocked in that hour in one email', function ()
         && $mail->hasTo($owner->email));
 });
 
-test('an account without an active subscription is never asked by email to add funds', function (string $endSubscription) {
+test('an account without an active subscription is never asked by email to add funds', function (string $endSubscription): void {
     Mail::fake();
     $hour = CarbonImmutable::now('UTC')->startOfHour();
     [$owner, , $wallet, $channel] = walletEmailOwner();
@@ -279,7 +279,7 @@ test('an account without an active subscription is never asked by email to add f
     Mail::assertNothingSent();
 })->with(['on the no-card trial' => 'putOnGenericTrial', 'cancelled' => 'cancelStripeSubscription']);
 
-test('an X post blocked for balance on an account without a subscription emails the members that it failed', function (string $endSubscription) {
+test('an X post blocked for balance on an account without a subscription emails the members that it failed', function (string $endSubscription): void {
     Queue::fake();
     [$owner, , $wallet, $channel] = walletEmailOwner();
     $endSubscription($wallet->account);
@@ -291,7 +291,7 @@ test('an X post blocked for balance on an account without a subscription emails 
     Queue::assertNotPushed(SendWalletPostsBlockedDigest::class);
 })->with(['on the no-card trial' => 'putOnGenericTrial', 'cancelled' => 'cancelStripeSubscription']);
 
-test('the digest sends nothing when no post was blocked in that hour', function () {
+test('the digest sends nothing when no post was blocked in that hour', function (): void {
     Mail::fake();
     [, , $wallet] = walletEmailOwner();
 
@@ -300,7 +300,7 @@ test('the digest sends nothing when no post was blocked in that hour', function 
     Mail::assertNothingQueued();
 });
 
-test('scheduled X posts the balance cannot cover warn the owner once', function () {
+test('scheduled X posts the balance cannot cover warn the owner once', function (): void {
     Mail::fake();
     [$owner, , $wallet, $channel] = walletEmailOwner(['balance_micros' => 100_000]);
     $contentWithLink = '<p>Read https://example.com/launch</p>';
@@ -321,7 +321,7 @@ test('scheduled X posts the balance cannot cover warn the owner once', function 
     Mail::assertQueued(WalletPostsAtRisk::class, fn (WalletPostsAtRisk $mail): bool => ! collect($mail->postIds)->contains($later->id));
 });
 
-test('a covered balance or a working auto top-up sends no warning', function (array $wallet) {
+test('a covered balance or a working auto top-up sends no warning', function (array $wallet): void {
     Mail::fake();
     [, , , $channel] = walletEmailOwner($wallet);
     Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
@@ -335,7 +335,7 @@ test('a covered balance or a working auto top-up sends no warning', function (ar
     'auto top-up in flight past its limit' => [['balance_micros' => 0, 'auto_top_up_enabled' => true, 'auto_top_up_threshold_micros' => 5_000_000, 'auto_top_up_amount_micros' => 10_000_000, 'auto_top_up_monthly_limit_micros' => 10_000_000, 'auto_top_up_payment_method_id' => 'pm_saved_card', 'auto_top_up_pending_at' => now(), 'auto_top_up_pending_amount_micros' => 10_000_000]],
 ]);
 
-test('an auto top-up that would not fire before the posts or not fund them still warns', function (array $wallet, int $posts) {
+test('an auto top-up that would not fire before the posts or not fund them still warns', function (array $wallet, int $posts): void {
     Mail::fake();
     [, , , $channel] = walletEmailOwner([
         'auto_top_up_enabled' => true,
@@ -355,7 +355,7 @@ test('an auto top-up that would not fire before the posts or not fund them still
     'top-up in flight smaller than the posts' => [['balance_micros' => 0, 'auto_top_up_pending_at' => now(), 'auto_top_up_pending_amount_micros' => 10_000_000], 51],
 ]);
 
-test('an auto top-up in reais covers the posts only while Stripe gives a rate', function (?float $exchangeRate, int $warnings) {
+test('an auto top-up in reais covers the posts only while Stripe gives a rate', function (?float $exchangeRate, int $warnings): void {
     Mail::fake();
     fakeStripeFxQuote($exchangeRate);
     [, , , $channel] = walletEmailOwner(['balance_micros' => 0, 'auto_top_up_enabled' => true, 'auto_top_up_threshold_micros' => 5_000_000, 'auto_top_up_amount_micros' => 10_000_000, 'auto_top_up_payment_method_id' => 'pm_saved_card', 'auto_top_up_currency' => Currency::Brl]);
@@ -369,7 +369,7 @@ test('an auto top-up in reais covers the posts only while Stripe gives a rate', 
     'without a rate' => [null, 1],
 ]);
 
-test('an auto top-up in reais already reserved covers the posts without a rate', function () {
+test('an auto top-up in reais already reserved covers the posts without a rate', function (): void {
     Mail::fake();
     fakeStripeFxQuote(null);
     [, , , $channel] = walletEmailOwner([
@@ -391,7 +391,7 @@ test('an auto top-up in reais already reserved covers the posts without a rate',
     expect(stripeFxQuoteRequests())->toBeEmpty();
 });
 
-test('posts at risk in two workspaces of one account are summed in one email', function () {
+test('posts at risk in two workspaces of one account are summed in one email', function (): void {
     Mail::fake();
     [$owner, $workspace, , $channel] = walletEmailOwner(['balance_micros' => 10_000]);
     $secondWorkspace = Workspace::factory()->create(['account_id' => $workspace->account_id, 'user_id' => $owner->id]);
@@ -406,7 +406,7 @@ test('posts at risk in two workspaces of one account are summed in one email', f
         && collect($mail->postIds)->sort()->values()->all() === collect([$first->id, $second->id])->sort()->values()->all());
 });
 
-test('an auto top-up without a saved card still warns', function () {
+test('an auto top-up without a saved card still warns', function (): void {
     Mail::fake();
     [, , , $channel] = walletEmailOwner(['balance_micros' => 0, 'auto_top_up_enabled' => true, 'auto_top_up_threshold_micros' => 5_000_000, 'auto_top_up_amount_micros' => 10_000_000]);
     Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
@@ -416,7 +416,7 @@ test('an auto top-up without a saved card still warns', function () {
     Mail::assertQueued(WalletPostsAtRisk::class, 1);
 });
 
-test('a failed auto top-up still warns', function () {
+test('a failed auto top-up still warns', function (): void {
     Mail::fake();
     [, , , $channel] = walletEmailOwner([
         'balance_micros' => 0,
@@ -432,7 +432,7 @@ test('a failed auto top-up still warns', function () {
     Mail::assertQueued(WalletPostsAtRisk::class, 1);
 });
 
-test('with the wallet off the unfunded posts check never runs', function () {
+test('with the wallet off the unfunded posts check never runs', function (): void {
     $event = scheduledEvent('wallets:warn-x-posts-at-risk');
 
     expect($event->filtersPass(app()))->toBeTrue();
@@ -442,14 +442,14 @@ test('with the wallet off the unfunded posts check never runs', function () {
     expect($event->filtersPass(app()))->toBeFalse();
 });
 
-test('the unfunded posts check runs every hour', function () {
+test('the unfunded posts check runs every hour', function (): void {
     $events = scheduledEvents('wallets:warn-x-posts-at-risk');
 
     expect($events)->toHaveCount(1)
         ->and($events->first()->expression)->toBe('0 * * * *');
 });
 
-test('a post failing just before the hour turns is reported once, by the digest of the hour it failed in', function () {
+test('a post failing just before the hour turns is reported once, by the digest of the hour it failed in', function (): void {
     Queue::fake();
     Mail::fake();
     $hour = CarbonImmutable::now('UTC')->startOfHour();
@@ -472,7 +472,7 @@ test('a post failing just before the hour turns is reported once, by the digest 
     Mail::assertQueued(WalletPostsBlocked::class, fn (WalletPostsBlocked $mail): bool => $mail->postIds === [$late->id]);
 });
 
-test('a second digest for an hour already sent sends nothing', function () {
+test('a second digest for an hour already sent sends nothing', function (): void {
     Mail::fake();
     $hour = CarbonImmutable::now('UTC')->startOfHour();
     [$owner, , $wallet, $channel] = walletEmailOwner();
@@ -485,7 +485,7 @@ test('a second digest for an hour already sent sends nothing', function () {
     Mail::assertQueued(WalletPostsBlocked::class, 1);
 });
 
-test('two digests never repeat a post', function () {
+test('two digests never repeat a post', function (): void {
     Mail::fake();
     $hour = CarbonImmutable::now('UTC')->startOfHour();
     [$owner, , $wallet, $channel] = walletEmailOwner();
@@ -502,7 +502,7 @@ test('two digests never repeat a post', function () {
     expect($sent)->toBe([[$first->id], [$second->id]]);
 });
 
-test('a post that was covered is listed once the balance no longer covers the posts after it', function () {
+test('a post that was covered is listed once the balance no longer covers the posts after it', function (): void {
     Mail::fake();
     [, , , $channel] = walletEmailOwner(['balance_micros' => 500_000]);
     $contentWithLink = '<p>Read https://example.com/launch</p>';
@@ -518,7 +518,7 @@ test('a post that was covered is listed once the balance no longer covers the po
     Mail::assertQueued(WalletPostsAtRisk::class, fn (WalletPostsAtRisk $mail): bool => $mail->costMicros === 600_000 && count($mail->postIds) === 3);
 });
 
-test('a post already warned about is not listed again in the next warning', function () {
+test('a post already warned about is not listed again in the next warning', function (): void {
     Mail::fake();
     [, , $wallet, $channel] = walletEmailOwner(['balance_micros' => 0]);
     $warned = Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
@@ -535,7 +535,7 @@ test('a post already warned about is not listed again in the next warning', func
         ->and($costs)->toBe([15_000, 30_000]);
 });
 
-test('an account is warned about unfunded posts at most once a day', function () {
+test('an account is warned about unfunded posts at most once a day', function (): void {
     Mail::fake();
     [, , , $channel] = walletEmailOwner(['balance_micros' => 0]);
     Post::factory()->forAccount($channel)->scheduled()->create(['scheduled_at' => now()->addHours(3)]);
@@ -555,7 +555,7 @@ test('an account is warned about unfunded posts at most once a day', function ()
     Mail::assertQueued(WalletPostsAtRisk::class, fn (WalletPostsAtRisk $mail): bool => $mail->postIds === [$next->id]);
 });
 
-test('an account whose wallet was never created fails the unfunded posts check instead of making one up', function () {
+test('an account whose wallet was never created fails the unfunded posts check instead of making one up', function (): void {
     Mail::fake();
     [, $workspace, $wallet, $channel] = walletEmailOwner();
     $wallet->delete();
@@ -567,7 +567,7 @@ test('an account whose wallet was never created fails the unfunded posts check i
     expect(Wallet::query()->where('account_id', $workspace->account_id)->exists())->toBeFalse();
 });
 
-test('an auto top-up that would pass its monthly limit does not cover the posts', function () {
+test('an auto top-up that would pass its monthly limit does not cover the posts', function (): void {
     Mail::fake();
     [, , $wallet, $channel] = walletEmailOwner([
         'balance_micros' => 0,

@@ -9,11 +9,11 @@ use App\Models\Account;
 use App\Models\User;
 use App\Models\Workspace;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config()->set('trypost.self_hosted', false);
 });
 
-test('redirects owners to welcome when account has no active subscription', function () {
+test('redirects owners to welcome when account has no active subscription', function (): void {
     $account = Account::factory()->create();
     $user = User::factory()->create(['account_id' => $account->id]);
 
@@ -22,7 +22,7 @@ test('redirects owners to welcome when account has no active subscription', func
         ->assertRedirect(route('app.welcome.plan'));
 });
 
-test('redirects members without app access straight to subscription required', function () {
+test('redirects members without app access straight to subscription required', function (): void {
     $owner = User::factory()->create();
     $member = User::factory()->create(['account_id' => $owner->account_id]);
     $workspace = Workspace::factory()->create([
@@ -37,7 +37,7 @@ test('redirects members without app access straight to subscription required', f
         ->assertRedirect(route('app.welcome.subscription-required'));
 });
 
-test('redirects to workspace create when subscribed but no workspace', function () {
+test('redirects to workspace create when subscribed but no workspace', function (): void {
     $account = Account::factory()->create();
     $user = User::factory()->create(['account_id' => $account->id]);
 
@@ -53,7 +53,7 @@ test('redirects to workspace create when subscribed but no workspace', function 
         ->assertRedirect(route('app.workspaces.create'));
 });
 
-test('passes through when subscribed and has workspace', function () {
+test('passes through when subscribed and has workspace', function (): void {
     $account = Account::factory()->create();
     $user = User::factory()->create(['account_id' => $account->id]);
 
@@ -73,7 +73,7 @@ test('passes through when subscribed and has workspace', function () {
         ->assertOk();
 });
 
-test('skips subscription check when self-hosted is enabled', function () {
+test('skips subscription check when self-hosted is enabled', function (): void {
     config()->set('trypost.self_hosted', true);
 
     $account = Account::factory()->create();
@@ -88,7 +88,7 @@ test('skips subscription check when self-hosted is enabled', function () {
         ->assertOk();
 });
 
-test('redirects to workspace create when self-hosted and no workspace', function () {
+test('redirects to workspace create when self-hosted and no workspace', function (): void {
     config()->set('trypost.self_hosted', true);
 
     $account = Account::factory()->create();
@@ -99,7 +99,7 @@ test('redirects to workspace create when self-hosted and no workspace', function
         ->assertRedirect(route('app.workspaces.create'));
 });
 
-test('a former customer who already answered Welcome lands straight on the plan step', function () {
+test('a former customer who already answered Welcome lands straight on the plan step', function (): void {
     $owner = User::factory()->create([
         'persona' => Persona::Agency,
         'goals' => [Goal::SaveTime->value],
@@ -122,7 +122,7 @@ test('a former customer who already answered Welcome lands straight on the plan 
         ->assertOk();
 });
 
-test('a new owner still starts Welcome at the first step', function () {
+test('a new owner still starts Welcome at the first step', function (): void {
     $owner = User::factory()->create(['persona' => null]);
 
     $this->actingAs($owner)

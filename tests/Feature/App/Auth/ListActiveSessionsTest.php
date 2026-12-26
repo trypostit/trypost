@@ -6,7 +6,7 @@ use App\Actions\Auth\ListActiveSessions;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
-test('lists the user live sessions, most recent first, flagging the current one', function () {
+test('lists the user live sessions, most recent first, flagging the current one', function (): void {
     config(['session.driver' => 'database', 'session.lifetime' => 120]);
     $user = User::factory()->create();
     $otherUser = User::factory()->create();
@@ -33,7 +33,7 @@ test('lists the user live sessions, most recent first, flagging the current one'
         ]);
 });
 
-test('never hands a session id to the page, since it is the session cookie', function () {
+test('never hands a session id to the page, since it is the session cookie', function (): void {
     config(['session.driver' => 'database']);
     $user = User::factory()->create();
     DB::table(config('session.table', 'sessions'))->insert(['id' => 'secret-cookie-value', 'user_id' => $user->id, 'payload' => '', 'last_activity' => now()->timestamp]);
@@ -41,7 +41,7 @@ test('never hands a session id to the page, since it is the session cookie', fun
     expect(json_encode(ListActiveSessions::execute($user, 'secret-cookie-value')))->not->toContain('secret-cookie-value');
 });
 
-test('lists nothing when sessions are not kept in the database', function () {
+test('lists nothing when sessions are not kept in the database', function (): void {
     config(['session.driver' => 'array']);
 
     expect(ListActiveSessions::execute(User::factory()->create(), 'any'))->toBe([]);

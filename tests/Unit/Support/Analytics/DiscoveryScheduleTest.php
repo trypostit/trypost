@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Support\Analytics\DiscoverySchedule;
 
-test('the discovery cron runs every n hours on the hour', function (int $hours, string $expected) {
+test('the discovery cron runs every n hours on the hour', function (int $hours, string $expected): void {
     expect(DiscoverySchedule::cron($hours))->toBe($expected);
 })->with([
     [3, '0 */3 * * *'],

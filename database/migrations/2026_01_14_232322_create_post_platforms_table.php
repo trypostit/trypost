@@ -13,7 +13,7 @@ return new class extends Migration
      */
     public function up(): void
     {
-        Schema::create('post_platforms', function (Blueprint $table) {
+        Schema::create('post_platforms', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->uuid('post_id');
             $table->uuid('social_account_id')->nullable();

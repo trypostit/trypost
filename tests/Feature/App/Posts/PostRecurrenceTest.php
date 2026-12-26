@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
 use Mockery\MockInterface;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     $this->travelTo(CarbonImmutable::parse('2026-10-05 08:00', 'UTC'));
 
@@ -69,7 +69,7 @@ function nextOccurrence(Post $post): ?Post
         ->first();
 }
 
-test('a scheduled post can be made recurring', function () {
+test('a scheduled post can be made recurring', function (): void {
     $post = recurringPost($this->channel, $this->user);
 
     $this->actingAs($this->user)
@@ -87,7 +87,7 @@ test('a scheduled post can be made recurring', function () {
         ->and($post->isRecurring())->toBeTrue();
 });
 
-test('a recurrence can be changed and stopped', function () {
+test('a recurrence can be changed and stopped', function (): void {
     $post = recurringPost($this->channel, $this->user, [
         'recurrence_interval' => 1,
         'recurrence_frequency' => RecurrenceFrequency::Week,
@@ -110,7 +110,7 @@ test('a recurrence can be changed and stopped', function () {
         ->and($post->recurrence_remaining)->toBeNull();
 });
 
-test('the recurrence rule is validated', function (array $payload, string $field) {
+test('the recurrence rule is validated', function (array $payload, string $field): void {
     $post = recurringPost($this->channel, $this->user);
 
     $this->actingAs($this->user)
@@ -126,7 +126,7 @@ test('the recurrence rule is validated', function (array $payload, string $field
     'times above the max' => [['interval' => 1, 'frequency' => 'day', 'times' => 101], 'times'],
 ]);
 
-test('only scheduled posts can recur', function (PostStatus $status, bool $withTime) {
+test('only scheduled posts can recur', function (PostStatus $status, bool $withTime): void {
     $post = recurringPost($this->channel, $this->user, [
         'status' => $status,
         'scheduled_at' => $withTime ? now()->addDay() : null,
@@ -145,7 +145,7 @@ test('only scheduled posts can recur', function (PostStatus $status, bool $withT
     'publishing' => [PostStatus::Publishing, true],
 ]);
 
-test('the last occurrence must stay before 2038', function () {
+test('the last occurrence must stay before 2038', function (): void {
     $post = recurringPost($this->channel, $this->user, ['scheduled_at' => CarbonImmutable::parse('2037-06-01 09:00', 'UTC')]);
 
     $this->actingAs($this->user)
@@ -159,7 +159,7 @@ test('the last occurrence must stay before 2038', function () {
     expect($post->refresh()->recurrence_remaining)->toBe(6);
 });
 
-test('a member who needs approval cannot change a recurrence', function () {
+test('a member who needs approval cannot change a recurrence', function (): void {
     $requester = workspaceMember($this->workspace, 'approval');
     $post = recurringPost($this->channel, $this->user, [
         'recurrence_interval' => 1,
@@ -175,7 +175,7 @@ test('a member who needs approval cannot change a recurrence', function () {
         ->and($post->recurrence_remaining)->toBe(2);
 });
 
-test('a member who needs approval can stop a recurrence', function () {
+test('a member who needs approval can stop a recurrence', function (): void {
     $requester = workspaceMember($this->workspace, 'approval');
     $post = recurringPost($this->channel, $this->user, [
         'recurrence_interval' => 1,
@@ -192,7 +192,7 @@ test('a member who needs approval can stop a recurrence', function () {
         ->and($post->recurrence_remaining)->toBeNull();
 });
 
-test('a user outside the workspace cannot change or stop a recurrence', function () {
+test('a user outside the workspace cannot change or stop a recurrence', function (): void {
     $outsider = workspaceOutsider($this->workspace);
     $post = recurringPost($this->channel, $this->user, [
         'recurrence_interval' => 1,
@@ -211,7 +211,7 @@ test('a user outside the workspace cannot change or stop a recurrence', function
     expect($post->refresh()->recurrence_frequency)->toBe(RecurrenceFrequency::Week);
 });
 
-test('a post of another workspace is not found', function () {
+test('a post of another workspace is not found', function (): void {
     $foreignChannel = SocialAccount::factory()->create(['workspace_id' => Workspace::factory()->create()->id]);
     $post = recurringPost($foreignChannel, User::factory()->create());
 
@@ -224,7 +224,7 @@ test('a post of another workspace is not found', function () {
         ->assertNotFound();
 });
 
-test('publishing a recurring post schedules exactly one next occurrence', function (RecurrenceFrequency $frequency, string $scheduledAt, string $expected) {
+test('publishing a recurring post schedules exactly one next occurrence', function (RecurrenceFrequency $frequency, string $scheduledAt, string $expected): void {
     $this->travelTo(CarbonImmutable::parse($scheduledAt, 'UTC')->addMinutes(5));
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $post = recurringPost($this->channel, $this->user, [
@@ -266,7 +266,7 @@ test('publishing a recurring post schedules exactly one next occurrence', functi
     'leap day year' => [RecurrenceFrequency::Year, '2028-02-29 09:00', '2029-02-28 09:00:00'],
 ]);
 
-test('the next occurrence keeps a media item that has no row', function () {
+test('the next occurrence keeps a media item that has no row', function (): void {
     $legacy = ['id' => (string) Str::uuid(), 'path' => 'medias/gone.jpg', 'url' => 'https://cdn.test/gone.jpg', 'type' => 'image'];
     $post = recurringPost($this->channel, $this->user, [
         'scheduled_at' => now()->subMinutes(5),
@@ -286,7 +286,7 @@ test('the next occurrence keeps a media item that has no row', function () {
         ->and($next->ownedMedia()->count())->toBe(1);
 });
 
-test('the interval multiplies the step', function () {
+test('the interval multiplies the step', function (): void {
     $this->travelTo(CarbonImmutable::parse('2026-10-05 09:05', 'UTC'));
     $post = recurringPost($this->channel, $this->user, [
         'scheduled_at' => CarbonImmutable::parse('2026-10-05 09:00', 'UTC'),
@@ -300,7 +300,7 @@ test('the interval multiplies the step', function () {
     expect(nextOccurrence($post)->scheduled_at->toDateTimeString())->toBe('2026-10-19 09:00:00');
 });
 
-test('the series follows the channel time zone across daylight saving changes', function (string $channelZone, string $scheduledAt, string $now, string $expected) {
+test('the series follows the channel time zone across daylight saving changes', function (string $channelZone, string $scheduledAt, string $now, string $expected): void {
     $this->user->update(['timezone' => 'America/Sao_Paulo']);
     $this->channel->update(['timezone' => $channelZone]);
     $this->travelTo(CarbonImmutable::parse($now, 'UTC'));
@@ -320,7 +320,7 @@ test('the series follows the channel time zone across daylight saving changes', 
     'lisbon, spring forward' => ['Europe/Lisbon', '2027-03-24 10:00', '2027-03-24 10:05', '2027-03-31 10:00'],
 ]);
 
-test('the series follows the canonical zone of a channel stored with a legacy alias', function () {
+test('the series follows the canonical zone of a channel stored with a legacy alias', function (): void {
     $year = now('UTC')->year + 1;
     $this->channel->update(['timezone' => 'Canada/East-Saskatchewan']);
     $start = CarbonImmutable::parse("{$year}-01-30 20:00", 'America/Regina');
@@ -338,7 +338,7 @@ test('the series follows the canonical zone of a channel stored with a legacy al
         ->toBe(CarbonImmutable::parse("{$year}-02-01", 'America/Regina')->endOfMonth()->format('Y-m-d').' 20:00');
 });
 
-test('the last occurrence carries no rule and ends the series', function () {
+test('the last occurrence carries no rule and ends the series', function (): void {
     $post = recurringPost($this->channel, $this->user, [
         'scheduled_at' => now()->subMinute(),
         'recurrence_interval' => 1,
@@ -359,7 +359,7 @@ test('the last occurrence carries no rule and ends the series', function () {
     expect(Post::count())->toBe(2);
 });
 
-test('the next occurrence of a Discord post reads the channel name from the cached list', function (?array $cached, array $expected) {
+test('the next occurrence of a Discord post reads the channel name from the cached list', function (?array $cached, array $expected): void {
     $discord = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Discord,
@@ -387,7 +387,7 @@ test('the next occurrence of a Discord post reads the channel name from the cach
     'nothing cached' => [null, ['channel_id' => '111']],
 ]);
 
-test('a retried settlement never creates a second occurrence', function () {
+test('a retried settlement never creates a second occurrence', function (): void {
     $post = recurringPost($this->channel, $this->user, [
         'scheduled_at' => now()->subMinute(),
         'recurrence_interval' => 1,
@@ -402,7 +402,7 @@ test('a retried settlement never creates a second occurrence', function () {
     expect(Post::count())->toBe(2);
 });
 
-test('a failed post hands its recurrence to the next occurrence', function () {
+test('a failed post hands its recurrence to the next occurrence', function (): void {
     $post = recurringPost($this->channel, $this->user, [
         'scheduled_at' => now()->subMinute(),
         'recurrence_interval' => 1,
@@ -422,7 +422,7 @@ test('a failed post hands its recurrence to the next occurrence', function () {
         ->and($next->recurrence_remaining)->toBe(4);
 });
 
-test('retrying a failed occurrence never creates a second next occurrence', function () {
+test('retrying a failed occurrence never creates a second next occurrence', function (): void {
     $post = recurringPost($this->channel, $this->user, [
         'scheduled_at' => now()->subMinute(),
         'recurrence_interval' => 1,
@@ -437,7 +437,7 @@ test('retrying a failed occurrence never creates a second next occurrence', func
         ->and(Post::count())->toBe(2);
 });
 
-test('a failure while scheduling the next occurrence keeps the rule for a later settlement', function () {
+test('a failure while scheduling the next occurrence keeps the rule for a later settlement', function (): void {
     Exceptions::fake();
     $post = recurringPost($this->channel, $this->user, [
         'scheduled_at' => now()->subMinute(),
@@ -468,7 +468,7 @@ test('a failure while scheduling the next occurrence keeps the rule for a later 
         ->and(nextOccurrence($post)->recurrence_remaining)->toBe(4);
 });
 
-test('an anchor in the past catches up and consumes the skipped occurrences', function () {
+test('an anchor in the past catches up and consumes the skipped occurrences', function (): void {
     $post = recurringPost($this->channel, $this->user, [
         'scheduled_at' => now()->subDays(17),
         'recurrence_interval' => 1,
@@ -484,7 +484,7 @@ test('an anchor in the past catches up and consumes the skipped occurrences', fu
         ->and($next->recurrence_remaining)->toBe(2);
 });
 
-test('a catch-up past the remaining occurrences ends the series', function () {
+test('a catch-up past the remaining occurrences ends the series', function (): void {
     $post = recurringPost($this->channel, $this->user, [
         'scheduled_at' => now()->subDays(30),
         'recurrence_interval' => 1,
@@ -498,7 +498,7 @@ test('a catch-up past the remaining occurrences ends the series', function () {
         ->and($post->refresh()->isRecurring())->toBeFalse();
 });
 
-test('publishing now keeps the rhythm of the original time', function () {
+test('publishing now keeps the rhythm of the original time', function (): void {
     $scheduledAt = now()->addDays(3)->startOfMinute();
     $post = recurringPost($this->channel, $this->user, [
         'scheduled_at' => $scheduledAt,
@@ -519,7 +519,7 @@ test('publishing now keeps the rhythm of the original time', function () {
     expect(nextOccurrence($post)->scheduled_at->toDateTimeString())->toBe($scheduledAt->addWeek()->toDateTimeString());
 });
 
-test('publishing now from any entry point keeps the rhythm of the original time', function (Closure $publishNow) {
+test('publishing now from any entry point keeps the rhythm of the original time', function (Closure $publishNow): void {
     $scheduledAt = now()->addDays(3)->startOfMinute();
     $post = recurringPost($this->channel, $this->user, [
         'scheduled_at' => $scheduledAt,
@@ -556,7 +556,7 @@ test('publishing now from any entry point keeps the rhythm of the original time'
     }],
 ]);
 
-test('a monthly series keeps the day of the month it started on', function () {
+test('a monthly series keeps the day of the month it started on', function (): void {
     $this->travelTo(CarbonImmutable::parse('2027-01-31 09:05', 'UTC'));
     $post = recurringPost($this->channel, $this->user, [
         'scheduled_at' => CarbonImmutable::parse('2027-01-31 09:00', 'UTC'),
@@ -578,7 +578,7 @@ test('a monthly series keeps the day of the month it started on', function () {
     expect($dates)->toBe(['2027-02-28 09:00:00', '2027-03-31 09:00:00', '2027-04-30 09:00:00']);
 });
 
-test('a yearly series that starts on a leap day returns to it in leap years', function () {
+test('a yearly series that starts on a leap day returns to it in leap years', function (): void {
     $this->travelTo(CarbonImmutable::parse('2028-02-29 09:05', 'UTC'));
     $post = recurringPost($this->channel, $this->user, [
         'scheduled_at' => CarbonImmutable::parse('2028-02-29 09:00', 'UTC'),
@@ -600,7 +600,7 @@ test('a yearly series that starts on a leap day returns to it in leap years', fu
     expect($dates)->toBe(['2029-02-28', '2030-02-28', '2031-02-28', '2032-02-29']);
 });
 
-test('rescheduling an occurrence off the series moves the series to the new time', function () {
+test('rescheduling an occurrence off the series moves the series to the new time', function (): void {
     $this->travelTo(CarbonImmutable::parse('2027-01-31 09:05', 'UTC'));
     $post = recurringPost($this->channel, $this->user, [
         'scheduled_at' => CarbonImmutable::parse('2027-01-31 09:00', 'UTC'),
@@ -623,7 +623,7 @@ test('rescheduling an occurrence off the series moves the series to the new time
     expect(nextOccurrence($second)->scheduled_at->toDateTimeString())->toBe('2027-04-03 10:00:00');
 });
 
-test('the 2038 ceiling is checked in the channel time zone', function () {
+test('the 2038 ceiling is checked in the channel time zone', function (): void {
     $this->channel->update(['timezone' => 'America/New_York']);
     $post = recurringPost($this->channel, $this->user, ['scheduled_at' => CarbonImmutable::parse('2037-07-31 23:30', 'UTC')]);
 
@@ -636,7 +636,7 @@ test('the 2038 ceiling is checked in the channel time zone', function () {
         ->assertSessionHasNoErrors();
 });
 
-test('moving a recurring post to drafts clears its recurrence', function () {
+test('moving a recurring post to drafts clears its recurrence', function (): void {
     $post = recurringPost($this->channel, $this->user, [
         'recurrence_interval' => 1,
         'recurrence_frequency' => RecurrenceFrequency::Week,
@@ -652,7 +652,7 @@ test('moving a recurring post to drafts clears its recurrence', function () {
         ->and($post->recurrence_remaining)->toBeNull();
 });
 
-test('editing a recurring post or its time keeps the rule', function () {
+test('editing a recurring post or its time keeps the rule', function (): void {
     $post = recurringPost($this->channel, $this->user, [
         'recurrence_interval' => 1,
         'recurrence_frequency' => RecurrenceFrequency::Week,
@@ -671,7 +671,7 @@ test('editing a recurring post or its time keeps the rule', function () {
         ->and($post->recurrence_remaining)->toBe(3);
 });
 
-test('deleting a recurring post ends the series', function () {
+test('deleting a recurring post ends the series', function (): void {
     $post = recurringPost($this->channel, $this->user, [
         'recurrence_interval' => 1,
         'recurrence_frequency' => RecurrenceFrequency::Week,
@@ -685,7 +685,7 @@ test('deleting a recurring post ends the series', function () {
     expect(Post::count())->toBe(0);
 });
 
-test('occurrences of an approved series are scheduled without approval', function () {
+test('occurrences of an approved series are scheduled without approval', function (): void {
     $requester = workspaceMember($this->workspace, 'approval', ['timezone' => 'UTC']);
     $this->travelTo(CarbonImmutable::parse('2026-10-05 09:05', 'UTC'));
     $post = recurringPost($this->channel, $requester, [
@@ -700,7 +700,7 @@ test('occurrences of an approved series are scheduled without approval', functio
     expect(nextOccurrence($post)->status)->toBe(PostStatus::Scheduled);
 });
 
-test('the next occurrence does not inherit the reactions of the published one', function () {
+test('the next occurrence does not inherit the reactions of the published one', function (): void {
     $post = recurringPost($this->channel, $this->user, [
         'scheduled_at' => now()->subMinute(),
         'recurrence_interval' => 1,
@@ -714,7 +714,7 @@ test('the next occurrence does not inherit the reactions of the published one', 
     expect(nextOccurrence($post)->meta)->toEqual(['visibility' => 'public']);
 });
 
-test('an author who left the workspace hands the next occurrence to the workspace owner', function () {
+test('an author who left the workspace hands the next occurrence to the workspace owner', function (): void {
     $author = workspaceMember($this->workspace);
     $post = recurringPost($this->channel, $author, [
         'scheduled_at' => now()->subMinute(),
@@ -729,7 +729,7 @@ test('an author who left the workspace hands the next occurrence to the workspac
     expect(nextOccurrence($post)->user_id)->toBe($this->user->id);
 });
 
-test('the next occurrence of a recurring poll keeps its poll', function (string $platform, ContentType $type, array $poll) {
+test('the next occurrence of a recurring poll keeps its poll', function (string $platform, ContentType $type, array $poll): void {
     $account = SocialAccount::factory()->{$platform}()->create(['workspace_id' => $this->workspace->id, 'timezone' => 'UTC']);
     $post = recurringPost($account, $this->user, [
         'content_type' => $type,

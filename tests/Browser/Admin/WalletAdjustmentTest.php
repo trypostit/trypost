@@ -21,7 +21,7 @@ function openWalletAdjustmentDialog(User $owner): mixed
     return $page;
 }
 
-test('two adjustments in a row each reach the ledger', function () {
+test('two adjustments in a row each reach the ledger', function (): void {
     $owner = workspaceOwner();
     $wallet = $owner->account->wallet;
 
@@ -48,7 +48,7 @@ test('two adjustments in a row each reach the ledger', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the amount takes dollars and cents with the money mask and sends them as a decimal', function () {
+test('the amount takes dollars and cents with the money mask and sends them as a decimal', function (): void {
     $owner = workspaceOwner();
     $wallet = $owner->account->wallet;
 
@@ -64,7 +64,7 @@ test('the amount takes dollars and cents with the money mask and sends them as a
     $page->assertNoJavaScriptErrors();
 });
 
-test('an adjustment the server refuses keeps the dialog open with its errors', function () {
+test('an adjustment the server refuses keeps the dialog open with its errors', function (): void {
     $owner = workspaceOwner();
     $wallet = $owner->account->wallet;
 
@@ -77,7 +77,7 @@ test('an adjustment the server refuses keeps the dialog open with its errors', f
     expect(WalletTransaction::query()->where('wallet_id', $wallet->id)->exists())->toBeFalse();
 });
 
-test('an adjustment shows the new balance and its ledger line without a reload', function () {
+test('an adjustment shows the new balance and its ledger line without a reload', function (): void {
     $owner = workspaceOwner();
 
     $page = openWalletAdjustmentDialog($owner);
@@ -93,7 +93,7 @@ test('an adjustment shows the new balance and its ledger line without a reload',
     $page->assertNoJavaScriptErrors();
 });
 
-test('a balance that is not the sum of its ledger is flagged on the profile', function () {
+test('a balance that is not the sum of its ledger is flagged on the profile', function (): void {
     $owner = workspaceOwner();
     $owner->account->wallet->forceFill(['balance_micros' => 4_000_000])->saveQuietly();
     $this->actingAs(admin());

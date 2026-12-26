@@ -11,7 +11,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
 
     $this->account = Account::factory()->create();
@@ -23,7 +23,7 @@ beforeEach(function () {
     ]);
 });
 
-test('listener dispatches SyncAccountUsage with the account and workspace ids', function () {
+test('listener dispatches SyncAccountUsage with the account and workspace ids', function (): void {
     Bus::fake();
 
     (new SyncUsageOnPostDeleted)->handle(new PostDeleted(
@@ -37,7 +37,7 @@ test('listener dispatches SyncAccountUsage with the account and workspace ids', 
     });
 });
 
-test('listener is wired to the PostDeleted event via auto-discovery', function () {
+test('listener is wired to the PostDeleted event via auto-discovery', function (): void {
     Bus::fake();
 
     PostDeleted::dispatch((string) Str::uuid(), (string) $this->workspace->id);
@@ -45,7 +45,7 @@ test('listener is wired to the PostDeleted event via auto-discovery', function (
     Bus::assertDispatched(SyncAccountUsage::class);
 });
 
-test('listener does not dispatch when workspace no longer exists', function () {
+test('listener does not dispatch when workspace no longer exists', function (): void {
     Bus::fake();
 
     (new SyncUsageOnPostDeleted)->handle(new PostDeleted(
@@ -56,7 +56,7 @@ test('listener does not dispatch when workspace no longer exists', function () {
     Bus::assertNotDispatched(SyncAccountUsage::class);
 });
 
-test('listener does not dispatch when PostHog is disabled', function () {
+test('listener does not dispatch when PostHog is disabled', function (): void {
     config(['services.posthog.enabled' => false]);
 
     Bus::fake();

@@ -9,14 +9,14 @@ use App\Support\Social\PendingConnection;
 use Illuminate\Support\Facades\Log;
 use Inertia\Testing\AssertableInertia;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
 });
 
-test('an expired connection lands on the expired page without filing an error', function () {
+test('an expired connection lands on the expired page without filing an error', function (): void {
     Log::spy();
 
     $this->actingAs($this->user)
@@ -29,7 +29,7 @@ test('an expired connection lands on the expired page without filing an error', 
     Log::shouldNotHaveReceived('error');
 });
 
-test('an expired callback does not fail a connection another network has pending', function () {
+test('an expired callback does not fail a connection another network has pending', function (): void {
     startSocialConnect($this->workspace, Platform::Facebook);
 
     $this->actingAs($this->user)
@@ -40,7 +40,7 @@ test('an expired callback does not fail a connection another network has pending
         ->and(socialConnectFailure())->toBeNull();
 });
 
-test('a lost mastodon session leaves no client credentials behind', function () {
+test('a lost mastodon session leaves no client credentials behind', function (): void {
     session([
         'mastodon_instance' => 'https://mastodon.social',
         'mastodon_client_id' => 'client-id',
@@ -58,7 +58,7 @@ test('a lost mastodon session leaves no client credentials behind', function () 
         ->not->toHaveKey('mastodon_oauth_state');
 });
 
-test('a lost threads session leaves no oauth state behind', function () {
+test('a lost threads session leaves no oauth state behind', function (): void {
     session(['threads_oauth_state' => 'test-state']);
 
     $this->actingAs($this->user)

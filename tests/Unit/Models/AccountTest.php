@@ -9,12 +9,12 @@ use App\Models\Plan;
 use Carbon\Carbon;
 use Database\Seeders\PlanSeeder;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->seed(PlanSeeder::class);
     Carbon::setTestNow('2026-05-14 12:00:00');
 });
 
-test('isPastDue returns false without a subscription', function () {
+test('isPastDue returns false without a subscription', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $account = Account::factory()->create(['trial_ends_at' => null]);
@@ -22,13 +22,13 @@ test('isPastDue returns false without a subscription', function () {
     expect($account->isPastDue())->toBeFalse();
 });
 
-test('subscriptionStatus returns none without a subscription', function () {
+test('subscriptionStatus returns none without a subscription', function (): void {
     $account = Account::factory()->create(['trial_ends_at' => null]);
 
     expect($account->subscriptionStatus())->toBe('none');
 });
 
-test('subscriptionStatus returns the current Stripe status', function () {
+test('subscriptionStatus returns the current Stripe status', function (): void {
     $account = Account::factory()->create(['trial_ends_at' => null]);
     $account->subscriptions()->create([
         'type' => Account::SUBSCRIPTION_NAME,
@@ -40,7 +40,7 @@ test('subscriptionStatus returns the current Stripe status', function () {
     expect($account->subscriptionStatus())->toBe('past_due');
 });
 
-test('subscriptionStatus returns canceled during the grace period', function () {
+test('subscriptionStatus returns canceled during the grace period', function (): void {
     $account = Account::factory()->create(['trial_ends_at' => null]);
     $account->subscriptions()->create([
         'type' => Account::SUBSCRIPTION_NAME,
@@ -53,7 +53,7 @@ test('subscriptionStatus returns canceled during the grace period', function () 
     expect($account->subscriptionStatus())->toBe('canceled');
 });
 
-test('subscriptionStatus returns canceled after the subscription has ended', function () {
+test('subscriptionStatus returns canceled after the subscription has ended', function (): void {
     $account = Account::factory()->create(['trial_ends_at' => null]);
     $account->subscriptions()->create([
         'type' => Account::SUBSCRIPTION_NAME,
@@ -66,7 +66,7 @@ test('subscriptionStatus returns canceled after the subscription has ended', fun
     expect($account->subscriptionStatus())->toBe('canceled');
 });
 
-test('isPastDue returns true for a past_due subscription', function () {
+test('isPastDue returns true for a past_due subscription', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $account = Account::factory()->create([
@@ -83,7 +83,7 @@ test('isPastDue returns true for a past_due subscription', function () {
     expect($account->isPastDue())->toBeTrue();
 });
 
-test('isPastDue returns false for an active subscription', function () {
+test('isPastDue returns false for an active subscription', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $account = Account::factory()->create([
@@ -100,7 +100,7 @@ test('isPastDue returns false for an active subscription', function () {
     expect($account->isPastDue())->toBeFalse();
 });
 
-test('isPastDue returns false when self-hosted', function () {
+test('isPastDue returns false when self-hosted', function (): void {
     config(['trypost.self_hosted' => true]);
 
     $account = Account::factory()->create([
@@ -117,19 +117,19 @@ test('isPastDue returns false when self-hosted', function () {
     expect($account->isPastDue())->toBeFalse();
 });
 
-test('isOnTrial includes a generic trial without a subscription', function () {
+test('isOnTrial includes a generic trial without a subscription', function (): void {
     $account = Account::factory()->create(['trial_ends_at' => now()->addDays(7)]);
 
     expect($account->isOnTrial())->toBeTrue();
 });
 
-test('isOnTrial returns false for account without trial or subscription', function () {
+test('isOnTrial returns false for account without trial or subscription', function (): void {
     $account = Account::factory()->create(['trial_ends_at' => null]);
 
     expect($account->isOnTrial())->toBeFalse();
 });
 
-test('isOnTrial returns true via subscription trial when account has no generic trial', function () {
+test('isOnTrial returns true via subscription trial when account has no generic trial', function (): void {
     $account = Account::factory()->create([
         'trial_ends_at' => null,
         'stripe_id' => 'cus_test_'.fake()->uuid(),
@@ -145,20 +145,20 @@ test('isOnTrial returns true via subscription trial when account has no generic 
     expect($account->isOnTrial())->toBeTrue();
 });
 
-test('activeTrialEndsAt returns null when not on any trial', function () {
+test('activeTrialEndsAt returns null when not on any trial', function (): void {
     $account = Account::factory()->create(['trial_ends_at' => null]);
 
     expect($account->activeTrialEndsAt())->toBeNull();
 });
 
-test('activeTrialEndsAt returns generic trial date when only generic is active', function () {
+test('activeTrialEndsAt returns generic trial date when only generic is active', function (): void {
     $endsAt = now()->addDays(7);
     $account = Account::factory()->create(['trial_ends_at' => $endsAt]);
 
     expect($account->activeTrialEndsAt()?->toDateTimeString())->toBe($endsAt->toDateTimeString());
 });
 
-test('activeTrialEndsAt returns subscription date when only subscription trial is active', function () {
+test('activeTrialEndsAt returns subscription date when only subscription trial is active', function (): void {
     $subscriptionEndsAt = now()->addDays(5);
     $account = Account::factory()->create([
         'trial_ends_at' => null,
@@ -176,7 +176,7 @@ test('activeTrialEndsAt returns subscription date when only subscription trial i
         ->toBe($subscriptionEndsAt->toDateTimeString());
 });
 
-test('activeTrialEndsAt returns subscription date when both generic and subscription trials are present', function () {
+test('activeTrialEndsAt returns subscription date when both generic and subscription trials are present', function (): void {
     $genericEndsAt = now()->addDays(7);
     $subscriptionEndsAt = now()->addDays(14);
 
@@ -196,7 +196,7 @@ test('activeTrialEndsAt returns subscription date when both generic and subscrip
         ->toBe($subscriptionEndsAt->toDateTimeString());
 });
 
-test('activeTrialEndsAt returns null for paying customer post-trial', function () {
+test('activeTrialEndsAt returns null for paying customer post-trial', function (): void {
     $account = Account::factory()->create([
         'trial_ends_at' => null,
         'stripe_id' => 'cus_test_'.fake()->uuid(),
@@ -214,7 +214,7 @@ test('activeTrialEndsAt returns null for paying customer post-trial', function (
     expect($account->isOnTrial())->toBeFalse();
 });
 
-test('hasAppAccess is always true when self-hosted', function () {
+test('hasAppAccess is always true when self-hosted', function (): void {
     config(['trypost.self_hosted' => true]);
 
     $account = Account::factory()->create(['trial_ends_at' => null]);
@@ -222,7 +222,7 @@ test('hasAppAccess is always true when self-hosted', function () {
     expect($account->hasAppAccess())->toBeTrue();
 });
 
-test('hasAppAccess is false without a subscription on saas', function () {
+test('hasAppAccess is false without a subscription on saas', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $account = Account::factory()->create(['trial_ends_at' => null]);
@@ -230,7 +230,7 @@ test('hasAppAccess is false without a subscription on saas', function () {
     expect($account->hasAppAccess())->toBeFalse();
 });
 
-test('hasAppAccess is true for an active subscription', function () {
+test('hasAppAccess is true for an active subscription', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $account = Account::factory()->create([
@@ -247,7 +247,7 @@ test('hasAppAccess is true for an active subscription', function () {
     expect($account->fresh()->hasAppAccess())->toBeTrue();
 });
 
-test('hasAppAccess is true for a trialing subscription', function () {
+test('hasAppAccess is true for a trialing subscription', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $account = Account::factory()->create([
@@ -265,7 +265,7 @@ test('hasAppAccess is true for a trialing subscription', function () {
     expect($account->fresh()->hasAppAccess())->toBeTrue();
 });
 
-test('hasAppAccess is true for a past_due subscription', function () {
+test('hasAppAccess is true for a past_due subscription', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $account = Account::factory()->create([
@@ -282,7 +282,7 @@ test('hasAppAccess is true for a past_due subscription', function () {
     expect($account->fresh()->hasAppAccess())->toBeTrue();
 });
 
-test('hasAppAccess lasts as long as a generic trial', function () {
+test('hasAppAccess lasts as long as a generic trial', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $account = Account::factory()->create(['trial_ends_at' => now()->addDays(7)]);
@@ -295,7 +295,7 @@ test('hasAppAccess lasts as long as a generic trial', function () {
         ->and($account->fresh()->isOnTrial())->toBeFalse();
 });
 
-test('a subscription created during a redeemed trial without a card was subscribed during that trial', function () {
+test('a subscription created during a redeemed trial without a card was subscribed during that trial', function (): void {
     $account = Account::factory()->create();
     $account->offers()->attach(Offer::factory()->trial(7)->withoutCard()->create(), ['claimed_at' => now()->subDays(3), 'redeemed_at' => now()->subDays(3)]);
 
@@ -303,14 +303,14 @@ test('a subscription created during a redeemed trial without a card was subscrib
         ->and($account->subscribedDuringTrialWithoutCard(now()->addDays(5)))->toBeFalse();
 });
 
-test('a trial that asked for a card is not a trial without a card', function () {
+test('a trial that asked for a card is not a trial without a card', function (): void {
     $account = Account::factory()->create();
     $account->offers()->attach(Offer::factory()->trial(7)->create(), ['claimed_at' => now()->subDay(), 'redeemed_at' => now()->subDay()]);
 
     expect($account->subscribedDuringTrialWithoutCard(now()))->toBeFalse();
 });
 
-test('a claimed trial without a card that was never redeemed is not a trial', function () {
+test('a claimed trial without a card that was never redeemed is not a trial', function (): void {
     $account = Account::factory()->create();
     $account->offers()->attach(Offer::factory()->trial(7)->withoutCard()->create(), ['claimed_at' => now()->subDay()]);
 

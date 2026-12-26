@@ -9,7 +9,7 @@ use App\Support\ThreadReplies;
 use Symfony\Component\Process\ExecutableFinder;
 use Symfony\Component\Process\Process;
 
-test('the composer threads every network the way the server does', function () {
+test('the composer threads every network the way the server does', function (): void {
     $node = (new ExecutableFinder)->find('node');
 
     if ($node === null) {

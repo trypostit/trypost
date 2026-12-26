@@ -67,7 +67,7 @@ class UserFactory extends Factory
 
     public function configure(): static
     {
-        return $this->afterCreating(function (User $user) {
+        return $this->afterCreating(function (User $user): void {
             if ($user->account_id && ! $user->account?->owner_id) {
                 $user->account->update(['owner_id' => $user->id]);
             }

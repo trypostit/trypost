@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     $this->travelTo(CarbonImmutable::parse('2026-10-05 10:00:00', 'UTC'));
 
@@ -82,7 +82,7 @@ function assertNoUserPii(mixed $payload): void
         ->not->toContain('google-requester');
 }
 
-test('publish page cards expose only the author name, id and photo', function () {
+test('publish page cards expose only the author name, id and photo', function (): void {
     privacyPost($this->channel, $this->owner);
 
     $props = deferredPublishPayload($this, $this->viewer, ['tab' => 'queue']);
@@ -91,7 +91,7 @@ test('publish page cards expose only the author name, id and photo', function ()
     assertNoUserPii($props);
 });
 
-test('pending cards keep approval_requested_by as an id and leak no requester data', function () {
+test('pending cards keep approval_requested_by as an id and leak no requester data', function (): void {
     privacyPost($this->channel, $this->owner, [
         'status' => PostStatus::PendingApproval,
         'approval_requested_by' => $this->requester->id,
@@ -104,7 +104,7 @@ test('pending cards keep approval_requested_by as an id and leak no requester da
     assertNoUserPii($props);
 });
 
-test('queue pending holders expose no requester data', function () {
+test('queue pending holders expose no requester data', function (): void {
     privacyPost($this->channel, $this->requester, [
         'status' => PostStatus::PendingApproval,
         'schedule_mode' => ScheduleMode::Queue,
@@ -119,7 +119,7 @@ test('queue pending holders expose no requester data', function () {
     assertNoUserPii($props);
 });
 
-test('calendar cards expose only the author name, id and photo', function () {
+test('calendar cards expose only the author name, id and photo', function (): void {
     privacyPost($this->channel, $this->owner);
     privacyPost($this->channel, $this->owner, [
         'status' => PostStatus::PendingApproval,
@@ -138,7 +138,7 @@ test('calendar cards expose only the author name, id and photo', function () {
     assertNoUserPii($props['posts']);
 });
 
-test('the post group endpoint exposes only the author name, id and photo', function () {
+test('the post group endpoint exposes only the author name, id and photo', function (): void {
     $post = privacyPost($this->channel, $this->owner);
 
     $response = $this->actingAs($this->viewer)->getJson(route('app.posts.group.show', $post))->assertOk();
@@ -147,7 +147,7 @@ test('the post group endpoint exposes only the author name, id and photo', funct
     assertNoUserPii($response->json());
 });
 
-test('editing a pending post keeps approval_requested_by as an id', function () {
+test('editing a pending post keeps approval_requested_by as an id', function (): void {
     $post = privacyPost($this->channel, $this->requester, [
         'status' => PostStatus::PendingApproval,
         'approval_requested_by' => $this->requester->id,
@@ -163,7 +163,7 @@ test('editing a pending post keeps approval_requested_by as an id', function () 
     assertNoUserPii($props['editPost']);
 });
 
-test('the calendar query count does not grow with the number of posts', function () {
+test('the calendar query count does not grow with the number of posts', function (): void {
     $count = function (int $posts): int {
         foreach (range(1, $posts) as $index) {
             privacyPost($this->channel, $index % 2 === 0 ? $this->owner : $this->requester, ['scheduled_at' => now()->addDay()->addMinutes($index)]);

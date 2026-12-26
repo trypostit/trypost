@@ -12,7 +12,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
     Queue::fake();
 
@@ -42,7 +42,7 @@ beforeEach(function () {
     ]);
 });
 
-test('a source that cannot be imported is rejected', function (string $source) {
+test('a source that cannot be imported is rejected', function (string $source): void {
     $this->actingAs($this->user)
         ->postJson(route('app.media.imports.store'), ['source' => $source])
         ->assertUnprocessable()
@@ -51,7 +51,7 @@ test('a source that cannot be imported is rejected', function (string $source) {
     Queue::assertNotPushed(ImportRemoteMedia::class);
 })->with(['canva', 'ai', 'dropbox']);
 
-test('a disabled source is rejected', function () {
+test('a disabled source is rejected', function (): void {
     config()->set('trypost.media_sources.google_drive.enabled', false);
 
     $this->actingAs($this->user)
@@ -60,7 +60,7 @@ test('a disabled source is rejected', function () {
         ->assertJsonValidationErrors('source');
 });
 
-test('a files array is rejected', function () {
+test('a files array is rejected', function (): void {
     $this->actingAs($this->user)
         ->postJson(route('app.media.imports.store'), [
             'source' => 'google_drive',
@@ -70,7 +70,7 @@ test('a files array is rejected', function () {
         ->assertJsonValidationErrors('files');
 });
 
-test('a user outside the workspace cannot start an import', function () {
+test('a user outside the workspace cannot start an import', function (): void {
     $outsider = workspaceOutsider($this->workspace);
 
     $this->actingAs($outsider->fresh())
@@ -78,7 +78,7 @@ test('a user outside the workspace cannot start an import', function () {
         ->assertForbidden();
 });
 
-test('starting imports is throttled per user', function () {
+test('starting imports is throttled per user', function (): void {
     config()->set('trypost.media_sources.imports_per_user_per_minute', 2);
 
     foreach (range(1, 2) as $attempt) {
@@ -92,7 +92,7 @@ test('starting imports is throttled per user', function () {
         ->assertTooManyRequests();
 });
 
-test('the status of a pending import is returned to its owner', function () {
+test('the status of a pending import is returned to its owner', function (): void {
     $importId = (string) Str::uuid();
     MediaImportStatus::pending($importId, $this->user->id, $this->workspace->id);
 
@@ -102,7 +102,7 @@ test('the status of a pending import is returned to its owner', function () {
         ->assertExactJson(['status' => 'pending', 'media' => null, 'reason' => null, 'replaces' => null]);
 });
 
-test('a finished import returns its temporary upload', function () {
+test('a finished import returns its temporary upload', function (): void {
     $importId = (string) Str::uuid();
     $media = Media::factory()->temporaryUpload($this->workspace)->create();
     MediaImportStatus::pending($importId, $this->user->id, $this->workspace->id);
@@ -117,7 +117,7 @@ test('a finished import returns its temporary upload', function () {
         ->assertJsonPath('reason', null);
 });
 
-test('a failed import returns its reason', function () {
+test('a failed import returns its reason', function (): void {
     $importId = (string) Str::uuid();
     MediaImportStatus::pending($importId, $this->user->id, $this->workspace->id);
     MediaImportStatus::fail($importId, 'host_not_allowed');
@@ -130,7 +130,7 @@ test('a failed import returns its reason', function () {
         ->assertJsonPath('reason', 'host_not_allowed');
 });
 
-test('the status is hidden from another user, another workspace and for an unknown id', function () {
+test('the status is hidden from another user, another workspace and for an unknown id', function (): void {
     $foreignUserImport = (string) Str::uuid();
     MediaImportStatus::pending($foreignUserImport, User::factory()->create()->id, $this->workspace->id);
 

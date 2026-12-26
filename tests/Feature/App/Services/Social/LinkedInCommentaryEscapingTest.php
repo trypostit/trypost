@@ -63,7 +63,7 @@ function linkedInSentCommentaries(): array
 
 dataset('linkedin networks', ['linkedin', 'linkedin-page']);
 
-test('linkedin escapes every character little reserves, keeping hashtags', function (string $content, string $commentary, string $network) {
+test('linkedin escapes every character little reserves, keeping hashtags', function (string $content, string $commentary, string $network): void {
     Http::fake([
         config("trypost.platforms.{$network}.api").'/rest/posts' => Http::response(null, 201, [
             'x-restli-id' => 'urn:li:share:1234567890',
@@ -134,7 +134,7 @@ test('linkedin escapes every character little reserves, keeping hashtags', funct
     'no text' => ['', ''],
 ])->with('linkedin networks');
 
-test('linkedin escapes the commentary of every post shape', function (array $media, string $network) {
+test('linkedin escapes the commentary of every post shape', function (array $media, string $network): void {
     $post = linkedInEscapingPost($network, 'Launch (v2) #news');
     $post->update(['media' => $media]);
 
@@ -186,7 +186,7 @@ test('linkedin escapes the commentary of every post shape', function (array $med
     ]],
 ])->with('linkedin networks');
 
-test('linkedin escapes the commentary once when the post is retried after a token refresh', function (string $network) {
+test('linkedin escapes the commentary once when the post is retried after a token refresh', function (string $network): void {
     Http::fake([
         config("trypost.platforms.{$network}.oauth_api").'/oauth/v2/accessToken' => Http::response([
             'access_token' => 'new-access-token',
@@ -203,7 +203,7 @@ test('linkedin escapes the commentary once when the post is retried after a toke
     expect(linkedInSentCommentaries())->toBe(['Fixed \(again\) #php', 'Fixed \(again\) #php']);
 })->with('linkedin networks');
 
-test('linkedin reads the link card from the unescaped text', function (string $network) {
+test('linkedin reads the link card from the unescaped text', function (string $network): void {
     $post = linkedInEscapingPost($network, 'Read this https://example.com/my_article#intro (new)');
     $post->update(['meta' => []]);
 

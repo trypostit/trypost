@@ -7,7 +7,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceLabel;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create([]);
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
@@ -15,13 +15,13 @@ beforeEach(function () {
 });
 
 // Index tests
-test('labels index requires authentication', function () {
+test('labels index requires authentication', function (): void {
     $response = $this->get(route('app.labels.index'));
 
     $response->assertRedirect(route('login'));
 });
 
-test('labels index shows labels for workspace', function () {
+test('labels index shows labels for workspace', function (): void {
     WorkspaceLabel::factory()->count(3)->create(['workspace_id' => $this->workspace->id]);
 
     $response = $this->actingAs($this->user)->get(route('app.labels.index'));
@@ -34,7 +34,7 @@ test('labels index shows labels for workspace', function () {
     );
 });
 
-test('labels index redirects if no workspace', function () {
+test('labels index redirects if no workspace', function (): void {
     $this->user->update(['current_workspace_id' => null]);
 
     $response = $this->actingAs($this->user)->get(route('app.labels.index'));
@@ -43,7 +43,7 @@ test('labels index redirects if no workspace', function () {
 });
 
 // Store tests
-test('store label requires authentication', function () {
+test('store label requires authentication', function (): void {
     $response = $this->post(route('app.labels.store'), [
         'name' => 'Test Label',
         'color' => '#FF5733',
@@ -52,7 +52,7 @@ test('store label requires authentication', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('store label creates label and returns to the page it came from', function () {
+test('store label creates label and returns to the page it came from', function (): void {
     $response = $this->actingAs($this->user)->from(route('app.insights'))->post(route('app.labels.store'), [
         'name' => 'New Label',
         'color' => '#FF5733',
@@ -71,7 +71,7 @@ test('store label creates label and returns to the page it came from', function 
     ]);
 });
 
-test('store label validates required fields', function () {
+test('store label validates required fields', function (): void {
     $response = $this->actingAs($this->user)->post(route('app.labels.store'), [
         'name' => '',
         'color' => '',
@@ -80,7 +80,7 @@ test('store label validates required fields', function () {
     $response->assertSessionHasErrors(['name', 'color']);
 });
 
-test('store label validates color format', function () {
+test('store label validates color format', function (): void {
     $response = $this->actingAs($this->user)->post(route('app.labels.store'), [
         'name' => 'Valid Name',
         'color' => 'invalid-color',
@@ -90,7 +90,7 @@ test('store label validates color format', function () {
 });
 
 // Update tests
-test('update label requires authentication', function () {
+test('update label requires authentication', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $response = $this->put(route('app.labels.update', $label), [
@@ -101,7 +101,7 @@ test('update label requires authentication', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('update label updates the label', function () {
+test('update label updates the label', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $response = $this->actingAs($this->user)->from(route('app.labels.index', ['search' => 'Upd']))->put(route('app.labels.update', $label), [
@@ -117,7 +117,7 @@ test('update label updates the label', function () {
     expect($label->color)->toBe('#00FF00');
 });
 
-test('update label returns 404 for other workspace label', function () {
+test('update label returns 404 for other workspace label', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $otherWorkspace->id]);
 
@@ -130,7 +130,7 @@ test('update label returns 404 for other workspace label', function () {
 });
 
 // Destroy tests
-test('destroy label requires authentication', function () {
+test('destroy label requires authentication', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $response = $this->delete(route('app.labels.destroy', $label));
@@ -138,7 +138,7 @@ test('destroy label requires authentication', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('destroy label deletes the label', function () {
+test('destroy label deletes the label', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $response = $this->actingAs($this->user)->from(route('app.labels.index', ['search' => 'Del']))->delete(route('app.labels.destroy', $label));
@@ -148,7 +148,7 @@ test('destroy label deletes the label', function () {
     expect(WorkspaceLabel::find($label->id))->toBeNull();
 });
 
-test('destroy label returns 404 for other workspace label', function () {
+test('destroy label returns 404 for other workspace label', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $otherWorkspace->id]);
 
@@ -157,7 +157,7 @@ test('destroy label returns 404 for other workspace label', function () {
     $response->assertNotFound();
 });
 
-test('labels index filters by search query', function () {
+test('labels index filters by search query', function (): void {
     WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Important']);
     WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Urgent']);
     WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Review']);
@@ -172,7 +172,7 @@ test('labels index filters by search query', function () {
     );
 });
 
-test('labels index search is case insensitive', function () {
+test('labels index search is case insensitive', function (): void {
     WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'IMPORTANT']);
     WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Urgent']);
 
@@ -185,7 +185,7 @@ test('labels index search is case insensitive', function () {
     );
 });
 
-test('labels index returns all when no search query', function () {
+test('labels index returns all when no search query', function (): void {
     WorkspaceLabel::factory()->count(3)->create(['workspace_id' => $this->workspace->id]);
 
     $response = $this->actingAs($this->user)->get(route('app.labels.index'));
@@ -198,7 +198,7 @@ test('labels index returns all when no search query', function () {
 });
 
 // Member authorization tests
-test('member can create label', function () {
+test('member can create label', function (): void {
     $member = User::factory()->create(['account_id' => $this->workspace->account_id]);
     $this->workspace->members()->attach($member->id, membershipPivot('member'));
     $member->update(['current_workspace_id' => $this->workspace->id]);
@@ -212,7 +212,7 @@ test('member can create label', function () {
     expect($this->workspace->labels()->count())->toBe(1);
 });
 
-test('update label validates required fields', function () {
+test('update label validates required fields', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $response = $this->actingAs($this->user)->put(route('app.labels.update', $label), []);
@@ -220,7 +220,7 @@ test('update label validates required fields', function () {
     $response->assertSessionHasErrors(['name', 'color']);
 });
 
-test('update label validates color format', function () {
+test('update label validates color format', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $response = $this->actingAs($this->user)->put(route('app.labels.update', $label), [
@@ -231,7 +231,7 @@ test('update label validates color format', function () {
     $response->assertSessionHasErrors('color');
 });
 
-test('a label that fails validation returns to the page it came from with the errors', function () {
+test('a label that fails validation returns to the page it came from with the errors', function (): void {
     $this->actingAs($this->user)
         ->from(route('app.insights'))
         ->post(route('app.labels.store'), ['name' => '', 'color' => 'red'])
@@ -249,7 +249,7 @@ test('a label that fails validation returns to the page it came from with the er
     $this->assertDatabaseCount('workspace_labels', 1);
 });
 
-test('labels index says whether the workspace has any label, independent of the search', function () {
+test('labels index says whether the workspace has any label, independent of the search', function (): void {
     $this->actingAs($this->user)
         ->get(route('app.labels.index'))
         ->assertInertia(fn ($page) => $page->where('hasData', false)->has('labels.data', 0));
@@ -262,7 +262,7 @@ test('labels index says whether the workspace has any label, independent of the 
         ->assertInertia(fn ($page) => $page->where('hasData', true)->has('labels.data', 0));
 });
 
-test('labels index counts the posts that use each label', function () {
+test('labels index counts the posts that use each label', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $posts = Post::factory()->count(2)->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
     $label->posts()->attach($posts->pluck('id'));

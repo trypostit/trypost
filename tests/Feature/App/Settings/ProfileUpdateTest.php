@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Cashier\Subscription;
 
-test('profile page is displayed', function () {
+test('profile page is displayed', function (): void {
     $user = User::factory()->create();
 
     $response = $this
@@ -25,7 +25,7 @@ test('profile page is displayed', function () {
     $response->assertOk();
 });
 
-test('profile information can be updated', function () {
+test('profile information can be updated', function (): void {
     $user = User::factory()->create();
 
     $response = $this
@@ -46,7 +46,7 @@ test('profile information can be updated', function () {
     expect($user->email_verified_at)->toBeNull();
 });
 
-test('email verification status is unchanged when the email address is unchanged', function () {
+test('email verification status is unchanged when the email address is unchanged', function (): void {
     $user = User::factory()->create();
 
     $response = $this
@@ -63,7 +63,7 @@ test('email verification status is unchanged when the email address is unchanged
     expect($user->refresh()->email_verified_at)->not->toBeNull();
 });
 
-test('an email taken in another case is refused', function () {
+test('an email taken in another case is refused', function (): void {
     User::factory()->create(['email' => 'owner@example.com']);
     $user = User::factory()->create();
 
@@ -74,7 +74,7 @@ test('an email taken in another case is refused', function () {
     expect($user->refresh()->email)->not->toBe('Owner@Example.com');
 });
 
-test('a new email must be lowercase, as at signup', function () {
+test('a new email must be lowercase, as at signup', function (): void {
     $user = User::factory()->create();
 
     $this->actingAs($user)
@@ -87,7 +87,7 @@ test('a new email must be lowercase, as at signup', function () {
     expect($user->refresh()->email)->toBe('new@example.com');
 });
 
-test('a stored email in another case still saves the profile when it is not changed', function () {
+test('a stored email in another case still saves the profile when it is not changed', function (): void {
     $user = User::factory()->create(['email' => 'Mixed@Example.com']);
 
     $this->actingAs($user)
@@ -101,7 +101,7 @@ test('a stored email in another case still saves the profile when it is not chan
         ->and($user->email_verified_at)->not->toBeNull();
 });
 
-test('user can switch the UI locale', function (string $locale, Locale $expected) {
+test('user can switch the UI locale', function (string $locale, Locale $expected): void {
     $user = User::factory()->create();
 
     $response = $this
@@ -123,7 +123,7 @@ test('user can switch the UI locale', function (string $locale, Locale $expected
     ['pt-BR', Locale::PortugueseBrazil],
 ]);
 
-test('the stored locale drives the UI on the next request', function () {
+test('the stored locale drives the UI on the next request', function (): void {
     $user = User::factory()->create();
 
     $this->actingAs($user)->put(route('app.profile.language'), ['locale' => 'ja']);
@@ -132,7 +132,7 @@ test('the stored locale drives the UI on the next request', function () {
     expect(app()->getLocale())->toBe('ja');
 });
 
-test('user cannot update locale with invalid code', function () {
+test('user cannot update locale with invalid code', function (): void {
     $user = User::factory()->create(['locale' => Locale::English]);
 
     $response = $this
@@ -146,7 +146,7 @@ test('user cannot update locale with invalid code', function () {
     expect($user->refresh()->locale)->toBe(Locale::English);
 });
 
-test('user can delete their account', function () {
+test('user can delete their account', function (): void {
     $user = User::factory()->create();
 
     $response = $this
@@ -163,7 +163,7 @@ test('user can delete their account', function () {
     expect($user->fresh())->toBeNull();
 });
 
-test('owner deleting profile revokes their passport tokens', function () {
+test('owner deleting profile revokes their passport tokens', function (): void {
     $owner = User::factory()->create();
     $token = $owner->createToken('API Key')->token;
 
@@ -175,7 +175,7 @@ test('owner deleting profile revokes their passport tokens', function () {
     expect(AccessToken::find($token->id)->revoked)->toBeTrue();
 });
 
-test('correct password must be provided to delete account', function () {
+test('correct password must be provided to delete account', function (): void {
     $user = User::factory()->create();
 
     $response = $this
@@ -192,7 +192,7 @@ test('correct password must be provided to delete account', function () {
     expect($user->fresh())->not->toBeNull();
 });
 
-test('deleting account deletes members who belong to the shared account', function () {
+test('deleting account deletes members who belong to the shared account', function (): void {
     [
         'owner' => $owner,
         'member' => $member,
@@ -213,7 +213,7 @@ test('deleting account deletes members who belong to the shared account', functi
     expect(AccessToken::find($memberToken->id)->revoked)->toBeTrue();
 });
 
-test('user can upload profile photo', function () {
+test('user can upload profile photo', function (): void {
     Storage::fake();
 
     $user = User::factory()->create();
@@ -231,7 +231,7 @@ test('user can upload profile photo', function () {
     expect($user->photo_url)->not->toBeNull();
 });
 
-test('user cannot upload non-image file as photo', function () {
+test('user cannot upload non-image file as photo', function (): void {
     $user = User::factory()->create();
 
     $response = $this
@@ -243,7 +243,7 @@ test('user cannot upload non-image file as photo', function () {
     $response->assertSessionHasErrors('photo');
 });
 
-test('user cannot upload a photo over the size limit', function () {
+test('user cannot upload a photo over the size limit', function (): void {
     Storage::fake();
 
     $user = User::factory()->create();
@@ -257,7 +257,7 @@ test('user cannot upload a photo over the size limit', function () {
     expect($user->refresh()->has_photo)->toBeFalse();
 });
 
-test('user can delete profile photo', function () {
+test('user can delete profile photo', function (): void {
     Storage::fake();
 
     $user = User::factory()->create();
@@ -279,7 +279,7 @@ test('user can delete profile photo', function () {
     expect($user->has_photo)->toBeFalse();
 });
 
-test('user cannot upload photo exceeding max size', function () {
+test('user cannot upload photo exceeding max size', function (): void {
     $user = User::factory()->create();
 
     $response = $this
@@ -291,7 +291,7 @@ test('user cannot upload photo exceeding max size', function () {
     $response->assertSessionHasErrors('photo');
 });
 
-test('delete account requires authentication', function () {
+test('delete account requires authentication', function (): void {
     $response = $this->delete(route('app.profile.destroy'), [
         'password' => 'password',
     ]);
@@ -299,7 +299,7 @@ test('delete account requires authentication', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('member deleting profile does NOT destroy the shared account', function (bool $selfHosted) {
+test('member deleting profile does NOT destroy the shared account', function (bool $selfHosted): void {
     config()->set('trypost.self_hosted', $selfHosted);
 
     $owner = User::factory()->create();
@@ -322,7 +322,7 @@ test('member deleting profile does NOT destroy the shared account', function (bo
     expect($owner->fresh())->not->toBeNull();
 })->with([true, false]);
 
-test('member deleting profile does not delete shared workspaces they created', function () {
+test('member deleting profile does not delete shared workspaces they created', function (): void {
     $owner = User::factory()->create();
     $member = User::factory()->create(['account_id' => $owner->account_id]);
 
@@ -342,7 +342,7 @@ test('member deleting profile does not delete shared workspaces they created', f
     expect(Account::find($owner->account_id))->not->toBeNull();
 });
 
-test('member deleting profile detaches them from workspaces', function (bool $selfHosted) {
+test('member deleting profile detaches them from workspaces', function (bool $selfHosted): void {
     config()->set('trypost.self_hosted', $selfHosted);
 
     $owner = User::factory()->create();
@@ -361,7 +361,7 @@ test('member deleting profile detaches them from workspaces', function (bool $se
     expect($workspace->fresh()->members()->where('users.id', $member->id)->exists())->toBeFalse();
 })->with([true, false]);
 
-test('owner deleting profile deletes remaining members of the account', function () {
+test('owner deleting profile deletes remaining members of the account', function (): void {
     [
         'owner' => $owner,
         'member' => $member,
@@ -380,7 +380,7 @@ test('owner deleting profile deletes remaining members of the account', function
     expect(User::find($member->id))->toBeNull();
 });
 
-test('owner deleting profile destroys the account and cascades', function (bool $selfHosted) {
+test('owner deleting profile destroys the account and cascades', function (bool $selfHosted): void {
     config()->set('trypost.self_hosted', $selfHosted);
 
     $owner = User::factory()->create();
@@ -400,7 +400,7 @@ test('owner deleting profile destroys the account and cascades', function (bool 
     expect(Workspace::find($workspace->id))->toBeNull();
 })->with([true, false]);
 
-test('owner deleting profile clears media for account workspaces not owned by user_id', function () {
+test('owner deleting profile clears media for account workspaces not owned by user_id', function (): void {
     Storage::fake();
 
     $owner = User::factory()->create();
@@ -427,7 +427,7 @@ test('owner deleting profile clears media for account workspaces not owned by us
     Storage::assertMissing($mediaPath);
 });
 
-test('owner deleting profile clears avatar media', function () {
+test('owner deleting profile clears avatar media', function (): void {
     Storage::fake();
 
     $owner = User::factory()->create();
@@ -447,7 +447,7 @@ test('owner deleting profile clears avatar media', function () {
     Storage::assertMissing($avatarPath);
 });
 
-test('owner account delete aborts when stripe cancel fails', function () {
+test('owner account delete aborts when stripe cancel fails', function (): void {
     Storage::fake();
 
     $owner = User::factory()->create();
@@ -517,7 +517,7 @@ test('owner account delete aborts when stripe cancel fails', function () {
     Storage::assertExists($mediaPath);
 });
 
-test('account delete cancels incomplete stripe subscriptions that are not subscribed', function () {
+test('account delete cancels incomplete stripe subscriptions that are not subscribed', function (): void {
     $owner = User::factory()->create();
     $account = $owner->account;
     $accountId = $account->id;
@@ -559,7 +559,7 @@ test('account delete cancels incomplete stripe subscriptions that are not subscr
     expect(Account::find($accountId))->not->toBeNull();
 });
 
-test('switching the UI language pushes the new locale to PostHog', function () {
+test('switching the UI language pushes the new locale to PostHog', function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
     Queue::fake();
 
@@ -575,7 +575,7 @@ test('switching the UI language pushes the new locale to PostHog', function () {
     );
 });
 
-test('a rejected language change pushes nothing to PostHog', function () {
+test('a rejected language change pushes nothing to PostHog', function (): void {
     config(['services.posthog.enabled' => true, 'services.posthog.api_key' => 'phc_test_key']);
     Queue::fake();
 

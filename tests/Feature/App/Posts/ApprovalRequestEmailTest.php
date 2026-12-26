@@ -19,7 +19,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     $this->travelTo(CarbonImmutable::parse('2026-10-05 08:00', 'UTC'));
 
@@ -70,7 +70,7 @@ function approvalEmailRecipients(): array
         ->all();
 }
 
-test('a multi-channel request sends every approver one email per post', function () {
+test('a multi-channel request sends every approver one email per post', function (): void {
     $this->actingAs($this->requester)
         ->post(route('app.posts.store'), approvalEmailPayload([$this->linkedin, $this->x]))
         ->assertSessionHasNoErrors();
@@ -91,7 +91,7 @@ test('a multi-channel request sends every approver one email per post', function
     )));
 });
 
-test('a draft or a direct publisher sends no approval email', function () {
+test('a draft or a direct publisher sends no approval email', function (): void {
     $this->actingAs($this->requester)
         ->post(route('app.posts.store'), approvalEmailPayload([$this->linkedin], ['status' => 'draft', 'queue' => null]))
         ->assertSessionHasNoErrors();
@@ -103,7 +103,7 @@ test('a draft or a direct publisher sends no approval email', function () {
     expect(approvalEmailRecipients())->toBe([]);
 });
 
-test('editing a scheduled post into pending emails approvers once', function () {
+test('editing a scheduled post into pending emails approvers once', function (): void {
     $this->actingAs($this->publisher)
         ->post(route('app.posts.store'), approvalEmailPayload([$this->linkedin]))
         ->assertSessionHasNoErrors();
@@ -117,7 +117,7 @@ test('editing a scheduled post into pending emails approvers once', function () 
     expect(approvalEmailRecipients())->toBe($expected);
 });
 
-test('the collaboration preference silences the email', function () {
+test('the collaboration preference silences the email', function (): void {
     Mail::fake();
     NotificationPreference::factory()->create(['user_id' => $this->owner->id, 'collaboration' => false]);
     $post = Post::factory()->pendingApproval()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->requester->id]);
@@ -129,7 +129,7 @@ test('the collaboration preference silences the email', function () {
     Mail::assertQueued(PostApprovalRequested::class);
 });
 
-test('the request email is not sent once its post is no longer pending', function (string $outcome) {
+test('the request email is not sent once its post is no longer pending', function (string $outcome): void {
     Mail::fake();
     $post = Post::factory()->pendingApproval()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->requester->id]);
 

@@ -12,7 +12,7 @@ return new class extends Migration
 {
     public function up(): void
     {
-        Schema::table('social_accounts', function (Blueprint $table) {
+        Schema::table('social_accounts', function (Blueprint $table): void {
             $table->timestamp('stored_data_expires_at')->nullable()->index();
         });
 
@@ -23,7 +23,7 @@ return new class extends Migration
 
     public function down(): void
     {
-        Schema::table('social_accounts', function (Blueprint $table) {
+        Schema::table('social_accounts', function (Blueprint $table): void {
             $table->dropIndex(['stored_data_expires_at']);
             $table->dropColumn('stored_data_expires_at');
         });

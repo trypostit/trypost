@@ -7,7 +7,7 @@ use Inertia\Testing\AssertableInertia;
 
 beforeEach(fn () => config()->set('trypost.self_hosted', false));
 
-test('the register page lists every password requirement', function (string $environment) {
+test('the register page lists every password requirement', function (string $environment): void {
     app()->detectEnvironment(fn (): string => $environment);
 
     $this->get(route('register'))
@@ -23,7 +23,7 @@ test('the register page lists every password requirement', function (string $env
         );
 })->with(['testing', 'local', 'production']);
 
-test('a password missing a requirement is rejected', function (string $password) {
+test('a password missing a requirement is rejected', function (string $password): void {
     $this->post(route('register.store'), [
         'name' => 'Test User',
         'email' => 'test@example.com',
@@ -41,7 +41,7 @@ test('a password missing a requirement is rejected', function (string $password)
     'laravel default' => ['password'],
 ]);
 
-test('a compromised password is rejected', function () {
+test('a compromised password is rejected', function (): void {
     $this->post(route('register.store'), [
         'name' => 'Test User',
         'email' => 'test@example.com',
@@ -52,7 +52,7 @@ test('a compromised password is rejected', function () {
     $this->assertGuest();
 });
 
-test('a password meeting every requirement is accepted', function () {
+test('a password meeting every requirement is accepted', function (): void {
     $this->post(route('register.store'), [
         'name' => 'Test User',
         'email' => 'test@example.com',
@@ -63,7 +63,7 @@ test('a password meeting every requirement is accepted', function () {
     $this->assertAuthenticated();
 });
 
-test('the same password rule applies in every environment', function (string $environment) {
+test('the same password rule applies in every environment', function (string $environment): void {
     app()->detectEnvironment(fn (): string => $environment);
 
     expect(Password::default()->appliedRules())->toMatchArray([

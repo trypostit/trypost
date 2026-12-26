@@ -86,7 +86,7 @@ function openCardLabelsPicker(mixed $page, string $key): void
     waitFor($page, "@post-labels-{$key}-search");
 }
 
-test('a queued card assigns and unassigns a label from its picker', function () {
+test('a queued card assigns and unassigns a label from its picker', function (): void {
     [$user, $workspace, $channel] = cardLabelsSetup();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Campaign']);
     $other = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Launch']);
@@ -120,7 +120,7 @@ test('a queued card assigns and unassigns a label from its picker', function () 
         ->assertNoJavaScriptErrors();
 });
 
-test('a draft card clears every label with clear all', function () {
+test('a draft card clears every label with clear all', function (): void {
     [$user, $workspace, $channel] = cardLabelsSetup();
     $first = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Campaign']);
     $second = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Launch']);
@@ -149,7 +149,7 @@ test('a draft card clears every label with clear all', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the label filter drops a card once its label is removed', function () {
+test('the label filter drops a card once its label is removed', function (): void {
     [$user, $workspace, $channel] = cardLabelsSetup();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Campaign']);
     $tagged = cardLabelsPost($user, $workspace, $channel, ['status' => 'draft', 'queue' => null, 'label_ids' => [$label->id]]);
@@ -175,7 +175,7 @@ test('the label filter drops a card once its label is removed', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a rejected change rolls the card back and shows an error', function () {
+test('a rejected change rolls the card back and shows an error', function (): void {
     [$user, $workspace, $channel] = cardLabelsSetup();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Campaign']);
     $post = cardLabelsPost($user, $workspace, $channel, ['status' => 'draft', 'queue' => null]);
@@ -194,7 +194,7 @@ test('a rejected change rolls the card back and shows an error', function () {
         ->assertMissing("@post-label-chip-{$post->id}-{$label->id}");
 });
 
-test('the first label of the card picker sits apart from its search box', function () {
+test('the first label of the card picker sits apart from its search box', function (): void {
     [$user, $workspace, $channel] = cardLabelsSetup();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Campaign']);
     $post = cardLabelsPost($user, $workspace, $channel);
@@ -216,7 +216,7 @@ test('the first label of the card picker sits apart from its search box', functi
     $page->assertNoJavaScriptErrors();
 });
 
-test('a card label shows its name as typed on its own color, in a chip as tall as the label button beside it', function () {
+test('a card label shows its name as typed on its own color, in a chip as tall as the label button beside it', function (): void {
     [$user, $workspace, $channel] = cardLabelsSetup();
     $light = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Coca Cola', 'color' => '#d1d5db']);
     $dark = WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id, 'name' => 'Green', 'color' => '#16a34a']);

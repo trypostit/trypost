@@ -10,12 +10,12 @@ use App\Models\User;
 use App\Services\PostHogService;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     enablePostHog();
     Queue::fake([SendEvent::class]);
 });
 
-test('handle captures the toggle for the user with the channel and the account group', function (bool $enabled, XAnalyticsEvent $event) {
+test('handle captures the toggle for the user with the channel and the account group', function (bool $enabled, XAnalyticsEvent $event): void {
     $user = User::factory()->create();
     $channel = SocialAccount::factory()->x()->create();
 

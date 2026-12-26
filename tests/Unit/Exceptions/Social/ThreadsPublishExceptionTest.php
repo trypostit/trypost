@@ -7,7 +7,7 @@ use App\Exceptions\Social\ThreadsPublishException;
 use App\Exceptions\TokenExpiredException;
 use Illuminate\Support\Facades\Http;
 
-test('code 190 throws TokenExpiredException', function () {
+test('code 190 throws TokenExpiredException', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'Invalid OAuth access token.',
@@ -21,7 +21,7 @@ test('code 190 throws TokenExpiredException', function () {
     ThreadsPublishException::fromApiResponse($fakeResponse);
 })->throws(TokenExpiredException::class);
 
-test('error code 190 throws TokenExpiredException', function () {
+test('error code 190 throws TokenExpiredException', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'Access token expired.',
@@ -35,7 +35,7 @@ test('error code 190 throws TokenExpiredException', function () {
     ThreadsPublishException::fromApiResponse($fakeResponse);
 })->throws(TokenExpiredException::class);
 
-test('HTTP 429 maps to RateLimit category', function () {
+test('HTTP 429 maps to RateLimit category', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'Application request limit reached.',
@@ -54,7 +54,7 @@ test('HTTP 429 maps to RateLimit category', function () {
         ->and($exception->userMessage)->toBe('Rate limit exceeded. Please try again later.');
 });
 
-test('body containing "text can\'t be blank" maps to ContentPolicy category', function () {
+test('body containing "text can\'t be blank" maps to ContentPolicy category', function (): void {
     $response = Http::response([
         'error' => [
             'message' => "text can't be blank",
@@ -71,7 +71,7 @@ test('body containing "text can\'t be blank" maps to ContentPolicy category', fu
         ->and($exception->userMessage)->toBe('Post text is required.');
 });
 
-test('"text can\'t be blank" check is case insensitive', function () {
+test('"text can\'t be blank" check is case insensitive', function (): void {
     $response = Http::response([
         'error' => [
             'message' => "Text Can't Be Blank",
@@ -87,7 +87,7 @@ test('"text can\'t be blank" check is case insensitive', function () {
     expect($exception->category)->toBe(ErrorCategory::ContentPolicy);
 });
 
-test('unknown error maps to Unknown category with error message', function () {
+test('unknown error maps to Unknown category with error message', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'An unexpected error occurred.',
@@ -104,7 +104,7 @@ test('unknown error maps to Unknown category with error message', function () {
         ->and($exception->userMessage)->toBe('An unexpected error occurred.');
 });
 
-test('HTTP 500 maps to ServerError category', function () {
+test('HTTP 500 maps to ServerError category', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'Internal server error.',
@@ -121,7 +121,7 @@ test('HTTP 500 maps to ServerError category', function () {
         ->and($exception->userMessage)->toBe('Threads server error. Please try again.');
 });
 
-test('platform returns threads', function () {
+test('platform returns threads', function (): void {
     $response = Http::response([
         'error' => [
             'message' => 'Some error.',
@@ -137,7 +137,7 @@ test('platform returns threads', function () {
     expect($exception->platform())->toBe('threads');
 });
 
-test('only an account rate limit from Threads is marked as a network rejection', function (int $status, ?int $code, bool $marked) {
+test('only an account rate limit from Threads is marked as a network rejection', function (int $status, ?int $code, bool $marked): void {
     $fakeResponse = Http::fake(['*' => Http::response([
         'error' => array_filter(['code' => $code, 'message' => 'Rejected']),
     ], $status)])->post(config('trypost.platforms.threads.graph_api').'/me/threads');

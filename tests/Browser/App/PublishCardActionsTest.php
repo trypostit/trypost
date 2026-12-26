@@ -84,7 +84,7 @@ function cardActionsPost(User $user, Workspace $workspace, SocialAccount $channe
     ])->first();
 }
 
-test('a queued card shows publish now, edit and the menu in order', function () {
+test('a queued card shows publish now, edit and the menu in order', function (): void {
     [$user, $workspace, $channel] = cardActionsSetup();
     $queued = cardActionsPost($user, $workspace, $channel);
     $this->actingAs($user);
@@ -141,7 +141,7 @@ test('a queued card shows publish now, edit and the menu in order', function () 
         ->assertNoJavaScriptErrors();
 });
 
-test('publish now on a queued card sends the post', function () {
+test('publish now on a queued card sends the post', function (): void {
     Queue::fake([PublishPost::class]);
     [$user, $workspace, $channel] = cardActionsSetup();
     $queued = cardActionsPost($user, $workspace, $channel);
@@ -157,7 +157,7 @@ test('publish now on a queued card sends the post', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('move to drafts takes the card out of the queue and updates the tab counts', function () {
+test('move to drafts takes the card out of the queue and updates the tab counts', function (): void {
     [$user, $workspace, $channel] = cardActionsSetup();
     $queued = cardActionsPost($user, $workspace, $channel);
     $this->actingAs($user);
@@ -179,7 +179,7 @@ test('move to drafts takes the card out of the queue and updates the tab counts'
     expect($page->script("document.querySelector('[data-testid=\"publish-tab-count-queue\"]')?.textContent.trim() ?? '0'"))->toBe('0');
 });
 
-test('duplicate opens the composer with the post on its channel, and saves a copy to another network too', function () {
+test('duplicate opens the composer with the post on its channel, and saves a copy to another network too', function (): void {
     Storage::fake();
     [$user, $workspace, $channel] = cardActionsSetup();
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id, 'timezone' => 'UTC']);
@@ -216,7 +216,7 @@ test('duplicate opens the composer with the post on its channel, and saves a cop
     $page->assertNoJavaScriptErrors();
 });
 
-test('duplicating a draft without a channel opens the composer with no channel picked', function () {
+test('duplicating a draft without a channel opens the composer with no channel picked', function (): void {
     [$user, $workspace, $channel] = cardActionsSetup();
     $draft = Post::factory()->create([
         'workspace_id' => $workspace->id,
@@ -236,7 +236,7 @@ test('duplicating a draft without a channel opens the composer with no channel p
     expect(Post::query()->count())->toBe(1);
 });
 
-test('a duplicate keeps the original\'s settings on its own network only', function () {
+test('a duplicate keeps the original\'s settings on its own network only', function (): void {
     [$user, $workspace, $channel] = cardActionsSetup();
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id, 'timezone' => 'UTC']);
     $original = CreatePosts::execute($workspace, $user, [
@@ -272,7 +272,7 @@ test('a duplicate keeps the original\'s settings on its own network only', funct
     $page->assertNoJavaScriptErrors();
 });
 
-test('post details opens a read-only preview of the post', function () {
+test('post details opens a read-only preview of the post', function (): void {
     [$user, $workspace, $channel] = cardActionsSetup();
     $queued = cardActionsPost($user, $workspace, $channel);
     $this->actingAs($user);
@@ -291,7 +291,7 @@ test('post details opens a read-only preview of the post', function () {
         ->not->toBe(__('posts.publish.unscheduled'));
 });
 
-test('draft and sent menus only offer the actions valid for their status', function () {
+test('draft and sent menus only offer the actions valid for their status', function (): void {
     [$user, $workspace, $channel] = cardActionsSetup();
     $draft = cardActionsPost($user, $workspace, $channel, ['status' => 'draft', 'queue' => null]);
     $published = Post::factory()->forAccount($channel)->published()->create([
@@ -332,7 +332,7 @@ test('draft and sent menus only offer the actions valid for their status', funct
         ->assertNoJavaScriptErrors();
 });
 
-test('a sent post with a link offers to share it in a new post and to copy it', function () {
+test('a sent post with a link offers to share it in a new post and to copy it', function (): void {
     [$user, $workspace, $channel] = cardActionsSetup();
     $url = 'https://www.instagram.com/p/DeUigjqFOr_/';
     $published = Post::factory()->forAccount($channel)->published()->create([

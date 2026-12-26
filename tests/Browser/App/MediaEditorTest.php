@@ -118,7 +118,7 @@ function saveMediaEditorDraft(mixed $page): void
     waitForGone($page, '@post-composer-dialog');
 }
 
-test('the media editor keeps its preview and controls separate at every viewport', function (int $width, int $height) {
+test('the media editor keeps its preview and controls separate at every viewport', function (int $width, int $height): void {
     [$post] = seedMediaEditorPost(imageCount: 2);
     $page = visit(route('app.posts.edit', $post))->resize($width, $height);
     openMediaEditor($page, $post->social_account_id);
@@ -169,7 +169,7 @@ test('the media editor keeps its preview and controls separate at every viewport
     'desktop' => [1280, 800],
 ]);
 
-test('rotating an image uploads the rotated pixels', function (int $width, int $height) {
+test('rotating an image uploads the rotated pixels', function (int $width, int $height): void {
     [$post] = seedMediaEditorPost();
     $page = visit(route('app.posts.edit', $post))->resize($width, $height);
     openMediaEditor($page, $post->social_account_id);
@@ -198,7 +198,7 @@ test('rotating an image uploads the rotated pixels', function (int $width, int $
     'mobile' => [375, 667],
 ]);
 
-test('an instagram crop preset saves an image inside the feed ratio', function (int $width, int $height, string $preset) {
+test('an instagram crop preset saves an image inside the feed ratio', function (int $width, int $height, string $preset): void {
     [$post] = seedMediaEditorPost(imageSize: ['width' => $width, 'height' => $height]);
     $page = visit(route('app.posts.edit', $post));
     openMediaEditor($page, $post->social_account_id);
@@ -215,7 +215,7 @@ test('an instagram crop preset saves an image inside the feed ratio', function (
     '3:4 from a 1001x2000 photo' => [1001, 2000, '3-4'],
 ]);
 
-test('one apply saves edits made to several images', function () {
+test('one apply saves edits made to several images', function (): void {
     [$post] = seedMediaEditorPost(imageCount: 2);
     $page = visit(route('app.posts.edit', $post));
     openMediaEditor($page, $post->social_account_id);
@@ -234,7 +234,7 @@ test('one apply saves edits made to several images', function () {
         ->and($media[1]['meta']['alt_text'])->toBe('Four coloured squares');
 });
 
-test('a tagged person can be moved to a new position on the image', function () {
+test('a tagged person can be moved to a new position on the image', function (): void {
     [$post] = seedMediaEditorPost();
     $page = visit(route('app.posts.edit', $post));
     openMediaEditor($page, $post->social_account_id);
@@ -263,7 +263,7 @@ test('a tagged person can be moved to a new position on the image', function () 
     $page->assertNoJavaScriptErrors();
 });
 
-test('removing one of several tagged people keeps the others', function () {
+test('removing one of several tagged people keeps the others', function (): void {
     [$post] = seedMediaEditorPost();
     $page = visit(route('app.posts.edit', $post));
     openMediaEditor($page, $post->social_account_id);
@@ -289,7 +289,7 @@ test('removing one of several tagged people keeps the others', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('people tagged on an Instagram image are saved with their position', function () {
+test('people tagged on an Instagram image are saved with their position', function (): void {
     [$post] = seedMediaEditorPost();
     $page = visit(route('app.posts.edit', $post));
     openMediaEditor($page, $post->social_account_id);
@@ -315,7 +315,7 @@ test('people tagged on an Instagram image are saved with their position', functi
         ->and($post->fresh()->media[0]['id'])->toBe('image-1');
 });
 
-test('alt text can be generated with AI for a post image', function () {
+test('alt text can be generated with AI for a post image', function (): void {
     MediaAltTextGenerator::fake(['Four coloured squares in a grid.']);
     [$post] = seedMediaEditorPost(firstMediaId: '00000000-0000-4000-8000-000000000001');
     Media::factory()->ownedByPost($post)->create(['id' => '00000000-0000-4000-8000-000000000001']);
@@ -331,7 +331,7 @@ test('alt text can be generated with AI for a post image', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('an Instagram feed post offers Edit, Alt Text and Tag People', function () {
+test('an Instagram feed post offers Edit, Alt Text and Tag People', function (): void {
     [$post] = seedMediaEditorPost(ContentType::InstagramFeed);
     $page = visit(route('app.posts.edit', $post));
     openMediaEditor($page, $post->social_account_id);
@@ -340,7 +340,7 @@ test('an Instagram feed post offers Edit, Alt Text and Tag People', function () 
     $page->assertNoJavaScriptErrors();
 });
 
-test('center and reset only enable once the geometry changes', function () {
+test('center and reset only enable once the geometry changes', function (): void {
     [$post] = seedMediaEditorPost();
     $page = visit(route('app.posts.edit', $post));
     openMediaEditor($page, $post->social_account_id);
@@ -365,7 +365,7 @@ test('center and reset only enable once the geometry changes', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the stage only takes tags while tagging and switching tabs ends tagging mode', function () {
+test('the stage only takes tags while tagging and switching tabs ends tagging mode', function (): void {
     [$post] = seedMediaEditorPost();
     $page = visit(route('app.posts.edit', $post));
     openMediaEditor($page, $post->social_account_id);
@@ -402,7 +402,7 @@ test('the stage only takes tags while tagging and switching tabs ends tagging mo
         ->assertNoJavaScriptErrors();
 });
 
-test('closing with the × discards edits like Cancel', function () {
+test('closing with the × discards edits like Cancel', function (): void {
     [$post] = seedMediaEditorPost();
     $page = visit(route('app.posts.edit', $post));
     openMediaEditor($page, $post->social_account_id);
@@ -423,7 +423,7 @@ test('closing with the × discards edits like Cancel', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('at 20 tags tagging cannot start and the stage opens no form', function () {
+test('at 20 tags tagging cannot start and the stage opens no form', function (): void {
     [$post] = seedMediaEditorPost();
     $media = $post->media;
     $media[0]['meta']['user_tags'] = array_map(
@@ -534,7 +534,7 @@ function mediaEditorTileSrc(mixed $page, string $prefix, int $index): ?string
     return $page->script("document.querySelector('[data-testid=\"{$prefix}-media-item-{$index}\"] img')?.dataset.originalSrc ?? null");
 }
 
-test('step 1 tiles of a post for several networks offer no editor', function () {
+test('step 1 tiles of a post for several networks offer no editor', function (): void {
     $user = mediaEditorComposerUser();
     $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $user->current_workspace_id]);
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $user->current_workspace_id]);
@@ -550,7 +550,7 @@ test('step 1 tiles of a post for several networks offer no editor', function () 
     $page->assertNoJavaScriptErrors();
 });
 
-test('step 1 tiles offer only the pencil for a TikTok image', function () {
+test('step 1 tiles offer only the pencil for a TikTok image', function (): void {
     $user = mediaEditorComposerUser();
     $tiktok = SocialAccount::factory()->tiktok()->create(['workspace_id' => $user->current_workspace_id]);
     $page = openMediaEditorComposer($user, [$tiktok], [mediaEditorPng('photo.png')]);
@@ -559,7 +559,7 @@ test('step 1 tiles offer only the pencil for a TikTok image', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the ALT button opens the editor on the Alt Text segment', function () {
+test('the ALT button opens the editor on the Alt Text segment', function (): void {
     $user = mediaEditorComposerUser();
     $instagram = SocialAccount::factory()->instagram()->create(['workspace_id' => $user->current_workspace_id]);
     $page = openMediaEditorComposer($user, [$instagram], [mediaEditorPng('photo.png')]);
@@ -598,7 +598,7 @@ function mediaEditorSavedAltTexts(SocialAccount ...$accounts): array
 /**
  * Adds a channel to the open composer.
  */
-test('media is edited only once a channel is selected', function () {
+test('media is edited only once a channel is selected', function (): void {
     $user = mediaEditorComposerUser();
     $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $page = openMediaEditorComposer($user, [], [mediaEditorPng('photo.png')]);
@@ -612,7 +612,7 @@ test('media is edited only once a channel is selected', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('an alt text written for one network stays with it, and a network added later starts without one', function () {
+test('an alt text written for one network stays with it, and a network added later starts without one', function (): void {
     $user = mediaEditorComposerUser();
     $first = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $second = SocialAccount::factory()->x()->create(['workspace_id' => $user->current_workspace_id]);
@@ -629,7 +629,7 @@ test('an alt text written for one network stays with it, and a network added lat
     ]);
 });
 
-test('removing the network added later gives the first one back its edits', function () {
+test('removing the network added later gives the first one back its edits', function (): void {
     $user = mediaEditorComposerUser();
     $first = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $second = SocialAccount::factory()->x()->create(['workspace_id' => $user->current_workspace_id]);
@@ -645,7 +645,7 @@ test('removing the network added later gives the first one back its edits', func
     $page->assertNoJavaScriptErrors();
 });
 
-test('a step 2 alt text stays on its channel', function () {
+test('a step 2 alt text stays on its channel', function (): void {
     $user = mediaEditorComposerUser();
     $first = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $second = SocialAccount::factory()->x()->create(['workspace_id' => $user->current_workspace_id]);
@@ -668,7 +668,7 @@ test('a step 2 alt text stays on its channel', function () {
     ]);
 });
 
-test('an image edited for one network reaches a network added later as it was uploaded', function () {
+test('an image edited for one network reaches a network added later as it was uploaded', function (): void {
     $user = mediaEditorComposerUser();
     $first = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $second = SocialAccount::factory()->x()->create(['workspace_id' => $user->current_workspace_id]);
@@ -713,7 +713,7 @@ test('an image edited for one network reaches a network added later as it was up
     $page->assertNoJavaScriptErrors();
 });
 
-test('an edited item put back from the suggestions at step 1 comes back as it was added', function () {
+test('an edited item put back from the suggestions at step 1 comes back as it was added', function (): void {
     $user = mediaEditorComposerUser();
     $first = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $second = SocialAccount::factory()->x()->create(['workspace_id' => $user->current_workspace_id]);
@@ -734,7 +734,7 @@ test('an edited item put back from the suggestions at step 1 comes back as it wa
     ]);
 });
 
-test('going back from customizing drops every network\'s edits, as the back dialog says', function () {
+test('going back from customizing drops every network\'s edits, as the back dialog says', function (): void {
     $user = mediaEditorComposerUser();
     $first = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $second = SocialAccount::factory()->x()->create(['workspace_id' => $user->current_workspace_id]);
@@ -757,7 +757,7 @@ test('going back from customizing drops every network\'s edits, as the back dial
     ]);
 });
 
-test('a second channel of the edited network gets its edits, and another network does not', function () {
+test('a second channel of the edited network gets its edits, and another network does not', function (): void {
     $user = mediaEditorComposerUser();
     $first = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $other = SocialAccount::factory()->x()->create(['workspace_id' => $user->current_workspace_id]);
@@ -778,7 +778,7 @@ test('a second channel of the edited network gets its edits, and another network
     ]);
 });
 
-test('a network picked after the edited one was removed starts without its edits', function () {
+test('a network picked after the edited one was removed starts without its edits', function (): void {
     $user = mediaEditorComposerUser();
     $first = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $second = SocialAccount::factory()->x()->create(['workspace_id' => $user->current_workspace_id]);
@@ -794,7 +794,7 @@ test('a network picked after the edited one was removed starts without its edits
     expect(data_get(Post::query()->where('social_account_id', $second->id)->sole()->media, '0.meta.alt_text'))->toBeNull();
 });
 
-test('a card edit kept after going back to one network stays with it when another joins', function () {
+test('a card edit kept after going back to one network stays with it when another joins', function (): void {
     $user = mediaEditorComposerUser();
     $first = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $second = SocialAccount::factory()->x()->create(['workspace_id' => $user->current_workspace_id]);
@@ -815,7 +815,7 @@ test('a card edit kept after going back to one network stays with it when anothe
     ]);
 });
 
-test('media added at step 1 after a network kept its edits reaches every network', function () {
+test('media added at step 1 after a network kept its edits reaches every network', function (): void {
     $user = mediaEditorComposerUser();
     $first = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $second = SocialAccount::factory()->x()->create(['workspace_id' => $user->current_workspace_id]);
@@ -845,7 +845,7 @@ test('media added at step 1 after a network kept its edits reaches every network
     $page->assertNoJavaScriptErrors();
 });
 
-test('a step 2 edit replaces only that channel\'s item and leaves the shared list alone', function () {
+test('a step 2 edit replaces only that channel\'s item and leaves the shared list alone', function (): void {
     $user = mediaEditorComposerUser();
     $first = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $second = SocialAccount::factory()->x()->create(['workspace_id' => $user->current_workspace_id]);
@@ -875,7 +875,7 @@ test('a step 2 edit replaces only that channel\'s item and leaves the shared lis
     $page->assertNoJavaScriptErrors();
 });
 
-test('a failed edit upload shows the inline error and keeps the original tile', function () {
+test('a failed edit upload shows the inline error and keeps the original tile', function (): void {
     $user = mediaEditorComposerUser();
     $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     $page = openMediaEditorComposer($user, [$linkedin], [mediaEditorPng('photo.png')]);
@@ -934,7 +934,7 @@ function seedMediaEditorVideoPost(ContentType $contentType): array
     return [$post];
 }
 
-test('a reel video gets a Thumbnail segment whose frame is saved as the cover offset', function () {
+test('a reel video gets a Thumbnail segment whose frame is saved as the cover offset', function (): void {
     [$post] = seedMediaEditorVideoPost(ContentType::InstagramReel);
     $accountId = $post->social_account_id;
     $page = visit(route('app.posts.edit', $post));
@@ -977,7 +977,7 @@ test('a reel video gets a Thumbnail segment whose frame is saved as the cover of
     $page->assertNoJavaScriptErrors();
 });
 
-test('a video takes alt text, written by hand, where its network accepts it', function (ContentType $contentType) {
+test('a video takes alt text, written by hand, where its network accepts it', function (ContentType $contentType): void {
     [$post] = seedMediaEditorVideoPost($contentType);
     $post->update(['media' => [[...$post->media[0], 'meta' => [...$post->media[0]['meta'], 'cover_offset_ms' => 1500]]]]);
     $accountId = $post->social_account_id;
@@ -1021,7 +1021,7 @@ function pickMediaEditorCoverImage(mixed $page): void
     JS);
 }
 
-test('a reel video takes an uploaded image as its cover', function () {
+test('a reel video takes an uploaded image as its cover', function (): void {
     [$post] = seedMediaEditorVideoPost(ContentType::InstagramReel);
     $accountId = $post->social_account_id;
     $page = visit(route('app.posts.edit', $post));
@@ -1058,7 +1058,7 @@ test('a reel video takes an uploaded image as its cover', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a facebook feed video keeps an uploaded cover at its own ratio', function () {
+test('a facebook feed video keeps an uploaded cover at its own ratio', function (): void {
     [$post] = seedMediaEditorVideoPost(ContentType::FacebookPost);
     $accountId = $post->social_account_id;
     $page = visit(route('app.posts.edit', $post));
@@ -1084,7 +1084,7 @@ test('a facebook feed video keeps an uploaded cover at its own ratio', function 
     $page->assertNoJavaScriptErrors();
 });
 
-test('switching a reel back to a video frame saves the frame time and drops the image', function () {
+test('switching a reel back to a video frame saves the frame time and drops the image', function (): void {
     [$post] = seedMediaEditorVideoPost(ContentType::InstagramReel);
     $png = base64_encode((string) file_get_contents(base_path('tests/fixtures/crop-quadrants.png')));
     $media = $post->media;
@@ -1114,7 +1114,7 @@ test('switching a reel back to a video frame saves the frame time and drops the 
     $page->assertNoJavaScriptErrors();
 });
 
-test('switching a cover back to a video frame saves a screenshot of that frame on a network that takes no frame time', function (ContentType $contentType) {
+test('switching a cover back to a video frame saves a screenshot of that frame on a network that takes no frame time', function (ContentType $contentType): void {
     [$post] = seedMediaEditorVideoPost($contentType);
     $png = base64_encode((string) file_get_contents(base_path('tests/fixtures/crop-quadrants.png')));
     $media = $post->media;
@@ -1155,7 +1155,7 @@ test('switching a cover back to a video frame saves a screenshot of that frame o
     'facebook feed video' => ContentType::FacebookPost,
 ]);
 
-test('picking an image as the cover keeps the frame picked for the networks that only take one', function () {
+test('picking an image as the cover keeps the frame picked for the networks that only take one', function (): void {
     [$post] = seedMediaEditorVideoPost(ContentType::InstagramReel);
     $media = $post->media;
     $media[0]['meta']['cover_offset_ms'] = 2500;
@@ -1181,7 +1181,7 @@ test('picking an image as the cover keeps the frame picked for the networks that
     $page->assertNoJavaScriptErrors();
 });
 
-test('picking image over a frame cover waits for an image instead of reusing the frame screenshot', function () {
+test('picking image over a frame cover waits for an image instead of reusing the frame screenshot', function (): void {
     [$post] = seedMediaEditorVideoPost(ContentType::InstagramReel);
     $png = base64_encode((string) file_get_contents(base_path('tests/fixtures/crop-quadrants.png')));
     $media = $post->media;
@@ -1203,7 +1203,7 @@ test('picking image over a frame cover waits for an image instead of reusing the
         ->assertNoJavaScriptErrors();
 });
 
-test('picking image over a frame cover and applying before uploading one keeps the saved cover', function () {
+test('picking image over a frame cover and applying before uploading one keeps the saved cover', function (): void {
     [$post] = seedMediaEditorVideoPost(ContentType::FacebookReel);
     $png = base64_encode((string) file_get_contents(base_path('tests/fixtures/crop-quadrants.png')));
     $media = $post->media;
@@ -1224,7 +1224,7 @@ test('picking image over a frame cover and applying before uploading one keeps t
     $page->assertNoJavaScriptErrors();
 });
 
-test('a frame moved before picking image without uploading one is saved as a frame', function () {
+test('a frame moved before picking image without uploading one is saved as a frame', function (): void {
     [$post] = seedMediaEditorVideoPost(ContentType::FacebookPost);
     $png = base64_encode((string) file_get_contents(base_path('tests/fixtures/crop-quadrants.png')));
     $media = $post->media;
@@ -1252,7 +1252,7 @@ test('a frame moved before picking image without uploading one is saved as a fra
     $page->assertNoJavaScriptErrors();
 });
 
-test('a frame cover picked for youtube stays with it, and facebook added later starts without one', function () {
+test('a frame cover picked for youtube stays with it, and facebook added later starts without one', function (): void {
     $user = mediaEditorComposerUser();
     $youtube = SocialAccount::factory()->youtube()->create(['workspace_id' => $user->current_workspace_id]);
     $facebook = SocialAccount::factory()->facebook()->create(['workspace_id' => $user->current_workspace_id]);
@@ -1292,7 +1292,7 @@ test('a frame cover picked for youtube stays with it, and facebook added later s
     $page->assertNoJavaScriptErrors();
 });
 
-test('a stored cover of another ratio is saved cropped to the reel cover it shows', function () {
+test('a stored cover of another ratio is saved cropped to the reel cover it shows', function (): void {
     [$post] = seedMediaEditorVideoPost(ContentType::FacebookReel);
     $png = base64_encode((string) file_get_contents(base_path('tests/fixtures/crop-quadrants.png')));
     $media = $post->media;
@@ -1323,7 +1323,7 @@ test('a stored cover of another ratio is saved cropped to the reel cover it show
     $page->assertNoJavaScriptErrors();
 });
 
-test('reframing a stored cover saves the new frame of it', function () {
+test('reframing a stored cover saves the new frame of it', function (): void {
     [$post] = seedMediaEditorVideoPost(ContentType::InstagramReel);
     $png = base64_encode((string) file_get_contents(base_path('tests/fixtures/crop-quadrants.png')));
     $media = $post->media;
@@ -1355,7 +1355,7 @@ test('reframing a stored cover saves the new frame of it', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('a youtube short offers a frame or an image as its cover', function () {
+test('a youtube short offers a frame or an image as its cover', function (): void {
     [$post] = seedMediaEditorVideoPost(ContentType::YouTubeShort);
     $accountId = $post->social_account_id;
     $page = visit(route('app.posts.edit', $post));
@@ -1369,7 +1369,7 @@ test('a youtube short offers a frame or an image as its cover', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a facebook reel offers a frame or an image as its cover', function (ContentType $contentType) {
+test('a facebook reel offers a frame or an image as its cover', function (ContentType $contentType): void {
     [$post] = seedMediaEditorVideoPost($contentType);
     $accountId = $post->social_account_id;
     $page = visit(route('app.posts.edit', $post));
@@ -1386,7 +1386,7 @@ test('a facebook reel offers a frame or an image as its cover', function (Conten
     'feed video' => [ContentType::FacebookPost],
 ]);
 
-test('a facebook reel with a cover on a channel without the cover permission is held back with a reconnect warning', function () {
+test('a facebook reel with a cover on a channel without the cover permission is held back with a reconnect warning', function (): void {
     [$post] = seedMediaEditorVideoPost(ContentType::FacebookReel);
     $post->update(['media' => [[...$post->media[0], 'meta' => [...$post->media[0]['meta'], 'cover_source' => 'image', 'cover' => [
         'id' => 'cover-1',
@@ -1403,7 +1403,7 @@ test('a facebook reel with a cover on a channel without the cover permission is 
         ->assertNoJavaScriptErrors();
 });
 
-test('picking a cover for a facebook reel on a channel without the cover permission shows the reconnect warning at once', function () {
+test('picking a cover for a facebook reel on a channel without the cover permission shows the reconnect warning at once', function (): void {
     [$post] = seedMediaEditorVideoPost(ContentType::FacebookReel);
     $accountId = $post->social_account_id;
     $page = visit(route('app.posts.edit', $post));
@@ -1422,7 +1422,7 @@ test('picking a cover for a facebook reel on a channel without the cover permiss
         ->assertNoJavaScriptErrors();
 });
 
-test('changing a facebook video\'s post type drops its cover and keeps its alt text', function () {
+test('changing a facebook video\'s post type drops its cover and keeps its alt text', function (): void {
     [$post] = seedMediaEditorVideoPost(ContentType::FacebookPost);
     $png = base64_encode((string) file_get_contents(base_path('tests/fixtures/crop-quadrants.png')));
     $media = $post->media;
@@ -1453,7 +1453,7 @@ test('changing a facebook video\'s post type drops its cover and keeps its alt t
     $page->assertNoJavaScriptErrors();
 });
 
-test('reopening a facebook feed video keeps its stored cover at its own ratio', function () {
+test('reopening a facebook feed video keeps its stored cover at its own ratio', function (): void {
     [$post] = seedMediaEditorVideoPost(ContentType::FacebookPost);
     $png = base64_encode((string) file_get_contents(base_path('tests/fixtures/crop-quadrants.png')));
     $media = $post->media;
@@ -1479,7 +1479,7 @@ test('reopening a facebook feed video keeps its stored cover at its own ratio', 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a feed video offers only the cover frame', function () {
+test('a feed video offers only the cover frame', function (): void {
     [$post] = seedMediaEditorVideoPost(ContentType::InstagramFeed);
     $accountId = $post->social_account_id;
     $page = visit(route('app.posts.edit', $post));
@@ -1491,7 +1491,7 @@ test('a feed video offers only the cover frame', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the thumbnail tab picks the frame by dragging along a strip under the video', function () {
+test('the thumbnail tab picks the frame by dragging along a strip under the video', function (): void {
     [$post] = seedMediaEditorVideoPost(ContentType::InstagramReel);
     $accountId = $post->social_account_id;
     $page = visit(route('app.posts.edit', $post));
@@ -1515,7 +1515,7 @@ test('the thumbnail tab picks the frame by dragging along a strip under the vide
     $page->assertNoJavaScriptErrors();
 });
 
-test('the composer shows the picked cover on the media tile and on the preview until it plays', function (string $picked, string $tileElement, string $tileShows) {
+test('the composer shows the picked cover on the media tile and on the preview until it plays', function (string $picked, string $tileElement, string $tileShows): void {
     [$post] = seedMediaEditorVideoPost(ContentType::InstagramReel);
     $png = base64_encode((string) file_get_contents(base_path('tests/fixtures/crop-quadrants.png')));
     $image = ['id' => 'cover-1', 'type' => 'image', 'mime_type' => 'image/png', 'path' => 'uploads/cover.png', 'url' => "data:image/png;base64,{$png}"];
@@ -1543,7 +1543,7 @@ test('the composer shows the picked cover on the media tile and on the preview u
     'an uploaded image' => ['image', 'img', "element.src.startsWith('data:image/png')"],
 ]);
 
-test('a tiktok preview shows the picked frame, not an image uploaded for another network', function () {
+test('a tiktok preview shows the picked frame, not an image uploaded for another network', function (): void {
     [$post] = seedMediaEditorVideoPost(ContentType::TikTokVideo);
     $png = base64_encode((string) file_get_contents(base_path('tests/fixtures/crop-quadrants.png')));
     $media = $post->media;
@@ -1557,7 +1557,7 @@ test('a tiktok preview shows the picked frame, not an image uploaded for another
     $page->assertNoJavaScriptErrors();
 });
 
-test('a frame picked before youtube was added gets its screenshot when the editor applies', function () {
+test('a frame picked before youtube was added gets its screenshot when the editor applies', function (): void {
     [$post] = seedMediaEditorVideoPost(ContentType::YouTubeShort);
     $media = $post->media;
     $media[0]['meta']['cover_offset_ms'] = 1500;
@@ -1579,7 +1579,7 @@ test('a frame picked before youtube was added gets its screenshot when the edito
     $page->assertNoJavaScriptErrors();
 });
 
-test('a feed post\'s media tile shows the picked frame, not an image only a reel takes', function () {
+test('a feed post\'s media tile shows the picked frame, not an image only a reel takes', function (): void {
     [$post] = seedMediaEditorVideoPost(ContentType::InstagramFeed);
     $png = base64_encode((string) file_get_contents(base_path('tests/fixtures/crop-quadrants.png')));
     $media = $post->media;
@@ -1595,7 +1595,7 @@ test('a feed post\'s media tile shows the picked frame, not an image only a reel
         ->assertNoJavaScriptErrors();
 });
 
-test('a video without a picked cover shows the video itself on the preview', function () {
+test('a video without a picked cover shows the video itself on the preview', function (): void {
     [$post] = seedMediaEditorVideoPost(ContentType::TikTokVideo);
     $accountId = $post->social_account_id;
     $page = visit(route('app.posts.edit', $post));
@@ -1606,7 +1606,7 @@ test('a video without a picked cover shows the video itself on the preview', fun
         ->assertNoJavaScriptErrors();
 });
 
-test('a video on an X post shows no pencil', function () {
+test('a video on an X post shows no pencil', function (): void {
     [$post] = seedMediaEditorVideoPost(ContentType::XPost);
     $accountId = $post->social_account_id;
     $page = visit(route('app.posts.edit', $post));
@@ -1617,7 +1617,7 @@ test('a video on an X post shows no pencil', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('only a freeform crop can be resized; a chosen ratio only moves', function () {
+test('only a freeform crop can be resized; a chosen ratio only moves', function (): void {
     [$post] = seedMediaEditorPost();
     $page = visit(route('app.posts.edit', $post));
     openMediaEditor($page, $post->social_account_id);
@@ -1634,7 +1634,7 @@ test('only a freeform crop can be resized; a chosen ratio only moves', function 
         ->assertNoJavaScriptErrors();
 });
 
-test('filter intensity shows for a filter, not for the original, and sliders fill from their origin', function () {
+test('filter intensity shows for a filter, not for the original, and sliders fill from their origin', function (): void {
     [$post] = seedMediaEditorPost();
     $page = visit(route('app.posts.edit', $post));
     openMediaEditor($page, $post->social_account_id);
@@ -1678,7 +1678,7 @@ test('filter intensity shows for a filter, not for the original, and sliders fil
         ->assertNoJavaScriptErrors();
 });
 
-test('an image stored on another host is edited through the app, so applying works without CORS', function () {
+test('an image stored on another host is edited through the app, so applying works without CORS', function (): void {
     [$post] = seedMediaEditorPost();
     $row = Media::factory()->ownedByPost($post)->create(['path' => 'uploads/remote.png', 'mime_type' => 'image/png', 'collection' => Media::COLLECTION_MEDIA]);
     Storage::put('uploads/remote.png', (string) file_get_contents(base_path('tests/fixtures/crop-quadrants.png')));
@@ -1718,7 +1718,7 @@ function setMediaEditorRange(mixed $page, string $testId, int $value): void
     $page->script("(() => { const input = document.querySelector('[data-testid=\"{$testId}\"]'); input.value = {$value}; input.dispatchEvent(new Event('input', { bubbles: true })); })()");
 }
 
-test('the filter intensity reaches the saved pixels', function (int $intensity) {
+test('the filter intensity reaches the saved pixels', function (int $intensity): void {
     [$post] = seedMediaEditorPost();
     $page = visit(route('app.posts.edit', $post));
     openMediaEditor($page, $post->social_account_id);
@@ -1741,7 +1741,7 @@ test('the filter intensity reaches the saved pixels', function (int $intensity) 
         ->and($red['green'])->toBeGreaterThan(20);
 })->with([100]);
 
-test('a crop with a filter on an image stored on another host is applied and saved', function () {
+test('a crop with a filter on an image stored on another host is applied and saved', function (): void {
     [$post] = seedMediaEditorPost();
     $row = Media::factory()->ownedByPost($post)->create(['path' => 'uploads/remote.png', 'mime_type' => 'image/png', 'collection' => Media::COLLECTION_MEDIA]);
     Storage::put('uploads/remote.png', (string) file_get_contents(base_path('tests/fixtures/crop-quadrants.png')));

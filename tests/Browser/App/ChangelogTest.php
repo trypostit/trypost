@@ -58,7 +58,7 @@ function openChangelogHelpMenu(mixed $page): void
     JS);
 }
 
-test('opening the sidebar card shows the newest entry, records the view, hides the card and takes a reaction', function () {
+test('opening the sidebar card shows the newest entry, records the view, hides the card and takes a reaction', function (): void {
     config(['trypost.changelog.enabled' => true]);
 
     $user = createChangelogUser([
@@ -134,7 +134,7 @@ test('opening the sidebar card shows the newest entry, records the view, hides t
         ->assertNoJavaScriptErrors();
 });
 
-test('the help menu item is translated and opens the list', function () {
+test('the help menu item is translated and opens the list', function (): void {
     config(['trypost.changelog.enabled' => true]);
 
     $user = createChangelogUser([
@@ -161,7 +161,7 @@ test('the help menu item is translated and opens the list', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('hovering a list item highlights it, only hovering its cover zooms the cover, and the whole item opens the entry', function () {
+test('hovering a list item highlights it, only hovering its cover zooms the cover, and the whole item opens the entry', function (): void {
     config(['trypost.changelog.enabled' => true]);
 
     $user = createChangelogUser();
@@ -201,7 +201,7 @@ test('hovering a list item highlights it, only hovering its cover zooms the cove
         ->assertNoJavaScriptErrors();
 });
 
-test('the list loads the next page on scroll, reopens on the list and shows an empty state when there is nothing', function () {
+test('the list loads the next page on scroll, reopens on the list and shows an empty state when there is nothing', function (): void {
     config(['trypost.changelog.enabled' => true]);
 
     $user = createChangelogUser();
@@ -254,7 +254,7 @@ test('the list loads the next page on scroll, reopens on the list and shows an e
         ->assertNoJavaScriptErrors();
 });
 
-test('a reaction that fails to save is undone and explained', function () {
+test('a reaction that fails to save is undone and explained', function (): void {
     config(['trypost.changelog.enabled' => true]);
 
     $user = createChangelogUser();
@@ -279,7 +279,7 @@ test('a reaction that fails to save is undone and explained', function () {
     $page->assertSee("Couldn't save your answer. Try again.");
 });
 
-test('nothing of the changelog shows when it is turned off', function () {
+test('nothing of the changelog shows when it is turned off', function (): void {
     config(['trypost.changelog.enabled' => false]);
 
     $user = createChangelogUser(['created_at' => now()->subDays(30)]);
@@ -312,7 +312,7 @@ test('nothing of the changelog shows when it is turned off', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a second reaction click while the first is saving is ignored', function () {
+test('a second reaction click while the first is saving is ignored', function (): void {
     config(['trypost.changelog.enabled' => true]);
 
     $user = createChangelogUser();
@@ -338,7 +338,7 @@ test('a second reaction click while the first is saving is ignored', function ()
         ->and($page->script("document.querySelector('[data-testid=\"changelog-reaction-dislike\"]').getAttribute('aria-pressed')"))->toBe('false');
 });
 
-test('a browser Back closes the modal, and reopening shows a fresh list', function () {
+test('a browser Back closes the modal, and reopening shows a fresh list', function (): void {
     config(['trypost.changelog.enabled' => true]);
 
     $user = createChangelogUser();
@@ -380,7 +380,7 @@ test('a browser Back closes the modal, and reopening shows a fresh list', functi
     expect(ChangelogEntryView::where('user_id', $user->id)->count())->toBe(1);
 });
 
-test('a browser Back between two entries of the same page closes the modal too', function () {
+test('a browser Back between two entries of the same page closes the modal too', function (): void {
     config(['trypost.changelog.enabled' => true]);
 
     $user = createChangelogUser();
@@ -405,7 +405,7 @@ test('a browser Back between two entries of the same page closes the modal too',
         ->assertNoJavaScriptErrors();
 });
 
-test('an open that fails to record keeps the entry marked as unseen', function () {
+test('an open that fails to record keeps the entry marked as unseen', function (): void {
     config(['trypost.changelog.enabled' => true]);
 
     $user = createChangelogUser();

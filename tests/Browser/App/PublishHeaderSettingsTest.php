@@ -24,7 +24,7 @@ function publishHeaderUser(bool $admin): User
     return $member->fresh();
 }
 
-test('the all channels header links to the channels settings with a tooltip', function () {
+test('the all channels header links to the channels settings with a tooltip', function (): void {
     $user = publishHeaderUser(admin: true);
     SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     connectAiTo($user);
@@ -43,7 +43,7 @@ test('the all channels header links to the channels settings with a tooltip', fu
     $page->assertNoJavaScriptErrors();
 });
 
-test('the channel header settings cog shows a tooltip', function () {
+test('the channel header settings cog shows a tooltip', function (): void {
     $user = publishHeaderUser(admin: true);
     $channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     connectAiTo($user);
@@ -59,7 +59,7 @@ test('the channel header settings cog shows a tooltip', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('members do not see the channels settings cog in the header', function () {
+test('members do not see the channels settings cog in the header', function (): void {
     $user = publishHeaderUser(admin: false);
     SocialAccount::factory()->linkedin()->create(['workspace_id' => $user->current_workspace_id]);
     connectAiTo($user);

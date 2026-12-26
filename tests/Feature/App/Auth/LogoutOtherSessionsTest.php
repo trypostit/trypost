@@ -6,7 +6,7 @@ use App\Actions\Auth\LogoutOtherSessions;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
-test('ends the other sessions of the user and keeps the current one and other users', function () {
+test('ends the other sessions of the user and keeps the current one and other users', function (): void {
     config(['session.driver' => 'database']);
     $user = User::factory()->create();
     $otherUser = User::factory()->create();
@@ -23,7 +23,7 @@ test('ends the other sessions of the user and keeps the current one and other us
     expect(DB::table($table)->orderBy('id')->pluck('id')->all())->toBe(['current', 'someone-else']);
 });
 
-test('touches nothing when sessions are not kept in the database', function () {
+test('touches nothing when sessions are not kept in the database', function (): void {
     config(['session.driver' => 'array']);
     $user = User::factory()->create();
     $table = config('session.table', 'sessions');

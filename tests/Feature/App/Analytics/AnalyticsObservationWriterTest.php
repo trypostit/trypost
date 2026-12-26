@@ -24,7 +24,7 @@ use App\Models\SocialAccount;
 use App\Models\Workspace;
 use Carbon\CarbonImmutable;
 
-test('account observations are idempotent and preserve historical account identity', function () {
+test('account observations are idempotent and preserve historical account identity', function (): void {
     $workspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->instagram()->create([
         'workspace_id' => $workspace->id,
@@ -73,7 +73,7 @@ test('account observations are idempotent and preserve historical account identi
             ->value('social_account_key'))->toBe($differentIdentity->id);
 });
 
-test('carried forward observations retain provider time and record a new collection time', function () {
+test('carried forward observations retain provider time and record a new collection time', function (): void {
     $account = SocialAccount::factory()->x()->create();
     $providerObservedAt = CarbonImmutable::parse('2026-09-22 02:00:00', 'UTC');
     $collectedAt = CarbonImmutable::parse('2026-09-23 23:30:00', 'UTC');
@@ -94,7 +94,7 @@ test('carried forward observations retain provider time and record a new collect
         ->and($snapshot->collected_at->toImmutable()->equalTo($collectedAt))->toBeTrue();
 });
 
-test('publication observations merge same-day metrics without erasing successful values', function () {
+test('publication observations merge same-day metrics without erasing successful values', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $publication = AnalyticsPublication::query()->create([
         'workspace_id' => $account->workspace_id,
@@ -155,7 +155,7 @@ test('publication observations merge same-day metrics without erasing successful
     expect(AnalyticsPublicationDailySnapshot::count())->toBe(2);
 });
 
-test('a partial same-day read never lowers a lifetime count from a fuller one', function () {
+test('a partial same-day read never lowers a lifetime count from a fuller one', function (): void {
     $publication = AnalyticsPublication::factory()->create(['platform' => Platform::Facebook]);
     $writer = app(WritePublicationDailySnapshot::class);
 
@@ -177,7 +177,7 @@ test('a partial same-day read never lowers a lifetime count from a fuller one', 
         ->and(data_get($snapshot->metrics, 'engagements.value'))->toBe(7);
 });
 
-test('a provider metadata write keeps what changed on the publication since it was loaded', function () {
+test('a provider metadata write keeps what changed on the publication since it was loaded', function (): void {
     $publication = AnalyticsPublication::factory()->create([
         'platform' => Platform::X,
         'provider_metadata' => ['poll' => ['options' => [['label' => 'Yes', 'votes' => 1]]]],

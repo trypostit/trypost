@@ -9,7 +9,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create(['timezone' => 'UTC', 'locale' => Locale::DEFAULT]);
     $workspace = Workspace::factory()->create(['user_id' => $this->user->id, 'account_id' => $this->user->account_id]);
     $workspace->members()->attach($this->user->id, membershipPivot('admin'));
@@ -28,7 +28,7 @@ beforeEach(function () {
     $this->actingAs($this->user);
 });
 
-test('the publish menu link opens the list until another view is picked', function () {
+test('the publish menu link opens the list until another view is picked', function (): void {
     $publishLink = route('app.posts.index', absolute: false);
 
     $page = visit(route('app.insights'))->resize(1280, 900);
@@ -40,7 +40,7 @@ test('the publish menu link opens the list until another view is picked', functi
     $page->assertNoJavaScriptErrors();
 });
 
-test('the publish menu link reopens the board picked in the view switch', function () {
+test('the publish menu link reopens the board picked in the view switch', function (): void {
     $page = visit(route('app.posts.index'))->resize(1280, 900);
     waitFor($page, '@schedule-view-board');
 
@@ -60,7 +60,7 @@ test('the publish menu link reopens the board picked in the view switch', functi
     $page->assertNoJavaScriptErrors();
 });
 
-test('a channel publish link reopens the calendar picked in the view switch', function () {
+test('a channel publish link reopens the calendar picked in the view switch', function (): void {
     $page = visit(route('app.channels.publish', $this->channel))->resize(1280, 900);
     waitFor($page, '@schedule-view-calendar');
 
@@ -78,7 +78,7 @@ test('a channel publish link reopens the calendar picked in the view switch', fu
     $page->assertNoJavaScriptErrors();
 });
 
-test('landing on the calendar through a redirect keeps the view the user picked', function () {
+test('landing on the calendar through a redirect keeps the view the user picked', function (): void {
     $page = visit(route('app.posts.index'))->resize(1280, 900);
     waitFor($page, '@schedule-view-board');
 
@@ -97,7 +97,7 @@ test('landing on the calendar through a redirect keeps the view the user picked'
     $page->assertNoJavaScriptErrors();
 });
 
-test('a link to one post on the list keeps the view the user picked', function () {
+test('a link to one post on the list keeps the view the user picked', function (): void {
     $post = Post::factory()->forAccount($this->channel)->draft()->create(['user_id' => $this->user->id]);
 
     $page = visit(route('app.posts.index'))->resize(1280, 900);
@@ -113,7 +113,7 @@ test('a link to one post on the list keeps the view the user picked', function (
     $page->assertNoJavaScriptErrors();
 });
 
-test('the command palette opens a channel in the view the user picked', function () {
+test('the command palette opens a channel in the view the user picked', function (): void {
     $page = visit(route('app.posts.index'))->resize(1280, 900);
     waitFor($page, '@schedule-view-board');
 
@@ -128,7 +128,7 @@ test('the command palette opens a channel in the view the user picked', function
     $page->assertNoJavaScriptErrors();
 });
 
-test('going back to the list keeps the board as the view the user picked', function () {
+test('going back to the list keeps the board as the view the user picked', function (): void {
     $page = visit(route('app.posts.index'))->resize(1280, 900);
     waitFor($page, '@schedule-view-board');
 
@@ -146,7 +146,7 @@ test('going back to the list keeps the board as the view the user picked', funct
     $page->assertNoJavaScriptErrors();
 });
 
-test('the view the user picked follows them to another workspace', function () {
+test('the view the user picked follows them to another workspace', function (): void {
     $second = Workspace::factory()->create(['user_id' => $this->user->id, 'account_id' => $this->user->account_id]);
     $second->members()->attach($this->user->id, membershipPivot('admin'));
 

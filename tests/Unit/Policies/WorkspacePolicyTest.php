@@ -7,17 +7,17 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Policies\WorkspacePolicy;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->policy = new WorkspacePolicy;
 });
 
-test('any user can view any workspaces', function () {
+test('any user can view any workspaces', function (): void {
     $user = User::factory()->create();
 
     expect($this->policy->viewAny($user))->toBeTrue();
 });
 
-test('owner can view workspace', function () {
+test('owner can view workspace', function (): void {
     $account = Account::factory()->create();
     $user = User::factory()->create([
         'account_id' => $account->id,
@@ -32,7 +32,7 @@ test('owner can view workspace', function () {
     expect($this->policy->view($user, $workspace))->toBeTrue();
 });
 
-test('member can view workspace', function () {
+test('member can view workspace', function (): void {
     $account = Account::factory()->create();
     $owner = User::factory()->create([
         'account_id' => $account->id,
@@ -50,7 +50,7 @@ test('member can view workspace', function () {
     expect($this->policy->view($member, $workspace))->toBeTrue();
 });
 
-test('non member cannot view workspace', function () {
+test('non member cannot view workspace', function (): void {
     $account = Account::factory()->create();
     $owner = User::factory()->create([
         'account_id' => $account->id,
@@ -65,7 +65,7 @@ test('non member cannot view workspace', function () {
     expect($this->policy->view($otherUser, $workspace))->toBeFalse();
 });
 
-test('account owner can create workspace', function () {
+test('account owner can create workspace', function (): void {
     $account = Account::factory()->create();
     $user = User::factory()->create(['account_id' => $account->id]);
     $account->update(['owner_id' => $user->id]);
@@ -73,7 +73,7 @@ test('account owner can create workspace', function () {
     expect($this->policy->create($user))->toBeTrue();
 });
 
-test('non owner cannot create workspace', function () {
+test('non owner cannot create workspace', function (): void {
     $account = Account::factory()->create();
     $owner = User::factory()->create(['account_id' => $account->id]);
     $account->update(['owner_id' => $owner->id]);
@@ -82,7 +82,7 @@ test('non owner cannot create workspace', function () {
     expect($this->policy->create($member))->toBeFalse();
 });
 
-test('account owner can update workspace', function () {
+test('account owner can update workspace', function (): void {
     $account = Account::factory()->create();
     $user = User::factory()->create([
         'account_id' => $account->id,
@@ -96,7 +96,7 @@ test('account owner can update workspace', function () {
     expect($this->policy->update($user, $workspace))->toBeTrue();
 });
 
-test('workspace admin can update workspace', function () {
+test('workspace admin can update workspace', function (): void {
     $account = Account::factory()->create();
     $owner = User::factory()->create([
         'account_id' => $account->id,
@@ -114,7 +114,7 @@ test('workspace admin can update workspace', function () {
     expect($this->policy->update($admin, $workspace))->toBeTrue();
 });
 
-test('regular member cannot update workspace', function () {
+test('regular member cannot update workspace', function (): void {
     $account = Account::factory()->create();
     $owner = User::factory()->create([
         'account_id' => $account->id,
@@ -132,7 +132,7 @@ test('regular member cannot update workspace', function () {
     expect($this->policy->update($member, $workspace))->toBeFalse();
 });
 
-test('account owner can delete workspace but workspace admin cannot', function () {
+test('account owner can delete workspace but workspace admin cannot', function (): void {
     $account = Account::factory()->create();
     $owner = User::factory()->create([
         'account_id' => $account->id,
@@ -156,7 +156,7 @@ test('account owner can delete workspace but workspace admin cannot', function (
     expect($this->policy->delete($member, $workspace))->toBeFalse();
 });
 
-test('account owner can restore workspace but workspace admin cannot', function () {
+test('account owner can restore workspace but workspace admin cannot', function (): void {
     $account = Account::factory()->create();
     $owner = User::factory()->create([
         'account_id' => $account->id,
@@ -175,7 +175,7 @@ test('account owner can restore workspace but workspace admin cannot', function 
     expect($this->policy->restore($admin, $workspace))->toBeFalse();
 });
 
-test('account owner can force delete workspace but workspace admin cannot', function () {
+test('account owner can force delete workspace but workspace admin cannot', function (): void {
     $account = Account::factory()->create();
     $owner = User::factory()->create([
         'account_id' => $account->id,
@@ -194,7 +194,7 @@ test('account owner can force delete workspace but workspace admin cannot', func
     expect($this->policy->forceDelete($admin, $workspace))->toBeFalse();
 });
 
-test('account owner and admin can manage team', function () {
+test('account owner and admin can manage team', function (): void {
     $account = Account::factory()->create();
     $owner = User::factory()->create([
         'account_id' => $account->id,
@@ -218,7 +218,7 @@ test('account owner and admin can manage team', function () {
     expect($this->policy->manageTeam($regularUser, $workspace))->toBeFalse();
 });
 
-test('account owner and workspace admin can manage accounts', function () {
+test('account owner and workspace admin can manage accounts', function (): void {
     $account = Account::factory()->create();
     $owner = User::factory()->create([
         'account_id' => $account->id,
@@ -242,7 +242,7 @@ test('account owner and workspace admin can manage accounts', function () {
     expect($this->policy->manageAccounts($member, $workspace))->toBeFalse();
 });
 
-test('account owner and workspace admin can manage webhooks', function () {
+test('account owner and workspace admin can manage webhooks', function (): void {
     $account = Account::factory()->create();
     $owner = User::factory()->create([
         'account_id' => $account->id,
@@ -266,7 +266,7 @@ test('account owner and workspace admin can manage webhooks', function () {
     expect($this->policy->manageWebhooks($member, $workspace))->toBeFalse();
 });
 
-test('account owner and workspace member can create post', function () {
+test('account owner and workspace member can create post', function (): void {
     $account = Account::factory()->create();
     $owner = User::factory()->create([
         'account_id' => $account->id,
@@ -287,7 +287,7 @@ test('account owner and workspace member can create post', function () {
     expect($this->policy->createPost($otherUser, $workspace))->toBeFalse();
 });
 
-test('a member who needs approval can write posts but cannot publish directly, approve or manage', function () {
+test('a member who needs approval can write posts but cannot publish directly, approve or manage', function (): void {
     $owner = User::factory()->create();
     $workspace = Workspace::factory()->create(['account_id' => $owner->account_id, 'user_id' => $owner->id]);
     $requester = workspaceMember($workspace, 'approval');
@@ -302,7 +302,7 @@ test('a member who needs approval can write posts but cannot publish directly, a
         ->and($this->policy->inviteMember($requester, $workspace))->toBeFalse();
 });
 
-test('owners, admins and direct publishers can publish directly and approve', function (string $access) {
+test('owners, admins and direct publishers can publish directly and approve', function (string $access): void {
     $owner = User::factory()->create();
     $workspace = Workspace::factory()->create(['account_id' => $owner->account_id, 'user_id' => $owner->id]);
     $actor = $access === 'owner' ? $owner : workspaceMember($workspace, $access);
@@ -312,7 +312,7 @@ test('owners, admins and direct publishers can publish directly and approve', fu
         ->and($this->policy->manageRepurposes($actor, $workspace))->toBeTrue();
 })->with(['owner', 'admin', 'member']);
 
-test('a user outside the workspace cannot write, publish or approve', function () {
+test('a user outside the workspace cannot write, publish or approve', function (): void {
     $owner = User::factory()->create();
     $workspace = Workspace::factory()->create(['account_id' => $owner->account_id, 'user_id' => $owner->id]);
     $outsider = workspaceOutsider($workspace);
@@ -322,7 +322,7 @@ test('a user outside the workspace cannot write, publish or approve', function (
         ->and($this->policy->approvePosts($outsider, $workspace))->toBeFalse();
 });
 
-test('only account owner can manage billing', function () {
+test('only account owner can manage billing', function (): void {
     $account = Account::factory()->create();
     $owner = User::factory()->create([
         'account_id' => $account->id,

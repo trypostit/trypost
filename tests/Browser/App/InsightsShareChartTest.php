@@ -65,13 +65,13 @@ function openShareCard(mixed $page, string $button): void
     $page->assertAttribute('@share-chart-preview', 'data-state', 'ready');
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
     Storage::fake();
     Http::fake(['*' => Http::response('', Response::HTTP_NOT_FOUND)]);
 });
 
-test('the followers chart opens a share card in a TryPost tint that turns into a post with the image', function () {
+test('the followers chart opens a share card in a TryPost tint that turns into a post with the image', function (): void {
     [$user] = insightsShareBrowserUser();
     $this->actingAs($user);
 
@@ -96,7 +96,7 @@ test('the followers chart opens a share card in a TryPost tint that turns into a
     $page->assertNoJavaScriptErrors();
 });
 
-test('copying the share card writes a PNG to the clipboard', function () {
+test('copying the share card writes a PNG to the clipboard', function (): void {
     [$user] = insightsShareBrowserUser();
     $this->actingAs($user);
 
@@ -117,7 +117,7 @@ test('copying the share card writes a PNG to the clipboard', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the followers card copies with a channel photo drawn on it', function () {
+test('the followers card copies with a channel photo drawn on it', function (): void {
     [$user, $account] = insightsShareBrowserUser();
     insightsShareAvatar($account);
     $this->actingAs($user);
@@ -139,7 +139,7 @@ test('the followers card copies with a channel photo drawn on it', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the share card loads each channel photo before the dialog opens and draws it fetched with CORS', function () {
+test('the share card loads each channel photo before the dialog opens and draws it fetched with CORS', function (): void {
     [$user, $account] = insightsShareBrowserUser();
     insightsShareAvatar($account);
     $this->actingAs($user);
@@ -157,7 +157,7 @@ test('the share card loads each channel photo before the dialog opens and draws 
     $page->assertNoJavaScriptErrors();
 });
 
-test('the share card draws the change and verified icons from the Tabler components the page shows', function () {
+test('the share card draws the change and verified icons from the Tabler components the page shows', function (): void {
     [$user, $account] = insightsShareBrowserUser();
     $account->update(['platform' => Platform::X, 'meta' => ['x_verified_type' => 'blue']]);
     AnalyticsAccountDailySnapshot::query()
@@ -175,7 +175,7 @@ test('the share card draws the change and verified icons from the Tabler compone
     $page->assertNoJavaScriptErrors();
 });
 
-test('a browser that cannot copy images is told to download the card instead', function () {
+test('a browser that cannot copy images is told to download the card instead', function (): void {
     [$user] = insightsShareBrowserUser();
     $this->actingAs($user);
 
@@ -190,7 +190,7 @@ test('a browser that cannot copy images is told to download the card instead', f
         ->assertNoJavaScriptErrors();
 });
 
-test('the summary shares as one card of its numbers', function () {
+test('the summary shares as one card of its numbers', function (): void {
     [$user] = insightsShareBrowserUser();
     $this->actingAs($user);
 
@@ -203,7 +203,7 @@ test('the summary shares as one card of its numbers', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the channel metrics card shares the chart as it is drawn', function () {
+test('the channel metrics card shares the chart as it is drawn', function (): void {
     [$user, $account] = insightsShareBrowserUser();
     $this->actingAs($user);
 
@@ -215,7 +215,7 @@ test('the channel metrics card shares the chart as it is drawn', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the followers share card follows the chart mode the user picked', function (string $mode, string $shape) {
+test('the followers share card follows the chart mode the user picked', function (string $mode, string $shape): void {
     [$user] = insightsShareBrowserUser();
     $this->actingAs($user);
 
@@ -232,7 +232,7 @@ test('the followers share card follows the chart mode the user picked', function
     'growth' => ['growth', 'rows'],
 ]);
 
-test('the posts share card follows the chart mode the user picked', function (string $mode, string $shape) {
+test('the posts share card follows the chart mode the user picked', function (string $mode, string $shape): void {
     [$user, $account] = insightsShareBrowserUser();
     insightsShareAvatar($account);
 
@@ -262,7 +262,7 @@ test('the posts share card follows the chart mode the user picked', function (st
     'stacked' => ['stacked', 'stacked'],
 ]);
 
-test('the followers chart offers no share card while it has no follower data', function () {
+test('the followers chart offers no share card while it has no follower data', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id, 'account_id' => $user->account_id]);
     $workspace->members()->attach($user->id, membershipPivot('admin'));
@@ -294,7 +294,7 @@ function composerText(mixed $page): string
     return (string) $page->script('document.querySelector(\'[data-testid="composer-base-content"]\').value');
 }
 
-test('Create post opens the composer with the card’s number as the post text', function () {
+test('Create post opens the composer with the card’s number as the post text', function (): void {
     [$user] = insightsShareBrowserUser();
     $this->actingAs($user);
 
@@ -306,7 +306,7 @@ test('Create post opens the composer with the card’s number as the post text',
     $page->assertNoJavaScriptErrors();
 });
 
-test('a youtube followers card is shared under youtube’s own word, subscribers', function () {
+test('a youtube followers card is shared under youtube’s own word, subscribers', function (): void {
     [$user] = insightsShareBrowserUser(Platform::YouTube);
     $this->actingAs($user);
 
@@ -318,7 +318,7 @@ test('a youtube followers card is shared under youtube’s own word, subscribers
     $page->assertNoJavaScriptErrors();
 });
 
-test('a share card of youtube numbers shows no change, while another network’s does', function (Platform $platform, string $route, string $button, string $changes) {
+test('a share card of youtube numbers shows no change, while another network’s does', function (Platform $platform, string $route, string $button, string $changes): void {
     [$user, $account] = insightsShareBrowserUser($platform);
     $this->actingAs($user);
 
@@ -334,7 +334,7 @@ test('a share card of youtube numbers shows no change, while another network’s
     'instagram channel metrics' => [Platform::Instagram, 'app.channels.insights', '@share-channel-metrics', 'shown'],
 ]);
 
-test('the channel chart’s post text leaves out a metric that has no value', function () {
+test('the channel chart’s post text leaves out a metric that has no value', function (): void {
     [$user, $account] = insightsShareBrowserUser();
     $quiet = SocialAccount::factory()->instagram()->create(['workspace_id' => $account->workspace_id, 'display_name' => 'Quiet Channel']);
 
@@ -362,7 +362,7 @@ test('the channel chart’s post text leaves out a metric that has no value', fu
     $page->assertNoJavaScriptErrors();
 });
 
-test('downloading the share card saves a PNG named after the metric and today', function () {
+test('downloading the share card saves a PNG named after the metric and today', function (): void {
     [$user] = insightsShareBrowserUser();
     $this->actingAs($user);
 
@@ -386,7 +386,7 @@ test('downloading the share card saves a PNG named after the metric and today', 
     $page->assertNoJavaScriptErrors();
 });
 
-test('closing the dialog while Create post uploads stops it, with no composer and no error', function () {
+test('closing the dialog while Create post uploads stops it, with no composer and no error', function (): void {
     [$user] = insightsShareBrowserUser();
     $this->actingAs($user);
 
@@ -408,7 +408,7 @@ test('closing the dialog while Create post uploads stops it, with no composer an
         ->assertNoJavaScriptErrors();
 });
 
-test('a dark page still draws the share card in the light palette', function () {
+test('a dark page still draws the share card in the light palette', function (): void {
     [$user] = insightsShareBrowserUser();
     $user->update(['theme' => Theme::Dark]);
     $this->actingAs($user);
@@ -445,7 +445,7 @@ test('a dark page still draws the share card in the light palette', function () 
     $page->assertNoJavaScriptErrors();
 });
 
-test('a channel with neither name nor handle is shared under its network’s name', function () {
+test('a channel with neither name nor handle is shared under its network’s name', function (): void {
     [$user, $account] = insightsShareBrowserUser();
     $account->update(['display_name' => null, 'username' => null]);
     $this->actingAs($user);
@@ -480,7 +480,7 @@ function insightsShareChannels(SocialAccount $account, int $count, Closure $name
     }
 }
 
-test('a long channel name is cut between whole characters, never inside an emoji', function () {
+test('a long channel name is cut between whole characters, never inside an emoji', function (): void {
     [$user, $account] = insightsShareBrowserUser();
     $name = str_repeat('Team 🚀 ', 20);
     insightsShareChannels($account, 11, fn (int $index): string => $index === 1 ? $name : sprintf('Channel %02d', $index));
@@ -506,7 +506,7 @@ test('a long channel name is cut between whole characters, never inside an emoji
     $page->assertNoJavaScriptErrors();
 });
 
-test('in a right-to-left language every text of the card runs right to left, preview and file alike', function () {
+test('in a right-to-left language every text of the card runs right to left, preview and file alike', function (): void {
     [$user] = insightsShareBrowserUser();
     $user->update(['locale' => Locale::Arabic]);
     $this->actingAs($user);
@@ -525,7 +525,7 @@ test('in a right-to-left language every text of the card runs right to left, pre
     $page->assertNoJavaScriptErrors();
 });
 
-test('the per channel card draws the twelve channels with the most followers', function () {
+test('the per channel card draws the twelve channels with the most followers', function (): void {
     [$user, $account] = insightsShareBrowserUser();
 
     insightsShareChannels($account, 12, fn (int $index): string => sprintf('Channel %02d', $index));
@@ -544,7 +544,7 @@ test('the per channel card draws the twelve channels with the most followers', f
     $page->assertNoJavaScriptErrors();
 });
 
-test('the stacked posts card keeps its week labels apart over a long range', function () {
+test('the stacked posts card keeps its week labels apart over a long range', function (): void {
     [$user, $account] = insightsShareBrowserUser();
 
     foreach ([89, 60, 30, 1] as $daysAgo) {
@@ -581,7 +581,7 @@ test('the stacked posts card keeps its week labels apart over a long range', fun
     $page->assertNoJavaScriptErrors();
 });
 
-test('a share of some of the channels says how many of them it counts', function () {
+test('a share of some of the channels says how many of them it counts', function (): void {
     [$user, $account] = insightsShareBrowserUser();
     insightsShareChannels($account, 1, fn (): string => 'Other Channel');
     $this->actingAs($user);
@@ -594,7 +594,7 @@ test('a share of some of the channels says how many of them it counts', function
     $page->assertNoJavaScriptErrors();
 });
 
-test('a browser that cannot draw the card stops loading the preview and is told so', function () {
+test('a browser that cannot draw the card stops loading the preview and is told so', function (): void {
     [$user] = insightsShareBrowserUser();
     $this->actingAs($user);
 
@@ -608,7 +608,7 @@ test('a browser that cannot draw the card stops loading the preview and is told 
     expect($page->script('document.querySelectorAll("[data-sonner-toast]").length'))->toBe(1);
 });
 
-test('a Create post stopped by closing the dialog never unblocks the next one', function () {
+test('a Create post stopped by closing the dialog never unblocks the next one', function (): void {
     [$user] = insightsShareBrowserUser();
     $this->actingAs($user);
 

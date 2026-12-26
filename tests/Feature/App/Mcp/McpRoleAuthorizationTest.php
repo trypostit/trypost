@@ -31,7 +31,7 @@ use App\Models\WorkspaceSignature;
 use Illuminate\Support\Str;
 use Illuminate\Testing\Fluent\AssertableJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->owner = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->owner->id]);
     $this->workspace->members()->attach($this->owner->id, membershipPivot('admin'));
@@ -51,7 +51,7 @@ beforeEach(function () {
     ]);
 });
 
-test('members who need approval can list labels signatures and social accounts via mcp', function () {
+test('members who need approval can list labels signatures and social accounts via mcp', function (): void {
     WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     WorkspaceSignature::factory()->create(['workspace_id' => $this->workspace->id]);
     SocialAccount::factory()->create([
@@ -75,7 +75,7 @@ test('members who need approval can list labels signatures and social accounts v
         ->assertStructuredContent(fn (AssertableJson $json) => $json->has('social_accounts', 1)->etc());
 });
 
-test('a user outside the workspace cannot publish attach media or request uploads via mcp', function () {
+test('a user outside the workspace cannot publish attach media or request uploads via mcp', function (): void {
     $outsider = workspaceOutsider($this->workspace);
 
     $uploadToken = (string) Str::uuid();
@@ -104,7 +104,7 @@ test('a user outside the workspace cannot publish attach media or request upload
         ->assertHasErrors(['This action is unauthorized.']);
 });
 
-test('a user outside the workspace cannot manage labels or signatures via mcp', function () {
+test('a user outside the workspace cannot manage labels or signatures via mcp', function (): void {
     $outsider = workspaceOutsider($this->workspace);
 
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -146,7 +146,7 @@ test('a user outside the workspace cannot manage labels or signatures via mcp', 
         ->and($signature->fresh())->not->toBeNull();
 });
 
-test('a user outside the workspace cannot list compose helpers via mcp', function () {
+test('a user outside the workspace cannot list compose helpers via mcp', function (): void {
     $outsider = workspaceOutsider($this->workspace);
 
     $discord = SocialAccount::factory()->discord()->create([
@@ -165,7 +165,7 @@ test('a user outside the workspace cannot list compose helpers via mcp', functio
         ->assertHasErrors(['This action is unauthorized.']);
 });
 
-test('members who are not admins cannot list or create webhooks via mcp', function (string $role) {
+test('members who are not admins cannot list or create webhooks via mcp', function (string $role): void {
     $user = $role === 'approval' ? $this->requester : $this->member;
 
     TryPostServer::actingAs($user)
@@ -183,7 +183,7 @@ test('members who are not admins cannot list or create webhooks via mcp', functi
     'member',
 ]);
 
-test('admins can list webhooks via mcp', function () {
+test('admins can list webhooks via mcp', function (): void {
     TryPostServer::actingAs($this->owner)
         ->tool(ListWebhooksTool::class, [])
         ->assertOk()

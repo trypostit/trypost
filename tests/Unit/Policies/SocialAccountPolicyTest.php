@@ -8,11 +8,11 @@ use App\Models\Workspace;
 use App\Policies\SocialAccountPolicy;
 use Illuminate\Auth\Access\Response;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->policy = new SocialAccountPolicy;
 });
 
-test('members of the current workspace can view a social account', function () {
+test('members of the current workspace can view a social account', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('member'));
@@ -23,7 +23,7 @@ test('members of the current workspace can view a social account', function () {
     expect($this->policy->view($user->fresh(), $account))->toBeTrue();
 });
 
-test('cross-workspace social account lookups deny as not found', function () {
+test('cross-workspace social account lookups deny as not found', function (): void {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $workspace->members()->attach($user->id, membershipPivot('member'));

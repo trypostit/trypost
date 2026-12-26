@@ -7,7 +7,7 @@ use App\Models\IdeaStage;
 use App\Models\User;
 use App\Models\Workspace;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->user = User::factory()->create();
@@ -40,7 +40,7 @@ function moveIdeaTestColumn(?string $stageId): array
     return Idea::where('idea_stage_id', $stageId)->orderBy('position')->pluck('id')->all();
 }
 
-test('reorders within a column', function () {
+test('reorders within a column', function (): void {
     $this->actingAs($this->user)->put(route('app.create.ideas.move', $this->a3), [
         'idea_stage_id' => $this->stageA->id,
         'idea_ids' => [$this->a3->id, $this->a1->id, $this->a2->id],
@@ -51,7 +51,7 @@ test('reorders within a column', function () {
         ->and($this->a2->fresh()->position)->toBe(2);
 });
 
-test('moves across columns and leaves the source in order', function () {
+test('moves across columns and leaves the source in order', function (): void {
     $this->actingAs($this->user)->put(route('app.create.ideas.move', $this->a2), [
         'idea_stage_id' => $this->stageB->id,
         'idea_ids' => [$this->b1->id, $this->a2->id],
@@ -62,7 +62,7 @@ test('moves across columns and leaves the source in order', function () {
         ->and(moveIdeaTestColumn($this->stageA->id))->toBe([$this->a1->id, $this->a3->id]);
 });
 
-test('moves into an empty stage', function () {
+test('moves into an empty stage', function (): void {
     $this->actingAs($this->user)->put(route('app.create.ideas.move', $this->a1), [
         'idea_stage_id' => $this->stageC->id,
         'idea_ids' => [$this->a1->id],
@@ -72,7 +72,7 @@ test('moves into an empty stage', function () {
         ->and($this->a1->fresh()->position)->toBe(0);
 });
 
-test('moves into unassigned', function () {
+test('moves into unassigned', function (): void {
     $this->actingAs($this->user)->put(route('app.create.ideas.move', $this->a1), [
         'idea_stage_id' => null,
         'idea_ids' => [$this->a1->id, $this->u1->id],
@@ -83,7 +83,7 @@ test('moves into unassigned', function () {
         ->and($this->u1->fresh()->position)->toBe(1);
 });
 
-test('a stale column is rejected and changes nothing', function () {
+test('a stale column is rejected and changes nothing', function (): void {
     $before = moveIdeaTestSnapshot();
 
     $this->actingAs($this->user)->putJson(route('app.create.ideas.move', $this->a1), [
@@ -101,7 +101,7 @@ test('a stale column is rejected and changes nothing', function () {
     expect(array_diff_key(moveIdeaTestSnapshot(), [$foreign->id => 1]))->toEqual($before);
 });
 
-test('a foreign stage is rejected and a foreign idea is forbidden', function () {
+test('a foreign stage is rejected and a foreign idea is forbidden', function (): void {
     $foreignStage = IdeaStage::factory()->create();
 
     $this->actingAs($this->user)->putJson(route('app.create.ideas.move', $this->a1), [
@@ -117,7 +117,7 @@ test('a foreign stage is rejected and a foreign idea is forbidden', function () 
     ])->assertNotFound();
 });
 
-test('a user outside the workspace cannot move an idea', function () {
+test('a user outside the workspace cannot move an idea', function (): void {
     $outsider = workspaceOutsider($this->workspace);
 
     $this->actingAs($outsider->fresh())->putJson(route('app.create.ideas.move', $this->a1), [
@@ -128,7 +128,7 @@ test('a user outside the workspace cannot move an idea', function () {
     expect($this->a1->fresh()->position)->toBe(0);
 });
 
-test('placing after an idea keeps the unloaded rest of the column in order', function () {
+test('placing after an idea keeps the unloaded rest of the column in order', function (): void {
     $more = Idea::factory()->inStage($this->stageB)->count(12)
         ->sequence(fn ($sequence) => ['position' => $sequence->index + 1])->create();
     $column = [$this->b1->id, ...$more->pluck('id')->all()];
@@ -143,7 +143,7 @@ test('placing after an idea keeps the unloaded rest of the column in order', fun
         ->and(moveIdeaTestColumn($this->stageA->id))->toBe([$this->a1->id, $this->a3->id]);
 });
 
-test('placing with no anchor puts the idea first, also within its own column', function () {
+test('placing with no anchor puts the idea first, also within its own column', function (): void {
     $this->actingAs($this->user)->put(route('app.create.ideas.move', $this->a3), [
         'idea_stage_id' => $this->stageA->id,
         'after_idea_id' => null,
@@ -166,7 +166,7 @@ test('placing with no anchor puts the idea first, also within its own column', f
     expect(moveIdeaTestColumn(null))->toBe([$this->a1->id, $this->u1->id]);
 });
 
-test('an anchor outside the target column, another workspace or the idea itself is stale and changes nothing', function () {
+test('an anchor outside the target column, another workspace or the idea itself is stale and changes nothing', function (): void {
     $before = moveIdeaTestSnapshot();
     $foreign = Idea::factory()->create();
 
@@ -185,7 +185,7 @@ test('an anchor outside the target column, another workspace or the idea itself 
     expect(array_diff_key(moveIdeaTestSnapshot(), [$foreign->id => 1]))->toEqual($before);
 });
 
-test('placing after an idea refuses a foreign stage, a foreign idea and an outsider', function () {
+test('placing after an idea refuses a foreign stage, a foreign idea and an outsider', function (): void {
     $this->actingAs($this->user)->putJson(route('app.create.ideas.move', $this->a1), [
         'idea_stage_id' => IdeaStage::factory()->create()->id,
         'after_idea_id' => null,

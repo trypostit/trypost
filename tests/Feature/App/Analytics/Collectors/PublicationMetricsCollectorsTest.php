@@ -36,7 +36,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Uri;
 use Pest\Expectation;
 
-test('the metric factory includes every v1 platform and excludes v2 and messaging platforms', function (Platform $platform, string $collector) {
+test('the metric factory includes every v1 platform and excludes v2 and messaging platforms', function (Platform $platform, string $collector): void {
     expect(app(PublicationMetricsCollectorFactory::class)->for($platform))->toBeInstanceOf($collector);
 })->with([
     [Platform::Instagram, InstagramPublicationMetricsCollector::class],
@@ -51,7 +51,7 @@ test('the metric factory includes every v1 platform and excludes v2 and messagin
     [Platform::Mastodon, MastodonPublicationMetricsCollector::class],
 ]);
 
-test('bluesky normalizes measured zero and does not fabricate omitted counts', function () {
+test('bluesky normalizes measured zero and does not fabricate omitted counts', function (): void {
     Http::fake(['*' => Http::response(['posts' => [[
         'likeCount' => 0,
         'replyCount' => 3,
@@ -83,7 +83,7 @@ test('provider metric responses normalize measured values without inventing omit
     array $response,
     array $expected,
     PublicationContentType $contentType = PublicationContentType::Image,
-) {
+): void {
     Http::fake(['*' => Http::response($response)]);
     $account = SocialAccount::factory()->create(['platform' => $platform]);
     $publication = AnalyticsPublication::factory()->create([
@@ -137,7 +137,7 @@ test('provider metric responses normalize measured values without inventing omit
     ], ['reactions' => 0, 'comments' => 2, 'shares' => 1, 'engagements' => 3]],
 ]);
 
-test('pinterest preserves its rolling window basis', function () {
+test('pinterest preserves its rolling window basis', function (): void {
     Http::fake(['*' => Http::response(['all' => ['summary_metrics' => ['SAVE' => 0]]])]);
     $account = SocialAccount::factory()->create(['platform' => Platform::Pinterest]);
     $publication = AnalyticsPublication::factory()->create([
@@ -154,7 +154,7 @@ test('pinterest preserves its rolling window basis', function () {
         ->and($metric->value)->toBe(0);
 });
 
-test('youtube falls back to current video statistics before Analytics has processed a new video', function () {
+test('youtube falls back to current video statistics before Analytics has processed a new video', function (): void {
     $analyticsApi = config('trypost.platforms.youtube.analytics_api');
     $dataApi = config('trypost.platforms.youtube.data_api');
     Http::fake([
@@ -194,7 +194,7 @@ test('youtube falls back to current video statistics before Analytics has proces
         && $request['id'] === 'video-new');
 });
 
-test('a rate-limited metric request throws a retryable collection exception', function () {
+test('a rate-limited metric request throws a retryable collection exception', function (): void {
     Http::fake(['*' => Http::response(['error' => 'rate limited'], 429, ['Retry-After' => '120'])]);
     $account = SocialAccount::factory()->create(['platform' => Platform::Mastodon]);
     $publication = AnalyticsPublication::factory()->create([
@@ -213,7 +213,7 @@ test('a rate-limited metric request throws a retryable collection exception', fu
     }
 });
 
-test('instagram reels collect watch duration in milliseconds without losing engagement', function () {
+test('instagram reels collect watch duration in milliseconds without losing engagement', function (): void {
     $account = SocialAccount::factory()->create(['platform' => Platform::Instagram]);
     $publication = AnalyticsPublication::factory()->create([
         'workspace_id' => $account->workspace_id,
@@ -246,7 +246,7 @@ test('instagram reels collect watch duration in milliseconds without losing enga
     Http::assertSentCount(2);
 });
 
-test('an optional Instagram Reel insight rate limit stays retryable', function () {
+test('an optional Instagram Reel insight rate limit stays retryable', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $publication = AnalyticsPublication::factory()->create([
         'workspace_id' => $account->workspace_id,
@@ -266,7 +266,7 @@ test('an optional Instagram Reel insight rate limit stays retryable', function (
     Http::assertSentCount(2);
 });
 
-test('an unsupported optional Instagram insight does not discard base metrics', function () {
+test('an unsupported optional Instagram insight does not discard base metrics', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $publication = AnalyticsPublication::factory()->create([
         'workspace_id' => $account->workspace_id,
@@ -286,7 +286,7 @@ test('an unsupported optional Instagram insight does not discard base metrics', 
     expect($metrics->firstWhere('key', MetricKey::Reach)?->value)->toBe(80);
 });
 
-test('an imported Facebook video fetches video insights through its attachment target', function () {
+test('an imported Facebook video fetches video insights through its attachment target', function (): void {
     $graph = config('trypost.platforms.facebook.graph_api');
     $account = SocialAccount::factory()->facebook()->create();
     Http::fake([
@@ -323,7 +323,7 @@ test('an imported Facebook video fetches video insights through its attachment t
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/video-123/video_insights'));
 });
 
-test('X requests only public fields outside the private-metric window', function () {
+test('X requests only public fields outside the private-metric window', function (): void {
     Http::fake(['*' => Http::response(['data' => ['public_metrics' => ['like_count' => 0]]])]);
     $account = SocialAccount::factory()->create(['platform' => Platform::X]);
     $publication = AnalyticsPublication::factory()->create([
@@ -339,7 +339,7 @@ test('X requests only public fields outside the private-metric window', function
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), 'tweet.fields=public_metrics'));
 });
 
-test('Meta rate limiting in HTTP 400 is classified as retryable', function () {
+test('Meta rate limiting in HTTP 400 is classified as retryable', function (): void {
     Http::fake(['*' => Http::response(['error' => ['code' => 80002]], 400)]);
     $account = SocialAccount::factory()->create(['platform' => Platform::InstagramFacebook]);
     $publication = AnalyticsPublication::factory()->create([
@@ -353,7 +353,7 @@ test('Meta rate limiting in HTTP 400 is classified as retryable', function () {
         ->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe('rate_limited'));
 });
 
-test('Meta publication metrics classify missing permission on HTTP 400', function () {
+test('Meta publication metrics classify missing permission on HTTP 400', function (): void {
     Http::fake(['*' => Http::response(['error' => ['code' => 200]], 400)]);
     $account = SocialAccount::factory()->instagram()->create();
     $publication = AnalyticsPublication::factory()->create([
@@ -368,7 +368,7 @@ test('Meta publication metrics classify missing permission on HTTP 400', functio
         ->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe('permission'));
 });
 
-test('TikTok resolves a TryPost publish id before collecting the public video', function () {
+test('TikTok resolves a TryPost publish id before collecting the public video', function (): void {
     $account = SocialAccount::factory()->create(['platform' => Platform::TikTok]);
     $post = Post::factory()->forAccount($account, ContentType::TikTokVideo)->published()->create([
         'platform_post_id' => 'v_pub_abc',
@@ -400,7 +400,7 @@ test('TikTok resolves a TryPost publish id before collecting the public video', 
     Http::assertSentCount(2);
 });
 
-test('a youtube video the cache could not keep is read from the response, never reported deleted', function () {
+test('a youtube video the cache could not keep is read from the response, never reported deleted', function (): void {
     config()->set('cache.default', 'null');
     $analyticsApi = config('trypost.platforms.youtube.analytics_api');
     $dataApi = config('trypost.platforms.youtube.data_api');
@@ -422,7 +422,7 @@ test('a youtube video the cache could not keep is read from the response, never 
     expect(collect($observation->metrics)->firstWhere('key', MetricKey::Views)?->value)->toBe(12);
 });
 
-test('a youtube video missing from another batch is read again before it is reported deleted', function () {
+test('a youtube video missing from another batch is read again before it is reported deleted', function (): void {
     $analyticsApi = config('trypost.platforms.youtube.analytics_api');
     $dataApi = config('trypost.platforms.youtube.data_api');
     Http::fake([
@@ -447,7 +447,7 @@ test('a youtube video missing from another batch is read again before it is repo
     expect(collect($observation->metrics)->firstWhere('key', MetricKey::Views)?->value)->toBe(7);
 });
 
-test('a youtube video cached as missing is read again before it is reported deleted', function () {
+test('a youtube video cached as missing is read again before it is reported deleted', function (): void {
     $date = CarbonImmutable::today('UTC');
     $analyticsApi = config('trypost.platforms.youtube.analytics_api');
     $dataApi = config('trypost.platforms.youtube.data_api');
@@ -471,7 +471,7 @@ test('a youtube video cached as missing is read again before it is reported dele
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/videos'));
 });
 
-test('youtube collects current statistics and every Analytics metric for a short', function () {
+test('youtube collects current statistics and every Analytics metric for a short', function (): void {
     $analyticsApi = config('trypost.platforms.youtube.analytics_api');
     $dataApi = config('trypost.platforms.youtube.data_api');
     Http::fake([
@@ -520,7 +520,7 @@ test('youtube collects current statistics and every Analytics metric for a short
         && str_contains((string) $request['metrics'], 'videosAddedToPlaylists'));
 });
 
-test('youtube keeps current video statistics when Analytics refuses the report', function () {
+test('youtube keeps current video statistics when Analytics refuses the report', function (): void {
     $analyticsApi = config('trypost.platforms.youtube.analytics_api');
     $dataApi = config('trypost.platforms.youtube.data_api');
     Http::fake([
@@ -551,7 +551,7 @@ test('youtube keeps current video statistics when Analytics refuses the report',
         ->toEqual(['views' => 1144, 'reactions' => 26, 'comments' => 0, 'engagements' => 26]);
 });
 
-test('an expired youtube token is refreshed before publication metrics are requested', function () {
+test('an expired youtube token is refreshed before publication metrics are requested', function (): void {
     $analyticsApi = config('trypost.platforms.youtube.analytics_api');
     $dataApi = config('trypost.platforms.youtube.data_api');
     Http::fake([
@@ -585,7 +585,7 @@ test('an expired youtube token is refreshed before publication metrics are reque
     expect($account->fresh()->access_token)->toBe('fresh-token');
 });
 
-test('a rejected token refresh is classified as an authentication failure', function () {
+test('a rejected token refresh is classified as an authentication failure', function (): void {
     Http::fake([
         config('trypost.platforms.youtube.oauth_api').'/token' => Http::response([
             'error' => 'invalid_grant',
@@ -607,7 +607,7 @@ test('a rejected token refresh is classified as an authentication failure', func
         || str_contains($request->url(), '/reports'));
 });
 
-test('mastodon uses an authenticated status read only if the scope is enabled and granted', function (array $scopes, array $requested, bool $authenticated) {
+test('mastodon uses an authenticated status read only if the scope is enabled and granted', function (array $scopes, array $requested, bool $authenticated): void {
     config(['trypost.platforms.mastodon.scopes' => $requested]);
     Http::fake(['https://mastodon.social/api/v1/statuses/*' => Http::response([
         'id' => '117304063461175259',
@@ -640,7 +640,7 @@ test('mastodon uses an authenticated status read only if the scope is enabled an
     'scope disabled with an older grant' => [['read', 'write'], ['read:accounts', 'write:statuses', 'write:media'], false],
 ]);
 
-test('mastodon keeps the poll result from the status it already reads', function (bool $expired, ?int $hiddenVotes, int $storedVotes, string $status) {
+test('mastodon keeps the poll result from the status it already reads', function (bool $expired, ?int $hiddenVotes, int $storedVotes, string $status): void {
     $endsAt = now()->addDay()->toIso8601ZuluString();
     Http::fake(['https://mastodon.social/api/v1/statuses/*' => Http::response([
         'id' => '117304063461175259',
@@ -680,7 +680,7 @@ test('mastodon keeps the poll result from the status it already reads', function
     'ended, a total still hidden reading as no votes' => [true, null, 0, 'closed'],
 ]);
 
-test('mastodon stores no poll for a status without one', function () {
+test('mastodon stores no poll for a status without one', function (): void {
     Http::fake(['https://mastodon.social/api/v1/statuses/*' => Http::response([
         'id' => '117304063461175259',
         'replies_count' => 1,
@@ -701,7 +701,7 @@ test('mastodon stores no poll for a status without one', function () {
     expect($observation->providerMetadata)->toBeNull();
 });
 
-test('facebook keeps public post counts when Page insights are not available', function () {
+test('facebook keeps public post counts when Page insights are not available', function (): void {
     $graph = config('trypost.platforms.facebook.graph_api');
     $account = SocialAccount::factory()->facebook()->create();
     Http::fake([
@@ -734,7 +734,7 @@ test('facebook keeps public post counts when Page insights are not available', f
         ->toBe(['reactions' => 5, 'comments' => 2, 'shares' => 1, 'engagements' => 8]);
 });
 
-test('pinterest requests only documented pin metric types and keeps lifetime comments and reactions', function () {
+test('pinterest requests only documented pin metric types and keeps lifetime comments and reactions', function (): void {
     $api = config('trypost.platforms.pinterest.api');
     Http::fake(["{$api}/pins/*/analytics*" => Http::response(['all' => [
         'daily_metrics' => [],
@@ -774,7 +774,7 @@ test('pinterest requests only documented pin metric types and keeps lifetime com
     });
 });
 
-test('meta collectors send the token through the shared refreshing path', function () {
+test('meta collectors send the token through the shared refreshing path', function (): void {
     $account = SocialAccount::factory()->instagram()->createQuietly([
         'access_token' => 'expiring-token',
         'refresh_token' => 'expiring-token',
@@ -803,7 +803,7 @@ test('meta collectors send the token through the shared refreshing path', functi
         && str_contains($request->url(), 'access_token='));
 });
 
-test('facebook reports permission and logs the Graph code when every read is refused', function () {
+test('facebook reports permission and logs the Graph code when every read is refused', function (): void {
     Log::spy();
     $account = SocialAccount::factory()->facebook()->createQuietly();
     Http::fake([
@@ -883,7 +883,7 @@ function instagramInsightsFake(array $values, array $rejected = []): void
     }]);
 }
 
-test('an Instagram feed post collects the follows and profile metrics documented for FEED', function () {
+test('an Instagram feed post collects the follows and profile metrics documented for FEED', function (): void {
     $publication = instagramInsightsPublication(PublicationContentType::Image);
     instagramInsightsFake([
         'reach' => 120, 'views' => 300, 'likes' => 10, 'comments' => 2, 'shares' => 1, 'saved' => 3,
@@ -903,7 +903,7 @@ test('an Instagram feed post collects the follows and profile metrics documented
         ]);
 });
 
-test('an Instagram reel never asks for the FEED-only follows and profile metrics', function () {
+test('an Instagram reel never asks for the FEED-only follows and profile metrics', function (): void {
     $publication = instagramInsightsPublication(PublicationContentType::Reel);
     instagramInsightsFake([
         'reach' => 80, 'likes' => 5, 'total_interactions' => 7, 'reposts' => 2,
@@ -925,7 +925,7 @@ test('an Instagram reel never asks for the FEED-only follows and profile metrics
         ]);
 });
 
-test('a rejected optional Instagram metric does not drop the other optional metrics', function () {
+test('a rejected optional Instagram metric does not drop the other optional metrics', function (): void {
     Log::spy();
     $publication = instagramInsightsPublication(PublicationContentType::Image);
     instagramInsightsFake([
@@ -946,7 +946,7 @@ test('a rejected optional Instagram metric does not drop the other optional metr
         && data_get($context, 'category') === 'malformed');
 });
 
-test('an Instagram story collects profile metrics and its navigation breakdown', function () {
+test('an Instagram story collects profile metrics and its navigation breakdown', function (): void {
     $publication = instagramInsightsPublication(PublicationContentType::Story);
     instagramInsightsFake([
         'reach' => 50, 'views' => 70, 'replies' => 1, 'shares' => 2, 'follows' => 3, 'profile_visits' => 5,
@@ -973,7 +973,7 @@ test('an Instagram story collects profile metrics and its navigation breakdown',
         && data_get($request->data(), 'breakdown') === 'story_navigation_action_type');
 });
 
-test('youtube reads statistics for every due video of the channel in one videos call', function () {
+test('youtube reads statistics for every due video of the channel in one videos call', function (): void {
     $analyticsApi = config('trypost.platforms.youtube.analytics_api');
     $dataApi = config('trypost.platforms.youtube.data_api');
     Http::fake([
@@ -1003,7 +1003,7 @@ test('youtube reads statistics for every due video of the channel in one videos 
         && collect(explode(',', (string) $request['id']))->sort()->values()->all() === ['video-a', 'video-bb', 'video-ccc']);
 });
 
-test('youtube keeps current video statistics when Analytics rejects the report as malformed', function () {
+test('youtube keeps current video statistics when Analytics rejects the report as malformed', function (): void {
     $analyticsApi = config('trypost.platforms.youtube.analytics_api');
     $dataApi = config('trypost.platforms.youtube.data_api');
     Http::fake([
@@ -1033,7 +1033,7 @@ test('youtube keeps current video statistics when Analytics rejects the report a
         ->toEqual(['views' => 1144, 'reactions' => 26, 'comments' => 3, 'engagements' => 29]);
 });
 
-test('youtube reports a video it no longer returns as gone', function () {
+test('youtube reports a video it no longer returns as gone', function (): void {
     $dataApi = config('trypost.platforms.youtube.data_api');
     Http::fake(["{$dataApi}/videos*" => Http::response(['items' => []])]);
     $account = SocialAccount::factory()->youtube()->create();
@@ -1053,7 +1053,7 @@ test('youtube reports a video it no longer returns as gone', function () {
     }
 });
 
-test('TikTok classifies an invalid access token as an authentication failure', function () {
+test('TikTok classifies an invalid access token as an authentication failure', function (): void {
     $account = SocialAccount::factory()->create(['platform' => Platform::TikTok]);
     $publication = AnalyticsPublication::factory()->create([
         'workspace_id' => $account->workspace_id,
@@ -1136,7 +1136,7 @@ function metaMetricsPublication(Platform $platform, array $attributes = []): Ana
     );
 }
 
-test('a Meta post the network no longer returns is reported deleted while the account posts still read', function (Platform $platform, string $postsEdge) {
+test('a Meta post the network no longer returns is reported deleted while the account posts still read', function (Platform $platform, string $postsEdge): void {
     $publication = metaMetricsPublication($platform);
     $graph = metaGraphBase($platform);
     Http::fake([
@@ -1152,7 +1152,7 @@ test('a Meta post the network no longer returns is reported deleted while the ac
     'threads' => [Platform::Threads, 'threads'],
 ]);
 
-test('a Facebook post is reported deleted even when the Page never granted insights', function () {
+test('a Facebook post is reported deleted even when the Page never granted insights', function (): void {
     $publication = metaMetricsPublication(Platform::Facebook, [
         'remote_id' => '17841400000000001_17897891718416700',
         'content_type' => PublicationContentType::Image,
@@ -1167,7 +1167,7 @@ test('a Facebook post is reported deleted even when the Page never granted insig
     expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->deletedOnNetwork)->toBeTrue());
 });
 
-test('a Facebook Page post is reported deleted when its insights say it no longer exists, though its own node answers #10', function () {
+test('a Facebook Page post is reported deleted when its insights say it no longer exists, though its own node answers #10', function (): void {
     $publication = metaMetricsPublication(Platform::Facebook, [
         'remote_id' => '17841400000000001_17897891718416700',
         'content_type' => PublicationContentType::Text,
@@ -1186,14 +1186,14 @@ test('a Facebook Page post is reported deleted when its insights say it no longe
     expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->deletedOnNetwork)->toBeTrue());
 });
 
-test('a Meta post is not reported deleted when the account posts cannot be read either', function (Platform $platform) {
+test('a Meta post is not reported deleted when the account posts cannot be read either', function (Platform $platform): void {
     $publication = metaMetricsPublication($platform);
     Http::fake(['*' => Http::response(metaMissingObject('17897891718416700'), 400)]);
 
     expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->deletedOnNetwork)->toBeFalse());
 })->with([Platform::InstagramFacebook, Platform::Instagram, Platform::Facebook, Platform::Threads]);
 
-test('a Meta post is not reported deleted when reading it fails for another reason', function (array $postRead) {
+test('a Meta post is not reported deleted when reading it fails for another reason', function (array $postRead): void {
     $publication = metaMetricsPublication(Platform::InstagramFacebook);
     $graph = metaGraphBase(Platform::InstagramFacebook);
     Http::fake([
@@ -1209,7 +1209,7 @@ test('a Meta post is not reported deleted when reading it fails for another reas
     'code 100 without subcode 33' => [[['error' => ['code' => 100, 'message' => 'Unsupported']], 400]],
 ]);
 
-test('a Facebook post whose metrics are refused for another reason never checks whether it was deleted', function () {
+test('a Facebook post whose metrics are refused for another reason never checks whether it was deleted', function (): void {
     $publication = metaMetricsPublication(Platform::Facebook, [
         'remote_id' => '17841400000000001_17897891718416700',
         'content_type' => PublicationContentType::Image,
@@ -1220,7 +1220,7 @@ test('a Facebook post whose metrics are refused for another reason never checks 
     Http::assertNotSent(fn (Request $request): bool => data_get($request->data(), 'fields') === 'id');
 });
 
-test('a Meta deletion check that fails only for now is retried before anything is reported', function (array $post, array $posts, string $category) {
+test('a Meta deletion check that fails only for now is retried before anything is reported', function (array $post, array $posts, string $category): void {
     $publication = metaMetricsPublication(Platform::InstagramFacebook);
     $graph = metaGraphBase(Platform::InstagramFacebook);
     Http::fake([
@@ -1236,7 +1236,7 @@ test('a Meta deletion check that fails only for now is retried before anything i
     'the posts read fails on the server' => [[metaMissingObject('17897891718416700'), 400], [['error' => ['code' => 2]], 500], 'transient'],
 ]);
 
-test('a Meta read that fails for a reason other than a missing post never checks whether it was deleted', function () {
+test('a Meta read that fails for a reason other than a missing post never checks whether it was deleted', function (): void {
     $publication = metaMetricsPublication(Platform::Facebook, [
         'remote_id' => '17841400000000001_17897891718416700',
         'content_type' => PublicationContentType::Image,
@@ -1250,7 +1250,7 @@ test('a Meta read that fails for a reason other than a missing post never checks
     Http::assertNotSent(fn (Request $request): bool => data_get($request->data(), 'fields') === 'id');
 });
 
-test('a Facebook post on a Page without insights keeps its permission refusal when the deletion is not confirmed', function () {
+test('a Facebook post on a Page without insights keeps its permission refusal when the deletion is not confirmed', function (): void {
     $publication = metaMetricsPublication(Platform::Facebook, [
         'remote_id' => '17841400000000001_17897891718416700',
         'content_type' => PublicationContentType::Image,
@@ -1265,7 +1265,7 @@ test('a Facebook post on a Page without insights keeps its permission refusal wh
     expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe('permission')->and($exception->deletedOnNetwork)->toBeFalse());
 });
 
-test('a Facebook reel without insights is reported deleted when the video itself is missing', function () {
+test('a Facebook reel without insights is reported deleted when the video itself is missing', function (): void {
     $publication = metaMetricsPublication(Platform::Facebook);
     $publication->socialAccount->update(['scopes' => ['pages_read_engagement']]);
     $graph = metaGraphBase(Platform::Facebook);
@@ -1278,7 +1278,7 @@ test('a Facebook reel without insights is reported deleted when the video itself
         ->and(Http::recorded(fn (Request $request): bool => Uri::of($request->url())->path() === Uri::of("{$graph}/17897891718416700")->path()))->toHaveCount(1);
 });
 
-test('a Facebook reel without insights stays published when the video still reads', function () {
+test('a Facebook reel without insights stays published when the video still reads', function (): void {
     $publication = metaMetricsPublication(Platform::Facebook);
     $publication->socialAccount->update(['scopes' => ['pages_read_engagement']]);
     $graph = metaGraphBase(Platform::Facebook);
@@ -1291,7 +1291,7 @@ test('a Facebook reel without insights stays published when the video still read
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/published_posts'));
 });
 
-test('a Facebook reel whose insights answer a nonexisting field is reported deleted when the video itself is missing', function () {
+test('a Facebook reel whose insights answer a nonexisting field is reported deleted when the video itself is missing', function (): void {
     $publication = metaMetricsPublication(Platform::Facebook);
     $graph = metaGraphBase(Platform::Facebook);
     Http::fake([
@@ -1303,7 +1303,7 @@ test('a Facebook reel whose insights answer a nonexisting field is reported dele
     expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->deletedOnNetwork)->toBeTrue());
 });
 
-test('a Facebook reel whose insights answer a nonexisting field stays published unless its deletion is confirmed', function (array $video, array $posts) {
+test('a Facebook reel whose insights answer a nonexisting field stays published unless its deletion is confirmed', function (array $video, array $posts): void {
     $publication = metaMetricsPublication(Platform::Facebook);
     $graph = metaGraphBase(Platform::Facebook);
     Http::fake([
@@ -1318,7 +1318,7 @@ test('a Facebook reel whose insights answer a nonexisting field stays published 
     'the Page posts cannot be read either' => [[metaMissingObject('17897891718416700'), 400], [['error' => ['code' => 10]], 403]],
 ]);
 
-test('a Facebook reel whose insights are rate limited never checks whether it was deleted', function () {
+test('a Facebook reel whose insights are rate limited never checks whether it was deleted', function (): void {
     $publication = metaMetricsPublication(Platform::Facebook);
     Http::fake(['*' => Http::response(['error' => ['code' => 4]], 400)]);
 
@@ -1326,7 +1326,7 @@ test('a Facebook reel whose insights are rate limited never checks whether it wa
     Http::assertNotSent(fn (Request $request): bool => data_get($request->data(), 'fields') === 'id');
 });
 
-test('a Facebook reel on a Page that never granted reading it never checks whether it was deleted', function () {
+test('a Facebook reel on a Page that never granted reading it never checks whether it was deleted', function (): void {
     $publication = metaMetricsPublication(Platform::Facebook);
     $publication->socialAccount->update(['scopes' => ['read_insights']]);
     Http::fake(['*' => Http::response(metaMissingObject('17897891718416700'), 400)]);
@@ -1335,7 +1335,7 @@ test('a Facebook reel on a Page that never granted reading it never checks wheth
     Http::assertNothingSent();
 });
 
-test('a Meta collector reused for another post forgets the first one\'s refusals', function () {
+test('a Meta collector reused for another post forgets the first one\'s refusals', function (): void {
     $collector = app(FacebookPublicationMetricsCollector::class);
     $deleted = metaMetricsPublication(Platform::Facebook);
     $live = networkPublication($deleted->socialAccount, '17841400000000001_17897891718416799', ['content_type' => PublicationContentType::Image]);
@@ -1352,7 +1352,7 @@ test('a Meta collector reused for another post forgets the first one\'s refusals
         ->and(fn () => $collector->collect($live, CarbonImmutable::today('UTC')))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->category)->toBe('permission')->and($exception->deletedOnNetwork)->toBeFalse());
 });
 
-test('a Meta read refused for permission never checks whether the post was deleted', function () {
+test('a Meta read refused for permission never checks whether the post was deleted', function (): void {
     $publication = metaMetricsPublication(Platform::Threads);
     $graph = metaGraphBase(Platform::Threads);
     Http::fake([
@@ -1364,7 +1364,7 @@ test('a Meta read refused for permission never checks whether the post was delet
     Http::assertSentCount(1);
 });
 
-test('a story is never reported deleted, since stories expire on their own', function (Platform $platform) {
+test('a story is never reported deleted, since stories expire on their own', function (Platform $platform): void {
     $publication = metaMetricsPublication($platform, ['content_type' => PublicationContentType::Story]);
     Http::fake(['*' => Http::response(metaMissingObject('17897891718416700'), 400)]);
 
@@ -1386,7 +1386,7 @@ function xNotFoundProblem(string $id, string $host = 'https://api.x.com'): array
     ];
 }
 
-test('an X post the network deleted is reported deleted from the lookup itself', function (string $host) {
+test('an X post the network deleted is reported deleted from the lookup itself', function (string $host): void {
     $publication = networkPublication(SocialAccount::factory()->x()->create(), '1900000000000000001');
     Http::fake(['*' => Http::response(['errors' => [xNotFoundProblem('1900000000000000001', $host)]])]);
 
@@ -1397,7 +1397,7 @@ test('an X post the network deleted is reported deleted from the lookup itself',
     'api.twitter.com' => ['https://api.twitter.com'],
 ]);
 
-test('an X problem that does not name this post as deleted is not reported deleted', function (array $error) {
+test('an X problem that does not name this post as deleted is not reported deleted', function (array $error): void {
     $publication = networkPublication(SocialAccount::factory()->x()->create(), '1900000000000000001');
     Http::fake(['*' => Http::response(['errors' => [$error]])]);
 
@@ -1409,7 +1409,7 @@ test('an X problem that does not name this post as deleted is not reported delet
     'no resource id' => [collect(xNotFoundProblem('1900000000000000001'))->except('resource_id')->all()],
 ]);
 
-test('an X post read with its reply polls is reported deleted when the lookup names the post itself', function () {
+test('an X post read with its reply polls is reported deleted when the lookup names the post itself', function (): void {
     $account = SocialAccount::factory()->x()->create();
     $post = Post::factory()->forAccount($account, ContentType::XPoll)->published()->create([
         'meta' => ['poll' => ['options' => ['Yes', 'No'], 'duration_minutes' => 1440], 'thread_replies' => [
@@ -1427,7 +1427,7 @@ test('an X post read with its reply polls is reported deleted when the lookup na
     Http::assertSent(fn (Request $request): bool => $request['ids'] === '1900000000000000001,1900000000000000002');
 });
 
-test('a Bluesky post the AppView returns is read once, with no deletion check', function () {
+test('a Bluesky post the AppView returns is read once, with no deletion check', function (): void {
     $publication = networkPublication(SocialAccount::factory()->bluesky()->create(['platform_user_id' => 'did:plc:trypost']), '3kpost');
     $appView = config('trypost.platforms.bluesky.public_appview');
     Http::fake(["{$appView}/xrpc/app.bsky.feed.getPosts*" => Http::response(['posts' => [['likeCount' => 2, 'replyCount' => 1]]])]);
@@ -1437,7 +1437,7 @@ test('a Bluesky post the AppView returns is read once, with no deletion check', 
     Http::assertSentCount(1);
 });
 
-test('a Bluesky post its repository no longer holds is reported deleted while the repository still reads', function (?string $service) {
+test('a Bluesky post its repository no longer holds is reported deleted while the repository still reads', function (?string $service): void {
     $account = SocialAccount::factory()->bluesky()->create(['platform_user_id' => 'did:plc:trypost']);
     $account->update(['meta' => [...$account->meta, 'service' => $service ?? data_get($account->meta, 'service')]]);
     $pds = data_get($account->fresh()->meta, 'service');
@@ -1465,7 +1465,7 @@ test('a Bluesky post its repository no longer holds is reported deleted while th
     'a self-hosted PDS' => ['https://pds.example.test'],
 ]);
 
-test('a Bluesky post the AppView hides, or one whose repository cannot be read, is not reported deleted', function (array $record, array $list) {
+test('a Bluesky post the AppView hides, or one whose repository cannot be read, is not reported deleted', function (array $record, array $list): void {
     $account = SocialAccount::factory()->bluesky()->create(['platform_user_id' => 'did:plc:trypost']);
     $publication = networkPublication($account, '3kpost');
     $appView = config('trypost.platforms.bluesky.public_appview');
@@ -1483,7 +1483,7 @@ test('a Bluesky post the AppView hides, or one whose repository cannot be read, 
     'the repository does not list' => [[['error' => 'RecordNotFound'], 400], [['error' => 'RepoNotFound'], 400]],
 ]);
 
-test('a Mastodon status the owner can no longer read is reported deleted while the account statuses still read', function (int $status) {
+test('a Mastodon status the owner can no longer read is reported deleted while the account statuses still read', function (int $status): void {
     $account = SocialAccount::factory()->mastodon()->create(['scopes' => ['read', 'write']]);
     $publication = networkPublication($account, '113000000000000001');
     Http::fake([
@@ -1497,7 +1497,7 @@ test('a Mastodon status the owner can no longer read is reported deleted while t
         && $request->hasHeader('Authorization'));
 })->with(['404' => [404], '410' => [410]]);
 
-test('a Mastodon status is not reported deleted without an owner read, an error other than 404, or an account that no longer reads', function (array $scopes, int $status, int $accountStatus) {
+test('a Mastodon status is not reported deleted without an owner read, an error other than 404, or an account that no longer reads', function (array $scopes, int $status, int $accountStatus): void {
     $account = SocialAccount::factory()->mastodon()->create(['scopes' => $scopes]);
     $publication = networkPublication($account, '113000000000000001');
     Http::fake([
@@ -1513,7 +1513,7 @@ test('a Mastodon status is not reported deleted without an owner read, an error 
     'the account no longer reads' => [['read', 'write'], 404, 401],
 ]);
 
-test('a deletion check that fails only for now is retried before anything is reported', function (Closure $account, Closure $fakes, string $category) {
+test('a deletion check that fails only for now is retried before anything is reported', function (Closure $account, Closure $fakes, string $category): void {
     $publication = networkPublication($account(), '113000000000000001');
     Http::fake($fakes($publication->socialAccount));
 
@@ -1553,7 +1553,7 @@ test('a deletion check that fails only for now is retried before anything is rep
     ],
 ]);
 
-test('a Pinterest Pin the account no longer has is reported deleted while its Pins still read', function () {
+test('a Pinterest Pin the account no longer has is reported deleted while its Pins still read', function (): void {
     $publication = networkPublication(SocialAccount::factory()->pinterest()->create(), '900000000000000001');
     $api = config('trypost.platforms.pinterest.api');
     Http::fake([
@@ -1564,7 +1564,7 @@ test('a Pinterest Pin the account no longer has is reported deleted while its Pi
     expect(collectFrom($publication))->toThrow(fn (AnalyticsCollectionException $exception): Expectation => expect($exception->deletedOnNetwork)->toBeTrue());
 });
 
-test('a Pinterest Pin that still reads, is refused, or whose Pins do not read, is not reported deleted', function (array $pin, array $pins) {
+test('a Pinterest Pin that still reads, is refused, or whose Pins do not read, is not reported deleted', function (array $pin, array $pins): void {
     $publication = networkPublication(SocialAccount::factory()->pinterest()->create(), '900000000000000001');
     $api = config('trypost.platforms.pinterest.api');
     Http::fake([
@@ -1580,7 +1580,7 @@ test('a Pinterest Pin that still reads, is refused, or whose Pins do not read, i
     'the Pins do not read' => [[['code' => 2], 404], [['code' => 3], 401]],
 ]);
 
-test('a Pinterest read refused for authentication never checks whether the Pin was deleted', function () {
+test('a Pinterest read refused for authentication never checks whether the Pin was deleted', function (): void {
     $publication = networkPublication(SocialAccount::factory()->pinterest()->create(), '900000000000000001');
     Http::fake(['*' => Http::response(['code' => 3], 401)]);
 
@@ -1611,7 +1611,7 @@ function xPollResponse(string $endsAt): array
     ];
 }
 
-test('the x collector reads the poll with the metrics in one request', function () {
+test('the x collector reads the poll with the metrics in one request', function (): void {
     $account = SocialAccount::factory()->create(['platform' => Platform::X]);
     $publication = AnalyticsPublication::factory()->create([
         'workspace_id' => $account->workspace_id,
@@ -1641,7 +1641,7 @@ test('the x collector reads the poll with the metrics in one request', function 
     expect($metrics->all())->toMatchArray(['impressions' => 200, 'reactions' => 4]);
 });
 
-test('a poll whose voting state x does not report stores no state', function (array $poll) {
+test('a poll whose voting state x does not report stores no state', function (array $poll): void {
     $account = SocialAccount::factory()->create(['platform' => Platform::X]);
     $publication = AnalyticsPublication::factory()->create([
         'workspace_id' => $account->workspace_id,
@@ -1662,7 +1662,7 @@ test('a poll whose voting state x does not report stores no state', function (ar
     'unknown' => [['voting_status' => 'paused']],
 ]);
 
-test('a post without a poll stores no poll result', function () {
+test('a post without a poll stores no poll result', function (): void {
     Http::fake(['*' => Http::response(['data' => ['public_metrics' => ['impression_count' => 200, 'like_count' => 4]]])]);
     $account = SocialAccount::factory()->create(['platform' => Platform::X]);
     $publication = AnalyticsPublication::factory()->create([
@@ -1679,7 +1679,7 @@ test('a post without a poll stores no poll result', function () {
     expect($metrics->all())->toMatchArray(['impressions' => 200, 'reactions' => 4]);
 });
 
-test('the x collector reads the polls of the thread replies in the same request as the post', function () {
+test('the x collector reads the polls of the thread replies in the same request as the post', function (): void {
     $account = SocialAccount::factory()->create(['platform' => Platform::X]);
     $post = Post::factory()->forAccount($account, ContentType::XPoll)->published()->create([
         'meta' => ['poll' => ['options' => ['✅ Refund', '❌ No refund'], 'duration_minutes' => 1440], 'thread_replies' => [
@@ -1731,7 +1731,7 @@ test('the x collector reads the polls of the thread replies in the same request 
     expect($metrics->all())->toMatchArray(['impressions' => 200, 'reactions' => 4]);
 });
 
-test('the x collector reads the post alone when the reply with a poll never went live', function () {
+test('the x collector reads the post alone when the reply with a poll never went live', function (): void {
     $account = SocialAccount::factory()->create(['platform' => Platform::X]);
     $post = Post::factory()->forAccount($account, ContentType::XPoll)->published()->create([
         'meta' => ['poll' => ['options' => ['✅ Refund', '❌ No refund'], 'duration_minutes' => 1440], 'thread_replies' => [
@@ -1757,7 +1757,7 @@ test('the x collector reads the post alone when the reply with a poll never went
     expect($observation->providerMetadata)->toHaveKey('poll')->not->toHaveKey('thread_polls');
 });
 
-test('the x collector leaves out a reply poll whose tweet is gone and still reads the post', function () {
+test('the x collector leaves out a reply poll whose tweet is gone and still reads the post', function (): void {
     $account = SocialAccount::factory()->create(['platform' => Platform::X]);
     $post = Post::factory()->forAccount($account, ContentType::XPoll)->published()->create([
         'meta' => ['poll' => ['options' => ['✅ Refund', '❌ No refund'], 'duration_minutes' => 1440], 'thread_replies' => [
@@ -1831,7 +1831,7 @@ function mastodonPollStatus(string $id, array $labels, array $votes, string $end
     ];
 }
 
-test('the mastodon collector reads the polls of the thread replies in the same request as the status', function () {
+test('the mastodon collector reads the polls of the thread replies in the same request as the status', function (): void {
     $publication = mastodonThreadPollPublication();
     $endsAt = now('UTC')->addDay()->toIso8601ZuluString();
     Http::fake(['https://mastodon.social/api/v1/statuses?*' => Http::response([
@@ -1858,7 +1858,7 @@ test('the mastodon collector reads the polls of the thread replies in the same r
         ->toMatchArray(['reactions' => 3, 'comments' => 1, 'shares' => 2]);
 });
 
-test('the mastodon collector reads the status alone when the server has no multiple read or leaves the status out', function (int $status, array $body) {
+test('the mastodon collector reads the status alone when the server has no multiple read or leaves the status out', function (int $status, array $body): void {
     $publication = mastodonThreadPollPublication();
     $endsAt = now('UTC')->addDay()->toIso8601ZuluString();
     Http::fake([
@@ -1875,7 +1875,7 @@ test('the mastodon collector reads the status alone when the server has no multi
     'the status left out' => [200, []],
 ]);
 
-test('the mastodon collector reads a thread without a reply poll as before, one status alone', function () {
+test('the mastodon collector reads a thread without a reply poll as before, one status alone', function (): void {
     $publication = mastodonThreadPollPublication();
     $publication->post->forceFill(['meta' => ['poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 1440], 'thread_replies' => [['text' => 'Why?', 'media' => []]]]])->save();
     Http::fake(['https://mastodon.social/api/v1/statuses/100' => Http::response(mastodonPollStatus('100', ['Tabs', 'Spaces'], [1, 2], now('UTC')->addDay()->toIso8601ZuluString()))]);
@@ -1886,7 +1886,7 @@ test('the mastodon collector reads a thread without a reply poll as before, one 
     Http::assertSent(fn (Request $request): bool => $request->url() === 'https://mastodon.social/api/v1/statuses/100');
 });
 
-test('the mastodon collector retries later when the multiple read is only rate limited', function () {
+test('the mastodon collector retries later when the multiple read is only rate limited', function (): void {
     $publication = mastodonThreadPollPublication();
     Http::fake(['https://mastodon.social/api/v1/statuses?*' => Http::response(['error' => 'Too many requests'], 429)]);
 
@@ -1919,7 +1919,7 @@ function fakeThreadsInsights(mixed $postRead): void
     ]);
 }
 
-test('the threads collector reads a poll result on each metrics read, like x', function () {
+test('the threads collector reads a poll result on each metrics read, like x', function (): void {
     $endsAt = now('UTC')->addHours(12)->startOfSecond();
     fakeThreadsInsights(Http::response(['id' => 'thread-1', 'poll_attachment' => [
         'option_a' => 'Tabs',
@@ -1941,7 +1941,7 @@ test('the threads collector reads a poll result on each metrics read, like x', f
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/thread-1?') && $request['fields'] === ThreadsPoll::LOOKUP_FIELDS);
 });
 
-test('the threads collector makes no poll read for a post that is not a poll', function () {
+test('the threads collector makes no poll read for a post that is not a poll', function (): void {
     fakeThreadsInsights(Http::response([], 500));
 
     $observation = app(ThreadsPublicationMetricsCollector::class)->collect(threadsPollPublication(PublicationContentType::Text), CarbonImmutable::today('UTC'));
@@ -1950,7 +1950,7 @@ test('the threads collector makes no poll read for a post that is not a poll', f
     Http::assertSentCount(1);
 });
 
-test('the threads collector keeps the metrics when the poll read is refused', function () {
+test('the threads collector keeps the metrics when the poll read is refused', function (): void {
     fakeThreadsInsights(Http::response(['error' => ['message' => 'Missing permission', 'type' => 'OAuthException', 'code' => 10]], 403));
 
     $observation = app(ThreadsPublicationMetricsCollector::class)->collect(threadsPollPublication(), CarbonImmutable::today('UTC'));
@@ -1959,7 +1959,7 @@ test('the threads collector keeps the metrics when the poll read is refused', fu
         ->and(collect($observation->metrics)->mapWithKeys(fn ($metric) => [$metric->key->value => $metric->value])->all())->toMatchArray(['views' => 40]);
 });
 
-test('the threads collector stops reading a poll once its stored result is closed', function () {
+test('the threads collector stops reading a poll once its stored result is closed', function (): void {
     $publication = threadsPollPublication();
     $publication->update(['provider_metadata' => ['poll' => ['options' => [], 'voting_status' => 'closed']]]);
     fakeThreadsInsights(Http::response([], 500));
@@ -1970,7 +1970,7 @@ test('the threads collector stops reading a poll once its stored result is close
     Http::assertSentCount(1);
 });
 
-test('the mastodon collector skips a reply poll the multiple read leaves out and keeps the others', function () {
+test('the mastodon collector skips a reply poll the multiple read leaves out and keeps the others', function (): void {
     $publication = mastodonThreadPollPublication();
     $publication->post->forceFill(['meta' => ['poll' => ['options' => ['Tabs', 'Spaces'], 'duration_minutes' => 1440], 'thread_replies' => [
         ['text' => 'Why?', 'media' => [], 'poll' => ['options' => ['Fast', 'Slow'], 'duration_minutes' => 60]],
@@ -1990,7 +1990,7 @@ test('the mastodon collector skips a reply poll the multiple read leaves out and
         ->and($observation->providerMetadata['thread_polls'][0]['options'])->toEqual([['label' => 'Yes', 'votes' => 5], ['label' => 'No', 'votes' => 3]]);
 });
 
-test('the mastodon collector reads the status alone when the multiple read is refused', function (int $status) {
+test('the mastodon collector reads the status alone when the multiple read is refused', function (int $status): void {
     $publication = mastodonThreadPollPublication();
     Http::fake([
         'https://mastodon.social/api/v1/statuses?*' => Http::response(['error' => 'This action is not allowed'], $status),
@@ -2004,7 +2004,7 @@ test('the mastodon collector reads the status alone when the multiple read is re
     expect($observation->providerMetadata)->toHaveKey('poll')->not->toHaveKey('thread_polls');
 })->with([401, 403]);
 
-test('the mastodon collector marks a reply poll whose totals mastodon hides', function () {
+test('the mastodon collector marks a reply poll whose totals mastodon hides', function (): void {
     $publication = mastodonThreadPollPublication();
     $endsAt = now('UTC')->addDay()->toIso8601ZuluString();
     $reply = mastodonPollStatus('201', ['Yes', 'No'], [5, 3], $endsAt);
@@ -2021,7 +2021,7 @@ test('the mastodon collector marks a reply poll whose totals mastodon hides', fu
         ->and($observation->providerMetadata['poll']['totals_hidden'])->toBeFalse();
 });
 
-test('the mastodon collector keeps how many people voted on a multiple choice poll', function () {
+test('the mastodon collector keeps how many people voted on a multiple choice poll', function (): void {
     $publication = mastodonThreadPollPublication();
     $endsAt = now('UTC')->addDay()->toIso8601ZuluString();
     $status = mastodonPollStatus('100', ['Tabs', 'Spaces'], [4, 3], $endsAt);
@@ -2035,14 +2035,14 @@ test('the mastodon collector keeps how many people voted on a multiple choice po
         ->and($observation->providerMetadata['thread_polls'][0])->toMatchArray(['multiple' => false, 'voters' => null]);
 });
 
-test('the threads collector retries later when the poll read fails for now', function (int $status) {
+test('the threads collector retries later when the poll read fails for now', function (int $status): void {
     fakeThreadsInsights(Http::response(['error' => ['message' => 'Please retry', 'type' => 'OAuthException', 'code' => 2]], $status));
 
     expect(fn () => app(ThreadsPublicationMetricsCollector::class)->collect(threadsPollPublication(), CarbonImmutable::today('UTC')))
         ->toThrow(AnalyticsCollectionException::class);
 })->with([500, 429]);
 
-test('the threads collector stores no poll when the poll read has no poll', function () {
+test('the threads collector stores no poll when the poll read has no poll', function (): void {
     fakeThreadsInsights(Http::response(['id' => 'thread-1']));
 
     $observation = app(ThreadsPublicationMetricsCollector::class)->collect(threadsPollPublication(), CarbonImmutable::today('UTC'));
@@ -2051,7 +2051,7 @@ test('the threads collector stores no poll when the poll read has no poll', func
     Http::assertSentCount(2);
 });
 
-test('the threads collector reads a poll once more after its stored end, so the final tally is stored closed', function () {
+test('the threads collector reads a poll once more after its stored end, so the final tally is stored closed', function (): void {
     $endedAt = now('UTC')->subHour()->startOfSecond();
     $publication = threadsPollPublication();
     $publication->update(['provider_metadata' => ['poll' => [
@@ -2075,7 +2075,7 @@ test('the threads collector reads a poll once more after its stored end, so the 
     Http::assertSentCount(2);
 });
 
-test('the threads collector keeps reading a poll whose stored end is still ahead', function () {
+test('the threads collector keeps reading a poll whose stored end is still ahead', function (): void {
     $publication = threadsPollPublication();
     $publication->update(['provider_metadata' => ['poll' => [
         'options' => [['label' => 'Tabs', 'votes' => 0], ['label' => 'Spaces', 'votes' => 0]],
@@ -2121,7 +2121,7 @@ function mastodonStatusesUrl(array $ids): string
     return 'https://mastodon.social/api/v1/statuses?'.collect($ids)->map(fn (int $id): string => "id%5B%5D={$id}")->implode('&');
 }
 
-test('the mastodon collector reads a thread of 24 reply polls in reads of 20 statuses', function () {
+test('the mastodon collector reads a thread of 24 reply polls in reads of 20 statuses', function (): void {
     $publication = mastodonFullThreadPollPublication();
     $endsAt = now('UTC')->addDay()->toIso8601ZuluString();
     Http::fake(['https://mastodon.social/api/v1/statuses?*' => Http::sequence()
@@ -2139,7 +2139,7 @@ test('the mastodon collector reads a thread of 24 reply polls in reads of 20 sta
         ->and($observation->providerMetadata['poll']['options'])->toEqual([['label' => 'Tabs', 'votes' => 1], ['label' => 'Spaces', 'votes' => 2]]);
 });
 
-test('the mastodon collector keeps the reply polls of the first read when a later read is refused', function () {
+test('the mastodon collector keeps the reply polls of the first read when a later read is refused', function (): void {
     $publication = mastodonFullThreadPollPublication();
     $endsAt = now('UTC')->addDay()->toIso8601ZuluString();
     Http::fake(['https://mastodon.social/api/v1/statuses?*' => Http::sequence()
@@ -2154,7 +2154,7 @@ test('the mastodon collector keeps the reply polls of the first read when a late
         ->and($observation->providerMetadata)->toHaveKey('poll');
 });
 
-test('the mastodon collector retries later when a later read of the thread is only rate limited', function () {
+test('the mastodon collector retries later when a later read of the thread is only rate limited', function (): void {
     $publication = mastodonFullThreadPollPublication();
     $endsAt = now('UTC')->addDay()->toIso8601ZuluString();
     Http::fake(['https://mastodon.social/api/v1/statuses?*' => Http::sequence()
@@ -2167,7 +2167,7 @@ test('the mastodon collector retries later when a later read of the thread is on
     Http::assertSentCount(2);
 });
 
-test('the mastodon collector stores only the reply poll of a plain post whose first reply is a poll', function () {
+test('the mastodon collector stores only the reply poll of a plain post whose first reply is a poll', function (): void {
     $publication = mastodonThreadPollPublication();
     $publication->post->forceFill([
         'content_type' => ContentType::MastodonPost,
@@ -2186,7 +2186,7 @@ test('the mastodon collector stores only the reply poll of a plain post whose fi
         ->and($observation->providerMetadata['thread_polls'][0]['options'])->toEqual([['label' => 'Tabs', 'votes' => 4], ['label' => 'Spaces', 'votes' => 1]]);
 });
 
-test('the threads collector logs a refused poll read with its category, reason and path', function () {
+test('the threads collector logs a refused poll read with its category, reason and path', function (): void {
     Log::spy();
     fakeThreadsInsights(Http::response(['error' => ['message' => 'Missing permission', 'type' => 'OAuthException', 'code' => 10]], 403));
     $path = Uri::of(config('trypost.platforms.threads.graph_api').'/thread-1')->path();

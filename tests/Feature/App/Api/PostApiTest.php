@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $result = createApiTestToken();
     $this->user = $result['user'];
     $this->workspace = $result['workspace'];
@@ -28,7 +28,7 @@ beforeEach(function () {
     ]);
 });
 
-it('lists posts', function () {
+it('lists posts', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -40,7 +40,7 @@ it('lists posts', function () {
         ->assertJsonCount(1, 'data');
 });
 
-it('shows a post', function () {
+it('shows a post', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -52,7 +52,7 @@ it('shows a post', function () {
         ->assertJsonPath('id', $post->id);
 });
 
-it('cannot show post from another workspace', function () {
+it('cannot show post from another workspace', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $post = Post::factory()->create([
         'workspace_id' => $otherWorkspace->id,
@@ -64,7 +64,7 @@ it('cannot show post from another workspace', function () {
         ->assertNotFound();
 });
 
-it('creates a post', function () {
+it('creates a post', function (): void {
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
         ->postJson(route('api.posts.store'), [
             'social_account_id' => $this->socialAccount->id,
@@ -82,7 +82,7 @@ it('creates a post', function () {
         ->and($post->content_type)->toBe(ContentType::LinkedInPost);
 });
 
-it('rejects the removed platforms list on the single post endpoint', function () {
+it('rejects the removed platforms list on the single post endpoint', function (): void {
     $secondAccount = SocialAccount::factory()->linkedin()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -100,7 +100,7 @@ it('rejects the removed platforms list on the single post endpoint', function ()
     expect(Post::query()->where('workspace_id', $this->workspace->id)->count())->toBe(0);
 });
 
-it('creates an ordered batch of independent posts', function () {
+it('creates an ordered batch of independent posts', function (): void {
     $secondAccount = SocialAccount::factory()->linkedin()->create([
         'workspace_id' => $this->workspace->id,
     ]);
@@ -125,7 +125,7 @@ it('creates an ordered batch of independent posts', function () {
         ->and($secondPost->social_account_id)->toBe($this->socialAccount->id);
 });
 
-it('rejects the whole batch when a destination belongs to another workspace', function () {
+it('rejects the whole batch when a destination belongs to another workspace', function (): void {
     $foreignWorkspace = Workspace::factory()->create();
     $foreignAccount = SocialAccount::factory()->linkedin()->create([
         'workspace_id' => $foreignWorkspace->id,
@@ -145,7 +145,7 @@ it('rejects the whole batch when a destination belongs to another workspace', fu
     expect(Post::query()->where('workspace_id', $this->workspace->id)->count())->toBe(0);
 });
 
-it('rejects malformed hosted media identifiers with a validation response', function () {
+it('rejects malformed hosted media identifiers with a validation response', function (): void {
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
         ->postJson(route('api.posts.batch.store'), [
             'status' => 'draft',
@@ -158,7 +158,7 @@ it('rejects malformed hosted media identifiers with a validation response', func
         ->assertJsonValidationErrors('media.0.id');
 });
 
-it('ignores a client-supplied created_via and always records api', function () {
+it('ignores a client-supplied created_via and always records api', function (): void {
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
         ->postJson(route('api.posts.store'), [
             'created_via' => 'web',
@@ -171,7 +171,7 @@ it('ignores a client-supplied created_via and always records api', function () {
     expect($post->created_via)->toBe(CreatedVia::Api);
 });
 
-it('creates a post with content, media, and labels', function () {
+it('creates a post with content, media, and labels', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     Storage::fake();
     Http::fake([
@@ -203,7 +203,7 @@ it('creates a post with content, media, and labels', function () {
     $response->assertJsonPath('content', 'Hello from the API');
 });
 
-it('deletes a post', function () {
+it('deletes a post', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -216,7 +216,7 @@ it('deletes a post', function () {
     expect(Post::find($post->id))->toBeNull();
 });
 
-it('cannot delete post from another workspace', function () {
+it('cannot delete post from another workspace', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $post = Post::factory()->create([
         'workspace_id' => $otherWorkspace->id,
@@ -228,7 +228,7 @@ it('cannot delete post from another workspace', function () {
         ->assertNotFound();
 });
 
-it('updates a post', function () {
+it('updates a post', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
         'status' => PostStatus::Draft,
@@ -242,7 +242,7 @@ it('updates a post', function () {
         ->assertOk();
 });
 
-it('keeps the account fixed when updating through the API', function () {
+it('keeps the account fixed when updating through the API', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
         'status' => PostStatus::Draft,
@@ -262,7 +262,7 @@ it('keeps the account fixed when updating through the API', function () {
     expect($post->fresh()->social_account_id)->toBe($this->socialAccount->id);
 });
 
-it('rejects creating a post with instagram_carousel — carousel is not a stored content_type', function () {
+it('rejects creating a post with instagram_carousel — carousel is not a stored content_type', function (): void {
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
         ->postJson(route('api.posts.store'), [
             'social_account_id' => $this->socialAccount->id,
@@ -271,7 +271,7 @@ it('rejects creating a post with instagram_carousel — carousel is not a stored
         ->assertJsonValidationErrors(['content_type']);
 });
 
-it('rejects updating a post with instagram_carousel — carousel is not a stored content_type', function () {
+it('rejects updating a post with instagram_carousel — carousel is not a stored content_type', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
         'status' => PostStatus::Draft,
@@ -285,7 +285,7 @@ it('rejects updating a post with instagram_carousel — carousel is not a stored
         ->assertJsonValidationErrors(['content_type']);
 });
 
-it('cannot update post from another workspace', function () {
+it('cannot update post from another workspace', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $otherSocialAccount = SocialAccount::factory()->create([
         'workspace_id' => $otherWorkspace->id,
@@ -303,7 +303,7 @@ it('cannot update post from another workspace', function () {
         ->assertNotFound();
 });
 
-it('cannot update post in any terminal state', function (PostStatus $status) {
+it('cannot update post in any terminal state', function (PostStatus $status): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
         'status' => $status,
@@ -321,7 +321,7 @@ it('cannot update post in any terminal state', function (PostStatus $status) {
     PostStatus::Publishing,
 ]);
 
-it('validates post update fields', function () {
+it('validates post update fields', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -335,14 +335,14 @@ it('validates post update fields', function () {
         ->assertJsonValidationErrors(['platforms']);
 });
 
-it('validates post creation requires a social account', function () {
+it('validates post creation requires a social account', function (): void {
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
         ->postJson(route('api.posts.store'), [])
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['social_account_id']);
 });
 
-it('validates post creation platform fields', function () {
+it('validates post creation platform fields', function (): void {
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
         ->postJson(route('api.posts.store'), [
             'content' => 'missing social_account_id',
@@ -352,7 +352,7 @@ it('validates post creation platform fields', function () {
         ->assertJsonMissingValidationErrors(['content_type']);
 });
 
-it('validates post update invalid status', function () {
+it('validates post update invalid status', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -366,7 +366,7 @@ it('validates post update invalid status', function () {
         ->assertJsonValidationErrors(['status']);
 });
 
-it('validates post update scheduled_at must be date', function () {
+it('validates post update scheduled_at must be date', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -380,7 +380,7 @@ it('validates post update scheduled_at must be date', function () {
         ->assertJsonValidationErrors(['scheduled_at']);
 });
 
-it('validates post update label_ids must be uuids', function () {
+it('validates post update label_ids must be uuids', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -394,7 +394,7 @@ it('validates post update label_ids must be uuids', function () {
         ->assertJsonValidationErrors(['label_ids.0']);
 });
 
-it('rejects a deleted label on post update', function () {
+it('rejects a deleted label on post update', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -410,7 +410,7 @@ it('rejects a deleted label on post update', function () {
         ->assertJsonValidationErrors(['label_ids.0']);
 });
 
-it('rejects creating a post with content_type not in the enum', function () {
+it('rejects creating a post with content_type not in the enum', function (): void {
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
         ->postJson(route('api.posts.store'), [
             'social_account_id' => $this->socialAccount->id,
@@ -419,7 +419,7 @@ it('rejects creating a post with content_type not in the enum', function () {
         ->assertJsonValidationErrors(['content_type']);
 });
 
-it('rejects scheduling an over-limit threads post via the api store', function () {
+it('rejects scheduling an over-limit threads post via the api store', function (): void {
     $threadsAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Threads,
@@ -441,7 +441,7 @@ it('rejects scheduling an over-limit threads post via the api store', function (
         ->toContain('37');
 });
 
-it('accepts creating an over-limit draft (no scheduled_at) via the api store', function () {
+it('accepts creating an over-limit draft (no scheduled_at) via the api store', function (): void {
     $threadsAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Threads,
@@ -456,7 +456,7 @@ it('accepts creating an over-limit draft (no scheduled_at) via the api store', f
         ->assertCreated();
 });
 
-it('rejects scheduling an over-limit threads post via the api update', function () {
+it('rejects scheduling an over-limit threads post via the api update', function (): void {
     $threadsAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Threads,
@@ -476,7 +476,7 @@ it('rejects scheduling an over-limit threads post via the api update', function 
         ->assertJsonValidationErrors(['content']);
 });
 
-it('saving an over-limit threads post as draft via api skips the content-length check', function () {
+it('saving an over-limit threads post as draft via api skips the content-length check', function (): void {
     $threadsAccount = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::Threads,
@@ -494,7 +494,7 @@ it('saving an over-limit threads post as draft via api skips the content-length 
         ->assertSuccessful();
 });
 
-it('rejects creating a post when content_type does not match the social account platform', function () {
+it('rejects creating a post when content_type does not match the social account platform', function (): void {
     // x_post on a LinkedIn account — ContentTypeMatchesPlatform should reject.
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
         ->postJson(route('api.posts.store'), [
@@ -504,7 +504,7 @@ it('rejects creating a post when content_type does not match the social account 
         ->assertJsonValidationErrors(['content_type']);
 });
 
-it('rejects creating a post with a label from another workspace', function () {
+it('rejects creating a post with a label from another workspace', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $foreignLabel = WorkspaceLabel::factory()->create(['workspace_id' => $otherWorkspace->id]);
 
@@ -517,7 +517,7 @@ it('rejects creating a post with a label from another workspace', function () {
         ->assertJsonValidationErrors(['label_ids.0']);
 });
 
-it('rejects updating a post when content_type does not match the post channel', function () {
+it('rejects updating a post when content_type does not match the post channel', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
         'status' => PostStatus::Draft,
@@ -531,7 +531,7 @@ it('rejects updating a post when content_type does not match the post channel', 
         ->assertJsonValidationErrors(['content_type']);
 });
 
-it('rejects scheduled status without a future scheduled_at', function (?string $existingScheduledAt) {
+it('rejects scheduled status without a future scheduled_at', function (?string $existingScheduledAt): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -556,7 +556,7 @@ it('rejects scheduled status without a future scheduled_at', function (?string $
     'past schedule' => [now()->subDay()->toDateTimeString()],
 ]);
 
-it('accepts scheduled status reusing an existing future scheduled_at', function () {
+it('accepts scheduled status reusing an existing future scheduled_at', function (): void {
     $scheduledAt = now()->addDay()->startOfSecond();
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
@@ -575,7 +575,7 @@ it('accepts scheduled status reusing an existing future scheduled_at', function 
     expect($post->fresh()->scheduled_at->toDateTimeString())->toBe($scheduledAt->toDateTimeString());
 });
 
-it('schedules an unscheduled draft with an explicit future scheduled_at', function () {
+it('schedules an unscheduled draft with an explicit future scheduled_at', function (): void {
     $scheduledAt = now()->addDay()->startOfSecond();
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
@@ -595,7 +595,7 @@ it('schedules an unscheduled draft with an explicit future scheduled_at', functi
     expect($post->fresh()->scheduled_at->toDateTimeString())->toBe($scheduledAt->toDateTimeString());
 });
 
-it('accepts draft status with no scheduled_at', function () {
+it('accepts draft status with no scheduled_at', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -613,7 +613,7 @@ it('accepts draft status with no scheduled_at', function () {
     expect($post->fresh()->scheduled_at)->toBeNull();
 });
 
-it('publishes an unscheduled draft without requiring scheduled_at', function () {
+it('publishes an unscheduled draft without requiring scheduled_at', function (): void {
     Bus::fake();
     $this->freezeTime();
 
@@ -635,7 +635,7 @@ it('publishes an unscheduled draft without requiring scheduled_at', function () 
     Bus::assertDispatched(PublishPost::class);
 });
 
-it('rejects creating a post with a past scheduled_at', function () {
+it('rejects creating a post with a past scheduled_at', function (): void {
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
         ->postJson(route('api.posts.store'), [
             'social_account_id' => $this->socialAccount->id,
@@ -645,7 +645,7 @@ it('rejects creating a post with a past scheduled_at', function () {
         ->assertJsonValidationErrors(['scheduled_at']);
 });
 
-it('list posts returns correct structure', function () {
+it('list posts returns correct structure', function (): void {
     Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -661,7 +661,7 @@ it('list posts returns correct structure', function () {
         ]);
 });
 
-it('show post returns correct structure', function () {
+it('show post returns correct structure', function (): void {
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,
         'user_id' => $this->user->id,
@@ -673,7 +673,7 @@ it('show post returns correct structure', function () {
         ->assertJsonStructure(['id', 'status', 'scheduled_at', 'published_at']);
 });
 
-it('creates a post with platform meta (link_preview) and returns it', function () {
+it('creates a post with platform meta (link_preview) and returns it', function (): void {
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
         ->postJson(route('api.posts.store'), [
             'social_account_id' => $this->socialAccount->id,
@@ -687,7 +687,7 @@ it('creates a post with platform meta (link_preview) and returns it', function (
     expect($post->meta['link_preview'])->toBeFalse();
 });
 
-it('rejects creating a post with an invalid link_preview', function () {
+it('rejects creating a post with an invalid link_preview', function (): void {
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
         ->postJson(route('api.posts.store'), [
             'social_account_id' => $this->socialAccount->id,
@@ -697,7 +697,7 @@ it('rejects creating a post with an invalid link_preview', function () {
         ->assertJsonValidationErrors(['meta.link_preview']);
 });
 
-it('rejects updating a post with an invalid link_preview', function () {
+it('rejects updating a post with an invalid link_preview', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
         'status' => PostStatus::Draft,
@@ -712,7 +712,7 @@ it('rejects updating a post with an invalid link_preview', function () {
         ->assertJsonValidationErrors(['meta.link_preview']);
 });
 
-it('accepts a valid platform meta on update and persists it', function () {
+it('accepts a valid platform meta on update and persists it', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
         'status' => PostStatus::Draft,
@@ -730,7 +730,7 @@ it('accepts a valid platform meta on update and persists it', function () {
     expect($post->fresh()->meta['link_preview'])->toBeFalse();
 });
 
-it('no longer stores an aspect_ratio meta on create', function (string $ratio) {
+it('no longer stores an aspect_ratio meta on create', function (string $ratio): void {
     $this->withHeaders(['Authorization' => 'Bearer '.$this->plainToken])
         ->postJson(route('api.posts.store'), [
             'social_account_id' => $this->socialAccount->id,
@@ -744,7 +744,7 @@ it('no longer stores an aspect_ratio meta on create', function (string $ratio) {
     expect(data_get($post->meta, 'aspect_ratio'))->toBeNull();
 })->with(['4:5', 'original', '3:2']);
 
-it('shows the origin of imported and trypost posts', function () {
+it('shows the origin of imported and trypost posts', function (): void {
     $imported = Post::factory()->imported()->create(['workspace_id' => $this->workspace->id]);
     $ours = Post::factory()->create(['workspace_id' => $this->workspace->id, 'user_id' => $this->user->id]);
 
@@ -759,7 +759,7 @@ it('shows the origin of imported and trypost posts', function () {
         ->assertJsonPath('origin', 'trypost');
 });
 
-it('orders the post list the same way on every page with null and tied scheduled_at', function () {
+it('orders the post list the same way on every page with null and tied scheduled_at', function (): void {
     config(['app.pagination.default' => 2]);
     $tied = now()->addDays(3)->startOfSecond();
 
@@ -789,7 +789,7 @@ it('orders the post list the same way on every page with null and tied scheduled
     expect($ids)->toBe($expected);
 });
 
-it('edits a draft whose kept time has passed', function () {
+it('edits a draft whose kept time has passed', function (): void {
     $post = Post::factory()->forAccount($this->socialAccount)->create([
         'user_id' => $this->user->id,
         'status' => PostStatus::Draft,

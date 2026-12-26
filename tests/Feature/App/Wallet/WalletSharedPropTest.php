@@ -12,7 +12,7 @@ beforeEach(function (): void {
     $this->workspace = $this->owner->currentWorkspace;
 });
 
-test('the owner gets the balance and may fund it', function () {
+test('the owner gets the balance and may fund it', function (): void {
     Wallet::factory()->withBalance(10_000)->create(['account_id' => $this->owner->account_id]);
 
     $this->actingAs($this->owner)
@@ -28,7 +28,7 @@ test('the owner gets the balance and may fund it', function () {
         );
 });
 
-test('a member sees the balance and who can fund it', function () {
+test('a member sees the balance and who can fund it', function (): void {
     Wallet::factory()->withBalance(120_000)->create(['account_id' => $this->owner->account_id]);
     $member = workspaceMember($this->workspace, 'admin');
 
@@ -40,7 +40,7 @@ test('a member sees the balance and who can fund it', function () {
         );
 });
 
-test('an owner without an active subscription cannot fund the wallet and is told to subscribe', function () {
+test('an owner without an active subscription cannot fund the wallet and is told to subscribe', function (): void {
     putOnGenericTrial($this->owner->account);
 
     $this->actingAs($this->owner)
@@ -51,7 +51,7 @@ test('an owner without an active subscription cannot fund the wallet and is told
         );
 });
 
-test('a member of an account without an active subscription is not told to subscribe', function () {
+test('a member of an account without an active subscription is not told to subscribe', function (): void {
     putOnGenericTrial($this->owner->account);
     $member = workspaceMember($this->workspace, 'admin');
 
@@ -63,7 +63,7 @@ test('a member of an account without an active subscription is not told to subsc
         );
 });
 
-test('a page of an account whose wallet was never created fails instead of making one up', function () {
+test('a page of an account whose wallet was never created fails instead of making one up', function (): void {
     Wallet::query()->delete();
 
     $this->withoutExceptionHandling();
@@ -73,7 +73,7 @@ test('a page of an account whose wallet was never created fails instead of makin
     expect(Wallet::query()->count())->toBe(0);
 });
 
-test('a ledger write shows the new balance on the next page', function () {
+test('a ledger write shows the new balance on the next page', function (): void {
     $wallet = fundWalletThroughLedger($this->owner->account->wallet, 120_000);
 
     $this->actingAs($this->owner)
@@ -87,7 +87,7 @@ test('a ledger write shows the new balance on the next page', function () {
         ->assertInertia(fn (AssertableInertia $page) => $page->where('walletStatus.balance_micros', 10_120_000));
 });
 
-test('there is no wallet status with the wallet off or without a workspace', function (Closure $setup) {
+test('there is no wallet status with the wallet off or without a workspace', function (Closure $setup): void {
     $user = $setup($this->owner);
 
     $this->actingAs($user)

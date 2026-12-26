@@ -14,7 +14,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Inertia\Testing\AssertableInertia as Assert;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->user = User::factory()->create();
@@ -33,7 +33,7 @@ function ideasPageBoardIds(array $columns): array
     return collect($columns)->flatMap(fn (array $column): array => array_column($column['data'], 'id'))->all();
 }
 
-test('a new workspace renders the board with its three default stages', function () {
+test('a new workspace renders the board with its three default stages', function (): void {
     $this->actingAs($this->user)->get(route('app.create.ideas.index'))
         ->assertOk()
         ->assertInertia(fn (Assert $page) => $page
@@ -44,7 +44,7 @@ test('a new workspace renders the board with its three default stages', function
             ->where('editor', null));
 });
 
-test('visiting the page does not bring back deleted stages', function () {
+test('visiting the page does not bring back deleted stages', function (): void {
     $this->workspace->ideaStages()->delete();
 
     $this->actingAs($this->user)->get(route('app.create.ideas.index'))
@@ -54,7 +54,7 @@ test('visiting the page does not bring back deleted stages', function () {
     expect($this->workspace->ideaStages()->count())->toBe(0);
 });
 
-test('board lists every idea ordered by position within its stage with light cards', function () {
+test('board lists every idea ordered by position within its stage with light cards', function (): void {
     $g1 = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id, 'position' => 0]);
     $g2 = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id, 'position' => 1]);
     $media = Media::factory()->temporaryUpload($this->workspace)->count(2)->create();
@@ -83,7 +83,7 @@ test('board lists every idea ordered by position within its stage with light car
             ->missing('ideas'));
 });
 
-test('gallery paginates newest first with the configured page size', function () {
+test('gallery paginates newest first with the configured page size', function (): void {
     $size = (int) config('app.pagination.default');
     foreach (range(1, $size + 1) as $i) {
         Idea::factory()->create(['workspace_id' => $this->workspace->id, 'created_at' => now()->subMinutes($size + 2 - $i)]);
@@ -100,7 +100,7 @@ test('gallery paginates newest first with the configured page size', function ()
             ->where('ideas.meta.last_page', 2));
 });
 
-test('label, untagged and stage filters', function () {
+test('label, untagged and stage filters', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $stage = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id]);
     $tagged = Idea::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -125,7 +125,7 @@ test('label, untagged and stage filters', function () {
         ->assertInertia(fn (Assert $page) => $page->has('ideas.data', 1)->where('ideas.data.0.id', $bare->id));
 });
 
-test('column counts follow the label filter', function () {
+test('column counts follow the label filter', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $stage = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id]);
     Idea::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -145,7 +145,7 @@ test('column counts follow the label filter', function () {
             ->where('stages', fn ($stages) => collect($stages)->firstWhere('id', $stage->id)['ideas_count'] === 2));
 });
 
-test('create editor carries the stage and is not treated as an idea id', function () {
+test('create editor carries the stage and is not treated as an idea id', function (): void {
     $stage = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)->get(route('app.create.ideas.create', ['stage' => $stage->id]))
@@ -157,7 +157,7 @@ test('create editor carries the stage and is not treated as an idea id', functio
         ->assertInertia(fn (Assert $page) => $page->where('editor.idea_stage_id', null));
 });
 
-test('show carries the full idea', function () {
+test('show carries the full idea', function (): void {
     $asset = Media::factory()->temporaryUpload($this->workspace)->create();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $idea = Idea::factory()->withMedia($asset)->create(['workspace_id' => $this->workspace->id, 'body' => str_repeat('y', 500)]);
@@ -173,7 +173,7 @@ test('show carries the full idea', function () {
             ->where('editor.idea.label_ids', [$label->id]));
 });
 
-test('a foreign idea is not found and a user outside the workspace is forbidden', function () {
+test('a foreign idea is not found and a user outside the workspace is forbidden', function (): void {
     $this->actingAs($this->user)->get(route('app.create.ideas.show', Idea::factory()->create()))->assertNotFound();
 
     $outsider = workspaceOutsider($this->workspace);
@@ -181,7 +181,7 @@ test('a foreign idea is not found and a user outside the workspace is forbidden'
     $this->actingAs($outsider->fresh())->get(route('app.create.ideas.index'))->assertForbidden();
 });
 
-test('the gallery stage filter can include ideas without a stage', function () {
+test('the gallery stage filter can include ideas without a stage', function (): void {
     $stage = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id]);
     $other = IdeaStage::factory()->create(['workspace_id' => $this->workspace->id]);
     $loose = Idea::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -206,7 +206,7 @@ test('the gallery stage filter can include ideas without a stage', function () {
         ->toHaveCount(3);
 });
 
-test('board query selects card columns only and cuts the body to the excerpt length in SQL', function () {
+test('board query selects card columns only and cuts the body to the excerpt length in SQL', function (): void {
     $idea = Idea::factory()->create(['workspace_id' => $this->workspace->id, 'body' => str_repeat('é', 5000)]);
 
     DB::enableQueryLog();
@@ -221,7 +221,7 @@ test('board query selects card columns only and cuts the body to the excerpt len
     expect($boardQuery)->not->toBeNull()->not->toContain('ideas.*')->not->toContain('select *');
 });
 
-test('hasData reflects the workspace, not the filters', function () {
+test('hasData reflects the workspace, not the filters', function (): void {
     $this->actingAs($this->user)->get(route('app.create.ideas.index', ['view' => 'gallery']))
         ->assertInertia(fn (Assert $page) => $page->where('hasData', false));
 
@@ -242,7 +242,7 @@ function ideasPagePartial(mixed $test, array $page, array $query, string $only, 
     ])->get(route('app.create.ideas.index', $query));
 }
 
-test('every board column loads its first page of ten ideas with its own page name', function () {
+test('every board column loads its first page of ten ideas with its own page name', function (): void {
     $stage = $this->workspace->ideaStages()->orderBy('position')->first();
     $staged = Idea::factory()->inStage($stage)->count(ListIdeas::BOARD_PAGE_SIZE + 2)
         ->sequence(fn ($sequence) => ['position' => $sequence->index])->create();
@@ -260,7 +260,7 @@ test('every board column loads its first page of ten ideas with its own page nam
         ->and($page['props']['unassigned_count'])->toBe(3);
 });
 
-test('scrolling a column loads its next page without touching the other columns', function () {
+test('scrolling a column loads its next page without touching the other columns', function (): void {
     $stage = $this->workspace->ideaStages()->orderBy('position')->first();
     $staged = Idea::factory()->inStage($stage)->count(ListIdeas::BOARD_PAGE_SIZE + 2)
         ->sequence(fn ($sequence) => ['position' => $sequence->index])->create();
@@ -275,7 +275,7 @@ test('scrolling a column loads its next page without touching the other columns'
         ->and($reload->json('scrollProps')["columns.{$stage->id}"])->toMatchArray(['currentPage' => 2, 'nextPage' => null]);
 });
 
-test('a label filter reload resets every column to its first page', function () {
+test('a label filter reload resets every column to its first page', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $stage = $this->workspace->ideaStages()->orderBy('position')->first();
     $tagged = Idea::factory()->inStage($stage)->count(ListIdeas::BOARD_PAGE_SIZE + 1)
@@ -293,7 +293,7 @@ test('a label filter reload resets every column to its first page', function () 
         ->and(collect($reload->json('props.stages'))->firstWhere('id', $stage->id)['ideas_count'])->toBe(ListIdeas::BOARD_PAGE_SIZE + 1);
 });
 
-test('board columns never show another workspace\'s ideas', function () {
+test('board columns never show another workspace\'s ideas', function (): void {
     $stage = $this->workspace->ideaStages()->orderBy('position')->first();
     Idea::factory()->create(['idea_stage_id' => $stage->id]);
     Idea::factory()->create();

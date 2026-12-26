@@ -8,7 +8,7 @@ use App\Models\Plan;
 use App\Models\User;
 use App\Models\Workspace;
 
-beforeEach(function () {
+beforeEach(function (): void {
     config(['trypost.self_hosted' => true]);
 
     $this->account = Account::factory()->create();
@@ -24,26 +24,26 @@ beforeEach(function () {
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
 });
 
-test('account has active subscription in self hosted mode', function () {
+test('account has active subscription in self hosted mode', function (): void {
     config(['trypost.self_hosted' => true]);
 
     expect($this->account->hasActiveSubscription())->toBeTrue();
 });
 
-test('account without subscription is not active in saas mode', function () {
+test('account without subscription is not active in saas mode', function (): void {
     config(['trypost.self_hosted' => false]);
 
     expect($this->account->hasActiveSubscription())->toBeFalse();
 });
 
-test('account belongs to plan', function () {
+test('account belongs to plan', function (): void {
     $plan = Plan::where('slug', PlanSlug::Workspace)->first();
     $this->account->update(['plan_id' => $plan->id]);
 
     expect($this->account->fresh()->plan->id)->toBe($plan->id);
 });
 
-test('ensure subscribed middleware passes in self hosted mode', function () {
+test('ensure subscribed middleware passes in self hosted mode', function (): void {
     config(['trypost.self_hosted' => true]);
 
     $response = $this->actingAs($this->user)->get(route('app.calendar'));
@@ -51,7 +51,7 @@ test('ensure subscribed middleware passes in self hosted mode', function () {
     $response->assertOk();
 });
 
-test('ensure subscribed middleware redirects without subscription in saas mode', function () {
+test('ensure subscribed middleware redirects without subscription in saas mode', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $response = $this->actingAs($this->user)->get(route('app.calendar'));
@@ -59,7 +59,7 @@ test('ensure subscribed middleware redirects without subscription in saas mode',
     $response->assertRedirect(route('app.welcome.plan'));
 });
 
-test('billing page is accessible by account owner', function () {
+test('billing page is accessible by account owner', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->account->subscriptions()->create([
@@ -74,7 +74,7 @@ test('billing page is accessible by account owner', function () {
     $response->assertOk();
 });
 
-test('billing page is not accessible by non-owner member', function () {
+test('billing page is not accessible by non-owner member', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $member = User::factory()->create([
@@ -95,7 +95,7 @@ test('billing page is not accessible by non-owner member', function () {
     $response->assertForbidden();
 });
 
-test('subscribe redirects to welcome', function () {
+test('subscribe redirects to welcome', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $response = $this->actingAs($this->user)->get(route('app.subscribe'));
@@ -103,15 +103,15 @@ test('subscribe redirects to welcome', function () {
     $response->assertRedirect(route('app.welcome.plan'));
 });
 
-test('stripe email returns account owner email', function () {
+test('stripe email returns account owner email', function (): void {
     expect($this->account->stripeEmail())->toBe($this->user->email);
 });
 
-test('stripe name returns account owner name', function () {
+test('stripe name returns account owner name', function (): void {
     expect($this->account->stripeName())->toBe($this->user->name);
 });
 
-test('creating an additional workspace redirects to billing without an active subscription', function () {
+test('creating an additional workspace redirects to billing without an active subscription', function (): void {
     config(['trypost.self_hosted' => false]);
 
     // The account already owns one workspace (from beforeEach) and has no subscription.
@@ -120,7 +120,7 @@ test('creating an additional workspace redirects to billing without an active su
     $response->assertRedirect(route('app.billing.index'));
 });
 
-test('creating an additional workspace is allowed with an active subscription', function () {
+test('creating an additional workspace is allowed with an active subscription', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $this->account->update([
@@ -139,7 +139,7 @@ test('creating an additional workspace is allowed with an active subscription', 
     $response->assertOk();
 });
 
-test('store creates an additional workspace with no count limit', function () {
+test('store creates an additional workspace with no count limit', function (): void {
     config(['trypost.self_hosted' => true]);
 
     $response = $this->actingAs($this->user)->post(route('app.workspaces.store'), [

@@ -8,7 +8,7 @@ use App\Models\Workspace;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Cache::flush();
     config([
         'trypost.platforms.discord.bot_token' => 'BOTTOKEN',
@@ -21,7 +21,7 @@ beforeEach(function () {
     $this->plainToken = $result['plain_token'];
 });
 
-it('lists discord channels for a connected account', function () {
+it('lists discord channels for a connected account', function (): void {
     $account = SocialAccount::factory()->discord()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => '111222333',
@@ -52,7 +52,7 @@ it('lists discord channels for a connected account', function () {
     ]);
 });
 
-it('returns bad gateway when discord channel lookup fails', function () {
+it('returns bad gateway when discord channel lookup fails', function (): void {
     $account = SocialAccount::factory()->discord()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => '111222333',
@@ -69,7 +69,7 @@ it('returns bad gateway when discord channel lookup fails', function () {
         ->assertJsonPath('message', 'Discord channel lookup failed (500).');
 });
 
-it('rejects channels listing for non-discord accounts', function () {
+it('rejects channels listing for non-discord accounts', function (): void {
     $account = SocialAccount::factory()->create([
         'workspace_id' => $this->workspace->id,
         'platform' => Platform::LinkedIn,
@@ -82,7 +82,7 @@ it('rejects channels listing for non-discord accounts', function () {
         ->assertJsonPath('message', 'Channels are only available for Discord accounts.');
 });
 
-it('cannot list channels for an account from another workspace', function () {
+it('cannot list channels for an account from another workspace', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $account = SocialAccount::factory()->discord()->create([
         'workspace_id' => $otherWorkspace->id,

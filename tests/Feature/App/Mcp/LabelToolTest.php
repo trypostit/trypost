@@ -12,29 +12,29 @@ use App\Models\Workspace;
 use App\Models\WorkspaceLabel;
 use Illuminate\Testing\Fluent\AssertableJson;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
 });
 
-test('list labels returns wrapped labels array with LabelResource shape', function () {
+test('list labels returns wrapped labels array with LabelResource shape', function (): void {
     WorkspaceLabel::factory()->count(2)->create(['workspace_id' => $this->workspace->id]);
 
     $response = TryPostServer::actingAs($this->user)
         ->tool(ListLabelsTool::class, []);
 
     $response->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
-            $json->where('current_page', 1)->where('per_page', (int) config('app.pagination.default'))->etc()->has('labels', 2, function (AssertableJson $label) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
+            $json->where('current_page', 1)->where('per_page', (int) config('app.pagination.default'))->etc()->has('labels', 2, function (AssertableJson $label): void {
                 $label->hasAll(['id', 'name', 'color', 'created_at', 'updated_at'])
                     ->missing('workspace_id');
             });
         });
 });
 
-test('list labels only returns own workspace labels', function () {
+test('list labels only returns own workspace labels', function (): void {
     WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
     $otherWorkspace = Workspace::factory()->create();
     WorkspaceLabel::factory()->create(['workspace_id' => $otherWorkspace->id]);
@@ -43,12 +43,12 @@ test('list labels only returns own workspace labels', function () {
         ->tool(ListLabelsTool::class, []);
 
     $response->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->has('labels', 1)->etc();
         });
 });
 
-test('create label returns LabelResource shape', function () {
+test('create label returns LabelResource shape', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(CreateLabelTool::class, [
             'name' => 'Important',
@@ -56,7 +56,7 @@ test('create label returns LabelResource shape', function () {
         ]);
 
     $response->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->where('name', 'Important')
                 ->where('color', '#FF0000')
                 ->missing('workspace_id')
@@ -66,14 +66,14 @@ test('create label returns LabelResource shape', function () {
     expect($this->workspace->labels()->count())->toBe(1);
 });
 
-test('create label validates required fields', function () {
+test('create label validates required fields', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(CreateLabelTool::class, []);
 
     $response->assertHasErrors();
 });
 
-test('create label validates color format', function () {
+test('create label validates color format', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(CreateLabelTool::class, [
             'name' => 'Test',
@@ -83,7 +83,7 @@ test('create label validates color format', function () {
     $response->assertHasErrors();
 });
 
-test('update label returns updated LabelResource', function () {
+test('update label returns updated LabelResource', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $response = TryPostServer::actingAs($this->user)
@@ -94,14 +94,14 @@ test('update label returns updated LabelResource', function () {
         ]);
 
     $response->assertOk()
-        ->assertStructuredContent(function (AssertableJson $json) {
+        ->assertStructuredContent(function (AssertableJson $json): void {
             $json->where('name', 'Updated')
                 ->where('color', '#00FF00')
                 ->etc();
         });
 });
 
-test('cannot update label from another workspace', function () {
+test('cannot update label from another workspace', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $otherWorkspace->id]);
 
@@ -115,7 +115,7 @@ test('cannot update label from another workspace', function () {
     $response->assertHasErrors(['Label not found.']);
 });
 
-test('delete label removes from db', function () {
+test('delete label removes from db', function (): void {
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $response = TryPostServer::actingAs($this->user)
@@ -127,7 +127,7 @@ test('delete label removes from db', function () {
     expect(WorkspaceLabel::find($label->id))->toBeNull();
 });
 
-test('cannot delete label from another workspace', function () {
+test('cannot delete label from another workspace', function (): void {
     $otherWorkspace = Workspace::factory()->create();
     $label = WorkspaceLabel::factory()->create(['workspace_id' => $otherWorkspace->id]);
 
@@ -137,14 +137,14 @@ test('cannot delete label from another workspace', function () {
     $response->assertHasErrors(['Label not found.']);
 });
 
-test('update label validates required fields', function () {
+test('update label validates required fields', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(UpdateLabelTool::class, []);
 
     $response->assertHasErrors();
 });
 
-test('delete label validates label_id required', function () {
+test('delete label validates label_id required', function (): void {
     $response = TryPostServer::actingAs($this->user)
         ->tool(DeleteLabelTool::class, []);
 

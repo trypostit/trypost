@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Sleep::fake();
 
     $this->user = User::factory()->create();
@@ -48,7 +48,7 @@ beforeEach(function () {
     $this->publisher = new ThreadsPublisher;
 });
 
-test('threads publisher can publish text-only post', function () {
+test('threads publisher can publish text-only post', function (): void {
     Http::fake([
         'https://graph.threads.net/v1.0/123456789/threads' => Http::response([
             'id' => 'container-123',
@@ -77,7 +77,7 @@ test('threads publisher can publish text-only post', function () {
     });
 });
 
-test('threads publisher keeps the published id when the permalink lookup fails', function (string $failure) {
+test('threads publisher keeps the published id when the permalink lookup fails', function (string $failure): void {
     $base = config('trypost.platforms.threads.graph_api');
 
     Http::fake([
@@ -100,7 +100,7 @@ test('threads publisher keeps the published id when the permalink lookup fails',
         && Str::endsWith($request->url(), '/threads_publish')))->toHaveCount(1);
 })->with(['connection', 'http', 'missing link']);
 
-test('threads publisher can publish image post', function () {
+test('threads publisher can publish image post', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -137,7 +137,7 @@ test('threads publisher can publish image post', function () {
     });
 });
 
-test('threads publisher recreates a missing image container before retrying publication', function () {
+test('threads publisher recreates a missing image container before retrying publication', function (): void {
     Log::spy();
 
     $this->post->update([
@@ -199,7 +199,7 @@ test('threads publisher recreates a missing image container before retrying publ
     Log::shouldNotHaveReceived('error');
 });
 
-test('threads publisher does not retry a missing media response from container creation', function () {
+test('threads publisher does not retry a missing media response from container creation', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -230,7 +230,7 @@ test('threads publisher does not retry a missing media response from container c
     expect($containerCreations)->toBe(1);
 });
 
-test('threads publisher stops after three missing media containers', function () {
+test('threads publisher stops after three missing media containers', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -281,7 +281,7 @@ test('threads publisher stops after three missing media containers', function ()
         ->and($publicationAttempts)->toBe(3);
 });
 
-test('threads publisher does not retry unrelated client errors', function () {
+test('threads publisher does not retry unrelated client errors', function (): void {
     $this->post->update([
         'media' => [[
             'id' => 'test-media-id',
@@ -327,7 +327,7 @@ test('threads publisher does not retry unrelated client errors', function () {
         ->and($publicationAttempts)->toBe(1);
 });
 
-test('threads publisher can publish video post', function () {
+test('threads publisher can publish video post', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -364,7 +364,7 @@ test('threads publisher can publish video post', function () {
     });
 });
 
-test('threads publisher can publish carousel', function () {
+test('threads publisher can publish carousel', function (): void {
     $mediaItems = [];
     for ($i = 0; $i < 3; $i++) {
         $mediaItems[] = [
@@ -402,7 +402,7 @@ test('threads publisher can publish carousel', function () {
     });
 });
 
-test('threads publisher waits for the final carousel container before publishing', function () {
+test('threads publisher waits for the final carousel container before publishing', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -471,7 +471,7 @@ test('threads publisher waits for the final carousel container before publishing
         ->and($finalStatusIndex)->toBeLessThan($publishIndex);
 });
 
-test('threads publisher recreates the complete carousel after a missing final container', function () {
+test('threads publisher recreates the complete carousel after a missing final container', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -539,7 +539,7 @@ test('threads publisher recreates the complete carousel after a missing final co
         ->and($publicationAttempts)->toBe(2);
 });
 
-test('threads publisher throws exception on api error', function () {
+test('threads publisher throws exception on api error', function (): void {
     Http::fake([
         'https://graph.threads.net/v1.0/123456789/threads' => Http::response([
             'error' => [
@@ -554,7 +554,7 @@ test('threads publisher throws exception on api error', function () {
         ->toThrow(Exception::class);
 });
 
-test('threads publisher throws token expired exception on auth error', function () {
+test('threads publisher throws token expired exception on auth error', function (): void {
     Http::fake([
         'https://graph.threads.net/v1.0/123456789/threads' => Http::response([
             'error' => [
@@ -569,7 +569,7 @@ test('threads publisher throws token expired exception on auth error', function 
         ->toThrow(TokenExpiredException::class);
 });
 
-test('threads publisher refreshes token when expired', function () {
+test('threads publisher refreshes token when expired', function (): void {
     $this->socialAccount->update(['token_expires_at' => now()->subHour()]);
 
     Http::fake([
@@ -601,7 +601,7 @@ test('threads publisher refreshes token when expired', function () {
     expect($this->socialAccount->access_token)->toBe('new-long-lived-token');
 });
 
-test('threads publisher throws TokenExpiredException when refresh_token is rejected', function () {
+test('threads publisher throws TokenExpiredException when refresh_token is rejected', function (): void {
     $this->socialAccount->update(['token_expires_at' => now()->subHour()]);
 
     Http::fake([
@@ -614,7 +614,7 @@ test('threads publisher throws TokenExpiredException when refresh_token is rejec
         ->toThrow(TokenExpiredException::class, 'Token is invalid');
 });
 
-test('threads publisher waits for media processing', function () {
+test('threads publisher waits for media processing', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -648,7 +648,7 @@ test('threads publisher waits for media processing', function () {
     expect($result['id'])->toBe('post-123456789');
 });
 
-test('threads publisher never publishes a checkpointed container twice', function () {
+test('threads publisher never publishes a checkpointed container twice', function (): void {
     $this->post->update(['error_context' => ['threads_workflow' => [
         'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Hello from Threads!'), []),
         'stage' => 'final_container',
@@ -669,7 +669,7 @@ test('threads publisher never publishes a checkpointed container twice', functio
     Http::assertSentCount(1);
 });
 
-test('threads publisher starts over when the checkpointed container belongs to other content', function () {
+test('threads publisher starts over when the checkpointed container belongs to other content', function (): void {
     $this->post->update(['error_context' => ['threads_workflow' => [
         'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('An older version of the post'), []),
         'stage' => 'final_container',
@@ -689,7 +689,7 @@ test('threads publisher starts over when the checkpointed container belongs to o
     Http::assertNotSent(fn ($request): bool => Str::contains($request->url(), 'container-old'));
 });
 
-test('threads publisher handles media processing error', function () {
+test('threads publisher handles media processing error', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -716,14 +716,14 @@ test('threads publisher handles media processing error', function () {
         ->toThrow(Exception::class, 'Threads media processing failed');
 });
 
-test('threads publisher throws exception for text post with null content', function () {
+test('threads publisher throws exception for text post with null content', function (): void {
     $this->post->update(['content' => null]);
 
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(Exception::class, 'Threads text posts require content');
 });
 
-test('threads publisher can publish image with null content', function () {
+test('threads publisher can publish image with null content', function (): void {
     $this->post->update([
         'content' => null,
         'media' => [
@@ -757,7 +757,7 @@ test('threads publisher can publish image with null content', function () {
     expect($result['id'])->toBe('media-123');
 });
 
-test('threads publisher stops creating carousel items when Threads rejects the first one', function () {
+test('threads publisher stops creating carousel items when Threads rejects the first one', function (): void {
     $mediaItems = [];
     for ($i = 0; $i < 3; $i++) {
         $mediaItems[] = [
@@ -786,7 +786,7 @@ test('threads publisher stops creating carousel items when Threads rejects the f
     Http::assertSentCount(1);
 });
 
-test('threads publisher sends capped alt text on single image container', function () {
+test('threads publisher sends capped alt text on single image container', function (): void {
     $longAlt = str_repeat('a', 1500);
 
     $this->post->update([
@@ -828,7 +828,7 @@ test('threads publisher sends capped alt text on single image container', functi
     });
 });
 
-test('threads publisher omits alt_text from single image container when no alt text is set', function () {
+test('threads publisher omits alt_text from single image container when no alt text is set', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -864,7 +864,7 @@ test('threads publisher omits alt_text from single image container when no alt t
     });
 });
 
-test('threads publisher sends alt text on image and video carousel children', function () {
+test('threads publisher sends alt text on image and video carousel children', function (): void {
     $imageAlt = str_repeat('x', 1500);
 
     $this->post->update([
@@ -924,7 +924,7 @@ test('threads publisher sends alt text on image and video carousel children', fu
     });
 });
 
-test('threads publisher sends alt text on a single video container', function () {
+test('threads publisher sends alt text on a single video container', function (): void {
     $this->post->update([
         'media' => [
             [
@@ -964,7 +964,7 @@ test('threads publisher sends alt text on a single video container', function ()
     });
 });
 
-test('threads publisher can publish video with null content', function () {
+test('threads publisher can publish video with null content', function (): void {
     $this->post->update([
         'content' => null,
         'media' => [
@@ -998,7 +998,7 @@ test('threads publisher can publish video with null content', function () {
     expect($result['id'])->toBe('video-123');
 });
 
-test('threads publisher keeps links intact', function () {
+test('threads publisher keeps links intact', function (): void {
 
     $this->post->update(['content' => 'New post: https://acme.com/blog']);
 
@@ -1030,7 +1030,7 @@ function fakeThreadsContainerFlow(): void
     ]);
 }
 
-test('a ghost post is a text container flagged as ghost and nothing else', function () {
+test('a ghost post is a text container flagged as ghost and nothing else', function (): void {
     $this->post->update([
         'content_type' => ContentType::ThreadsGhostPost,
         'meta' => ['topic_tag' => 'laravel'],
@@ -1045,7 +1045,7 @@ test('a ghost post is a text container flagged as ghost and nothing else', funct
         && ! array_key_exists('topic_tag', $request->data()));
 });
 
-test('a ghost post with media fails before calling threads', function () {
+test('a ghost post with media fails before calling threads', function (): void {
     $this->post->update(['content_type' => ContentType::ThreadsGhostPost]);
     $this->post->update(['media' => [['id' => 'm', 'type' => 'image', 'path' => 'm.jpg', 'url' => 'https://example.com/m.jpg', 'mime_type' => 'image/jpeg']]]);
     Http::fake();
@@ -1054,7 +1054,7 @@ test('a ghost post with media fails before calling threads', function () {
     Http::assertNothingSent();
 });
 
-test('a ghost post without text fails before calling threads', function () {
+test('a ghost post without text fails before calling threads', function (): void {
     $this->post->update(['content_type' => ContentType::ThreadsGhostPost]);
     $this->post->update(['content' => null]);
     Http::fake();
@@ -1063,7 +1063,7 @@ test('a ghost post without text fails before calling threads', function () {
     Http::assertNothingSent();
 });
 
-test('the threads topic tag reaches the text container without its hash', function () {
+test('the threads topic tag reaches the text container without its hash', function (): void {
     $this->post->update(['meta' => ['topic_tag' => '#laravel']]);
     fakeThreadsContainerFlow();
 
@@ -1074,7 +1074,7 @@ test('the threads topic tag reaches the text container without its hash', functi
         && ! array_key_exists('is_ghost_post', $request->data()));
 });
 
-test('the threads topic tag reaches an image container', function () {
+test('the threads topic tag reaches an image container', function (): void {
     $this->post->update(['media' => [['id' => 'm', 'type' => 'image', 'path' => 'm.jpg', 'url' => 'https://example.com/m.jpg', 'mime_type' => 'image/jpeg']]]);
     $this->post->update(['meta' => ['topic_tag' => 'laravel']]);
     fakeThreadsContainerFlow();
@@ -1085,7 +1085,7 @@ test('the threads topic tag reaches an image container', function () {
         && data_get($request->data(), 'topic_tag') === 'laravel');
 });
 
-test('the threads topic tag reaches the carousel container and never its children', function () {
+test('the threads topic tag reaches the carousel container and never its children', function (): void {
     $this->post->update(['media' => [
         ['id' => 'a', 'type' => 'image', 'path' => 'a.jpg', 'url' => 'https://example.com/a.jpg', 'mime_type' => 'image/jpeg'],
         ['id' => 'b', 'type' => 'image', 'path' => 'b.jpg', 'url' => 'https://example.com/b.jpg', 'mime_type' => 'image/jpeg'],
@@ -1101,7 +1101,7 @@ test('the threads topic tag reaches the carousel container and never its childre
         && array_key_exists('topic_tag', $request->data()));
 });
 
-test('a threads post without a topic sends only text', function () {
+test('a threads post without a topic sends only text', function (): void {
     fakeThreadsContainerFlow();
 
     $this->publisher->publish($this->post);
@@ -1110,7 +1110,7 @@ test('a threads post without a topic sends only text', function () {
         && array_keys($request->data()) === ['media_type', 'text', 'access_token']);
 });
 
-test('a ghost post with a link is published as a ghost text container', function () {
+test('a ghost post with a link is published as a ghost text container', function (): void {
     $this->post->update(['content_type' => ContentType::ThreadsGhostPost]);
     $this->post->update(['content' => 'Read https://example.com/article']);
     fakeThreadsContainerFlow();
@@ -1123,7 +1123,7 @@ test('a ghost post with a link is published as a ghost text container', function
         && str_contains((string) data_get($request->data(), 'text'), 'https://example.com/article'));
 });
 
-test('a text post waits for its container before publishing and recreates it when threads cannot find it', function () {
+test('a text post waits for its container before publishing and recreates it when threads cannot find it', function (): void {
     $this->post->update(['content_type' => ContentType::ThreadsGhostPost]);
     $base = config('trypost.platforms.threads.graph_api');
     $containerCreations = 0;
@@ -1166,7 +1166,7 @@ test('a text post waits for its container before publishing and recreates it whe
         ->and(array_slice($requestOrder, 0, 3))->toBe(['create', 'status', 'publish']);
 });
 
-test('a threads poll is a text container carrying its choices as option_a to option_d', function () {
+test('a threads poll is a text container carrying its choices as option_a to option_d', function (): void {
     $this->post->update([
         'content' => 'Tabs or spaces?',
         'content_type' => ContentType::ThreadsPoll,
@@ -1183,7 +1183,7 @@ test('a threads poll is a text container carrying its choices as option_a to opt
         && json_decode((string) data_get($request->data(), 'poll_attachment'), true) === ['option_a' => 'Tabs', 'option_b' => 'Spaces', 'option_c' => 'Both']);
 });
 
-test('a threads poll that cannot go fails before calling threads', function (array $changes, string $message) {
+test('a threads poll that cannot go fails before calling threads', function (array $changes, string $message): void {
     $this->post->update([
         'content' => 'Tabs or spaces?',
         'content_type' => ContentType::ThreadsPoll,
@@ -1201,7 +1201,7 @@ test('a threads poll that cannot go fails before calling threads', function (arr
     'no question' => [['content' => ''], 'posts.form.poll.question_required'],
 ]);
 
-test('a threads poll with four choices sends option_a to option_d', function () {
+test('a threads poll with four choices sends option_a to option_d', function (): void {
     $this->post->update([
         'content' => 'Pick a color',
         'content_type' => ContentType::ThreadsPoll,
@@ -1275,7 +1275,7 @@ function connectedBeforeRepliesPermission(SocialAccount $account): void
     $account->update(['scopes' => ['threads_basic', 'threads_content_publish', 'threads_manage_insights']]);
 }
 
-test('a threads thread publishes each reply under the post before it, with the topic on the first post only', function () {
+test('a threads thread publishes each reply under the post before it, with the topic on the first post only', function (): void {
     $this->post->update([
         'content' => 'First',
         'meta' => ['topic_tag' => 'laravel', 'thread_replies' => ['Second', ['text' => 'Third', 'media' => []]]],
@@ -1294,7 +1294,7 @@ test('a threads thread publishes each reply under the post before it, with the t
         ->and(threadsContainersSent()->pluck('topic_tag')->all())->toBe(['laravel', null, null]);
 });
 
-test('a threads reply carries its own single media item', function (array $media, array $expected) {
+test('a threads reply carries its own single media item', function (array $media, array $expected): void {
     $this->post->update([
         'content' => 'First',
         'meta' => ['thread_replies' => [['text' => 'Look', 'media' => [$media]]]],
@@ -1312,7 +1312,7 @@ test('a threads reply carries its own single media item', function (array $media
     ],
 ]);
 
-test('a threads reply with several images is a carousel under the post before it', function () {
+test('a threads reply with several images is a carousel under the post before it', function (): void {
     $this->post->update([
         'content' => 'First',
         'meta' => ['thread_replies' => [['text' => 'Look', 'media' => [threadsImage('a'), threadsImage('b')]]]],
@@ -1335,7 +1335,7 @@ test('a threads reply with several images is a carousel under the post before it
         ]);
 });
 
-test('a threads carousel reply is not published with missing media when one item fails', function (array $body, int $status) {
+test('a threads carousel reply is not published with missing media when one item fails', function (array $body, int $status): void {
     $this->post->update([
         'content' => 'First',
         'meta' => ['thread_replies' => [['text' => 'Look', 'media' => [threadsImage('a'), threadsImage('b'), threadsImage('c')]]]],
@@ -1360,7 +1360,7 @@ test('a threads carousel reply is not published with missing media when one item
     'missing container id' => [[], 200],
 ]);
 
-test('a threads reply poll is a text reply carrying its choices', function () {
+test('a threads reply poll is a text reply carrying its choices', function (): void {
     $this->post->update([
         'content' => 'First',
         'meta' => ['thread_replies' => [['text' => 'Tabs or spaces?', 'media' => [], 'poll' => ['options' => ['Tabs', 'Spaces']]]]],
@@ -1375,7 +1375,7 @@ test('a threads reply poll is a text reply carrying its choices', function () {
         ->and(json_decode((string) data_get($reply, 'poll_attachment'), true))->toBe(['option_a' => 'Tabs', 'option_b' => 'Spaces']);
 });
 
-test('a threads thread resumes after the posts already live', function () {
+test('a threads thread resumes after the posts already live', function (): void {
     $this->post->update([
         'content' => 'First',
         'meta' => ['thread_replies' => ['Second', 'Third']],
@@ -1394,7 +1394,7 @@ test('a threads thread resumes after the posts already live', function () {
         ->and($result['thread_reply_ids'])->toBe(['previous-reply', 'post-1']);
 });
 
-test('a threads reply refused by threads keeps the live post checkpointed for the retry', function () {
+test('a threads reply refused by threads keeps the live post checkpointed for the retry', function (): void {
     $this->post->update([
         'content' => 'First',
         'meta' => ['thread_replies' => ['Second']],
@@ -1412,7 +1412,7 @@ test('a threads reply refused by threads keeps the live post checkpointed for th
         ->and(data_get($progress, '0.id'))->toBe('post-1');
 });
 
-test('a threads thread on an account without the replies permission fails before calling threads', function () {
+test('a threads thread on an account without the replies permission fails before calling threads', function (): void {
     connectedBeforeRepliesPermission($this->socialAccount);
     $this->post->update(['meta' => ['thread_replies' => ['Second']]]);
     Http::fake();
@@ -1422,14 +1422,14 @@ test('a threads thread on an account without the replies permission fails before
     Http::assertNothingSent();
 });
 
-test('a single threads post on an account without the replies permission still publishes', function () {
+test('a single threads post on an account without the replies permission still publishes', function (): void {
     connectedBeforeRepliesPermission($this->socialAccount);
     fakeThreadsContainerFlow();
 
     expect($this->publisher->publish($this->post->fresh())['id'])->toBe('post-1');
 });
 
-test('omitting the replies scope from the install config blocks thread replies but allows single posts', function () {
+test('omitting the replies scope from the install config blocks thread replies but allows single posts', function (): void {
     config(['trypost.platforms.threads.scopes' => ['threads_basic', 'threads_content_publish', 'threads_manage_insights']]);
     $this->post->update(['meta' => ['thread_replies' => ['Second']]]);
     fakeThreadsContainerFlow();
@@ -1443,7 +1443,7 @@ test('omitting the replies scope from the install config blocks thread replies b
     expect($this->publisher->publish($this->post->fresh())['id'])->toBe('post-1');
 });
 
-test('a threads ghost post with replies fails before calling threads', function () {
+test('a threads ghost post with replies fails before calling threads', function (): void {
     $this->post->update([
         'content_type' => ContentType::ThreadsGhostPost,
         'meta' => ['thread_replies' => ['Second']],
@@ -1455,7 +1455,7 @@ test('a threads ghost post with replies fails before calling threads', function 
     Http::assertNothingSent();
 });
 
-test('a threads reply with the same text as the post before it gets its own container', function () {
+test('a threads reply with the same text as the post before it gets its own container', function (): void {
     $this->post->update([
         'content' => 'Same',
         'meta' => ['thread_replies' => ['Same']],
@@ -1466,7 +1466,7 @@ test('a threads reply with the same text as the post before it gets its own cont
         ->and(threadsContainersSent()->pluck('reply_to_id')->all())->toBe([null, 'post-1']);
 });
 
-test('a resumed threads container is read once and released again while it is still processing', function () {
+test('a resumed threads container is read once and released again while it is still processing', function (): void {
     $this->post->update(['error_context' => ['threads_workflow' => [
         'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Hello from Threads!'), []),
         'stage' => 'final_container',
@@ -1481,7 +1481,7 @@ test('a resumed threads container is read once and released again while it is st
     Http::assertSentCount(1);
 });
 
-test('a resumed threads container already published is published again for the id of its post', function () {
+test('a resumed threads container already published is published again for the id of its post', function (): void {
     $this->post->update(['error_context' => ['threads_workflow' => [
         'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Hello from Threads!'), []),
         'stage' => 'final_container',
@@ -1498,7 +1498,7 @@ test('a resumed threads container already published is published again for the i
         ->and(threadsContainersSent())->toBeEmpty();
 });
 
-test('a resumed threads container that reports ERROR fails and is marked not sent', function (array $mark) {
+test('a resumed threads container that reports ERROR fails and is marked not sent', function (array $mark): void {
     $workflow = [
         'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Hello from Threads!'), []),
         'stage' => 'final_container',
@@ -1519,7 +1519,7 @@ test('a resumed threads container that reports ERROR fails and is marked not sen
     'checkpointed before the publish mark' => [[]],
 ]);
 
-test('an expired threads container is replaced by a new one', function () {
+test('an expired threads container is replaced by a new one', function (): void {
     $this->post->update(['error_context' => ['threads_workflow' => [
         'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Hello from Threads!'), []),
         'stage' => 'final_container',
@@ -1540,7 +1540,7 @@ test('an expired threads container is replaced by a new one', function () {
         && data_get($request->data(), 'creation_id') === 'container-old');
 });
 
-test('a resumed threads carousel waits on its children and creates the carousel once', function () {
+test('a resumed threads carousel waits on its children and creates the carousel once', function (): void {
     $this->post->update([
         'content' => 'Look',
         'media' => [threadsImage('a'), threadsImage('b')],
@@ -1566,7 +1566,7 @@ test('a resumed threads carousel waits on its children and creates the carousel 
     Http::assertSent(fn ($request): bool => Str::contains($request->url(), '/child-2'));
 });
 
-test('a lost connection while reading the threads container keeps waiting for it', function () {
+test('a lost connection while reading the threads container keeps waiting for it', function (): void {
     $base = config('trypost.platforms.threads.graph_api');
     Http::fake([
         "{$base}/123456789/threads" => Http::response(['id' => 'container-123']),
@@ -1579,7 +1579,7 @@ test('a lost connection while reading the threads container keeps waiting for it
         ->and(data_get($pending->context, 'threads_workflow.container_id'))->toBe('container-123');
 });
 
-test('a threads container read refused for the token fails at once instead of waiting', function () {
+test('a threads container read refused for the token fails at once instead of waiting', function (): void {
     $base = config('trypost.platforms.threads.graph_api');
     Http::fake([
         "{$base}/123456789/threads" => Http::response(['id' => 'container-123']),
@@ -1590,7 +1590,7 @@ test('a threads container read refused for the token fails at once instead of wa
     Http::assertSentCount(2);
 });
 
-test('a threads server error while reading the container keeps waiting for it', function () {
+test('a threads server error while reading the container keeps waiting for it', function (): void {
     $base = config('trypost.platforms.threads.graph_api');
     Http::fake([
         "{$base}/123456789/threads" => Http::response(['id' => 'container-123']),
@@ -1602,7 +1602,7 @@ test('a threads server error while reading the container keeps waiting for it', 
     expect($this->publisher->publish($this->post)['id'])->toBe('post-123');
 });
 
-test('a resumed threads container Threads no longer has is replaced by a new one', function () {
+test('a resumed threads container Threads no longer has is replaced by a new one', function (): void {
     $this->post->update(['error_context' => ['threads_workflow' => [
         'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Hello from Threads!'), []),
         'stage' => 'final_container',
@@ -1621,7 +1621,7 @@ test('a resumed threads container Threads no longer has is replaced by a new one
         ->and(data_get($this->post->fresh()->error_context, 'threads_workflow.container_id'))->toBe('container-new');
 });
 
-test('a threads carousel whose children are still processing is released with its children checkpointed', function () {
+test('a threads carousel whose children are still processing is released with its children checkpointed', function (): void {
     $this->post->update(['content' => 'Look', 'media' => [threadsImage('a'), threadsImage('b')]]);
     $base = config('trypost.platforms.threads.graph_api');
     Http::fake([
@@ -1638,7 +1638,7 @@ test('a threads carousel whose children are still processing is released with it
         ]);
 });
 
-test('a threads reply already published before the job stopped is not published again', function () {
+test('a threads reply already published before the job stopped is not published again', function (): void {
     $this->post->update([
         'content' => 'First',
         'meta' => ['thread_replies' => ['Second']],
@@ -1659,7 +1659,7 @@ test('a threads reply already published before the job stopped is not published 
     Http::assertSentCount(1);
 });
 
-test('a threads checkpoint without its container cannot be resumed', function () {
+test('a threads checkpoint without its container cannot be resumed', function (): void {
     $this->post->update(['error_context' => ['threads_workflow' => [
         'segment' => PublishCheckpoint::threadsSegment(ThreadProgress::hash('Hello from Threads!'), []),
         'stage' => 'final_container',
@@ -1671,7 +1671,7 @@ test('a threads checkpoint without its container cannot be resumed', function ()
     Http::assertNothingSent();
 });
 
-test('a threads publish whose answer is lost waits on the same container', function (Closure $answer) {
+test('a threads publish whose answer is lost waits on the same container', function (Closure $answer): void {
     $base = config('trypost.platforms.threads.graph_api');
     Http::fake([
         "{$base}/123456789/threads" => Http::response(['id' => 'container-123']),
@@ -1688,7 +1688,7 @@ test('a threads publish whose answer is lost waits on the same container', funct
     'server error' => fn (): Closure => fn () => Http::response(['error' => ['message' => 'Unavailable']], 503),
 ]);
 
-test('a resumed threads carousel waits for its new carousel container in the job', function () {
+test('a resumed threads carousel waits for its new carousel container in the job', function (): void {
     $this->post->update([
         'content' => 'Look',
         'media' => [threadsImage('a'), threadsImage('b')],
@@ -1710,7 +1710,7 @@ test('a resumed threads carousel waits for its new carousel container in the job
     expect($this->publisher->publish($this->post->fresh())['id'])->toBe('post-1');
 });
 
-test('a threads post whose topic changed since the last attempt starts a new container', function () {
+test('a threads post whose topic changed since the last attempt starts a new container', function (): void {
     $this->post->update([
         'meta' => ['topic_tag' => 'laravel'],
         'error_context' => ['threads_workflow' => [

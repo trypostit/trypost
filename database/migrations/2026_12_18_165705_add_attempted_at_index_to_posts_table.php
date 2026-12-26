@@ -14,14 +14,14 @@ return new class extends Migration
 
     public function up(): void
     {
-        Schema::table('posts', function (Blueprint $table) {
+        Schema::table('posts', function (Blueprint $table): void {
             $table->rawIndex('social_account_id, (coalesce(submitted_at, published_at, publication_updated_at))', self::INDEX)->online();
         });
     }
 
     public function down(): void
     {
-        Schema::table('posts', function (Blueprint $table) {
+        Schema::table('posts', function (Blueprint $table): void {
             $table->dropIndex(self::INDEX);
         });
     }

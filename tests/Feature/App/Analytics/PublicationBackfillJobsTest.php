@@ -63,7 +63,7 @@ function bindPublicationPage(PublicationPage $page): void
     app()->instance(PublicationHistoryCollectorFactory::class, $factory);
 }
 
-test('publication jobs are provider limited and account overlap protected', function () {
+test('publication jobs are provider limited and account overlap protected', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $backfill = new BackfillAccountPublications($account->id, fake()->uuid());
     $discovery = new DiscoverAccountPublications($account->id, fake()->uuid());
@@ -79,7 +79,7 @@ test('publication jobs are provider limited and account overlap protected', func
         ->and($discovery->middleware()[1])->toBeInstanceOf(WithoutOverlapping::class);
 });
 
-test('discovery dispatcher loads sync states once for all accounts in a page', function () {
+test('discovery dispatcher loads sync states once for all accounts in a page', function (): void {
     $accounts = SocialAccount::factory()->instagram()->count(3)->create();
 
     foreach ($accounts as $account) {
@@ -107,7 +107,7 @@ test('discovery dispatcher loads sync states once for all accounts in a page', f
     expect($stateReads)->toHaveCount(1);
 });
 
-test('discovery dispatcher resumes failed backfill before incremental discovery', function () {
+test('discovery dispatcher resumes failed backfill before incremental discovery', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     AnalyticsSyncState::factory()->forAccount($account)->create([
         'collector' => SyncCollector::PublicationBackfill,
@@ -126,7 +126,7 @@ test('discovery dispatcher resumes failed backfill before incremental discovery'
     Bus::assertNotDispatched(DiscoverAccountPublications::class);
 });
 
-test('daily discovery does not retry a backfill rejected for missing permission', function () {
+test('daily discovery does not retry a backfill rejected for missing permission', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     AnalyticsSyncState::factory()->forAccount($account)->create([
         'collector' => SyncCollector::PublicationBackfill,
@@ -144,7 +144,7 @@ test('daily discovery does not retry a backfill rejected for missing permission'
     Bus::assertNotDispatched(DiscoverAccountPublications::class);
 });
 
-test('daily discovery recovers stale bootstraps, bootstraps channels never bootstrapped and leaves delayed retries alone', function () {
+test('daily discovery recovers stale bootstraps, bootstraps channels never bootstrapped and leaves delayed retries alone', function (): void {
     $stalePending = SocialAccount::factory()->instagram()->create();
     $staleRunning = SocialAccount::factory()->instagram()->create();
     $publicMastodon = SocialAccount::factory()->mastodon()->create(['scopes' => ['read:accounts', 'write:statuses']]);
@@ -187,7 +187,7 @@ test('daily discovery recovers stale bootstraps, bootstraps channels never boots
     Bus::assertNotDispatched(BackfillAccountPublications::class);
 });
 
-test('bootstrap creates separate backfill and discovery states and dispatches the first page', function () {
+test('bootstrap creates separate backfill and discovery states and dispatches the first page', function (): void {
     Bus::fake();
     CarbonImmutable::setTestNow('2026-09-23 10:00:00 UTC');
     $account = SocialAccount::factory()->instagram()->create();
@@ -205,7 +205,7 @@ test('bootstrap creates separate backfill and discovery states and dispatches th
     Bus::assertDispatched(BackfillAccountPublications::class, fn ($job): bool => $job->socialAccountId === $account->id && $job->syncStateId === $backfill->id);
 });
 
-test('discovery restarts a public-only Mastodon backfill when its existing grant can read privately again', function () {
+test('discovery restarts a public-only Mastodon backfill when its existing grant can read privately again', function (): void {
     $publicScopes = ['read:accounts', 'write:statuses', 'write:media'];
     $account = SocialAccount::factory()->mastodon()->create(['scopes' => ['read', 'write']]);
     $backfill = AnalyticsSyncState::factory()->forAccount($account)->create([
@@ -229,7 +229,7 @@ test('discovery restarts a public-only Mastodon backfill when its existing grant
     Bus::assertDispatched(BackfillAccountPublications::class, fn ($job): bool => $job->syncStateId === $backfill->id);
 });
 
-test('bootstrap resumes a failed backfill from its last committed cursor', function () {
+test('bootstrap resumes a failed backfill from its last committed cursor', function (): void {
     Bus::fake();
     $account = SocialAccount::factory()->x()->create();
     $state = AnalyticsSyncState::factory()->create([
@@ -250,7 +250,7 @@ test('bootstrap resumes a failed backfill from its last committed cursor', funct
     Bus::assertDispatched(BackfillAccountPublications::class, fn ($job): bool => $job->syncStateId === $state->id);
 });
 
-test('re-authorizing the same account starts incremental discovery without restarting complete backfill', function () {
+test('re-authorizing the same account starts incremental discovery without restarting complete backfill', function (): void {
     Bus::fake();
     $account = SocialAccount::factory()->x()->create();
     $backfill = AnalyticsSyncState::factory()->forAccount($account)->create([
@@ -269,7 +269,7 @@ test('re-authorizing the same account starts incremental discovery without resta
     Bus::assertDispatched(DiscoverAccountPublications::class, fn ($job): bool => $job->syncStateId === $discovery->id);
 });
 
-test('x backfill completes when the provider exhausts history regardless of the row count', function (int $previousReadCount) {
+test('x backfill completes when the provider exhausts history regardless of the row count', function (int $previousReadCount): void {
     config()->set('trypost.analytics.x_backfill_limit', 900);
     Bus::fake();
     $account = SocialAccount::factory()->x()->create();
@@ -294,7 +294,7 @@ test('x backfill completes when the provider exhausts history regardless of the 
     'on the last page the budget allows' => [895],
 ]);
 
-test('x backfill counts provider rows that the collector skips toward the read budget', function (bool $withRootPost) {
+test('x backfill counts provider rows that the collector skips toward the read budget', function (bool $withRootPost): void {
     Bus::fake();
     $account = SocialAccount::factory()->x()->create();
     $state = AnalyticsSyncState::factory()->create([
@@ -316,7 +316,7 @@ test('x backfill counts provider rows that the collector skips toward the read b
     'replies only' => [false],
 ]);
 
-test('x backfill stops at its limit and counts the rows it skipped', function () {
+test('x backfill stops at its limit and counts the rows it skipped', function (): void {
     config()->set([
         'trypost.analytics.x_backfill_limit' => 50,
         'trypost.external_posts.import_limit' => 0,
@@ -350,7 +350,7 @@ test('x backfill stops at its limit and counts the rows it skipped', function ()
     Bus::assertNotDispatched(BackfillAccountPublications::class);
 });
 
-test('x backfill only requests the remaining rows when resuming a page', function () {
+test('x backfill only requests the remaining rows when resuming a page', function (): void {
     config()->set('trypost.analytics.x_backfill_limit', 106);
     Bus::fake([BackfillAccountPublications::class, CollectPublicationMetrics::class]);
     $account = SocialAccount::factory()->x()->create();
@@ -378,7 +378,7 @@ test('x backfill only requests the remaining rows when resuming a page', functio
     Bus::assertNotDispatched(BackfillAccountPublications::class);
 });
 
-test('x backfill follows another page while the budget can cover it', function (string $limit, array $pageSizes) {
+test('x backfill follows another page while the budget can cover it', function (string $limit, array $pageSizes): void {
     $config = configWith('trypost', ['X_PUBLICATION_BACKFILL_LIMIT' => $limit]);
     config()->set('trypost.analytics', data_get($config, 'analytics'));
     Bus::fake([BackfillAccountPublications::class, CollectPublicationMetrics::class]);
@@ -409,7 +409,7 @@ test('x backfill follows another page while the budget can cover it', function (
     'minimum page size at the end of the timeline' => ['11', ['11', '5']],
 ]);
 
-test('an X backfill keeps its read reservation when saving the page fails', function () {
+test('an X backfill keeps its read reservation when saving the page fails', function (): void {
     config()->set('trypost.analytics.x_backfill_limit', 5);
     Bus::fake();
     $account = SocialAccount::factory()->x()->create();
@@ -433,7 +433,7 @@ test('an X backfill keeps its read reservation when saving the page fails', func
         ->checkpoint->toMatchArray(['read_count' => 5])->not->toHaveKey('reserved_reads');
 });
 
-test('an X backfill keeps the reservation after an unconfirmed connection failure', function () {
+test('an X backfill keeps the reservation after an unconfirmed connection failure', function (): void {
     config()->set('trypost.analytics.x_backfill_limit', 12);
     Bus::fake();
     $account = SocialAccount::factory()->x()->create();
@@ -451,7 +451,7 @@ test('an X backfill keeps the reservation after an unconfirmed connection failur
     Bus::assertDispatchedTimes(BackfillAccountPublications::class, 1);
 });
 
-test('an X backfill can reuse its reservation after a rejected timeline request', function (int $status, string $category) {
+test('an X backfill can reuse its reservation after a rejected timeline request', function (int $status, string $category): void {
     config()->set('trypost.analytics.x_backfill_limit', 5);
     Bus::fake();
     $account = SocialAccount::factory()->x()->create();
@@ -473,7 +473,7 @@ test('an X backfill can reuse its reservation after a rejected timeline request'
     'provider unavailable' => [503, 'transient'],
 ]);
 
-test('a late provider rejection cannot release the read reservation of another X backfill attempt', function () {
+test('a late provider rejection cannot release the read reservation of another X backfill attempt', function (): void {
     config()->set('trypost.analytics.x_backfill_limit', 105);
     Bus::fake();
     $account = SocialAccount::factory()->x()->create();
@@ -501,7 +501,7 @@ test('a late provider rejection cannot release the read reservation of another X
         ->checkpoint->toBe(['cursor' => null, 'revision' => $first['revision'] + 1, 'read_count' => 101]);
 });
 
-test('x backfill closes without a provider call when its remaining budget is too small', function (string $limit, int $seenCount) {
+test('x backfill closes without a provider call when its remaining budget is too small', function (string $limit, int $seenCount): void {
     $config = configWith('trypost', ['X_PUBLICATION_BACKFILL_LIMIT' => $limit]);
     config()->set('trypost.analytics', data_get($config, 'analytics'));
     $account = SocialAccount::factory()->x()->create();
@@ -534,7 +534,7 @@ test('x backfill closes without a provider call when its remaining budget is too
     'limit lowered during the backfill' => ['50', 100],
 ]);
 
-test('x backfill completes when its final allowed page reaches the history target', function () {
+test('x backfill completes when its final allowed page reaches the history target', function (): void {
     config()->set('trypost.analytics.x_backfill_limit', 5);
     Bus::fake([BackfillAccountPublications::class, CollectPublicationMetrics::class]);
     $account = SocialAccount::factory()->x()->create();
@@ -558,7 +558,7 @@ test('x backfill completes when its final allowed page reaches the history targe
     Bus::assertNotDispatched(BackfillAccountPublications::class);
 });
 
-test('x scheduled discovery keeps its overlap within the history read by a capped backfill', function () {
+test('x scheduled discovery keeps its overlap within the history read by a capped backfill', function (): void {
     config()->set([
         'trypost.analytics.x_backfill_limit' => 5,
         'trypost.analytics.discovery_overlap_hours' => 6,
@@ -602,7 +602,7 @@ test('x scheduled discovery keeps its overlap within the history read by a cappe
     Bus::assertNotDispatched(ImportExternalPostMedia::class);
 });
 
-test('x scheduled discovery starts when bootstrap was queued with backfill disabled', function (int $connectionAgeDays, bool $queuedBeforeDeploy = false) {
+test('x scheduled discovery starts when bootstrap was queued with backfill disabled', function (int $connectionAgeDays, bool $queuedBeforeDeploy = false): void {
     config()->set([
         'trypost.analytics.x_backfill_limit' => 0,
         'trypost.external_posts.import_limit' => 1,
@@ -655,7 +655,7 @@ test('x scheduled discovery starts when bootstrap was queued with backfill disab
     'job queued before deployment' => [0, true],
 ]);
 
-test('x reauthorization skips capped backfill and keeps incremental discovery independent of the cap', function () {
+test('x reauthorization skips capped backfill and keeps incremental discovery independent of the cap', function (): void {
     config()->set('trypost.analytics.x_backfill_limit', 0);
     Bus::fake([BackfillAccountPublications::class, DiscoverAccountPublications::class]);
     $account = SocialAccount::factory()->x()->create();
@@ -677,7 +677,7 @@ test('x reauthorization skips capped backfill and keeps incremental discovery in
     Http::assertSent(fn (Request $request): bool => Uri::of($request->url())->query()->get('max_results') === '100');
 });
 
-test('scheduled discovery still paginates and imports Sent for an X channel backfilled before deployment', function () {
+test('scheduled discovery still paginates and imports Sent for an X channel backfilled before deployment', function (): void {
     config()->set([
         'trypost.analytics.x_backfill_limit' => 0,
         'trypost.external_posts.import_limit' => 2,
@@ -726,7 +726,7 @@ test('scheduled discovery still paginates and imports Sent for an X channel back
     Bus::assertDispatchedTimes(ImportExternalPostMedia::class, 2);
 });
 
-test('restarting a terminal x backfill keeps the budget spent by a legacy checkpoint', function () {
+test('restarting a terminal x backfill keeps the budget spent by a legacy checkpoint', function (): void {
     $account = SocialAccount::factory()->x()->create();
     $state = AnalyticsSyncState::factory()->create([
         'social_account_id' => $account->id,
@@ -741,7 +741,7 @@ test('restarting a terminal x backfill keeps the budget spent by a legacy checkp
         ->and($state->fresh()->checkpoint)->toBe(['cursor' => null, 'revision' => 5, 'read_count' => 800]);
 });
 
-test('an X backfill releases its reservation when the connection never reached X', function (int $curlError) {
+test('an X backfill releases its reservation when the connection never reached X', function (int $curlError): void {
     config()->set('trypost.analytics.x_backfill_limit', 12);
     Bus::fake();
     $account = SocialAccount::factory()->x()->create();
@@ -765,7 +765,7 @@ test('an X backfill releases its reservation when the connection never reached X
     'TLS handshake failed' => [CURLE_SSL_CONNECT_ERROR],
 ]);
 
-test('pausing an X backfill mid-page charges its reservation when it resumes', function () {
+test('pausing an X backfill mid-page charges its reservation when it resumes', function (): void {
     config()->set('trypost.analytics.x_backfill_limit', 110);
     $account = SocialAccount::factory()->x()->create();
     $state = AnalyticsSyncState::factory()->forAccount($account)->create([
@@ -787,7 +787,7 @@ test('pausing an X backfill mid-page charges its reservation when it resumes', f
         ->and(AnalyticsPublication::query()->where('remote_id', 'read-before-pause')->exists())->toBeTrue();
 });
 
-test('an X backfill at the transient retry cap fails and releases only a reservation X never received', function (mixed $response, int $chargedReads) {
+test('an X backfill at the transient retry cap fails and releases only a reservation X never received', function (mixed $response, int $chargedReads): void {
     config()->set('trypost.analytics.x_backfill_limit', 12);
     Bus::fake();
     $account = SocialAccount::factory()->x()->create();
@@ -810,7 +810,7 @@ test('an X backfill at the transient retry cap fails and releases only a reserva
     'connection lost after the request was sent' => [fn () => Http::failedConnection(), 12],
 ]);
 
-test('the X backfill limit leaves other networks reading their history', function () {
+test('the X backfill limit leaves other networks reading their history', function (): void {
     config()->set('trypost.analytics.x_backfill_limit', 0);
     Bus::fake();
     $account = SocialAccount::factory()->instagram()->create();
@@ -828,7 +828,7 @@ test('the X backfill limit leaves other networks reading their history', functio
     Bus::assertDispatched(BackfillAccountPublications::class);
 });
 
-test('an X backfill releases its reservation when X refuses the timeline for good', function () {
+test('an X backfill releases its reservation when X refuses the timeline for good', function (): void {
     config()->set('trypost.analytics.x_backfill_limit', 50);
     Bus::fake();
     $account = SocialAccount::factory()->x()->create();
@@ -846,7 +846,7 @@ test('an X backfill releases its reservation when X refuses the timeline for goo
     Bus::assertNotDispatched(BackfillAccountPublications::class);
 });
 
-test('a capped X backfill keeps its discovery floor until it closes', function (?string $cursor, array $responses) {
+test('a capped X backfill keeps its discovery floor until it closes', function (?string $cursor, array $responses): void {
     config()->set([
         'trypost.analytics.x_backfill_limit' => 10,
         'trypost.external_posts.import_limit' => 0,
@@ -889,7 +889,7 @@ test('a capped X backfill keeps its discovery floor until it closes', function (
     'after an invalid cursor reset' => ['expired-cursor', [0, 10]],
 ]);
 
-test('retrying a partial X backfill keeps the discovery floor of its first run', function () {
+test('retrying a partial X backfill keeps the discovery floor of its first run', function (): void {
     Bus::fake([BackfillAccountPublications::class]);
     $account = SocialAccount::factory()->x()->create();
     $floor = now('UTC')->subDays(2)->startOfSecond()->toIso8601String();
@@ -905,7 +905,7 @@ test('retrying a partial X backfill keeps the discovery floor of its first run',
     Bus::assertDispatched(BackfillAccountPublications::class);
 });
 
-test('a capped X backfill resumed long after it was first queued discovers only from the resume', function () {
+test('a capped X backfill resumed long after it was first queued discovers only from the resume', function (): void {
     config()->set('trypost.analytics.x_backfill_limit', 0);
     $this->freezeTime();
     Bus::fake([BackfillAccountPublications::class, DiscoverAccountPublications::class]);
@@ -928,7 +928,7 @@ test('a capped X backfill resumed long after it was first queued discovers only 
         ->and($discovery->high_watermark_at?->equalTo(now()->startOfSecond()))->toBeTrue();
 });
 
-test('a capped X backfill keeps the start of a discovery that already has one', function () {
+test('a capped X backfill keeps the start of a discovery that already has one', function (): void {
     config()->set('trypost.analytics.x_backfill_limit', 0);
     Bus::fake([BackfillAccountPublications::class]);
     $account = SocialAccount::factory()->x()->create();
@@ -953,7 +953,7 @@ test('a capped X backfill keeps the start of a discovery that already has one', 
         ->and($discovery->fresh()->target_since?->equalTo($discoveryStart))->toBeTrue();
 });
 
-test('an invalid cursor reset keeps the provider limit and the private history markers', function () {
+test('an invalid cursor reset keeps the provider limit and the private history markers', function (): void {
     $account = SocialAccount::factory()->mastodon()->create();
     $watermark = now('UTC')->subDays(3)->startOfSecond()->toIso8601String();
     $state = AnalyticsSyncState::factory()->forAccount($account)->create([
@@ -978,7 +978,7 @@ test('an invalid cursor reset keeps the provider limit and the private history m
         ]);
 });
 
-test('bootstrapping a backfill outside X writes no discovery floor', function () {
+test('bootstrapping a backfill outside X writes no discovery floor', function (): void {
     Bus::fake([BackfillAccountPublications::class]);
     $account = SocialAccount::factory()->instagram()->create();
 
@@ -989,7 +989,7 @@ test('bootstrapping a backfill outside X writes no discovery floor', function ()
     Bus::assertDispatched(BackfillAccountPublications::class);
 });
 
-test('bootstrap leaves the checkpoint of a finished X backfill untouched', function () {
+test('bootstrap leaves the checkpoint of a finished X backfill untouched', function (): void {
     Bus::fake([BackfillAccountPublications::class, DiscoverAccountPublications::class]);
     $account = SocialAccount::factory()->x()->create();
     $checkpoint = ['cursor' => null, 'revision' => 3];
@@ -1004,7 +1004,7 @@ test('bootstrap leaves the checkpoint of a finished X backfill untouched', funct
     Bus::assertNotDispatched(BackfillAccountPublications::class);
 });
 
-test('a finished backfill gives a legacy discovery row its identity', function () {
+test('a finished backfill gives a legacy discovery row its identity', function (): void {
     Bus::fake();
     $account = SocialAccount::factory()->instagram()->create();
     $discovery = AnalyticsSyncState::factory()->create([
@@ -1021,7 +1021,7 @@ test('a finished backfill gives a legacy discovery row its identity', function (
     expect($discovery->fresh()->toArray())->toMatchArray(AnalyticsSyncState::identityFor($account));
 });
 
-test('a stored cursor that is not a provider token starts the backfill from the first page', function (mixed $cursor) {
+test('a stored cursor that is not a provider token starts the backfill from the first page', function (mixed $cursor): void {
     $account = SocialAccount::factory()->instagram()->create();
     $state = AnalyticsSyncState::factory()->forAccount($account)->create([
         'checkpoint' => ['cursor' => $cursor, 'revision' => 0],
@@ -1033,7 +1033,7 @@ test('a stored cursor that is not a provider token starts the backfill from the 
     'numeric' => [1234],
 ]);
 
-test('an X page started before read counts existed adds its rows to the legacy count', function () {
+test('an X page started before read counts existed adds its rows to the legacy count', function (): void {
     $account = SocialAccount::factory()->x()->create();
     $state = AnalyticsSyncState::factory()->forAccount($account)->create([
         'checkpoint' => ['cursor' => 'next-page', 'revision' => 1, 'seen_count' => 40],
@@ -1046,7 +1046,7 @@ test('an X page started before read counts existed adds its rows to the legacy c
         ->checkpoint->toMatchArray(['cursor' => 'older-page', 'read_count' => 42]);
 });
 
-test('a backfill job persists one page then advances its cursor and dispatches continuation', function () {
+test('a backfill job persists one page then advances its cursor and dispatches continuation', function (): void {
     Bus::fake();
     $account = SocialAccount::factory()->instagram()->create();
     $state = AnalyticsSyncState::factory()->create([
@@ -1070,7 +1070,7 @@ test('a backfill job persists one page then advances its cursor and dispatches c
     Bus::assertDispatched(BackfillAccountPublications::class, fn ($job): bool => $job->socialAccountId === $account->id && $job->syncStateId === $state->id);
 });
 
-test('a paused history backfill retains its cursor and resumes once the scope is available', function () {
+test('a paused history backfill retains its cursor and resumes once the scope is available', function (): void {
     Http::fake([
         config('trypost.platforms.tiktok.api').'/video/list/*' => Http::response([
             'data' => [
@@ -1124,7 +1124,7 @@ test('a paused history backfill retains its cursor and resumes once the scope is
     Http::assertSent(fn ($request): bool => data_get($request->data(), 'cursor') === 1234);
 });
 
-test('bootstrapping an account without history permissions leaves its backfill paused without dispatching it', function () {
+test('bootstrapping an account without history permissions leaves its backfill paused without dispatching it', function (): void {
     config(['trypost.platforms.tiktok.scopes' => ['user.info.basic', 'video.publish', 'video.upload']]);
     $account = SocialAccount::factory()->tiktok()->create();
     Bus::fake();
@@ -1136,7 +1136,7 @@ test('bootstrapping an account without history permissions leaves its backfill p
     Bus::assertNotDispatched(BackfillAccountPublications::class);
 });
 
-test('a publication page resolves the account identity once for every post', function () {
+test('a publication page resolves the account identity once for every post', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $state = AnalyticsSyncState::factory()->create([
         'social_account_id' => $account->id,
@@ -1159,7 +1159,7 @@ test('a publication page resolves the account identity once for every post', fun
     expect(AnalyticsPublication::query()->where('social_account_key', $account->id)->count())->toBe(2);
 });
 
-test('backfill records truthful terminal coverage and initializes discovery high water', function (PublicationPage $page, SyncStatus $expectedStatus, ?string $reason) {
+test('backfill records truthful terminal coverage and initializes discovery high water', function (PublicationPage $page, SyncStatus $expectedStatus, ?string $reason): void {
     Bus::fake();
     $account = SocialAccount::factory()->mastodon()->create();
     $state = AnalyticsSyncState::factory()->create([
@@ -1183,7 +1183,7 @@ test('backfill records truthful terminal coverage and initializes discovery high
     'partial permission' => [new PublicationPage([], null, true, false, 'mastodon_reconnect_for_private_history'), SyncStatus::Partial, 'mastodon_reconnect_for_private_history'],
 ]);
 
-test('reaching the 365 day target stops pagination even when the provider has another cursor', function () {
+test('reaching the 365 day target stops pagination even when the provider has another cursor', function (): void {
     Bus::fake();
     $account = SocialAccount::factory()->instagram()->create();
     $target = CarbonImmutable::parse('2025-09-23', 'UTC');
@@ -1203,7 +1203,7 @@ test('reaching the 365 day target stops pagination even when the provider has an
     Bus::assertNotDispatched(BackfillAccountPublications::class);
 });
 
-test('a limited page still advances to older pages and preserves its coverage warning', function () {
+test('a limited page still advances to older pages and preserves its coverage warning', function (): void {
     $account = SocialAccount::factory()->mastodon()->create();
     $state = AnalyticsSyncState::factory()->create([
         'social_account_id' => $account->id,
@@ -1228,7 +1228,7 @@ test('a limited page still advances to older pages and preserves its coverage wa
         ->and(AnalyticsPublication::query()->where('remote_id', 'older-post')->exists())->toBeTrue();
 });
 
-test('an unordered provider keeps paging even when a publication lands on the cutoff', function () {
+test('an unordered provider keeps paging even when a publication lands on the cutoff', function (): void {
     Bus::fake();
     $account = SocialAccount::factory()->create(['platform' => Platform::Pinterest]);
     $target = CarbonImmutable::parse('2025-09-23', 'UTC');
@@ -1251,7 +1251,7 @@ test('an unordered provider keeps paging even when a publication lands on the cu
     Bus::assertDispatched(BackfillAccountPublications::class);
 });
 
-test('a stale page can reconcile facts but cannot move the current cursor backwards', function () {
+test('a stale page can reconcile facts but cannot move the current cursor backwards', function (): void {
     $account = SocialAccount::factory()->x()->create();
     $state = AnalyticsSyncState::factory()->create([
         'social_account_id' => $account->id,
@@ -1289,7 +1289,7 @@ function bindFailingPublicationPage(SocialAccount $account, Throwable $failure):
     app()->instance(PublicationHistoryCollectorFactory::class, $factory);
 }
 
-test('a transient failure dispatches a delayed retry and preserves the cursor', function (Throwable $failure) {
+test('a transient failure dispatches a delayed retry and preserves the cursor', function (Throwable $failure): void {
     Bus::fake();
     Exceptions::fake();
     $account = SocialAccount::factory()->instagram()->create();
@@ -1317,7 +1317,7 @@ test('a transient failure dispatches a delayed retry and preserves the cursor', 
     'connection reset' => fn () => new ConnectionException('cURL error 56: Recv failure: Connection reset by peer'),
 ]);
 
-test('a rate limited failure waits for the provider retry time when it is later than the backoff', function () {
+test('a rate limited failure waits for the provider retry time when it is later than the backoff', function (): void {
     Bus::fake();
     $this->travelTo(CarbonImmutable::parse('2026-10-07 12:00:00', 'UTC'));
     $account = SocialAccount::factory()->instagram()->create();
@@ -1338,7 +1338,7 @@ test('a rate limited failure waits for the provider retry time when it is later 
         && data_get($context, 'retry_at') === CarbonImmutable::now('UTC')->addSeconds(1200)->toIso8601String())->once();
 });
 
-test('a provider retry time beyond the end of the day is capped at the end of the day', function () {
+test('a provider retry time beyond the end of the day is capped at the end of the day', function (): void {
     Bus::fake();
     $this->travelTo(CarbonImmutable::parse('2026-10-07 12:00:00', 'UTC'));
     $account = SocialAccount::factory()->instagram()->create();
@@ -1353,7 +1353,7 @@ test('a provider retry time beyond the end of the day is capped at the end of th
     Bus::assertDispatched(BackfillAccountPublications::class, fn (BackfillAccountPublications $retry): bool => $retry->delay === 43200);
 });
 
-test('a provider retry time later than the backoff but within the day is honoured', function () {
+test('a provider retry time later than the backoff but within the day is honoured', function (): void {
     Bus::fake();
     $this->travelTo(CarbonImmutable::parse('2026-10-07 12:00:00', 'UTC'));
     $account = SocialAccount::factory()->instagram()->create();
@@ -1368,7 +1368,7 @@ test('a provider retry time later than the backoff but within the day is honoure
     Bus::assertDispatched(BackfillAccountPublications::class, fn (BackfillAccountPublications $retry): bool => $retry->delay === 21600);
 });
 
-test('a job queued before the retry counter existed still retries a transient failure', function () {
+test('a job queued before the retry counter existed still retries a transient failure', function (): void {
     Bus::fake();
     $account = SocialAccount::factory()->instagram()->create();
     $state = AnalyticsSyncState::factory()->create([
@@ -1386,7 +1386,7 @@ test('a job queued before the retry counter existed still retries a transient fa
     Bus::assertDispatched(BackfillAccountPublications::class, fn (BackfillAccountPublications $retry): bool => $retry->transientRetries === 1);
 });
 
-test('the transient backoff follows our own retry counter', function () {
+test('the transient backoff follows our own retry counter', function (): void {
     Bus::fake();
     $account = SocialAccount::factory()->instagram()->create();
     $state = AnalyticsSyncState::factory()->create([
@@ -1401,7 +1401,7 @@ test('the transient backoff follows our own retry counter', function () {
         && $retry->delay === 7200);
 });
 
-test('middleware releases do not consume the transient retry cap', function () {
+test('middleware releases do not consume the transient retry cap', function (): void {
     Bus::fake();
     $account = SocialAccount::factory()->instagram()->create();
     $state = AnalyticsSyncState::factory()->create([
@@ -1424,7 +1424,7 @@ function maxTransientAnalyticsRetries(): int
     return (new ReflectionClassConstant(AbstractPublicationSync::class, 'MAX_TRANSIENT_RETRIES'))->getValue();
 }
 
-test('the last transient retry below the cap is still dispatched', function () {
+test('the last transient retry below the cap is still dispatched', function (): void {
     Bus::fake();
     $account = SocialAccount::factory()->instagram()->create();
     $state = AnalyticsSyncState::factory()->create([
@@ -1439,7 +1439,7 @@ test('the last transient retry below the cap is still dispatched', function () {
     expect($state->fresh()->status)->toBe(SyncStatus::Running);
 });
 
-test('a transient failure at the retry cap fails the sync so the scheduler restarts it', function () {
+test('a transient failure at the retry cap fails the sync so the scheduler restarts it', function (): void {
     Bus::fake();
     Exceptions::fake();
     $account = SocialAccount::factory()->instagram()->create();
@@ -1464,7 +1464,7 @@ test('a transient failure at the retry cap fails the sync so the scheduler resta
     Bus::assertDispatched(BootstrapAccountAnalytics::class, fn (BootstrapAccountAnalytics $job): bool => $job->socialAccountId === $account->id);
 });
 
-test('an invalid X cursor resets pagination without restoring spent reads', function () {
+test('an invalid X cursor resets pagination without restoring spent reads', function (): void {
     config()->set('trypost.analytics.x_backfill_limit', 850);
     Bus::fake([BackfillAccountPublications::class, CollectPublicationMetrics::class]);
     $account = SocialAccount::factory()->x()->create();
@@ -1496,7 +1496,7 @@ test('an invalid X cursor resets pagination without restoring spent reads', func
         ->and($completed->checkpoint)->toMatchArray(['cursor' => null, 'read_count' => 800])->not->toHaveKey('reserved_reads');
 });
 
-test('a second invalid cursor stops the same backfill instead of looping forever', function () {
+test('a second invalid cursor stops the same backfill instead of looping forever', function (): void {
     config()->set('trypost.analytics.x_backfill_limit', 50);
     $account = SocialAccount::factory()->x()->create();
     $state = AnalyticsSyncState::factory()->create([
@@ -1513,7 +1513,7 @@ test('a second invalid cursor stops the same backfill instead of looping forever
         ->and($state->fresh()->chargedBackfillReads())->toBe(0);
 });
 
-test('retrying an interrupted X backfill preserves the rows already read', function () {
+test('retrying an interrupted X backfill preserves the rows already read', function (): void {
     Bus::fake([BackfillAccountPublications::class]);
     $account = SocialAccount::factory()->x()->create();
     $state = AnalyticsSyncState::factory()->forAccount($account)->create([
@@ -1528,7 +1528,7 @@ test('retrying an interrupted X backfill preserves the rows already read', funct
     Bus::assertDispatched(BackfillAccountPublications::class);
 });
 
-test('an expired cursor after reconnect preserves imported history instead of rereading it', function () {
+test('an expired cursor after reconnect preserves imported history instead of rereading it', function (): void {
     config()->set('trypost.analytics.x_backfill_limit', 200);
     Bus::fake();
     $account = SocialAccount::factory()->x()->create();
@@ -1572,7 +1572,7 @@ test('an expired cursor after reconnect preserves imported history instead of re
     Bus::assertDispatched(DiscoverAccountPublications::class, fn ($job): bool => $job->syncStateId === $discovery->id);
 });
 
-test('daily discovery is suppressed during backfill and resumes after terminal state', function () {
+test('daily discovery is suppressed during backfill and resumes after terminal state', function (): void {
     Bus::fake();
     $account = SocialAccount::factory()->instagram()->create();
     AnalyticsSyncState::factory()->create([
@@ -1609,7 +1609,7 @@ test('daily discovery is suppressed during backfill and resumes after terminal s
         ->and($discovery->fresh()->last_success_at)->not->toBeNull();
 });
 
-test('deleting an account detaches its sync state and retains publication history', function () {
+test('deleting an account detaches its sync state and retains publication history', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $state = AnalyticsSyncState::factory()->create(['social_account_id' => $account->id]);
     $publication = AnalyticsPublication::factory()->create([
@@ -1626,7 +1626,7 @@ test('deleting an account detaches its sync state and retains publication histor
         ->and($publication->fresh()->social_account_id)->toBeNull();
 });
 
-test('reconnecting the same identity reuses completed history and discovers only newer posts', function (Platform $platform, Platform $reconnectedPlatform) {
+test('reconnecting the same identity reuses completed history and discovers only newer posts', function (Platform $platform, Platform $reconnectedPlatform): void {
     Bus::fake();
     $account = SocialAccount::factory()->create(['platform' => $platform]);
     $backfill = AnalyticsSyncState::factory()->forAccount($account)->create([
@@ -1687,7 +1687,7 @@ test('reconnecting the same identity reuses completed history and discovers only
     'instagram via facebook' => [Platform::Instagram, Platform::InstagramFacebook],
 ]);
 
-test('reconnecting during backfill resumes its cursor instead of starting from the first page', function () {
+test('reconnecting during backfill resumes its cursor instead of starting from the first page', function (): void {
     Bus::fake();
     $account = SocialAccount::factory()->x()->create();
     $state = AnalyticsSyncState::factory()->forAccount($account)->create([
@@ -1710,7 +1710,7 @@ test('reconnecting during backfill resumes its cursor instead of starting from t
     expect(app(AdvanceAnalyticsSyncState::class)->begin($state->id, socialAccountId: $account->id))->toBeNull();
 });
 
-test('reconnecting during an X page charges the pending reservation before the next page', function () {
+test('reconnecting during an X page charges the pending reservation before the next page', function (): void {
     config()->set('trypost.analytics.x_backfill_limit', 60);
     Bus::fake();
     $account = SocialAccount::factory()->x()->create();
@@ -1731,7 +1731,7 @@ test('reconnecting during an X page charges the pending reservation before the n
         ->and($state->fresh()->checkpoint)->toMatchArray(['read_count' => 50, 'reserved_reads' => 10])->not->toHaveKey('discovery_floor_at');
 });
 
-test('a page fetched by the disconnected account cannot advance the rebound checkpoint', function () {
+test('a page fetched by the disconnected account cannot advance the rebound checkpoint', function (): void {
     Bus::fake();
     $account = SocialAccount::factory()->x()->create();
     $state = AnalyticsSyncState::factory()->forAccount($account)->create([
@@ -1759,7 +1759,7 @@ test('a page fetched by the disconnected account cannot advance the rebound chec
         ->and(AnalyticsPublication::query()->where('remote_id', 'stale-post')->exists())->toBeFalse();
 });
 
-test('a different account identity cannot inherit another accounts checkpoint', function () {
+test('a different account identity cannot inherit another accounts checkpoint', function (): void {
     Bus::fake();
     $account = SocialAccount::factory()->x()->create();
     $state = AnalyticsSyncState::factory()->forAccount($account)->create([
@@ -1784,7 +1784,7 @@ test('a different account identity cannot inherit another accounts checkpoint', 
     Bus::assertDispatched(BackfillAccountPublications::class, fn ($job): bool => $job->socialAccountId === $other->id);
 });
 
-test('history without a surviving checkpoint is marked partial and only new posts are discovered', function () {
+test('history without a surviving checkpoint is marked partial and only new posts are discovered', function (): void {
     Bus::fake();
     $account = SocialAccount::factory()->instagram()->create();
     AnalyticsPublication::factory()->create([
@@ -1816,7 +1816,7 @@ test('history without a surviving checkpoint is marked partial and only new post
     Bus::assertNotDispatched(BackfillAccountPublications::class);
 });
 
-test('a backfill page imports its publications as network posts', function () {
+test('a backfill page imports its publications as network posts', function (): void {
     Bus::fake();
     $account = SocialAccount::factory()->instagram()->create();
     $state = AnalyticsSyncState::factory()->create([
@@ -1836,7 +1836,7 @@ test('a backfill page imports its publications as network posts', function () {
         ->and($post->platform_post_id)->toBe('native-1');
 });
 
-test('discovery imports a post published since the last run', function () {
+test('discovery imports a post published since the last run', function (): void {
     Bus::fake();
     $account = SocialAccount::factory()->instagram()->create();
     AnalyticsSyncState::factory()->create([
@@ -1859,7 +1859,7 @@ test('discovery imports a post published since the last run', function () {
     expect(Post::query()->imported()->sole()->platform_post_id)->toBe('fresh-1');
 });
 
-test('a page dispatches one media import per imported post', function () {
+test('a page dispatches one media import per imported post', function (): void {
     Bus::fake();
     $account = SocialAccount::factory()->instagram()->create();
     $state = AnalyticsSyncState::factory()->create([
@@ -1877,7 +1877,7 @@ test('a page dispatches one media import per imported post', function () {
     Bus::assertDispatched(ImportExternalPostMedia::class, fn (ImportExternalPostMedia $job): bool => $job->postId === $post->id);
 });
 
-test('a failing import is reported and the page still queues its metrics', function () {
+test('a failing import is reported and the page still queues its metrics', function (): void {
     Bus::fake();
     Exceptions::fake();
     config()->set('trypost.posts.history_retention_days', 'broken');
@@ -1899,7 +1899,7 @@ test('a failing import is reported and the page still queues its metrics', funct
     Bus::assertDispatched(BackfillAccountPublications::class, fn ($job): bool => $job->syncStateId === $state->id);
 });
 
-test('discovery reads back the configured overlap from the high watermark', function () {
+test('discovery reads back the configured overlap from the high watermark', function (): void {
     config()->set('trypost.analytics.discovery_overlap_hours', 1);
     $account = SocialAccount::factory()->instagram()->create();
     $state = AnalyticsSyncState::factory()->create([
@@ -1914,7 +1914,7 @@ test('discovery reads back the configured overlap from the high watermark', func
     expect($capture['cutoff']->toIso8601String())->toBe('2026-09-20T11:00:00+00:00');
 });
 
-test('a failed discovery run keeps the watermark so the next run starts from the same point', function () {
+test('a failed discovery run keeps the watermark so the next run starts from the same point', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $state = AnalyticsSyncState::factory()->create([
         'social_account_id' => $account->id,
@@ -1932,7 +1932,7 @@ test('a failed discovery run keeps the watermark so the next run starts from the
         ->and($second['cutoff']->equalTo($first['cutoff']))->toBeTrue();
 });
 
-test('a discovery run failing on a later page keeps the previous watermark', function () {
+test('a discovery run failing on a later page keeps the previous watermark', function (): void {
     config()->set('trypost.analytics.discovery_overlap_hours', 6);
     $account = SocialAccount::factory()->instagram()->create();
     $state = AnalyticsSyncState::factory()->create([
@@ -1958,7 +1958,7 @@ test('a discovery run failing on a later page keeps the previous watermark', fun
         ->and($next['cutoff']->toIso8601String())->toBe('2026-09-20T06:00:00+00:00');
 });
 
-test('a discovery run advances the watermark once it reaches its last page', function () {
+test('a discovery run advances the watermark once it reaches its last page', function (): void {
     $account = SocialAccount::factory()->instagram()->create();
     $state = AnalyticsSyncState::factory()->create([
         'social_account_id' => $account->id,
@@ -1983,7 +1983,7 @@ test('a discovery run advances the watermark once it reaches its last page', fun
         ->and($state->fresh()->checkpoint)->not->toHaveKey('run_high_watermark_at');
 });
 
-test('the discovery command can run only x or everything but x', function () {
+test('the discovery command can run only x or everything but x', function (): void {
     $x = SocialAccount::factory()->x()->create();
     $instagram = SocialAccount::factory()->instagram()->create();
 
@@ -2006,7 +2006,7 @@ test('the discovery command can run only x or everything but x', function () {
     expect(Bus::dispatched(DiscoverAccountPublications::class)->pluck('socialAccountId')->all())->toBe([$instagram->id]);
 });
 
-test('a reconnect resumes a legacy provider-limited backfill only when it restores the history grant', function (array $oldScopes, array $newScopes, bool $resumes) {
+test('a reconnect resumes a legacy provider-limited backfill only when it restores the history grant', function (array $oldScopes, array $newScopes, bool $resumes): void {
     Bus::fake();
     $account = SocialAccount::factory()->tiktok()->create(['scopes' => $oldScopes]);
     $state = AnalyticsSyncState::factory()->forAccount($account)->create([
@@ -2026,7 +2026,7 @@ test('a reconnect resumes a legacy provider-limited backfill only when it restor
     'reported grant cleared' => [['video.publish'], [], false],
 ]);
 
-test('a restored X history grant keeps the budget spent before the grant was restored', function () {
+test('a restored X history grant keeps the budget spent before the grant was restored', function (): void {
     Bus::fake();
     $account = SocialAccount::factory()->x()->create(['scopes' => ['tweet.write']]);
     $state = AnalyticsSyncState::factory()->forAccount($account)->create([
@@ -2042,7 +2042,7 @@ test('a restored X history grant keeps the budget spent before the grant was res
         ->and(data_get($state->fresh()->checkpoint, 'revision'))->toBe(3);
 });
 
-test('restoring private history during a Mastodon backfill recovers earlier private posts', function (bool $legacyRateLimit) {
+test('restoring private history during a Mastodon backfill recovers earlier private posts', function (bool $legacyRateLimit): void {
     Bus::fake();
     $account = SocialAccount::factory()->mastodon()->create(['scopes' => ['read:accounts', 'write:statuses']]);
     $state = AnalyticsSyncState::factory()->create([...AnalyticsSyncState::identityFor($account), 'social_account_id' => $account->id]);
@@ -2086,7 +2086,7 @@ test('restoring private history during a Mastodon backfill recovers earlier priv
         ->toEqualCanonicalizing(['100', '200', '300', '400']);
 })->with(['current checkpoint' => false, 'rate-limited checkpoint before upgrade' => true]);
 
-test('reconnecting a deleted channel retries a legacy scope refusal and preserves a known provider limit', function (string $platform, array $oldScopes, bool $retries) {
+test('reconnecting a deleted channel retries a legacy scope refusal and preserves a known provider limit', function (string $platform, array $oldScopes, bool $retries): void {
     Bus::fake();
     $old = SocialAccount::factory()->{$platform}()->create(['scopes' => $oldScopes]);
     $state = AnalyticsSyncState::factory()->forAccount($old)->create([
@@ -2107,7 +2107,7 @@ test('reconnecting a deleted channel retries a legacy scope refusal and preserve
     'Pinterest history was granted' => ['pinterest', ['boards:read', 'pins:read'], false],
 ]);
 
-test('a legacy orphaned TikTok limit without a saved grant is retried only for an empty history', function (bool $imported) {
+test('a legacy orphaned TikTok limit without a saved grant is retried only for an empty history', function (bool $imported): void {
     Bus::fake();
     $account = SocialAccount::factory()->tiktok()->create();
     $state = AnalyticsSyncState::factory()->create([
@@ -2125,7 +2125,7 @@ test('a legacy orphaned TikTok limit without a saved grant is retried only for a
     Bus::assertDispatchedTimes(DiscoverAccountPublications::class, $imported ? 1 : 0);
 })->with(['empty history' => false, 'previously imported history' => true]);
 
-test('restoring Mastodon private discovery imports a status older than the newest public post', function (?string $legacyStatus) {
+test('restoring Mastodon private discovery imports a status older than the newest public post', function (?string $legacyStatus): void {
     Bus::fake();
     $this->freezeTime();
     $account = SocialAccount::factory()->mastodon()->create();
@@ -2193,7 +2193,7 @@ test('restoring Mastodon private discovery imports a status older than the newes
     'rate-limited public page before upgrade' => ['rate_limited'],
 ]);
 
-test('a reconnected Pinterest channel imports older pins after a legacy history refusal', function (bool $delete, bool $deletedBeforeUpgrade) {
+test('a reconnected Pinterest channel imports older pins after a legacy history refusal', function (bool $delete, bool $deletedBeforeUpgrade): void {
     Bus::fake();
     $this->freezeTime();
     $old = SocialAccount::factory()->pinterest()->create(['scopes' => ['pins:write', 'boards:read']]);
@@ -2233,7 +2233,7 @@ test('a reconnected Pinterest channel imports older pins after a legacy history 
     'deleted before upgrade' => [true, true],
 ]);
 
-test('Pinterest keeps a confirmed provider limit after losing its history scope and reconnecting', function (bool $legacy, bool $recreate) {
+test('Pinterest keeps a confirmed provider limit after losing its history scope and reconnecting', function (bool $legacy, bool $recreate): void {
     Bus::fake();
     $account = SocialAccount::factory()->pinterest()->create();
     $scopes = $account->scopes;
@@ -2267,7 +2267,7 @@ test('Pinterest keeps a confirmed provider limit after losing its history scope 
 })->with(['current checkpoint' => false, 'pre-deploy checkpoint' => true])
     ->with(['same channel' => false, 'deleted and reconnected' => true]);
 
-test('a reconnected X channel keeps spent reads when retrying a legacy history refusal', function (bool $missingGrant) {
+test('a reconnected X channel keeps spent reads when retrying a legacy history refusal', function (bool $missingGrant): void {
     Bus::fake();
     $account = SocialAccount::factory()->x()->create();
     $checkpoint = ['cursor' => null, 'revision' => 1, 'seen_count' => 230];
@@ -2288,7 +2288,7 @@ test('a reconnected X channel keeps spent reads when retrying a legacy history r
     Bus::assertDispatchedTimes(BackfillAccountPublications::class, $missingGrant ? 1 : 0);
 })->with(['known history refusal' => true, 'timeline rows already read' => false]);
 
-test('a legacy Pinterest provider limit survives reconnecting without history and later granting it', function (bool $deleteAgain) {
+test('a legacy Pinterest provider limit survives reconnecting without history and later granting it', function (bool $deleteAgain): void {
     Bus::fake();
     $old = SocialAccount::factory()->pinterest()->create();
     $fullGrant = $old->scopes;
@@ -2316,7 +2316,7 @@ test('a legacy Pinterest provider limit survives reconnecting without history an
     Bus::assertDispatched(DiscoverAccountPublications::class);
 })->with(['reauthorized' => false, 'deleted and recreated again' => true]);
 
-test('a Pinterest limit on an earlier page survives a failed page and bootstrap retry', function () {
+test('a Pinterest limit on an earlier page survives a failed page and bootstrap retry', function (): void {
     Bus::fake();
     $account = SocialAccount::factory()->pinterest()->create();
     $state = AnalyticsSyncState::factory()->create([...AnalyticsSyncState::identityFor($account), 'social_account_id' => $account->id]);
@@ -2338,7 +2338,7 @@ test('a Pinterest limit on an earlier page survives a failed page and bootstrap 
         ->and(Post::query()->imported()->sole()->platform_post_id)->toBe('123');
 });
 
-test('retrying a partial Pinterest backfill starts at the first page and measures the provider limit again', function () {
+test('retrying a partial Pinterest backfill starts at the first page and measures the provider limit again', function (): void {
     Bus::fake();
     $account = SocialAccount::factory()->pinterest()->create();
     $state = AnalyticsSyncState::factory()->forAccount($account)->create([
@@ -2359,7 +2359,7 @@ test('retrying a partial Pinterest backfill starts at the first page and measure
         ->and(Post::query()->imported()->sole()->platform_post_id)->toBe('123');
 });
 
-test('reserved reads are released only for the channel and attempt that reserved them', function () {
+test('reserved reads are released only for the channel and attempt that reserved them', function (): void {
     $account = SocialAccount::factory()->x()->create();
     $other = SocialAccount::factory()->x()->create();
     $state = AnalyticsSyncState::factory()->forAccount($account)->create(['checkpoint' => ['revision' => 3, 'reserved_reads' => 5]]);

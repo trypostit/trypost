@@ -12,7 +12,7 @@ use App\Services\Repurpose\SourceFetcherFactory;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 });
 
@@ -31,7 +31,7 @@ function fetchFor(SocialAccount $account, array $formats, $since = null): array
     return app(SourceFetcherFactory::class)->for($account)->fetch($account, $since, $formats);
 }
 
-test('instagram tags reels and feed videos apart by product type', function () {
+test('instagram tags reels and feed videos apart by product type', function (): void {
     Http::fake([
         instagramGraph().'/*/media*' => Http::response(['data' => [
             ['id' => 'r1', 'media_type' => 'VIDEO', 'media_product_type' => 'REELS', 'media_url' => 'https://cdn.example.com/r.mp4', 'caption' => 'Reel', 'permalink' => 'https://instagram.com/p/1', 'timestamp' => '2026-09-01T10:00:00+0000'],
@@ -51,7 +51,7 @@ test('instagram tags reels and feed videos apart by product type', function () {
         ->and($media[2]->format)->toBeNull();
 });
 
-test('instagram only calls the stories edge when stories are watched', function () {
+test('instagram only calls the stories edge when stories are watched', function (): void {
     Http::fake([instagramGraph().'/*' => Http::response(['data' => []])]);
 
     $account = SocialAccount::factory()->create(['platform' => Platform::Instagram]);
@@ -66,7 +66,7 @@ test('instagram only calls the stories edge when stories are watched', function 
     Http::assertSent(fn ($request) => str_contains($request->url(), '/stories'));
 });
 
-test('an instagram account connected through facebook uses the facebook graph host', function () {
+test('an instagram account connected through facebook uses the facebook graph host', function (): void {
     $graph = config('trypost.platforms.instagram-facebook.graph_api');
     Http::fake(["{$graph}/*" => Http::response(['data' => []])]);
 
@@ -77,7 +77,7 @@ test('an instagram account connected through facebook uses the facebook graph ho
     Http::assertSent(fn ($request) => str_starts_with($request->url(), $graph));
 });
 
-test('facebook reads reels and videos from their own edges and drops the overlap', function () {
+test('facebook reads reels and videos from their own edges and drops the overlap', function (): void {
     Http::fake([
         facebookGraph().'/*/video_reels*' => Http::response(['data' => [
             ['id' => 'v1', 'source' => 'https://cdn.example.com/r.mp4', 'description' => 'Reel', 'permalink_url' => '/watch/1', 'created_time' => '2026-09-02T10:00:00+0000'],
@@ -99,7 +99,7 @@ test('facebook reads reels and videos from their own edges and drops the overlap
         ->and($media[1]->format)->toBe(SourceFormat::Video);
 });
 
-test('facebook stories resolve the downloadable file behind each story', function () {
+test('facebook stories resolve the downloadable file behind each story', function (): void {
     Http::fake([
         facebookGraph().'/*/stories*' => Http::response(['data' => [
             ['post_id' => 's1', 'status' => 'PUBLISHED', 'media_type' => 'video', 'media_id' => 'vid-1', 'url' => 'https://facebook.com/stories/1', 'creation_time' => '2026-09-03T10:00:00+0000'],
@@ -120,7 +120,7 @@ test('facebook stories resolve the downloadable file behind each story', functio
         ->and($media[0]->resolveDownloadUrl())->toBe('https://cdn.example.com/story.mp4');
 });
 
-test('a since timestamp is sent to the api', function () {
+test('a since timestamp is sent to the api', function (): void {
     Http::fake([instagramGraph().'/*' => Http::response(['data' => []])]);
 
     $account = SocialAccount::factory()->create(['platform' => Platform::Instagram]);
@@ -131,7 +131,7 @@ test('a since timestamp is sent to the api', function () {
     Http::assertSent(fn ($request) => str_contains($request->url(), 'since='.$since->getTimestamp()));
 });
 
-test('a failed response throws so the caller can record it', function () {
+test('a failed response throws so the caller can record it', function (): void {
     Http::fake([instagramGraph().'/*' => Http::response(['error' => ['message' => 'Invalid token']], 401)]);
 
     $account = SocialAccount::factory()->create(['platform' => Platform::Instagram]);
@@ -140,14 +140,14 @@ test('a failed response throws so the caller can record it', function () {
         ->toThrow(RuntimeException::class, 'Invalid token');
 });
 
-test('an unsupported platform cannot be a source', function () {
+test('an unsupported platform cannot be a source', function (): void {
     $account = SocialAccount::factory()->create(['platform' => Platform::TikTok]);
 
     expect(fn () => app(SourceFetcherFactory::class)->for($account))
         ->toThrow(InvalidArgumentException::class);
 });
 
-test('a standalone instagram video with no product type still counts as a reel', function () {
+test('a standalone instagram video with no product type still counts as a reel', function (): void {
     Http::fake([
         config('trypost.platforms.instagram.graph_api').'/*' => Http::response(['data' => [
             ['id' => '1', 'media_type' => 'VIDEO', 'media_url' => 'https://cdn/v.mp4', 'caption' => 'Hi'],
@@ -164,7 +164,7 @@ test('a standalone instagram video with no product type still counts as a reel',
         ->and($media[1]->format)->toBeNull();
 });
 
-test('a story is a story because of the edge it came from, not a field', function () {
+test('a story is a story because of the edge it came from, not a field', function (): void {
     Http::fake([
         config('trypost.platforms.instagram.graph_api').'/*/media*' => Http::response(['data' => []]),
         config('trypost.platforms.instagram.graph_api').'/*/stories*' => Http::response(['data' => [
@@ -180,7 +180,7 @@ test('a story is a story because of the edge it came from, not a field', functio
         ->and($media[0]->format)->toBe(SourceFormat::Story);
 });
 
-test('a field the token cannot read costs the caption, not the whole source', function () {
+test('a field the token cannot read costs the caption, not the whole source', function (): void {
     $responses = [
         Http::response(['error' => ['code' => 100, 'message' => '(#100) Tried accessing nonexistent field (caption)']], 400),
         Http::response(['data' => [
@@ -208,7 +208,7 @@ test('a field the token cannot read costs the caption, not the whole source', fu
         && str_contains((string) $request->url(), 'media_type'));
 });
 
-test('an error that is not about fields is not retried', function () {
+test('an error that is not about fields is not retried', function (): void {
     Http::fake([
         config('trypost.platforms.instagram.graph_api').'/*' => Http::response(
             ['error' => ['code' => 190, 'message' => 'Invalid OAuth access token']],
@@ -224,7 +224,7 @@ test('an error that is not about fields is not retried', function () {
     Http::assertSentCount(1);
 });
 
-test('facebook only resolves the file for a published video story', function () {
+test('facebook only resolves the file for a published video story', function (): void {
     Http::fake([
         config('trypost.platforms.facebook.graph_api').'/*/stories*' => Http::response(['data' => [
             ['post_id' => 'p1', 'status' => 'PUBLISHED', 'media_type' => 'video', 'media_id' => 'v1', 'url' => 'https://fb/1'],
@@ -245,7 +245,7 @@ test('facebook only resolves the file for a published video story', function () 
     Http::assertSentCount(2);
 });
 
-test('the story listing is bounded and filtered by the watermark', function () {
+test('the story listing is bounded and filtered by the watermark', function (): void {
     Http::fake([config('trypost.platforms.facebook.graph_api').'/*' => Http::response(['data' => []])]);
 
     $account = SocialAccount::factory()->create(['platform' => Platform::Facebook]);
@@ -257,7 +257,7 @@ test('the story listing is bounded and filtered by the watermark', function () {
         && str_contains((string) $request->url(), 'since='.$since->getTimestamp()));
 });
 
-test('a page watched for feed videos alone does not pick up its reels', function () {
+test('a page watched for feed videos alone does not pick up its reels', function (): void {
     Http::fake([
         facebookGraph().'/*/video_reels*' => Http::response(['data' => [
             ['id' => 'v1', 'source' => 'https://cdn.example.com/r.mp4', 'description' => 'Reel', 'permalink_url' => '/watch/1', 'created_time' => '2026-09-02T10:00:00+0000'],
@@ -276,7 +276,7 @@ test('a page watched for feed videos alone does not pick up its reels', function
         ->and($media[0]->id)->toBe('v2');
 });
 
-test('a token that cannot read a field falls back to the public set', function () {
+test('a token that cannot read a field falls back to the public set', function (): void {
     $attempt = 0;
 
     Http::fake([
@@ -306,7 +306,7 @@ test('a token that cannot read a field falls back to the public set', function (
         ->and($media[0]->caption)->toBe('');
 });
 
-test('a graph failure that is not an unknown field is not retried', function () {
+test('a graph failure that is not an unknown field is not retried', function (): void {
     $attempt = 0;
 
     Http::fake([
@@ -323,7 +323,7 @@ test('a graph failure that is not an unknown field is not retried', function () 
         ->and($attempt)->toBe(1);
 });
 
-test('a transient failure looking up a story file throws instead of reporting the file missing', function (int $status, array $body) {
+test('a transient failure looking up a story file throws instead of reporting the file missing', function (int $status, array $body): void {
     Http::fake([
         facebookGraph().'/*/stories*' => Http::response(['data' => [
             ['post_id' => 's1', 'status' => 'PUBLISHED', 'media_type' => 'video', 'media_id' => 'vid-1'],
@@ -342,7 +342,7 @@ test('a transient failure looking up a story file throws instead of reporting th
     'page rate limit' => [400, ['error' => ['code' => 80001, 'message' => 'Too many calls']]],
 ]);
 
-test('a story file confirmed gone resolves to no file', function () {
+test('a story file confirmed gone resolves to no file', function (): void {
     Http::fake([
         facebookGraph().'/*/stories*' => Http::response(['data' => [
             ['post_id' => 's1', 'status' => 'PUBLISHED', 'media_type' => 'video', 'media_id' => 'vid-1'],

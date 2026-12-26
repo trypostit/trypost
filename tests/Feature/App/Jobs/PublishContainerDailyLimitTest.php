@@ -28,7 +28,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Mail::fake();
     Sleep::fake();
     Event::fake([PostStatusUpdated::class]);
@@ -80,7 +80,7 @@ function publishContainerJob(Post $post): void
     (new PublishToSocialPlatform($post->fresh()))->withFakeQueueInteractions()->handle();
 }
 
-test('an Instagram container that fails while processing ends failed without counting toward the daily limit', function () {
+test('an Instagram container that fails while processing ends failed without counting toward the daily limit', function (): void {
     config()->set('trypost.platforms.instagram.daily_post_limit', 1);
     $channel = containerLimitChannel($this, Platform::Instagram);
     $post = containerLimitPost($this, $channel, ContentType::InstagramFeed);
@@ -105,7 +105,7 @@ test('an Instagram container that fails while processing ends failed without cou
     Http::assertNotSent(fn (Request $request): bool => str_ends_with($request->url(), '/media_publish'));
 });
 
-test('a Threads container that fails while processing ends failed without counting toward the daily limit', function () {
+test('a Threads container that fails while processing ends failed without counting toward the daily limit', function (): void {
     config()->set('trypost.platforms.threads.daily_post_limit', 1);
     $channel = containerLimitChannel($this, Platform::Threads);
     $post = containerLimitPost($this, $channel, ContentType::ThreadsPost);
@@ -132,7 +132,7 @@ test('a Threads container that fails while processing ends failed without counti
     Http::assertNotSent(fn (Request $request): bool => str_ends_with($request->url(), '/threads_publish'));
 });
 
-test('an Instagram post whose publish went unanswered stays locked and counts toward the daily limit once it fails', function (Closure $answer) {
+test('an Instagram post whose publish went unanswered stays locked and counts toward the daily limit once it fails', function (Closure $answer): void {
     config()->set('trypost.platforms.instagram.daily_post_limit', 1);
     $channel = containerLimitChannel($this, Platform::Instagram);
     $post = containerLimitPost($this, $channel, ContentType::InstagramFeed, ['processing_retry_count' => 120]);
@@ -155,7 +155,7 @@ test('an Instagram post whose publish went unanswered stays locked and counts to
     'a success without an id' => [fn () => Http::response([])],
 ]);
 
-test('an Instagram publish answered without an id waits marked sent and resumes the same container', function () {
+test('an Instagram publish answered without an id waits marked sent and resumes the same container', function (): void {
     config()->set('trypost.platforms.instagram.daily_post_limit', 1);
     $channel = containerLimitChannel($this, Platform::Instagram);
     $post = containerLimitPost($this, $channel, ContentType::InstagramFeed);
@@ -185,7 +185,7 @@ test('an Instagram publish answered without an id waits marked sent and resumes 
         ->and(Http::recorded(fn (Request $request): bool => $request->url() === "{$graph}/user-123/media_publish"))->toHaveCount(1);
 });
 
-test('a Threads post whose publish went unanswered stays locked and counts toward the daily limit once it fails', function (Closure $answer) {
+test('a Threads post whose publish went unanswered stays locked and counts toward the daily limit once it fails', function (Closure $answer): void {
     config()->set('trypost.platforms.threads.daily_post_limit', 1);
     $channel = containerLimitChannel($this, Platform::Threads);
     $post = containerLimitPost($this, $channel, ContentType::ThreadsPost, ['processing_retry_count' => 120]);
@@ -209,7 +209,7 @@ test('a Threads post whose publish went unanswered stays locked and counts towar
     'a success without an id' => fn (): Closure => fn () => Http::response([]),
 ]);
 
-test('a Threads post whose publish went unanswered resumes the same container when an admin retries it on a channel at its daily limit', function () {
+test('a Threads post whose publish went unanswered resumes the same container when an admin retries it on a channel at its daily limit', function (): void {
     config()->set('trypost.platforms.threads.daily_post_limit', 1);
     $channel = containerLimitChannel($this, Platform::Threads);
     $post = containerLimitPost($this, $channel, ContentType::ThreadsPost, ['processing_retry_count' => 120]);
@@ -241,7 +241,7 @@ test('a Threads post whose publish went unanswered resumes the same container wh
         ->and(Http::recorded(fn (Request $request): bool => $request->url() === "{$graph}/user-123/threads_publish"))->toHaveCount(1);
 });
 
-test('a Threads container Threads cannot find at its last publish ends failed as not sent, without counting toward the daily limit', function () {
+test('a Threads container Threads cannot find at its last publish ends failed as not sent, without counting toward the daily limit', function (): void {
     config()->set('trypost.platforms.threads.daily_post_limit', 1);
     $channel = containerLimitChannel($this, Platform::Threads);
     $post = containerLimitPost($this, $channel, ContentType::ThreadsPost, ['processing_retry_count' => 120]);
@@ -272,7 +272,7 @@ test('a Threads container Threads cannot find at its last publish ends failed as
         ->and(Http::recorded(fn (Request $request): bool => $request->url() === "{$graph}/user-123/threads"))->toHaveCount(4);
 });
 
-test('an Instagram publish Instagram refused ends failed without counting toward the daily limit', function () {
+test('an Instagram publish Instagram refused ends failed without counting toward the daily limit', function (): void {
     config()->set('trypost.platforms.instagram.daily_post_limit', 1);
     $channel = containerLimitChannel($this, Platform::Instagram);
     $post = containerLimitPost($this, $channel, ContentType::InstagramFeed);
@@ -290,7 +290,7 @@ test('an Instagram publish Instagram refused ends failed without counting toward
         ->and(DailyPostingLimit::reachedBy(containerLimitPost($this, $channel, ContentType::InstagramFeed)))->toBeNull();
 });
 
-test('a Threads publish Threads refused ends failed without counting toward the daily limit', function () {
+test('a Threads publish Threads refused ends failed without counting toward the daily limit', function (): void {
     config()->set('trypost.platforms.threads.daily_post_limit', 1);
     $channel = containerLimitChannel($this, Platform::Threads);
     $post = containerLimitPost($this, $channel, ContentType::ThreadsPost);
@@ -308,7 +308,7 @@ test('a Threads publish Threads refused ends failed without counting toward the 
         ->and(DailyPostingLimit::reachedBy(containerLimitPost($this, $channel, ContentType::ThreadsPost)))->toBeNull();
 });
 
-test('a resumed container whose publish may have gone out keeps it marked sent while its status cannot be read', function (Platform $platform, ContentType $type, string $workflowKey, Closure $segment, string $graph, array $mark) {
+test('a resumed container whose publish may have gone out keeps it marked sent while its status cannot be read', function (Platform $platform, ContentType $type, string $workflowKey, Closure $segment, string $graph, array $mark): void {
     $post = containerLimitPost($this, containerLimitChannel($this, $platform), $type);
     $post->writePublication(['error_context' => [
         $workflowKey => [...$segment($post), 'stage' => PublishCheckpoint::WORKFLOW_FINAL_CONTAINER, 'container_id' => 'container-1', ...$mark],
@@ -344,7 +344,7 @@ function threadsResumeCase(): array
     ];
 }
 
-test('a final publish refused for a rate limit waits for a limit retry marked not sent', function (Platform $platform, ContentType $type, string $workflowKey, string $publishPath, Closure $answer) {
+test('a final publish refused for a rate limit waits for a limit retry marked not sent', function (Platform $platform, ContentType $type, string $workflowKey, string $publishPath, Closure $answer): void {
     $post = containerLimitPost($this, containerLimitChannel($this, $platform), $type);
     $graph = containerLimitGraph($platform);
     Http::fake([
@@ -361,7 +361,7 @@ test('a final publish refused for a rate limit waits for a limit retry marked no
         ->and(PublishCheckpoint::mayHaveReachedNetwork($post->fresh()->error_context))->toBeFalse();
 })->with('container final publish rate limits');
 
-test('an Instagram container creation refused for a rate limit with a server error subcode is retried, never failed as a server error', function (array $error) {
+test('an Instagram container creation refused for a rate limit with a server error subcode is retried, never failed as a server error', function (array $error): void {
     $post = containerLimitPost($this, containerLimitChannel($this, Platform::Instagram), ContentType::InstagramFeed);
     $graph = Platform::Instagram->graphApiUrl();
     Http::fake(["{$graph}/user-123/media" => Http::response(['error' => $error], 400)]);
@@ -377,7 +377,7 @@ test('an Instagram container creation refused for a rate limit with a server err
     'code 17' => [['message' => 'User request limit reached', 'code' => 17, 'error_subcode' => 2207032]],
 ]);
 
-test('a final publish still refused for a rate limit after its last limit retry fails without counting toward the daily limit', function (Platform $platform, ContentType $type, string $workflowKey, string $publishPath, Closure $answer) {
+test('a final publish still refused for a rate limit after its last limit retry fails without counting toward the daily limit', function (Platform $platform, ContentType $type, string $workflowKey, string $publishPath, Closure $answer): void {
     config()->set("trypost.platforms.{$platform->value}.daily_post_limit", 1);
     $channel = containerLimitChannel($this, $platform);
     $post = containerLimitPost($this, $channel, $type, [LimitRetryPolicy::ATTEMPTS_KEY => count(LimitRetryPolicy::BACKOFF_SECONDS)]);

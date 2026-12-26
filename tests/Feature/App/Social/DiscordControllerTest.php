@@ -11,14 +11,14 @@ use App\Support\Social\PendingConnection;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
 });
 
-test('discord authorize url asks for the bot scope and leaves the server picker open', function () {
+test('discord authorize url asks for the bot scope and leaves the server picker open', function (): void {
     $response = $this->actingAs($this->user)->get(route('app.social.discord.connect'));
 
     expect(urldecode((string) $response->headers->get('Location')))
@@ -28,7 +28,7 @@ test('discord authorize url asks for the bot scope and leaves the server picker 
         ->not->toContain('disable_guild_select');
 });
 
-test('discord connect redirects to the oauth provider', function () {
+test('discord connect redirects to the oauth provider', function (): void {
     $driverMock = Mockery::mock();
     $driverMock->shouldReceive('scopes')->andReturnSelf();
     $driverMock->shouldReceive('with')->with([])->andReturnSelf();
@@ -45,7 +45,7 @@ test('discord connect redirects to the oauth provider', function () {
     expect(PendingConnection::current()?->workspaceId())->toBe($this->workspace->id);
 });
 
-test('discord oauth callback creates the server account', function () {
+test('discord oauth callback creates the server account', function (): void {
     startSocialConnect($this->workspace->id, Platform::Discord);
 
     $socialiteUser = Mockery::mock(SocialiteUser::class);
@@ -73,7 +73,7 @@ test('discord oauth callback creates the server account', function () {
     ]);
 });
 
-test('discord callback fails gracefully when no server was authorized', function () {
+test('discord callback fails gracefully when no server was authorized', function (): void {
     startSocialConnect($this->workspace->id, Platform::Discord);
 
     // DiscordProvider throws when the token response carries no guild.
@@ -89,7 +89,7 @@ test('discord callback fails gracefully when no server was authorized', function
     expect($this->workspace->socialAccounts()->where('platform', Platform::Discord)->count())->toBe(0);
 });
 
-test('user can connect multiple discord accounts', function () {
+test('user can connect multiple discord accounts', function (): void {
 
     SocialAccount::factory()->discord()->create([
         'workspace_id' => $this->workspace->id,
@@ -118,7 +118,7 @@ test('user can connect multiple discord accounts', function () {
     expect($this->workspace->socialAccounts()->where('platform', Platform::Discord)->count())->toBe(2);
 });
 
-test('discord callback reconnects the original card', function () {
+test('discord callback reconnects the original card', function (): void {
     $account = SocialAccount::factory()->discord()->create([
         'workspace_id' => $this->workspace->id,
         'platform_user_id' => '999000111',

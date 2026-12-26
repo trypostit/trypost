@@ -24,7 +24,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Queue::fake();
     $this->travelTo(now()->startOfMinute());
 
@@ -36,7 +36,7 @@ beforeEach(function () {
     $this->channel = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
 });
 
-test('the API reschedules and deletes a limit-failed post', function () {
+test('the API reschedules and deletes a limit-failed post', function (): void {
     $post = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
     $tomorrow = now()->addDay()->toIso8601String();
 
@@ -56,7 +56,7 @@ test('the API reschedules and deletes a limit-failed post', function () {
     expect(Post::query()->find($failedAgain->id))->toBeNull();
 });
 
-test('the API keeps other failed posts locked', function () {
+test('the API keeps other failed posts locked', function (): void {
     $post = Post::factory()->forAccount($this->channel)->failed()->create([
         'user_id' => $this->user->id,
         'content' => 'A caption',
@@ -76,7 +76,7 @@ test('the API keeps other failed posts locked', function () {
     expect($post->fresh()->status)->toBe(PostStatus::Failed);
 });
 
-test('MCP updates, publishes and deletes a limit-failed post', function () {
+test('MCP updates, publishes and deletes a limit-failed post', function (): void {
     $edited = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
 
     TryPostServer::actingAs($this->user)->tool(UpdatePostTool::class, [
@@ -110,7 +110,7 @@ test('MCP updates, publishes and deletes a limit-failed post', function () {
     expect(Post::query()->find($deleted->id))->toBeNull();
 });
 
-test('MCP keeps other failed posts locked', function () {
+test('MCP keeps other failed posts locked', function (): void {
     $post = Post::factory()->forAccount($this->channel)->failed()->create([
         'user_id' => $this->user->id,
         'content' => 'A caption',
@@ -125,7 +125,7 @@ test('MCP keeps other failed posts locked', function () {
     expect($post->fresh()->status)->toBe(PostStatus::Failed);
 });
 
-test('the API refuses to edit a limit-failed post without sending it again', function () {
+test('the API refuses to edit a limit-failed post without sending it again', function (): void {
     $post = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
 
     $this->withHeaders(['Authorization' => "Bearer {$this->plainToken}"])
@@ -136,7 +136,7 @@ test('the API refuses to edit a limit-failed post without sending it again', fun
         ->and(ErrorCategory::tryFromContext($post->fresh()->error_context))->toBe(ErrorCategory::DailyLimit);
 });
 
-test('media attached to a limit-failed post through the API or MCP keeps it failed and recoverable', function (Closure $attach) {
+test('media attached to a limit-failed post through the API or MCP keeps it failed and recoverable', function (Closure $attach): void {
     Storage::fake();
     $post = Post::factory()->forAccount($this->channel)->failedForDailyLimit()->create(['user_id' => $this->user->id, 'content' => 'A caption'])->refresh();
     $token = (string) Str::uuid();
@@ -173,7 +173,7 @@ function apiDailyLimitFailedPost(object $test, array $checkpoint = []): Post
     return $post->refresh();
 }
 
-test('the API sends a limit-failed post again with Publish now or the queue', function (array $request, PostStatus $status, ?ScheduleMode $mode) {
+test('the API sends a limit-failed post again with Publish now or the queue', function (array $request, PostStatus $status, ?ScheduleMode $mode): void {
     $post = apiDailyLimitFailedPost($this);
 
     $this->withHeaders(['Authorization' => "Bearer {$this->plainToken}"])
@@ -194,7 +194,7 @@ test('the API sends a limit-failed post again with Publish now or the queue', fu
     'the queue' => [['status' => PostStatus::Scheduled->value, 'queue' => QueuePosition::Next->value], PostStatus::Scheduled, ScheduleMode::Queue],
 ]);
 
-test('MCP sends a limit-failed post again with a new time or the queue', function (array $arguments, ScheduleMode $mode) {
+test('MCP sends a limit-failed post again with a new time or the queue', function (array $arguments, ScheduleMode $mode): void {
     $post = apiDailyLimitFailedPost($this);
 
     TryPostServer::actingAs($this->user)->tool(UpdatePostTool::class, ['post_id' => $post->id, ...$arguments])->assertOk();
@@ -209,7 +209,7 @@ test('MCP sends a limit-failed post again with a new time or the queue', functio
     'the queue' => fn (): array => [['status' => PostStatus::Scheduled->value, 'queue' => QueuePosition::Next->value], ScheduleMode::Queue],
 ]);
 
-test('the API and MCP keep a limit-failed post that may be live locked', function () {
+test('the API and MCP keep a limit-failed post that may be live locked', function (): void {
     $post = apiDailyLimitFailedPost($this, [PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'abc', 'key' => 'x-post:key:0']]);
 
     $this->withHeaders(['Authorization' => "Bearer {$this->plainToken}"])
@@ -226,7 +226,7 @@ test('the API and MCP keep a limit-failed post that may be live locked', functio
     Queue::assertNotPushed(PublishPost::class);
 });
 
-test('every API and MCP way out refuses a limit-failed post that may be live', function (Closure $refuse) {
+test('every API and MCP way out refuses a limit-failed post that may be live', function (Closure $refuse): void {
     $post = apiDailyLimitFailedPost($this, [PublishCheckpoint::X_CREATE_PENDING => ['segment' => 0, 'hash' => 'abc', 'key' => 'x-post:key:0']]);
 
     $refuse($this, $post);

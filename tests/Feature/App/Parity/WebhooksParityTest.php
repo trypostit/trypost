@@ -53,11 +53,11 @@ function webhooksParityKeys(object $workspace): array
         ->all();
 }
 
-beforeEach(function () {
+beforeEach(function (): void {
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
 });
 
-test('a webhook created through the api and mcp stores the same events and refuses the same bad url', function () {
+test('a webhook created through the api and mcp stores the same events and refuses the same bad url', function (): void {
     webhooksParityAllowEverything();
     $events = [EventType::PostPublished->value, EventType::PostFailed->value];
 
@@ -75,7 +75,7 @@ test('a webhook created through the api and mcp stores the same events and refus
         ->and($stored->pluck('status')->unique()->all())->toEqual([Status::Enabled]);
 });
 
-test('the web, api and mcp webhook rules refuse the same events and endpoints', function () {
+test('the web, api and mcp webhook rules refuse the same events and endpoints', function (): void {
     webhooksParityAllowEverything();
 
     foreach ([
@@ -94,7 +94,7 @@ test('the web, api and mcp webhook rules refuse the same events and endpoints', 
     expect(Webhook::query()->count())->toBe(0);
 });
 
-test('a private endpoint is refused on every surface by the same service', function () {
+test('a private endpoint is refused on every surface by the same service', function (): void {
     $payload = ['endpoint' => 'http://127.0.0.1/hook', 'events' => [EventType::PostPublished->value]];
 
     $this->withHeaders(parityApi($this->token))->postJson(route('api.webhooks.store'), $payload)->assertUnprocessable()->assertJsonValidationErrors('endpoint');
@@ -103,7 +103,7 @@ test('a private endpoint is refused on every surface by the same service', funct
     expect(Webhook::query()->count())->toBe(0);
 });
 
-test('updating a webhook through the api and mcp stores the same endpoint, events and status', function () {
+test('updating a webhook through the api and mcp stores the same endpoint, events and status', function (): void {
     webhooksParityAllowEverything();
     $first = Webhook::factory()->create(['workspace_id' => $this->workspace->id]);
     $second = Webhook::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -119,7 +119,7 @@ test('updating a webhook through the api and mcp stores the same endpoint, event
     TryPostServer::actingAs($this->user)->tool(UpdateWebhookTool::class, ['webhook_id' => $second->id, 'status' => Status::Paused->value])->assertHasErrors();
 });
 
-test('showing and listing webhooks expose the same fields and only the show call carries the signing secret', function () {
+test('showing and listing webhooks expose the same fields and only the show call carries the signing secret', function (): void {
     $webhook = Webhook::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $apiShow = $this->withHeaders(parityApi($this->token))->getJson(route('api.webhooks.show', $webhook))->assertOk()->json();
@@ -132,7 +132,7 @@ test('showing and listing webhooks expose the same fields and only the show call
     expect($apiShow)->toHaveKey('signing_secret')->and($apiList->json('data.0'))->not->toHaveKey('signing_secret');
 });
 
-test('rotating the secret through the api and mcp changes it and returns the new one', function () {
+test('rotating the secret through the api and mcp changes it and returns the new one', function (): void {
     $first = Webhook::factory()->create(['workspace_id' => $this->workspace->id]);
     $second = Webhook::factory()->create(['workspace_id' => $this->workspace->id]);
     $firstBefore = $first->signing_secret;
@@ -147,7 +147,7 @@ test('rotating the secret through the api and mcp changes it and returns the new
     $mcp->assertStructuredContent(fn ($json) => $json->where('signing_secret', $second->fresh()->signing_secret)->etc());
 });
 
-test('sending a test ping goes through the same service call on the api and mcp', function () {
+test('sending a test ping goes through the same service call on the api and mcp', function (): void {
     $webhook = Webhook::factory()->create(['workspace_id' => $this->workspace->id]);
     $mock = Mockery::mock(WebhookService::class);
     $mock->shouldReceive('ping')->twice()->with($webhook->endpoint, $webhook->signing_secret)->andReturnNull();
@@ -158,7 +158,7 @@ test('sending a test ping goes through the same service call on the api and mcp'
     TryPostServer::actingAs($this->user)->tool(SendWebhookTestTool::class, ['webhook_id' => $webhook->id])->assertOk()->assertStructuredContent(['tested' => true]);
 });
 
-test('replaying a log dispatches a forced delivery from the api and mcp', function () {
+test('replaying a log dispatches a forced delivery from the api and mcp', function (): void {
     Queue::fake();
     $webhook = Webhook::factory()->create(['workspace_id' => $this->workspace->id]);
     $log = WebhookLog::factory()->create(['webhook_id' => $webhook->id]);
@@ -171,7 +171,7 @@ test('replaying a log dispatches a forced delivery from the api and mcp', functi
     Queue::assertPushed(DispatchWebhook::class, fn (DispatchWebhook $job): bool => $job->force === true);
 });
 
-test('a log of another webhook is refused on every surface', function () {
+test('a log of another webhook is refused on every surface', function (): void {
     Queue::fake();
     $webhook = Webhook::factory()->create(['workspace_id' => $this->workspace->id]);
     $other = Webhook::factory()->create(['workspace_id' => $this->workspace->id]);
@@ -184,7 +184,7 @@ test('a log of another webhook is refused on every surface', function () {
     Queue::assertNothingPushed();
 });
 
-test('the api and mcp page webhook logs by the configured size in the same order', function () {
+test('the api and mcp page webhook logs by the configured size in the same order', function (): void {
     config()->set('app.pagination.default', 2);
     $webhook = Webhook::factory()->create(['workspace_id' => $this->workspace->id]);
     WebhookLog::factory()->count(3)->sequence(fn ($sequence) => ['created_at' => now()->subMinutes($sequence->index)])->create(['webhook_id' => $webhook->id]);
@@ -198,7 +198,7 @@ test('the api and mcp page webhook logs by the configured size in the same order
     expect([...collect($first->json('data'))->pluck('id'), ...collect($second->json('data'))->pluck('id')])->toBe(ListWebhookLogs::execute($webhook)->pluck('id')->all());
 });
 
-test('deleting a webhook through the api and mcp removes it with its logs', function () {
+test('deleting a webhook through the api and mcp removes it with its logs', function (): void {
     $first = Webhook::factory()->create(['workspace_id' => $this->workspace->id]);
     $second = Webhook::factory()->create(['workspace_id' => $this->workspace->id]);
     WebhookLog::factory()->create(['webhook_id' => $first->id]);
@@ -211,7 +211,7 @@ test('deleting a webhook through the api and mcp removes it with its logs', func
     expect(Webhook::query()->count())->toBe(0)->and(WebhookLog::query()->count())->toBe(0);
 });
 
-test('a webhook of another workspace is refused on the api and mcp', function () {
+test('a webhook of another workspace is refused on the api and mcp', function (): void {
     $foreign = Webhook::factory()->create();
 
     $this->withHeaders(parityApi($this->token))->getJson(route('api.webhooks.show', $foreign))->assertNotFound();
@@ -219,7 +219,7 @@ test('a webhook of another workspace is refused on the api and mcp', function ()
     TryPostServer::actingAs($this->user)->tool(GetWebhookTool::class, ['webhook_id' => $foreign->id])->assertHasErrors();
 });
 
-test('a member who is not an admin is refused webhooks on the api and mcp', function () {
+test('a member who is not an admin is refused webhooks on the api and mcp', function (): void {
     $member = workspaceMember($this->workspace, 'member');
     $memberToken = passportToken($member, $this->workspace);
 
@@ -227,7 +227,7 @@ test('a member who is not an admin is refused webhooks on the api and mcp', func
     TryPostServer::actingAs($member)->tool(ListWebhooksTool::class)->assertHasErrors();
 });
 
-test('an api key created through the api and mcp is stored the same way and refuses the same past expiry', function () {
+test('an api key created through the api and mcp is stored the same way and refuses the same past expiry', function (): void {
     $this->withHeaders(parityApi($this->token))->postJson(route('api.api-keys.store'), ['name' => 'Integration', 'expires_at' => now()->addDays(10)->toDateString()])->assertCreated()->assertJsonStructure(['plain_token', 'token' => ['id', 'name']]);
     TryPostServer::actingAs($this->user)->tool(CreateApiKeyTool::class, ['name' => 'Integration', 'expires_at' => now()->addDays(10)->toDateString()])->assertOk();
 
@@ -240,7 +240,7 @@ test('an api key created through the api and mcp is stored the same way and refu
     expect($keys)->toHaveCount(2)->and($keys[0])->toBe($keys[1]);
 });
 
-test('the web, api and mcp api key rules refuse a missing name', function () {
+test('the web, api and mcp api key rules refuse a missing name', function (): void {
     $this->actingAs($this->user)->postJson(route('app.api-keys.store'), ['name' => ''])->assertUnprocessable();
     auth()->forgetGuards();
     $this->withHeaders(parityApi($this->token))->postJson(route('api.api-keys.store'), ['name' => ''])->assertUnprocessable();
@@ -249,7 +249,7 @@ test('the web, api and mcp api key rules refuse a missing name', function () {
     expect(webhooksParityKeys($this->workspace))->toBe([]);
 });
 
-test('listing and revoking api keys behaves the same on the api and mcp', function () {
+test('listing and revoking api keys behaves the same on the api and mcp', function (): void {
     $first = AccessToken::find($this->user->createToken('First')->token->id);
     $second = AccessToken::find($this->user->createToken('Second')->token->id);
     $first->forceFill(['workspace_id' => $this->workspace->id])->saveQuietly();
@@ -272,12 +272,12 @@ test('listing and revoking api keys behaves the same on the api and mcp', functi
     TryPostServer::actingAs($this->user)->tool(DeleteApiKeyTool::class, ['api_key_id' => $second->id])->assertHasErrors();
 });
 
-test('regenerating an api key exists on the web only', function () {
+test('regenerating an api key exists on the web only', function (): void {
     expect(Route::has('app.api-keys.regenerate'))->toBeTrue()
         ->and(Route::has('api.api-keys.regenerate'))->toBeFalse();
 });
 
-test('the webhook rules are shared by the web, api and mcp and give identical messages', function () {
+test('the webhook rules are shared by the web, api and mcp and give identical messages', function (): void {
     webhooksParityAllowEverything();
     $payload = ['endpoint' => 'not-a-url', 'events' => ['post.unknown']];
 
@@ -293,7 +293,7 @@ test('the webhook rules are shared by the web, api and mcp and give identical me
     TryPostServer::actingAs($this->user)->tool(CreateWebhookTool::class, $payload)->assertHasErrors([$api['endpoint'][0], $api['events.0'][0]]);
 });
 
-test('updating a webhook through mcp reports the same validation message as the api', function () {
+test('updating a webhook through mcp reports the same validation message as the api', function (): void {
     webhooksParityAllowEverything();
     $webhook = Webhook::factory()->create(['workspace_id' => $this->workspace->id]);
     $payload = ['status' => Status::Paused->value];
@@ -304,7 +304,7 @@ test('updating a webhook through mcp reports the same validation message as the 
     TryPostServer::actingAs($this->user)->tool(UpdateWebhookTool::class, ['webhook_id' => $webhook->id, ...$payload])->assertHasErrors([$message]);
 });
 
-test('the webhook logs list is one query shared by the api and mcp, newest first', function () {
+test('the webhook logs list is one query shared by the api and mcp, newest first', function (): void {
     $webhook = Webhook::factory()->create(['workspace_id' => $this->workspace->id]);
     foreach ([3, 2, 1] as $minutes) {
         WebhookLog::factory()->create(['webhook_id' => $webhook->id, 'created_at' => now()->subMinutes($minutes)]);
@@ -319,7 +319,7 @@ test('the webhook logs list is one query shared by the api and mcp, newest first
     $mcp->assertStructuredContent(fn ($json) => $json->has('logs', 3)->where('logs.0.id', $expected[0])->where('logs.2.id', $expected[2])->etc());
 });
 
-test('creating an api key returns the same structure on the api and mcp', function () {
+test('creating an api key returns the same structure on the api and mcp', function (): void {
     $api = $this->withHeaders(parityApi($this->token))->postJson(route('api.api-keys.store'), ['name' => 'Integration'])->assertCreated()->json();
     auth()->forgetGuards();
     $mcp = TryPostServer::actingAs($this->user)->tool(CreateApiKeyTool::class, ['name' => 'Integration'])->assertOk();

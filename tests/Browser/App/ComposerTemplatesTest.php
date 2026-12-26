@@ -44,7 +44,7 @@ function openComposerTemplates(User $user, string $content = ''): mixed
     return $page;
 }
 
-test('a library card appends its body after the draft', function () {
+test('a library card appends its body after the draft', function (): void {
     [$user] = composerTemplatesSetup();
 
     $page = openComposerTemplates($user, 'Hello');
@@ -55,7 +55,7 @@ test('a library card appends its body after the draft', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('the scopes are underline tabs, not pills', function () {
+test('the scopes are underline tabs, not pills', function (): void {
     [$user] = composerTemplatesSetup();
 
     $page = openComposerTemplates($user);
@@ -70,7 +70,7 @@ test('the scopes are underline tabs, not pills', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('in the per-network view a template goes to the expanded account override only', function () {
+test('in the per-network view a template goes to the expanded account override only', function (): void {
     [$user, $workspace] = composerTemplatesSetup();
     $linkedIn = SocialAccount::factory()->create(['workspace_id' => $workspace->id, 'platform' => Platform::LinkedIn]);
     $x = SocialAccount::factory()->create(['workspace_id' => $workspace->id, 'platform' => Platform::X]);
@@ -101,7 +101,7 @@ test('in the per-network view a template goes to the expanded account override o
         ->assertNoJavaScriptErrors();
 });
 
-test('the personal tab lists only the actor templates with their badge and search narrows it', function () {
+test('the personal tab lists only the actor templates with their badge and search narrows it', function (): void {
     [$user, $workspace] = composerTemplatesSetup();
     $teammate = User::factory()->create(['account_id' => $workspace->account_id]);
     $workspace->members()->attach($teammate->id, membershipPivot('member'));
@@ -124,7 +124,7 @@ test('the personal tab lists only the actor templates with their badge and searc
         ->assertNoJavaScriptErrors();
 });
 
-test('the AI assistant and preview modes still work and only one toggle is pressed', function () {
+test('the AI assistant and preview modes still work and only one toggle is pressed', function (): void {
     [$user] = composerTemplatesSetup();
 
     $page = openComposerTemplates($user);
@@ -148,7 +148,7 @@ test('the AI assistant and preview modes still work and only one toggle is press
     expect($page->script($pressed))->toBe(1);
 });
 
-test('the new template button creates a team template without touching the draft', function () {
+test('the new template button creates a team template without touching the draft', function (): void {
     [$user, $workspace] = composerTemplatesSetup();
 
     $page = openComposerTemplates($user, 'Hello');
@@ -179,7 +179,7 @@ test('the new template button creates a team template without touching the draft
     expect($page->script("document.querySelectorAll('[data-sonner-toast]').length"))->toBe(0);
 });
 
-test('edit, duplicate and delete from the panel never touch the draft', function () {
+test('edit, duplicate and delete from the panel never touch the draft', function (): void {
     [$user, $workspace] = composerTemplatesSetup();
     $template = PostTemplate::factory()->personal($user)->create(['workspace_id' => $workspace->id, 'title' => 'Old title']);
 
@@ -236,7 +236,7 @@ test('edit, duplicate and delete from the panel never touch the draft', function
         ->assertNoJavaScriptErrors();
 });
 
-test('at 390px the header fits and every side panel toggle works', function () {
+test('at 390px the header fits and every side panel toggle works', function (): void {
     [$user] = composerTemplatesSetup();
     $this->actingAs($user);
 
@@ -275,7 +275,7 @@ test('at 390px the header fits and every side panel toggle works', function () {
         ->assertNoJavaScriptErrors();
 });
 
-test('a failed template load shows an inline error and retry recovers', function () {
+test('a failed template load shows an inline error and retry recovers', function (): void {
     [$user] = composerTemplatesSetup();
     $this->actingAs($user);
 

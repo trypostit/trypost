@@ -8,7 +8,7 @@ use App\Models\Workspace;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Route;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create([]);
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
@@ -16,13 +16,13 @@ beforeEach(function () {
 });
 
 // Index tests
-test('workspaces index requires authentication', function () {
+test('workspaces index requires authentication', function (): void {
     $response = $this->get(route('app.workspaces.index'));
 
     $response->assertRedirect(route('login'));
 });
 
-test('workspaces index shows all workspaces for user', function () {
+test('workspaces index shows all workspaces for user', function (): void {
     $workspaces = Workspace::factory()->count(2)->create(['user_id' => $this->user->id]);
     foreach ($workspaces as $workspace) {
         $workspace->members()->attach($this->user->id, membershipPivot('member'));
@@ -39,13 +39,13 @@ test('workspaces index shows all workspaces for user', function () {
 });
 
 // Create tests
-test('create workspace requires authentication', function () {
+test('create workspace requires authentication', function (): void {
     $response = $this->get(route('app.workspaces.create'));
 
     $response->assertRedirect(route('login'));
 });
 
-test('create workspace shows form for user with no workspaces', function () {
+test('create workspace shows form for user with no workspaces', function (): void {
     // Delete existing workspace so user has none
     $this->user->update(['current_workspace_id' => null]);
     $this->workspace->delete();
@@ -60,7 +60,7 @@ test('create workspace shows form for user with no workspaces', function () {
     );
 });
 
-test('create workspace shows form when user already has workspace in self-hosted mode', function () {
+test('create workspace shows form when user already has workspace in self-hosted mode', function (): void {
     config(['trypost.self_hosted' => true]);
 
     $response = $this->actingAs($this->user)->get(route('app.workspaces.create'));
@@ -72,13 +72,13 @@ test('create workspace shows form when user already has workspace in self-hosted
 });
 
 // Store tests
-test('store workspace requires authentication', function () {
+test('store workspace requires authentication', function (): void {
     $response = $this->post(route('app.workspaces.store'), ['name' => 'Test Workspace']);
 
     $response->assertRedirect(route('login'));
 });
 
-test('store workspace creates first workspace', function () {
+test('store workspace creates first workspace', function (): void {
     // Delete existing workspace so user has none
     $this->user->update(['current_workspace_id' => null]);
     $this->workspace->delete();
@@ -95,7 +95,7 @@ test('store workspace creates first workspace', function () {
     ]);
 });
 
-test('store workspace creates second workspace in self-hosted mode', function () {
+test('store workspace creates second workspace in self-hosted mode', function (): void {
     config(['trypost.self_hosted' => true]);
 
     $response = $this->actingAs($this->user)->post(route('app.workspaces.store'), [
@@ -110,7 +110,7 @@ test('store workspace creates second workspace in self-hosted mode', function ()
     ]);
 });
 
-test('store workspace validates name is required', function () {
+test('store workspace validates name is required', function (): void {
     $response = $this->actingAs($this->user)->post(route('app.workspaces.store'), [
         'name' => '',
     ]);
@@ -118,7 +118,7 @@ test('store workspace validates name is required', function () {
     $response->assertSessionHasErrors('name');
 });
 
-test('store workspace sets new workspace as current', function () {
+test('store workspace sets new workspace as current', function (): void {
     // Delete existing workspace so user has none
     $this->user->update(['current_workspace_id' => null]);
     $this->workspace->delete();
@@ -134,13 +134,13 @@ test('store workspace sets new workspace as current', function () {
 });
 
 // Switch tests
-test('switch workspace requires authentication', function () {
+test('switch workspace requires authentication', function (): void {
     $response = $this->post(route('app.workspaces.switch', $this->workspace));
 
     $response->assertRedirect(route('login'));
 });
 
-test('switch workspace changes current workspace', function () {
+test('switch workspace changes current workspace', function (): void {
     $otherWorkspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $otherWorkspace->members()->attach($this->user->id, membershipPivot('member'));
 
@@ -152,7 +152,7 @@ test('switch workspace changes current workspace', function () {
     expect($this->user->current_workspace_id)->toBe($otherWorkspace->id);
 });
 
-test('switch workspace returns 403 for workspace user does not belong to', function () {
+test('switch workspace returns 403 for workspace user does not belong to', function (): void {
     $otherUser = User::factory()->create([]);
     $otherWorkspace = Workspace::factory()->create(['user_id' => $otherUser->id]);
 
@@ -161,7 +161,7 @@ test('switch workspace returns 403 for workspace user does not belong to', funct
     $response->assertForbidden();
 });
 
-test('switch workspace returns 403 for personal workspace after joining another account', function () {
+test('switch workspace returns 403 for personal workspace after joining another account', function (): void {
     $sharedOwner = User::factory()->create();
     $invitee = User::factory()->create();
     $personalAccountId = $invitee->account_id;
@@ -188,7 +188,7 @@ test('switch workspace returns 403 for personal workspace after joining another 
     expect($invitee->fresh()->current_workspace_id)->toBe($sharedWorkspace->id);
 });
 
-test('workspace index only lists workspaces on the current account', function () {
+test('workspace index only lists workspaces on the current account', function (): void {
     $sharedOwner = User::factory()->create();
     $invitee = User::factory()->create();
     $personalAccountId = $invitee->account_id;
@@ -218,13 +218,13 @@ test('workspace index only lists workspaces on the current account', function ()
 });
 
 // Settings tests
-test('workspace settings requires authentication', function () {
+test('workspace settings requires authentication', function (): void {
     $response = $this->get(route('app.workspace.settings'));
 
     $response->assertRedirect(route('login'));
 });
 
-test('workspace settings shows the workspace settings page', function () {
+test('workspace settings shows the workspace settings page', function (): void {
     $response = $this->actingAs($this->user)->get(route('app.workspace.settings'));
 
     $response->assertOk();
@@ -236,7 +236,7 @@ test('workspace settings shows the workspace settings page', function () {
     );
 });
 
-test('workspace settings marks only workspace in saas mode', function () {
+test('workspace settings marks only workspace in saas mode', function (): void {
     config(['trypost.self_hosted' => false]);
     $this->user->account->subscriptions()->create([
         'type' => Account::SUBSCRIPTION_NAME,
@@ -253,7 +253,7 @@ test('workspace settings marks only workspace in saas mode', function () {
     );
 });
 
-test('workspace settings does not mark only workspace when account has more than one', function () {
+test('workspace settings does not mark only workspace when account has more than one', function (): void {
     config(['trypost.self_hosted' => false]);
     $this->user->account->subscriptions()->create([
         'type' => Account::SUBSCRIPTION_NAME,
@@ -275,7 +275,7 @@ test('workspace settings does not mark only workspace when account has more than
     );
 });
 
-test('workspace settings otherMemberCount only includes members without another account workspace', function () {
+test('workspace settings otherMemberCount only includes members without another account workspace', function (): void {
     $stranded = User::factory()->create([
         'account_id' => $this->user->account_id,
     ]);
@@ -300,7 +300,7 @@ test('workspace settings otherMemberCount only includes members without another 
     );
 });
 
-test('workspace settings redirects to create if no workspace', function () {
+test('workspace settings redirects to create if no workspace', function (): void {
     $this->user->update(['current_workspace_id' => null]);
 
     $response = $this->actingAs($this->user)->get(route('app.workspace.settings'));
@@ -309,7 +309,7 @@ test('workspace settings redirects to create if no workspace', function () {
 });
 
 // Update settings tests
-test('update workspace settings requires authentication', function () {
+test('update workspace settings requires authentication', function (): void {
     $response = $this->put(route('app.workspace.settings.update'), [
         'name' => 'Updated Name',
     ]);
@@ -317,7 +317,7 @@ test('update workspace settings requires authentication', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('update workspace settings updates workspace and redirects back', function () {
+test('update workspace settings updates workspace and redirects back', function (): void {
     $response = $this->actingAs($this->user)
         ->from(route('app.workspace.settings'))
         ->put(route('app.workspace.settings.update'), [
@@ -330,7 +330,7 @@ test('update workspace settings updates workspace and redirects back', function 
     expect($this->workspace->name)->toBe('Updated Name');
 });
 
-test('update workspace settings updates the name when only the name is submitted', function () {
+test('update workspace settings updates the name when only the name is submitted', function (): void {
     $this->actingAs($this->user)
         ->from(route('app.workspace.settings'))
         ->put(route('app.workspace.settings.update'), [
@@ -342,7 +342,7 @@ test('update workspace settings updates the name when only the name is submitted
     expect($this->workspace->refresh()->name)->toBe('Name Only Update');
 });
 
-test('update workspace settings validates required fields', function () {
+test('update workspace settings validates required fields', function (): void {
     $response = $this->actingAs($this->user)->put(route('app.workspace.settings.update'), [
         'name' => '',
     ]);
@@ -351,7 +351,7 @@ test('update workspace settings validates required fields', function () {
 });
 
 // Logo upload tests
-test('upload workspace logo requires authentication', function () {
+test('upload workspace logo requires authentication', function (): void {
     $response = $this->post(route('app.workspace.upload-logo'), [
         'photo' => UploadedFile::fake()->image('logo.jpg'),
     ]);
@@ -359,7 +359,7 @@ test('upload workspace logo requires authentication', function () {
     $response->assertRedirect(route('login'));
 });
 
-test('upload workspace logo succeeds with valid image', function () {
+test('upload workspace logo succeeds with valid image', function (): void {
     $response = $this->actingAs($this->user)->post(route('app.workspace.upload-logo'), [
         'photo' => UploadedFile::fake()->image('logo.jpg', 200, 200),
     ]);
@@ -371,7 +371,7 @@ test('upload workspace logo succeeds with valid image', function () {
     expect($this->workspace->logo_url)->not->toBeNull();
 });
 
-test('upload workspace logo validates file is an image', function () {
+test('upload workspace logo validates file is an image', function (): void {
     $response = $this->actingAs($this->user)->post(route('app.workspace.upload-logo'), [
         'photo' => UploadedFile::fake()->create('document.pdf', 100),
     ]);
@@ -379,7 +379,7 @@ test('upload workspace logo validates file is an image', function () {
     $response->assertSessionHasErrors('photo');
 });
 
-test('upload workspace logo validates max size', function () {
+test('upload workspace logo validates max size', function (): void {
     $response = $this->actingAs($this->user)->post(route('app.workspace.upload-logo'), [
         'photo' => UploadedFile::fake()->image('logo.jpg')->size(3000),
     ]);
@@ -387,7 +387,7 @@ test('upload workspace logo validates max size', function () {
     $response->assertSessionHasErrors('photo');
 });
 
-test('upload workspace logo requires authorization', function () {
+test('upload workspace logo requires authorization', function (): void {
     $otherUser = User::factory()->create([]);
     $otherWorkspace = Workspace::factory()->create(['user_id' => $otherUser->id]);
     $otherWorkspace->members()->attach($otherUser->id, membershipPivot('member'));
@@ -410,13 +410,13 @@ test('upload workspace logo requires authorization', function () {
     $response->assertForbidden();
 });
 
-test('delete workspace logo requires authentication', function () {
+test('delete workspace logo requires authentication', function (): void {
     $response = $this->delete(route('app.workspace.delete-logo'));
 
     $response->assertRedirect(route('login'));
 });
 
-test('delete workspace logo succeeds', function () {
+test('delete workspace logo succeeds', function (): void {
     // Upload first
     $this->actingAs($this->user)->post(route('app.workspace.upload-logo'), [
         'photo' => UploadedFile::fake()->image('logo.jpg', 200, 200),
@@ -434,7 +434,7 @@ test('delete workspace logo succeeds', function () {
     expect($this->workspace->has_logo)->toBeFalse();
 });
 
-test('delete workspace logo requires authorization', function () {
+test('delete workspace logo requires authorization', function (): void {
     $otherUser = User::factory()->create([]);
     $otherWorkspace = Workspace::factory()->create(['user_id' => $otherUser->id]);
     $otherWorkspace->members()->attach($otherUser->id, membershipPivot('member'));
@@ -454,13 +454,13 @@ test('delete workspace logo requires authorization', function () {
 });
 
 // Destroy tests
-test('destroy workspace requires authentication', function () {
+test('destroy workspace requires authentication', function (): void {
     $response = $this->delete(route('app.workspaces.destroy', $this->workspace));
 
     $response->assertRedirect(route('login'));
 });
 
-test('destroy workspace deletes the workspace', function () {
+test('destroy workspace deletes the workspace', function (): void {
     Workspace::factory()->create([
         'account_id' => $this->user->account_id,
         'user_id' => $this->user->id,
@@ -474,7 +474,7 @@ test('destroy workspace deletes the workspace', function () {
     expect(Workspace::find($workspaceId))->toBeNull();
 });
 
-test('destroy workspace falls back to another account workspace when deleting current', function () {
+test('destroy workspace falls back to another account workspace when deleting current', function (): void {
     $other = Workspace::factory()->create([
         'account_id' => $this->user->account_id,
         'user_id' => $this->user->id,
@@ -487,7 +487,7 @@ test('destroy workspace falls back to another account workspace when deleting cu
     expect($this->user->belongsToWorkspace($other))->toBeTrue();
 });
 
-test('destroy workspace reassigns current to another joined workspace', function () {
+test('destroy workspace reassigns current to another joined workspace', function (): void {
     $other = Workspace::factory()->create(['user_id' => $this->user->id]);
     $other->members()->attach($this->user->id, membershipPivot('member'));
 
@@ -497,7 +497,7 @@ test('destroy workspace reassigns current to another joined workspace', function
     expect($this->user->current_workspace_id)->toBe($other->id);
 });
 
-test('destroy workspace is blocked when it is the only workspace', function () {
+test('destroy workspace is blocked when it is the only workspace', function (): void {
     config(['trypost.self_hosted' => false]);
     $this->user->account->subscriptions()->create([
         'type' => Account::SUBSCRIPTION_NAME,
@@ -513,7 +513,7 @@ test('destroy workspace is blocked when it is the only workspace', function () {
     expect(Workspace::find($workspaceId))->not->toBeNull();
 });
 
-test('destroy workspace allows deleting the only workspace in self-hosted mode', function () {
+test('destroy workspace allows deleting the only workspace in self-hosted mode', function (): void {
     config(['trypost.self_hosted' => true]);
     $workspaceId = $this->workspace->id;
 
@@ -525,7 +525,7 @@ test('destroy workspace allows deleting the only workspace in self-hosted mode',
     expect($this->user->fresh()->current_workspace_id)->toBeNull();
 });
 
-test('destroy workspace returns 403 for non-owner', function () {
+test('destroy workspace returns 403 for non-owner', function (): void {
     $otherUser = User::factory()->create([]);
     $otherWorkspace = Workspace::factory()->create(['user_id' => $otherUser->id]);
     $otherWorkspace->members()->attach($otherUser->id, membershipPivot('member'));
@@ -542,7 +542,7 @@ test('destroy workspace returns 403 for non-owner', function () {
     $response->assertForbidden();
 });
 
-test('destroy workspace returns 403 for workspace admin', function () {
+test('destroy workspace returns 403 for workspace admin', function (): void {
     Workspace::factory()->create([
         'account_id' => $this->user->account_id,
         'user_id' => $this->user->id,
@@ -560,7 +560,7 @@ test('destroy workspace returns 403 for workspace admin', function () {
     expect(Workspace::find($this->workspace->id))->not->toBeNull();
 });
 
-test('destroy workspace returns 403 for workspace member', function () {
+test('destroy workspace returns 403 for workspace member', function (): void {
     Workspace::factory()->create([
         'account_id' => $this->user->account_id,
         'user_id' => $this->user->id,
@@ -578,7 +578,7 @@ test('destroy workspace returns 403 for workspace member', function () {
     expect(Workspace::find($this->workspace->id))->not->toBeNull();
 });
 
-test('store persists the name and redirects to channels', function () {
+test('store persists the name and redirects to channels', function (): void {
     $account = Account::factory()->create();
     $user = User::factory()->create(['account_id' => $account->id]);
     $account->update(['owner_id' => $user->id]);
@@ -599,12 +599,12 @@ test('store persists the name and redirects to channels', function () {
     expect(Workspace::where('name', 'Acme Inc')->sole()->name)->toBe('Acme Inc');
 });
 
-test('brand routes are gone', function () {
+test('brand routes are gone', function (): void {
     expect(Route::has('app.workspace.brand'))->toBeFalse()
         ->and(Route::has('app.workspaces.autofill'))->toBeFalse();
 });
 
-test('store ignores retired brand fields', function () {
+test('store ignores retired brand fields', function (): void {
     $this->user->update(['current_workspace_id' => null]);
     $this->workspace->delete();
 
@@ -617,7 +617,7 @@ test('store ignores retired brand fields', function () {
     expect(Workspace::where('name', 'Acme')->exists())->toBeTrue();
 });
 
-test('store redirects additional workspace to /accounts', function () {
+test('store redirects additional workspace to /accounts', function (): void {
     $account = Account::factory()->create();
     $user = User::factory()->create(['account_id' => $account->id]);
     $account->update(['owner_id' => $user->id]);
@@ -641,7 +641,7 @@ test('store redirects additional workspace to /accounts', function () {
     expect(Workspace::where('account_id', $account->id)->count())->toBe(2);
 });
 
-test('store blocks a second workspace without an active subscription', function () {
+test('store blocks a second workspace without an active subscription', function (): void {
     config(['trypost.self_hosted' => false]);
 
     $account = Account::factory()->create();

@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Mail::fake();
     config(['trypost.self_hosted' => true]);
 
@@ -26,7 +26,7 @@ beforeEach(function () {
     $this->owner->update(['current_workspace_id' => $this->workspace->id]);
 });
 
-test('a mixed-case invite email is stored lowercase', function () {
+test('a mixed-case invite email is stored lowercase', function (): void {
     $this->actingAs($this->owner)->post(route('app.invites.store'), [
         'email' => 'Bob@Acme.com',
         ...membershipPivot('member'),
@@ -36,7 +36,7 @@ test('a mixed-case invite email is stored lowercase', function () {
     Mail::assertQueued(WorkspaceInviteMail::class);
 });
 
-test('a second invite differing only by case is refused', function () {
+test('a second invite differing only by case is refused', function (): void {
     Invite::factory()->create([
         'account_id' => $this->account->id,
         'invited_by' => $this->owner->id,
@@ -52,7 +52,7 @@ test('a second invite differing only by case is refused', function () {
     expect(Invite::query()->count())->toBe(1);
 });
 
-test('an invite to a registered email in another case is refused', function () {
+test('an invite to a registered email in another case is refused', function (): void {
     User::factory()->create(['email' => 'Bob@Acme.com']);
 
     $this->actingAs($this->owner)->post(route('app.invites.store'), [
@@ -63,7 +63,7 @@ test('an invite to a registered email in another case is refused', function () {
     expect(Invite::query()->exists())->toBeFalse();
 });
 
-test('a user whose stored email differs in case accepts the invite', function () {
+test('a user whose stored email differs in case accepts the invite', function (): void {
     $user = User::factory()->create(['email' => 'Bob@Acme.com']);
     $invite = Invite::factory()->create([
         'account_id' => $this->account->id,
@@ -80,7 +80,7 @@ test('a user whose stored email differs in case accepts the invite', function ()
         ->and($invite->fresh()->accepted_at)->not->toBeNull();
 });
 
-test('a user whose stored email differs in case declines the invite', function () {
+test('a user whose stored email differs in case declines the invite', function (): void {
     $user = User::factory()->create(['email' => 'Bob@Acme.com']);
     $invite = Invite::factory()->create([
         'account_id' => $this->account->id,
@@ -94,7 +94,7 @@ test('a user whose stored email differs in case declines the invite', function (
     expect(Invite::query()->exists())->toBeFalse();
 });
 
-test('registration through a legacy mixed-case invite accepts the lowercase email', function () {
+test('registration through a legacy mixed-case invite accepts the lowercase email', function (): void {
     $inviteId = (string) Str::uuid();
     DB::table('invites')->insert([
         'id' => $inviteId,
@@ -118,7 +118,7 @@ test('registration through a legacy mixed-case invite accepts the lowercase emai
     expect(User::query()->where('email', 'bob@acme.com')->exists())->toBeTrue();
 });
 
-test('a pending invite in another case still blocks the invitee from creating a workspace', function () {
+test('a pending invite in another case still blocks the invitee from creating a workspace', function (): void {
     $invitee = User::factory()->create(['email' => 'Bob@Acme.com']);
     Invite::factory()->create([
         'account_id' => $this->account->id,
@@ -132,7 +132,7 @@ test('a pending invite in another case still blocks the invitee from creating a 
         ->assertForbidden();
 });
 
-test('the migration lowercases stored invite emails', function () {
+test('the migration lowercases stored invite emails', function (): void {
     $otherAccount = Account::factory()->create();
     insertLegacyInvites([
         ['email' => 'Carol@Acme.com', 'account_id' => $this->account->id, 'accepted_at' => null, 'created_at' => now()->subDays(3)],
@@ -144,7 +144,7 @@ test('the migration lowercases stored invite emails', function () {
     expect(Invite::query()->orderBy('email')->pluck('email')->all())->toBe(['carol@acme.com', 'dave@acme.com']);
 });
 
-test('the migration keeps one invite per account when emails collide by case', function () {
+test('the migration keeps one invite per account when emails collide by case', function (): void {
     $ids = insertLegacyInvites([
         ['email' => 'Dave@Acme.com', 'account_id' => $this->account->id, 'accepted_at' => null, 'created_at' => now()->subDays(3)],
         ['email' => 'dave@acme.com', 'account_id' => $this->account->id, 'accepted_at' => null, 'created_at' => now()->subDay()],

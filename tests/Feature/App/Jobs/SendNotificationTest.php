@@ -20,7 +20,7 @@ use Illuminate\Notifications\HasDatabaseNotifications;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Schema;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Mail::fake();
 
     $this->user = User::factory()->create();
@@ -55,7 +55,7 @@ dataset('email notifications', fn (): array => [
     ), 'post_note_added'],
 ]);
 
-test('it emails the user', function (Type $type, Closure $makeMailable) {
+test('it emails the user', function (Type $type, Closure $makeMailable): void {
     $mailable = $makeMailable($this->user, $this->workspace);
 
     (new SendNotification(user: $this->user, type: $type, mailable: $mailable))->handle();
@@ -63,7 +63,7 @@ test('it emails the user', function (Type $type, Closure $makeMailable) {
     Mail::assertQueued($mailable::class, fn (Mailable $mail) => $mail->hasTo($this->user->email));
 })->with('email notifications');
 
-test('it skips the email when the user turned that preference off', function (Type $type, Closure $makeMailable, string $preference) {
+test('it skips the email when the user turned that preference off', function (Type $type, Closure $makeMailable, string $preference): void {
     $this->user->notificationPreference()->create([$preference => false]);
 
     (new SendNotification(
@@ -75,7 +75,7 @@ test('it skips the email when the user turned that preference off', function (Ty
     Mail::assertNothingQueued();
 })->with('email notifications');
 
-test('notifications are email only: no notifications table and no database channel', function () {
+test('notifications are email only: no notifications table and no database channel', function (): void {
     expect(Schema::hasTable('notifications'))->toBeFalse()
         ->and(class_uses_recursive(User::class))->not->toContain(HasDatabaseNotifications::class);
 });

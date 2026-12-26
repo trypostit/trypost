@@ -108,7 +108,7 @@ function xHistoryImport(SocialAccount $channel): AnalyticsSyncState
     return AnalyticsSyncState::query()->forIdentity($channel)->forCollector(SyncCollector::PublicationBackfill)->sole();
 }
 
-test('turning Insights on for the first time imports and measures the latest posts', function () {
+test('turning Insights on for the first time imports and measures the latest posts', function (): void {
     ($this->credit)(Micros::fromDollars(10));
 
     ($this->toggle)(true);
@@ -119,7 +119,7 @@ test('turning Insights on for the first time imports and measures the latest pos
         ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(20));
 });
 
-test('turning Insights off and on again never imports or charges twice', function () {
+test('turning Insights off and on again never imports or charges twice', function (): void {
     ($this->credit)(Micros::fromDollars(10));
     ($this->toggle)(true);
     $spent = xHistorySpentMicros();
@@ -133,7 +133,7 @@ test('turning Insights off and on again never imports or charges twice', functio
         ->and(AnalyticsPublication::query()->count())->toBe(10);
 });
 
-test('turned on without a balance, the import runs once money lands', function () {
+test('turned on without a balance, the import runs once money lands', function (): void {
     ($this->toggle)(true);
 
     expect(AnalyticsPublication::query()->count())->toBe(0)
@@ -146,7 +146,7 @@ test('turned on without a balance, the import runs once money lands', function (
         ->and(xHistoryImport($this->channel)->isTerminal())->toBeTrue();
 });
 
-test('an import the balance stopped goes on from where it was, and measures the posts it left', function () {
+test('an import the balance stopped goes on from where it was, and measures the posts it left', function (): void {
     ($this->credit)(Operation::XPostRead->costMicros(7));
     ($this->toggle)(true);
 
@@ -162,7 +162,7 @@ test('an import the balance stopped goes on from where it was, and measures the 
         ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(20));
 });
 
-test('an import turned off midway goes on when Insights are back on', function () {
+test('an import turned off midway goes on when Insights are back on', function (): void {
     ($this->credit)(Operation::XPostRead->costMicros(5));
     ($this->toggle)(true);
     ($this->toggle)(false);
@@ -178,7 +178,7 @@ test('an import turned off midway goes on when Insights are back on', function (
         ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(20));
 });
 
-test('a reconnected channel does not import its history again', function () {
+test('a reconnected channel does not import its history again', function (): void {
     ($this->credit)(Micros::fromDollars(10));
     ($this->toggle)(true);
     $spent = xHistorySpentMicros();
@@ -199,7 +199,7 @@ test('a reconnected channel does not import its history again', function () {
         ->and(xHistorySpentMicros())->toBe($spent);
 });
 
-test('a post published while Insights were off is never measured after the import', function () {
+test('a post published while Insights were off is never measured after the import', function (): void {
     ($this->credit)(Micros::fromDollars(10));
     ($this->toggle)(true);
     ($this->toggle)(false);
@@ -212,7 +212,7 @@ test('a post published while Insights were off is never measured after the impor
     expect($publishedWhileOff->dailySnapshots()->exists())->toBeFalse();
 });
 
-test('an import whose cursor expired while Insights were off goes on below what it read, never over the time off', function () {
+test('an import whose cursor expired while Insights were off goes on below what it read, never over the time off', function (): void {
     ($this->credit)(Operation::XPostRead->costMicros(5));
     ($this->toggle)(true);
     ($this->toggle)(false);
@@ -232,7 +232,7 @@ test('an import whose cursor expired while Insights were off goes on below what 
         ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(20));
 });
 
-test('an import X refused is refunded, and goes on when Insights are turned on again', function (int $status) {
+test('an import X refused is refunded, and goes on when Insights are turned on again', function (int $status): void {
     ($this->credit)(Micros::fromDollars(10));
     $this->x->listStatus = $status;
     ($this->toggle)(true);
@@ -249,7 +249,7 @@ test('an import X refused is refunded, and goes on when Insights are turned on a
         ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(20));
 })->with([402, 403, 503]);
 
-test('the nightly discovery retries an import X refused', function () {
+test('the nightly discovery retries an import X refused', function (): void {
     ($this->credit)(Micros::fromDollars(10));
     $this->x->listStatus = 403;
     ($this->toggle)(true);
@@ -261,7 +261,7 @@ test('the nightly discovery retries an import X refused', function () {
     expect(AnalyticsPublicationDailySnapshot::query()->count())->toBe(10);
 });
 
-test('a timeout gives the import its reads back', function () {
+test('a timeout gives the import its reads back', function (): void {
     ($this->credit)(Micros::fromDollars(10));
     $this->x->timesOut = true;
     ($this->toggle)(true);
@@ -274,7 +274,7 @@ test('a timeout gives the import its reads back', function () {
         ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(20));
 });
 
-test('a refunded read queues no further X reads', function () {
+test('a refunded read queues no further X reads', function (): void {
     ($this->credit)(Micros::fromDollars(10));
     Queue::fake([CollectAccountDailySnapshot::class, CheckWalletBalance::class, QueueXReadsAfterCredit::class]);
     $this->x->listStatus = 403;
@@ -285,7 +285,7 @@ test('a refunded read queues no further X reads', function () {
     Queue::assertNotPushed(QueueXReadsAfterCredit::class);
 });
 
-test('the imported posts are read once, and a post published afterwards at every scheduled age', function () {
+test('the imported posts are read once, and a post published afterwards at every scheduled age', function (): void {
     ($this->credit)(Micros::fromDollars(10));
     ($this->toggle)(true);
     $this->x->posts = collect();
@@ -301,7 +301,7 @@ test('the imported posts are read once, and a post published afterwards at every
         ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(26));
 });
 
-test('a channel that publishes nothing new pays nothing for the nightly discovery', function () {
+test('a channel that publishes nothing new pays nothing for the nightly discovery', function (): void {
     ($this->credit)(Micros::fromDollars(10));
     ($this->toggle)(true);
     $spent = xHistorySpentMicros();
@@ -320,7 +320,7 @@ test('a channel that publishes nothing new pays nothing for the nightly discover
         ->and(xHistorySpentMicros())->toBe($spent + Operation::XPostRead->costMicros(2));
 });
 
-test('the nightly runs finish the import and measure the posts the balance left', function () {
+test('the nightly runs finish the import and measure the posts the balance left', function (): void {
     ($this->credit)(Operation::XPostRead->costMicros(5));
     ($this->toggle)(true);
     setWalletBalanceThroughLedger($this->account->wallet->refresh(), Micros::fromDollars(10));
@@ -336,7 +336,7 @@ test('the nightly runs finish the import and measure the posts the balance left'
         ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(20));
 });
 
-test('the posts a disconnected channel left unmeasured are read when it comes back', function () {
+test('the posts a disconnected channel left unmeasured are read when it comes back', function (): void {
     ($this->credit)(Operation::XPostRead->costMicros(5));
     ($this->toggle)(true);
     $identity = $this->channel->platform_user_id;
@@ -354,7 +354,7 @@ test('the posts a disconnected channel left unmeasured are read when it comes ba
         ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(20));
 });
 
-test('the same X account in two workspaces imports once in each', function () {
+test('the same X account in two workspaces imports once in each', function (): void {
     ($this->credit)(Micros::fromDollars(10));
     $otherWorkspace = Workspace::factory()->create(['account_id' => $this->account->id, 'user_id' => $this->owner->id]);
     $otherChannel = SocialAccount::factory()->x()->create([
@@ -373,7 +373,7 @@ test('the same X account in two workspaces imports once in each', function () {
         ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(40));
 });
 
-test('an account with fewer posts than the limit pays only for those it has, once', function (int $count) {
+test('an account with fewer posts than the limit pays only for those it has, once', function (int $count): void {
     $this->x->posts = $this->x->posts->take($count);
     ($this->credit)(Micros::fromDollars(10));
 
@@ -387,7 +387,7 @@ test('an account with fewer posts than the limit pays only for those it has, onc
         ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(2 * $count));
 })->with([0, 3]);
 
-test('a limit too small for one page imports and charges nothing', function (int $limit) {
+test('a limit too small for one page imports and charges nothing', function (int $limit): void {
     config()->set('trypost.analytics.x_backfill_limit', $limit);
     ($this->credit)(Micros::fromDollars(10));
 
@@ -397,7 +397,7 @@ test('a limit too small for one page imports and charges nothing', function (int
         ->and(xHistorySpentMicros())->toBe(0);
 })->with([0, 3]);
 
-test('a first read queued twice charges once even when the second runs the next day', function () {
+test('a first read queued twice charges once even when the second runs the next day', function (): void {
     ($this->credit)(Micros::fromDollars(10));
     $this->channel->forceFill(['x_analytics_enabled_at' => now()->subDay()])->save();
     $publication = analyticsPublicationFor($this->channel, ['remote_id' => '2117330256323379666', 'provider_published_at' => now('UTC')->subHour()]);
@@ -411,7 +411,7 @@ test('a first read queued twice charges once even when the second runs the next 
         ->and(xHistorySpentMicros())->toBe(Operation::XPostRead->costMicros(1));
 });
 
-test('an import the balance or the switch stopped is not reported as running', function () {
+test('an import the balance or the switch stopped is not reported as running', function (): void {
     $importStatus = fn (): string => collect($this->actingAs($this->owner->fresh())
         ->get(route('app.channels.insights', $this->channel))
         ->inertiaProps('report.coverage'))

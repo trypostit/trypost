@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Storage;
 
-beforeEach(function () {
+beforeEach(function (): void {
     Storage::fake();
 });
 
@@ -33,7 +33,7 @@ function pruneHistoryPost(array $attributes = []): Post
     return Post::factory()->published()->create(array_merge(['published_at' => now()->subDays(731)], $attributes));
 }
 
-test('a post published past the retention is deleted with its media and keeps its analytics publication', function () {
+test('a post published past the retention is deleted with its media and keeps its analytics publication', function (): void {
     Event::fake([PostDeleted::class]);
 
     $post = pruneHistoryPost();
@@ -59,7 +59,7 @@ test('a post published past the retention is deleted with its media and keeps it
     Event::assertNotDispatched(PostDeleted::class);
 });
 
-test('recent, unfinished and unrelated posts and media survive', function () {
+test('recent, unfinished and unrelated posts and media survive', function (): void {
     $recent = pruneHistoryPost(['published_at' => now()->subDays(729)]);
     $draft = Post::factory()->draft()->create(['created_at' => now()->subYears(3)]);
     $scheduled = Post::factory()->scheduled()->create(['created_at' => now()->subYears(3)]);
@@ -79,7 +79,7 @@ test('recent, unfinished and unrelated posts and media survive', function () {
     Storage::assertMissing($expiredFile->path);
 });
 
-test('a published post without a date is not pruned', function () {
+test('a published post without a date is not pruned', function (): void {
     $expired = pruneHistoryPost();
     $undated = Post::factory()->create(['status' => Status::Published, 'published_at' => null]);
 
@@ -88,14 +88,14 @@ test('a published post without a date is not pruned', function () {
         ->and(Post::query()->find($undated->id))->not->toBeNull();
 });
 
-test('more posts than one chunk are all pruned', function () {
+test('more posts than one chunk are all pruned', function (): void {
     Post::factory()->count(PruneExpiredPostHistory::CHUNK + 5)->published()->create(['published_at' => now()->subDays(731)]);
 
     expect(PruneExpiredPostHistory::execute(now()->subDays(730)))->toBe(PruneExpiredPostHistory::CHUNK + 5)
         ->and(Post::query()->count())->toBe(0);
 });
 
-test('the command honours a configured retention', function () {
+test('the command honours a configured retention', function (): void {
     config()->set('trypost.posts.history_retention_days', 30);
     $old = pruneHistoryPost(['published_at' => now()->subDays(31)]);
     $fresh = pruneHistoryPost(['published_at' => now()->subDays(29)]);
@@ -106,7 +106,7 @@ test('the command honours a configured retention', function () {
         ->and(Post::query()->find($fresh->id))->not->toBeNull();
 });
 
-test('an invalid retention is rejected and the command deletes nothing', function (mixed $value) {
+test('an invalid retention is rejected and the command deletes nothing', function (mixed $value): void {
     config()->set('trypost.posts.history_retention_days', $value);
     $post = pruneHistoryPost();
 
@@ -117,7 +117,7 @@ test('an invalid retention is rejected and the command deletes nothing', functio
     expect(Post::query()->find($post->id))->not->toBeNull();
 })->with([0, '0', '', 'abc', -5, null, '1.5', '1e2', ' 1e2 ', '-3']);
 
-test('dry run reports the count and deletes nothing', function () {
+test('dry run reports the count and deletes nothing', function (): void {
     $post = pruneHistoryPost();
     $media = pruneHistoryStoredMedia($post);
 
@@ -129,7 +129,7 @@ test('dry run reports the count and deletes nothing', function () {
     Storage::assertExists($media->path);
 });
 
-test('the prune is scheduled daily next to the webhook log prune', function () {
+test('the prune is scheduled daily next to the webhook log prune', function (): void {
     $event = collect(app(Schedule::class)->events())
         ->first(fn ($event) => str_contains($event->command, 'posts:prune-history'));
 

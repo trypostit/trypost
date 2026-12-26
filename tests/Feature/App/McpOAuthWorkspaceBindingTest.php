@@ -15,7 +15,7 @@ use League\OAuth2\Server\Entities\AuthCodeEntityInterface;
 use League\OAuth2\Server\Entities\ClientEntityInterface;
 use League\OAuth2\Server\Exception\OAuthServerException;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create([
         'account_id' => $this->user->account_id,
@@ -28,7 +28,7 @@ beforeEach(function () {
     $this->decryptor = app(OAuthPayloadDecryptor::class);
 });
 
-test('authorization code grant binds workspace from the encrypted auth code payload', function () {
+test('authorization code grant binds workspace from the encrypted auth code payload', function (): void {
     $authCodeId = Str::random(80);
     $tokenId = Str::random(80);
 
@@ -68,7 +68,7 @@ test('authorization code grant binds workspace from the encrypted auth code payl
     expect($token->workspace_id)->toBe($this->workspace->id);
 });
 
-test('refresh grant inherits workspace from the refreshed access token id', function () {
+test('refresh grant inherits workspace from the refreshed access token id', function (): void {
     $previous = mcpAccessToken($this->user, $this->clientId, $this->workspace);
     $tokenId = Str::random(80);
 
@@ -102,7 +102,7 @@ test('refresh grant inherits workspace from the refreshed access token id', func
         ->and($refreshed->workspace_id)->not->toBe($otherWorkspace->id);
 });
 
-test('refresh grant fails when the user no longer belongs to the bound workspace', function () {
+test('refresh grant fails when the user no longer belongs to the bound workspace', function (): void {
     $previous = mcpAccessToken($this->user, $this->clientId, $this->workspace);
     $tokenId = Str::random(80);
 
@@ -126,7 +126,7 @@ test('refresh grant fails when the user no longer belongs to the bound workspace
     expect(AccessToken::query()->find($tokenId))->toBeNull();
 });
 
-test('unexpected grant types fail closed instead of using the current workspace', function () {
+test('unexpected grant types fail closed instead of using the current workspace', function (): void {
     $tokenId = Str::random(80);
 
     request()->merge(['grant_type' => 'client_credentials']);
@@ -137,7 +137,7 @@ test('unexpected grant types fail closed instead of using the current workspace'
     expect(AccessToken::query()->find($tokenId))->toBeNull();
 });
 
-test('authorization code grant fails when the user left the auth code workspace before exchange', function () {
+test('authorization code grant fails when the user left the auth code workspace before exchange', function (): void {
     $authCodeId = Str::random(80);
     $tokenId = Str::random(80);
 
@@ -170,14 +170,14 @@ test('authorization code grant fails when the user left the auth code workspace 
     expect(AccessToken::query()->find($tokenId))->toBeNull();
 });
 
-test('personal access tokens are left alone for controllers to bind', function () {
+test('personal access tokens are left alone for controllers to bind', function (): void {
     $result = $this->user->createToken('PAT');
     $token = AccessToken::query()->find($result->token->id);
 
     expect($token->workspace_id)->toBeNull();
 });
 
-test('auth code repository captures workspace_id from the consent form', function () {
+test('auth code repository captures workspace_id from the consent form', function (): void {
     $this->actingAs($this->user);
     request()->merge(['workspace_id' => $this->workspace->id]);
 
@@ -199,7 +199,7 @@ test('auth code repository captures workspace_id from the consent form', functio
     expect($stored->workspace_id)->toBe($this->workspace->id);
 });
 
-test('auth code repository prefers workspace_id from the consent form', function () {
+test('auth code repository prefers workspace_id from the consent form', function (): void {
     $otherWorkspace = Workspace::factory()->create([
         'account_id' => $this->user->account_id,
         'user_id' => $this->user->id,
@@ -229,7 +229,7 @@ test('auth code repository prefers workspace_id from the consent form', function
     expect($this->user->fresh()->current_workspace_id)->toBe($this->workspace->id);
 });
 
-test('auth code repository rejects a consent workspace the user does not belong to', function () {
+test('auth code repository rejects a consent workspace the user does not belong to', function (): void {
     $foreign = Workspace::factory()->create();
 
     $this->actingAs($this->user);
@@ -251,7 +251,7 @@ test('auth code repository rejects a consent workspace the user does not belong 
     expect(AuthCode::query()->where('client_id', $this->clientId)->exists())->toBeFalse();
 });
 
-test('auth code repository requires workspace_id from the consent form', function () {
+test('auth code repository requires workspace_id from the consent form', function (): void {
     $otherWorkspace = Workspace::factory()->create([
         'account_id' => $this->user->account_id,
         'user_id' => $this->user->id,
@@ -278,7 +278,7 @@ test('auth code repository requires workspace_id from the consent form', functio
     expect(AuthCode::query()->where('client_id', $this->clientId)->exists())->toBeFalse();
 });
 
-test('auth code repository rejects a consent workspace the user no longer belongs to', function () {
+test('auth code repository rejects a consent workspace the user no longer belongs to', function (): void {
     $this->workspace->members()->detach($this->user->id);
     $this->actingAs($this->user->fresh());
     request()->merge(['workspace_id' => $this->workspace->id]);
@@ -299,7 +299,7 @@ test('auth code repository rejects a consent workspace the user no longer belong
     expect(AuthCode::query()->where('client_id', $this->clientId)->exists())->toBeFalse();
 });
 
-test('oauth grant without a resolvable workspace fails before the token is saved', function () {
+test('oauth grant without a resolvable workspace fails before the token is saved', function (): void {
     $this->user->update(['current_workspace_id' => null]);
     $this->workspace->members()->detach($this->user->id);
 
@@ -313,7 +313,7 @@ test('oauth grant without a resolvable workspace fails before the token is saved
     expect(AccessToken::query()->find($tokenId))->toBeNull();
 });
 
-test('authorization code grant does not fall back to the users current workspace', function () {
+test('authorization code grant does not fall back to the users current workspace', function (): void {
     $authCodeId = Str::random(80);
     $tokenId = Str::random(80);
 

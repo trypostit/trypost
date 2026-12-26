@@ -8,7 +8,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Models\WorkspaceLabel;
 
-beforeEach(function () {
+beforeEach(function (): void {
     $this->owner = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['account_id' => $this->owner->account_id, 'user_id' => $this->owner->id]);
     $this->workspace->members()->attach($this->owner->id, membershipPivot('admin'));
@@ -16,7 +16,7 @@ beforeEach(function () {
     $this->label = WorkspaceLabel::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Campaign']);
 });
 
-test('a member who needs approval can edit the labels of a post without changing its status', function () {
+test('a member who needs approval can edit the labels of a post without changing its status', function (): void {
     $member = workspaceMember($this->workspace, 'approval');
     $post = Post::factory()->create([
         'workspace_id' => $this->workspace->id,

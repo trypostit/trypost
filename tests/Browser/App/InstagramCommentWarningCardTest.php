@@ -12,7 +12,7 @@ use App\Models\Workspace;
 use App\Services\Social\InstagramPublisher;
 use Illuminate\Support\Facades\Queue;
 
-test('an instagram post published without its first comment says so on its card, with what to do in a popover', function () {
+test('an instagram post published without its first comment says so on its card, with what to do in a popover', function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CollectAccountDailySnapshot::class]);
 
     $user = User::factory()->create(['timezone' => 'UTC']);
