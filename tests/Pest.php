@@ -555,6 +555,26 @@ function failNextPut(mixed $page): void
     JS);
 }
 
+function holdGets(mixed $page): void
+{
+    $page->script(<<<'JS'
+        (() => {
+            const open = XMLHttpRequest.prototype.open;
+            const send = XMLHttpRequest.prototype.send;
+            XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+                this.__method = method.toUpperCase();
+                return open.call(this, method, url, ...rest);
+            };
+            XMLHttpRequest.prototype.send = function (...args) {
+                if (this.__method === 'GET') {
+                    return;
+                }
+                return send.apply(this, args);
+            };
+        })()
+    JS);
+}
+
 function putOnGenericTrial(Account $account): void
 {
     $account->subscriptions()->delete();

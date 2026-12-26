@@ -103,6 +103,51 @@ test('the X inbox balance notice goes away once funds land and the owner comes b
     $page->assertNoJavaScriptErrors();
 });
 
+test('the X inbox balance notice goes away as soon as the owner turns the inbox off', function () {
+    $this->channel->forceFill(['x_inbox_enabled_at' => now()])->save();
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.settings', $this->channel));
+    waitFor($page, '@x-inbox-unfunded');
+    holdGets($page);
+
+    $page->click('@x-inbox-toggle-switch');
+    waitForState($page, '@x-inbox-toggle-switch', "element.getAttribute('aria-checked') === 'false' && !element.disabled");
+    waitForDatabase($page, fn (): bool => blank($this->channel->fresh()->x_inbox_enabled_at));
+
+    waitForGone($page, '@x-inbox-unfunded');
+    $page->assertMissing('@x-inbox-unfunded-top-up')->assertNoJavaScriptErrors();
+});
+
+test('the switch is disabled while a save is in flight', function () {
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.settings', $this->channel));
+    rememberElement($page, '@x-inbox-toggle-switch', 'toggle');
+    $page->script("window.__remembered.toggle.addEventListener('click', () => { window.__disabledAfterClick = null; setTimeout(() => { window.__disabledAfterClick = window.__remembered.toggle.disabled; }, 0); })");
+
+    $page->click('@x-inbox-toggle-switch');
+    waitForCondition($page, 'window.__disabledAfterClick === true || window.__disabledAfterClick === false');
+
+    $page->assertScript('window.__disabledAfterClick', true)
+        ->assertNoJavaScriptErrors();
+});
+
+test('a save the server refuses puts the switch back and says so', function () {
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.settings', $this->channel));
+    waitFor($page, '@x-inbox-toggle-switch');
+    $this->channel->forceFill(['platform' => Platform::LinkedIn])->save();
+
+    $page->click('@x-inbox-toggle-switch');
+    waitForText($page, '[data-sonner-toast]', __('channels.x_inbox.save_failed'));
+    waitForState($page, '@x-inbox-toggle-switch', "element.getAttribute('aria-checked') === 'false' && !element.disabled");
+
+    expect($this->channel->fresh()->x_inbox_enabled_at)->toBeNull();
+    $page->assertNoJavaScriptErrors();
+});
+
 test('a member sees who can turn it on', function () {
     $admin = workspaceMember($this->workspace, 'admin');
     connectAiTo($admin);
