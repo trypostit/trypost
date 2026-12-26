@@ -102,6 +102,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
 
         if (filled($result->failure)) {
             $this->recordPollFailure($account, $state, $result->failure);
+            $this->keepWaitingForFunds($state, $result);
         } else {
             $state->forceFill([
                 'next_sync_at' => $this->nextSyncAt($account, $state, $result),
@@ -181,6 +182,19 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         }
 
         return now()->addMinutes(self::pollMinutes($account, $this->kind, $state));
+    }
+
+    /**
+     * A failed poll that also could not pay for a read keeps the waiting for
+     * funds mark, so a credit brings it forward; the failure is still counted.
+     */
+    private function keepWaitingForFunds(InboxSyncState $state, PollResult $result): void
+    {
+        if (! $result->unfunded) {
+            return;
+        }
+
+        $state->forceFill(['last_error' => InboxSyncState::UNFUNDED])->save();
     }
 
     private static function lastErrorOf(PollResult $result): ?string

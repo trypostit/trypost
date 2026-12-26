@@ -228,11 +228,12 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, KeepsCursorOnBac
     /**
      * A page that fails after others were read keeps them and the cursor where
      * it was, since the unread pages are older: the balance waits for funds, a
-     * limit waits for its reset and anything else is recorded as a failure.
+     * limit waits for its reset and anything else is recorded as a failure,
+     * still waiting for funds when a root read could not be paid for.
      *
      * @param  list<IncomingMessage>  $messages
      */
-    private function stoppedPoll(SocialAccount $account, ConversationKind $kind, ?string $cursor, array $messages, Throwable $stopped): PollResult
+    private function stoppedPoll(SocialAccount $account, ConversationKind $kind, ?string $cursor, array $messages, Throwable $stopped, bool $rootsUnfunded = false): PollResult
     {
         if ($stopped instanceof XInboxReadSkipped) {
             return $this->skippedPoll($account, $kind, $cursor, $messages, $stopped);
@@ -242,7 +243,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, KeepsCursorOnBac
             return new PollResult($messages, $cursor, retryAt: $this->limitLiftsAt($stopped));
         }
 
-        return new PollResult($messages, $cursor, failure: $stopped);
+        return new PollResult($messages, $cursor, unfunded: $rootsUnfunded, failure: $stopped);
     }
 
     /**
@@ -497,7 +498,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, KeepsCursorOnBac
         $messages = $this->messages($mapper, $mapper->tweets->diffKeys($heldBack), $roots, $kinds);
 
         if (filled($stopped)) {
-            return $this->stoppedPoll($account, $kind, $cursor, $messages, $stopped);
+            return $this->stoppedPoll($account, $kind, $cursor, $messages, $stopped, $roots['unfunded']);
         }
 
         return new PollResult($messages, $this->nextCursor(Arr::first($responses), $cursor, $heldBack), unfunded: $roots['unfunded']);

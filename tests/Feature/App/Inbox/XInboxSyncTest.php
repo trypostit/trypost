@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Actions\Analytics\QueueXReads;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\SyncError;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
+use App\Exceptions\Inbox\XInboxReadFailed;
+use App\Jobs\Analytics\QueueXReadsAfterCredit;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\InboxMessage;
@@ -145,6 +148,41 @@ test('a later mentions page that fails stores the posts already paid for and rec
     'a server error' => [fn (ResponseSequence $pages): ResponseSequence => $pages->push(['title' => 'Service Unavailable'], 503)],
     'a lost connection' => [fn (ResponseSequence $pages): ResponseSequence => $pages->pushFailedConnection()],
 ]);
+
+test('a poll whose root read waited for funds and whose later page failed records the failure and is brought forward by a credit', function (): void {
+    InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Comment, 'cursor' => '900']);
+    Http::fake(["{$this->api}/users/1/mentions*" => Http::sequence()
+        ->push([
+            'data' => [
+                ['id' => '1002', 'text' => '@brand hi', 'author_id' => '9', 'conversation_id' => '850', 'in_reply_to_user_id' => '1', 'referenced_tweets' => [['type' => 'replied_to', 'id' => '850']], 'created_at' => now()->subMinute()->toIso8601ZuluString()],
+                ['id' => '1001', 'text' => '@brand hey', 'author_id' => '9', 'conversation_id' => '1001', 'created_at' => now()->subMinutes(2)->toIso8601ZuluString()],
+            ],
+            'includes' => ['users' => [['id' => '9', 'name' => 'Fan', 'username' => 'fan']]],
+            'meta' => ['result_count' => 2, 'newest_id' => '1002', 'next_token' => 'page-2'],
+        ])
+        ->whenEmpty(function () {
+            setWalletBalanceThroughLedger($this->wallet, -496_000);
+
+            return Http::response(['title' => 'Service Unavailable'], 503);
+        })]);
+
+    SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::Comment);
+
+    $state = xSyncState($this->account, ConversationKind::Comment);
+    expect(InboxMessage::query()->where('social_account_id', $this->account->id)->pluck('platform_message_id')->all())->toBe(['1001'])
+        ->and($state->cursor)->toBe('900')
+        ->and($state->consecutive_failures)->toBe(1)
+        ->and($state->last_error)->toBe(InboxSyncState::UNFUNDED)
+        ->and($state->next_sync_at->equalTo(now()->addMinutes(2)))->toBeTrue()
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100, 100])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(4_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Exceptions::assertReported(XInboxReadFailed::class);
+
+    (new QueueXReadsAfterCredit($this->account->workspace->account_id))->handle(app(QueueXReads::class));
+
+    expect(xSyncState($this->account, ConversationKind::Comment)->next_sync_at->equalTo(now()))->toBeTrue();
+});
 
 test('direct messages refused after the first page store the messages already paid for and show messages as unavailable', function (): void {
     InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::DirectMessage, 'cursor' => '5000']);
