@@ -18,10 +18,6 @@ use Illuminate\Http\Client\Response;
 trait ChargesXReads
 {
     /**
-     * Charges the read, sends it and settles it on what X returned; a read
-     * that fails in any way, before or after reaching X, is refunded in full
-     * and rethrown.
-     *
      * @param  Closure(): Response  $read
      * @param  Closure(Response): int  $returnedQuantity
      *

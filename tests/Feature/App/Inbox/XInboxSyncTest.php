@@ -47,7 +47,7 @@ function xSyncMentionsPage(array $ids, ?string $nextToken = null): array
     return [
         'data' => collect($ids)->map(fn (string $id): array => ['id' => $id, 'text' => '@brand hi', 'author_id' => '9', 'conversation_id' => $id, 'created_at' => now()->subMinute()->toIso8601ZuluString()])->all(),
         'includes' => ['users' => [['id' => '9', 'name' => 'Fan', 'username' => 'fan']]],
-        'meta' => Arr::whereNotNull(['result_count' => count($ids), 'newest_id' => data_get($ids, 0), 'next_token' => $nextToken]),
+        'meta' => Arr::whereNotNull(['result_count' => collect($ids)->count(), 'newest_id' => data_get($ids, 0), 'next_token' => $nextToken]),
     ];
 }
 
@@ -225,7 +225,7 @@ test('turning the inbox off and on during a poll keeps the cursor it cleared, so
     InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Comment, 'cursor' => '900']);
     $owner = $this->account->workspace->account->owner;
     Http::fake(["{$this->api}/users/1/mentions*" => function () use ($owner) {
-        if (recordedRequests('/users/1/mentions')->count() === 0) {
+        if (recordedRequests('/users/1/mentions')->isEmpty()) {
             app(UpdateChannelXInbox::class)->execute(SocialAccount::query()->findOrFail($this->account->id), false, $owner);
             $this->travel(1)->minute();
             app(UpdateChannelXInbox::class)->execute(SocialAccount::query()->findOrFail($this->account->id), true, $owner);

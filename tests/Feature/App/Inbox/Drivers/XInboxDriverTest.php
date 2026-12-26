@@ -65,7 +65,7 @@ function xMentionsPage(array $tweets, array $meta = []): array
     return [
         'data' => $tweets,
         'includes' => ['users' => [['id' => '9', 'name' => 'Fan', 'username' => 'fan', 'profile_image_url' => 'https://pbs.example/fan.png']]],
-        'meta' => ['result_count' => count($tweets), 'newest_id' => data_get($tweets, '0.id'), ...$meta],
+        'meta' => ['result_count' => collect($tweets)->count(), 'newest_id' => data_get($tweets, '0.id'), ...$meta],
     ];
 }
 

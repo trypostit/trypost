@@ -58,7 +58,7 @@ function xDmPage(array $events, array $meta = []): array
             ['id' => '9', 'name' => 'Fan', 'username' => 'fan', 'profile_image_url' => 'https://pbs.example/fan.png'],
             ['id' => '1', 'name' => 'Brand', 'username' => 'brand', 'profile_image_url' => 'https://pbs.example/brand.png'],
         ]],
-        'meta' => ['result_count' => count($events), ...$meta],
+        'meta' => ['result_count' => collect($events)->count(), ...$meta],
     ];
 }
 

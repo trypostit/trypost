@@ -326,7 +326,7 @@ test('listing channels runs no extra query per X channel', function () {
         $this->actingAs($this->owner)->get(route('app.posts.index'))->assertOk();
         DB::disableQueryLog();
 
-        return count(DB::getQueryLog());
+        return collect(DB::getQueryLog())->count();
     };
 
     $queriesFor();

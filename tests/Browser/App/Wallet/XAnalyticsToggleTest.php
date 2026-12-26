@@ -150,7 +150,7 @@ test('the owner turns X analytics off from the channel settings', function () {
 
     $page->click('@x-analytics-toggle');
     waitForState($page, '@x-analytics-toggle', "element.getAttribute('aria-checked') === 'false'");
-    waitForDatabase($page, fn (): bool => $this->channel->fresh()->x_analytics_enabled_at === null);
+    waitForDatabase($page, fn (): bool => blank($this->channel->fresh()->x_analytics_enabled_at));
 
     $page->assertNoJavaScriptErrors();
 });

@@ -41,7 +41,7 @@ class InboxDrivers
             return [];
         }
 
-        return collect($this->for($account->platform)?->kinds() ?? [])
+        return collect($this->for($account->platform)?->kinds())
             ->filter(fn (ConversationKind $kind): bool => $account->platform->inboxKindEnabled($kind) && $account->hasInboxAccessFor($kind))
             ->values()
             ->all();

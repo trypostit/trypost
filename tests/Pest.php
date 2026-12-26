@@ -530,7 +530,7 @@ function walletRefunds(): Collection
 
 function walletRefundedMicros(): int
 {
-    return (int) WalletTransaction::query()->where('type', TransactionType::Refund)->sum('amount_micros');
+    return (int) walletRefunds()->sum('amount_micros');
 }
 
 /**
