@@ -24,7 +24,9 @@ use Illuminate\Support\Facades\Storage;
 beforeEach(function () {
     Mail::fake();
     Storage::fake();
-    Http::fake();
+    Http::fake([
+        config('trypost.platforms.youtube.data_api').'/videos*' => Http::response(['items' => [['id' => 'yt-1', 'statistics' => ['viewCount' => '0']]]]),
+    ]);
 
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
