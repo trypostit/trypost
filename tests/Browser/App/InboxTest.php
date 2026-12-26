@@ -852,6 +852,7 @@ test('the channel deletes its own Threads reply from the inbox after confirming'
     Http::fake(["{$graph}/threads-reply-1*" => Http::response(['success' => true, 'deleted_id' => 'threads-reply-1'])]);
     $threads = SocialAccount::factory()->threads()->withInboxScopes()->create([
         'workspace_id' => $this->conversation->workspace_id,
+        'scopes' => ['threads_basic', 'threads_delete'],
         'token_expires_at' => now()->addDays(30),
     ]);
     $conversation = InboxConversation::factory()->create([
@@ -871,8 +872,8 @@ test('the channel deletes its own Threads reply from the inbox after confirming'
     RecountInboxConversation::execute($conversation);
 
     $page = visit(route('app.inbox.conversations.show', $conversation));
-    waitForState($page, '@inbox-message-delete', inViewport());
-    $page->click('@inbox-message-delete');
+    waitFor($page, '@inbox-message-delete');
+    $page->hover('@inbox-message-delete')->click('@inbox-message-delete');
     waitForOpen($page, '@confirm-delete-modal');
     $page->assertSeeIn('@confirm-delete-modal', __('inbox.comment.delete_title'));
     $page->click('@inbox-delete-reply-confirm');
