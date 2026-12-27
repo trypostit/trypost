@@ -24,6 +24,7 @@ use App\Services\Inbox\InboxDrivers;
 use App\Support\Analytics\AnalyticsRateLimits;
 use Illuminate\Console\Scheduling\Event as ScheduledEvent;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Queue\Middleware\RateLimited;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
@@ -556,3 +557,22 @@ test('a backfill that failed after reading some pages keeps them, counts the fai
         ->and($state->last_error)->toBe('Page two failed.')
         ->and($state->backfilled_at)->toBeNull();
 });
+
+test('an analytics job spends the same host guard counter the inbox sync reads', function (string $platform) {
+    $account = SocialAccount::factory()->{$platform}()->create();
+    $job = new class($account)
+    {
+        public function __construct(private SocialAccount $account) {}
+
+        public function analyticsRateLimits(): array
+        {
+            return AnalyticsRateLimits::for($this->account);
+        }
+    };
+    $guard = AnalyticsRateLimits::sharedHostGuard($account);
+    $before = RateLimiter::attempts($guard['key']);
+
+    (new RateLimited(AnalyticsRateLimits::LIMITER))->handle($job, fn (): bool => true);
+
+    expect(RateLimiter::attempts($guard['key']))->toBe($before + 1);
+})->with(['bluesky', 'mastodon']);
