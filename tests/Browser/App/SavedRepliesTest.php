@@ -287,6 +287,42 @@ test('the picker starts empty, creates a saved reply inline and links to setting
     'mobile' => [390, 844],
 ]);
 
+test('a saved reply created in the picker and deleted in settings is gone from the picker', function () {
+    [$user] = savedRepliesCommentInbox();
+    connectAiTo($user);
+    $this->actingAs($user);
+
+    $page = visit(route('app.inbox.index'));
+
+    waitForState($page, '@inbox-reply-saved-replies', inViewport());
+    $page->click('@inbox-reply-saved-replies');
+    waitForState($page, '@inbox-reply-saved-replies-empty-create', inViewport());
+    $page->click('@inbox-reply-saved-replies-empty-create');
+    waitForState($page, '@inbox-reply-saved-replies-form-name', inViewport());
+    $page->fill('@inbox-reply-saved-replies-form-name', 'Welcome');
+    $page->fill('@inbox-reply-saved-replies-form-content', 'Welcome!');
+    waitForState($page, '@submit-inbox-reply-saved-replies-form', '!element.disabled && '.inViewport());
+    $page->click('@submit-inbox-reply-saved-replies-form');
+    waitForState($page, '[data-testid^="inbox-reply-saved-replies-item-"]', inViewport());
+    $created = WorkspaceSavedReply::query()->sole();
+
+    waitForState($page, '@inbox-reply-saved-replies-settings', inViewport());
+    $page->click('@inbox-reply-saved-replies-settings');
+    waitForState($page, "@delete-saved-reply-{$created->id}", inViewport());
+    $page->click("@delete-saved-reply-{$created->id}");
+    waitForState($page, '@confirm-delete-action', inViewport());
+    $page->click('@confirm-delete-action');
+    waitForGone($page, "@saved-reply-row-{$created->id}");
+
+    $page->back();
+    waitForState($page, '@inbox-reply-saved-replies', inViewport());
+    $page->click('@inbox-reply-saved-replies');
+    waitForState($page, '@inbox-reply-saved-replies-empty', inViewport());
+    $page->assertMissing("@inbox-reply-saved-replies-item-{$created->id}")
+        ->assertPathIs(parse_url(route('app.inbox.index'), PHP_URL_PATH))
+        ->assertNoJavaScriptErrors();
+});
+
 test('the direct message composer inserts a saved reply with the participant filled in', function (int $width, int $height) {
     $account = SocialAccount::factory()->instagram()->create([
         'username' => 'brand',
