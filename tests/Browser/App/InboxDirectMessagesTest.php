@@ -461,7 +461,9 @@ test('the open button names the network it opens the conversation on', function 
 test('on desktop the conversation fills the pane with the header on top, the composer at the bottom and only the messages scrolling', function () {
     collect(range(2, 24))->each(fn (int $minute) => UpsertInboxMessage::execute($this->account, inboxDirectIncoming("m{$minute}", direction: $minute % 3 === 0 ? MessageDirection::Outbound : MessageDirection::Inbound, at: now()->subMinutes(60 - $minute))));
 
-    $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(1280, 800);
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']));
+    waitForState($page, '@inbox-dm-messages', 'element.scrollHeight > element.clientHeight && element.scrollHeight - element.scrollTop - element.clientHeight < 2');
+    $page->resize(1280, 800);
 
     waitForState($page, '@inbox-dm-input', inViewport());
     waitForLayout($page, '@inbox-dm-pane', '@inbox-messages', 'Math.abs(a.right - b.right) <= 1 && Math.abs(a.bottom - b.bottom) <= 1');
@@ -474,6 +476,21 @@ test('on desktop the conversation fills the pane with the header on top, the com
     waitForCondition($page, 'document.scrollingElement.scrollHeight <= window.innerHeight');
     waitForState($page, '@app-layout-scroller', 'element.scrollHeight <= element.clientHeight');
     waitForState($page, '@inbox-dm-messages', 'element.scrollHeight > element.clientHeight && element.scrollHeight - element.scrollTop - element.clientHeight < 2');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the newest message stays in view when the composer grows under it', function () {
+    collect(range(2, 24))->each(fn (int $minute) => UpsertInboxMessage::execute($this->account, inboxDirectIncoming("m{$minute}", at: now()->subMinutes(60 - $minute))));
+    $atBottom = 'element.scrollHeight > element.clientHeight && element.scrollHeight - element.scrollTop - element.clientHeight < 2';
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(1280, 800);
+    waitForState($page, '@inbox-dm-input', inViewport());
+    waitForState($page, '@inbox-dm-messages', $atBottom);
+    waitForState($page, '@inbox-dm-messages', '(window.__scrollerHeight = element.clientHeight) > 0');
+
+    $page->fill('@inbox-dm-input', "One\nTwo\nThree\nFour\nFive");
+    waitForState($page, '@inbox-dm-messages', 'element.clientHeight < window.__scrollerHeight');
+    waitForState($page, '@inbox-dm-messages', $atBottom);
     $page->assertNoJavaScriptErrors();
 });
 
@@ -680,7 +697,8 @@ test('a message refused because the window closed says why and keeps the draft',
     $reason = __('inbox.errors.window_closed', ['network' => 'Instagram', 'person' => '@ana.fan', 'window' => trans_choice('inbox.errors.window_hours', 24)]);
     waitForText($page, '@inbox-dm-error', $reason);
     waitForState($page, '@inbox-dm-input', "element.value === 'Are you there?' && element.getAttribute('aria-invalid') === 'true'");
-    $page->assertMissing('@inbox-dm-message[data-direction="outbound"]')->assertNoJavaScriptErrors();
+    waitForGone($page, '@inbox-dm-message[data-direction="outbound"]');
+    $page->assertNoJavaScriptErrors();
     expect(InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->exists())->toBeFalse();
 });
 
@@ -726,7 +744,10 @@ test('opening Messages drops a picked channel without messages and says why each
     $page->hover("@inbox-channel-option-{$youtube->id}");
     waitForText($page, "@inbox-channel-reason-{$youtube->id}", __('inbox.direct.unsupported_channel', ['network' => 'YouTube']));
 
-    waitForState($page, "@inbox-channel-option-{$withoutMessages->id}", "element.getAttribute('aria-disabled') === 'true'");
+    $page->click('@inbox-channel-filter');
+    waitForGone($page, '[data-slot="popover-content"]');
+    $page->click('@inbox-channel-filter');
+    waitForState($page, "@inbox-channel-option-{$withoutMessages->id}", inViewport()." && element.getAttribute('aria-disabled') === 'true'");
     $page->hover("@inbox-channel-option-{$withoutMessages->id}");
     waitForText($page, "@inbox-channel-reason-{$withoutMessages->id}", __('inbox.direct.reconnect_channel'));
     $page->assertNoJavaScriptErrors();

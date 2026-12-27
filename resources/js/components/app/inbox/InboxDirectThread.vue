@@ -254,7 +254,8 @@ const isNearBottom = (): boolean => {
 /**
  * The thread stays on its newest message while the reader is there: pictures
  * and previews that load after the first paint, or a message that arrives,
- * grow the list and it follows them. Scrolling up to read older ones lets go.
+ * grow the list, and the composer growing or the window shrinking shorten the
+ * pane; it follows both. Scrolling up to read older ones lets go.
  */
 let isPinnedToBottom = true;
 
@@ -272,7 +273,7 @@ const scrollToBottom = async (): Promise<void> => {
     pinToBottom();
 };
 
-useResizeObserver(items, () => {
+useResizeObserver([scroller, items], () => {
     if (isPinnedToBottom) {
         pinToBottom();
     }
