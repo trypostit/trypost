@@ -73,8 +73,8 @@ test('the Instagram poll reads conversations, their messages and the participant
         ->and($messages['mid-1']->kind)->toBe(ConversationKind::DirectMessage)
         ->and($messages['mid-1']->subject->platformId)->toBe('igsid-9')
         ->and($messages['mid-2']->subject->platformId)->toBe('igsid-9')
-        ->and($messages['mid-1']->subject->participantName)->toBe('Ana Fan')
-        ->and($messages['mid-1']->subject->participantAvatarUrl)->toBe('https://cdn.example/ana.jpg')
+        ->and($messages['mid-1']->subject->participant?->name)->toBe('Ana Fan')
+        ->and($messages['mid-1']->subject->participant?->avatarUrl)->toBe('https://cdn.example/ana.jpg')
         ->and($messages['mid-1']->direction)->toBe(MessageDirection::Inbound)
         ->and($messages['mid-1']->body)->toBe('Do you ship to Lisbon?')
         ->and($messages['mid-2']->direction)->toBe(MessageDirection::Outbound)
@@ -140,7 +140,7 @@ test('webhook events become DMs', function (array $message, MessageDirection $di
 
     expect($incoming->direction)->toBe($direction)
         ->and($incoming->subject->platformId)->toBe('igsid-9')
-        ->and($incoming->subject->participantUsername)->toBe('ana.fan')
+        ->and($incoming->subject->participant?->username)->toBe('ana.fan')
         ->and($incoming->removed)->toBe($removed)
         ->and($incoming->platformCreatedAt->toIso8601String())->toBe(inboxTime('10:00')->toIso8601String());
 })->with([
@@ -165,7 +165,7 @@ test('images and videos become media and events without a message are ignored', 
     $read = $this->service->parseEvent($this->instagram, ['sender' => ['id' => 'igsid-9'], 'recipient' => ['id' => 'ig-me'], 'read' => ['mid' => 'mid-1']]);
 
     expect($withImage->media)->toEqual([['type' => 'image', 'url' => 'https://cdn.example/a.jpg']])
-        ->and($withImage->subject->participantName)->toBeNull()
+        ->and($withImage->subject->participant?->name)->toBeNull()
         ->and($read)->toBeNull();
 });
 
@@ -212,9 +212,9 @@ test('a profile Meta did not share is asked again next time', function () {
     ]);
     $event = ['sender' => ['id' => 'igsid-9'], 'recipient' => ['id' => 'ig-me'], 'timestamp' => 1760608800000, 'message' => ['mid' => 'mid-1', 'text' => 'Hi']];
 
-    expect($this->service->parseEvent($this->instagram, $event)->subject->participantName)->toBeNull()
-        ->and($this->service->parseEvent($this->instagram, $event)->subject->participantName)->toBe('Ana Fan')
-        ->and($this->service->parseEvent($this->instagram, $event)->subject->participantName)->toBe('Ana Fan');
+    expect($this->service->parseEvent($this->instagram, $event)->subject->participant?->name)->toBeNull()
+        ->and($this->service->parseEvent($this->instagram, $event)->subject->participant?->name)->toBe('Ana Fan')
+        ->and($this->service->parseEvent($this->instagram, $event)->subject->participant?->name)->toBe('Ana Fan');
     Http::assertSentCount(3);
 
 });
@@ -230,9 +230,9 @@ test('a webhook message whose profile Meta does not share takes the name from th
 
     $incoming = $this->service->parseEvent($this->facebook, ['sender' => ['id' => 'psid-9'], 'recipient' => ['id' => 'page-1'], 'timestamp' => 1760608800000, 'message' => ['mid' => 'mid-1', 'text' => 'Olá']]);
 
-    expect($incoming->subject->participantName)->toBe('Vanessa Lozzardo')
+    expect($incoming->subject->participant?->name)->toBe('Vanessa Lozzardo')
         ->and($incoming->authorName)->toBe('Vanessa Lozzardo')
-        ->and($incoming->subject->participantAvatarUrl)->toBeNull();
+        ->and($incoming->subject->participant?->avatarUrl)->toBeNull();
     Http::assertSent(fn (Request $request) => str_contains($request->url(), "{$this->fbGraph}/page-1/conversations")
         && $request['user_id'] === 'psid-9' && $request['platform'] === 'messenger');
 });

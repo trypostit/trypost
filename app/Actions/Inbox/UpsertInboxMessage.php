@@ -364,9 +364,9 @@ class UpsertInboxMessage
                 'post_id' => LinkInboxConversationPost::forSubject($account, $incoming),
                 ...self::subjectSnapshot($incoming),
                 'rating' => $incoming->rating,
-                'participant_name' => $subject->participantName,
-                'participant_username' => $subject->participantUsername,
-                'participant_avatar_url' => $subject->participantAvatarUrl,
+                'participant_name' => $subject->participant?->name,
+                'participant_username' => $subject->participant?->username,
+                'participant_avatar_url' => $subject->participant?->avatarUrl,
                 'meta' => $subject->meta,
             ]),
         );
@@ -380,9 +380,9 @@ class UpsertInboxMessage
             ...self::subjectSnapshot($incoming),
             'post_id' => self::missing($conversation->post_id, fn (): ?string => LinkInboxConversationPost::forSubject($account, $incoming)),
             'rating' => $incoming->rating,
-            'participant_name' => $subject->participantName,
-            'participant_username' => $subject->participantUsername,
-            'participant_avatar_url' => $subject->participantAvatarUrl,
+            'participant_name' => $subject->participant?->name,
+            'participant_username' => $subject->participant?->username,
+            'participant_avatar_url' => $subject->participant?->avatarUrl,
             'analytics_publication_id' => self::missing($conversation->analytics_publication_id, fn (): ?string => self::publicationId($account, $incoming)),
         ], fn (mixed $value): bool => filled($value)), 'meta' => $conversation->meta ?? []]));
         $released = InboxMediaSlots::releasedCopies($conversation, $known);

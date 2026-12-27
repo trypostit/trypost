@@ -44,7 +44,7 @@ function threadsReply(string $id): IncomingMessage
 {
     return new IncomingMessage(
         kind: ConversationKind::Comment,
-        subject: new IncomingSubject('root-1', 'Root', [], 'https://www.threads.net/@brand/post/root', null, 'root-1'),
+        subject: IncomingSubject::channelPost('root-1', 'Root', [], 'https://www.threads.net/@brand/post/root', null, 'root-1'),
         platformMessageId: $id,
         platformParentId: null,
         direction: MessageDirection::Inbound,

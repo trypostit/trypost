@@ -34,9 +34,15 @@ beforeEach(function () {
 
 function inboxCommentOn(string $subjectId, ?string $remoteId, string $id = 'c1'): IncomingMessage
 {
+    $subject = IncomingSubject::named($subjectId);
+
+    if (filled($remoteId)) {
+        $subject = IncomingSubject::channelPost($subjectId, 'My post', [], null, inboxDay(-1), $remoteId);
+    }
+
     return new IncomingMessage(
         kind: ConversationKind::Comment,
-        subject: new IncomingSubject($subjectId, 'My post', [], null, inboxDay(-1), $remoteId),
+        subject: $subject,
         platformMessageId: $id,
         platformParentId: null,
         direction: MessageDirection::Inbound,

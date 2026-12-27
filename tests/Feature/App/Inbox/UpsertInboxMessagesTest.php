@@ -67,7 +67,7 @@ test('a reply whose own subject has no post joins its parent stored under a post
     UpsertInboxMessages::execute($this->account, [inboxIncoming('c1')]);
     $reply = new IncomingMessage(...[
         ...get_object_vars(inboxIncoming('c2', 'c1', at: inboxTime('11:00'))),
-        'subject' => new IncomingSubject('at://did:plc:fan/app.bsky.feed.post/c1', null, [], null, null, 'c1'),
+        'subject' => IncomingSubject::channelPost('at://did:plc:fan/app.bsky.feed.post/c1', null, [], null, null, 'c1'),
     ]);
 
     UpsertInboxMessages::execute($this->account, [$reply]);

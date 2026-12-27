@@ -12,6 +12,7 @@ use App\Dto\Inbox\BlueskyRecordsCursor;
 use App\Dto\Inbox\BlueskyRecordsRead;
 use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\MessageLimit;
 use App\Dto\Inbox\SentMessage;
@@ -289,18 +290,18 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
 
         return new IncomingMessage(
             kind: ConversationKind::Mention,
-            subject: new IncomingSubject(
+            subject: IncomingSubject::post(
                 platformId: $rootUri,
                 text: self::mentionSubjectText($root, $item, $rootUri === $uri),
                 media: collect((array) data_get($root, 'embed.images', []))->map(fn (array $image): array => ['type' => 'image', 'url' => (string) data_get($image, 'thumb')])->all(),
                 url: "{$webApp}/profile/{$rootHandle}/post/".basename($rootUri),
                 publishedAt: CarbonImmutable::parse((string) (data_get($root, 'indexedAt') ?: data_get($item, 'indexedAt'))),
-                remoteId: null,
-                meta: ['cid' => (string) (data_get($item, 'record.reply.root.cid') ?: data_get($item, 'cid'))],
-                participantName: self::firstFilled([data_get($root, 'author.displayName'), data_get($item, 'author.displayName'), $authorHandle]),
-                participantUsername: $rootHandle,
-                participantAvatarUrl: data_get($root, 'author.avatar') ?? data_get($item, 'author.avatar'),
-            ),
+                author: new IncomingParticipant(
+                    name: self::firstFilled([data_get($root, 'author.displayName'), data_get($item, 'author.displayName'), $authorHandle]),
+                    username: $rootHandle,
+                    avatarUrl: data_get($root, 'author.avatar') ?? data_get($item, 'author.avatar'),
+                ),
+            )->withMeta(['cid' => (string) (data_get($item, 'record.reply.root.cid') ?: data_get($item, 'cid'))]),
             platformMessageId: $uri,
             platformParentId: data_get($item, 'reason') === self::REPLY_REASON ? (string) data_get($item, 'record.reply.parent.uri') : null,
             direction: MessageDirection::Inbound,
@@ -328,15 +329,8 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
 
         return new IncomingMessage(
             kind: ConversationKind::Mention,
-            subject: new IncomingSubject(
-                platformId: (string) data_get($record, 'value.reply.root.uri'),
-                text: null,
-                media: [],
-                url: null,
-                publishedAt: null,
-                remoteId: null,
-                meta: ['cid' => (string) data_get($record, 'value.reply.root.cid')],
-            ),
+            subject: IncomingSubject::named((string) data_get($record, 'value.reply.root.uri'))
+                ->withMeta(['cid' => (string) data_get($record, 'value.reply.root.cid')]),
             platformMessageId: (string) data_get($record, 'uri'),
             platformParentId: (string) data_get($record, 'value.reply.parent.uri'),
             direction: MessageDirection::Outbound,
@@ -552,16 +546,10 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
 
         return new IncomingMessage(
             kind: ConversationKind::DirectMessage,
-            subject: new IncomingSubject(
+            subject: IncomingSubject::directConversation(
                 platformId: $convoId,
-                text: null,
-                media: [],
+                participant: new IncomingParticipant($name, $handle, data_get($participant, 'avatar')),
                 url: config('trypost.platforms.bluesky.web_app')."/messages/{$convoId}",
-                publishedAt: null,
-                remoteId: null,
-                participantName: $name,
-                participantUsername: $handle,
-                participantAvatarUrl: data_get($participant, 'avatar'),
             ),
             platformMessageId: "chat:{$convoId}:".data_get($message, 'id'),
             platformParentId: null,
@@ -662,15 +650,14 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
         $root = $subjects[$rootUri] ?? [];
         $webApp = config('trypost.platforms.bluesky.web_app');
 
-        return new IncomingSubject(
+        return IncomingSubject::channelPost(
             platformId: $rootUri,
             text: data_get($root, 'record.text'),
             media: collect((array) data_get($root, 'embed.images', []))->map(fn (array $image): array => ['type' => 'image', 'url' => (string) data_get($image, 'thumb')])->all(),
             url: "{$webApp}/profile/{$account->username}/post/".basename($rootUri),
             publishedAt: NetworkTime::parse(data_get($root, 'indexedAt')),
             remoteId: basename($rootUri),
-            meta: ['cid' => $rootCid],
-        );
+        )->withMeta(['cid' => $rootCid]);
     }
 
     /**

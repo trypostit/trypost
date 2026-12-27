@@ -44,7 +44,7 @@ function facebookComment(string $id, ?string $parent = null): IncomingMessage
 {
     return new IncomingMessage(
         kind: ConversationKind::Comment,
-        subject: new IncomingSubject('page-1_post-1', 'Our news', [], 'https://www.facebook.com/page-1/posts/1', null, 'page-1_post-1'),
+        subject: IncomingSubject::channelPost('page-1_post-1', 'Our news', [], 'https://www.facebook.com/page-1/posts/1', null, 'page-1_post-1'),
         platformMessageId: $id,
         platformParentId: $parent,
         direction: MessageDirection::Inbound,

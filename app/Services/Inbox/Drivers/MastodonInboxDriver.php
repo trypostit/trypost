@@ -6,6 +6,7 @@ namespace App\Services\Inbox\Drivers;
 
 use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\MastodonConversationsCursor;
 use App\Dto\Inbox\MastodonConversationsRead;
@@ -477,16 +478,13 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
 
         return new IncomingMessage(
             kind: ConversationKind::Mention,
-            subject: new IncomingSubject(
+            subject: IncomingSubject::post(
                 platformId: (string) data_get($status, 'id'),
                 text: $text,
                 media: $media,
                 url: $url,
                 publishedAt: $createdAt,
-                remoteId: null,
-                participantName: $authorName,
-                participantUsername: data_get($status, 'account.acct'),
-                participantAvatarUrl: data_get($status, 'account.avatar'),
+                author: new IncomingParticipant($authorName, data_get($status, 'account.acct'), data_get($status, 'account.avatar')),
             ),
             platformMessageId: (string) data_get($status, 'id'),
             platformParentId: $parentId,
@@ -717,16 +715,14 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
 
         return new IncomingMessage(
             kind: ConversationKind::DirectMessage,
-            subject: new IncomingSubject(
+            subject: IncomingSubject::directConversation(
                 platformId: $conversationId,
-                text: null,
-                media: [],
+                participant: new IncomingParticipant(
+                    name: data_get($participant, 'display_name') ?: data_get($participant, 'acct'),
+                    username: data_get($participant, 'acct'),
+                    avatarUrl: data_get($participant, 'avatar'),
+                ),
                 url: null,
-                publishedAt: null,
-                remoteId: null,
-                participantName: data_get($participant, 'display_name') ?: data_get($participant, 'acct'),
-                participantUsername: data_get($participant, 'acct'),
-                participantAvatarUrl: data_get($participant, 'avatar'),
             ),
             platformMessageId: (string) data_get($status, 'id'),
             platformParentId: null,
@@ -925,7 +921,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
     /** @param array<string, mixed> $root */
     private function subject(array $root): IncomingSubject
     {
-        return new IncomingSubject(
+        return IncomingSubject::channelPost(
             platformId: (string) data_get($root, 'id'),
             text: $this->plainText((string) data_get($root, 'content')),
             media: $this->media((array) data_get($root, 'media_attachments', [])),

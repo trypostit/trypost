@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Inbox\Drivers\X;
 
 use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -58,16 +59,10 @@ final readonly class XDirectMessageMapper
 
         return new IncomingMessage(
             kind: ConversationKind::DirectMessage,
-            subject: new IncomingSubject(
+            subject: IncomingSubject::directConversation(
                 platformId: (string) data_get($event, 'dm_conversation_id'),
-                text: null,
-                media: [],
+                participant: new IncomingParticipant(data_get($participant, 'name'), data_get($participant, 'username'), data_get($participant, 'profile_image_url')),
                 url: null,
-                publishedAt: null,
-                remoteId: null,
-                participantName: data_get($participant, 'name'),
-                participantUsername: data_get($participant, 'username'),
-                participantAvatarUrl: data_get($participant, 'profile_image_url'),
             ),
             platformMessageId: (string) data_get($event, 'id'),
             platformParentId: null,

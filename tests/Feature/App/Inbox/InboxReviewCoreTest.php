@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Inbox\RemoveInboxMessages;
 use App\Actions\Inbox\UpsertInboxMessage;
 use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
@@ -33,15 +34,13 @@ beforeEach(function () {
 
 function inboxReviewIncoming(?ReviewReplyState $replyState = null, string $replyText = 'Thank you!', ?CarbonImmutable $replyAt = null): array
 {
-    $subject = new IncomingSubject(
+    $subject = IncomingSubject::post(
         platformId: 'accounts/1/locations/2/reviews/r1',
         text: 'Great coffee',
         media: [],
         url: 'https://business.google.com/reviews/r1',
         publishedAt: inboxTime('10:00', -1),
-        remoteId: null,
-        participantName: 'Ana Souza',
-        participantAvatarUrl: 'https://lh3.googleusercontent.com/ana.jpg',
+        author: new IncomingParticipant('Ana Souza', null, 'https://lh3.googleusercontent.com/ana.jpg'),
     );
 
     $review = new IncomingMessage(

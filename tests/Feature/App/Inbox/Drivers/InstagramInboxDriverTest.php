@@ -58,7 +58,7 @@ function instagramKnownSubject(SocialAccount $account): void
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => '18000000000000001']);
     UpsertInboxMessage::execute($account, new IncomingMessage(
         kind: ConversationKind::Comment,
-        subject: new IncomingSubject('18000000000000001', 'Launch day', [], 'https://www.instagram.com/p/abc/', null, '18000000000000001'),
+        subject: IncomingSubject::channelPost('18000000000000001', 'Launch day', [], 'https://www.instagram.com/p/abc/', null, '18000000000000001'),
         platformMessageId: 'earlier',
         platformParentId: null,
         direction: MessageDirection::Inbound,
@@ -77,7 +77,7 @@ function instagramComment(string $id, ?string $parent = null): IncomingMessage
 {
     return new IncomingMessage(
         kind: ConversationKind::Comment,
-        subject: new IncomingSubject('18000000000000001', 'Launch day', [], 'https://www.instagram.com/p/abc/', null, '18000000000000001'),
+        subject: IncomingSubject::channelPost('18000000000000001', 'Launch day', [], 'https://www.instagram.com/p/abc/', null, '18000000000000001'),
         platformMessageId: $id,
         platformParentId: $parent,
         direction: MessageDirection::Inbound,

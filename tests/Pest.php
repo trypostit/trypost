@@ -10,6 +10,7 @@ use App\Dto\Inbox\ChannelSelection;
 use App\Dto\Inbox\InboxFilters;
 use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\MessageLimit;
 use App\Dto\Inbox\SentMessage;
@@ -1943,7 +1944,7 @@ function inboxIncoming(string $id, ?string $parent = null, MessageDirection $dir
 {
     return new IncomingMessage(
         kind: ConversationKind::Comment,
-        subject: new IncomingSubject('at://did:plc:me/app.bsky.feed.post/root1', 'My post', [], 'https://bsky.app/profile/me/post/root1', inboxDay(-1), 'root1'),
+        subject: IncomingSubject::channelPost('at://did:plc:me/app.bsky.feed.post/root1', 'My post', [], 'https://bsky.app/profile/me/post/root1', inboxDay(-1), 'root1'),
         platformMessageId: $id,
         platformParentId: $parent,
         direction: $direction,
@@ -1962,7 +1963,7 @@ function inboxMention(string $id, ?string $parent = null, MessageDirection $dire
 {
     return new IncomingMessage(
         kind: ConversationKind::Mention,
-        subject: new IncomingSubject($subjectId, 'Hey @me look', [], 'https://bsky.app/profile/fan/post/m1', inboxDay(), null, [], 'Fan', 'fan.bsky.social', null),
+        subject: IncomingSubject::post($subjectId, 'Hey @me look', [], 'https://bsky.app/profile/fan/post/m1', inboxDay(), new IncomingParticipant('Fan', 'fan.bsky.social', null)),
         platformMessageId: $id,
         platformParentId: $parent,
         direction: $direction,
@@ -2075,7 +2076,7 @@ function inboxDirectIncoming(string $id, MessageDirection $direction = MessageDi
 
     return new IncomingMessage(
         kind: ConversationKind::DirectMessage,
-        subject: new IncomingSubject($participant, null, [], null, null, null, [], 'Ana Fan', 'ana.fan', 'https://cdn.example/ana.jpg'),
+        subject: IncomingSubject::directConversation($participant, new IncomingParticipant('Ana Fan', 'ana.fan', 'https://cdn.example/ana.jpg'), null),
         platformMessageId: $id,
         platformParentId: null,
         direction: $direction,

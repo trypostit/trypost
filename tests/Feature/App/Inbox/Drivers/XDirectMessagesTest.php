@@ -101,9 +101,9 @@ test('new messages are read back to the cursor and charged once each', function 
         ->and($message->kind)->toBe(ConversationKind::DirectMessage)
         ->and($message->direction)->toBe(MessageDirection::Inbound)
         ->and($message->subject->platformId)->toBe('1-9')
-        ->and($message->subject->participantUsername)->toBe('fan')
-        ->and($message->subject->participantName)->toBe('Fan')
-        ->and($message->subject->participantAvatarUrl)->toBe('https://pbs.example/fan.png')
+        ->and($message->subject->participant?->username)->toBe('fan')
+        ->and($message->subject->participant?->name)->toBe('Fan')
+        ->and($message->subject->participant?->avatarUrl)->toBe('https://pbs.example/fan.png')
         ->and($message->authorPlatformId)->toBe('9')
         ->and($message->authorUsername)->toBe('fan')
         ->and($message->body)->toBe('Hello 5003')
@@ -237,7 +237,7 @@ test('the channel\'s own messages are outbound', function (): void {
         ->and($message->direction)->toBe(MessageDirection::Outbound)
         ->and($message->authorPlatformId)->toBe('1')
         ->and($message->subject->platformId)->toBe('1-9')
-        ->and($message->subject->participantUsername)->toBe('fan')
+        ->and($message->subject->participant?->username)->toBe('fan')
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 10_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -459,8 +459,8 @@ test('a one to one event without participants takes the participant from the con
 
     $message = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since)->messages[0];
 
-    expect($message->subject->participantUsername)->toBe('fan')
-        ->and($message->subject->participantName)->toBe('Fan')
+    expect($message->subject->participant?->username)->toBe('fan')
+        ->and($message->subject->participant?->name)->toBe('Fan')
         ->and($message->direction)->toBe(MessageDirection::Outbound)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });

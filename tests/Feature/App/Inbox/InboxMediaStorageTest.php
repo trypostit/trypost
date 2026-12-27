@@ -7,6 +7,7 @@ use App\Actions\Inbox\StoreInboxMedia;
 use App\Actions\Inbox\UpsertInboxMessage;
 use App\Actions\Workspace\PurgeWorkspace;
 use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -47,7 +48,7 @@ function inboxDirectWithMedia(string $id, array $media, ?string $avatar, array $
 {
     return new IncomingMessage(
         kind: ConversationKind::DirectMessage,
-        subject: new IncomingSubject('igsid-1', null, [], null, null, null, [], 'Ana Fan', 'ana.fan', $participantAvatar),
+        subject: IncomingSubject::directConversation('igsid-1', new IncomingParticipant('Ana Fan', 'ana.fan', $participantAvatar), null),
         platformMessageId: $id,
         platformParentId: null,
         direction: MessageDirection::Inbound,
@@ -506,7 +507,7 @@ function inboxMentionWithSubjectMedia(array $media): IncomingMessage
 {
     return new IncomingMessage(
         kind: ConversationKind::Mention,
-        subject: new IncomingSubject('post-9', 'Look at this', $media, null, null, null),
+        subject: IncomingSubject::post('post-9', 'Look at this', $media, null, null, new IncomingParticipant('Ana Fan', 'ana.fan', null)),
         platformMessageId: 'm1',
         platformParentId: null,
         direction: MessageDirection::Inbound,

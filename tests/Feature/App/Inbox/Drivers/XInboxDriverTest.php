@@ -134,8 +134,8 @@ test('a post that only mentions the channel is a mention', function (): void {
         ->and($message->subject->platformId)->toBe('800')
         ->and($message->subject->text)->toBe('@brand hello')
         ->and($message->subject->url)->toBe(config('trypost.platforms.x.web').'/fan/status/800')
-        ->and($message->subject->participantUsername)->toBe('fan')
-        ->and($message->subject->participantName)->toBe('Fan')
+        ->and($message->subject->participant?->username)->toBe('fan')
+        ->and($message->subject->participant?->name)->toBe('Fan')
         ->and($message->platformParentId)->toBeNull()
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);

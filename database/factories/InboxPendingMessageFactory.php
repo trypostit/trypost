@@ -33,7 +33,7 @@ class InboxPendingMessageFactory extends Factory
             'platform_message_hash' => PlatformIdHash::of($messageId),
             'incoming_message' => fn (array $attributes): array => (new IncomingMessage(
                 kind: ConversationKind::Comment,
-                subject: new IncomingSubject((string) $attributes['platform_post_id'], null, [], null, null, (string) $attributes['platform_post_id']),
+                subject: IncomingSubject::channelPostId((string) $attributes['platform_post_id']),
                 platformMessageId: $messageId,
                 platformParentId: null,
                 direction: MessageDirection::Inbound,

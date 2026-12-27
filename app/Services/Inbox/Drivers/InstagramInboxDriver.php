@@ -8,6 +8,7 @@ use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\InboxWebhookEvents;
 use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
@@ -91,7 +92,7 @@ abstract class InstagramInboxDriver implements DirectMessageDriver, InboxDriver,
         $pageSize = self::PAGE_SIZE;
 
         return $this->scanPublications($account, $cursor, $since, function (DiscoveredPublication $publication) use ($account, $base, $fields, $pageSize): array {
-            $subject = $this->subjectFrom($publication);
+            $subject = IncomingSubject::channelPublication($publication);
             $comments = [];
             $after = null;
 
@@ -306,15 +307,13 @@ abstract class InstagramInboxDriver implements DirectMessageDriver, InboxDriver,
         $thumbnail = data_get($media, 'thumbnail_url') ?: data_get($media, 'media_url');
         $username = transform(data_get($media, 'username'), fn (mixed $name): string => (string) $name);
 
-        return new IncomingSubject(
+        return IncomingSubject::post(
             platformId: $mediaId,
             text: data_get($media, 'caption'),
             media: InboxMediaSlots::image((string) $thumbnail),
             url: data_get($media, 'permalink'),
             publishedAt: NetworkTime::parse(data_get($media, 'timestamp')),
-            remoteId: null,
-            participantName: $username,
-            participantUsername: $username,
+            author: new IncomingParticipant($username, $username, null),
         );
     }
 
@@ -324,7 +323,7 @@ abstract class InstagramInboxDriver implements DirectMessageDriver, InboxDriver,
      */
     protected function webhookSubject(string $mediaId): IncomingSubject
     {
-        return new IncomingSubject($mediaId, null, [], null, null, $mediaId);
+        return IncomingSubject::channelPostId($mediaId);
     }
 
     /** @param array<string, mixed> $comment */

@@ -6,6 +6,7 @@ namespace App\Services\Inbox\Drivers;
 
 use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
@@ -233,15 +234,17 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsWithSocialTimeout
     /** @param array<string, mixed> $review */
     private function reviewSubject(SocialAccount $account, array $review): IncomingSubject
     {
-        return new IncomingSubject(
+        return IncomingSubject::post(
             platformId: (string) data_get($review, 'name'),
             text: data_get($review, 'comment'),
             media: $this->media((array) data_get($review, 'reviewMediaItems', [])),
             url: data_get($review, 'reviewReplyUrl') ?? data_get($account->meta, 'maps_uri'),
             publishedAt: CarbonImmutable::parse((string) data_get($review, 'createTime')),
-            remoteId: null,
-            participantName: self::reviewerDetail($review, 'displayName'),
-            participantAvatarUrl: self::reviewerDetail($review, 'profilePhotoUrl'),
+            author: new IncomingParticipant(
+                name: self::reviewerDetail($review, 'displayName'),
+                username: null,
+                avatarUrl: self::reviewerDetail($review, 'profilePhotoUrl'),
+            ),
         );
     }
 
@@ -255,9 +258,9 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsWithSocialTimeout
             platformParentId: null,
             direction: MessageDirection::Inbound,
             authorPlatformId: null,
-            authorName: $subject->participantName,
+            authorName: $subject->participant?->name,
             authorUsername: null,
-            authorAvatarUrl: $subject->participantAvatarUrl,
+            authorAvatarUrl: $subject->participant?->avatarUrl,
             body: data_get($review, 'comment'),
             media: [],
             platformUrl: $subject->url,

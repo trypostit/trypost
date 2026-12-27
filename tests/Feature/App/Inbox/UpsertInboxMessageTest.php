@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Inbox\UpsertInboxMessage;
 use App\Actions\Inbox\UpsertInboxMessages;
 use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -122,20 +123,13 @@ test('an inbound message with an earlier time arriving after the reply is answer
         ->and(InboxConversation::query()->sole()->open_count)->toBe(0);
 });
 
-function inboxIncomingWith(string $id, array $overrides = [], array $subject = []): IncomingMessage
+function inboxIncomingWith(string $id, array $overrides = [], ?IncomingSubject $subject = null): IncomingMessage
 {
     $base = inboxIncoming($id);
 
     return new IncomingMessage(...array_merge([
         'kind' => $base->kind,
-        'subject' => new IncomingSubject(...array_merge([
-            'platformId' => $base->subject->platformId,
-            'text' => $base->subject->text,
-            'media' => $base->subject->media,
-            'url' => $base->subject->url,
-            'publishedAt' => $base->subject->publishedAt,
-            'remoteId' => $base->subject->remoteId,
-        ], $subject)),
+        'subject' => $subject ?? $base->subject,
         'platformMessageId' => $id,
         'platformParentId' => null,
         'direction' => MessageDirection::Inbound,
@@ -174,8 +168,8 @@ test('the inbound count leaves out our replies', function () {
 });
 
 test('a later mention fills in the post snapshot the first one lacked', function () {
-    UpsertInboxMessage::execute($this->account, inboxIncomingWith('at://fan/c1', ['kind' => ConversationKind::Mention], ['text' => null, 'url' => null, 'publishedAt' => null, 'remoteId' => null, 'platformId' => 'at://did:plc:fan/app.bsky.feed.post/m1']));
-    UpsertInboxMessage::execute($this->account, inboxIncomingWith('at://fan/c2', ['kind' => ConversationKind::Mention], ['text' => 'My post, edited', 'media' => [['type' => 'image', 'url' => 'https://cdn/a.jpg']], 'remoteId' => null, 'platformId' => 'at://did:plc:fan/app.bsky.feed.post/m1']));
+    UpsertInboxMessage::execute($this->account, inboxIncomingWith('at://fan/c1', ['kind' => ConversationKind::Mention], IncomingSubject::named('at://did:plc:fan/app.bsky.feed.post/m1')));
+    UpsertInboxMessage::execute($this->account, inboxIncomingWith('at://fan/c2', ['kind' => ConversationKind::Mention], IncomingSubject::post('at://did:plc:fan/app.bsky.feed.post/m1', 'My post, edited', [['type' => 'image', 'url' => 'https://cdn/a.jpg']], 'https://bsky.app/profile/me/post/root1', inboxDay(-1), new IncomingParticipant(null, null, null))));
 
     $conversation = InboxConversation::query()->sole();
     expect($conversation->subject_text)->toBe('My post, edited')
@@ -187,7 +181,7 @@ test('a later mention fills in the post snapshot the first one lacked', function
 
 test('a mention without the post snapshot keeps the stored one', function () {
     UpsertInboxMessage::execute($this->account, inboxIncomingWith('at://fan/c1', ['kind' => ConversationKind::Mention]));
-    UpsertInboxMessage::execute($this->account, inboxIncomingWith('at://fan/c2', ['kind' => ConversationKind::Mention], ['text' => null, 'url' => null, 'publishedAt' => null]));
+    UpsertInboxMessage::execute($this->account, inboxIncomingWith('at://fan/c2', ['kind' => ConversationKind::Mention], IncomingSubject::named('at://did:plc:me/app.bsky.feed.post/root1')));
 
     expect(InboxConversation::query()->sole()->subject_text)->toBe('My post');
 });
@@ -202,7 +196,7 @@ test('a message read again with its json in another key order is not saved or br
     $meta = ['zeta' => '1', 'alpha' => ['type' => 'image', 'url' => 'https://cdn.example/a.jpg']];
     $media = [['url' => 'https://cdn.example/a.jpg', 'type' => 'image']];
     $subjectMedia = [['url' => 'https://cdn.example/s.jpg', 'type' => 'image']];
-    $message = UpsertInboxMessage::execute($this->account, inboxIncomingWith('at://fan/c1', ['meta' => $meta, 'media' => $media], ['media' => $subjectMedia]));
+    $message = UpsertInboxMessage::execute($this->account, inboxIncomingWith('at://fan/c1', ['meta' => $meta, 'media' => $media], IncomingSubject::channelPost('at://did:plc:me/app.bsky.feed.post/root1', 'My post', $subjectMedia, 'https://bsky.app/profile/me/post/root1', inboxDay(-1), 'root1')));
     DB::table('inbox_messages')->where('id', $message->id)->update([
         'meta' => '{"pending_media": {"media:0:path": "https://cdn.example/a.jpg"}, "alpha": {"url": "https://cdn.example/a.jpg", "type": "image"}, "zeta": "1"}',
         'media' => '[{"type": "image"}]',
@@ -214,7 +208,7 @@ test('a message read again with its json in another key order is not saved or br
     ]);
     Event::fake([InboxUpdated::class]);
 
-    $touched = UpsertInboxMessages::execute($this->account, [inboxIncomingWith('at://fan/c1', ['meta' => $meta, 'media' => $media], ['media' => $subjectMedia])]);
+    $touched = UpsertInboxMessages::execute($this->account, [inboxIncomingWith('at://fan/c1', ['meta' => $meta, 'media' => $media], IncomingSubject::channelPost('at://did:plc:me/app.bsky.feed.post/root1', 'My post', $subjectMedia, 'https://bsky.app/profile/me/post/root1', inboxDay(-1), 'root1'))]);
 
     expect($touched)->toBeEmpty()
         ->and(InboxMessage::query()->sole()->updated_at->toDateString())->toBe(inboxDay(-15)->toDateString())

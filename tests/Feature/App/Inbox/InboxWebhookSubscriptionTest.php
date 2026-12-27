@@ -274,7 +274,7 @@ test('a webhook message of a kind the channel does not read is dropped and marks
     $this->partialMock(FacebookInboxDriver::class)->shouldReceive('mentionWebhookEvents')
         ->andReturn(new InboxWebhookEvents(messages: [new IncomingMessage(
             kind: ConversationKind::Mention,
-            subject: new IncomingSubject('page-9_post-9', 'Shoutout', [], null, null, 'page-9_post-9'),
+            subject: IncomingSubject::channelPost('page-9_post-9', 'Shoutout', [], null, null, 'page-9_post-9'),
             platformMessageId: 'mention-1',
             platformParentId: null,
             direction: MessageDirection::Inbound,

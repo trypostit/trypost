@@ -9,6 +9,7 @@ use App\Dto\Inbox\FacebookTaggedPostsCursor;
 use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\InboxWebhookEvents;
 use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
@@ -97,7 +98,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         $graph = config('trypost.platforms.facebook.graph_api');
 
         return $this->scanPublications($account, $cursor, $since, function (DiscoveredPublication $publication) use ($account, $graph): array {
-            $subject = $this->subjectFrom($publication);
+            $subject = IncomingSubject::channelPublication($publication);
             $messages = [];
             $after = null;
 
@@ -415,14 +416,13 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
     {
         $picture = data_get($post, 'full_picture');
 
-        return new IncomingSubject(
+        return IncomingSubject::post(
             platformId: $postId,
             text: data_get($post, 'message'),
             media: InboxMediaSlots::image((string) $picture),
             url: data_get($post, 'permalink_url'),
             publishedAt: filled(data_get($post, 'created_time')) ? self::time(data_get($post, 'created_time')) : null,
-            remoteId: null,
-            participantName: data_get($post, 'from.name'),
+            author: new IncomingParticipant(data_get($post, 'from.name'), null, null),
         );
     }
 
@@ -466,7 +466,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
      */
     private function webhookSubject(string $postId): IncomingSubject
     {
-        return new IncomingSubject($postId, null, [], null, null, $postId);
+        return IncomingSubject::channelPostId($postId);
     }
 
     /**

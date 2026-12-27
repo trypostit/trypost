@@ -8,6 +8,7 @@ use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\InboxWebhookEvents;
 use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\SentMessage;
 use App\Dto\Inbox\ThreadsMentionsCursor;
@@ -79,7 +80,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
         $graph = config('trypost.platforms.threads.graph_api');
 
         return $this->scanPublications($account, $cursor, $since, function (DiscoveredPublication $publication) use ($graph, $account): array {
-            $subject = $this->subjectFrom($publication);
+            $subject = IncomingSubject::channelPublication($publication);
             $messages = [];
             $after = null;
 
@@ -124,7 +125,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
 
         if ((string) data_get($value, 'root_post.owner_id') !== (string) $account->platform_user_id) {
             return new InboxWebhookEvents(self::answersStoredMessage($account, $value)
-                ? [$this->mentionMessage($account, $value, new IncomingSubject($rootId, null, [], null, null, null), (string) data_get($value, 'replied_to.id'))]
+                ? [$this->mentionMessage($account, $value, IncomingSubject::named($rootId), (string) data_get($value, 'replied_to.id'))]
                 : []);
         }
 
@@ -246,16 +247,13 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
         $username = data_get($media, 'username');
         $parentId = self::answersStoredMessage($account, $media) ? (string) data_get($media, 'replied_to.id') : null;
 
-        return $this->mentionMessage($account, $media, new IncomingSubject(
+        return $this->mentionMessage($account, $media, IncomingSubject::post(
             platformId: (string) data_get($media, 'id'),
             text: data_get($media, 'text'),
             media: InboxMediaSlots::image((string) (data_get($media, 'thumbnail_url') ?: data_get($media, 'media_url'))),
             url: data_get($media, 'permalink'),
             publishedAt: NetworkTime::parseOrNow(data_get($media, 'timestamp')),
-            remoteId: null,
-            participantName: $username,
-            participantUsername: $username,
-            participantAvatarUrl: data_get($media, 'profile_picture_url'),
+            author: new IncomingParticipant($username, $username, data_get($media, 'profile_picture_url')),
         ), $parentId);
     }
 
@@ -350,7 +348,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
      */
     private function webhookSubject(string $rootId): IncomingSubject
     {
-        return new IncomingSubject($rootId, null, [], null, null, $rootId);
+        return IncomingSubject::channelPostId($rootId);
     }
 
     /** @param array<string, mixed> $reply */

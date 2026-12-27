@@ -63,7 +63,7 @@ test('a top-level mention becomes a mention whose subject is the post itself', f
         ->and($message->kind)->toBe(ConversationKind::Mention)
         ->and($message->platformParentId)->toBeNull()
         ->and($message->subject->platformId)->toBe('at://did:plc:fan/app.bsky.feed.post/m1')
-        ->and($message->subject->participantUsername)->toBe('fan.bsky.social')
+        ->and($message->subject->participant?->username)->toBe('fan.bsky.social')
         ->and($message->subject->url)->toBe(config('trypost.platforms.bluesky.web_app').'/profile/fan.bsky.social/post/m1')
         ->and(data_get(json_decode((string) $result->cursor, true), 'notifications'))->toBe(inboxWatermark(inboxTime('12:00')));
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), 'reasons=mention') && str_contains($request->url(), 'reasons=reply'));

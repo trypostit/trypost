@@ -79,9 +79,15 @@ function fakeInstagramMediaRead(string $ig): void
 
 function postFirstComment(string $id, string $postId = '18000000000000001', ?DiscoveredPublication $publication = null, ?CarbonImmutable $observedAt = null, string $body = 'Nice', bool $removed = false): IncomingMessage
 {
+    $subject = IncomingSubject::channelPostId($postId);
+
+    if (filled($publication)) {
+        $subject = IncomingSubject::channelPublication($publication);
+    }
+
     return new IncomingMessage(
         kind: ConversationKind::Comment,
-        subject: new IncomingSubject($postId, null, [], null, null, $postId, publication: $publication),
+        subject: $subject,
         platformMessageId: $id,
         platformParentId: null,
         direction: MessageDirection::Inbound,
@@ -246,7 +252,7 @@ test('a post the workspace removed from TryPost is not imported again and its co
 
 test('importing the same post twice, or after the analytics sync imported it, keeps one post', function () {
     $publication = new DiscoveredPublication('18000000000000001', inboxTime('10:00', -2), PublicationContentType::Image, excerpt: 'Launch day');
-    $subject = new IncomingSubject('18000000000000001', null, [], null, null, '18000000000000001', publication: $publication);
+    $subject = IncomingSubject::channelPublication($publication);
 
     $first = ImportInboxConversationPost::execute($this->account, $subject);
     $second = ImportInboxConversationPost::execute($this->account, $subject);
@@ -378,7 +384,7 @@ test('a comment on a network without a single post read imports the post from wh
     Http::preventStrayRequests();
     $bluesky = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->account->workspace_id]);
     $publishedAt = inboxTime('10:00', -2);
-    $subject = new IncomingSubject('at://did:plc:brand/app.bsky.feed.post/3kpost', 'Launch day', $media, 'https://bsky.app/profile/brand/post/3kpost', $publishedAt, null);
+    $subject = IncomingSubject::channelPost('at://did:plc:brand/app.bsky.feed.post/3kpost', 'Launch day', $media, 'https://bsky.app/profile/brand/post/3kpost', $publishedAt, '3kpost');
 
     $postId = ImportInboxConversationPost::execute($bluesky, $subject);
 
@@ -400,7 +406,7 @@ test('a comment on a network without a single post read imports the post from wh
 test('a comment on a network without a single post read and with no publish time cannot import its post', function () {
     Http::preventStrayRequests();
     $bluesky = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->account->workspace_id]);
-    $subject = new IncomingSubject('at://did:plc:brand/app.bsky.feed.post/3kpost', 'Launch day', [], null, null, null);
+    $subject = IncomingSubject::channelPost('at://did:plc:brand/app.bsky.feed.post/3kpost', 'Launch day', [], null, null, '3kpost');
 
     expect(fn () => ImportInboxConversationPost::execute($bluesky, $subject))
         ->toThrow(InboxPostUnavailableException::class, 'The network did not return the post 3kpost.');
@@ -419,7 +425,7 @@ test('a publication already linked to a post returns that post instead of import
         'remote_id' => '18000000000000001',
         'post_id' => $post->id,
     ]);
-    $subject = new IncomingSubject('18000000000000001', null, [], null, null, '18000000000000001');
+    $subject = IncomingSubject::channelPostId('18000000000000001');
 
     expect(ImportInboxConversationPost::execute($this->account, $subject))->toBe($post->id)
         ->and(Post::query()->count())->toBe(1);
@@ -429,7 +435,7 @@ test('a publication already linked to a post returns that post instead of import
 test('a listed publication for another post is ignored and the post is read from the network', function () {
     fakeInstagramMediaRead($this->ig);
     $other = new DiscoveredPublication('18000000000000999', inboxTime('10:00', -2), PublicationContentType::Image, excerpt: 'Another post');
-    $subject = new IncomingSubject('18000000000000001', null, [], null, null, '18000000000000001', publication: $other);
+    $subject = IncomingSubject::fromArray([...IncomingSubject::channelPostId('18000000000000001')->toArray(), 'publication' => $other->toArray()]);
 
     ImportInboxConversationPost::execute($this->account, $subject);
 
@@ -446,7 +452,7 @@ test('a publication that cannot become a post yet keeps its comments waiting', f
         'remote_id' => '18000000000000001',
         'availability' => PublicationAvailability::Unavailable,
     ]);
-    $subject = new IncomingSubject('18000000000000001', null, [], null, null, '18000000000000001');
+    $subject = IncomingSubject::channelPostId('18000000000000001');
 
     expect(fn () => ImportInboxConversationPost::execute($this->account, $subject))
         ->toThrow(InboxPostUnavailableException::class, 'The post 18000000000000001 could not be imported yet.');

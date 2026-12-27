@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Inbox\UpsertInboxMessage;
 use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -70,7 +71,7 @@ function storedThreadsMention(SocialAccount $account, string $id): void
 {
     UpsertInboxMessage::execute($account, new IncomingMessage(
         kind: ConversationKind::Mention,
-        subject: new IncomingSubject($id, 'Look @me', [], "https://www.threads.net/@test_username/post/{$id}", inboxDay(), null, [], 'test_username', 'test_username'),
+        subject: IncomingSubject::post($id, 'Look @me', [], "https://www.threads.net/@test_username/post/{$id}", inboxDay(), new IncomingParticipant('test_username', 'test_username', null)),
         platformMessageId: $id,
         platformParentId: null,
         direction: MessageDirection::Inbound,
@@ -95,7 +96,7 @@ test('the mentions edge is polled from the watermark', function () {
         ->and($message->kind)->toBe(ConversationKind::Mention)
         ->and($message->subject->platformId)->toBe('8901234')
         ->and($message->subject->text)->toBe('Look @me')
-        ->and($message->subject->participantUsername)->toBe('test_username')
+        ->and($message->subject->participant?->username)->toBe('test_username')
         ->and($message->platformParentId)->toBeNull()
         ->and($message->platformUrl)->toBe('https://www.threads.net/@test_username/post/8901234')
         ->and($result->cursor)->toBe((string) json_encode(['watermark' => inboxTime('10:33:16')->getTimestamp()]));
@@ -183,7 +184,7 @@ test('a reply under the channel answer on a foreign post joins the mention', fun
     storedThreadsMention($this->account, '8901234');
     UpsertInboxMessage::execute($this->account, new IncomingMessage(
         kind: ConversationKind::Mention,
-        subject: new IncomingSubject('8901234', null, [], null, null, null),
+        subject: IncomingSubject::named('8901234'),
         platformMessageId: '555',
         platformParentId: '8901234',
         direction: MessageDirection::Outbound,

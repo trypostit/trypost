@@ -61,7 +61,7 @@ test('direct convos become DM conversations and group convos are skipped', funct
         ->and($messages['chat:convo-1:msg-2']->direction)->toBe(MessageDirection::Outbound)
         ->and($messages['chat:convo-1:msg-0']->removed)->toBeTrue()
         ->and($messages['chat:convo-1:msg-1']->subject->platformId)->toBe('convo-1')
-        ->and($messages['chat:convo-1:msg-1']->subject->participantUsername)->toBe('ana.bsky.social')
+        ->and($messages['chat:convo-1:msg-1']->subject->participant?->username)->toBe('ana.bsky.social')
         ->and($messages['chat:convo-1:msg-1']->subject->url)->toBe(config('trypost.platforms.bluesky.web_app').'/messages/convo-1')
         ->and($result->cursor)->toBe(inboxWatermark(inboxTime('11:00')));
     Http::assertSent(fn (Request $request) => str_contains($request->url(), 'chat.bsky.convo.listConvos')

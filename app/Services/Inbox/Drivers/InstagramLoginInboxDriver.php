@@ -6,6 +6,7 @@ namespace App\Services\Inbox\Drivers;
 
 use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -97,16 +98,7 @@ class InstagramLoginInboxDriver extends InstagramInboxDriver
 
         return new IncomingMessage(
             kind: ConversationKind::Mention,
-            subject: new IncomingSubject(
-                platformId: $mediaId,
-                text: null,
-                media: [],
-                url: null,
-                publishedAt: null,
-                remoteId: null,
-                participantName: $username,
-                participantUsername: $username,
-            ),
+            subject: IncomingSubject::unreadPost($mediaId, new IncomingParticipant($username, $username, null)),
             platformMessageId: (string) data_get($value, 'id'),
             platformParentId: filled(data_get($value, 'parent_id')) ? (string) data_get($value, 'parent_id') : null,
             direction: MessageDirection::fromSentByChannel($this->isOwn($account, $value)),

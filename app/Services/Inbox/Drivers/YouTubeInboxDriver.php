@@ -271,7 +271,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
         $thumbnail = data_get($video, 'snippet.thumbnails.medium.url') ?: data_get($video, 'snippet.thumbnails.default.url');
         $publishedAt = data_get($video, 'snippet.publishedAt');
 
-        return new IncomingSubject(
+        return IncomingSubject::channelPost(
             platformId: $videoId,
             text: data_get($video, 'snippet.title'),
             media: filled($thumbnail) ? [['type' => 'image', 'url' => (string) $thumbnail]] : [],

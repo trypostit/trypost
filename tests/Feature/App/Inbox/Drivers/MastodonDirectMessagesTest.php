@@ -64,7 +64,7 @@ test('a 1:1 conversation becomes a DM conversation with its direct statuses', fu
         ->and($messages['s-2']->direction)->toBe(MessageDirection::Outbound)
         ->and($messages['s-1']->body)->toBe('Hello from ana@example.social')
         ->and($messages['s-1']->subject->platformId)->toBe('c-1')
-        ->and($messages['s-1']->subject->participantUsername)->toBe('ana@example.social')
+        ->and($messages['s-1']->subject->participant?->username)->toBe('ana@example.social')
         ->and(json_decode((string) $result->cursor, true))->toBe(['watermark' => inboxTime('11:00')->toIso8601String()]);
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'g-1/context'));
 });

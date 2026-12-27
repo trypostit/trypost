@@ -6,6 +6,7 @@ namespace App\Services\Inbox\Drivers\X;
 
 use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\Inbox\ConversationKind;
@@ -101,16 +102,13 @@ final readonly class XMentionMapper
     {
         $author = $this->author($tweet);
 
-        $subject = new IncomingSubject(
+        $subject = IncomingSubject::post(
             platformId: (string) data_get($tweet, 'id'),
             text: (string) data_get($tweet, 'text'),
             media: XMedia::items($tweet, $this->media),
             url: $this->url($tweet),
             publishedAt: CarbonImmutable::parse((string) data_get($tweet, 'created_at')),
-            remoteId: null,
-            participantName: data_get($author, 'name'),
-            participantUsername: data_get($author, 'username'),
-            participantAvatarUrl: data_get($author, 'profile_image_url'),
+            author: new IncomingParticipant(data_get($author, 'name'), data_get($author, 'username'), data_get($author, 'profile_image_url')),
         );
 
         return $this->message($tweet, ConversationKind::Mention, $subject, self::repliedTo($tweet));
@@ -147,27 +145,11 @@ final readonly class XMentionMapper
 
     private function rootSubject(string $conversationId, ?DiscoveredPublication $root): IncomingSubject
     {
-        return new IncomingSubject(
-            platformId: $conversationId,
-            text: $root?->excerpt,
-            media: self::rootMedia($root),
-            url: $root?->permalink,
-            publishedAt: $root?->publishedAt,
-            remoteId: $conversationId,
-            publication: $root,
-        );
-    }
-
-    /** @return list<array{type: string, url: string}> */
-    private static function rootMedia(?DiscoveredPublication $root): array
-    {
-        $thumbnail = data_get($root?->previewMetadata, 'thumbnail_url');
-
-        if (blank($thumbnail)) {
-            return [];
+        if (blank($root)) {
+            return IncomingSubject::channelPostId($conversationId);
         }
 
-        return [['type' => 'image', 'url' => (string) $thumbnail]];
+        return IncomingSubject::channelPublication($root);
     }
 
     /** @param array<string, mixed> $tweet */

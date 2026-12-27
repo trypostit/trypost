@@ -7,7 +7,6 @@ namespace App\Services\Inbox\Concerns;
 use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\IncomingMessage;
-use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\RecentPublicationsCursor;
 use App\Enums\Analytics\PublicationContentType;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
@@ -118,20 +117,5 @@ trait ScansRecentPublications
             ->take(self::MAX_PUBLICATIONS)
             ->values()
             ->all();
-    }
-
-    protected function subjectFrom(DiscoveredPublication $publication): IncomingSubject
-    {
-        $thumbnail = data_get($publication->previewMetadata, 'thumbnail_url');
-
-        return new IncomingSubject(
-            platformId: $publication->providerPostId,
-            text: $publication->excerpt,
-            media: filled($thumbnail) ? [['type' => 'image', 'url' => (string) $thumbnail]] : [],
-            url: $publication->permalink,
-            publishedAt: $publication->publishedAt,
-            remoteId: $publication->providerPostId,
-            publication: $publication,
-        );
     }
 }

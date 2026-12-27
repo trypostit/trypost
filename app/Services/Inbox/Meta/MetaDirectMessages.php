@@ -7,6 +7,7 @@ namespace App\Services\Inbox\Meta;
 use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\InboxWebhookEvents;
 use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\MessageLimit;
 use App\Dto\Inbox\MetaConversationRead;
@@ -278,18 +279,8 @@ class MetaDirectMessages
 
         return new IncomingMessage(
             kind: ConversationKind::DirectMessage,
-            subject: new IncomingSubject(
-                platformId: $node->participantId,
-                text: null,
-                media: [],
-                url: null,
-                publishedAt: null,
-                remoteId: null,
-                meta: $subjectMeta,
-                participantName: $name,
-                participantUsername: $username,
-                participantAvatarUrl: $avatar,
-            ),
+            subject: IncomingSubject::directConversation($node->participantId, new IncomingParticipant($name, $username, $avatar), null)
+                ->withMeta($subjectMeta),
             platformMessageId: $node->messageId,
             platformParentId: null,
             direction: $node->direction,

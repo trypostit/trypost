@@ -100,7 +100,7 @@ test('a reply stores no picture and shows the channel\'s current one', function 
 test('a reply the channel wrote on the network stores no picture either', function () {
     UpsertInboxMessage::execute($this->comment->socialAccount, new IncomingMessage(
         kind: ConversationKind::Comment,
-        subject: new IncomingSubject($this->conversation->platform_conversation_id, null, [], null, null, null),
+        subject: IncomingSubject::named($this->conversation->platform_conversation_id),
         platformMessageId: 'own-reply',
         platformParentId: $this->comment->platform_message_id,
         direction: MessageDirection::Outbound,
@@ -411,7 +411,7 @@ test('a reply from the inbox is sent through the network driver', function (stri
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => $subjectId]);
     $comment = UpsertInboxMessage::execute($account, new IncomingMessage(
         kind: ConversationKind::Comment,
-        subject: new IncomingSubject($subjectId, 'Our post', [], 'https://example.com/post', null, $subjectId),
+        subject: IncomingSubject::channelPost($subjectId, 'Our post', [], 'https://example.com/post', null, $subjectId),
         platformMessageId: $commentId,
         platformParentId: null,
         direction: MessageDirection::Inbound,
@@ -568,7 +568,7 @@ function instagramInboxReply(object $test): InboxMessage
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'media-1']);
     $comment = UpsertInboxMessage::execute($account, new IncomingMessage(
         kind: ConversationKind::Comment,
-        subject: new IncomingSubject('media-1', 'Our post', [], 'https://example.com/post', null, 'media-1'),
+        subject: IncomingSubject::channelPost('media-1', 'Our post', [], 'https://example.com/post', null, 'media-1'),
         platformMessageId: 'c1',
         platformParentId: null,
         direction: MessageDirection::Inbound,

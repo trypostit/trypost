@@ -34,7 +34,7 @@ function hardeningIncoming(string $id, array $overrides = []): IncomingMessage
 {
     $values = [
         'kind' => ConversationKind::Comment,
-        'subject' => new IncomingSubject('post-1', 'Post', [], 'https://example.com/post-1', null, 'post-1'),
+        'subject' => IncomingSubject::channelPost('post-1', 'Post', [], 'https://example.com/post-1', null, 'post-1'),
         'platformMessageId' => $id,
         'platformParentId' => null,
         'direction' => MessageDirection::Inbound,

@@ -346,7 +346,7 @@ test('a reply under a stored mention answers the mention', function () {
     $mention = InboxMessage::query()->sole();
     $child = UpsertInboxMessage::execute($this->account, new IncomingMessage(
         kind: ConversationKind::Comment,
-        subject: new IncomingSubject('user-9_post-7', null, [], null, null, null),
+        subject: IncomingSubject::named('user-9_post-7'),
         platformMessageId: 'post-7_c5',
         platformParentId: 'user-9_post-7',
         direction: MessageDirection::Inbound,

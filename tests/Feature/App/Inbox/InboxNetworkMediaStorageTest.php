@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Inbox\UpsertInboxMessage;
 use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -49,16 +50,13 @@ function networkInboxMessage(array $shape, string $signature = 'first'): Incomin
 
     return new IncomingMessage(
         kind: data_get($shape, 'kind'),
-        subject: new IncomingSubject(
+        subject: IncomingSubject::post(
             platformId: 'subject-1',
             text: 'The post',
             media: $signAll(data_get($shape, 'subject_media', [])),
             url: null,
             publishedAt: null,
-            remoteId: null,
-            participantName: 'Ana Fan',
-            participantUsername: 'ana.fan',
-            participantAvatarUrl: $sign(data_get($shape, 'participant_avatar')),
+            author: new IncomingParticipant('Ana Fan', 'ana.fan', $sign(data_get($shape, 'participant_avatar'))),
         ),
         platformMessageId: 'message-1',
         platformParentId: null,
