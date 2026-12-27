@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Dto\Inbox\IncomingMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Jobs\Inbox\SyncInboxAccount;
@@ -331,4 +332,114 @@ test('reads use the inbox timeout while a reply keeps the social timeout', funct
 
     expect($timeouts->get('read'))->toBe(7)
         ->and($timeouts->get('reply'))->toBe(120);
+});
+
+test('notification pages are followed until one reaches the watermark', function () {
+    Http::fake([
+        "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::sequence()
+            ->push(['notifications' => [
+                blueskyReplyNotification('n1', 'at://did:plc:me/app.bsky.feed.post/root1', inboxTime('12:00')->toIso8601ZuluString()),
+                blueskyReplyNotification('n2', 'at://did:plc:me/app.bsky.feed.post/root1', inboxTime('11:30')->toIso8601ZuluString()),
+            ], 'cursor' => 'p2'])
+            ->push(['notifications' => [
+                blueskyReplyNotification('n3', 'at://did:plc:me/app.bsky.feed.post/root1', inboxTime('11:00')->toIso8601ZuluString()),
+                blueskyReplyNotification('old', 'at://did:plc:me/app.bsky.feed.post/root1', inboxTime('09:00')->toIso8601ZuluString()),
+            ], 'cursor' => 'p3']),
+        "{$this->service}/xrpc/".BlueskyLexicon::LIST_RECORDS.'*' => Http::response(['records' => []]),
+        "{$this->appview}/xrpc/*" => Http::response(['posts' => []]),
+    ]);
+
+    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, blueskyFeedCursor(inboxTime('10:00')), inboxDay(-30));
+
+    expect(collect($result->messages)->pluck('body')->all())->toBe(['Reply n1', 'Reply n2', 'Reply n3'])
+        ->and($result->partial)->toBeFalse()
+        ->and(data_get(blueskyFeedWatermarks($result->cursor), 'notifications'))->toBe(inboxTime('12:00')->toIso8601String());
+    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), BlueskyLexicon::LIST_NOTIFICATIONS) && str_contains($request->url(), 'cursor=p2'));
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'cursor=p3'));
+});
+
+test('own record pages are followed and the read stops at a record without a date', function () {
+    $undated = blueskyOwnReplyRecord('undated', 'at://did:plc:fan/app.bsky.feed.post/c9', inboxTime('11:00')->toIso8601ZuluString());
+    data_forget($undated, 'value.createdAt');
+    Http::fake([
+        "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::response(['notifications' => []]),
+        "{$this->service}/xrpc/".BlueskyLexicon::LIST_RECORDS.'*' => Http::sequence()
+            ->push(['records' => [blueskyOwnReplyRecord('r1', 'at://did:plc:fan/app.bsky.feed.post/c1', inboxTime('12:00')->toIso8601ZuluString())], 'cursor' => 'rp2'])
+            ->push(['records' => [
+                blueskyOwnReplyRecord('r2', 'at://did:plc:fan/app.bsky.feed.post/c2', inboxTime('11:30')->toIso8601ZuluString()),
+                $undated,
+                blueskyOwnReplyRecord('r3', 'at://did:plc:fan/app.bsky.feed.post/c3', inboxTime('10:30')->toIso8601ZuluString()),
+            ], 'cursor' => 'rp3']),
+        "{$this->appview}/xrpc/*" => Http::response(['posts' => []]),
+    ]);
+
+    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, blueskyFeedCursor(inboxTime('10:00')), inboxDay(-30));
+
+    expect(collect($result->messages)->pluck('body')->all())->toBe(['Own r1', 'Own r2'])
+        ->and(data_get(blueskyFeedWatermarks($result->cursor), 'records'))->toBe(inboxTime('12:00')->toIso8601String());
+    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), BlueskyLexicon::LIST_RECORDS) && str_contains($request->url(), 'cursor=rp2'));
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'cursor=rp3'));
+});
+
+test('an own record dated in the future is read but never moves the records watermark', function () {
+    $this->travelTo(inboxTime('12:00'));
+    Http::fake([
+        "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::response(['notifications' => []]),
+        "{$this->service}/xrpc/".BlueskyLexicon::LIST_RECORDS.'*' => Http::response(['records' => [
+            blueskyOwnReplyRecord('ahead', 'at://did:plc:fan/app.bsky.feed.post/c1', inboxTime('12:00', 1)->toIso8601ZuluString()),
+        ]]),
+        "{$this->appview}/xrpc/*" => Http::response(['posts' => []]),
+    ]);
+
+    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, blueskyFeedCursor(inboxTime('10:00')), inboxDay(-30));
+
+    expect(collect($result->messages)->pluck('body')->all())->toBe(['Own ahead'])
+        ->and(data_get(blueskyFeedWatermarks($result->cursor), 'records'))->toBe(inboxTime('10:00')->toIso8601String());
+});
+
+test('an expired session is refreshed before the notifications are read', function () {
+    $this->account->update(['token_expires_at' => now()->subMinute()]);
+    Http::fake([
+        "{$this->service}/xrpc/".BlueskyLexicon::REFRESH_SESSION => Http::response(['did' => 'did:plc:me', 'handle' => 'me.bsky.social', 'accessJwt' => 'fresh-access', 'refreshJwt' => 'fresh-refresh']),
+        "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::response(['notifications' => []]),
+        "{$this->service}/xrpc/".BlueskyLexicon::LIST_RECORDS.'*' => Http::response(['records' => []]),
+        "{$this->appview}/xrpc/*" => Http::response(['posts' => []]),
+    ]);
+
+    app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, blueskyFeedCursor(inboxTime('10:00')), inboxDay(-30));
+
+    $urls = Http::recorded()->map(fn (array $pair): string => $pair[0]->url())->values();
+    expect($urls->search(fn (string $url): bool => str_contains($url, BlueskyLexicon::REFRESH_SESSION)))
+        ->toBeLessThan($urls->search(fn (string $url): bool => str_contains($url, BlueskyLexicon::LIST_NOTIFICATIONS)))
+        ->and($this->account->fresh()->access_token)->toBe('fresh-access');
+    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), BlueskyLexicon::LIST_NOTIFICATIONS) && $request->hasHeader('Authorization', 'Bearer fresh-access'));
+});
+
+test('subjects are read 25 roots at a time and a failed read only leaves its roots without text', function () {
+    $notifications = collect(range(1, 26))->map(function (int $index): array {
+        $item = blueskyReplyNotification("c{$index}", "at://did:plc:me/app.bsky.feed.post/root{$index}", inboxTime('12:00')->subMinutes($index)->toIso8601ZuluString());
+        data_set($item, 'record.reply.root.uri', "at://did:plc:me/app.bsky.feed.post/root{$index}");
+
+        return $item;
+    })->all();
+    Http::fake([
+        "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::response(['notifications' => $notifications]),
+        "{$this->service}/xrpc/".BlueskyLexicon::LIST_RECORDS.'*' => Http::response(['records' => []]),
+        "{$this->appview}/xrpc/".BlueskyLexicon::GET_POSTS.'*' => Http::sequence()
+            ->push(['posts' => [[
+                'uri' => 'at://did:plc:me/app.bsky.feed.post/root1',
+                'record' => ['text' => 'First root'],
+                'embed' => ['images' => [['thumb' => 'https://cdn.example/thumb.jpg', 'fullsize' => 'https://cdn.example/full.jpg']]],
+            ]]])
+            ->push(['error' => 'InternalServerError'], 500),
+    ]);
+
+    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, blueskyFeedCursor(inboxTime('10:00')), inboxDay(-30));
+    $subjects = collect($result->messages)->keyBy(fn (IncomingMessage $message): string => $message->subject->platformId)->map->subject;
+
+    expect($result->messages)->toHaveCount(26)
+        ->and($subjects['at://did:plc:me/app.bsky.feed.post/root1']->text)->toBe('First root')
+        ->and($subjects['at://did:plc:me/app.bsky.feed.post/root1']->media)->toBe([['type' => 'image', 'url' => 'https://cdn.example/thumb.jpg']])
+        ->and($subjects['at://did:plc:me/app.bsky.feed.post/root26']->text)->toBeNull();
+    Http::assertSentCount(4);
 });
