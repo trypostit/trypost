@@ -196,7 +196,7 @@ export const useInboxRealtime = (options: {
         const openId = options.conversation()?.id ?? null;
 
         if (full) {
-            reloadInbox(openId);
+            reloadInbox();
 
             return;
         }

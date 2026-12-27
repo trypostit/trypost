@@ -142,7 +142,7 @@ const retrySync = (): void => {
     router.post(
         syncChannel.url(props.channel.id),
         { kind: props.error.kind },
-        inboxWriteOptions(null, {
+        inboxWriteOptions({
             onStart: () => {
                 isRetrying.value = true;
             },

@@ -2,7 +2,7 @@ import { router } from '@inertiajs/vue3';
 import { reactive } from 'vue';
 import { toast } from 'vue-sonner';
 
-import { inboxWriteOptions } from '@/lib/app/inbox/reload';
+import { inboxMessageWriteOptions } from '@/lib/app/inbox/reload';
 import { destroy as destroyReply } from '@/routes/app/inbox/replies';
 
 const deleting = reactive<Record<string, boolean>>({});
@@ -19,7 +19,7 @@ export const useInboxDeletes = () => {
 
             router.delete(
                 destroyReply.url(messageId),
-                inboxWriteOptions(messageId, {
+                inboxMessageWriteOptions(messageId, {
                     onSuccess: () => {
                         deleted = true;
                         resolve();

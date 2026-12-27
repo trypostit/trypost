@@ -53,7 +53,7 @@ export const useInboxDirectMessages = () => {
         router.post(
             storeMessage.url(conversationId),
             { text: draftFor(conversationId, prefill) },
-            inboxWriteOptions(null, {
+            inboxWriteOptions({
                 onSuccess: () => {
                     delete drafts[conversationId];
                     onSent?.();

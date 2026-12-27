@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/vue3';
 import { reactive } from 'vue';
 
-import { inboxWriteOptions } from '@/lib/app/inbox/reload';
+import { inboxMessageWriteOptions } from '@/lib/app/inbox/reload';
 import { filled } from '@/lib/helpers';
 import { retry as retryMessage } from '@/routes/app/inbox/messages';
 import { store as storeReply } from '@/routes/app/inbox/replies';
@@ -48,7 +48,7 @@ export const useInboxReplies = () => {
         router.post(
             storeReply.url(messageId),
             { text },
-            inboxWriteOptions(messageId, {
+            inboxMessageWriteOptions(messageId, {
                 onSuccess: () => {
                     delete drafts[messageId];
                     onSent?.();
@@ -88,7 +88,7 @@ export const useInboxReplies = () => {
         router.post(
             retryMessage.url(failedId),
             {},
-            inboxWriteOptions(failedId, {
+            inboxMessageWriteOptions(failedId, {
                 onError: (validation) => {
                     errors[failedId] = validation.message;
                 },

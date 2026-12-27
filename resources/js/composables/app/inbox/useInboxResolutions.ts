@@ -1,11 +1,11 @@
-import { router, usePage } from '@inertiajs/vue3';
+import { router } from '@inertiajs/vue3';
 import { reactive } from 'vue';
 import { toast } from 'vue-sonner';
 
 import {
+    inboxMessageWriteOptions,
     inboxReloadOptions,
     inboxWriteOptions,
-    reloadOpenConversation,
 } from '@/lib/app/inbox/reload';
 import {
     destroy as destroyResolution,
@@ -36,11 +36,6 @@ const pendingCallbacks = (key: string) => ({
 });
 
 export const useInboxResolutions = () => {
-    const page = usePage();
-
-    const openConversationId = (): string | null =>
-        (page.props.conversation as { id: string } | null)?.id ?? null;
-
     const isPending = (key: string): boolean => Boolean(pending[key]);
 
     const toggleResolved = (message: InboxMessage): void => {
@@ -51,7 +46,10 @@ export const useInboxResolutions = () => {
         if (message.resolved_at) {
             router.delete(
                 destroyResolution.url(message.id),
-                inboxWriteOptions(message.id, pendingCallbacks(message.id)),
+                inboxMessageWriteOptions(
+                    message.id,
+                    pendingCallbacks(message.id),
+                ),
             );
 
             return;
@@ -60,7 +58,7 @@ export const useInboxResolutions = () => {
         router.post(
             storeResolution.url(),
             { scope: 'thread', message_id: message.id },
-            inboxWriteOptions(message.id, pendingCallbacks(message.id)),
+            inboxMessageWriteOptions(message.id, pendingCallbacks(message.id)),
         );
     };
 
@@ -83,7 +81,6 @@ export const useInboxResolutions = () => {
             return;
         }
 
-        const conversationId = openConversationId();
         const callbacks = pendingCallbacks(key);
 
         router.post(
@@ -95,18 +92,13 @@ export const useInboxResolutions = () => {
                 tab: target.tab ?? 'comments',
             },
             scope === 'conversation'
-                ? inboxWriteOptions(null, callbacks)
+                ? inboxWriteOptions(callbacks)
                 : {
                       async: true,
                       preserveScroll: true,
                       preserveState: true,
-                      ...inboxReloadOptions(conversationId),
                       ...callbacks,
-                      onSuccess: () => {
-                          if (conversationId) {
-                              reloadOpenConversation(conversationId);
-                          }
-                      },
+                      ...inboxReloadOptions(),
                   },
         );
     };

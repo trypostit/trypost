@@ -88,17 +88,6 @@ const withoutOpenConversation = <Key extends InboxReloadProp>(
     keys: Key[],
 ): Key[] => keys.filter((key) => !OPEN_CONVERSATION_KEYS.includes(key));
 
-export const inboxReloadOptions = (conversationId: string | null) => {
-    if (conversationId) {
-        return {
-            only: withoutOpenConversation(INBOX_RELOAD_KEYS),
-            reset: withoutOpenConversation(INBOX_SCROLL_KEYS),
-        };
-    }
-
-    return { only: INBOX_RELOAD_KEYS, reset: INBOX_SCROLL_KEYS };
-};
-
 const cancelTokens: Record<string, { cancel: () => void }> = {};
 
 /** Cancels the previous reload of the same kind, so an older response never lands after a newer one. */
@@ -111,6 +100,28 @@ export const latestOnly = (key: string) => ({
 
 const openConversationId = (): string | null =>
     (usePage().props.conversation as { id: string } | null)?.id ?? null;
+
+const listReloadOptions = () => ({
+    only: INBOX_RELOAD_KEYS,
+    reset: INBOX_SCROLL_KEYS,
+});
+
+const aroundOpenConversationReloadOptions = (conversationId: string) => ({
+    only: withoutOpenConversation(INBOX_RELOAD_KEYS),
+    reset: withoutOpenConversation(INBOX_SCROLL_KEYS),
+    onSuccess: () => reloadOpenConversation(conversationId),
+});
+
+/** Every list and count from the first page, and the open post or conversation by name. */
+export const inboxReloadOptions = () => {
+    const conversationId = openConversationId();
+
+    if (conversationId) {
+        return aroundOpenConversationReloadOptions(conversationId);
+    }
+
+    return listReloadOptions();
+};
 
 export const reloadInboxCounts = (): void => {
     router.reload({ only: INBOX_COUNT_KEYS, ...latestOnly('counts') });
@@ -168,9 +179,9 @@ interface InboxWriteCallbacks {
  * response for a page the user already left is not applied there, so the counts
  * are read again for the page they are on.
  */
-export const inboxWriteOptions = (
+const writeOptions = (
     messageId: string | null,
-    callbacks: InboxWriteCallbacks = {},
+    callbacks: InboxWriteCallbacks,
 ) => {
     const startedOn = usePage().url;
     const conversationId = openConversationId();
@@ -205,6 +216,16 @@ export const inboxWriteOptions = (
         },
     };
 };
+
+/** The options of a write on one message: its card is read again in place. */
+export const inboxMessageWriteOptions = (
+    messageId: string,
+    callbacks: InboxWriteCallbacks = {},
+) => writeOptions(messageId, callbacks);
+
+/** The options of a write on the open conversation or a channel, not on one message. */
+export const inboxWriteOptions = (callbacks: InboxWriteCallbacks = {}) =>
+    writeOptions(null, callbacks);
 
 /**
  * Reads the open post or conversation again, named by `open_conversation` so
@@ -255,16 +276,8 @@ export const reloadOpenConversation = (
     });
 };
 
-/** Every list and count again, and the open post or conversation by name. */
-export const reloadInbox = (conversationId: string | null): void => {
-    router.reload({
-        ...inboxReloadOptions(conversationId),
-        onSuccess: () => {
-            if (conversationId) {
-                reloadOpenConversation(conversationId);
-            }
-        },
-    });
+export const reloadInbox = (): void => {
+    router.reload(inboxReloadOptions());
 };
 
 const hasMorePages = (prop: InboxPageProp): boolean =>
