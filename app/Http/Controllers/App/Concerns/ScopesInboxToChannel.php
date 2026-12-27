@@ -29,7 +29,7 @@ trait ScopesInboxToChannel
         $this->ensureCurrentWorkspace($request, $account);
         abort_unless($account->platform->isInboxEnabled(), Response::HTTP_NOT_FOUND);
 
-        return $filters->forChannel($account->id);
+        return $filters->onChannelPage($account->id);
     }
 
     /**

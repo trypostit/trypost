@@ -8,7 +8,6 @@ use App\Actions\Inbox\ListInboxConversations;
 use App\Actions\Inbox\ListInboxMessages;
 use App\Actions\Inbox\RecountInboxConversation;
 use App\Actions\Inbox\ShowInboxConversation;
-use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\Sort;
@@ -30,13 +29,13 @@ beforeEach(function () {
 });
 
 test('unanswered first lists open conversations before newer answered ones', function () {
-    $ids = ListInboxConversations::execute($this->workspace, InboxFilters::fromArray([]))->pluck('id')->all();
+    $ids = ListInboxConversations::execute($this->workspace, inboxFilters([]))->pluck('id')->all();
 
     expect($ids)->toBe([$this->open->id, $this->answered->id]);
 });
 
 test('the status filter narrows the list', function (StatusFilter $status, string $expected) {
-    $ids = ListInboxConversations::execute($this->workspace, InboxFilters::fromArray(['status' => $status->value]))->pluck('id')->all();
+    $ids = ListInboxConversations::execute($this->workspace, inboxFilters(['status' => $status->value]))->pluck('id')->all();
 
     expect($ids)->toBe([$this->{$expected}->id]);
 })->with([[StatusFilter::Unanswered, 'open'], [StatusFilter::Answered, 'answered']]);
@@ -51,7 +50,7 @@ test('unanswered first puts more open messages first and breaks a tie by the new
     $busier->update(['last_message_at' => now()->subHours(3)]);
     $olderOpen->update(['last_message_at' => now()->subHours(2)]);
 
-    $ids = ListInboxConversations::execute($this->workspace, InboxFilters::fromArray(['sort' => Sort::UnansweredFirst->value]))->pluck('id')->all();
+    $ids = ListInboxConversations::execute($this->workspace, inboxFilters(['sort' => Sort::UnansweredFirst->value]))->pluck('id')->all();
 
     expect($ids)->toBe([$busier->id, $this->open->id, $olderOpen->id, $this->answered->id]);
 });
@@ -60,7 +59,7 @@ test('newest and oldest order the conversations by their last message', function
     $this->open->update(['last_message_at' => now()->subHour()]);
     $this->answered->update(['last_message_at' => now()]);
 
-    $ids = ListInboxConversations::execute($this->workspace, InboxFilters::fromArray(['sort' => $sort->value]))->pluck('id')->all();
+    $ids = ListInboxConversations::execute($this->workspace, inboxFilters(['sort' => $sort->value]))->pluck('id')->all();
 
     expect($ids)->toBe(array_map(fn (string $name): string => $this->{$name}->id, $expected));
 })->with([
@@ -72,7 +71,7 @@ test('the resolved filter lists only conversations with a resolved comment', fun
     $resolved = InboxConversation::factory()->create(['social_account_id' => $this->open->social_account_id, 'last_message_at' => now()]);
     InboxMessage::factory()->for($resolved, 'conversation')->resolved()->create();
 
-    $ids = ListInboxConversations::execute($this->workspace, InboxFilters::fromArray(['status' => StatusFilter::Resolved->value]))->pluck('id')->all();
+    $ids = ListInboxConversations::execute($this->workspace, inboxFilters(['status' => StatusFilter::Resolved->value]))->pluck('id')->all();
 
     expect($ids)->toBe([$resolved->id]);
 });
@@ -84,7 +83,7 @@ test('the message list puts comments of open conversations first, or orders them
     $answeredComment->update(['platform_created_at' => now()->subHour()]);
     $comments = ['open' => $openComment->id, 'answered' => $answeredComment->id];
 
-    $ids = ListInboxMessages::execute($this->workspace, InboxFilters::fromArray(['sort' => $sort->value]))->pluck('inbox_messages.id')->all();
+    $ids = ListInboxMessages::execute($this->workspace, inboxFilters(['sort' => $sort->value]))->pluck('inbox_messages.id')->all();
 
     expect($ids)->toBe(array_map(fn (string $name): string => $comments[$name], $expected));
 })->with([
@@ -96,7 +95,7 @@ test('the message list puts comments of open conversations first, or orders them
 test('the page of a comment the filtered list does not show is none', function () {
     $answeredComment = InboxMessage::query()->where('inbox_conversation_id', $this->answered->id)->sole();
     $openComment = InboxMessage::query()->where('inbox_conversation_id', $this->open->id)->sole();
-    $unanswered = InboxFilters::fromArray(['status' => StatusFilter::Unanswered->value]);
+    $unanswered = inboxFilters(['status' => StatusFilter::Unanswered->value]);
 
     expect(ListInboxMessages::pageOf($this->workspace, $unanswered, $answeredComment->id, 20))->toBeNull()
         ->and(ListInboxMessages::pageOf($this->workspace, $unanswered, $openComment->id, 20))->toBe(1);
@@ -108,8 +107,8 @@ test('the date range excludes older conversations', function () {
         'last_message_at' => now()->subDays(8),
     ]);
 
-    $all = ListInboxConversations::execute($this->workspace, InboxFilters::fromArray([]))->pluck('id')->all();
-    $week = ListInboxConversations::execute($this->workspace, InboxFilters::fromArray(['range' => InboxDateRange::Last7Days->value]))->pluck('id')->all();
+    $all = ListInboxConversations::execute($this->workspace, inboxFilters([]))->pluck('id')->all();
+    $week = ListInboxConversations::execute($this->workspace, inboxFilters(['range' => InboxDateRange::Last7Days->value]))->pluck('id')->all();
 
     expect($all)->toContain($old->id)
         ->and($week)->not->toContain($old->id)
@@ -119,14 +118,14 @@ test('the date range excludes older conversations', function () {
 test('the inbox switch off hides every list and count', function () {
     switchInbox(false);
 
-    expect(ListInboxConversations::execute($this->workspace, InboxFilters::fromArray([]))->count())->toBe(0)
+    expect(ListInboxConversations::execute($this->workspace, inboxFilters([]))->count())->toBe(0)
         ->and(CountOpenInboxMessages::execute($this->workspace)['total'])->toBe(0);
 });
 
 test('another workspace never shows up', function () {
     InboxConversation::factory()->create();
 
-    expect(ListInboxConversations::execute($this->workspace, InboxFilters::fromArray([]))->count())->toBe(2);
+    expect(ListInboxConversations::execute($this->workspace, inboxFilters([]))->count())->toBe(2);
 });
 
 test('the open count is per channel and total', function () {
@@ -141,7 +140,7 @@ test('the message list returns only top-level inbound messages', function () {
     $reply = InboxMessage::factory()->for($this->open, 'conversation')->outbound()->create(['parent_id' => $top->id, 'root_id' => $top->id, 'platform_created_at' => now()->subMinutes(2)]);
     $nested = InboxMessage::factory()->for($this->open, 'conversation')->create(['parent_id' => $reply->id, 'root_id' => $top->id, 'platform_created_at' => now()->subMinute()]);
 
-    $messages = ListInboxMessages::execute($this->workspace, InboxFilters::fromArray([]))->get();
+    $messages = ListInboxMessages::execute($this->workspace, inboxFilters([]))->get();
 
     expect($messages->pluck('id'))->not->toContain($reply->id)->not->toContain($nested->id)
         ->and($messages)->toHaveCount(2)
@@ -180,7 +179,7 @@ test('a message the network removed is never listed, in a conversation or the me
     $removed = InboxMessage::factory()->for($this->open, 'conversation')->create(['platform_created_at' => now(), 'removed_at' => now()]);
 
     $threads = ListConversationThreads::execute($this->open)->get();
-    $list = ListInboxMessages::execute($this->workspace, InboxFilters::fromArray([]))->get();
+    $list = ListInboxMessages::execute($this->workspace, inboxFilters([]))->get();
 
     expect($threads->pluck('id'))->not->toContain($removed->id)
         ->and($threads->firstWhere('id', $standing->id)->threadMessages->pluck('id'))->not->toContain($reply->id)
@@ -195,7 +194,7 @@ test('by post leaves reviews to the list view', function () {
         'kind' => ConversationKind::Review,
         'last_message_at' => now(),
     ]);
-    $filters = InboxFilters::fromArray([]);
+    $filters = inboxFilters([]);
 
     expect(ListInboxConversations::execute($this->workspace, $filters, [ConversationKind::Comment])->pluck('id'))->not->toContain($review->id)
         ->and(ListInboxConversations::execute($this->workspace, $filters)->pluck('id'))->toContain($review->id);
@@ -205,7 +204,7 @@ test('the message list finds an open follow-up under an answered comment', funct
     $answered = InboxMessage::query()->where('inbox_conversation_id', $this->answered->id)->sole();
     InboxMessage::factory()->for($this->answered, 'conversation')->create(['parent_id' => $answered->id, 'root_id' => $answered->id, 'platform_created_at' => now()]);
 
-    $unanswered = ListInboxMessages::execute($this->workspace, InboxFilters::fromArray(['status' => StatusFilter::Unanswered->value]))->pluck('id')->all();
+    $unanswered = ListInboxMessages::execute($this->workspace, inboxFilters(['status' => StatusFilter::Unanswered->value]))->pluck('id')->all();
 
     expect($unanswered)->toContain($answered->id)->toHaveCount(2);
 });
@@ -214,7 +213,7 @@ test('the message list status and range filters match the comment or a message u
     $root = InboxMessage::factory()->for($this->open, 'conversation')->create(['platform_created_at' => now()->subDays(20)]);
     InboxMessage::factory()->for($this->open, 'conversation')->create([...$followUp, 'parent_id' => $root->id, 'root_id' => $root->id, 'platform_created_at' => now()->subDay()]);
 
-    $filters = InboxFilters::fromArray(['status' => $status->value, 'range' => InboxDateRange::Last7Days->value]);
+    $filters = inboxFilters(['status' => $status->value, 'range' => InboxDateRange::Last7Days->value]);
 
     expect(ListInboxMessages::execute($this->workspace, $filters)->pluck('id')->all())->toContain($root->id);
 })->with([
@@ -228,8 +227,8 @@ test('the message list leaves out a thread with nothing in the range or status',
     $root = InboxMessage::factory()->for($this->open, 'conversation')->answered()->create(['platform_created_at' => now()->subDays(20)]);
     InboxMessage::factory()->for($this->open, 'conversation')->answered()->create(['parent_id' => $root->id, 'root_id' => $root->id, 'platform_created_at' => now()->subDays(19)]);
 
-    $week = ListInboxMessages::execute($this->workspace, InboxFilters::fromArray(['range' => InboxDateRange::Last7Days->value]))->pluck('id')->all();
-    $unanswered = ListInboxMessages::execute($this->workspace, InboxFilters::fromArray(['status' => StatusFilter::Unanswered->value]))->pluck('id')->all();
+    $week = ListInboxMessages::execute($this->workspace, inboxFilters(['range' => InboxDateRange::Last7Days->value]))->pluck('id')->all();
+    $unanswered = ListInboxMessages::execute($this->workspace, inboxFilters(['status' => StatusFilter::Unanswered->value]))->pluck('id')->all();
 
     expect($week)->not->toContain($root->id)
         ->and($unanswered)->not->toContain($root->id);

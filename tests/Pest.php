@@ -6,15 +6,21 @@ use App\Actions\Inbox\RecountInboxConversation;
 use App\Actions\Inbox\StoreInboxMedia;
 use App\Actions\Wallet\RecordWalletEntry;
 use App\Actions\Wallet\VerifyWalletLedger;
+use App\Dto\Inbox\ChannelSelection;
+use App\Dto\Inbox\InboxFilters;
 use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\MessageLimit;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
+use App\Enums\Inbox\PostsFilter;
 use App\Enums\Inbox\ReplyLengthUnit;
+use App\Enums\Inbox\Sort;
+use App\Enums\Inbox\StatusFilter;
 use App\Enums\Plan\Slug;
 use App\Enums\Post\Status as PostStatus;
 use App\Enums\PostPlatform\ContentType;
@@ -1906,6 +1912,21 @@ function inboxDay(int $days = 0): CarbonImmutable
     $anchor ??= CarbonImmutable::now('UTC')->subMonthNoOverflow()->startOfMonth()->addDays(15);
 
     return $anchor->addDays($days);
+}
+
+/**
+ * @param  array<string, mixed>  $query
+ */
+function inboxFilters(array $query = []): InboxFilters
+{
+    return new InboxFilters(
+        channels: ChannelSelection::requested((array) data_get($query, 'channels', [])),
+        status: StatusFilter::tryFrom((string) data_get($query, 'status')) ?? StatusFilter::DEFAULT,
+        sort: Sort::tryFrom((string) data_get($query, 'sort')) ?? Sort::DEFAULT,
+        range: InboxDateRange::tryFrom((string) data_get($query, 'range')) ?? InboxDateRange::DEFAULT,
+        tab: InboxTab::tryFrom((string) data_get($query, 'tab')) ?? InboxTab::DEFAULT,
+        posts: PostsFilter::tryFrom((string) data_get($query, 'posts')) ?? PostsFilter::DEFAULT,
+    );
 }
 
 function inboxTime(string $clock, int $days = 0): CarbonImmutable

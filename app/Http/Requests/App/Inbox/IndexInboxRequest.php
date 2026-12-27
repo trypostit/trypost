@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\App\Inbox;
 
+use App\Dto\Inbox\ChannelSelection;
+use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\PostsFilter;
@@ -45,6 +47,18 @@ class IndexInboxRequest extends FormRequest
                 InboxConversation::query()->visibleInTab($this->user()->currentWorkspace, InboxTab::tryFrom((string) $this->input('tab')) ?? InboxTab::DEFAULT)->select('id'),
             ))],
         ];
+    }
+
+    public function filters(): InboxFilters
+    {
+        return new InboxFilters(
+            channels: ChannelSelection::requested((array) $this->validated('channels')),
+            status: $this->enum('status', StatusFilter::class) ?? StatusFilter::DEFAULT,
+            sort: $this->enum('sort', Sort::class) ?? Sort::DEFAULT,
+            range: $this->enum('range', InboxDateRange::class) ?? InboxDateRange::DEFAULT,
+            tab: $this->enum('tab', InboxTab::class) ?? InboxTab::DEFAULT,
+            posts: $this->enum('posts', PostsFilter::class) ?? PostsFilter::DEFAULT,
+        );
     }
 
     public function openConversationId(): ?string

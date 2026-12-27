@@ -42,11 +42,7 @@ class ListInboxMessages
             ->where('direction', MessageDirection::Inbound->value)
             ->where(fn (Builder $thread) => $thread->where($matches)->orWhereHas('threadMessages', $matches))
             ->whereHas('conversation', function (Builder $conversations) use ($workspace, $filters) {
-                $conversations->visibleInTab($workspace, $filters->tab);
-
-                if (filled($filters->channelIds)) {
-                    $conversations->whereIn('social_account_id', $filters->channelIds);
-                }
+                $filters->channels->constrain($conversations->visibleInTab($workspace, $filters->tab));
             })
             ->withThread()
             ->with(['conversation' => fn (BelongsTo $conversation) => $conversation->withCardPost()->with('socialAccount'), 'sentBy']);

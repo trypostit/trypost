@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\Inbox;
 
+use App\Dto\Inbox\ChannelSelection;
+use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\PostsFilter;
@@ -34,5 +36,17 @@ class IndexInboxRequest extends FormRequest
             'tab' => ['sometimes', Rule::enum(InboxTab::class)],
             'posts' => ['sometimes', Rule::enum(PostsFilter::class)],
         ];
+    }
+
+    public function filters(): InboxFilters
+    {
+        return new InboxFilters(
+            channels: ChannelSelection::requested((array) $this->validated('channels')),
+            status: $this->enum('status', StatusFilter::class) ?? StatusFilter::DEFAULT,
+            sort: $this->enum('sort', Sort::class) ?? Sort::DEFAULT,
+            range: $this->enum('range', InboxDateRange::class) ?? InboxDateRange::DEFAULT,
+            tab: $this->enum('tab', InboxTab::class) ?? InboxTab::DEFAULT,
+            posts: $this->enum('posts', PostsFilter::class) ?? PostsFilter::DEFAULT,
+        );
     }
 }

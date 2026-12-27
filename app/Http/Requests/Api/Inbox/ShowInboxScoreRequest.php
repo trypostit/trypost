@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\Inbox;
 
+use App\Dto\Inbox\ChannelSelection;
 use App\Enums\SocialAccount\Platform;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -24,5 +25,10 @@ class ShowInboxScoreRequest extends FormRequest
             'channels' => ['sometimes', 'nullable', 'array'],
             'channels.*' => ['bail', 'uuid', Rule::exists('social_accounts', 'id')->where('workspace_id', $this->user()->current_workspace_id)->whereIn('platform', Platform::inboxNetworkValues())],
         ];
+    }
+
+    public function channels(): ChannelSelection
+    {
+        return ChannelSelection::requested((array) $this->validated('channels'));
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mcp\Tools\Inbox;
 
 use App\Actions\Inbox\ResolveInboxMessages;
+use App\Dto\Inbox\ChannelSelection;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\ResolveScope;
 use App\Enums\SocialAccount\Platform;
@@ -62,8 +63,8 @@ class ResolveInboxMessagesTool extends Tool
             ResolveScope::Message => $this->resolveMessage($request, $workspace, (string) data_get($validated, 'message_id'), fn (InboxMessage $message): int => ResolveInboxMessages::message($user, $message)),
             ResolveScope::Thread => $this->resolveMessage($request, $workspace, (string) data_get($validated, 'message_id'), fn (InboxMessage $message): int => ResolveInboxMessages::thread($user, $message)),
             ResolveScope::Conversation => $this->resolveConversation($request, $workspace, (string) data_get($validated, 'conversation_id')),
-            ResolveScope::All => $this->resolveTab($request, $workspace, $channels, fn (array $channelIds): int => ResolveInboxMessages::all($workspace, $user, $tab, $channelIds)),
-            ResolveScope::Older => $this->resolveTab($request, $workspace, $channels, fn (array $channelIds): int => ResolveInboxMessages::older($workspace, $user, $tab, $channelIds)),
+            ResolveScope::All => $this->resolveTab($request, $workspace, $channels, fn (ChannelSelection $selection): int => ResolveInboxMessages::all($workspace, $user, $tab, $selection)),
+            ResolveScope::Older => $this->resolveTab($request, $workspace, $channels, fn (ChannelSelection $selection): int => ResolveInboxMessages::older($workspace, $user, $tab, $selection)),
         };
     }
 
@@ -106,7 +107,7 @@ class ResolveInboxMessagesTool extends Tool
 
     /**
      * @param  array<int, string>  $requestedIds
-     * @param  Closure(list<string>): int  $resolve
+     * @param  Closure(ChannelSelection): int  $resolve
      */
     private function resolveTab(Request $request, Workspace $workspace, array $requestedIds, Closure $resolve): Response|ResponseFactory
     {
@@ -121,7 +122,7 @@ class ResolveInboxMessagesTool extends Tool
             return $denied;
         }
 
-        return self::resolved($resolve($channelIds->all()));
+        return self::resolved($resolve(ChannelSelection::requested($channelIds->all())));
     }
 
     private static function resolved(int $count): ResponseFactory

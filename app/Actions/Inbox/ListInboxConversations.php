@@ -36,9 +36,7 @@ class ListInboxConversations
             $query->withCardPost();
         }
 
-        if (filled($filters->channelIds)) {
-            $query->whereIn('social_account_id', $filters->channelIds);
-        }
+        $filters->channels->constrain($query);
 
         match ($filters->status) {
             StatusFilter::All => null,

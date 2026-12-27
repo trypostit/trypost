@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Inbox;
 
+use App\Dto\Inbox\ChannelSelection;
 use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxDateRange;
@@ -65,14 +66,14 @@ class BuildInboxPageProps
             'messages' => self::messagesProp($workspace, $filters, $view, $perPage, $listAround),
             'answeredRecentlyCount' => self::answeredRecentlyCountProp($workspace, $filters, $view),
             'tabCounts' => fn (): array => self::tabCounts($workspace, $filters),
-            'inboxScore' => Inertia::defer(fn (): array => InboxScoreResource::make(CalculateInboxScore::cached($workspace, $user, $filters->channelIds))->resolve()),
+            'inboxScore' => Inertia::defer(fn (): array => InboxScoreResource::make(CalculateInboxScore::cached($workspace, $user, $filters->channels))->resolve()),
             'mentionNetworks' => fn (): array => self::mentionNetworks(),
-            'inboxChannels' => fn (): array => self::channels($workspace, $filters->tab, $filters->range, $filters->scopedChannelId),
+            'inboxChannels' => fn (): array => self::channels($workspace, $filters->tab, $filters->range, $filters->channels->ownPageChannelId),
             'filterChannels' => fn (): array => self::filterChannels($workspace),
             'hasInboxChannels' => fn (): bool => $workspace->socialAccounts()->whereIn('platform', Platform::inboxNetworkValues())->exists(),
             'hasConversations' => fn (): bool => InboxConversation::query()
                 ->visibleInTab($workspace, $filters->tab)
-                ->when($filters->scopedChannelId, fn (Builder $query, string $channelId) => $query->where('social_account_id', $channelId))
+                ->when($filters->channels->ownPageChannelId, fn (Builder $query, string $channelId) => $query->where('social_account_id', $channelId))
                 ->exists(),
             'showsReorderHint' => blank($user->inbox_reorder_hint_seen_at),
             'backfillDays' => (int) config('trypost.inbox.backfill_days'),
@@ -98,7 +99,7 @@ class BuildInboxPageProps
     {
         return [
             'channels' => self::filteredChannelIds($filters),
-            'channel' => $filters->scopedChannelId,
+            'channel' => $filters->channels->ownPageChannelId,
             'status' => $filters->status->value,
             'sort' => $filters->sort->value,
             'range' => $filters->range->value,
@@ -110,11 +111,11 @@ class BuildInboxPageProps
     /** @return list<string> */
     private static function filteredChannelIds(InboxFilters $filters): array
     {
-        if (filled($filters->scopedChannelId)) {
+        if ($filters->channels->isEvery || filled($filters->channels->ownPageChannelId)) {
             return [];
         }
 
-        return $filters->channelIds;
+        return $filters->channels->ids;
     }
 
     private static function postsFilter(bool $listsAllPosts): PostsFilter
@@ -232,7 +233,7 @@ class BuildInboxPageProps
             return null;
         }
 
-        return fn (): int => self::answeredRecentlyCount($workspace, $filters->channelIds);
+        return fn (): int => self::answeredRecentlyCount($workspace, $filters->channels);
     }
 
     /**
@@ -249,7 +250,7 @@ class BuildInboxPageProps
 
     private static function openCount(Workspace $workspace, InboxTab $tab, InboxFilters $filters): int
     {
-        return CountOpenInboxMessages::execute($workspace, $tab, $filters->channelIds, $filters->range)['total'];
+        return CountOpenInboxMessages::execute($workspace, $tab, $filters->channels, $filters->range)['total'];
     }
 
     private static function mentionsCount(Workspace $workspace, InboxFilters $filters): ?int
@@ -270,17 +271,12 @@ class BuildInboxPageProps
         return self::openCount($workspace, InboxTab::Messages, $filters);
     }
 
-    /**
-     * @param  list<string>  $channelIds
-     */
-    private static function answeredRecentlyCount(Workspace $workspace, array $channelIds): int
+    private static function answeredRecentlyCount(Workspace $workspace, ChannelSelection $channels): int
     {
         return InboxMessage::query()
             ->where('direction', MessageDirection::Inbound->value)
             ->where('answered_at', '>=', now()->subDays(7))
-            ->whereHas('conversation', fn (Builder $conversations) => $conversations
-                ->visibleInTab($workspace, InboxTab::Comments)
-                ->when(filled($channelIds), fn (Builder $query) => $query->whereIn('social_account_id', $channelIds)))
+            ->whereHas('conversation', fn (Builder $conversations) => $channels->constrain($conversations->visibleInTab($workspace, InboxTab::Comments)))
             ->count();
     }
 
@@ -309,11 +305,11 @@ class BuildInboxPageProps
      */
     private static function scopeHas(InboxFilters $filters, ConversationKind $kind): bool
     {
-        if (blank($filters->scopedChannelId)) {
+        if (blank($filters->channels->ownPageChannelId)) {
             return true;
         }
 
-        $account = SocialAccount::query()->find($filters->scopedChannelId);
+        $account = SocialAccount::query()->find($filters->channels->ownPageChannelId);
 
         if (blank($account)) {
             return false;
@@ -410,14 +406,14 @@ class BuildInboxPageProps
     /**
      * @return list<array<string, mixed>>
      */
-    private static function channels(Workspace $workspace, InboxTab $tab, InboxDateRange $range, ?string $scopedChannelId = null): array
+    private static function channels(Workspace $workspace, InboxTab $tab, InboxDateRange $range, ?string $ownPageChannelId): array
     {
-        $counts = CountOpenInboxMessages::execute($workspace, $tab, range: $range)['channels'];
+        $counts = CountOpenInboxMessages::execute($workspace, $tab, ChannelSelection::every(), $range)['channels'];
         $drivers = app(InboxDrivers::class);
 
         return $workspace->socialAccounts()
             ->whereIn('platform', Platform::inboxNetworkValues())
-            ->when($scopedChannelId, fn (Builder $query, string $channelId) => $query->whereKey($channelId))
+            ->when($ownPageChannelId, fn (Builder $query, string $channelId) => $query->whereKey($channelId))
             ->with('inboxSyncStates')
             ->get()
             ->map(fn (SocialAccount $account): array => self::inboxChannel($account, $drivers, (int) data_get($counts, $account->id, 0)))

@@ -7,7 +7,6 @@ namespace App\Http\Controllers\Api;
 use App\Actions\Inbox\ListConversationThreads;
 use App\Actions\Inbox\ListInboxConversations;
 use App\Actions\Inbox\ShowInboxConversation;
-use App\Dto\Inbox\InboxFilters;
 use App\Http\Requests\Api\Inbox\IndexInboxRequest;
 use App\Http\Requests\Api\Inbox\ShowInboxConversationRequest;
 use App\Http\Resources\Api\InboxConversationPageResource;
@@ -21,7 +20,7 @@ class InboxConversationController extends Controller
     {
         $conversations = ListInboxConversations::paginate(
             $request->user()->currentWorkspace,
-            InboxFilters::fromArray($request->validated()),
+            $request->filters(),
         );
 
         return InboxConversationResource::collection($conversations);

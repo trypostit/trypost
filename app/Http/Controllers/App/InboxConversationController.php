@@ -7,6 +7,7 @@ namespace App\Http\Controllers\App;
 use App\Actions\Inbox\BuildInboxPageProps;
 use App\Actions\Inbox\ListConversationThreads;
 use App\Actions\Inbox\ListInboxPosts;
+use App\Dto\Inbox\ChannelSelection;
 use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxTab;
@@ -19,7 +20,6 @@ use App\Models\InboxConversation;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
 use App\Services\Inbox\InboxDrivers;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Inertia\Inertia;
@@ -35,13 +35,13 @@ class InboxConversationController extends Controller
         $workspace = $request->user()->currentWorkspace;
         $this->authorize('createPost', $workspace);
 
-        $filters = $this->scopedFilters($request, InboxFilters::fromArray($request->validated()), $account);
+        $filters = $this->scopedFilters($request, $request->filters(), $account);
 
         if ($filters->tab === InboxTab::Messages && ! BuildInboxPageProps::areDirectMessagesEnabled($workspace, $filters)) {
             return $this->inboxRedirect('app.inbox.index', Arr::except($request->query(), ['tab', 'open_conversation', BuildInboxPageProps::DIRECT_MESSAGES_PAGE_NAME]), $account);
         }
 
-        if ($filters->tab === InboxTab::Mentions || ($filters->tab === InboxTab::Comments && $this->isReviewOnly($workspace, $filters->channelIds))) {
+        if ($filters->tab === InboxTab::Mentions || ($filters->tab === InboxTab::Comments && $this->isReviewOnly($workspace, $filters->channels))) {
             return $this->inboxRedirect('app.inbox.list.index', Arr::except($request->query(), ['open_conversation', 'conversation_around', ListConversationThreads::PAGE_NAME]), $account);
         }
 
@@ -96,7 +96,7 @@ class InboxConversationController extends Controller
         }
 
         $workspace = $user->currentWorkspace;
-        $filters = $this->scopedFilters($request, InboxFilters::fromArray([...$request->validated(), 'tab' => InboxTab::forKind($conversation->kind)->value]), $account);
+        $filters = $this->scopedFilters($request, $request->filters()->onTab(InboxTab::forKind($conversation->kind)), $account);
 
         return Inertia::render('app/inbox/Index', BuildInboxPageProps::execute(
             $user,
@@ -162,22 +162,18 @@ class InboxConversationController extends Controller
      * By post lists comments only, so channels that all have reviews only,
      * or a workspace whose inbox channels all have reviews only, open the
      * List view, wherever the link came from.
-     *
-     * @param  list<string>  $channelIds
      */
-    private function isReviewOnly(Workspace $workspace, array $channelIds): bool
+    private function isReviewOnly(Workspace $workspace, ChannelSelection $channels): bool
     {
         $drivers = app(InboxDrivers::class);
-        $channels = $workspace->socialAccounts()
-            ->whereIn('platform', Platform::inboxNetworkValues())
-            ->when(filled($channelIds), fn (Builder $query) => $query->whereKey($channelIds))
+        $accounts = $channels->constrain($workspace->socialAccounts()->whereIn('platform', Platform::inboxNetworkValues())->getQuery(), 'id')
             ->get(['id', 'platform']);
 
-        if ($channels->isEmpty()) {
+        if ($accounts->isEmpty()) {
             return false;
         }
 
-        return $channels->every(function (SocialAccount $account) use ($drivers): bool {
+        return $accounts->every(function (SocialAccount $account) use ($drivers): bool {
             if (! $drivers->readsKind($account->platform, ConversationKind::Review)) {
                 return false;
             }

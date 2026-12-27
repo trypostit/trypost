@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Controllers\App;
 
 use App\Actions\Inbox\BuildInboxPageProps;
-use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\InboxView;
 use App\Http\Controllers\App\Concerns\ScopesInboxToChannel;
@@ -31,7 +30,7 @@ class InboxListController extends Controller
         return Inertia::render('app/inbox/Index', BuildInboxPageProps::execute(
             $request->user(),
             $workspace,
-            $this->scopedFilters($request, InboxFilters::fromArray($request->validated()), $account),
+            $this->scopedFilters($request, $request->filters(), $account),
             InboxView::List,
             listAround: $request->validated('list_around'),
         ));

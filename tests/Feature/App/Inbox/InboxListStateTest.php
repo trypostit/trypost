@@ -6,7 +6,6 @@ use App\Actions\Inbox\CountOpenInboxMessages;
 use App\Actions\Inbox\ListInboxConversations;
 use App\Actions\Inbox\ShowInboxConversation;
 use App\Actions\Inbox\UpsertInboxMessage;
-use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
@@ -52,7 +51,7 @@ test('a DM conversation says whether every message the person wrote is resolved'
     UpsertInboxMessage::execute($account, inboxDirectIncoming('m1', at: now()->subHour()));
     UpsertInboxMessage::execute($account, inboxDirectIncoming('m2', at: now()->subMinutes(30)));
     $dm = InboxConversation::query()->where('social_account_id', $account->id)->sole();
-    $filters = InboxFilters::fromArray(['tab' => InboxTab::Messages->value, 'status' => 'all']);
+    $filters = inboxFilters(['tab' => InboxTab::Messages->value, 'status' => 'all']);
 
     expect(InboxConversationResource::make(ShowInboxConversation::execute($dm->fresh()))->resolve()['is_resolved'])->toBeFalse();
 

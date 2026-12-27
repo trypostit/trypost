@@ -6,7 +6,7 @@ use App\Actions\Inbox\CountOpenInboxMessages;
 use App\Actions\Inbox\ListInboxConversations;
 use App\Actions\Inbox\ListInboxMessages;
 use App\Actions\Inbox\RecountInboxConversation;
-use App\Dto\Inbox\InboxFilters;
+use App\Dto\Inbox\ChannelSelection;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxTab;
 use App\Models\InboxConversation;
@@ -28,9 +28,9 @@ beforeEach(function () {
 });
 
 test('each tab lists only its kinds', function () {
-    $comments = ListInboxConversations::execute($this->workspace, InboxFilters::fromArray([]))->pluck('id')->all();
-    $mentions = ListInboxConversations::execute($this->workspace, InboxFilters::fromArray(['tab' => 'mentions']))->pluck('id')->all();
-    $feed = ListInboxMessages::execute($this->workspace, InboxFilters::fromArray(['tab' => 'mentions']))->pluck('inbox_conversation_id')->unique()->all();
+    $comments = ListInboxConversations::execute($this->workspace, inboxFilters([]))->pluck('id')->all();
+    $mentions = ListInboxConversations::execute($this->workspace, inboxFilters(['tab' => 'mentions']))->pluck('id')->all();
+    $feed = ListInboxMessages::execute($this->workspace, inboxFilters(['tab' => 'mentions']))->pluck('inbox_conversation_id')->unique()->all();
 
     expect($comments)->toBe([$this->comment->id])
         ->and($mentions)->toBe([$this->mention->id])
@@ -44,8 +44,8 @@ test('counts are per tab and the badge adds them', function () {
 });
 
 test('the channel filter narrows a tab count', function () {
-    expect(CountOpenInboxMessages::execute($this->workspace, InboxTab::Mentions, [$this->comment->social_account_id])['total'])->toBe(2)
-        ->and(CountOpenInboxMessages::execute($this->workspace, InboxTab::Mentions, [(string) str()->uuid()])['total'])->toBe(0);
+    expect(CountOpenInboxMessages::execute($this->workspace, InboxTab::Mentions, ChannelSelection::only([$this->comment->social_account_id]))['total'])->toBe(2)
+        ->and(CountOpenInboxMessages::execute($this->workspace, InboxTab::Mentions, ChannelSelection::only([(string) str()->uuid()]))['total'])->toBe(0);
 });
 
 test('the sidebar badge counts every tab in one query without loading conversations', function () {

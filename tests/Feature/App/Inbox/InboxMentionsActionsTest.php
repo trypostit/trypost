@@ -6,6 +6,7 @@ use App\Actions\Inbox\NotifyInboxActivity;
 use App\Actions\Inbox\RecountInboxConversation;
 use App\Actions\Inbox\ResolveInboxMessages;
 use App\Actions\Inbox\UpsertInboxMessage;
+use App\Dto\Inbox\ChannelSelection;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
@@ -65,13 +66,13 @@ test('resolve all only touches the tab kinds', function () {
     RecountInboxConversation::execute($comment);
     RecountInboxConversation::execute($mention);
 
-    $resolved = ResolveInboxMessages::all($this->account->workspace, $user, InboxTab::Mentions, []);
+    $resolved = ResolveInboxMessages::all($this->account->workspace, $user, InboxTab::Mentions, ChannelSelection::every());
 
     expect($resolved)->toBe(1)
         ->and($mention->fresh()->open_count)->toBe(0)
         ->and($comment->fresh()->open_count)->toBe(1);
 
-    expect(ResolveInboxMessages::all($this->account->workspace, $user, InboxTab::DEFAULT, []))->toBe(1)
+    expect(ResolveInboxMessages::all($this->account->workspace, $user, InboxTab::DEFAULT, ChannelSelection::every()))->toBe(1)
         ->and($comment->fresh()->open_count)->toBe(0);
 });
 
@@ -82,7 +83,7 @@ test('resolve older only touches the tab kinds', function () {
     InboxMessage::factory()->for($comment, 'conversation')->create(['platform_created_at' => now()->subMonths(2)]);
     InboxMessage::factory()->for($mention, 'conversation')->create(['platform_created_at' => now()->subMonths(2)]);
 
-    expect(ResolveInboxMessages::older($this->account->workspace, $user, InboxTab::DEFAULT, []))->toBe(1)
+    expect(ResolveInboxMessages::older($this->account->workspace, $user, InboxTab::DEFAULT, ChannelSelection::every()))->toBe(1)
         ->and(InboxMessage::query()->whereNull('resolved_at')->sole()->inbox_conversation_id)->toBe($mention->id);
 });
 

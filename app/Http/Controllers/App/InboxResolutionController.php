@@ -22,8 +22,8 @@ class InboxResolutionController extends Controller
             ResolveScope::Message => ResolveInboxMessages::message($user, $request->message()),
             ResolveScope::Thread => ResolveInboxMessages::thread($user, $request->message()),
             ResolveScope::Conversation => ResolveInboxMessages::conversation($user, $request->conversation()),
-            ResolveScope::All => ResolveInboxMessages::all($user->currentWorkspace, $user, $request->tab(), $request->channelIds()),
-            ResolveScope::Older => ResolveInboxMessages::older($user->currentWorkspace, $user, $request->tab(), $request->channelIds()),
+            ResolveScope::All => ResolveInboxMessages::all($user->currentWorkspace, $user, $request->tab(), $request->channels()),
+            ResolveScope::Older => ResolveInboxMessages::older($user->currentWorkspace, $user, $request->tab(), $request->channels()),
         };
 
         return back();

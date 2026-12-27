@@ -47,7 +47,7 @@ class ListInboxPosts
             ->where('posts.workspace_id', $workspace->id)
             ->published()
             ->whereHas('socialAccount', fn (Builder $accounts) => $accounts->whereIn('platform', self::platforms()))
-            ->onChannels(filled($filters->channelIds) ? $filters->channelIds : null)
+            ->tap(fn (Builder $posts) => $filters->channels->constrain($posts, 'posts.social_account_id'))
             ->where('posts.published_at', '>=', $filters->range->since())
             ->whereNotExists(self::conversations($workspace)->toBase())
             ->toBase()

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Actions\Inbox\ListInboxConversations;
 use App\Actions\Inbox\RecountInboxConversation;
-use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\InboxDateRange;
 use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Inbox\ListInboxConversationsTool;
@@ -34,7 +33,7 @@ beforeEach(function () {
  */
 function allPostsRows(array $filters = []): array
 {
-    return collect(ListInboxConversations::paginate(test()->workspace, InboxFilters::fromArray(['posts' => 'all', ...$filters]))->items())
+    return collect(ListInboxConversations::paginate(test()->workspace, inboxFilters(['posts' => 'all', ...$filters]))->items())
         ->map(fn (InboxConversation $conversation): array => ['id' => $conversation->id, 'post_id' => $conversation->post_id])
         ->all();
 }
@@ -45,7 +44,7 @@ test('all posts lists the published posts without comments next to the commented
         ['id' => null, 'post_id' => $this->quiet->id],
     ]);
 
-    $quiet = collect(ListInboxConversations::paginate($this->workspace, InboxFilters::fromArray(['posts' => 'all']))->items())->last();
+    $quiet = collect(ListInboxConversations::paginate($this->workspace, inboxFilters(['posts' => 'all']))->items())->last();
 
     expect($quiet->exists)->toBeFalse()
         ->and($quiet->subject()->text)->toBe('Quiet launch')
@@ -55,7 +54,7 @@ test('all posts lists the published posts without comments next to the commented
 });
 
 test('without all posts the list keeps to posts with comments', function () {
-    $ids = collect(ListInboxConversations::paginate($this->workspace, InboxFilters::fromArray([]))->items())->pluck('id')->all();
+    $ids = collect(ListInboxConversations::paginate($this->workspace, inboxFilters([]))->items())->pluck('id')->all();
 
     expect($ids)->toBe([$this->conversation->id]);
 });
@@ -122,15 +121,15 @@ test('all posts pages with the app page size in a fixed number of queries', func
         config()->set('app.pagination.default', $perPage);
         DB::flushQueryLog();
         DB::enableQueryLog();
-        ListInboxConversations::paginate($this->workspace, InboxFilters::fromArray(['posts' => 'all']));
+        ListInboxConversations::paginate($this->workspace, inboxFilters(['posts' => 'all']));
         DB::disableQueryLog();
 
         return count(DB::getQueryLog());
     };
 
     config()->set('app.pagination.default', 4);
-    $first = ListInboxConversations::paginate($this->workspace, InboxFilters::fromArray(['posts' => 'all']));
-    $last = ListInboxConversations::paginate($this->workspace, InboxFilters::fromArray(['posts' => 'all']), page: 3);
+    $first = ListInboxConversations::paginate($this->workspace, inboxFilters(['posts' => 'all']));
+    $last = ListInboxConversations::paginate($this->workspace, inboxFilters(['posts' => 'all']), page: 3);
 
     expect($first->items())->toHaveCount(4)
         ->and($first->perPage())->toBe(4)

@@ -7,6 +7,7 @@ use App\Actions\Inbox\DeleteChannelInbox;
 use App\Actions\Inbox\ResolveInboxMessages;
 use App\Actions\Inbox\UnresolveInboxMessage;
 use App\Actions\Inbox\UpsertInboxMessage;
+use App\Dto\Inbox\ChannelSelection;
 use App\Dto\Inbox\IncomingMessage;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\SocialAccount\Status;
@@ -81,11 +82,11 @@ test('the Messages tab and DM channel fields appear while the inbox is on', func
 });
 
 test('resolving all comments never resolves DMs', function () {
-    ResolveInboxMessages::all($this->workspace, $this->owner, InboxTab::Comments, []);
+    ResolveInboxMessages::all($this->workspace, $this->owner, InboxTab::Comments, ChannelSelection::every());
 
     expect($this->dm->fresh()->open_count)->toBe(1);
 
-    ResolveInboxMessages::all($this->workspace, $this->owner, InboxTab::Messages, []);
+    ResolveInboxMessages::all($this->workspace, $this->owner, InboxTab::Messages, ChannelSelection::every());
 
     expect($this->dm->fresh()->open_count)->toBe(0);
 });

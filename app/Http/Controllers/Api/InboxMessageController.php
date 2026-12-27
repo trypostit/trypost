@@ -6,7 +6,6 @@ namespace App\Http\Controllers\Api;
 
 use App\Actions\Inbox\ListInboxMessages;
 use App\Actions\Inbox\RetryOutboundInboxMessage;
-use App\Dto\Inbox\InboxFilters;
 use App\Http\Requests\Api\Inbox\IndexInboxRequest;
 use App\Http\Requests\Api\Inbox\RetryInboxMessageRequest;
 use App\Http\Resources\Api\InboxMessageResource;
@@ -19,7 +18,7 @@ class InboxMessageController extends Controller
     {
         $messages = ListInboxMessages::execute(
             $request->user()->currentWorkspace,
-            InboxFilters::fromArray($request->validated()),
+            $request->filters(),
         )->paginate((int) config('app.pagination.default'));
 
         return InboxMessageResource::collection($messages);

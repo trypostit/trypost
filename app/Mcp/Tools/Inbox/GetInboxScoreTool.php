@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Mcp\Tools\Inbox;
 
 use App\Actions\Inbox\CalculateInboxScore;
-use App\Dto\Inbox\InboxFilters;
+use App\Dto\Inbox\ChannelSelection;
 use App\Enums\SocialAccount\Platform;
 use App\Features\Inbox;
 use App\Http\Resources\Api\InboxScoreResource;
@@ -47,10 +47,10 @@ class GetInboxScoreTool extends Tool
             'channels.*' => ['bail', 'string', 'uuid', Rule::exists('social_accounts', 'id')->where('workspace_id', $workspace->id)->whereIn('platform', Platform::inboxNetworkValues())],
         ]);
 
-        $channelIds = InboxFilters::fromArray($validated)->channelIds;
+        $channels = ChannelSelection::requested((array) data_get($validated, 'channels', []));
 
         return Response::structured(
-            InboxScoreResource::make(CalculateInboxScore::cached($workspace, $request->user(), $channelIds))->resolve(),
+            InboxScoreResource::make(CalculateInboxScore::cached($workspace, $request->user(), $channels))->resolve(),
         );
     }
 

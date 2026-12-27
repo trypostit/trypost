@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\Inbox;
 
+use App\Dto\Inbox\ChannelSelection;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\ResolveScope;
 use App\Enums\SocialAccount\Platform;
@@ -138,12 +139,9 @@ class StoreInboxResolutionRequest extends FormRequest
         return $this->targetConversation;
     }
 
-    /**
-     * @return list<string>
-     */
-    public function channelIds(): array
+    public function channels(): ChannelSelection
     {
-        return $this->targetChannelIds;
+        return ChannelSelection::requested($this->targetChannelIds);
     }
 
     public function tab(): InboxTab

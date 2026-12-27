@@ -10,6 +10,7 @@ use App\Actions\Inbox\RetryOutboundInboxMessage;
 use App\Actions\Inbox\UnresolveInboxMessage;
 use App\Actions\Inbox\UpsertInboxMessage;
 use App\Actions\Inbox\UpsertInboxMessages;
+use App\Dto\Inbox\ChannelSelection;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\SentMessage;
@@ -221,7 +222,7 @@ test('resolving older messages leaves recent ones open', function () {
     $this->comment->update(['platform_created_at' => now()->subMonths(2)]);
     $recent = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['platform_created_at' => now()->subDay()]);
 
-    ResolveInboxMessages::older($this->conversation->workspace, $this->user, InboxTab::DEFAULT, []);
+    ResolveInboxMessages::older($this->conversation->workspace, $this->user, InboxTab::DEFAULT, ChannelSelection::every());
 
     expect($this->comment->fresh()->resolved_at)->not->toBeNull()
         ->and($recent->fresh()->resolved_at)->toBeNull();
@@ -357,7 +358,7 @@ test('resolving older messages respects the channel', function () {
     $elsewhere->conversation->update(['workspace_id' => $this->conversation->workspace_id]);
     $elsewhere->socialAccount->update(['workspace_id' => $this->conversation->workspace_id]);
 
-    ResolveInboxMessages::older($this->conversation->workspace, $this->user, InboxTab::DEFAULT, [$this->conversation->social_account_id]);
+    ResolveInboxMessages::older($this->conversation->workspace, $this->user, InboxTab::DEFAULT, ChannelSelection::only([$this->conversation->social_account_id]));
 
     expect($this->comment->fresh()->resolved_at)->not->toBeNull()
         ->and($elsewhere->fresh()->resolved_at)->toBeNull();
@@ -368,7 +369,7 @@ test('a bulk resolve broadcasts once for the workspace', function () {
     $second = InboxConversation::factory()->create(['workspace_id' => $this->conversation->workspace_id, 'social_account_id' => $this->conversation->social_account_id]);
     InboxMessage::factory()->for($second, 'conversation')->create();
 
-    ResolveInboxMessages::all($this->conversation->workspace, $this->user, InboxTab::DEFAULT, []);
+    ResolveInboxMessages::all($this->conversation->workspace, $this->user, InboxTab::DEFAULT, ChannelSelection::every());
 
     Event::assertNotDispatched(InboxUpdated::class);
     Event::assertDispatchedTimes(InboxWorkspaceUpdated::class, 1);
@@ -513,8 +514,8 @@ test('resolving all or older messages never touches another workspace', function
     RecountInboxConversation::execute($foreign->conversation);
 
     match ($scope) {
-        ResolveScope::All => ResolveInboxMessages::all($this->conversation->workspace, $this->user, InboxTab::DEFAULT, []),
-        ResolveScope::Older => ResolveInboxMessages::older($this->conversation->workspace, $this->user, InboxTab::DEFAULT, []),
+        ResolveScope::All => ResolveInboxMessages::all($this->conversation->workspace, $this->user, InboxTab::DEFAULT, ChannelSelection::every()),
+        ResolveScope::Older => ResolveInboxMessages::older($this->conversation->workspace, $this->user, InboxTab::DEFAULT, ChannelSelection::every()),
     };
 
     expect($this->comment->fresh()->resolved_at)->not->toBeNull()
@@ -533,7 +534,7 @@ test('a message arriving while a bulk resolve runs stays open and counted', func
         }
     });
 
-    ResolveInboxMessages::all($this->conversation->workspace, $this->user, InboxTab::DEFAULT, []);
+    ResolveInboxMessages::all($this->conversation->workspace, $this->user, InboxTab::DEFAULT, ChannelSelection::every());
 
     expect($this->comment->fresh()->resolved_at)->not->toBeNull()
         ->and($late->fresh()->resolved_at)->toBeNull()

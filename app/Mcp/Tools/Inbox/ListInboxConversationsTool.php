@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mcp\Tools\Inbox;
 
 use App\Actions\Inbox\ListInboxConversations;
+use App\Dto\Inbox\ChannelSelection;
 use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\InboxTab;
@@ -58,7 +59,14 @@ class ListInboxConversationsTool extends Tool
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
 
-        $filters = InboxFilters::fromArray($validated);
+        $filters = new InboxFilters(
+            channels: ChannelSelection::requested((array) data_get($validated, 'channels', [])),
+            status: StatusFilter::tryFrom((string) data_get($validated, 'status')) ?? StatusFilter::DEFAULT,
+            sort: Sort::tryFrom((string) data_get($validated, 'sort')) ?? Sort::DEFAULT,
+            range: InboxDateRange::tryFrom((string) data_get($validated, 'range')) ?? InboxDateRange::DEFAULT,
+            tab: InboxTab::tryFrom((string) data_get($validated, 'tab')) ?? InboxTab::DEFAULT,
+            posts: PostsFilter::tryFrom((string) data_get($validated, 'posts')) ?? PostsFilter::DEFAULT,
+        );
 
         $conversations = ListInboxConversations::paginate($workspace, $filters, page: (int) data_get($validated, 'page', 1));
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Inbox;
 
+use App\Dto\Inbox\ChannelSelection;
 use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\InboxTab;
 use App\Models\InboxConversation;
@@ -21,17 +22,15 @@ class CountOpenInboxMessages
      * open); with one, the inbox page's counts, it counts the open messages
      * written in the range, as the list shows them.
      *
-     * @param  list<string>  $channelIds  only these channels; empty means every channel
      * @return array{total: int, channels: array<string, int>}
      */
-    public static function execute(Workspace $workspace, ?InboxTab $tab = null, array $channelIds = [], ?InboxDateRange $range = null): array
+    public static function execute(Workspace $workspace, ?InboxTab $tab = null, ?ChannelSelection $channels = null, ?InboxDateRange $range = null): array
     {
         $tabs = $tab ? [$tab] : InboxTab::cases();
-        $visible = fn (Builder $conversations) => $conversations
+        $visible = fn (Builder $conversations) => ($channels ?? ChannelSelection::every())->constrain($conversations
             ->where(fn (Builder $visible) => collect($tabs)->each(
                 fn (InboxTab $each) => $visible->orWhere(fn (Builder $inTab) => $inTab->visibleInTab($workspace, $each)),
-            ))
-            ->when(filled($channelIds), fn (Builder $query) => $query->whereIn('social_account_id', $channelIds));
+            )));
 
         $query = self::openTotals($visible, $range);
 

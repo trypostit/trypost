@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Inbox;
 
+use App\Dto\Inbox\ChannelSelection;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ScoreLevel;
@@ -34,10 +35,9 @@ class CalculateInboxScore
      * into one score. Mentions and direct messages never count. Without a
      * comment in the window there is no score.
      *
-     * @param  list<string>  $channelIds  only these channels; empty means every channel
      * @return array{score: ?int, level: ?string, response_rate: ?int, response_speed: ?int, consistency: ?int, comments_count: int, answered_count: int, starts_at: string, ends_at: string, timezone: string}
      */
-    public static function execute(Workspace $workspace, User $user, array $channelIds = []): array
+    public static function execute(Workspace $workspace, User $user, ChannelSelection $channels): array
     {
         $timezone = self::timezoneOf($user);
         $now = CarbonImmutable::now();
@@ -47,7 +47,7 @@ class CalculateInboxScore
             ->all();
         $startsAt = $days[0][0];
 
-        $totals = (array) self::inbound($workspace, $channelIds, $startsAt)
+        $totals = (array) self::inbound($workspace, $channels, $startsAt)
             ->selectScoreTotals($days)
             ->toBase()
             ->first();
@@ -67,7 +67,7 @@ class CalculateInboxScore
         }
 
         $rate = min($answeredCount / $commentsCount * 100, self::rateCap($commentsCount));
-        $speed = self::speed($workspace, $channelIds, $startsAt, $answeredCount);
+        $speed = self::speed($workspace, $channels, $startsAt, $answeredCount);
         $daysWithComments = collect($days)->keys()->filter(fn (int $index): bool => (int) data_get($totals, "day_{$index}_comments") === 1);
         $daysAnswered = $daysWithComments->filter(fn (int $index): bool => (int) data_get($totals, "day_{$index}_answered") === 1);
         $consistency = $daysAnswered->count() / $daysWithComments->count() * 100;
@@ -87,19 +87,18 @@ class CalculateInboxScore
      * The score as read in the last ten minutes for this workspace, channel
      * scope, time zone and day; any inbox write in the workspace starts over.
      *
-     * @param  list<string>  $channelIds
      * @return array{score: ?int, level: ?string, response_rate: ?int, response_speed: ?int, consistency: ?int, comments_count: int, answered_count: int, starts_at: string, ends_at: string, timezone: string}
      */
-    public static function cached(Workspace $workspace, User $user, array $channelIds = []): array
+    public static function cached(Workspace $workspace, User $user, ChannelSelection $channels): array
     {
         $timezone = self::timezoneOf($user);
-        $scope = collect($channelIds)->sort()->implode(',');
+        $scope = $channels->cacheKey();
         $day = CarbonImmutable::now($timezone)->toDateString();
         $version = Cache::get(self::versionKey($workspace->id), 0);
         $scopeHash = hash('xxh128', $scope);
         $key = "inbox-score.{$workspace->id}.{$version}.{$timezone}.{$day}.{$scopeHash}";
 
-        return Cache::remember($key, now()->addMinutes(self::CACHE_MINUTES), fn (): array => self::execute($workspace, $user, $channelIds));
+        return Cache::remember($key, now()->addMinutes(self::CACHE_MINUTES), fn (): array => self::execute($workspace, $user, $channels));
     }
 
     public static function forget(string $workspaceId): void
@@ -133,16 +132,13 @@ class CalculateInboxScore
         };
     }
 
-    /**
-     * @param  list<string>  $channelIds
-     */
-    private static function speed(Workspace $workspace, array $channelIds, CarbonImmutable $startsAt, int $answeredCount): float
+    private static function speed(Workspace $workspace, ChannelSelection $channels, CarbonImmutable $startsAt, int $answeredCount): float
     {
         if ($answeredCount === 0) {
             return 0.0;
         }
 
-        $total = self::inbound($workspace, $channelIds, $startsAt)
+        $total = self::inbound($workspace, $channels, $startsAt)
             ->whereNotNull('answered_at')
             ->toBase()
             ->get(['platform_created_at', 'answered_at'])
@@ -152,16 +148,15 @@ class CalculateInboxScore
     }
 
     /**
-     * @param  list<string>  $channelIds
      * @return Builder<InboxMessage>
      */
-    private static function inbound(Workspace $workspace, array $channelIds, CarbonImmutable $startsAt): Builder
+    private static function inbound(Workspace $workspace, ChannelSelection $channels, CarbonImmutable $startsAt): Builder
     {
         return InboxMessage::query()
             ->where('direction', MessageDirection::Inbound->value)
             ->whereNull('removed_at')
             ->where('platform_created_at', '>=', $startsAt->utc())
-            ->when(filled($channelIds), fn (Builder $query) => $query->whereIn('social_account_id', $channelIds))
+            ->tap(fn (Builder $query) => $channels->constrain($query))
             ->whereHas('conversation', fn (Builder $conversations) => $conversations->visibleInTab($workspace, InboxTab::Comments));
     }
 

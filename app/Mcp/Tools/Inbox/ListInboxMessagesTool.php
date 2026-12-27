@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Mcp\Tools\Inbox;
 
 use App\Actions\Inbox\ListInboxMessages;
+use App\Dto\Inbox\ChannelSelection;
 use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\InboxTab;
+use App\Enums\Inbox\PostsFilter;
 use App\Enums\Inbox\Sort;
 use App\Enums\Inbox\StatusFilter;
 use App\Enums\SocialAccount\Platform;
@@ -56,7 +58,14 @@ class ListInboxMessagesTool extends Tool
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
 
-        $filters = InboxFilters::fromArray($validated);
+        $filters = new InboxFilters(
+            channels: ChannelSelection::requested((array) data_get($validated, 'channels', [])),
+            status: StatusFilter::tryFrom((string) data_get($validated, 'status')) ?? StatusFilter::DEFAULT,
+            sort: Sort::tryFrom((string) data_get($validated, 'sort')) ?? Sort::DEFAULT,
+            range: InboxDateRange::tryFrom((string) data_get($validated, 'range')) ?? InboxDateRange::DEFAULT,
+            tab: InboxTab::tryFrom((string) data_get($validated, 'tab')) ?? InboxTab::DEFAULT,
+            posts: PostsFilter::DEFAULT,
+        );
 
         $messages = ListInboxMessages::execute($workspace, $filters)
             ->paginate((int) config('app.pagination.default'), page: (int) data_get($validated, 'page', 1));

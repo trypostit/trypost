@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Actions\Inbox\BuildInboxPageProps;
 use App\Actions\Inbox\RecountInboxConversation;
-use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\InboxTab;
@@ -495,7 +494,7 @@ test('the inbox filter visit asks for every prop of the page except the once pro
         : [];
     $pageKeys = [...$listed('INBOX_RELOAD_KEYS'), ...$listed('INBOX_PAGE_KEYS')];
     $props = array_keys(array_filter(
-        BuildInboxPageProps::execute($this->user, $this->conversation->workspace, InboxFilters::fromArray([]), InboxView::List),
+        BuildInboxPageProps::execute($this->user, $this->conversation->workspace, inboxFilters([]), InboxView::List),
         fn (mixed $prop): bool => ! $prop instanceof OnceProp,
     ));
 

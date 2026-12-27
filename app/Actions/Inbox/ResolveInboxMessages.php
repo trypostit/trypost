@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Inbox;
 
+use App\Dto\Inbox\ChannelSelection;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\SocialAccount\Platform;
@@ -42,20 +43,14 @@ class ResolveInboxMessages
         return self::resolveConversation($conversation, $user, self::unresolvedInbound($conversation->workspace_id)->where('inbox_conversation_id', $conversation->id));
     }
 
-    /**
-     * @param  list<string>  $channelIds  only these channels; empty means every channel
-     */
-    public static function all(Workspace $workspace, User $user, InboxTab $tab, array $channelIds): int
+    public static function all(Workspace $workspace, User $user, InboxTab $tab, ChannelSelection $channels): int
     {
-        return self::resolveTab($workspace, $user, self::inTab($workspace, $tab, $channelIds));
+        return self::resolveTab($workspace, $user, self::inTab($workspace, $tab, $channels));
     }
 
-    /**
-     * @param  list<string>  $channelIds  only these channels; empty means every channel
-     */
-    public static function older(Workspace $workspace, User $user, InboxTab $tab, array $channelIds): int
+    public static function older(Workspace $workspace, User $user, InboxTab $tab, ChannelSelection $channels): int
     {
-        return self::resolveTab($workspace, $user, self::inTab($workspace, $tab, $channelIds)->where('platform_created_at', '<', now()->subMonth()));
+        return self::resolveTab($workspace, $user, self::inTab($workspace, $tab, $channels)->where('platform_created_at', '<', now()->subMonth()));
     }
 
     /**
@@ -72,15 +67,13 @@ class ResolveInboxMessages
     }
 
     /**
-     * @param  list<string>  $channelIds
      * @return Builder<InboxMessage>
      */
-    private static function inTab(Workspace $workspace, InboxTab $tab, array $channelIds): Builder
+    private static function inTab(Workspace $workspace, InboxTab $tab, ChannelSelection $channels): Builder
     {
-        return self::unresolvedInbound($workspace->id)
+        return $channels->constrain(self::unresolvedInbound($workspace->id)
             ->open()
-            ->whereHas('conversation', fn (Builder $conversations) => $conversations->visibleInTab($workspace, $tab))
-            ->when(filled($channelIds), fn (Builder $query) => $query->whereIn('social_account_id', $channelIds));
+            ->whereHas('conversation', fn (Builder $conversations) => $conversations->visibleInTab($workspace, $tab)));
     }
 
     /**
