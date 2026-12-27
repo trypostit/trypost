@@ -24,7 +24,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useBelowBreakpoint } from '@/composables/useBreakpoint';
-import { filled } from '@/lib/helpers';
+import { blank, filled } from '@/lib/helpers';
 import { filterBySearch } from '@/lib/search';
 import type { MultiSelectOption } from '@/types/multi-select';
 
@@ -106,6 +106,62 @@ const showsReasonTooltip = (option: MultiSelectOption): boolean => {
 const reasonId = (option: MultiSelectOption): string =>
     `${props.testId}-reason-text-${option.id}`;
 
+const reasonDescribedBy = (option: MultiSelectOption): string | undefined => {
+    if (blank(option.disabledReason)) {
+        return undefined;
+    }
+
+    return reasonId(option);
+};
+
+const optionStateClass = (option: MultiSelectOption): string => {
+    if (option.disabled) {
+        return 'cursor-not-allowed opacity-60';
+    }
+
+    return 'cursor-pointer hover:bg-accent';
+};
+
+const optionAriaDisabled = (option: MultiSelectOption): 'true' | undefined => {
+    if (option.disabled) {
+        return 'true';
+    }
+
+    return undefined;
+};
+
+const optionDataDisabled = (option: MultiSelectOption): '' | undefined => {
+    if (option.disabled) {
+        return '';
+    }
+
+    return undefined;
+};
+
+const optionAriaLabel = (option: MultiSelectOption): string => {
+    if (filled(option.ariaLabel)) {
+        return option.ariaLabel;
+    }
+
+    return option.label;
+};
+
+const reasonClass = computed((): string => {
+    if (asSheet.value) {
+        return 'mt-0.5 block text-xs leading-[18px] text-muted-foreground';
+    }
+
+    return 'sr-only';
+});
+
+const bordersTriggerOnMobile = computed((): boolean => {
+    if (!props.iconOnlyOnMobile) {
+        return false;
+    }
+
+    return !props.bareOnMobile;
+});
+
 const hintedOptions = computed(() =>
     visibleOptions.value.filter(
         (option) => option.disabled && !hasDisabledReason(option),
@@ -170,23 +226,18 @@ const toggleAll = (): void => {
     <DefineOption v-slot="{ option }">
         <div
             class="flex items-center gap-3 rounded-lg text-sm transition-control"
-            :class="[
-                optionRowClass,
-                option.disabled
-                    ? 'cursor-not-allowed opacity-60'
-                    : 'cursor-pointer hover:bg-accent',
-            ]"
-            :aria-disabled="option.disabled ? 'true' : undefined"
-            :data-disabled="option.disabled ? '' : undefined"
+            :class="[optionRowClass, optionStateClass(option)]"
+            :aria-disabled="optionAriaDisabled(option)"
+            :data-disabled="optionDataDisabled(option)"
             :data-testid="`${testId}-option-${option.id}`"
             @click="toggleOption(option)"
         >
             <Checkbox
                 v-if="checkboxPosition === 'start'"
                 :model-value="selectedIds.includes(option.id)"
-                :aria-label="option.ariaLabel ?? option.label"
+                :aria-label="optionAriaLabel(option)"
                 :disabled="option.disabled"
-                :aria-describedby="option.disabledReason ? reasonId(option) : undefined"
+                :aria-describedby="reasonDescribedBy(option)"
                 :data-testid="`${testId}-checkbox-${option.id}`"
                 @click.stop
                 @update:model-value="toggle(option.id)"
@@ -196,13 +247,9 @@ const toggleAll = (): void => {
                     option.label
                 }}</slot>
                 <span
-                    v-if="option.disabled && option.disabledReason"
+                    v-if="hasDisabledReason(option)"
                     :id="reasonId(option)"
-                    :class="
-                        asSheet
-                            ? 'mt-0.5 block text-xs leading-[18px] text-muted-foreground'
-                            : 'sr-only'
-                    "
+                    :class="reasonClass"
                     :data-testid="`${testId}-unavailable-${option.id}`"
                     >{{ option.disabledReason }}</span
                 >
@@ -210,9 +257,9 @@ const toggleAll = (): void => {
             <Checkbox
                 v-if="checkboxPosition === 'end'"
                 :model-value="selectedIds.includes(option.id)"
-                :aria-label="option.ariaLabel ?? option.label"
+                :aria-label="optionAriaLabel(option)"
                 :disabled="option.disabled"
-                :aria-describedby="option.disabledReason ? reasonId(option) : undefined"
+                :aria-describedby="reasonDescribedBy(option)"
                 :data-testid="`${testId}-checkbox-${option.id}`"
                 @click.stop
                 @update:model-value="toggle(option.id)"
@@ -306,7 +353,7 @@ const toggleAll = (): void => {
                         <Checkbox
                             v-if="checkboxPosition === 'start'"
                             disabled
-                            :aria-label="option.ariaLabel ?? option.label"
+                            :aria-label="optionAriaLabel(option)"
                             :data-testid="`${testId}-checkbox-${option.id}`"
                         />
                         <span class="min-w-0 flex-1">
@@ -317,7 +364,7 @@ const toggleAll = (): void => {
                         <Checkbox
                             v-if="checkboxPosition === 'end'"
                             disabled
-                            :aria-label="option.ariaLabel ?? option.label"
+                            :aria-label="optionAriaLabel(option)"
                             :data-testid="`${testId}-checkbox-${option.id}`"
                         />
                     </div>
@@ -346,7 +393,7 @@ const toggleAll = (): void => {
                     :aria-label="iconOnlyOnMobile ? label : undefined"
                     :class="[
                         'shrink-0 data-[state=open]:bg-accent',
-                        { 'max-sm:border max-sm:border-border-strong': iconOnlyOnMobile && !bareOnMobile },
+                        { 'max-sm:border max-sm:border-border-strong': bordersTriggerOnMobile },
                         { 'max-sm:px-2': bareOnMobile },
                     ]"
                     :data-testid="`${testId}-filter`"

@@ -1,5 +1,6 @@
 import dayjs from '@/dayjs';
 import { activeLocale } from '@/language';
+import { blank } from '@/lib/helpers';
 import { formatFullNumber } from '@/lib/utils';
 import { timeFormat, userTimezone } from '@/preferences';
 import type { DateRange } from '@/types/analytics';
@@ -79,6 +80,14 @@ const yearUnlessCurrent = (
         : { year: 'numeric' };
 
 /** Resolve scheduled local datetime for platform previews, else now. */
+const monthDayFormat = (year: number): Intl.DateTimeFormatOptions => {
+    if (year === userNow().year()) {
+        return { month: 'short', day: 'numeric' };
+    }
+
+    return { month: 'short', day: 'numeric', year: 'numeric' };
+};
+
 const resolvePreviewPostedAt = (postedAt?: string | null) => {
     if (postedAt) {
         const parsed = localized(postedAt);
@@ -167,18 +176,17 @@ export default {
      * ("Oct 15, 12:53 PM"), with the year only when it is not the current one.
      */
     formatMonthDayTime(date: string | null | undefined): string {
-        if (!date) {
+        if (blank(date)) {
             return '—';
         }
 
         const instant = localized(
             dayjs.utc(date).tz(getUserTimezone()).format('YYYY-MM-DDTHH:mm:ss'),
         );
-        const day = new Intl.DateTimeFormat(activeLocale.value, {
-            month: 'short',
-            day: 'numeric',
-            ...(instant.year() === userNow().year() ? {} : { year: 'numeric' }),
-        }).format(instant.toDate());
+        const day = new Intl.DateTimeFormat(
+            activeLocale.value,
+            monthDayFormat(instant.year()),
+        ).format(instant.toDate());
 
         return `${day}, ${instant.format(timeToken())}`;
     },

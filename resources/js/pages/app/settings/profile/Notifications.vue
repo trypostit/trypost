@@ -34,11 +34,15 @@ const allFields: PreferenceField[] = [
     'inbox_activity',
 ];
 
-const fields = computed<PreferenceField[]>(() =>
-    allFields.filter(
-        (field) => field !== 'inbox_activity' || props.showsInboxActivity,
-    ),
-);
+const isShownField = (field: PreferenceField): boolean => {
+    if (field === 'inbox_activity') {
+        return props.showsInboxActivity;
+    }
+
+    return true;
+};
+
+const fields = computed<PreferenceField[]>(() => allFields.filter(isShownField));
 
 const values = ref<Preferences>(
     Object.fromEntries(
