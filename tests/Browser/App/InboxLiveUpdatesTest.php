@@ -89,7 +89,7 @@ test('resolving a card in the List view keeps every page loaded and updates the 
 
     waitForCount($page, '@inbox-comment-card', 3);
 
-    $resolve = "[data-testid=\"inbox-thread-{$this->comment->id}\"] [data-testid=\"inbox-resolve\"]";
+    $resolve = "[data-testid=\"inbox-comment-card-{$this->comment->id}\"] [data-testid=\"inbox-resolve\"]";
     waitForState($page, $resolve, inViewport());
     watchMatches($page, '@inbox-comment-card', 'cards');
     $page->click($resolve);
@@ -117,7 +117,7 @@ test('a conversation that was not loaded joins the top of the List view without 
     broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $fresh->id]);
 
     waitForText($page, '@inbox-comment-card:first-child', 'Fresh post');
-    waitForState($page, '@inbox-open-count', "element.textContent.trim() === '4'");
+    waitForState($page, '@inbox-comments-count', "element.textContent.trim() === '4'");
     $page->assertCount('@inbox-comment-card', 4)->assertNoJavaScriptErrors();
     expect(watchedMatches($page, 'cards')['fewest'])->toBe(3);
 });
@@ -211,7 +211,7 @@ test('news from another tab only refreshes the counts and leaves the list as it 
     waitForCount($page, '@inbox-comment-card', 1);
     $other = inboxSecondConversation($this->conversation, 'Elsewhere');
     broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $other->id, 'kind' => 'mention', 'channel_id' => $other->social_account_id]);
-    waitForState($page, '@inbox-open-count', "element.textContent.trim() === '2'");
+    waitForState($page, '@inbox-comments-count', "element.textContent.trim() === '2'");
     letPageRun($page, 500);
     $page->assertCount('@inbox-comment-card', 1)->assertDontSeeIn('@inbox-feed', 'Elsewhere');
 
@@ -241,12 +241,12 @@ test('news without a conversation reloads the lists and counts and keeps the ope
 
     $page = visit(route('app.inbox.conversations.show', $this->conversation));
 
-    waitForState($page, '@inbox-open-count', "element.textContent.trim() === '2'");
+    waitForState($page, '@inbox-comments-count', "element.textContent.trim() === '2'");
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Fresh comment', 'platform_created_at' => now()->addSeconds(5)]);
     RecountInboxConversation::execute($this->conversation);
     broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => null]);
 
-    waitForState($page, '@inbox-open-count', "element.textContent.trim() === '3'");
+    waitForState($page, '@inbox-comments-count', "element.textContent.trim() === '3'");
     waitForText($page, '@inbox-conversation', 'Fresh comment');
     waitForState($page, "@inbox-post-card-{$this->conversation->id}", "element.getAttribute('aria-current') === 'true'");
     $page->assertSeeIn('@inbox-subject-card', 'My launch post')->assertNoJavaScriptErrors();
@@ -266,7 +266,7 @@ test('news about a card already loaded in the List view updates that card in pla
     RecountInboxConversation::execute($this->conversation);
     broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $this->conversation->id, 'kind' => 'comment', 'channel_id' => $this->conversation->social_account_id]);
 
-    waitForText($page, "@inbox-thread-{$this->comment->id}", 'Answered from the app');
+    waitForText($page, "@inbox-comment-card-{$this->comment->id}", 'Answered from the app');
     $page->assertCount('@inbox-comment-card', 1)->assertNoJavaScriptErrors();
     expect(watchedMatches($page, 'cards')['fewest'])->toBe(1);
 });

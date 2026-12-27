@@ -115,7 +115,10 @@ const sendMessage = (): void => {
 </script>
 
 <template>
-    <div class="flex min-w-0 flex-col gap-1.5" data-testid="inbox-direct-message-composer">
+    <div
+        class="flex min-w-0 flex-col gap-1.5"
+        data-testid="inbox-direct-message-composer"
+    >
         <div class="flex min-w-0 items-end gap-3">
             <ChannelAvatar
                 v-if="channel"
@@ -134,7 +137,7 @@ const sendMessage = (): void => {
                 :person="conversation.participant"
                 test-id-prefix="inbox-direct-message"
                 :can-send="canSend"
-                :sending="sending"
+                :is-sending="sending"
                 :invalid="isInvalid"
                 :counter="counterText($t)"
                 :counter-invalid="isTooLong"

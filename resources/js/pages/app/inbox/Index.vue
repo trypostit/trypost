@@ -822,7 +822,7 @@ const selectNextConversation = (): void => {
                         :class="{ 'max-md:hidden': !isPostsPanelOpen }"
                         :conversations="postConversations"
                         :selected="postConversation"
-                        :all-posts="isAllPosts"
+                        :shows-all-posts="isAllPosts"
                         @select="selectConversation"
                         @toggle-all-posts="toggleAllPosts"
                         @collapse="togglePostsPanel"
@@ -844,7 +844,7 @@ const selectNextConversation = (): void => {
                                 :conversation="postConversation"
                                 :has-previous="hasPreviousConversation"
                                 :has-next="hasNextConversation"
-                                @toggle="togglePostsPanel"
+                                @show-posts="togglePostsPanel"
                                 @previous="selectPreviousConversation"
                                 @next="selectNextConversation"
                             />

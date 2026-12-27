@@ -131,8 +131,8 @@ const isDividerAfter = (index: number): boolean =>
                         :can-reply="canReply"
                         :reply-target-id="replyTargetId"
                         :autofocus-reply="hasChosenTarget"
-                        @target="chooseReplyTarget"
-                        @move="moveTarget"
+                        @select-reply-target="chooseReplyTarget"
+                        @move-reply-target="moveTarget"
                     />
                     <div
                         v-if="isDividerAfter(index)"

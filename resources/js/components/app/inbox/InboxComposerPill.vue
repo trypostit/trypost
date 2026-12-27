@@ -32,7 +32,7 @@ const props = withDefaults(
         person: SavedReplyPerson;
         testIdPrefix: string;
         canSend: boolean;
-        sending: boolean;
+        isSending: boolean;
         invalid?: boolean;
         counter?: string | null;
         counterInvalid?: boolean;
@@ -58,7 +58,7 @@ const isEmojiPickerOpen = ref(false);
 const pendingCaret = ref<number | null>(null);
 
 const isSendDisabled = computed((): boolean => {
-    if (props.sending) {
+    if (props.isSending) {
         return true;
     }
 
@@ -82,7 +82,7 @@ const ariaInvalid = computed((): 'true' | undefined => {
 });
 
 const ariaBusy = computed((): 'true' | undefined => {
-    if (props.sending) {
+    if (props.isSending) {
         return 'true';
     }
 
@@ -180,7 +180,7 @@ defineExpose({ focusAtEnd });
                 :data-testid="`${testIdPrefix}-counter`"
                 >{{ counter }}</span
             >
-            <InboxTooltip :label="$t('inbox.reply.emoji')" wrap>
+            <InboxTooltip :label="$t('inbox.reply.emoji')" wraps-trigger>
                 <Popover v-model:open="isEmojiPickerOpen">
                     <PopoverTrigger as-child>
                         <InputGroupButton
@@ -197,7 +197,10 @@ defineExpose({ focusAtEnd });
                     </PopoverContent>
                 </Popover>
             </InboxTooltip>
-            <InboxTooltip :label="$t('saved_replies.picker.open')" wrap>
+            <InboxTooltip
+                :label="$t('saved_replies.picker.open')"
+                wraps-trigger
+            >
                 <SavedReplyPicker
                     :person="person"
                     :test-id-prefix="`${testIdPrefix}-saved-replies`"
@@ -216,7 +219,7 @@ defineExpose({ focusAtEnd });
                     </template>
                 </SavedReplyPicker>
             </InboxTooltip>
-            <InboxTooltip :label="sendLabel" wrap>
+            <InboxTooltip :label="sendLabel" wraps-trigger>
                 <InputGroupButton
                     variant="default"
                     size="icon-xs"
@@ -227,7 +230,10 @@ defineExpose({ focusAtEnd });
                     :data-testid="`${testIdPrefix}-send`"
                     @click="sendText"
                 >
-                    <IconLoader2 v-if="sending" class="size-3.5 animate-spin" />
+                    <IconLoader2
+                        v-if="isSending"
+                        class="size-3.5 animate-spin"
+                    />
                     <IconArrowUp v-else class="size-3.5" />
                 </InputGroupButton>
             </InboxTooltip>

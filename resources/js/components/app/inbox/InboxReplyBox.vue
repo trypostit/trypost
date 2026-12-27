@@ -27,7 +27,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    move: [direction: -1 | 1];
+    'move-reply-target': [direction: -1 | 1];
 }>();
 
 const { draftFor, updateDraft, isSending, errorFor, send } = useInboxReplies();
@@ -178,7 +178,7 @@ const handleKeydown = (event: KeyboardEvent): void => {
         element.selectionEnd === 0
     ) {
         event.preventDefault();
-        emit('move', -1);
+        emit('move-reply-target', -1);
 
         return;
     }
@@ -189,7 +189,7 @@ const handleKeydown = (event: KeyboardEvent): void => {
         element.selectionEnd === element.value.length
     ) {
         event.preventDefault();
-        emit('move', 1);
+        emit('move-reply-target', 1);
     }
 };
 </script>
@@ -228,7 +228,7 @@ const handleKeydown = (event: KeyboardEvent): void => {
                 :person="target.author"
                 test-id-prefix="inbox-reply"
                 :can-send="canSend"
-                :sending="sending"
+                :is-sending="sending"
                 :invalid="isInvalid"
                 :counter="counterText($t)"
                 :counter-invalid="isTooLong"

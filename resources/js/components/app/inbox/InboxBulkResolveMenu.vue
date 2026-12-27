@@ -81,7 +81,7 @@ const resolveConversation = (): void => {
 </script>
 
 <template>
-    <InboxTooltip :label="$t(`inbox.resolve_menu.${labelKey}`)" wrap>
+    <InboxTooltip :label="$t(`inbox.resolve_menu.${labelKey}`)" wraps-trigger>
         <DropdownMenu>
             <DropdownMenuTrigger as-child>
                 <Button

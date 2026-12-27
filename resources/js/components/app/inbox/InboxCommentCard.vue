@@ -73,8 +73,8 @@ const disconnectedChannel = computed((): InboxChannel | null => {
 });
 
 const emit = defineEmits<{
-    target: [message: InboxMessage];
-    move: [direction: -1 | 1];
+    'select-reply-target': [message: InboxMessage];
+    'move-reply-target': [direction: -1 | 1];
 }>();
 
 const { retry, isSending, errorFor } = useInboxReplies();
@@ -290,7 +290,7 @@ const chooseReplyTarget = (message: InboxMessage): void => {
     const target = replyTargetOf(message);
 
     if (target) {
-        emit('target', target);
+        emit('select-reply-target', target);
     }
 };
 
@@ -325,13 +325,13 @@ const copyLink = (): void => {
     }
 };
 
-const moveReply = (direction: -1 | 1): void => {
-    emit('move', direction);
+const moveReplyTarget = (direction: -1 | 1): void => {
+    emit('move-reply-target', direction);
 };
 </script>
 
 <template>
-    <div class="min-w-0" :data-testid="`inbox-thread-${root.id}`">
+    <div class="min-w-0" :data-testid="`inbox-comment-card-${root.id}`">
         <article
             class="min-w-0 overflow-hidden rounded-xl border bg-card transition-control"
             :class="cardClass"
@@ -391,7 +391,7 @@ const moveReply = (direction: -1 | 1): void => {
                         :autofocus="autofocusReply"
                         :replaces-reply="replacesReply"
                         :initial-text="rejectedReplyText"
-                        @move="moveReply"
+                        @move-reply-target="moveReplyTarget"
                     />
                 </template>
             </div>

@@ -19,7 +19,7 @@ import type { InboxPostConversation } from '@/types/app/inbox';
 const props = defineProps<{
     conversations: InboxPostConversation[];
     selected: InboxPostConversation | null;
-    allPosts: boolean;
+    showsAllPosts: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -31,7 +31,7 @@ const emit = defineEmits<{
 const isEmpty = computed(() => blank(props.conversations));
 
 const allPostsTooltipKey = computed((): string => {
-    if (props.allPosts) {
+    if (props.showsAllPosts) {
         return 'inbox.posts.show_commented';
     }
 
@@ -39,17 +39,17 @@ const allPostsTooltipKey = computed((): string => {
 });
 
 const allPostsClass = computed((): string => {
-    if (props.allPosts) {
+    if (props.showsAllPosts) {
         return 'bg-primary-selected text-primary-text hover:bg-primary-selected';
     }
 
     return 'text-muted-foreground';
 });
 
-const allPostsPressed = computed((): string => String(props.allPosts));
+const allPostsPressed = computed((): string => String(props.showsAllPosts));
 
 const emptyTitleKey = computed((): string => {
-    if (props.allPosts) {
+    if (props.showsAllPosts) {
         return 'inbox.posts.empty_all_title';
     }
 
@@ -57,7 +57,7 @@ const emptyTitleKey = computed((): string => {
 });
 
 const emptyDescriptionKey = computed((): string => {
-    if (props.allPosts) {
+    if (props.showsAllPosts) {
         return 'inbox.posts.empty_all_description';
     }
 
@@ -116,7 +116,7 @@ defineExpose({ loadMore });
                         class="size-6 rounded-full text-muted-foreground md:hidden"
                         :aria-label="$t('inbox.posts.hide')"
                         aria-expanded="true"
-                        data-testid="inbox-posts-collapse"
+                        data-testid="inbox-posts-hide"
                         @click="collapseList"
                     >
                         <IconLayoutSidebarLeftCollapse

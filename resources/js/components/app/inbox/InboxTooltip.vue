@@ -9,17 +9,17 @@ withDefaults(
     defineProps<{
         label: string;
         side?: 'top' | 'right' | 'bottom' | 'left';
-        wrap?: boolean;
+        wrapsTrigger?: boolean;
         disabled?: boolean;
     }>(),
-    { side: 'top', wrap: false, disabled: false },
+    { side: 'top', wrapsTrigger: false, disabled: false },
 );
 </script>
 
 <template>
     <Tooltip :disabled="disabled">
         <TooltipTrigger as-child>
-            <span v-if="wrap" class="inline-flex max-w-full min-w-0">
+            <span v-if="wrapsTrigger" class="inline-flex max-w-full min-w-0">
                 <slot />
             </span>
             <slot v-else />

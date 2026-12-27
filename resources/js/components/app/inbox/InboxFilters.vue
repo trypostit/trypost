@@ -286,7 +286,7 @@ const tabClass = (item: TabItem): string => {
 
 const tabCountTestId = (item: TabItem): string => {
     if (item.tab === 'comments') {
-        return 'inbox-open-count';
+        return 'inbox-comments-count';
     }
 
     return `inbox-${item.tab}-count`;
@@ -403,7 +403,10 @@ const statusFilterLabel = (translate: Translate): string =>
             />
 
             <div class="contents max-md:hidden">
-                <InboxTooltip :label="$t(STATUS_LABEL_KEYS[filters.tab])" wrap>
+                <InboxTooltip
+                    :label="$t(STATUS_LABEL_KEYS[filters.tab])"
+                    wraps-trigger
+                >
                     <DropdownMenu>
                         <DropdownMenuTrigger as-child>
                             <Button
@@ -443,7 +446,7 @@ const statusFilterLabel = (translate: Translate): string =>
                 </InboxTooltip>
             </div>
 
-            <InboxTooltip :label="$t('inbox.filters.menu')" wrap>
+            <InboxTooltip :label="$t('inbox.filters.menu')" wraps-trigger>
                 <DropdownMenu>
                     <DropdownMenuTrigger as-child>
                         <Button
@@ -451,7 +454,7 @@ const statusFilterLabel = (translate: Translate): string =>
                             size="icon"
                             class="shrink-0 data-[state=open]:bg-accent"
                             :aria-label="$t('inbox.filters.menu')"
-                            data-testid="inbox-sort-menu"
+                            data-testid="inbox-filters-menu"
                         >
                             <IconFilter2 class="size-4 text-muted-foreground" />
                         </Button>

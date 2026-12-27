@@ -68,14 +68,14 @@ test('see more opens a long comment and see less closes it', function () {
 test('the sort menu changes the date range and resets every filter', function () {
     $page = visit(route('app.inbox.index', ['status' => 'resolved', 'sort' => 'oldest']));
 
-    waitForState($page, '@inbox-sort-menu', inViewport());
-    $page->click('@inbox-sort-menu');
+    waitForState($page, '@inbox-filters-menu', inViewport());
+    $page->click('@inbox-filters-menu');
     waitForState($page, '@inbox-range-7d', inViewport());
     $page->click('@inbox-range-7d');
     waitForCondition($page, "location.search.includes('range=7d')");
 
-    waitForState($page, '@inbox-sort-menu', inViewport());
-    $page->click('@inbox-sort-menu');
+    waitForState($page, '@inbox-filters-menu', inViewport());
+    $page->click('@inbox-filters-menu');
     waitForState($page, '@inbox-reset-filters', inViewport());
     $page->click('@inbox-reset-filters');
     waitForCondition($page, "location.search === ''");
@@ -86,8 +86,8 @@ test('resetting the filters of a channel inbox stays on that channel', function 
     $channelInbox = route('app.channels.inbox', ['account' => $this->conversation->social_account_id], absolute: false);
     $page = visit(route('app.channels.inbox', ['account' => $this->conversation->social_account_id, 'status' => 'resolved', 'sort' => 'oldest']));
 
-    waitForState($page, '@inbox-sort-menu', inViewport());
-    $page->click('@inbox-sort-menu');
+    waitForState($page, '@inbox-filters-menu', inViewport());
+    $page->click('@inbox-filters-menu');
     waitForState($page, '@inbox-reset-filters', inViewport());
     $page->click('@inbox-reset-filters');
     waitForCondition($page, "location.search === ''");
@@ -124,7 +124,7 @@ test('a comment that arrives on the open post shows in place under the new comme
     RecountInboxConversation::execute($this->conversation);
 
     $page = visit(route('app.inbox.conversations.show', $this->conversation));
-    waitForState($page, "@inbox-thread-{$older->id}", inViewport());
+    waitForState($page, "@inbox-comment-card-{$older->id}", inViewport());
 
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Brand new comment', 'platform_created_at' => now()]);
     RecountInboxConversation::execute($this->conversation);
@@ -132,7 +132,7 @@ test('a comment that arrives on the open post shows in place under the new comme
 
     waitForText($page, '@inbox-conversation-items', 'Brand new comment');
     waitFor($page, '@inbox-new-comments-divider');
-    waitForLayout($page, '@inbox-new-comments-divider', "@inbox-thread-{$older->id}", 'a.bottom <= b.top');
+    waitForLayout($page, '@inbox-new-comments-divider', "@inbox-comment-card-{$older->id}", 'a.bottom <= b.top');
     $page->assertNoJavaScriptErrors();
 });
 
@@ -147,13 +147,13 @@ test('resolving on the post the index opened keeps that post and only its commen
     $page = visit(route('app.inbox.index'));
 
     waitForText($page, '@inbox-subject-card', 'My launch post');
-    waitForState($page, "@inbox-thread-{$this->comment->id} @inbox-resolve", inViewport());
-    $page->click("[data-testid=\"inbox-thread-{$this->comment->id}\"] [data-testid=\"inbox-resolve\"]");
-    waitForState($page, "@inbox-thread-{$this->comment->id} @inbox-resolve", "element.dataset.resolved === 'true' && !element.disabled");
+    waitForState($page, "@inbox-comment-card-{$this->comment->id} @inbox-resolve", inViewport());
+    $page->click("[data-testid=\"inbox-comment-card-{$this->comment->id}\"] [data-testid=\"inbox-resolve\"]");
+    waitForState($page, "@inbox-comment-card-{$this->comment->id} @inbox-resolve", "element.dataset.resolved === 'true' && !element.disabled");
     waitForState($page, "@inbox-post-card-{$this->conversation->id}", "element.getAttribute('aria-current') === 'true'");
 
     $page->assertSeeIn('@inbox-subject-card', 'My launch post')
-        ->assertMissing("@inbox-thread-{$otherComment->id}")
+        ->assertMissing("@inbox-comment-card-{$otherComment->id}")
         ->assertNoJavaScriptErrors();
 });
 
@@ -176,11 +176,11 @@ test('a comment card picked with the keyboard opens its reply box', function () 
 
     $page = visit(route('app.inbox.index'));
 
-    waitForState($page, "@inbox-thread-{$second->id} @inbox-comment-card", inViewport());
-    $page->assertMissing("[data-testid=\"inbox-thread-{$second->id}\"] [data-testid=\"inbox-reply-box\"]");
-    $page->assertAttribute("[data-testid=\"inbox-thread-{$second->id}\"] [data-testid=\"inbox-comment-card\"]", 'tabindex', '0');
-    $page->keys("[data-testid=\"inbox-thread-{$second->id}\"] [data-testid=\"inbox-comment-card\"]", 'Enter');
-    waitForState($page, "@inbox-thread-{$second->id} @inbox-reply-input", inViewport());
+    waitForState($page, "@inbox-comment-card-{$second->id} @inbox-comment-card", inViewport());
+    $page->assertMissing("[data-testid=\"inbox-comment-card-{$second->id}\"] [data-testid=\"inbox-reply-box\"]");
+    $page->assertAttribute("[data-testid=\"inbox-comment-card-{$second->id}\"] [data-testid=\"inbox-comment-card\"]", 'tabindex', '0');
+    $page->keys("[data-testid=\"inbox-comment-card-{$second->id}\"] [data-testid=\"inbox-comment-card\"]", 'Enter');
+    waitForState($page, "@inbox-comment-card-{$second->id} @inbox-reply-input", inViewport());
     $page->assertNoJavaScriptErrors();
 });
 

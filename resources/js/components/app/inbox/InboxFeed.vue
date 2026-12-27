@@ -172,8 +172,8 @@ const repliedRecentlyKey = computed((): string => {
                     :conversation="card.conversation"
                     :shows-subject="showsSubjectAt(index)"
                     :autofocus-reply="hasChosenTarget"
-                    @target="chooseReplyTarget"
-                    @move="moveTarget"
+                    @select-reply-target="chooseReplyTarget"
+                    @move-reply-target="moveTarget"
                 />
             </div>
             <template #next="{ loading }">

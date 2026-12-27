@@ -22,7 +22,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    toggle: [];
+    'show-posts': [];
     previous: [];
     next: [];
 }>();
@@ -45,7 +45,7 @@ const answeredPercentage = computed(() =>
 const hasOpen = computed(() => props.conversation.open_count > 0);
 
 const showPosts = (): void => {
-    emit('toggle');
+    emit('show-posts');
 };
 
 const goToPrevious = (): void => {
@@ -69,7 +69,7 @@ const goToNext = (): void => {
                 class="shrink-0 border-border text-muted-foreground"
                 :aria-label="$t('inbox.posts.show')"
                 aria-expanded="false"
-                data-testid="inbox-posts-toggle"
+                data-testid="inbox-posts-show"
                 @click="showPosts"
             >
                 <IconLayoutSidebarLeftExpand class="size-4 rtl:-scale-x-100" />
