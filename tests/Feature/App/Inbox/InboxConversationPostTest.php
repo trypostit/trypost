@@ -18,7 +18,9 @@ use App\Models\InboxMessage;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
@@ -232,4 +234,20 @@ test('the inbox pages carry the linked post without a query per conversation', f
     }
 
     expect($countQueries())->toBe($baseline);
+});
+
+test('a failing link to the inbox never stops a post from being published', function () {
+    Exceptions::fake();
+    UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
+    $post = Post::factory()->forAccount($this->account)->publishing()->create();
+    DB::listen(function (QueryExecuted $query): void {
+        if (str_starts_with($query->sql, 'update') && str_contains($query->sql, 'inbox_conversations')) {
+            throw new RuntimeException('Linking failed.');
+        }
+    });
+
+    $post->markPublicationPublished('root1', 'https://bsky.app/profile/me/post/root1');
+
+    expect($post->fresh()->platform_post_id)->toBe('root1');
+    Exceptions::assertReported(fn (RuntimeException $exception): bool => $exception->getMessage() === 'Linking failed.');
 });
