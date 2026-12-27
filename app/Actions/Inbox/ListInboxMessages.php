@@ -12,6 +12,7 @@ use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\Workspace;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class ListInboxMessages
 {
@@ -48,7 +49,7 @@ class ListInboxMessages
                 }
             })
             ->withThread()
-            ->with(['conversation.socialAccount', 'sentBy', ...InboxConversation::postWithAuthor('conversation.')]);
+            ->with(['conversation' => fn (BelongsTo $conversation) => $conversation->withCardPost()->with('socialAccount'), 'sentBy']);
 
         match ($filters->sort) {
             Sort::UnansweredFirst => $query->orderByDesc(

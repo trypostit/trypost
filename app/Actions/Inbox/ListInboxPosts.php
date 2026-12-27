@@ -173,7 +173,8 @@ class ListInboxPosts
 
         return InboxConversation::query()
             ->whereKey($ids)
-            ->with(['socialAccount', ...InboxConversation::postWithAuthor()])
+            ->with('socialAccount')
+            ->withCardPost()
             ->get()
             ->keyBy(fn (InboxConversation $conversation): string => (string) $conversation->id);
     }

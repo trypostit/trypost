@@ -15,10 +15,10 @@ class ShowInboxConversation
      */
     public static function execute(InboxConversation $conversation): InboxConversation
     {
-        $conversation->loadMissing(['socialAccount', ...InboxConversation::postWithAuthor()]);
+        $conversation->loadMissing('socialAccount')->loadCardPost();
 
         if ($conversation->isDirectMessage()) {
-            $conversation->load('latestMessage')->loadExists(InboxConversation::withUnresolvedInbound());
+            $conversation->load('latestMessage')->loadExists('unresolvedInboundMessages');
         }
 
         $conversation->setAttribute('answered_count', $conversation->exists ? ListConversationThreads::answeredCount($conversation) : 0);

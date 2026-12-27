@@ -60,49 +60,45 @@ class InboxConversation extends Model implements HoldsInboxMedia
         ];
     }
 
-    public const string HAS_UNRESOLVED_INBOUND = 'has_unresolved_inbound';
-
-    private const string POST_COLUMNS = 'id,origin,user_id,created_at,media,content,platform_url,published_at';
-
     /**
-     * @return array<string, Closure(Builder<InboxMessage>): void>
-     */
-    public static function withUnresolvedInbound(): array
-    {
-        $alias = self::HAS_UNRESOLVED_INBOUND;
-
-        return [
-            "messages as {$alias}" => fn (Builder $messages) => $messages
-                ->where('direction', MessageDirection::Inbound->value)
-                ->whereNull('resolved_at')
-                ->whereNull('removed_at'),
-        ];
-    }
-
-    /**
-     * Every message the person wrote is resolved; null until the check was
-     * loaded with the conversation.
+     * Every message the person wrote is resolved; null until
+     * `withExists('unresolvedInboundMessages')` loaded the check.
      */
     public function isResolved(): ?bool
     {
-        if (! Arr::has($this->getAttributes(), self::HAS_UNRESOLVED_INBOUND)) {
+        if (! Arr::has($this->getAttributes(), 'unresolved_inbound_messages_exists')) {
             return null;
         }
 
-        return ! $this->getAttribute(self::HAS_UNRESOLVED_INBOUND) && $this->inbound_count > 0;
+        if ($this->unresolved_inbound_messages_exists) {
+            return false;
+        }
+
+        return $this->inbound_count > 0;
     }
 
     /**
-     * The post a list card shows, with its author, loaded through `$through`
-     * (`conversation.` from a message).
-     *
-     * @return list<string>
+     * @param  Builder<self>  $query
      */
-    public static function postWithAuthor(string $through = ''): array
+    public function scopeWithCardPost(Builder $query): void
     {
-        $columns = self::POST_COLUMNS;
+        $query->with(self::cardPostRelations());
+    }
 
-        return ["{$through}post:{$columns}", "{$through}post.user:id,name"];
+    public function loadCardPost(): static
+    {
+        return $this->loadMissing(self::cardPostRelations());
+    }
+
+    /**
+     * @return array<int|string, string|Closure(BelongsTo<Post, self>): void>
+     */
+    private static function cardPostRelations(): array
+    {
+        return [
+            'post' => fn (BelongsTo $post) => $post->select(['id', 'origin', 'user_id', 'created_at', 'media', 'content', 'platform_url', 'published_at']),
+            'post.user:id,name',
+        ];
     }
 
     public static function hashPlatformId(string $platformId): string
@@ -211,6 +207,14 @@ class InboxConversation extends Model implements HoldsInboxMedia
     public function messages(): HasMany
     {
         return $this->hasMany(InboxMessage::class);
+    }
+
+    public function unresolvedInboundMessages(): HasMany
+    {
+        return $this->messages()
+            ->where('direction', MessageDirection::Inbound)
+            ->whereNull('resolved_at')
+            ->whereNull('removed_at');
     }
 
     public function latestMessage(): HasOne
