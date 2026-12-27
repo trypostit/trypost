@@ -19,7 +19,12 @@ use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ResolveScope;
 use App\Enums\SocialAccount\Platform;
+use App\Enums\SocialAccount\Status as SocialAccountStatus;
 use App\Events\InboxUpdated;
+use App\Exceptions\PlatformUnavailableException;
+use App\Exceptions\Social\BlueskyPublishException;
+use App\Exceptions\Social\ErrorCategory;
+use App\Exceptions\TokenExpiredException;
 use App\Http\Resources\Api\InboxMessageResource;
 use App\Jobs\Inbox\SendInboxReply;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
@@ -36,6 +41,7 @@ use Carbon\CarbonImmutable;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\Request as GuzzleRequest;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -45,6 +51,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Sleep;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
@@ -657,4 +664,87 @@ test('a queued reply is not sent once its account loses the inbox', function () 
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::ReplyFailed);
+});
+
+test('a reply the network cannot take for now fails without being reported', function (Closure $exception) {
+    Queue::fake([SendInboxReply::class]);
+    Exceptions::fake();
+    $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldReceive('reply')->andThrow($exception());
+
+    (new SendInboxReply($reply->id))->handle();
+
+    expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::ReplyFailed)
+        ->and($reply->fresh()->canRetry())->toBeTrue();
+    Exceptions::assertNothingReported();
+})->with([
+    'unavailable' => [fn () => new PlatformUnavailableException('Bluesky is down.')],
+    'rate limited' => [fn () => new BlueskyPublishException('Slow down.', ErrorCategory::RateLimit)],
+]);
+
+test('a reply refused for an expired token marks the channel and is not reported', function () {
+    Queue::fake([SendInboxReply::class]);
+    Exceptions::fake();
+    $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldReceive('reply')->andThrow(new TokenExpiredException('Session expired.'));
+
+    (new SendInboxReply($reply->id))->handle();
+
+    expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::ReplyFailed)
+        ->and($this->comment->socialAccount->fresh()->status)->toBe(SocialAccountStatus::TokenExpired);
+    Exceptions::assertNothingReported();
+});
+
+test('a reply job for a message no longer sending does nothing', function (string $state) {
+    Event::fake([InboxUpdated::class]);
+    $reply = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create([
+        'parent_id' => $this->comment->id,
+        'root_id' => $this->comment->id,
+        'delivery_status' => DeliveryStatus::from($state),
+    ]);
+    $this->mock(BlueskyInboxDriver::class)->shouldNotReceive('reply');
+
+    (new SendInboxReply($reply->id))->handle();
+    (new SendInboxReply((string) Str::uuid()))->handle();
+
+    expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::from($state));
+    Event::assertNotDispatched(InboxUpdated::class);
+})->with([DeliveryStatus::Sent->value, DeliveryStatus::Failed->value]);
+
+test('a reply whose channel or comment is gone fails quietly', function (string $gone) {
+    Queue::fake([SendInboxReply::class]);
+    Exceptions::fake();
+    $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldNotReceive('reply');
+    match ($gone) {
+        'channel' => $this->comment->socialAccount->forceFill(['platform' => Platform::Pinterest])->save(),
+        'comment' => $this->comment->delete(),
+    };
+
+    (new SendInboxReply($reply->id))->handle();
+
+    expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::ReplyFailed);
+    Exceptions::assertNothingReported();
+})->with(['channel', 'comment']);
+
+test('a duplicate id with no echo to merge leaves the reply failed', function () {
+    Queue::fake([SendInboxReply::class]);
+    Exceptions::fake();
+    $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldReceive('reply')->andReturn(new SentReply('at://me/r3', null, CarbonImmutable::now()));
+    InboxMessage::updating(function (InboxMessage $message): void {
+        if ($message->delivery_status === DeliveryStatus::Sent) {
+            throw new UniqueConstraintViolationException('pgsql', 'update', [], new RuntimeException('duplicate key'));
+        }
+    });
+
+    (new SendInboxReply($reply->id))->handle();
+
+    expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::ReplyFailed)
+        ->and(InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->count())->toBe(1);
+    Exceptions::assertReported(UniqueConstraintViolationException::class);
 });

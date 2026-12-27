@@ -195,3 +195,17 @@ test('a Meta conversation stops taking messages 24 hours after the person wrote'
         ->and($conversation->liveReplyWindowEndsAt()->toIso8601String())->toBe(inboxTime('06:00')->toIso8601String())
         ->and(fn () => SendInboxDirectMessage::execute($conversation, $this->user, 'Hi'))->toThrow(ReplyWindowClosedException::class);
 });
+
+test('the job does not send once the channel loses its message scopes, and says so', function () {
+    Queue::fake();
+    $message = SendInboxDirectMessage::execute($this->conversation, $this->user, 'Thanks!');
+    $this->account->forceFill(['scopes' => SocialAccount::factory()->instagram()->withInboxScopes()->make()->scopes])->save();
+    Http::fake();
+
+    (new SendInboxReply($message->id))->handle();
+
+    Http::assertNothingSent();
+    expect($this->driver->sent)->toBe([])
+        ->and($message->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($message->fresh()->delivery_error)->toBe(DeliveryError::MessagesUnavailable);
+});
