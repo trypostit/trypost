@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Gate;
 
 class StoreInboxReplyRequest extends FormRequest
 {
-    public function authorize(): Response|bool
+    public function authorize(): Response
     {
         $message = $this->route('message');
 

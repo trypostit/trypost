@@ -9,6 +9,7 @@ use App\Enums\Inbox\ResolveScope;
 use App\Enums\SocialAccount\Platform;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
+use App\Models\Workspace;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -33,47 +34,68 @@ class StoreInboxResolutionRequest extends FormRequest
         $scope = ResolveScope::tryFrom((string) $this->input('scope'));
 
         if ($scope?->needsMessage()) {
-            if (! $this->isUuidInput('message_id')) {
-                return Response::allow();
-            }
-
-            $this->targetMessage = InboxMessage::query()->with('conversation')->find($this->input('message_id'));
-
-            if (blank($this->targetMessage) || $this->targetMessage->conversation->workspace_id !== $workspace->id) {
-                return Response::denyAsNotFound();
-            }
-
-            return Gate::inspect('resolve', $this->targetMessage);
+            return $this->authorizeMessage($workspace);
         }
 
         if ($scope === ResolveScope::Conversation) {
-            if (! $this->isUuidInput('conversation_id')) {
-                return Response::allow();
-            }
-
-            $this->targetConversation = InboxConversation::query()->find($this->input('conversation_id'));
-
-            if (blank($this->targetConversation) || $this->targetConversation->workspace_id !== $workspace->id) {
-                return Response::denyAsNotFound();
-            }
-
-            $view = Gate::inspect('view', $this->targetConversation);
-
-            return $view->allowed() ? Gate::inspect('publishDirectly', $workspace) : $view;
+            return $this->authorizeConversation($workspace);
         }
 
-        if ($scope !== null && filled($this->input('channels'))) {
-            $channelIds = collect((array) $this->input('channels'))->unique()->values();
+        if (filled($scope) && filled($this->input('channels'))) {
+            return $this->authorizeChannels($workspace);
+        }
 
-            if (! $channelIds->every(fn (mixed $id): bool => is_string($id) && Str::isUuid($id))) {
-                return Response::allow();
-            }
+        return Gate::inspect('publishDirectly', $workspace);
+    }
 
-            $this->targetChannelIds = $workspace->socialAccounts()->whereIn('platform', Platform::inboxValues())->whereKey($channelIds->all())->pluck('id')->all();
+    private function authorizeMessage(Workspace $workspace): Response
+    {
+        if (! $this->isUuidInput('message_id')) {
+            return Response::allow();
+        }
 
-            if (count($this->targetChannelIds) !== $channelIds->count()) {
-                return Response::denyAsNotFound();
-            }
+        $this->targetMessage = InboxMessage::query()->with('conversation')->find($this->input('message_id'));
+
+        if (blank($this->targetMessage) || $this->targetMessage->conversation->workspace_id !== $workspace->id) {
+            return Response::denyAsNotFound();
+        }
+
+        return Gate::inspect('resolve', $this->targetMessage);
+    }
+
+    private function authorizeConversation(Workspace $workspace): Response
+    {
+        if (! $this->isUuidInput('conversation_id')) {
+            return Response::allow();
+        }
+
+        $this->targetConversation = InboxConversation::query()->find($this->input('conversation_id'));
+
+        if (blank($this->targetConversation) || $this->targetConversation->workspace_id !== $workspace->id) {
+            return Response::denyAsNotFound();
+        }
+
+        $view = Gate::inspect('view', $this->targetConversation);
+
+        if ($view->denied()) {
+            return $view;
+        }
+
+        return Gate::inspect('publishDirectly', $workspace);
+    }
+
+    private function authorizeChannels(Workspace $workspace): Response
+    {
+        $channelIds = collect((array) $this->input('channels'))->unique()->values();
+
+        if (! $channelIds->every(fn (mixed $id): bool => is_string($id) && Str::isUuid($id))) {
+            return Response::allow();
+        }
+
+        $this->targetChannelIds = $workspace->socialAccounts()->whereIn('platform', Platform::inboxValues())->whereKey($channelIds->all())->pluck('id')->all();
+
+        if (collect($this->targetChannelIds)->count() !== $channelIds->count()) {
+            return Response::denyAsNotFound();
         }
 
         return Gate::inspect('publishDirectly', $workspace);
