@@ -111,6 +111,7 @@ const runAction = (action: PostCardMenuAction, card: PostCard): void => {
             @edit="editCard"
         />
         <ConfirmDeleteModal
+            v-if="post"
             ref="deleteModal"
             :title="$t('posts.edit.delete_modal.title')"
             :description="$t('posts.edit.delete_modal.description')"

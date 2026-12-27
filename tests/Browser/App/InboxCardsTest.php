@@ -425,7 +425,10 @@ test('editing the post from its details in the inbox opens the composer', functi
     waitForState($page, "@post-details-edit-{$post->id}", inViewport());
     $page->click("@post-details-edit-{$post->id}");
 
-    waitForPath($page, route('app.posts.edit', $post, absolute: false));
+    waitForPath($page, route('app.posts.index', absolute: false));
+    waitForQueryParameter($page, 'edit', $post->id);
+    waitForOpen($page, '@post-composer-dialog');
+    waitForText($page, '@post-composer-dialog', 'My launch post');
     $page->assertNoJavaScriptErrors();
 });
 
