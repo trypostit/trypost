@@ -8,6 +8,7 @@ use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\XBilledResourceType;
 use App\Exceptions\Inbox\XInboxReadSkipped;
 use App\Jobs\Wallet\CheckWalletBalance;
+use App\Jobs\Wallet\SettleWalletCharge as SettleWalletChargeJob;
 use App\Models\SocialAccount;
 use App\Models\WalletTransaction;
 use App\Models\XBilledResource;
@@ -206,17 +207,19 @@ test('a read that returns more resources than it held claims only the ones it pa
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
-test('a settlement that fails leaves no resource claimed and the charge unsettled', function (): void {
+test('a settlement that fails leaves no resource claimed, keeps the answer and queues the settlement on what X returned', function (): void {
+    Queue::fake([SettleWalletChargeJob::class]);
     Http::fake([$this->mentionsUrl => Http::response(xInboxPosts(3))]);
     $this->mock(SettleWalletCharge::class)
         ->shouldReceive('execute')
         ->with(Mockery::any(), ChargeOutcome::Partial, 3)
         ->andThrow(new RuntimeException('Settlement failed.'));
 
-    expect(fn () => xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 100, $this->mentionsUrl))
-        ->toThrow(RuntimeException::class, 'Settlement failed.');
+    $response = xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 100, $this->mentionsUrl);
 
-    expect(XBilledResource::query()->count())->toBe(0)
+    Queue::assertPushed(SettleWalletChargeJob::class, fn (SettleWalletChargeJob $job): bool => $job->outcome === ChargeOutcome::Partial && $job->returnedQuantity === 3);
+    expect($response->json('data'))->toHaveCount(3)
+        ->and(XBilledResource::query()->count())->toBe(0)
         ->and(walletCharges()->sole()->fresh()->settled_at)->toBeNull()
         ->and(walletRefundedMicros())->toBe(0)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 500_000)

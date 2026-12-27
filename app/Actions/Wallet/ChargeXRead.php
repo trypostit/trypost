@@ -8,6 +8,7 @@ use App\Dto\Wallet\XReadSettlement;
 use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\Operation;
 use App\Exceptions\Wallet\InsufficientBalanceException;
+use App\Jobs\Wallet\SettleWalletCharge as SettleWalletChargeJob;
 use App\Models\SocialAccount;
 use App\Models\Wallet;
 use App\Models\WalletTransaction;
@@ -71,7 +72,8 @@ class ChargeXRead
     /**
      * X bills a resource once per UTC day, whoever reads it. The claim and
      * the settlement share one wallet lock, so ids are never left claimed for
-     * a read that was refunded.
+     * a read that was refunded. A settlement that fails never loses the
+     * answer: the queue settles the read on what X returned instead.
      */
     private function settle(?WalletTransaction $charge, XReadSettlement $settlement, Response $response, CarbonInterface $readAt): void
     {
@@ -79,17 +81,34 @@ class ChargeXRead
             return;
         }
 
-        WalletLock::run($charge->wallet_id, function (Wallet $wallet) use ($charge, $settlement, $response, $readAt): void {
-            $unbilledCount = $this->unbilledCount($wallet, $charge, $settlement, $response, $readAt);
+        rescue(
+            fn () => WalletLock::run($charge->wallet_id, function (Wallet $wallet) use ($charge, $settlement, $response, $readAt): void {
+                $this->settleOn($charge, $this->unbilledCount($wallet, $charge, $settlement, $response, $readAt));
+            }),
+            fn () => rescue(fn () => $this->settleLater($charge, $this->returnedCount($charge, $settlement, $response))),
+        );
+    }
 
-            if ($unbilledCount >= $charge->quantity) {
-                $this->settleWalletCharge->execute($charge, ChargeOutcome::Succeeded);
+    private function settleOn(WalletTransaction $charge, int $billedCount): void
+    {
+        if ($billedCount >= $charge->quantity) {
+            $this->settleWalletCharge->execute($charge, ChargeOutcome::Succeeded);
 
-                return;
-            }
+            return;
+        }
 
-            $this->settleWalletCharge->execute($charge, ChargeOutcome::Partial, $unbilledCount);
-        });
+        $this->settleWalletCharge->execute($charge, ChargeOutcome::Partial, $billedCount);
+    }
+
+    private function settleLater(WalletTransaction $charge, int $billedCount): void
+    {
+        if ($billedCount >= $charge->quantity) {
+            SettleWalletChargeJob::dispatch($charge, ChargeOutcome::Succeeded);
+
+            return;
+        }
+
+        SettleWalletChargeJob::dispatch($charge, ChargeOutcome::Partial, $billedCount);
     }
 
     private function unbilledCount(Wallet $wallet, WalletTransaction $charge, XReadSettlement $settlement, Response $response, CarbonInterface $readAt): int
@@ -98,9 +117,22 @@ class ChargeXRead
             return ($settlement->returnedQuantity)($response);
         }
 
-        $billable = collect(XResponseIds::of($response))->unique()->take($charge->quantity)->values()->all();
+        return collect(XBilledResources::claimUnbilled($wallet, $settlement->resourceType, $this->billableIds($charge, $response), $readAt))->count();
+    }
 
-        return collect(XBilledResources::claimUnbilled($wallet, $settlement->resourceType, $billable, $readAt))->count();
+    private function returnedCount(WalletTransaction $charge, XReadSettlement $settlement, Response $response): int
+    {
+        if (blank($settlement->resourceType)) {
+            return ($settlement->returnedQuantity)($response);
+        }
+
+        return count($this->billableIds($charge, $response));
+    }
+
+    /** @return list<string> */
+    private function billableIds(WalletTransaction $charge, Response $response): array
+    {
+        return collect(XResponseIds::of($response))->unique()->take($charge->quantity)->values()->all();
     }
 
     private function refund(?WalletTransaction $charge): void
