@@ -116,7 +116,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
         );
     }
 
-    public function replyLength(SocialAccount $account): int
+    public function maxReplyLength(SocialAccount $account): int
     {
         return self::REPLY_MAX_LENGTH;
     }
@@ -213,14 +213,14 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
 
         $readCount = min($replies->count(), $totalReplies);
 
-        $root = $this->toMessage($account, (array) data_get($thread, 'snippet.topLevelComment'), $subject, null, [
+        $root = $this->commentToMessage($account, (array) data_get($thread, 'snippet.topLevelComment'), $subject, null, [
             'total_reply_count' => $readCount,
             'updated_at' => data_get($thread, 'snippet.topLevelComment.snippet.updatedAt'),
         ]);
 
         return [
             $root,
-            ...$replies->map(fn (array $comment): IncomingMessage => $this->toMessage($account, $comment, $subject, $rootId))->all(),
+            ...$replies->map(fn (array $comment): IncomingMessage => $this->commentToMessage($account, $comment, $subject, $rootId))->all(),
         ];
     }
 
@@ -280,7 +280,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
      * @param  array<string, mixed>  $comment
      * @param  array<string, mixed>  $meta
      */
-    private function toMessage(SocialAccount $account, array $comment, IncomingSubject $subject, ?string $parentId, array $meta = []): IncomingMessage
+    private function commentToMessage(SocialAccount $account, array $comment, IncomingSubject $subject, ?string $parentId, array $meta = []): IncomingMessage
     {
         $id = (string) data_get($comment, 'id');
         $authorId = data_get($comment, 'snippet.authorChannelId.value');

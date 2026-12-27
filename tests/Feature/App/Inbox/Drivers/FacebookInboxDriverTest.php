@@ -255,7 +255,7 @@ test('edited updates the body', function () {
 
 test('mentions are not prefilled on facebook', function () {
     expect($this->driver->prefillsMention())->toBeFalse()
-        ->and($this->driver->replyLength($this->account))->toBe($this->account->maxContentLength());
+        ->and($this->driver->maxReplyLength($this->account))->toBe($this->account->maxContentLength());
 });
 
 test('a reply sent through the sending copy keeps the social timeout while the driver itself uses the inbox one', function () {

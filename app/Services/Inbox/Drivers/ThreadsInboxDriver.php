@@ -87,7 +87,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
                 ]);
 
                 foreach ((array) data_get($body, 'data', []) as $reply) {
-                    $messages[] = $this->toMessage(
+                    $messages[] = $this->commentToMessage(
                         $subject,
                         $reply,
                         $publication->providerPostId,
@@ -125,7 +125,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
                 : []);
         }
 
-        return new InboxWebhookEvents([$this->toMessage(
+        return new InboxWebhookEvents([$this->commentToMessage(
             $this->webhookSubject($rootId),
             $value,
             $rootId,
@@ -316,7 +316,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
         }
     }
 
-    public function replyLength(SocialAccount $account): int
+    public function maxReplyLength(SocialAccount $account): int
     {
         return $account->maxContentLength();
     }
@@ -351,7 +351,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
     }
 
     /** @param array<string, mixed> $reply */
-    private function toMessage(IncomingSubject $subject, array $reply, string $rootId, bool $own): IncomingMessage
+    private function commentToMessage(IncomingSubject $subject, array $reply, string $rootId, bool $own): IncomingMessage
     {
         $parentId = (string) data_get($reply, 'replied_to.id');
         $username = data_get($reply, 'username');

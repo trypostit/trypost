@@ -38,7 +38,7 @@ beforeEach(function () {
             return new SentMessage('id', null, CarbonImmutable::now());
         }
 
-        public function replyLength(SocialAccount $account): int
+        public function maxReplyLength(SocialAccount $account): int
         {
             return 1000;
         }

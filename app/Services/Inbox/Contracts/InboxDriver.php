@@ -21,7 +21,7 @@ interface InboxDriver
 
     public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage;
 
-    public function replyLength(SocialAccount $account): int;
+    public function maxReplyLength(SocialAccount $account): int;
 
     public function replyLengthUnit(): ReplyLengthUnit;
 

@@ -245,7 +245,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
 
         return collect($descendants)
             ->reject(fn (array $status): bool => data_get($status, 'visibility') === 'direct')
-            ->mapWithKeys(fn (array $status): array => [(string) data_get($status, 'id') => $this->toMessage($account, $status, $subject, (string) data_get($root, 'id'))])
+            ->mapWithKeys(fn (array $status): array => [(string) data_get($status, 'id') => $this->commentToMessage($account, $status, $subject, (string) data_get($root, 'id'))])
             ->all();
     }
 
@@ -790,7 +790,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
         return null;
     }
 
-    public function replyLength(SocialAccount $account): int
+    public function maxReplyLength(SocialAccount $account): int
     {
         return $account->maxContentLength();
     }
@@ -894,7 +894,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
     }
 
     /** @param array<string, mixed> $status */
-    private function toMessage(SocialAccount $account, array $status, IncomingSubject $subject, string $rootId): IncomingMessage
+    private function commentToMessage(SocialAccount $account, array $status, IncomingSubject $subject, string $rootId): IncomingMessage
     {
         $parentId = (string) data_get($status, 'in_reply_to_id');
         $accountId = (string) data_get($status, 'account.id');

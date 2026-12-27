@@ -37,7 +37,7 @@ class ReplyToInboxMessage
             throw ValidationException::withMessages(['text' => __('inbox.errors.empty_reply')]);
         }
 
-        $max = $driver->replyLength($account);
+        $max = $driver->maxReplyLength($account);
 
         if ($driver->replyLengthUnit()->measure($text) > $max) {
             throw ValidationException::withMessages(['text' => $driver->replyLengthUnit()->tooLongMessage($max)]);

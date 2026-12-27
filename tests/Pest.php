@@ -1998,7 +1998,7 @@ function fakeDirectMessageDriver(?int $windowHours = 24, int $max = 1000, ReplyL
             return new SentMessage('reply-'.Str::random(6), null, CarbonImmutable::now());
         }
 
-        public function replyLength(SocialAccount $account): int
+        public function maxReplyLength(SocialAccount $account): int
         {
             return 1000;
         }

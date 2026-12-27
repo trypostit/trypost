@@ -434,7 +434,7 @@ test('the read keeps its cursor when mentions take over from comments', function
 test('replies to x are as long as the account may post', function (): void {
     $driver = app(XInboxDriver::class);
 
-    expect($driver->replyLength($this->account))->toBe($this->account->maxContentLength())
+    expect($driver->maxReplyLength($this->account))->toBe($this->account->maxContentLength())
         ->and($driver->prefillsMention())->toBeFalse()
         ->and($driver->conversationKinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]);
 });

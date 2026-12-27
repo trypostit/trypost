@@ -439,7 +439,7 @@ class BuildInboxPageProps
             'has_mention_access' => $account->hasInboxMentionAccess(),
             'is_connected' => $account->status === Status::Connected,
             'open_count' => $openCount,
-            'max_reply_length' => $driver->replyLength($account),
+            'max_reply_length' => $driver->maxReplyLength($account),
             'prefills_mention' => $driver->prefillsMention(),
             'kinds' => collect($drivers->enabledKinds($account))->map(fn (ConversationKind $kind): string => $kind->value)->all(),
             'reply_length_unit' => $driver->replyLengthUnit()->value,

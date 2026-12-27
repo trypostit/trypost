@@ -98,7 +98,7 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsWithSocialTimeout
         );
     }
 
-    public function replyLength(SocialAccount $account): int
+    public function maxReplyLength(SocialAccount $account): int
     {
         return self::REPLY_MAX_BYTES;
     }

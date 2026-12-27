@@ -153,7 +153,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
         );
     }
 
-    public function replyLength(SocialAccount $account): int
+    public function maxReplyLength(SocialAccount $account): int
     {
         return $account->maxContentLength();
     }

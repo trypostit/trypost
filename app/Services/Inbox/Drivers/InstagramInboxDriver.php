@@ -118,7 +118,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
             }
 
             return collect($comments)
-                ->map(fn (array $comment): IncomingMessage => $this->toMessage($account, $subject, $comment, data_get($comment, 'parent_id'), CarbonImmutable::parse((string) data_get($comment, 'timestamp'))))
+                ->map(fn (array $comment): IncomingMessage => $this->commentToMessage($account, $subject, $comment, data_get($comment, 'parent_id'), CarbonImmutable::parse((string) data_get($comment, 'timestamp'))))
                 ->values()
                 ->all();
         });
@@ -274,7 +274,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
         }
 
         return new InboxWebhookEvents([
-            $this->toMessage(
+            $this->commentToMessage(
                 $account,
                 $this->webhookSubject($mediaId),
                 $value,
@@ -376,7 +376,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
         );
     }
 
-    public function replyLength(SocialAccount $account): int
+    public function maxReplyLength(SocialAccount $account): int
     {
         return $account->maxContentLength();
     }
@@ -532,7 +532,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
     }
 
     /** @param array<string, mixed> $comment */
-    private function toMessage(SocialAccount $account, IncomingSubject $subject, array $comment, ?string $parentId, CarbonImmutable $createdAt): IncomingMessage
+    private function commentToMessage(SocialAccount $account, IncomingSubject $subject, array $comment, ?string $parentId, CarbonImmutable $createdAt): IncomingMessage
     {
         $username = (string) (data_get($comment, 'from.username') ?? data_get($comment, 'username'));
 

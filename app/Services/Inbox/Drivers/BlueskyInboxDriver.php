@@ -94,7 +94,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             ->values();
         $subjects = $this->subjects($roots);
 
-        $messages = $replies->map(fn (array $item): IncomingMessage => $this->toMessage($account, $item, $subjects))
+        $messages = $replies->map(fn (array $item): IncomingMessage => $this->commentToMessage($account, $item, $subjects))
             ->concat($ownReplies->map(fn (array $record): IncomingMessage => $this->ownReplyToMessage($account, $record, $subjects)))
             ->values()
             ->all();
@@ -371,7 +371,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
         );
     }
 
-    public function replyLength(SocialAccount $account): int
+    public function maxReplyLength(SocialAccount $account): int
     {
         return $account->maxContentLength();
     }
@@ -586,7 +586,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
     }
 
     /** @param array<string, array<string, mixed>> $subjects */
-    private function toMessage(SocialAccount $account, array $item, array $subjects): IncomingMessage
+    private function commentToMessage(SocialAccount $account, array $item, array $subjects): IncomingMessage
     {
         $rootUri = (string) data_get($item, 'record.reply.root.uri');
         $parentUri = (string) data_get($item, 'record.reply.parent.uri');

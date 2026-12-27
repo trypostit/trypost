@@ -307,7 +307,7 @@ test('the driver reads comments and mentions and replies within the account limi
     $driver = app(BlueskyInboxDriver::class);
 
     expect($driver->conversationKinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage])
-        ->and($driver->replyLength($this->account))->toBe(300)
+        ->and($driver->maxReplyLength($this->account))->toBe(300)
         ->and($driver->poll($this->account, ConversationKind::Review, 'c', CarbonImmutable::now())->messages)->toBe([]);
 });
 

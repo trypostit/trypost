@@ -112,7 +112,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
                 ]);
 
                 foreach ((array) data_get($body, 'data', []) as $comment) {
-                    $messages[] = $this->toMessage(
+                    $messages[] = $this->commentToMessage(
                         $account,
                         $subject,
                         $comment,
@@ -165,7 +165,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         $parentId = data_get($value, 'parent_id');
         $picture = $this->webhookAuthorPicture($account, $commentId, (string) data_get($value, 'from.id'));
 
-        return new InboxWebhookEvents([$this->toMessage(
+        return new InboxWebhookEvents([$this->commentToMessage(
             $account,
             $this->webhookSubject($postId),
             [...$value, 'id' => $commentId, 'from' => [...(array) data_get($value, 'from', []), 'picture' => ['data' => ['url' => $picture]]]],
@@ -318,7 +318,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         );
     }
 
-    public function replyLength(SocialAccount $account): int
+    public function maxReplyLength(SocialAccount $account): int
     {
         return $account->maxContentLength();
     }
@@ -450,7 +450,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         $parentId = (string) data_get($comment, 'parent.id');
         $topLevelCommentId = self::commentParent($parentId, $postId);
 
-        return $this->toMessage($account, $subject, $comment, $topLevelCommentId, data_get($comment, 'permalink_url'), ConversationKind::Mention, Arr::where([
+        return $this->commentToMessage($account, $subject, $comment, $topLevelCommentId, data_get($comment, 'permalink_url'), ConversationKind::Mention, Arr::where([
             'post_id' => $postId,
             'comment_id' => (string) data_get($comment, 'id'),
             'top_level_comment_id' => $topLevelCommentId,
@@ -470,7 +470,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
      * @param  array<string, mixed>  $comment
      * @param  array<string, mixed>  $meta
      */
-    private function toMessage(SocialAccount $account, IncomingSubject $subject, array $comment, mixed $parentId, ?string $url, ConversationKind $kind = ConversationKind::Comment, array $meta = []): IncomingMessage
+    private function commentToMessage(SocialAccount $account, IncomingSubject $subject, array $comment, mixed $parentId, ?string $url, ConversationKind $kind = ConversationKind::Comment, array $meta = []): IncomingMessage
     {
         $authorId = data_get($comment, 'from.id');
 
