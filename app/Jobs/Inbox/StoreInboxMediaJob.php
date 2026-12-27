@@ -6,12 +6,12 @@ namespace App\Jobs\Inbox;
 
 use App\Actions\Inbox\StoreInboxMedia;
 use App\Jobs\Media\ImportRemoteMedia;
-use App\Models\InboxConversation;
-use App\Models\InboxMessage;
 use App\Support\Inbox\HoldsInboxMedia;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Attributes\DeleteWhenMissingModels;
 use Illuminate\Support\Arr;
 use Throwable;
 
@@ -21,13 +21,10 @@ use Throwable;
  * attempt, or when the job fails, what is left is marked unstored so it is
  * never queued again.
  */
+#[DeleteWhenMissingModels]
 class StoreInboxMediaJob implements ShouldBeUnique, ShouldQueue
 {
     use Queueable;
-
-    public const string MESSAGE = 'message';
-
-    public const string CONVERSATION = 'conversation';
 
     private const array RETRY_DELAYS = [60, 300];
 
@@ -39,7 +36,7 @@ class StoreInboxMediaJob implements ShouldBeUnique, ShouldQueue
 
     public int $timeout;
 
-    public function __construct(public string $target, public string $id)
+    public function __construct(public HoldsInboxMedia&Model $target)
     {
         $this->onQueue(ImportRemoteMedia::QUEUE);
         $this->timeout = ImportRemoteMedia::timeoutSeconds();
@@ -47,38 +44,18 @@ class StoreInboxMediaJob implements ShouldBeUnique, ShouldQueue
 
     public function uniqueId(): string
     {
-        return "{$this->target}:{$this->id}";
+        return "{$this->target->getMorphClass()}:{$this->target->getKey()}";
     }
 
     public function handle(): void
     {
-        $model = $this->model();
-
-        if (! $model) {
-            return;
-        }
-
-        if (StoreInboxMedia::execute($model, $this->attempts() >= $this->tries, $this->timeout)) {
+        if (StoreInboxMedia::execute($this->target, $this->attempts() >= $this->tries, $this->timeout)) {
             $this->release(data_get(self::RETRY_DELAYS, $this->attempts() - 1, Arr::last(self::RETRY_DELAYS)));
         }
     }
 
     public function failed(?Throwable $exception): void
     {
-        rescue(function (): void {
-            $model = $this->model();
-
-            if ($model) {
-                StoreInboxMedia::giveUp($model);
-            }
-        }, report: false);
-    }
-
-    private function model(): ?HoldsInboxMedia
-    {
-        return match ($this->target) {
-            self::CONVERSATION => InboxConversation::query()->find($this->id),
-            self::MESSAGE => InboxMessage::query()->find($this->id),
-        };
+        rescue(fn () => StoreInboxMedia::giveUp($this->target), report: false);
     }
 }

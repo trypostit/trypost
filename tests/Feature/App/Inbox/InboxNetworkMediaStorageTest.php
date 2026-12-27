@@ -214,8 +214,8 @@ test('a re-read with freshly signed links keeps every copy and downloads nothing
     $requests = Http::recorded()->count();
 
     UpsertInboxMessage::execute($account, networkInboxMessage($shape, signature: 'second'));
-    (new StoreInboxMediaJob(StoreInboxMediaJob::MESSAGE, $message->id))->handle();
-    (new StoreInboxMediaJob(StoreInboxMediaJob::CONVERSATION, $message->inbox_conversation_id))->handle();
+    (new StoreInboxMediaJob($message->fresh()))->handle();
+    (new StoreInboxMediaJob($message->conversation->fresh()))->handle();
 
     expect([...inboxMediaSlotValues($message->fresh()), ...inboxMediaSlotValues($message->conversation->fresh())])->toBe($stored)
         ->and(Media::query()->count())->toBe($files);
@@ -272,7 +272,7 @@ test('a message whose media is still being copied says so, and stops saying it o
     expect(data_get($resource($withMedia), 'has_pending_media'))->toBeTrue()
         ->and(data_get($resource($avatarOnly), 'has_pending_media'))->toBeFalse();
 
-    (new StoreInboxMediaJob(StoreInboxMediaJob::MESSAGE, $withMedia->id))->handle();
+    (new StoreInboxMediaJob($withMedia->fresh()))->handle();
 
     expect(data_get($resource($withMedia), 'has_pending_media'))->toBeFalse();
 });
@@ -287,5 +287,5 @@ test('a message the channel wrote shows the channel\'s current picture and store
     expect($message->fresh()->author_avatar_path)->toBeNull()
         ->and(InboxMediaSlots::pending($message->fresh()))->toBe([])
         ->and(inboxResourceFileUrls($message)[0])->toBe('https://cdn.trypost.test/avatars/channel.jpg');
-    Queue::assertNotPushed(StoreInboxMediaJob::class, fn (StoreInboxMediaJob $job): bool => $job->target === StoreInboxMediaJob::MESSAGE);
+    Queue::assertNotPushed(StoreInboxMediaJob::class, fn (StoreInboxMediaJob $job): bool => $job->target instanceof InboxMessage);
 });

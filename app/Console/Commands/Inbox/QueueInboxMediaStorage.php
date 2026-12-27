@@ -10,6 +10,7 @@ use App\Models\InboxMessage;
 use App\Support\Inbox\HoldsInboxMedia;
 use App\Support\Inbox\InboxMediaSlots;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Model;
 
 class QueueInboxMediaStorage extends Command
 {
@@ -24,11 +25,11 @@ class QueueInboxMediaStorage extends Command
         $queued = 0;
 
         InboxMessage::query()->lazyById(self::CHUNK)->each(function (InboxMessage $message) use (&$queued): void {
-            $queued += self::queue($message, StoreInboxMediaJob::MESSAGE, $message->id);
+            $queued += self::queue($message);
         });
 
         InboxConversation::query()->lazyById(self::CHUNK)->each(function (InboxConversation $conversation) use (&$queued): void {
-            $queued += self::queue($conversation, StoreInboxMediaJob::CONVERSATION, $conversation->id);
+            $queued += self::queue($conversation);
         });
 
         $this->info("Queued {$queued} inbox rows.");
@@ -36,13 +37,13 @@ class QueueInboxMediaStorage extends Command
         return self::SUCCESS;
     }
 
-    private static function queue(HoldsInboxMedia $row, string $target, string $id): int
+    private static function queue(HoldsInboxMedia&Model $row): int
     {
         if (blank(InboxMediaSlots::pending($row))) {
             return 0;
         }
 
-        StoreInboxMediaJob::dispatch($target, $id);
+        StoreInboxMediaJob::dispatch($row);
 
         return 1;
     }

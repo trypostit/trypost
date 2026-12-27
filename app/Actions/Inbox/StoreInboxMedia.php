@@ -30,13 +30,13 @@ class StoreInboxMedia
     public static function dispatchFor(InboxMessage $message): void
     {
         if (InboxMediaSlots::pending($message) !== []) {
-            StoreInboxMediaJob::dispatch(StoreInboxMediaJob::MESSAGE, $message->id)->afterCommit();
+            StoreInboxMediaJob::dispatch($message)->afterCommit();
         }
 
         $conversation = $message->loadMissing('conversation')->conversation;
 
         if ($conversation && InboxMediaSlots::pending($conversation) !== []) {
-            StoreInboxMediaJob::dispatch(StoreInboxMediaJob::CONVERSATION, $conversation->id)->afterCommit();
+            StoreInboxMediaJob::dispatch($conversation)->afterCommit();
         }
     }
 

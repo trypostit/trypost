@@ -21,13 +21,13 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Support\Inbox\HoldsInboxMedia;
 use App\Support\Inbox\InboxMediaSlots;
+use Illuminate\Queue\SyncQueue;
 use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 
 beforeEach(function () {
     Storage::fake();
@@ -73,8 +73,8 @@ test('an upsert linking a network file queues its copy on the media imports queu
 
     UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], $this->avatar, participantAvatar: $this->avatar));
 
-    Queue::assertPushedOn(ImportRemoteMedia::QUEUE, StoreInboxMediaJob::class, fn (StoreInboxMediaJob $job): bool => $job->target === StoreInboxMediaJob::MESSAGE);
-    Queue::assertPushed(StoreInboxMediaJob::class, fn (StoreInboxMediaJob $job): bool => $job->target === StoreInboxMediaJob::CONVERSATION);
+    Queue::assertPushedOn(ImportRemoteMedia::QUEUE, StoreInboxMediaJob::class, fn (StoreInboxMediaJob $job): bool => $job->target instanceof InboxMessage);
+    Queue::assertPushed(StoreInboxMediaJob::class, fn (StoreInboxMediaJob $job): bool => $job->target instanceof InboxConversation);
 });
 
 test('files already in our storage keep their path, inline data is dropped and nothing is queued', function () {
@@ -99,7 +99,7 @@ test('the job copies the media and the shared content of a DM and stores their p
     $message = UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], $this->avatar, ['content' => ['type' => 'shared_post', 'url' => 'https://www.instagram.com/p/abc', 'thumbnail_url' => $thumbnail]]));
     Event::fake([InboxUpdated::class]);
 
-    (new StoreInboxMediaJob(StoreInboxMediaJob::MESSAGE, $message->id))->handle();
+    (new StoreInboxMediaJob($message->fresh()))->handle();
 
     $message->refresh();
     $rows = $message->media()->get();
@@ -248,7 +248,7 @@ test('a media job that dies marks every pending file unstored and they are never
     $second = 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=222';
     $message = UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'image', 'url' => $this->photo], ['type' => 'image', 'url' => $second]], null));
 
-    (new StoreInboxMediaJob(StoreInboxMediaJob::MESSAGE, $message->id))->failed(new RuntimeException('Timed out.'));
+    (new StoreInboxMediaJob($message->fresh()))->failed(new RuntimeException('Timed out.'));
 
     $source = InboxMediaSlots::source($message->fresh());
     expect(InboxMediaSlots::markerOf($source, 'media.0.path'))->toBe(InboxMediaSlots::UNSTORED)
@@ -387,7 +387,7 @@ test('the job waits a minute, then five, then gives the file up on its last atte
     Queue::fake([StoreInboxMediaJob::class]);
     $message = UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], null));
     $attempt = function (int $attempts) use ($message): StoreInboxMediaJob {
-        $job = (new StoreInboxMediaJob(StoreInboxMediaJob::MESSAGE, $message->id))->withFakeQueueInteractions();
+        $job = (new StoreInboxMediaJob($message->fresh()))->withFakeQueueInteractions();
         $job->job->attempts = $attempts;
         $job->handle();
 
@@ -410,14 +410,18 @@ test('a job that times out leaves its files unstored, and one whose row is gone 
     Queue::fake([StoreInboxMediaJob::class]);
     $message = UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], null));
 
-    (new StoreInboxMediaJob(StoreInboxMediaJob::MESSAGE, $message->id))->failed(new TimeoutExceededException);
+    (new StoreInboxMediaJob($message->fresh()))->failed(new TimeoutExceededException);
 
     expect(InboxMediaSlots::pending($message->fresh()))->toBe([])
         ->and(InboxMediaSlots::markerOf(InboxMediaSlots::source($message->fresh()), 'media.0.path'))->toBe(InboxMediaSlots::UNSTORED);
 
-    $gone = (string) Str::uuid();
-    (new StoreInboxMediaJob(StoreInboxMediaJob::MESSAGE, $gone))->failed(new TimeoutExceededException);
-    (new StoreInboxMediaJob(StoreInboxMediaJob::CONVERSATION, $gone))->handle();
+    $gone = UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m2', [['type' => 'image', 'url' => $this->photo]], null));
+    $job = new StoreInboxMediaJob($gone);
+    $gone->delete();
+    $queue = new SyncQueue;
+    $queue->setContainer(app());
+    $queue->setConnectionName('sync');
+    $queue->push($job);
 
     Http::assertNothingSent();
 });
