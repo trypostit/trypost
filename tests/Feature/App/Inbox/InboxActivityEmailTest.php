@@ -6,6 +6,7 @@ use App\Actions\Inbox\NotifyInboxActivity;
 use App\Actions\Inbox\RecountInboxConversation;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Notification\Type;
+use App\Enums\SocialAccount\Platform;
 use App\Jobs\Inbox\SendInboxActivityEmails;
 use App\Jobs\SendNotification;
 use App\Mail\InboxActivity;
@@ -266,4 +267,26 @@ test('a comment stored in the same second as the email is emailed on the next ru
 
     expect(NotifyInboxActivity::execute())->toBe(1);
     Queue::assertPushed(SendNotification::class, fn (SendNotification $job): bool => $job->mailable->peopleCount === 2);
+});
+
+test('a queued activity email is dropped once its recipient left the workspace', function () {
+    Mail::fake();
+    inboxActivityComment($this->conversation);
+    $member = workspaceMember($this->workspace, 'member');
+    $job = new SendNotification($member, Type::InboxActivity, new InboxActivity($this->conversation->id, 1, $member));
+    $this->workspace->members()->detach($member->id);
+
+    $job->handle();
+
+    Mail::assertNothingQueued();
+});
+
+test('a queued activity email is dropped once its channel is no longer an inbox network', function () {
+    Mail::fake();
+    inboxActivityComment($this->conversation);
+    $this->conversation->socialAccount->forceFill(['platform' => Platform::Pinterest])->save();
+
+    (new SendNotification($this->owner, Type::InboxActivity, new InboxActivity($this->conversation->id, 1, $this->owner)))->handle();
+
+    Mail::assertNothingQueued();
 });
