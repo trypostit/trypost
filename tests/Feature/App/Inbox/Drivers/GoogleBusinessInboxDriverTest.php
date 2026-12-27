@@ -139,7 +139,7 @@ test('a 401 after a live verify keeps the channel connected', function () {
 
 test('a review reply is measured in bytes', function () {
     Queue::fake();
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Review]);
     $review = InboxMessage::factory()->for($conversation, 'conversation')->create();
     $user = $this->account->workspace->owner;
@@ -229,7 +229,7 @@ test('pending replies are rechecked oldest first so none waits forever', functio
     Http::assertSent(fn (Request $request): bool => str_ends_with($request->url(), '/reviews/newest'));
 });
 
-test('a 404 without a status removes nothing either', function () {
+test('a pending reply whose recheck gets a 404 without a status stays in the inbox', function () {
     $gone = pendingGoogleReply($this->account, 'gone');
     Http::fake([
         "{$this->api}/{$this->location}/reviews/gone" => Http::response('<html>Not found</html>', 404),
@@ -359,7 +359,7 @@ test('the review list is read page after page until a page reaches the watermark
 
 test('a reply Google refuses fails and can be sent again', function (int $status, string $reason) {
     Queue::fake();
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $account = SocialAccount::factory()->googleBusiness()->withInboxCommentScopes()->create(['token_expires_at' => now()->addHour()]);
     $review = pendingGoogleReply($account, 'r1')->parent;
     Http::fake(["{$this->api}/{$this->location}/reviews/r1/reply" => Http::response(['error' => ['code' => $status, 'status' => $reason]], $status)]);

@@ -102,7 +102,7 @@ test('a token still valid is not refreshed before an inbox request', function ()
     Http::assertSent(fn (Request $request): bool => $request['access_token'] === $this->account->access_token);
 });
 
-test('another rejection is the network exception', function () {
+test('any other Graph error throws the network publish exception', function () {
     Http::fake(["{$this->graph}/x*" => Http::response(['error' => ['code' => 100, 'message' => 'bad']], 400)]);
 
     $this->client->read($this->account, "{$this->graph}/x");

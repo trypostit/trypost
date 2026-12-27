@@ -220,7 +220,7 @@ test('the comments and reviews switch follows the shared inbox flag of the insta
     $this->actingAs($this->user)->get(route('app.notifications.preferences'))
         ->assertInertia(fn ($page) => $page->where('featureFlags.inbox', false));
 
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     Feature::flushCache();
 
     $this->actingAs($this->user)->get(route('app.notifications.preferences'))
@@ -236,7 +236,7 @@ test('the comments and reviews preference must be a boolean', function () {
 test('the comments and reviews switch is offered on cloud only to an account with the inbox flag', function (bool $active) {
     config()->set('trypost.self_hosted', false);
     subscribeAccount($this->workspace->account);
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     defineInboxFlag($active);
 
     $this->actingAs($this->user)->get(route('app.notifications.preferences'))

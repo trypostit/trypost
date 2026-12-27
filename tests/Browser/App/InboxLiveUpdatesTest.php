@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     Queue::fake();
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->conversation = InboxConversation::factory()->create(['subject_text' => 'My launch post', 'last_message_at' => now()]);
     $this->comment = InboxMessage::factory()->for($this->conversation, 'conversation')->create([
         'body' => 'Love it',
@@ -33,7 +33,7 @@ function outboundBodies(): array
 }
 
 test('a reply sent right before picking another post is stored once and its draft is cleared', function () {
-    $second = inboxSecondConversation($this->conversation);
+    $second = createSecondInboxConversation($this->conversation);
     $second->update(['last_message_at' => now()->subHour()]);
 
     $page = visit(route('app.inbox.conversations.show', $this->conversation));
@@ -80,8 +80,8 @@ test('a reply sent right before resolving the comment is stored and the comment 
 
 test('resolving a card in the List view keeps every page loaded and updates the card in place', function () {
     config()->set('app.pagination.default', 2);
-    inboxSecondConversation($this->conversation, 'Second post')->update(['last_message_at' => now()->subHour()]);
-    inboxSecondConversation($this->conversation, 'Third post')->update(['last_message_at' => now()->subHours(2)]);
+    createSecondInboxConversation($this->conversation, 'Second post')->update(['last_message_at' => now()->subHour()]);
+    createSecondInboxConversation($this->conversation, 'Third post')->update(['last_message_at' => now()->subHours(2)]);
     InboxMessage::query()->where('inbox_conversation_id', '!=', $this->conversation->id)->get()
         ->each(fn (InboxMessage $message, int $index) => $message->update(['platform_created_at' => now()->subHours($index + 1)]));
 
@@ -102,8 +102,8 @@ test('resolving a card in the List view keeps every page loaded and updates the 
 
 test('a conversation that was not loaded joins the top of the List view without starting it over', function () {
     config()->set('app.pagination.default', 2);
-    inboxSecondConversation($this->conversation, 'Second post')->update(['last_message_at' => now()->subHour()]);
-    inboxSecondConversation($this->conversation, 'Third post')->update(['last_message_at' => now()->subHours(2)]);
+    createSecondInboxConversation($this->conversation, 'Second post')->update(['last_message_at' => now()->subHour()]);
+    createSecondInboxConversation($this->conversation, 'Third post')->update(['last_message_at' => now()->subHours(2)]);
     InboxMessage::query()->where('inbox_conversation_id', '!=', $this->conversation->id)->get()
         ->each(fn (InboxMessage $message, int $index) => $message->update(['platform_created_at' => now()->subHours($index + 1)]));
 
@@ -112,7 +112,7 @@ test('a conversation that was not loaded joins the top of the List view without 
     waitForCount($page, '@inbox-comment-card', 3);
 
     watchMatches($page, '@inbox-comment-card', 'cards');
-    $fresh = inboxSecondConversation($this->conversation, 'Fresh post');
+    $fresh = createSecondInboxConversation($this->conversation, 'Fresh post');
     InboxMessage::query()->where('inbox_conversation_id', $fresh->id)->update(['platform_created_at' => now()->addMinute()]);
     broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $fresh->id]);
 
@@ -132,7 +132,7 @@ test('sending a message keeps every loaded conversation in the Messages list', f
     ]);
     collect(['igsid-1', 'igsid-2', 'igsid-3'])->each(fn (string $participant, int $index) => UpsertInboxMessage::execute(
         $account,
-        inboxDirectIncoming("m{$index}", at: now()->subMinutes(10 + $index), participant: $participant),
+        incomingDirectMessage("m{$index}", at: now()->subMinutes(10 + $index), participant: $participant),
     ));
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
@@ -158,7 +158,7 @@ test('an unsent direct message never shows its text in the conversation list', f
         'token_expires_at' => null,
         'scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_insights', 'instagram_business_manage_comments', 'instagram_business_manage_messages'],
     ]);
-    UpsertInboxMessage::execute($account, inboxDirectIncoming('m1', at: now()->subHour()));
+    UpsertInboxMessage::execute($account, incomingDirectMessage('m1', at: now()->subHour()));
     $dm = InboxConversation::query()->where('social_account_id', $account->id)->sole();
     InboxMessage::query()->where('inbox_conversation_id', $dm->id)->update(['body' => 'Secret text', 'removed_at' => now()]);
 
@@ -209,7 +209,7 @@ test('news from another tab only refreshes the counts and leaves the list as it 
     $page = visit(route('app.inbox.list.index'));
 
     waitForCount($page, '@inbox-comment-card', 1);
-    $other = inboxSecondConversation($this->conversation, 'Elsewhere');
+    $other = createSecondInboxConversation($this->conversation, 'Elsewhere');
     broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $other->id, 'kind' => 'mention', 'channel_id' => $other->social_account_id]);
     waitForState($page, '@inbox-comments-count', "element.textContent.trim() === '2'");
     letPageRun($page, 500);
@@ -237,7 +237,7 @@ test('the first comment on an open post that had none shows in place', function 
 });
 
 test('news without a conversation reloads the lists and counts and keeps the open post', function () {
-    inboxSecondConversation($this->conversation, 'Second post')->update(['last_message_at' => now()->addMinute()]);
+    createSecondInboxConversation($this->conversation, 'Second post')->update(['last_message_at' => now()->addMinute()]);
 
     $page = visit(route('app.inbox.conversations.show', $this->conversation));
 

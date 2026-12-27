@@ -437,7 +437,7 @@ test('mastodon connect errors are shown in the user language', function () {
 });
 
 test('notifications are asked for only while the mastodon inbox is on', function (bool $isInboxEnabled, string $scopes) {
-    switchInbox($isInboxEnabled);
+    setInboxNetworksEnabled($isInboxEnabled);
     Http::fake([
         'https://mastodon.social/api/v1/apps' => Http::response(['client_id' => 'id', 'client_secret' => 'secret']),
     ]);

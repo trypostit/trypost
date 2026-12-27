@@ -9,7 +9,7 @@ use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $result = createApiTestToken();
     subscribeAccount($result['user']->account);
 
@@ -81,7 +81,7 @@ test('tools/list leaves out the inbox and saved reply tools for an account witho
 
 test('tools/list leaves out the inbox and saved reply tools while no network has the inbox on', function () {
     useInboxFeatureClass();
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
 
     expect(collect(listMcpTools($this)->json('result.tools'))->pluck('name'))
         ->not->toContain('list-inbox-messages-tool')

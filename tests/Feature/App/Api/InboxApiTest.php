@@ -14,7 +14,7 @@ use App\Services\Inbox\Drivers\GoogleBusinessInboxDriver;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->api = createApiTestToken();
     $this->headers = ['Authorization' => "Bearer {$this->api['plain_token']}", 'Accept' => 'application/json'];
     $this->server = ['HTTP_HOST' => 'api.trypost.test'];
@@ -40,7 +40,7 @@ test('list messages', function () {
 test('every inbox endpoint is refused while no network has the inbox', function (string $method, string $name, string $binding, array $payload) {
     Queue::fake([SendOutboundInboxMessage::class]);
     useInboxFeatureClass();
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
     $parameters = match ($binding) {
         'conversation' => [$this->conversation],
         'message' => [$this->comment],
@@ -119,7 +119,7 @@ test('reply returns the sending message', function () {
         ->assertJsonPath('body', 'thanks!');
 });
 
-test('reply validates the text', function () {
+test('reply refuses a blank or too long text', function () {
     $this->withHeaders($this->headers)->postJson(route('api.inbox.replies.store', $this->comment), ['text' => '   '], $this->server)
         ->assertUnprocessable()
         ->assertJsonValidationErrors('text');
@@ -161,7 +161,7 @@ test('another workspace is a 404 everywhere', function () {
     $this->withHeaders($this->headers)->postJson(route('api.inbox.resolutions.store'), ['scope' => 'conversation', 'conversation_id' => $foreign->id], $this->server)->assertNotFound();
 });
 
-test('resolve and undo', function () {
+test('resolving a message and undoing it updates its state and the open count', function () {
     $this->withHeaders($this->headers)->postJson(route('api.inbox.resolutions.store'), ['scope' => 'message', 'message_id' => $this->comment->id], $this->server)
         ->assertOk()
         ->assertJsonPath('resolved_count', 1);
@@ -171,7 +171,7 @@ test('resolve and undo', function () {
         ->assertJsonPath('resolved_at', null);
 });
 
-test('resolve everything of the workspace', function () {
+test('resolving all resolves every open message of the workspace', function () {
     $this->withHeaders($this->headers)->postJson(route('api.inbox.resolutions.store'), ['scope' => 'all'], $this->server)
         ->assertOk()
         ->assertJsonPath('resolved_count', 1);

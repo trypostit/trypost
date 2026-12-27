@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     Queue::fake();
     $this->account = SocialAccount::factory()->mastodon()->create(['platform_user_id' => '1', 'username' => 'me']);
     $this->instance = $this->account->mastodon_instance;
@@ -105,8 +105,8 @@ test('a mention inside someone else thread is a mention of its own', function ()
 });
 
 test('a reply to the channel answer keeps its parent and lands in the mention', function () {
-    UpsertInboxMessage::execute($this->account, inboxMention('100', subjectId: '100'));
-    UpsertInboxMessage::execute($this->account, inboxMention('200', '100', MessageDirection::Outbound, subjectId: '100'));
+    UpsertInboxMessage::execute($this->account, incomingMention('100', subjectId: '100'));
+    UpsertInboxMessage::execute($this->account, incomingMention('200', '100', MessageDirection::Outbound, subjectId: '100'));
     mastodonMentionsFake($this->instance, [mastodonMention('103', inReplyTo: '200', inReplyToAccount: '1')]);
 
     $message = app(MastodonInboxDriver::class)->poll($this->account, ConversationKind::Mention, null, $this->since)->messages[0];
@@ -117,7 +117,7 @@ test('a reply to the channel answer keeps its parent and lands in the mention', 
 });
 
 test('the channel own reply to a stored mention is outbound, other own statuses are ignored', function () {
-    UpsertInboxMessage::execute($this->account, inboxMention('100', subjectId: '100'));
+    UpsertInboxMessage::execute($this->account, incomingMention('100', subjectId: '100'));
     mastodonMentionsFake($this->instance, [], [
         ['id' => '201', 'in_reply_to_id' => '100', 'created_at' => inboxTime('13:00')->toIso8601ZuluString('millisecond'), 'visibility' => 'public', 'spoiler_text' => '', 'content' => '<p>Thanks</p>', 'url' => 'https://mastodon.social/@me/201', 'media_attachments' => [], 'account' => ['id' => '1', 'acct' => 'me']],
         ['id' => '202', 'in_reply_to_id' => '999', 'created_at' => inboxTime('13:00')->toIso8601ZuluString('millisecond'), 'visibility' => 'public', 'spoiler_text' => '', 'content' => '<p>Elsewhere</p>', 'url' => 'https://mastodon.social/@me/202', 'media_attachments' => [], 'account' => ['id' => '1', 'acct' => 'me']],
@@ -152,7 +152,7 @@ test('the mention poll resumes after the newest notification it read', function 
     expect(json_decode((string) $result->cursor, true))->toEqual(['notifications' => 'n90', 'statuses' => '300', 'backlog' => []]);
 });
 
-test('the comment poll is unchanged by mentions', function () {
+test('a comment poll leaves mentions out', function () {
     mastodonMentionsFake($this->instance, [mastodonMention('100')]);
 
     expect(app(MastodonInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since)->messages)->toBe([])
@@ -183,7 +183,7 @@ test('mentions over the call cap wait in the backlog and are read on the next po
 });
 
 test('a backlog mention answering a stored message keeps it as parent', function () {
-    UpsertInboxMessage::execute($this->account, inboxMention('100', subjectId: '100'));
+    UpsertInboxMessage::execute($this->account, incomingMention('100', subjectId: '100'));
     Http::fake([
         "{$this->instance}/api/v1/notifications*" => Http::response([]),
         "{$this->instance}/api/v1/accounts/1/statuses*" => Http::response([]),

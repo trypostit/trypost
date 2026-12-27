@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\Fluent\AssertableJson;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
@@ -147,7 +147,7 @@ test('resolve validates its input before looking anything up', function () {
 
 test('no tool registers while no network has the inbox', function (string $tool) {
     useInboxFeatureClass();
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
 
     expect(app($tool)->shouldRegister())->toBeFalse();
 })->with([

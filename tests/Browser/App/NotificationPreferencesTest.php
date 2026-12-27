@@ -54,7 +54,7 @@ test('two switches toggled quickly both persist', function () {
 });
 
 test('the comments and reviews switch shows with the inbox on and saves on its own', function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $user = notificationPreferencesUser();
     $this->actingAs($user);
 
@@ -69,7 +69,7 @@ test('the comments and reviews switch shows with the inbox on and saves on its o
     $page->assertNoJavaScriptErrors();
 });
 
-test('the comments and reviews switch is hidden while the inbox is off', function () {
+test('the comments and reviews switch is hidden while the inbox is disabled', function () {
     useInboxFeatureClass();
     $user = notificationPreferencesUser();
     $this->actingAs($user);

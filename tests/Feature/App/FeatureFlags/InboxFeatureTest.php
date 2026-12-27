@@ -10,14 +10,14 @@ use Illuminate\Support\Facades\DB;
 use Laravel\Pennant\Feature;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     Feature::define(Inbox::class);
     config()->set('trypost.self_hosted', false);
     $this->account = Account::factory()->create();
     subscribeAccount($this->account);
 });
 
-test('the inbox is off on the cloud until it is turned on for the account', function () {
+test('the inbox is disabled on the cloud until it is enabled for the account', function () {
     expect($this->account->features()->active(Inbox::class))->toBeFalse()
         ->and(DB::table('feature_flags')->where('name', 'inbox')->where('scope', "account|{$this->account->id}")->value('value'))->toBe('false');
 
@@ -36,16 +36,16 @@ test('turning the inbox on in the table reaches the account', function () {
     expect($this->account->features()->active(Inbox::class))->toBeTrue();
 });
 
-test('the inbox is on for every account on self-hosted, without storing anything', function () {
+test('the inbox is enabled for every account on self-hosted, without storing anything', function () {
     config()->set('trypost.self_hosted', true);
 
     expect($this->account->features()->active(Inbox::class))->toBeTrue()
         ->and(DB::table('feature_flags')->count())->toBe(0);
 });
 
-test('the inbox is off for every account while no network has it, without storing anything', function () {
+test('the inbox is disabled for every account while no network has it, without storing anything', function () {
     config()->set('trypost.self_hosted', true);
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
 
     expect($this->account->features()->active(Inbox::class))->toBeFalse()
         ->and(Feature::active(Inbox::class))->toBeFalse()

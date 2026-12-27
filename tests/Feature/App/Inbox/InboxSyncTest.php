@@ -32,7 +32,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
 });
 
 test('connecting an enabled channel queues its backfill', function () {
@@ -44,7 +44,7 @@ test('connecting an enabled channel queues its backfill', function () {
 });
 
 test('the inbox off queues nothing', function () {
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
     Queue::fake([SyncInboxAccount::class]);
 
     SocialAccount::factory()->bluesky()->create();
@@ -78,7 +78,7 @@ test('a sync stores the messages and the cursor', function () {
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->once()->andReturn(InboxSyncRead::caughtUp(
-            [inboxIncoming('at://fan/c1')],
+            [incomingComment('at://fan/c1')],
             inboxTime('12:00')->toIso8601ZuluString(),
         ));
 
@@ -112,7 +112,7 @@ test('a sync that stopped at the network limit keeps what it read and comes back
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
     $retryAt = now()->addMinutes(4)->startOfSecond();
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
-        ->shouldReceive('poll')->once()->andReturn(InboxSyncRead::waitUntil([inboxIncoming('at://fan/c1')], 'partial', $retryAt));
+        ->shouldReceive('poll')->once()->andReturn(InboxSyncRead::waitUntil([incomingComment('at://fan/c1')], 'partial', $retryAt));
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
 
@@ -149,14 +149,14 @@ test('an unavailable platform backs the channel off', function () {
 });
 
 test('the dispatcher queues only due enabled channels', function () {
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
     Queue::fake([SyncInboxAccount::class]);
     $due = SocialAccount::factory()->bluesky()->create();
     $later = SocialAccount::factory()->bluesky()->create();
     InboxSyncState::factory()->create(['social_account_id' => $due->id, 'next_sync_at' => now()->subMinute(), 'backfilled_at' => now()->subHour()]);
     InboxSyncState::factory()->create(['social_account_id' => $later->id, 'next_sync_at' => now()->addMinutes(10), 'backfilled_at' => now()->subHour()]);
 
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
 
     $this->artisan(DispatchInboxSync::class)->assertSuccessful();
 
@@ -166,13 +166,13 @@ test('the dispatcher queues only due enabled channels', function () {
 });
 
 test('the dispatcher backfills a channel that never finished its backfill', function () {
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
     Queue::fake([SyncInboxAccount::class]);
     $pending = SocialAccount::factory()->bluesky()->create();
     $done = SocialAccount::factory()->bluesky()->create();
     InboxSyncState::factory()->create(['social_account_id' => $pending->id, 'next_sync_at' => now()->subMinute(), 'backfilled_at' => null]);
     InboxSyncState::factory()->create(['social_account_id' => $done->id, 'next_sync_at' => now()->subMinute(), 'backfilled_at' => now()->subHour()]);
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
 
     $this->artisan(DispatchInboxSync::class)->assertSuccessful();
 
@@ -181,10 +181,10 @@ test('the dispatcher backfills a channel that never finished its backfill', func
 });
 
 test('reconnecting a channel queues exactly one backfill per kind', function () {
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create(['status' => Status::TokenExpired]);
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
 
     $account->update(['status' => Status::Connected]);
 
@@ -283,7 +283,7 @@ test('a sync broadcasts once per touched conversation after the batch', function
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->twice()->andReturn(InboxSyncRead::caughtUp(
-            [inboxIncoming('at://fan/c1'), inboxIncoming('at://fan/c2', 'at://fan/c1', at: inboxTime('11:00'))],
+            [incomingComment('at://fan/c1'), incomingComment('at://fan/c2', 'at://fan/c1', at: inboxTime('11:00'))],
             inboxTime('12:00')->toIso8601ZuluString(),
         ));
 
@@ -320,10 +320,10 @@ test('a kind the driver does not read is skipped', function () {
 });
 
 test('one channel queues one sync per kind with its own state', function () {
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment, ConversationKind::Mention]);
 
     $this->artisan(DispatchInboxSync::class)->assertSuccessful();
@@ -337,12 +337,12 @@ test('one channel queues one sync per kind with its own state', function () {
 });
 
 test('the dispatcher skips workspaces without app access', function () {
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     config()->set('trypost.self_hosted', false);
     $account->workspace->account->subscriptions()->delete();
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
 
     expect($account->workspace->account->fresh()->hasAppAccess())->toBeFalse();
 
@@ -423,12 +423,12 @@ test('the dispatcher puts off a channel without inbox access instead of reloadin
 });
 
 test('the dispatcher puts off a workspace without app access for an hour', function () {
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
     Queue::fake([SyncInboxAccount::class]);
     $account = SocialAccount::factory()->bluesky()->create();
     config()->set('trypost.self_hosted', false);
     $account->workspace->account->subscriptions()->delete();
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
 
     $this->artisan(DispatchInboxSync::class)->assertSuccessful();
 
@@ -501,7 +501,7 @@ test('a sync queued for a channel the inbox no longer reads polls nothing', func
     'token expired' => [fn (SocialAccount $account) => $account->forceFill(['status' => Status::TokenExpired])->save()],
     'disconnected' => [fn (SocialAccount $account) => $account->forceFill(['status' => Status::Disconnected])->save()],
     'deleted' => [fn (SocialAccount $account) => $account->delete()],
-    'inbox turned off' => [fn () => switchInbox(false)],
+    'inbox turned off' => [fn () => setInboxNetworksEnabled(false)],
     'no app access' => [function (SocialAccount $account): void {
         config()->set('trypost.self_hosted', false);
         $account->workspace->account->subscriptions()->delete();
@@ -530,7 +530,7 @@ test('a backfill that failed after reading some pages keeps them, counts the fai
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->once()->andReturn(InboxSyncRead::failedAfter(
-            [inboxIncoming('at://fan/c1')],
+            [incomingComment('at://fan/c1')],
             'page-2',
             new PlatformUnavailableException('Page two failed.'),
         ));

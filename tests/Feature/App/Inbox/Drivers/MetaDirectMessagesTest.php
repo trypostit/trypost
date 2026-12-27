@@ -79,7 +79,7 @@ test('the Instagram poll reads conversations, their messages and the participant
         ->and($messages['mid-1']->direction)->toBe(MessageDirection::Inbound)
         ->and($messages['mid-1']->body)->toBe('Do you ship to Lisbon?')
         ->and($messages['mid-2']->direction)->toBe(MessageDirection::Outbound)
-        ->and($result->cursor)->toBe(inboxWatermark(inboxTime('11:00')));
+        ->and($result->cursor)->toBe(inboxWatermarkCursor(inboxTime('11:00')));
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'conv-old'));
     Http::assertSent(fn (Request $request) => str_contains($request->url(), '/me/conversations') && $request['platform'] === 'instagram');
 });
@@ -89,10 +89,10 @@ test('the poll stops at the cursor', function () {
         ['id' => 'conv-1', 'updated_time' => inboxTime('09:00')->format('Y-m-d\TH:i:sO')],
     ]])]);
 
-    $result = $this->service->poll($this->instagram, inboxWatermark(inboxTime('10:00')), inboxDay(-30));
+    $result = $this->service->poll($this->instagram, inboxWatermarkCursor(inboxTime('10:00')), inboxDay(-30));
 
     expect($result->messages)->toBe([])
-        ->and($result->cursor)->toBe(inboxWatermark(inboxTime('10:00')));
+        ->and($result->cursor)->toBe(inboxWatermarkCursor(inboxTime('10:00')));
 });
 
 test('a Messenger send answers inside the window', function () {
@@ -128,7 +128,7 @@ test('an invalid token is reported as expired', function () {
     expect(fn () => $this->service->send($this->facebook, $conversation, 'Hello'))->toThrow(TokenExpiredException::class);
 });
 
-test('webhook events become DMs', function (array $message, MessageDirection $direction, bool $removed) {
+test('webhook events become direct messages', function (array $message, MessageDirection $direction, bool $removed) {
     Http::fake(["{$this->igGraph}/igsid-9*" => Http::response(['name' => 'Ana Fan', 'username' => 'ana.fan'])]);
     $isEcho = $direction === MessageDirection::Outbound;
 
@@ -170,7 +170,7 @@ test('images and videos become media and events without a message are ignored', 
         ->and($read)->toBeNull();
 });
 
-test('limits follow the network', function () {
+test('an Instagram message takes 1000 bytes and a Messenger message 2000 characters', function () {
     expect($this->service->limit($this->instagram)->unit)->toBe(ReplyLengthUnit::Bytes)
         ->and($this->service->limit($this->instagram)->max)->toBe(1000)
         ->and($this->service->limit($this->facebook)->unit)->toBe(ReplyLengthUnit::Characters)
@@ -253,13 +253,13 @@ test('a poll stopped at its page budget resumes where it stopped', function () {
         "{$this->igGraph}/conv-*" => Http::response(['messages' => ['data' => []]]),
     ]);
 
-    $first = $this->service->poll($this->instagram, inboxWatermark(inboxDay(-1)), inboxDay(-30));
+    $first = $this->service->poll($this->instagram, inboxWatermarkCursor(inboxDay(-1)), inboxDay(-30));
 
     expect(json_decode($first->cursor, true))->toEqual(['watermark' => inboxDay(-1)->toIso8601String(), 'after' => 'p9', 'newest' => inboxTime('11:00')->toIso8601String()]);
 
     $second = $this->service->poll($this->instagram, $first->cursor, inboxDay(-30));
 
-    expect($second->cursor)->toBe(inboxWatermark(inboxTime('11:00')));
+    expect($second->cursor)->toBe(inboxWatermarkCursor(inboxTime('11:00')));
     Http::assertSent(fn (Request $request) => str_contains($request->url(), '/me/conversations') && str_contains($request->url(), 'after=p9'));
 });
 
@@ -282,9 +282,9 @@ test('group threads are listed but never read', function () {
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'conv-group'));
 });
 
-test('messages the account owner turned off are a known unavailable state', function () {
+test('a channel whose owner turned messages off is marked messages unavailable instead of failing', function () {
     Exceptions::fake();
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     Http::fake([config('trypost.platforms.instagram-facebook.graph_api').'/*' => Http::response(['error' => [
         'message' => '(#200) The account owner has disabled access to instagram direct messages.',
         'type' => 'OAuthException',
@@ -345,7 +345,7 @@ test('a large inbox stops at the poll budget inside a page and resumes without r
         ->and($read)->toHaveCount(150)
         ->and(array_unique($read))->toHaveCount(150)
         ->and($details)->toHaveCount(150)
-        ->and($cursor)->toBe(inboxWatermark(inboxTime('10:00')));
+        ->and($cursor)->toBe(inboxWatermarkCursor(inboxTime('10:00')));
 });
 
 test('a conversation read earlier in an unfinished page is read again when a new message arrives in it', function (string $updatedTime, array $expectedDetails) {
@@ -379,11 +379,11 @@ test('a conversation read earlier in an unfinished page is read again when a new
 ]);
 
 test('a Messenger send Meta refuses or loses ends as its outcome and is never sent again once it may have gone out', function (array $error, int $status, DeliveryError $expected, bool $retryable, int $requests) {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     Sleep::fake();
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class, SendOutboundInboxMessage::class]);
     $page = SocialAccount::factory()->facebook()->withDirectMessageScopes()->create(['platform_user_id' => 'page-9', 'token_expires_at' => null]);
-    UpsertInboxMessage::execute($page, inboxDirectIncoming('m1', at: inboxTime('11:00'), participant: 'psid-1'));
+    UpsertInboxMessage::execute($page, incomingDirectMessage('m1', at: inboxTime('11:00'), participant: 'psid-1'));
     $message = SendInboxDirectMessage::execute(InboxConversation::query()->sole(), $page->workspace->owner, 'Thanks!');
     Http::fake(["{$this->fbGraph}/page-9/messages*" => Http::response(filled($error) ? ['error' => $error] : [], $status)]);
 
@@ -507,7 +507,7 @@ test('a conversation and a message graph no longer shows are skipped while the a
     $result = $this->service->poll($this->instagram, null, inboxDay(-30));
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['mid-1'])
-        ->and($result->cursor)->toBe(inboxWatermark(inboxTime('11:30')));
+        ->and($result->cursor)->toBe(inboxWatermarkCursor(inboxTime('11:30')));
 });
 
 test('a conversation refused as missing fails the poll when the account itself no longer reads', function () {

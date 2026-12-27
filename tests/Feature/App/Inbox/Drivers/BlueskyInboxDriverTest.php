@@ -45,7 +45,7 @@ function blueskyFeedWatermarks(?string $cursor): array
 
 function blueskyFeedCursor(CarbonInterface $at): string
 {
-    return (string) json_encode(['notifications' => inboxWatermark($at), 'records' => inboxWatermark($at)]);
+    return (string) json_encode(['notifications' => inboxWatermarkCursor($at), 'records' => inboxWatermarkCursor($at)]);
 }
 
 function blueskyReplyNotification(string $rkey, string $parentUri, string $indexedAt, string $author = 'did:plc:fan'): array
@@ -221,7 +221,7 @@ test('poll picks up replies the account wrote in the Bluesky app', function () {
 
 test('a reply written in the Bluesky app marks the comment answered', function () {
     $this->travelTo(inboxTime('12:00'));
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     Http::fake([
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::response(['notifications' => [
             blueskyReplyNotification('c1', 'at://did:plc:me/app.bsky.feed.post/root1', inboxTime('11:00')->toIso8601ZuluString()),
@@ -308,7 +308,7 @@ test('a poll that stops at its page limit resumes the older notifications before
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), BlueskyLexicon::LIST_NOTIFICATIONS) && str_contains($request->url(), 'cursor=p20'));
 });
 
-test('the driver reads comments and mentions and replies within the account limit', function () {
+test('the Bluesky driver reads comments, mentions and direct messages, replies within 300 characters and returns nothing for reviews', function () {
     $driver = app(BlueskyInboxDriver::class);
 
     expect($driver->conversationKinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage])

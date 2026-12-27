@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Queue;
 
 beforeEach(function (): void {
     Queue::fake([CheckWalletBalance::class]);
-    switchInboxOnlyOn(Platform::X);
+    enableInboxOnlyFor(Platform::X);
 
     $this->owner = workspaceOwner();
     $this->workspace = $this->owner->currentWorkspace;
@@ -43,7 +43,7 @@ test('the settings tell the owner when the balance does not cover one inbox read
 });
 
 test('with only direct messages on, the notice follows the newest event and the small first page a poll reads', function () {
-    switchInboxOnlyOn(Platform::X, InboxTab::Messages);
+    enableInboxOnlyFor(Platform::X, InboxTab::Messages);
     $this->channel->forceFill(['scopes' => SocialAccount::factory()->x()->withDirectMessageScopes()->make()->scopes])->save();
     $neededMicros = Operation::XDmEventRead->costMicros(1 + 10);
     setWalletBalanceThroughLedger($this->account->wallet, $neededMicros - 1);

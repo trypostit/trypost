@@ -26,20 +26,20 @@ dataset('inbox channels', [
     'instagram via facebook' => [fn () => SocialAccount::factory()->instagramFacebook()->withDirectMessageScopes()->create(), [ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]],
     'facebook' => [fn () => SocialAccount::factory()->facebook()->withDirectMessageScopes()->create(), [ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]],
     'threads' => [fn () => SocialAccount::factory()->threads()->create(['scopes' => ['threads_basic', 'threads_read_replies', 'threads_manage_replies', 'threads_manage_mentions']]), [ConversationKind::Comment, ConversationKind::Mention]],
-    'bluesky' => [fn () => SocialAccount::factory()->bluesky()->create(['access_token' => inboxBlueskyJwt('com.atproto.appPassPrivileged')]), [ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]],
+    'bluesky' => [fn () => SocialAccount::factory()->bluesky()->create(['access_token' => blueskyJwtWithScope('com.atproto.appPassPrivileged')]), [ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]],
     'mastodon' => [fn () => SocialAccount::factory()->mastodon()->withDirectMessageScopes()->create(), [ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]],
 ]);
 
 test('with the inbox on, a channel that granted the scopes syncs its mentions and messages', function (Closure $channel, array $kinds) {
     Queue::fake();
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
 
     expect(app(InboxDrivers::class)->enabledKinds($channel()))->toBe($kinds);
 })->with('inbox channels');
 
 test('with the inbox on, the dispatcher queues every kind the channel granted', function (Closure $channel, array $kinds) {
     Queue::fake();
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $account = $channel();
 
     Artisan::call('inbox:dispatch-sync');
@@ -60,7 +60,7 @@ test('with the inbox off, nothing syncs', function (Closure $channel) {
 
 test('a threads channel connected before mentions were asked for keeps its comments and shows reconnect for mentions', function () {
     Queue::fake();
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create();
 
     expect($account->hasInboxCommentAccess())->toBeTrue()
@@ -70,7 +70,7 @@ test('a threads channel connected before mentions were asked for keeps its comme
 
 test('with one network on, another network of the workspace stays out of the inbox', function () {
     Queue::fake();
-    switchInboxOnlyOn(Platform::Bluesky);
+    enableInboxOnlyFor(Platform::Bluesky);
     $bluesky = SocialAccount::factory()->bluesky()->create();
     $youtube = SocialAccount::factory()->youtube()->withInboxCommentScopes()->create(['workspace_id' => $bluesky->workspace_id]);
     $user = $bluesky->workspace->owner;
@@ -97,7 +97,7 @@ test('with one network on, another network of the workspace stays out of the inb
 });
 
 test('a network asks for its inbox scopes only while its own switch is on', function () {
-    switchInboxOnlyOn(Platform::Threads);
+    enableInboxOnlyFor(Platform::Threads);
     $account = Account::factory()->create();
 
     expect(ChannelPermissions::scopesForConsent(Platform::Threads, $account))->toContain('threads_read_replies')
@@ -107,7 +107,7 @@ test('a network asks for its inbox scopes only while its own switch is on', func
 
 test('with comments on and messages off, a channel that granted messages syncs and shows only its comments', function () {
     Queue::fake();
-    switchInboxOnlyOn(Platform::Instagram, InboxTab::Comments);
+    enableInboxOnlyFor(Platform::Instagram, InboxTab::Comments);
     $account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
     $user = $account->workspace->owner;
     $user->update(['current_workspace_id' => $account->workspace_id]);
@@ -124,7 +124,7 @@ test('with comments on and messages off, a channel that granted messages syncs a
 
 test('with only messages on, the channel subscribes to webhooks once its messages are backfilled', function () {
     Queue::fake();
-    switchInboxOnlyOn(Platform::Facebook, InboxTab::Messages);
+    enableInboxOnlyFor(Platform::Facebook, InboxTab::Messages);
     $account = SocialAccount::factory()->facebook()->withDirectMessageScopes()->create();
     InboxSyncState::query()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::DirectMessage, 'backfilled_at' => now(), 'next_sync_at' => now()->subMinute()]);
 

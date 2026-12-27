@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     Queue::fake();
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->conversation = InboxConversation::factory()->create(['subject_text' => 'My launch post']);
     $this->comment = InboxMessage::factory()->for($this->conversation, 'conversation')->create([
         'body' => 'Love it',
@@ -366,7 +366,7 @@ test('the list view shows a post once over a run of its comments and again when 
     $this->comment->update(['platform_created_at' => now()->subMinutes(60)]);
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Second on launch', 'platform_created_at' => now()->subMinutes(30)]);
     RecountInboxConversation::execute($this->conversation);
-    $other = inboxSecondConversation($this->conversation, 'Another post');
+    $other = createSecondInboxConversation($this->conversation, 'Another post');
     $other->messages()->update(['platform_created_at' => now()->subMinutes(90)]);
     RecountInboxConversation::execute($other);
 

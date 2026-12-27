@@ -554,7 +554,7 @@ function recordedRequests(string $path): Collection
         ->values();
 }
 
-function failNextPut(mixed $page): void
+function failPutRequests(mixed $page): void
 {
     $page->script(<<<'JS'
         (() => {
@@ -1018,10 +1018,10 @@ function mcpAccessToken(
     return $token->refresh();
 }
 
-function switchInbox(bool $on): void
+function setInboxNetworksEnabled(bool $isEnabled): void
 {
     config()->set('trypost.inbox.networks', array_map(
-        fn (array $tabs): array => array_map(fn (): bool => $on, $tabs),
+        fn (array $tabs): array => array_map(fn (): bool => $isEnabled, $tabs),
         config()->array('trypost.inbox.networks'),
     ));
 }
@@ -1047,9 +1047,9 @@ function useInboxFeatureClass(): void
     Feature::purge('inbox');
 }
 
-function switchInboxOnlyOn(Platform $platform, InboxTab ...$tabs): void
+function enableInboxOnlyFor(Platform $platform, InboxTab ...$tabs): void
 {
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
 
     foreach (array_keys(config()->array("trypost.inbox.networks.{$platform->value}")) as $tab) {
         config()->set("trypost.inbox.networks.{$platform->value}.{$tab}", blank($tabs) || in_array(InboxTab::from($tab), $tabs, true));
@@ -1935,12 +1935,12 @@ function inboxTime(string $clock, int $days = 0): CarbonImmutable
     return inboxDay($days)->setTimeFromTimeString($clock);
 }
 
-function inboxWatermark(CarbonInterface $at): string
+function inboxWatermarkCursor(CarbonInterface $at): string
 {
     return (string) json_encode(['watermark' => $at->toIso8601String()]);
 }
 
-function inboxIncoming(string $id, ?string $parent = null, MessageDirection $direction = MessageDirection::Inbound, ?CarbonImmutable $at = null): IncomingMessage
+function incomingComment(string $id, ?string $parent = null, MessageDirection $direction = MessageDirection::Inbound, ?CarbonImmutable $at = null): IncomingMessage
 {
     return new IncomingMessage(
         kind: ConversationKind::Comment,
@@ -1959,7 +1959,7 @@ function inboxIncoming(string $id, ?string $parent = null, MessageDirection $dir
     );
 }
 
-function inboxMention(string $id, ?string $parent = null, MessageDirection $direction = MessageDirection::Inbound, string $subjectId = 'at://did:plc:fan/app.bsky.feed.post/m1', ?CarbonImmutable $at = null): IncomingMessage
+function incomingMention(string $id, ?string $parent = null, MessageDirection $direction = MessageDirection::Inbound, string $subjectId = 'at://did:plc:fan/app.bsky.feed.post/m1', ?CarbonImmutable $at = null): IncomingMessage
 {
     return new IncomingMessage(
         kind: ConversationKind::Mention,
@@ -1978,7 +1978,7 @@ function inboxMention(string $id, ?string $parent = null, MessageDirection $dire
     );
 }
 
-function inboxBlueskyJwt(string $scope): string
+function blueskyJwtWithScope(string $scope): string
 {
     $encode = fn (array $part): string => rtrim(strtr(base64_encode((string) json_encode($part)), '+/', '-_'), '=');
 
@@ -1998,9 +1998,9 @@ function fakeInboxDriver(InboxDriver $driver): void
     });
 }
 
-function fakeDirectMessageDriver(?int $windowHours = 24, int $max = 1000, ReplyLengthUnit $unit = ReplyLengthUnit::Bytes): InboxDriver&DirectMessageDriver
+function fakeDirectMessageDriver(?int $windowHours = 24, int $maxLength = 1000, ReplyLengthUnit $lengthUnit = ReplyLengthUnit::Bytes): InboxDriver&DirectMessageDriver
 {
-    $driver = new class($windowHours, $max, $unit) implements DirectMessageDriver, InboxDriver
+    $driver = new class($windowHours, $maxLength, $lengthUnit) implements DirectMessageDriver, InboxDriver
     {
         /** @var list<array{conversation: string, text: string}> */
         public array $sent = [];
@@ -2070,7 +2070,7 @@ function fakeDirectMessageDriver(?int $windowHours = 24, int $max = 1000, ReplyL
     return $driver;
 }
 
-function inboxDirectIncoming(string $id, MessageDirection $direction = MessageDirection::Inbound, ?CarbonImmutable $at = null, string $participant = 'igsid-1', bool $removed = false): IncomingMessage
+function incomingDirectMessage(string $id, MessageDirection $direction = MessageDirection::Inbound, ?CarbonImmutable $at = null, string $participant = 'igsid-1', bool $removed = false): IncomingMessage
 {
     $isOutbound = $direction === MessageDirection::Outbound;
 
@@ -2116,7 +2116,7 @@ function waitForLayout(mixed $page, string $first, string $second, string $expre
 /**
  * A second post with one open comment in the same workspace.
  */
-function inboxSecondConversation(InboxConversation $conversation, string $subject = 'Second post'): InboxConversation
+function createSecondInboxConversation(InboxConversation $conversation, string $subject = 'Second post'): InboxConversation
 {
     $second = InboxConversation::factory()->create([
         'social_account_id' => $conversation->social_account_id,
@@ -2132,10 +2132,10 @@ function inboxSecondConversation(InboxConversation $conversation, string $subjec
 /**
  * A mention conversation of the channel with one open mention.
  */
-function inboxMentionThread(InboxConversation $comments): InboxMessage
+function createInboxMention(InboxConversation $commentConversation): InboxMessage
 {
     $conversation = InboxConversation::factory()->create([
-        'social_account_id' => $comments->social_account_id,
+        'social_account_id' => $commentConversation->social_account_id,
         'kind' => ConversationKind::Mention,
         'subject_text' => 'Shoutout to @me',
         'participant_username' => 'fan.bsky.social',

@@ -18,7 +18,7 @@ beforeEach(function () {
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
 });
 
-test('connect asks for no scope only the inbox needs while the inbox is off', function (string $route, array $scopes) {
+test('connect asks for no scope only the inbox needs while the inbox is disabled', function (string $route, array $scopes) {
     $location = urldecode((string) $this->actingAs($this->user)->get(route($route))->headers->get('Location'));
 
     foreach ($scopes as $scope) {
@@ -26,8 +26,8 @@ test('connect asks for no scope only the inbox needs while the inbox is off', fu
     }
 })->with('scopes only the inbox asks for');
 
-test('connect asks for every inbox scope, mentions and messages included, while the inbox is on', function (string $route, array $scopes) {
-    switchInbox(true);
+test('connect asks for every inbox scope, mentions and messages included, while the inbox is enabled', function (string $route, array $scopes) {
+    setInboxNetworksEnabled(true);
 
     $location = urldecode((string) $this->actingAs($this->user)->get(route($route))->headers->get('Location'));
 
@@ -51,7 +51,7 @@ dataset('inbox connect scopes', [
 ]);
 
 test('the facebook grant check covers the inbox scopes, so a granted one is stored', function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     Queue::fake();
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
@@ -95,7 +95,7 @@ test('the facebook grant check covers the inbox scopes, so a granted one is stor
 });
 
 test('a declined inbox scope does not refuse the connection', function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     Queue::fake();
     startSocialConnect($this->workspace->id, Platform::Facebook);
 
@@ -136,7 +136,7 @@ test('a declined inbox scope does not refuse the connection', function () {
 });
 
 test('a channel connected before the network was turned on shows the reconnect banner', function (bool $withInboxCommentScopes) {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     Queue::fake();
     $factory = SocialAccount::factory()->facebook();
     ($withInboxCommentScopes ? $factory->withInboxCommentScopes() : $factory)->create(['workspace_id' => $this->workspace->id]);

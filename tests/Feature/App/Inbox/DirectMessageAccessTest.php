@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
 
     fakeInboxDriver(new class implements InboxDriver
     {
@@ -55,7 +55,7 @@ beforeEach(function () {
     });
 });
 
-test('a Meta channel has DM access only with every DM scope granted', function () {
+test('a Meta channel has direct message access only with every direct message scope granted', function () {
     $account = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create();
 
     expect($account->hasInboxAccessFor(ConversationKind::DirectMessage))->toBeFalse()
@@ -67,8 +67,8 @@ test('a Meta channel has DM access only with every DM scope granted', function (
         ->and(app(InboxDrivers::class)->enabledKinds($account->fresh()))->toContain(ConversationKind::DirectMessage);
 });
 
-test('a Bluesky app password without DM access', function (string $scope, bool $allowed) {
-    $account = SocialAccount::factory()->bluesky()->create(['access_token' => inboxBlueskyJwt($scope)]);
+test('a Bluesky token allows direct messages only when its scope grants direct message access', function (string $scope, bool $allowed) {
+    $account = SocialAccount::factory()->bluesky()->create(['access_token' => blueskyJwtWithScope($scope)]);
 
     expect($account->hasInboxAccessFor(ConversationKind::DirectMessage))->toBe($allowed)
         ->and(in_array(ConversationKind::DirectMessage, app(InboxDrivers::class)->enabledKinds($account), true))->toBe($allowed);
@@ -78,19 +78,19 @@ test('a Bluesky app password without DM access', function (string $scope, bool $
     'account password' => ['com.atproto.access', true],
 ]);
 
-test('a token that is not a JWT never allows DMs', function () {
+test('a token that is not a JWT never allows direct messages', function () {
     expect(BlueskyTokenScope::allowsDirectMessages('not-a-jwt'))->toBeFalse()
         ->and(BlueskyTokenScope::allowsDirectMessages(null))->toBeFalse();
 });
 
-test('Mastodon DMs need the statuses read scope the channel already has', function () {
+test('Mastodon direct messages need the statuses read scope the channel already has', function () {
     $account = SocialAccount::factory()->mastodon()->create(['scopes' => ['read:accounts', 'read:statuses', 'write:statuses', 'read:notifications']]);
 
     expect($account->hasInboxAccessFor(ConversationKind::DirectMessage))->toBeTrue();
 });
 
-test('the DM sync stops before any request without DM access', function () {
-    $account = SocialAccount::factory()->bluesky()->create(['access_token' => inboxBlueskyJwt('com.atproto.appPass')]);
+test('the direct message sync stops before any request without direct message access', function () {
+    $account = SocialAccount::factory()->bluesky()->create(['access_token' => blueskyJwtWithScope('com.atproto.appPass')]);
     Http::fake();
 
     (new SyncInboxAccount($account->id, ConversationKind::DirectMessage))->handle();
@@ -99,10 +99,10 @@ test('the DM sync stops before any request without DM access', function () {
     expect($account->inboxSyncStates()->where('kind', ConversationKind::DirectMessage->value)->exists())->toBeFalse();
 });
 
-test('the dispatcher queues a DM sync only for channels with DM access', function () {
+test('the dispatcher queues a direct message sync only for channels with direct message access', function () {
     Queue::fake();
-    $without = SocialAccount::factory()->bluesky()->create(['access_token' => inboxBlueskyJwt('com.atproto.appPass')]);
-    $with = SocialAccount::factory()->bluesky()->create(['access_token' => inboxBlueskyJwt('com.atproto.appPassPrivileged')]);
+    $without = SocialAccount::factory()->bluesky()->create(['access_token' => blueskyJwtWithScope('com.atproto.appPass')]);
+    $with = SocialAccount::factory()->bluesky()->create(['access_token' => blueskyJwtWithScope('com.atproto.appPassPrivileged')]);
 
     $this->artisan('inbox:dispatch-sync')->assertSuccessful();
 
@@ -114,7 +114,7 @@ test('the dispatcher queues a DM sync only for channels with DM access', functio
 test('the dispatcher puts off a kind the channel has no access to while the others still sync', function () {
     Queue::fake();
     $this->freezeSecond();
-    $account = SocialAccount::factory()->bluesky()->create(['access_token' => inboxBlueskyJwt('com.atproto.appPass')]);
+    $account = SocialAccount::factory()->bluesky()->create(['access_token' => blueskyJwtWithScope('com.atproto.appPass')]);
 
     $this->artisan('inbox:dispatch-sync')->assertSuccessful();
 
@@ -126,7 +126,7 @@ test('the dispatcher puts off a kind the channel has no access to while the othe
     Queue::assertNotPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job) => $job->socialAccountId === $account->id && $job->kind === ConversationKind::DirectMessage);
 });
 
-test('DMs poll on their own interval', function () {
+test('direct messages poll on their own interval', function () {
     config()->set('trypost.inbox.poll_minutes.messages.bluesky', 5);
     $account = SocialAccount::factory()->bluesky()->create();
 

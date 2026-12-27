@@ -16,13 +16,13 @@ use Illuminate\Support\Str;
 
 beforeEach(function () {
     Queue::fake();
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->account = SocialAccount::factory()->instagram()->create([
         'username' => 'brand',
         'token_expires_at' => null,
         'scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_insights', 'instagram_business_manage_comments', 'instagram_business_manage_messages'],
     ]);
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1', at: now()->subHour()));
+    UpsertInboxMessage::execute($this->account, incomingDirectMessage('m1', at: now()->subHour()));
     $post = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'subject_text' => 'My launch post']);
     InboxMessage::factory()->for($post, 'conversation')->create(['body' => 'Love it']);
     RecountInboxConversation::execute($post);

@@ -20,7 +20,7 @@ use Illuminate\Support\Uri;
 
 beforeEach(function () {
     Queue::fake();
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->conversation = InboxConversation::factory()->create(['subject_text' => 'My launch post']);
     $this->comment = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Love it', 'author_username' => 'fan.bsky.social']);
     RecountInboxConversation::execute($this->conversation);
@@ -92,7 +92,7 @@ test('switching to the list view shows the comment feed', function () {
 });
 
 test('on mobile the posts panel takes the place of the conversation and picks a post', function () {
-    $second = inboxSecondConversation($this->conversation);
+    $second = createSecondInboxConversation($this->conversation);
 
     $page = visit(route('app.inbox.index'))->resize(390, 844);
 
@@ -117,7 +117,7 @@ test('on mobile the posts panel takes the place of the conversation and picks a 
 });
 
 test('on mobile the post navigator moves between posts', function () {
-    inboxSecondConversation($this->conversation);
+    createSecondInboxConversation($this->conversation);
 
     $page = visit(route('app.inbox.index'))->resize(390, 844);
 
@@ -265,7 +265,7 @@ test('a new comment brings its post to the top of a newest-first list on its own
 });
 
 test('the posts column buttons explain themselves above them, inside the viewport', function (int $width) {
-    inboxSecondConversation($this->conversation);
+    createSecondInboxConversation($this->conversation);
 
     $page = visit(route('app.inbox.index'))->resize($width, 844);
 
@@ -286,7 +286,7 @@ test('the posts column buttons explain themselves above them, inside the viewpor
 })->with(['desktop' => 1280, 'mobile' => 390]);
 
 test('show all posts lists a post without comments and opens it with an empty state', function () {
-    inboxSecondConversation($this->conversation);
+    createSecondInboxConversation($this->conversation);
     $quiet = Post::factory()->forAccount($this->conversation->socialAccount)->published()->create(['content' => '<p>Quiet launch</p>']);
     $card = "@inbox-post-card-post-{$quiet->id}";
 
@@ -327,7 +327,7 @@ test('show all posts lists a post without comments and opens it with an empty st
 });
 
 test('show all posts on mobile opens a post without comments with its empty state', function () {
-    inboxSecondConversation($this->conversation);
+    createSecondInboxConversation($this->conversation);
     $quiet = Post::factory()->forAccount($this->conversation->socialAccount)->published()->create(['content' => '<p>Quiet launch</p>']);
     $card = "@inbox-post-card-post-{$quiet->id}";
 
@@ -348,7 +348,7 @@ test('show all posts on mobile opens a post without comments with its empty stat
 });
 
 test('show all posts is left out of the list view and comes back on by post', function () {
-    inboxSecondConversation($this->conversation);
+    createSecondInboxConversation($this->conversation);
 
     $page = visit(route('app.inbox.index', ['posts' => 'all']));
 
@@ -525,7 +525,7 @@ test('a channel that must be reconnected offers to reconnect instead of a reply 
 });
 
 test('the mentions tab opens the mentions feed and resolves a mention', function () {
-    $mention = inboxMentionThread($this->conversation);
+    $mention = createInboxMention($this->conversation);
 
     $page = visit(route('app.inbox.index'));
     waitForState($page, '@inbox-mentions-count', "element.textContent.trim() === '1'");
@@ -548,7 +548,7 @@ test('the mentions tab opens the mentions feed and resolves a mention', function
 });
 
 test('the comments tab opens the by post view from mentions', function () {
-    inboxMentionThread($this->conversation);
+    createInboxMention($this->conversation);
 
     $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
     waitFor($page, '@inbox-tab-comments');
@@ -560,7 +560,7 @@ test('the comments tab opens the by post view from mentions', function () {
 });
 
 test('resolving all mentions from the menu leaves comments open', function () {
-    $mention = inboxMentionThread($this->conversation);
+    $mention = createInboxMention($this->conversation);
 
     $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
     waitFor($page, '@inbox-bulk-resolve');
@@ -580,9 +580,9 @@ test('resolving all mentions from the menu leaves comments open', function () {
 });
 
 test('resolving all mentions from a channel inbox leaves the other channels open', function () {
-    $mention = inboxMentionThread($this->conversation);
+    $mention = createInboxMention($this->conversation);
     $otherChannel = SocialAccount::factory()->bluesky()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
-    $otherMention = inboxMentionThread(InboxConversation::factory()->create(['social_account_id' => $otherChannel->id]));
+    $otherMention = createInboxMention(InboxConversation::factory()->create(['social_account_id' => $otherChannel->id]));
 
     $page = visit(route('app.channels.inbox.list', ['account' => $this->conversation->social_account_id, 'tab' => 'mentions']));
     waitFor($page, '@inbox-bulk-resolve');
@@ -598,7 +598,7 @@ test('resolving all mentions from a channel inbox leaves the other channels open
 });
 
 test('on mentions a channel without mentions is shown but cannot be picked', function () {
-    inboxMentionThread($this->conversation);
+    createInboxMention($this->conversation);
     $youtube = SocialAccount::factory()->youtube()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
 
     $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
@@ -647,7 +647,7 @@ test('a network tile on the mentions availability card starts its connection', f
 });
 
 test('on mobile the tab sheet switches to mentions', function () {
-    $mention = inboxMentionThread($this->conversation);
+    $mention = createInboxMention($this->conversation);
 
     $page = visit(route('app.inbox.index'))->resize(390, 844);
     waitForState($page, '@inbox-tab-menu', inViewport());
@@ -661,9 +661,9 @@ test('on mobile the tab sheet switches to mentions', function () {
 });
 
 test('resolving older mentions from the menu resolves only the old ones', function () {
-    $old = inboxMentionThread($this->conversation);
+    $old = createInboxMention($this->conversation);
     $old->update(['platform_created_at' => now()->subMonths(2)]);
-    $recent = inboxMentionThread($this->conversation);
+    $recent = createInboxMention($this->conversation);
 
     $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
     waitFor($page, '@inbox-bulk-resolve');
@@ -701,7 +701,7 @@ test('the mentions tab listens before the first mention arrives', function () {
 });
 
 test('the mentions tab says when every mention is handled and when filters match none', function () {
-    $mention = inboxMentionThread($this->conversation);
+    $mention = createInboxMention($this->conversation);
     $mention->update(['resolved_at' => now()]);
     RecountInboxConversation::execute($mention->conversation);
 
@@ -727,7 +727,7 @@ test('a filtered empty list sits in the middle of the page and resets its filter
 });
 
 test('on mobile the menu shows a channel without mentions as unavailable', function () {
-    inboxMentionThread($this->conversation);
+    createInboxMention($this->conversation);
     $youtube = SocialAccount::factory()->youtube()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
 
     $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']))->resize(390, 844);
@@ -768,7 +768,7 @@ test('a channel whose network has no inbox is listed but cannot be picked', func
 });
 
 test('picking a channel on the mentions tab shows its mentions', function () {
-    $mention = inboxMentionThread($this->conversation);
+    $mention = createInboxMention($this->conversation);
     $channelId = $this->conversation->social_account_id;
 
     $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
@@ -939,7 +939,7 @@ test('resolving every or every older comment from the menu stays on the picked c
     $this->comment->update(['platform_created_at' => now()->subMonths(2)]);
     $recent = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Fresh one', 'platform_created_at' => now()->subHour()]);
     RecountInboxConversation::execute($this->conversation);
-    $mention = inboxMentionThread($this->conversation);
+    $mention = createInboxMention($this->conversation);
     $mention->update(['platform_created_at' => now()->subMonths(2)]);
     $other = SocialAccount::factory()->bluesky()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
     $elsewhere = InboxConversation::factory()->create(['social_account_id' => $other->id, 'subject_text' => 'Other channel post']);
@@ -966,7 +966,7 @@ test('resolving every or every older comment from the menu stays on the picked c
 ]);
 
 test('resolving this post from the menu resolves only the open post', function () {
-    $second = inboxSecondConversation($this->conversation);
+    $second = createSecondInboxConversation($this->conversation);
     $other = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Another comment']);
     RecountInboxConversation::execute($this->conversation);
 

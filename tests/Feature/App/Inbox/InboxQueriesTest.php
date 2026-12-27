@@ -17,7 +17,7 @@ use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->open = InboxConversation::factory()->create(['last_message_at' => now()->subHour()]);
     $this->workspace = $this->open->workspace;
     $account = $this->open->socialAccount;
@@ -92,7 +92,7 @@ test('the message list puts comments of open conversations first, or orders them
     'oldest' => [Sort::Oldest, ['open', 'answered']],
 ]);
 
-test('the page of a comment the filtered list does not show is none', function () {
+test('the page of a comment the filtered list hides is null', function () {
     $answeredComment = InboxMessage::query()->where('inbox_conversation_id', $this->answered->id)->sole();
     $openComment = InboxMessage::query()->where('inbox_conversation_id', $this->open->id)->sole();
     $unanswered = inboxFilters(['status' => StatusFilter::Unanswered->value]);
@@ -116,7 +116,7 @@ test('the date range excludes older conversations', function () {
 });
 
 test('the inbox switch off hides every list and count', function () {
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
 
     expect(ListInboxConversations::execute($this->workspace, inboxFilters([]))->count())->toBe(0)
         ->and(CountOpenInboxMessages::forSidebar($this->workspace)['total'])->toBe(0);

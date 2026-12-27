@@ -46,7 +46,7 @@ function xInboxPosts(int $count, int $offset = 0): array
     return ['data' => collect(range(1, $count))->map(fn (int $index): array => ['id' => (string) (1_900_000 + $offset + $index)])->all()];
 }
 
-test('charges only the resources x returned', function (): void {
+test('a charged inbox read keeps only the charge for the resources X returned', function (): void {
     Http::fake([$this->mentionsUrl => Http::response(xInboxPosts(3))]);
 
     xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 100, $this->mentionsUrl);

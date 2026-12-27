@@ -63,7 +63,7 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->conversation = InboxConversation::factory()->create();
     $this->comment = InboxMessage::factory()->for($this->conversation, 'conversation')->create();
     $this->user = $this->conversation->workspace->owner;
@@ -200,10 +200,10 @@ test('a failed reply is marked failed with a readable error', function () {
         ->and($this->comment->fresh()->answered_at)->toBeNull();
 });
 
-test('resolving resolves nothing on a network whose inbox is switched off', function () {
+test('resolving resolves nothing on a network whose inbox is disabled', function () {
     $conversation = InboxConversation::factory()->create(['social_account_id' => SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->conversation->workspace_id])->id]);
     $comment = InboxMessage::factory()->for($conversation, 'conversation')->create();
-    switchInboxOnlyOn(Platform::Mastodon);
+    enableInboxOnlyFor(Platform::Mastodon);
 
     expect(ResolveInboxMessages::conversation($this->user, $conversation))->toBe(0)
         ->and($comment->fresh()->resolved_at)->toBeNull();
@@ -307,7 +307,7 @@ test('a reply job that fails after sending leaves the sent reply alone', functio
         ->and($reply->fresh()->delivery_error)->toBeNull();
 });
 
-test('the reply job outlives the network budget', function () {
+test('the reply job outlives the network budget and the inbox supervisor outlives the job', function () {
     expect((new SendOutboundInboxMessage('id', OutboundMessageKind::Reply))->timeout)->toBeGreaterThanOrEqual(150)
         ->and(config('horizon.defaults.inbox.timeout'))->toBeGreaterThan((new SendOutboundInboxMessage('id', OutboundMessageKind::Reply))->timeout);
 });
@@ -406,7 +406,7 @@ test('a reply is refused for a parent that cannot be answered', function (string
     Queue::assertNothingPushed();
 })->with(['outbound', 'removed', 'unsent']);
 
-test('a reply from the inbox is sent through the network driver', function (string $state, array $attributes, string $subjectId, string $commentId, Closure $fakeReply, string $sentId, Closure $echo) {
+test('a reply from the inbox is sent through the network driver and its echo merges into the same row', function (string $state, array $attributes, string $subjectId, string $commentId, Closure $fakeReply, string $sentId, Closure $echo) {
     Sleep::fake();
     Queue::fake([SendOutboundInboxMessage::class, SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $account = SocialAccount::factory()->{$state}()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id, ...$attributes]);
@@ -557,7 +557,7 @@ test('a reply removed on the network answers nothing', function () {
     expect($this->comment->fresh()->answered_at)->toBeNull();
 });
 
-function instagramInboxReply(object $test): InboxMessage
+function createInstagramInboxReply(object $test): InboxMessage
 {
     Queue::fake([SendOutboundInboxMessage::class, SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $account = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create([
@@ -587,7 +587,7 @@ function instagramInboxReply(object $test): InboxMessage
     return ReplyToInboxMessage::execute($comment, $test->user, 'Thanks!');
 }
 
-function inboxReplyNeverSent(): ConnectionException
+function neverSentConnectionException(): ConnectionException
 {
     $previous = new ConnectException('cURL error 7', new GuzzleRequest('POST', config('trypost.platforms.instagram.graph_api').'/c1/replies'), null, ['errno' => CURLE_COULDNT_CONNECT]);
 
@@ -595,7 +595,7 @@ function inboxReplyNeverSent(): ConnectionException
 }
 
 test('a reply the network may have received is unconfirmed and never offered again', function (Closure $answer) {
-    $reply = instagramInboxReply($this);
+    $reply = createInstagramInboxReply($this);
     Http::fake([config('trypost.platforms.instagram.graph_api').'/c1/replies' => $answer]);
 
     (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
@@ -614,7 +614,7 @@ test('a reply the network may have received is unconfirmed and never offered aga
 ]);
 
 test('a reply the network refused or never received can be tried again', function (Closure $answer) {
-    $reply = instagramInboxReply($this);
+    $reply = createInstagramInboxReply($this);
     Http::fake([config('trypost.platforms.instagram.graph_api').'/c1/replies' => $answer]);
 
     (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
@@ -626,11 +626,11 @@ test('a reply the network refused or never received can be tried again', functio
         ->and($reply->canRetry())->toBeTrue();
 })->with([
     'a refusal' => [fn () => fn () => Http::response(['error' => ['code' => 100, 'message' => 'Invalid parameter']], 400)],
-    'never sent' => [fn () => fn () => throw inboxReplyNeverSent()],
+    'never sent' => [fn () => fn () => throw neverSentConnectionException()],
 ]);
 
 test('a reply the network took but TryPost could not store is unconfirmed', function () {
-    $reply = instagramInboxReply($this);
+    $reply = createInstagramInboxReply($this);
     Http::fake([config('trypost.platforms.instagram.graph_api').'/c1/replies' => Http::response(['id' => 'c9'])]);
     $failed = false;
     InboxMessage::updating(function (InboxMessage $message) use (&$failed): void {
@@ -786,7 +786,7 @@ test('a Threads reply that may have gone out is unconfirmed whatever stopped it'
     'Threads answers the publish with a server error' => [['status' => 'FINISHED'], fn () => Http::response(['error' => ['message' => 'Unknown error', 'code' => 2]], 500)],
 ]);
 
-test('a Threads reply the network refuses can be sent again', function () {
+test('a Threads reply the network refuses can be tried again', function () {
     Sleep::fake();
     Queue::fake([SendOutboundInboxMessage::class, SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);

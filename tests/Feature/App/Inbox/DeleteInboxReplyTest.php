@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->graph = config('trypost.platforms.threads.graph_api');
     $this->account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create([
         'scopes' => ['threads_basic', 'threads_delete'],
@@ -41,7 +41,7 @@ beforeEach(function () {
     $this->user->update(['current_workspace_id' => $this->conversation->workspace_id]);
 });
 
-function canDelete(InboxMessage $message): bool
+function inboxMessageOffersDelete(InboxMessage $message): bool
 {
     return (bool) data_get(InboxMessageResource::make($message->fresh())->toArray(Request::create('/')), 'can_delete');
 }
@@ -96,7 +96,7 @@ test('only the channel\'s own sent replies can be deleted', function (Closure $m
     Http::fake();
     $target = $message($this);
 
-    expect(canDelete($target))->toBeFalse();
+    expect(inboxMessageOffersDelete($target))->toBeFalse();
 
     $this->actingAs($this->user)
         ->delete(route('app.inbox.replies.destroy', $target))
@@ -115,7 +115,7 @@ test('a Threads channel connected without threads_delete cannot delete', functio
     Http::fake();
     $this->account->forceFill(['scopes' => ['threads_basic']])->save();
 
-    expect(canDelete($this->reply))->toBeFalse();
+    expect(inboxMessageOffersDelete($this->reply))->toBeFalse();
 
     $this->actingAs($this->user)
         ->delete(route('app.inbox.replies.destroy', $this->reply))
@@ -128,7 +128,7 @@ test('a disconnected Threads channel cannot delete', function () {
     Http::fake();
     $this->account->forceFill(['status' => Status::Disconnected])->save();
 
-    expect(canDelete($this->reply))->toBeFalse();
+    expect(inboxMessageOffersDelete($this->reply))->toBeFalse();
 
     Http::assertNothingSent();
 });
@@ -137,14 +137,14 @@ test('a reply on another network cannot be deleted from the inbox', function () 
     $reply = InboxMessage::factory()->sentFromTryPost()->create();
     Http::fake();
 
-    expect(canDelete($reply))->toBeFalse()
+    expect(inboxMessageOffersDelete($reply))->toBeFalse()
         ->and(fn () => DeleteInboxReply::execute($reply))->toThrow(ValidationException::class);
 
     Http::assertNothingSent();
 });
 
 test('the channel\'s sent reply offers deleting', function () {
-    expect(canDelete($this->reply))->toBeTrue();
+    expect(inboxMessageOffersDelete($this->reply))->toBeTrue();
 });
 
 test('a member who needs approval cannot delete a reply', function () {

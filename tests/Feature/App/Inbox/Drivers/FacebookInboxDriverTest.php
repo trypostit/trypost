@@ -150,7 +150,7 @@ test('a webhook reply keeps its parent', function () {
     expect($events->messages[0]->platformParentId)->toBe('post-1_c1');
 });
 
-test('remove and delete are removals', function (string $verb) {
+test('a remove or delete webhook removes the comment', function (string $verb) {
     Http::preventStrayRequests();
 
     $events = $this->driver->webhookEvents($this->account, facebookFeedValue(['verb' => $verb]));
@@ -227,7 +227,7 @@ test('a reply goes to the top-level comment', function () {
 });
 
 test('subscribing installs the app on the page for feed and mentions', function () {
-    switchInboxOnlyOn(Platform::Facebook, InboxTab::Comments, InboxTab::Mentions);
+    enableInboxOnlyFor(Platform::Facebook, InboxTab::Comments, InboxTab::Mentions);
     Http::fake(["{$this->graph}/page-1/subscribed_apps*" => Http::response(['success' => true])]);
 
     expect($this->driver->subscribeWebhooks($this->account))->toBeTrue();
@@ -243,7 +243,7 @@ test('a refused page subscription throws', function () {
     $this->driver->subscribeWebhooks($this->account);
 })->throws(FacebookPublishException::class);
 
-test('edited updates the body', function () {
+test('an edited comment webhook updates the stored body', function () {
     Http::fake();
     UpsertInboxMessages::execute($this->account, $this->driver->webhookEvents($this->account, facebookFeedValue())->messages);
 
@@ -253,7 +253,7 @@ test('edited updates the body', function () {
         ->and(InboxMessage::query()->value('body'))->toBe('Great news, edited');
 });
 
-test('mentions are not prefilled on facebook', function () {
+test('a facebook reply prefills no mention and takes the account\'s content limit', function () {
     expect($this->driver->prefillsMention())->toBeFalse()
         ->and($this->driver->maxReplyLength($this->account))->toBe($this->account->maxContentLength());
 });
@@ -329,7 +329,7 @@ test('a webhook comment keeps the time Meta sent, as a number or a date, and tak
 ]);
 
 test('subscribing without the mentions tab installs the app for the feed only', function () {
-    switchInboxOnlyOn(Platform::Facebook, InboxTab::Comments);
+    enableInboxOnlyFor(Platform::Facebook, InboxTab::Comments);
     Http::fake(["{$this->graph}/page-1/subscribed_apps*" => Http::response(['success' => true])]);
 
     $this->driver->subscribeWebhooks($this->account);

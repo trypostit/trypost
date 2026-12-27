@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $this->graph = config('trypost.platforms.facebook.graph_api');
     $this->account = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
@@ -35,7 +35,7 @@ beforeEach(function () {
 });
 
 /** @param array<string, mixed> $value */
-function facebookMentionWebhook(array $value): void
+function dispatchFacebookMentionWebhook(array $value): void
 {
     HandleMetaWebhook::dispatchSync(['object' => 'page', 'entry' => [['id' => 'page-1', 'time' => 1760600000, 'changes' => [['field' => 'mention', 'value' => [
         'post_id' => 'user-9_post-7',
@@ -63,7 +63,7 @@ function facebookMentioningPost(array $overrides = []): array
 test('a post mention fetches the mentioning post', function () {
     Http::fake(["{$this->graph}/user-9_post-7*" => Http::response(facebookMentioningPost())]);
 
-    facebookMentionWebhook([]);
+    dispatchFacebookMentionWebhook([]);
 
     $conversation = InboxConversation::query()->sole();
     $message = InboxMessage::query()->sole();
@@ -94,7 +94,7 @@ test('a comment mention lands under the mentioning post', function () {
         ]),
     ]);
 
-    facebookMentionWebhook(['item' => 'comment', 'comment_id' => 'post-7_c1']);
+    dispatchFacebookMentionWebhook(['item' => 'comment', 'comment_id' => 'post-7_c1']);
 
     $conversation = InboxConversation::query()->sole();
     $message = InboxMessage::query()->sole();
@@ -119,17 +119,17 @@ test('a comment mention in a reply keeps its top-level comment', function () {
         ]),
     ]);
 
-    facebookMentionWebhook(['item' => 'comment', 'comment_id' => 'post-7_c2']);
+    dispatchFacebookMentionWebhook(['item' => 'comment', 'comment_id' => 'post-7_c2']);
 
     expect(InboxMessage::query()->sole()->reply_target)->toEqual(new FacebookReplyTarget('post-7_c1'));
 });
 
 test('removing, deleting or hiding a mention removes it', function (string $verb) {
     Http::fake(["{$this->graph}/user-9_post-7*" => Http::response(facebookMentioningPost())]);
-    facebookMentionWebhook([]);
+    dispatchFacebookMentionWebhook([]);
     Http::preventStrayRequests();
 
-    facebookMentionWebhook(['verb' => $verb]);
+    dispatchFacebookMentionWebhook(['verb' => $verb]);
 
     expect(InboxMessage::query()->sole()->removed_at)->not->toBeNull();
 })->with(['remove', 'delete', 'hide']);
@@ -139,8 +139,8 @@ test('an edited mention updates its body', function () {
         ->push(facebookMentioningPost())
         ->push(facebookMentioningPost(['message' => 'Still loving @Acme']));
 
-    facebookMentionWebhook([]);
-    facebookMentionWebhook(['verb' => 'edited']);
+    dispatchFacebookMentionWebhook([]);
+    dispatchFacebookMentionWebhook(['verb' => 'edited']);
 
     expect(InboxMessage::query()->sole()->body)->toBe('Still loving @Acme');
 });
@@ -148,7 +148,7 @@ test('an edited mention updates its body', function () {
 test('a mention that cannot be read is dropped', function () {
     Http::fake(["{$this->graph}/*" => Http::response(['error' => ['code' => 10, 'message' => 'no permission']], 400)]);
 
-    facebookMentionWebhook([]);
+    dispatchFacebookMentionWebhook([]);
 
     expect(InboxMessage::query()->exists())->toBeFalse();
 });
@@ -162,7 +162,7 @@ test('a post mention on a profile is found on the tagged posts and stored under 
         "{$this->graph}/*" => Http::response(['error' => ['code' => 10, 'message' => 'requires pages_read_engagement or Page Public Content Access']], 400),
     ]);
 
-    facebookMentionWebhook(['post_id' => 'app-scoped-9_post-7']);
+    dispatchFacebookMentionWebhook(['post_id' => 'app-scoped-9_post-7']);
 
     $message = InboxMessage::query()->sole();
 
@@ -178,7 +178,7 @@ test('the webhook and the tagged poll store the same mention once', function () 
         "{$this->graph}/*" => Http::response(['error' => ['code' => 10, 'message' => 'no permission']], 400),
     ]);
 
-    facebookMentionWebhook(['post_id' => 'app-scoped-9_post-7']);
+    dispatchFacebookMentionWebhook(['post_id' => 'app-scoped-9_post-7']);
     $polled = $this->driver->poll($this->account, ConversationKind::Mention, null, now()->subDays(30)->toImmutable())->messages;
     collect($polled)->each(fn (IncomingMessage $message) => UpsertInboxMessage::execute($this->account, $message));
 
@@ -191,7 +191,7 @@ test('a removal under the app-scoped id removes the mention stored under the tag
     $other = InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_message_id' => 'user-9-real_post-77', 'platform_message_hash' => PlatformIdHash::of('user-9-real_post-77')]);
     Http::preventStrayRequests();
 
-    facebookMentionWebhook(['post_id' => 'app-scoped-9_post-7', 'verb' => 'remove']);
+    dispatchFacebookMentionWebhook(['post_id' => 'app-scoped-9_post-7', 'verb' => 'remove']);
 
     expect($mention->fresh()->removed_at)->not->toBeNull()
         ->and($other->fresh()->removed_at)->toBeNull();
@@ -207,7 +207,7 @@ test('a comment mention whose post cannot be read still lands, named by its post
         "{$this->graph}/*" => Http::response(['error' => ['code' => 10, 'message' => 'no permission']], 400),
     ]);
 
-    facebookMentionWebhook(['post_id' => 'app-scoped-9_post-7', 'item' => 'comment', 'comment_id' => 'post-7_c1']);
+    dispatchFacebookMentionWebhook(['post_id' => 'app-scoped-9_post-7', 'item' => 'comment', 'comment_id' => 'post-7_c1']);
 
     $message = InboxMessage::query()->sole();
 
@@ -224,22 +224,22 @@ test('a mention on the page own post is left to the feed comments', function () 
         "{$this->graph}/post-1_c1*" => Http::response(['id' => 'post-1_c1', 'message' => '@Acme', 'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')]),
     ]);
 
-    facebookMentionWebhook(['post_id' => 'page-1_post-1', 'item' => 'comment', 'comment_id' => 'post-1_c1']);
+    dispatchFacebookMentionWebhook(['post_id' => 'page-1_post-1', 'item' => 'comment', 'comment_id' => 'post-1_c1']);
 
     expect(InboxMessage::query()->exists())->toBeFalse();
     Http::assertNothingSent();
 });
 
-test('a mention webhook makes no request while the inbox is off', function () {
-    switchInbox(false);
+test('a mention webhook makes no request while the inbox is disabled', function () {
+    setInboxNetworksEnabled(false);
     Http::preventStrayRequests();
 
-    facebookMentionWebhook([]);
+    dispatchFacebookMentionWebhook([]);
 
     expect(InboxMessage::query()->exists())->toBeFalse();
 });
 
-test('the mention field is relevant', function () {
+test('a page webhook with a mention field is relevant to the inbox', function () {
     expect(HandleMetaWebhook::isRelevant(['object' => 'page', 'entry' => [['id' => 'page-1', 'changes' => [['field' => 'mention', 'value' => ['post_id' => 'x']]]]]]))->toBeTrue();
 });
 
@@ -257,7 +257,7 @@ test('the poll reads tagged posts inside the window', function () {
         ->and($result->messages[0]->subject->text)->toBe('Loving @Acme today')
         ->and($result->messages[0]->platformCreatedAt->toIso8601String())->toBe(now()->subDay()->toIso8601String())
         ->and($result->isPartial())->toBeFalse()
-        ->and($result->cursor)->toBe(inboxWatermark(now()->subDay()));
+        ->and($result->cursor)->toBe(inboxWatermarkCursor(now()->subDay()));
     Http::assertSentCount(1);
     Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), "{$this->graph}/page-1/tagged")
         && str_contains((string) data_get($request->data(), 'fields'), 'tagged_time'));
@@ -313,7 +313,7 @@ test('replying to a post mention comments on the post', function () {
         "{$this->graph}/user-9_post-7/comments" => Http::response(['id' => 'post-7_c9']),
         "{$this->graph}/user-9_post-7*" => Http::response(facebookMentioningPost()),
     ]);
-    facebookMentionWebhook([]);
+    dispatchFacebookMentionWebhook([]);
 
     $sent = $this->driver->reply($this->account, InboxMessage::query()->sole(), 'Thanks!');
 
@@ -329,7 +329,7 @@ test('replying to a comment mention answers its top-level comment', function (ar
         "{$this->graph}/user-9_post-7*" => Http::response(facebookMentioningPost()),
         "{$this->graph}/post-7_c2*" => Http::response(['id' => 'post-7_c2', 'message' => '@Acme?', 'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO'), 'parent' => $parent]),
     ]);
-    facebookMentionWebhook(['item' => 'comment', 'comment_id' => 'post-7_c2']);
+    dispatchFacebookMentionWebhook(['item' => 'comment', 'comment_id' => 'post-7_c2']);
 
     expect($this->driver->reply($this->account, InboxMessage::query()->sole(), 'Hi!')->platformMessageId)->toBe('reply-1');
     Http::assertSent(fn (Request $request): bool => $request->url() === "{$this->graph}/{$target}/comments" && $request['message'] === 'Hi!');
@@ -343,7 +343,7 @@ test('a reply under a stored mention answers the mention', function () {
         "{$this->graph}/user-9_post-7/comments" => Http::response(['id' => 'reply-2']),
         "{$this->graph}/user-9_post-7*" => Http::response(facebookMentioningPost()),
     ]);
-    facebookMentionWebhook([]);
+    dispatchFacebookMentionWebhook([]);
     $mention = InboxMessage::query()->sole();
     $child = UpsertInboxMessage::execute($this->account, new IncomingMessage(
         kind: ConversationKind::Comment,
@@ -383,7 +383,7 @@ test('a mention whose post read is rate limited or down retries the delivery and
     Sleep::fake();
     Http::fake(["{$this->graph}/user-9_post-7*" => Http::response($body, $status)]);
 
-    expect(fn () => facebookMentionWebhook([]))->toThrow(PlatformUnavailableException::class)
+    expect(fn () => dispatchFacebookMentionWebhook([]))->toThrow(PlatformUnavailableException::class)
         ->and(InboxMessage::query()->exists())->toBeFalse()
         ->and($this->account->fresh()->status)->toBe(Status::Connected);
 })->with([
@@ -395,7 +395,7 @@ test('a mention whose post read is rate limited or down retries the delivery and
 test('a mention whose post read refuses the token marks the channel expired and stores nothing', function () {
     Http::fake(["{$this->graph}/user-9_post-7*" => Http::response(['error' => ['code' => 190, 'message' => 'Error validating access token']], 400)]);
 
-    facebookMentionWebhook([]);
+    dispatchFacebookMentionWebhook([]);
 
     expect(InboxMessage::query()->exists())->toBeFalse()
         ->and($this->account->fresh()->status)->toBe(Status::TokenExpired);

@@ -57,7 +57,7 @@ test('a scope the connect always asks for is required, alone or as one of a requ
 });
 
 test('lists the inbox scopes, which only accounts with the inbox are asked for', function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
 
     $scopes = collect(adminNetworkPermissions(Platform::Instagram)['scopes']);
 

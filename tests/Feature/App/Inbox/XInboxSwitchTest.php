@@ -31,7 +31,7 @@ beforeEach(function (): void {
 
 function fakeXInboxDriver(): void
 {
-    switchInboxOnlyOn(Platform::X);
+    enableInboxOnlyFor(Platform::X);
     $driver = Mockery::mock(InboxDriver::class);
     $driver->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]);
     test()->partialMock(InboxDrivers::class)->shouldReceive('forPlatform')->andReturn($driver);
@@ -71,7 +71,7 @@ test('turning the inbox on or off is captured as its own event with the channel 
     'off' => [XChannelSwitchEvent::InboxDisabled, 'x_inbox.disabled'],
 ]);
 
-test('a member cannot', function () {
+test('a workspace admin who is not the owner cannot turn the X inbox on', function () {
     $admin = workspaceMember($this->workspace, 'admin');
 
     $this->actingAs($admin)
@@ -167,7 +167,7 @@ test('turning it on clears the cursors of that channel only', function () {
 });
 
 test('the channel settings page tells the owner the switch', function () {
-    switchInboxOnlyOn(Platform::X);
+    enableInboxOnlyFor(Platform::X);
 
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $this->channel))
@@ -186,7 +186,7 @@ test('the channel settings page does not offer the switch to a workspace admin',
 });
 
 test('the X inbox is not available with every X switch off', function () {
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
 
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $this->channel))
@@ -194,7 +194,7 @@ test('the X inbox is not available with every X switch off', function () {
 });
 
 test('the X inbox is not available on a channel that is not X', function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $linkedin = SocialAccount::factory()->linkedin()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->owner)
@@ -204,7 +204,7 @@ test('the X inbox is not available on a channel that is not X', function () {
 
 test('the channel settings page offers no X inbox switch with the wallet off', function () {
     config()->set('trypost.wallet.enabled', false);
-    switchInboxOnlyOn(Platform::X);
+    enableInboxOnlyFor(Platform::X);
 
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $this->channel))

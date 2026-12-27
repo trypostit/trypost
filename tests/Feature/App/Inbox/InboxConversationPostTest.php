@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->account = SocialAccount::factory()->bluesky()->create(['platform_user_id' => 'did:plc:me']);
     $this->user = $this->account->workspace->owner;
     $this->user->update(['current_workspace_id' => $this->account->workspace_id]);
@@ -60,7 +60,7 @@ function inboxCommentOn(string $subjectId, ?string $remoteId, string $id = 'c1')
 test('a comment is linked to the post of its channel, published through TryPost or imported', function (string $state, Origin $origin) {
     $post = Post::factory()->forAccount($this->account)->{$state}()->create(['platform_post_id' => 'root1']);
 
-    UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
+    UpsertInboxMessage::execute($this->account, incomingComment('c1'));
 
     expect(InboxConversation::query()->sole()->post_id)->toBe($post->id)
         ->and($post->fresh()->origin)->toBe($origin);
@@ -89,13 +89,13 @@ test('each network links by the id its posts store', function (string $platform,
 test("another channel's post with the same id is never linked", function () {
     Post::factory()->forAccount(SocialAccount::factory()->bluesky()->create())->published()->create(['platform_post_id' => 'root1']);
 
-    UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
+    UpsertInboxMessage::execute($this->account, incomingComment('c1'));
 
     expect(InboxConversation::query()->sole()->post_id)->toBeNull();
 });
 
 test('a post published or imported after its comments links them', function (string $state) {
-    UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
+    UpsertInboxMessage::execute($this->account, incomingComment('c1'));
     expect(InboxConversation::query()->sole()->post_id)->toBeNull();
 
     $post = Post::factory()->forAccount($this->account)->{$state}()->create(['platform_post_id' => 'root1']);
@@ -104,7 +104,7 @@ test('a post published or imported after its comments links them', function (str
 })->with(['published', 'imported']);
 
 test('a post that learns its id when it is published links its comments', function () {
-    UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
+    UpsertInboxMessage::execute($this->account, incomingComment('c1'));
     $post = Post::factory()->forAccount($this->account)->publishing()->create();
 
     $post->markPublicationPublished('root1', 'https://bsky.app/profile/me/post/root1');
@@ -114,7 +114,7 @@ test('a post that learns its id when it is published links its comments', functi
 
 test('linking a later post never moves a linked conversation', function () {
     $first = Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => 'root1']);
-    UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
+    UpsertInboxMessage::execute($this->account, incomingComment('c1'));
 
     Post::factory()->forAccount($this->account)->imported()->create(['platform_post_id' => 'root1']);
 
@@ -123,7 +123,7 @@ test('linking a later post never moves a linked conversation', function () {
 
 test('deleting the post unlinks its conversation', function () {
     $post = Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => 'root1']);
-    UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
+    UpsertInboxMessage::execute($this->account, incomingComment('c1'));
 
     $post->delete();
 
@@ -135,15 +135,15 @@ test('a direct message conversation is never linked to a post', function () {
     fakeDirectMessageDriver();
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'igsid-1']);
 
-    UpsertInboxMessage::execute($account, inboxDirectIncoming('d1'));
+    UpsertInboxMessage::execute($account, incomingDirectMessage('d1'));
 
     expect(InboxConversation::query()->sole()->post_id)->toBeNull();
 });
 
 test('a reply sent from the inbox is a TryPost message and an imported reply is a network one', function () {
     Queue::fake([SendOutboundInboxMessage::class]);
-    $comment = UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
-    $imported = UpsertInboxMessage::execute($this->account, inboxIncoming('r1', 'c1', MessageDirection::Outbound));
+    $comment = UpsertInboxMessage::execute($this->account, incomingComment('c1'));
+    $imported = UpsertInboxMessage::execute($this->account, incomingComment('r1', 'c1', MessageDirection::Outbound));
 
     $reply = ReplyToInboxMessage::execute($comment, $this->user, 'Thanks!');
 
@@ -153,7 +153,7 @@ test('a reply sent from the inbox is a TryPost message and an imported reply is 
 });
 
 test('an imported echo of a reply sent from the inbox keeps the TryPost origin', function () {
-    $comment = UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
+    $comment = UpsertInboxMessage::execute($this->account, incomingComment('c1'));
     $reply = InboxMessage::factory()->sentFromTryPost()->for($comment->conversation, 'conversation')->create([
         'parent_id' => $comment->id,
         'root_id' => $comment->id,
@@ -162,7 +162,7 @@ test('an imported echo of a reply sent from the inbox keeps the TryPost origin',
         'sent_by_user_id' => $this->user->id,
     ]);
 
-    UpsertInboxMessage::execute($this->account, inboxIncoming('r1', 'c1', MessageDirection::Outbound));
+    UpsertInboxMessage::execute($this->account, incomingComment('r1', 'c1', MessageDirection::Outbound));
 
     expect($reply->fresh()->origin)->toBe(Origin::TryPost);
 });
@@ -171,7 +171,7 @@ test('a direct message sent from the inbox is a TryPost message', function () {
     Queue::fake([SendOutboundInboxMessage::class]);
     fakeDirectMessageDriver();
     $account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
-    UpsertInboxMessage::execute($account, inboxDirectIncoming('d1', at: now()->subHour()));
+    UpsertInboxMessage::execute($account, incomingDirectMessage('d1', at: now()->subHour()));
 
     $message = SendInboxDirectMessage::execute(InboxConversation::query()->sole(), $account->workspace->owner, 'Hello');
 
@@ -245,7 +245,7 @@ test('the inbox pages carry the linked post without a query per conversation', f
 
 test('a failing link to the inbox never stops a post from being published', function () {
     Exceptions::fake();
-    UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
+    UpsertInboxMessage::execute($this->account, incomingComment('c1'));
     $post = Post::factory()->forAccount($this->account)->publishing()->create();
     DB::listen(function (QueryExecuted $query): void {
         if (str_starts_with($query->sql, 'update') && str_contains($query->sql, 'inbox_conversations')) {

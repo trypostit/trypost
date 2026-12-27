@@ -15,7 +15,7 @@ use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->travelTo(inboxTime('15:00', 2));
     $this->conversation = InboxConversation::factory()->create();
     $this->account = $this->conversation->socialAccount;
@@ -250,7 +250,7 @@ test('the api returns the score and refuses a channel of another workspace', fun
         ->assertJsonValidationErrors('channels.0');
 
     useInboxFeatureClass();
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
 
     $this->withHeaders(parityApi($token))->getJson(route('api.inbox.score.show'))->assertForbidden();
 });

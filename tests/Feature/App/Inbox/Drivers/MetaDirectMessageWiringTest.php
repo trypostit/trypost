@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     Http::fake(['*' => Http::response([])]);
     $this->instagram = SocialAccount::factory()->instagram()->create([
         'meta' => ['ig_user_id' => 'ig-me'],
@@ -40,14 +40,14 @@ beforeEach(function () {
     ]]];
 });
 
-test('every Meta driver sends DMs', function (Platform $platform) {
+test('every Meta driver sends direct messages', function (Platform $platform) {
     $driver = app(InboxDrivers::class)->forPlatform($platform);
 
     expect($driver)->toBeInstanceOf(DirectMessageDriver::class)
         ->and($driver->conversationKinds())->toContain(ConversationKind::DirectMessage);
 })->with([Platform::Instagram, Platform::InstagramFacebook, Platform::Facebook]);
 
-test('a messaging webhook event lands as a DM and its echo as outbound', function () {
+test('a messaging webhook event lands as a direct message and its echo as outbound', function () {
     expect(HandleMetaWebhook::isRelevant($this->messaging))->toBeTrue();
 
     HandleMetaWebhook::dispatchSync($this->messaging);
@@ -105,15 +105,15 @@ test('a Messenger event reaches the Page', function () {
         ->platform_conversation_id->toBe('psid-1');
 });
 
-test('messaging events are ignored while the inbox is off or the scope is missing', function () {
-    switchInbox(false);
+test('messaging events are ignored while the inbox is disabled or the scope is missing', function () {
+    setInboxNetworksEnabled(false);
     Http::fake();
 
     HandleMetaWebhook::dispatchSync($this->messaging);
     expect(InboxConversation::query()->exists())->toBeFalse();
     Http::assertNothingSent();
 
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->instagram->update(['scopes' => ['instagram_business_basic', 'instagram_business_manage_comments']]);
 
     HandleMetaWebhook::dispatchSync($this->messaging);
@@ -121,17 +121,17 @@ test('messaging events are ignored while the inbox is off or the scope is missin
     Http::assertNothingSent();
 });
 
-test('the connect flow asks for DM scopes only while the inbox is on', function (string $route, string $network, string $scope) {
+test('the connect flow asks for direct message scopes only while the inbox is enabled', function (string $route, string $network, string $scope) {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $user->update(['current_workspace_id' => $workspace->id]);
     $workspace->members()->attach($user->id, membershipPivot('member'));
     $location = fn (): string => urldecode((string) $this->actingAs($user)->get(route($route))->headers->get('Location'));
 
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
     expect($location())->not->toContain($scope);
 
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     expect($location())->toContain($scope);
 })->with([
     'instagram' => ['app.social.instagram.connect', 'instagram', 'instagram_business_manage_messages'],
@@ -139,7 +139,7 @@ test('the connect flow asks for DM scopes only while the inbox is on', function 
     'facebook' => ['app.social.facebook.connect', 'facebook', 'pages_messaging'],
 ]);
 
-test('the webhook subscription adds the message fields once DMs are granted', function () {
+test('the webhook subscription adds the message fields once direct messages are granted', function () {
     $graph = config('trypost.platforms.facebook.graph_api');
     $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     Http::fake([
@@ -180,11 +180,11 @@ test('a Page subscription keeps the fields the app already has there', function 
     'instagram via facebook keeps the Page messages' => [Platform::InstagramFacebook, ['messages', 'message_echoes'], 'messages,message_echoes,feed'],
 ]);
 
-test('the webhook subscription leaves the message fields out while the Messages tab is off, even when DMs are granted', function () {
+test('the webhook subscription leaves the message fields out while the Messages tab is off, even when direct messages are granted', function () {
     $graph = config('trypost.platforms.facebook.graph_api');
     $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     $page->update(['scopes' => [...$page->scopes, 'pages_messaging']]);
-    switchInboxOnlyOn(Platform::Facebook, InboxTab::Comments, InboxTab::Mentions);
+    enableInboxOnlyFor(Platform::Facebook, InboxTab::Comments, InboxTab::Mentions);
     Http::fake(["{$graph}/page-1/subscribed_apps" => Http::response(['success' => true])]);
 
     (new SubscribeInboxWebhooks($page->id))->handle();

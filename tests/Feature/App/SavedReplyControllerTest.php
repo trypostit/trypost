@@ -9,7 +9,7 @@ use App\Models\Workspace;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id, 'account_id' => $this->user->account_id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
@@ -154,9 +154,9 @@ test('a member who publishes directly manages saved replies', function () {
     $this->actingAs($member)->postJson(route('app.saved-replies.store'), ['name' => 'X', 'content' => 'Y'])->assertCreated();
 });
 
-test('saved replies are refused while the inbox is off', function () {
+test('saved replies are refused while the inbox is disabled', function () {
     useInboxFeatureClass();
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
     $savedReply = SavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)->get(route('app.saved-replies.index'))->assertForbidden();

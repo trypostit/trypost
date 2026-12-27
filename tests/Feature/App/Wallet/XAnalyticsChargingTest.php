@@ -362,7 +362,7 @@ test('a balance of exactly one read pays it down to zero, and the next read is s
 });
 
 test('a post the inbox already paid for today is not charged again by its metrics read', function (): void {
-    switchInboxOnlyOn(Platform::X);
+    enableInboxOnlyFor(Platform::X);
     $this->channel->forceFill(['x_inbox_enabled_at' => now()->subHour()])->save();
     $tweet = ['id' => '2117330256323379666', 'text' => '@example hi', 'author_id' => '9', 'conversation_id' => '2117330256323379666', 'created_at' => now()->subMinutes(5)->toIso8601ZuluString()];
     Http::fake([
@@ -382,7 +382,7 @@ test('a post the inbox already paid for today is not charged again by its metric
 });
 
 test('a post its metrics read already paid for today is not charged again by the inbox', function (): void {
-    switchInboxOnlyOn(Platform::X);
+    enableInboxOnlyFor(Platform::X);
     $this->channel->forceFill(['x_inbox_enabled_at' => now()->subHour()])->save();
     $tweet = ['id' => '2117330256323379666', 'text' => '@example hi', 'author_id' => '9', 'conversation_id' => '2117330256323379666', 'created_at' => now()->subMinutes(5)->toIso8601ZuluString()];
     Http::fake([
@@ -465,7 +465,7 @@ test('a post discovery returned today is not charged again when the inbox reads 
  */
 function xInboxReadsRootAndDiscoveryReturnsIt(SocialAccount $channel, array $root): void
 {
-    switchInboxOnlyOn(Platform::X);
+    enableInboxOnlyFor(Platform::X);
     $channel->forceFill(['x_inbox_enabled_at' => now()->subHour()])->save();
     $reply = ['id' => '2900000000000000001', 'text' => '@example nice', 'author_id' => '9', 'conversation_id' => $root['id'], 'in_reply_to_user_id' => $channel->platform_user_id, 'created_at' => now()->subMinute()->toIso8601ZuluString()];
     Http::fake([

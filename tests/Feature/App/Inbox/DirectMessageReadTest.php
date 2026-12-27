@@ -22,19 +22,19 @@ use Illuminate\Support\Facades\Storage;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->travelTo(inboxTime('12:00'));
     fakeDirectMessageDriver();
     $this->account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
     $this->workspace = $this->account->workspace;
     $this->owner = $this->workspace->owner;
     $this->owner->update(['current_workspace_id' => $this->workspace->id]);
-    UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1', at: inboxTime('10:00')));
+    UpsertInboxMessage::execute($this->account, incomingComment('c1'));
+    UpsertInboxMessage::execute($this->account, incomingDirectMessage('m1', at: inboxTime('10:00')));
     $this->dm = InboxConversation::query()->where('kind', 'direct_message')->sole();
 });
 
-test('the Messages tab lists DM conversations with their latest message and thread', function () {
+test('the Messages tab lists direct message conversations with their latest message and thread', function () {
     $this->actingAs($this->owner)
         ->get(route('app.inbox.index', ['tab' => 'messages']))
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -57,7 +57,7 @@ test('the Messages tab lists DM conversations with their latest message and thre
             ->whereNot('conversations.data.0.id', $this->dm->id));
 });
 
-test('a DM link opens the Messages tab', function () {
+test('a direct message link opens the Messages tab', function () {
     $this->actingAs($this->owner)
         ->get(route('app.inbox.conversations.show', $this->dm))
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -72,7 +72,7 @@ test('open counts are split by tab and the badge sums them', function () {
         ->and(CountOpenInboxMessages::forSidebar($this->workspace)['total'])->toBe(2);
 });
 
-test('the Messages tab and DM channel fields appear while the inbox is on', function () {
+test('the Messages tab and direct message channel fields appear while the inbox is enabled', function () {
     $this->actingAs($this->owner)
         ->get(route('app.inbox.index'))
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -80,7 +80,7 @@ test('the Messages tab and DM channel fields appear while the inbox is on', func
             ->where('inboxChannels.0.direct_messages', ['has_access' => true, 'max_length' => 1000, 'unit' => 'bytes']));
 });
 
-test('resolving all comments never resolves DMs', function () {
+test('resolving all comments never resolves direct messages', function () {
     ResolveInboxMessages::all($this->workspace, $this->owner, InboxTab::Comments, ChannelSelection::every());
 
     expect($this->dm->fresh()->open_count)->toBe(1);
@@ -90,7 +90,7 @@ test('resolving all comments never resolves DMs', function () {
     expect($this->dm->fresh()->open_count)->toBe(0);
 });
 
-test('a member of another workspace cannot read a DM', function () {
+test('a member of another workspace cannot read a direct message', function () {
     $outsider = User::factory()->create();
     $other = Workspace::factory()->create(['user_id' => $outsider->id]);
     $other->members()->attach($outsider->id, membershipPivot('admin'));
@@ -99,7 +99,7 @@ test('a member of another workspace cannot read a DM', function () {
     $this->actingAs($outsider)->get(route('app.inbox.conversations.show', $this->dm))->assertNotFound();
 });
 
-test('a member who needs approval reads DMs but cannot send', function () {
+test('a member who needs approval reads direct messages but cannot send', function () {
     $member = workspaceMember($this->workspace, 'approval');
 
     expect($member->can('view', $this->dm))->toBeTrue()
@@ -108,20 +108,20 @@ test('a member who needs approval reads DMs but cannot send', function () {
         ->and($this->owner->can('sendDirectMessage', InboxConversation::query()->where('kind', 'comment')->sole()))->toBeFalse();
 });
 
-test('disconnecting a channel deletes its DMs', function () {
+test('disconnecting a channel deletes its direct messages', function () {
     DeleteChannelInbox::forAccount($this->account);
 
     expect(InboxConversation::query()->exists())->toBeFalse();
 });
 
-test('the web list view sends the Messages tab to the conversation view', function () {
+test('the web list view redirects the Messages tab to the conversation view', function () {
     $this->actingAs($this->owner)
         ->get(route('app.inbox.list.index', ['tab' => 'messages']))
         ->assertRedirect(route('app.inbox.index', ['tab' => 'messages']));
 });
 
-test('undoing a resolve reopens the whole DM conversation', function () {
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m2', at: inboxTime('10:05')));
+test('undoing a resolve reopens the whole direct message conversation', function () {
+    UpsertInboxMessage::execute($this->account, incomingDirectMessage('m2', at: inboxTime('10:05')));
     ResolveInboxMessages::conversation($this->owner, $this->dm);
 
     expect($this->dm->fresh()->open_count)->toBe(0);
@@ -131,13 +131,13 @@ test('undoing a resolve reopens the whole DM conversation', function () {
     expect($this->dm->fresh()->open_count)->toBe(2);
 });
 
-test('a DM shows it cannot be sent to a member who needs approval', function () {
+test('a member who needs approval sees a direct message conversation they cannot send to', function () {
     $this->actingAs(workspaceMember($this->workspace, 'approval'))
         ->get(route('app.inbox.index', ['tab' => 'messages']))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('conversations.data.0.can_send_message', false));
 });
 
-test('a DM of a channel that needs to be reconnected cannot be sent', function () {
+test('a direct message conversation of a channel that needs reconnecting takes no new message', function () {
     $this->account->update(['status' => Status::TokenExpired]);
 
     $this->actingAs($this->owner)
@@ -145,9 +145,9 @@ test('a DM of a channel that needs to be reconnected cannot be sent', function (
         ->assertInertia(fn (AssertableInertia $page) => $page->where('conversations.data.0.can_send_message', false));
 });
 
-test('every inbound message of a DM shows the participant picture, read once per request', function () {
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m2', at: inboxTime('10:05')));
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m3', at: inboxTime('10:10')));
+test('every inbound message of a direct message shows the participant picture, read once per request', function () {
+    UpsertInboxMessage::execute($this->account, incomingDirectMessage('m2', at: inboxTime('10:05')));
+    UpsertInboxMessage::execute($this->account, incomingDirectMessage('m3', at: inboxTime('10:10')));
     $this->dm->forceFill(['participant_avatar_path' => 'inbox/ana.jpg'])->save();
     InboxMessage::query()->where('platform_message_id', 'm2')->update(['author_avatar_path' => 'inbox/old-copy.jpg']);
     $conversationReads = 0;
@@ -168,8 +168,8 @@ test('every inbound message of a DM shows the participant picture, read once per
     expect($conversationReads)->toBeLessThanOrEqual(2);
 });
 
-test('an inbound DM stores no picture of its own', function () {
-    $incoming = inboxDirectIncoming('m9', at: inboxTime('11:00'));
+test('an inbound direct message stores no picture of its own', function () {
+    $incoming = incomingDirectMessage('m9', at: inboxTime('11:00'));
     UpsertInboxMessage::execute($this->account, new IncomingMessage(...[...get_object_vars($incoming), 'authorAvatarUrl' => 'https://cdn.example/ana.jpg']));
 
     $message = InboxMessage::query()->where('platform_message_id', 'm9')->sole();
@@ -178,10 +178,10 @@ test('an inbound DM stores no picture of its own', function () {
         ->and(data_get($message->media_storage, 'pending'))->toBeEmpty();
 });
 
-test('the open DM thread pages under its own page name, newest first', function () {
+test('the open direct message thread pages under its own page name, newest first', function () {
     config(['app.pagination.default' => 2]);
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m2', at: inboxTime('10:05')));
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m3', at: inboxTime('10:10')));
+    UpsertInboxMessage::execute($this->account, incomingDirectMessage('m2', at: inboxTime('10:05')));
+    UpsertInboxMessage::execute($this->account, incomingDirectMessage('m3', at: inboxTime('10:10')));
     $ids = InboxMessage::query()->where('inbox_conversation_id', $this->dm->id)->pluck('id', 'platform_message_id');
 
     $this->actingAs($this->owner)

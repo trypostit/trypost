@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
     $this->account = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id]);
 
@@ -168,12 +168,12 @@ test('a post of another workspace is never opened', function () {
             ->where('isConversationOpened', false));
 });
 
-test('all posts only applies to by post', function () {
+test('the list view ignores all posts and keeps to commented posts', function () {
     $this->actingAs($this->user)->get(route('app.inbox.list.index', ['posts' => 'all']))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('filters.posts', 'commented'));
 });
 
-test('a bad posts value is refused on web, api and mcp', function () {
+test('an unknown posts value is refused on web, api and mcp', function () {
     $this->actingAs($this->user)->get(route('app.inbox.index', ['posts' => 'bogus']))->assertSessionHasErrors('posts');
     auth()->forgetGuards();
     $this->withHeaders(parityApi($this->token))->getJson(route('api.inbox.conversations.index', ['posts' => 'bogus']))->assertUnprocessable();

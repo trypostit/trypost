@@ -69,7 +69,7 @@ test('a mention that keeps failing is dropped from the mention backlog after fiv
     expect(collect(Exceptions::reported())->whereInstanceOf(MastodonPublishException::class))->toHaveCount(1);
 });
 
-test('a direct conversation that keeps failing is passed after five polls', function () {
+test('a direct conversation that keeps failing is skipped and the watermark moves past it after five polls', function () {
     Http::fake([
         "{$this->instance}/api/v1/conversations*" => Http::response([
             ['id' => 'c-1', 'accounts' => [['id' => '200', 'acct' => 'ana']], 'last_status' => ['id' => 's-1', 'created_at' => inboxTime('11:00')->toIso8601ZuluString('millisecond'), 'visibility' => 'direct']],

@@ -36,7 +36,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class, ImportExternalPostMedia::class]);
     $this->ig = config('trypost.platforms.instagram.graph_api');
     $this->account = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create([
@@ -47,7 +47,7 @@ beforeEach(function () {
     ]);
 });
 
-function postFirstWebhook(array $value = [], int $time = 1760600000): array
+function instagramCommentWebhook(array $value = [], int $time = 1760600000): array
 {
     return [
         'object' => 'instagram',
@@ -78,7 +78,7 @@ function fakeInstagramMediaRead(string $ig): void
     ])]);
 }
 
-function postFirstComment(string $id, string $postId = '18000000000000001', ?DiscoveredPublication $publication = null, ?CarbonImmutable $observedAt = null, string $body = 'Nice', bool $removed = false): IncomingMessage
+function incomingCommentOnPost(string $id, string $postId = '18000000000000001', ?DiscoveredPublication $publication = null, ?CarbonImmutable $observedAt = null, string $body = 'Nice', bool $removed = false): IncomingMessage
 {
     $subject = IncomingSubject::channelPostId($postId);
 
@@ -136,7 +136,7 @@ test('a polled comment on a post TryPost does not have imports the post it was l
 test('a webhook comment on a post TryPost does not have reads that post once, imports it and stores the comment', function () {
     fakeInstagramMediaRead($this->ig);
 
-    HandleMetaWebhook::dispatchSync(postFirstWebhook());
+    HandleMetaWebhook::dispatchSync(instagramCommentWebhook());
 
     $post = Post::query()->sole();
 
@@ -151,7 +151,7 @@ test('a comment waits instead of being stored while its post cannot be imported,
         ->push(['error' => ['code' => 100, 'error_subcode' => 33, 'message' => 'Unsupported get request.']], 400)]);
     Queue::fake([ImportInboxPost::class, ImportExternalPostMedia::class]);
 
-    HandleMetaWebhook::dispatchSync(postFirstWebhook());
+    HandleMetaWebhook::dispatchSync(instagramCommentWebhook());
 
     expect(InboxMessage::query()->count())->toBe(0)
         ->and(InboxConversation::query()->count())->toBe(0)
@@ -188,7 +188,7 @@ test('a comment stays waiting when storing it under its imported post fails', fu
         'platform_post_id' => '18000000000000001',
         'platform_post_hash' => PlatformIdHash::of('18000000000000001'),
         'platform_message_hash' => PlatformIdHash::of('c1'),
-        'incoming_message' => postFirstComment('c1')->toArray(),
+        'incoming_message' => incomingCommentOnPost('c1')->toArray(),
     ]);
     InboxMessage::creating(fn (): never => throw new RuntimeException('Storing failed.'));
 
@@ -200,12 +200,12 @@ test('a comment stays waiting when storing it under its imported post fails', fu
 
 test('a newer delivery of a waiting comment the import takes meanwhile still waits with the newer text', function () {
     Queue::fake([ImportInboxPost::class, ImportExternalPostMedia::class]);
-    UpsertInboxMessages::execute($this->account, [postFirstComment('c1', observedAt: CarbonImmutable::now()->subMinute(), body: 'First')]);
+    UpsertInboxMessages::execute($this->account, [incomingCommentOnPost('c1', observedAt: CarbonImmutable::now()->subMinute(), body: 'First')]);
     InboxPendingMessage::retrieved(function (InboxPendingMessage $pending): void {
         InboxPendingMessage::query()->whereKey($pending->getKey())->delete();
     });
 
-    UpsertInboxMessages::execute($this->account, [postFirstComment('c1', observedAt: CarbonImmutable::now(), body: 'Edited')]);
+    UpsertInboxMessages::execute($this->account, [incomingCommentOnPost('c1', observedAt: CarbonImmutable::now(), body: 'Edited')]);
 
     expect(InboxPendingMessage::query()->sole()->incomingMessage()->body)->toBe('Edited');
 });
@@ -267,7 +267,7 @@ test('a comment on a post TryPost published is linked to it, never imported as a
     $published = Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => '18000000000000001']);
     Http::preventStrayRequests();
 
-    UpsertInboxMessages::execute($this->account, [postFirstComment('c1')]);
+    UpsertInboxMessages::execute($this->account, [incomingCommentOnPost('c1')]);
 
     expect(Post::query()->count())->toBe(1)
         ->and(InboxMessage::query()->sole()->conversation->post_id)->toBe($published->id);
@@ -275,8 +275,8 @@ test('a comment on a post TryPost published is linked to it, never imported as a
 
 test('a webhook and then a poll of the same comment keep one message, and the reverse too', function (bool $webhookFirst) {
     Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => '18000000000000001']);
-    $webhook = postFirstComment('c1', observedAt: inboxTime('10:00:05', -1));
-    $poll = postFirstComment('c1');
+    $webhook = incomingCommentOnPost('c1', observedAt: inboxTime('10:00:05', -1));
+    $poll = incomingCommentOnPost('c1');
 
     UpsertInboxMessages::execute($this->account, [$webhookFirst ? $webhook : $poll]);
     UpsertInboxMessages::execute($this->account, [$webhookFirst ? $poll : $webhook]);
@@ -289,13 +289,13 @@ test('a delivery Meta retries keeps one message, also while it waits for its pos
     Queue::fake([ImportInboxPost::class, ImportExternalPostMedia::class]);
     fakeInstagramMediaRead($this->ig);
 
-    HandleMetaWebhook::dispatchSync(postFirstWebhook());
-    HandleMetaWebhook::dispatchSync(postFirstWebhook());
+    HandleMetaWebhook::dispatchSync(instagramCommentWebhook());
+    HandleMetaWebhook::dispatchSync(instagramCommentWebhook());
 
     expect(InboxPendingMessage::query()->count())->toBe(1);
 
     (new ImportInboxPost($this->account->id, '18000000000000001'))->handle();
-    HandleMetaWebhook::dispatchSync(postFirstWebhook());
+    HandleMetaWebhook::dispatchSync(instagramCommentWebhook());
 
     expect(InboxMessage::query()->count())->toBe(1)
         ->and(InboxPendingMessage::query()->count())->toBe(0);
@@ -304,12 +304,12 @@ test('a delivery Meta retries keeps one message, also while it waits for its pos
 test('an older delivery arriving after a newer one never overwrites it', function () {
     Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => '18000000000000001']);
 
-    UpsertInboxMessages::execute($this->account, [postFirstComment('c1', observedAt: inboxTime('12:00', -1), body: 'Edited twice')]);
-    UpsertInboxMessages::execute($this->account, [postFirstComment('c1', observedAt: inboxTime('11:00', -1), body: 'Edited once')]);
+    UpsertInboxMessages::execute($this->account, [incomingCommentOnPost('c1', observedAt: inboxTime('12:00', -1), body: 'Edited twice')]);
+    UpsertInboxMessages::execute($this->account, [incomingCommentOnPost('c1', observedAt: inboxTime('11:00', -1), body: 'Edited once')]);
 
     expect(InboxMessage::query()->sole()->body)->toBe('Edited twice');
 
-    UpsertInboxMessages::execute($this->account, [postFirstComment('c1', observedAt: inboxTime('13:00', -1), body: 'Edited three times')]);
+    UpsertInboxMessages::execute($this->account, [incomingCommentOnPost('c1', observedAt: inboxTime('13:00', -1), body: 'Edited three times')]);
 
     expect(InboxMessage::query()->sole()->body)->toBe('Edited three times');
 });
@@ -318,7 +318,7 @@ test('a removal that arrives before its comment leaves the comment removed when 
     Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => '18000000000000001']);
 
     RemoveInboxMessages::execute($this->account, ['c1']);
-    UpsertInboxMessages::execute($this->account, [postFirstComment('c1')]);
+    UpsertInboxMessages::execute($this->account, [incomingCommentOnPost('c1')]);
 
     expect(InboxMessage::query()->sole()->removed_at)->not->toBeNull()
         ->and(InboxConversation::query()->sole()->open_count)->toBe(0);
@@ -327,7 +327,7 @@ test('a removal that arrives before its comment leaves the comment removed when 
 test('a removal of a comment still waiting for its post drops it', function () {
     Queue::fake([ImportInboxPost::class, ImportExternalPostMedia::class]);
 
-    UpsertInboxMessages::execute($this->account, [postFirstComment('c1')]);
+    UpsertInboxMessages::execute($this->account, [incomingCommentOnPost('c1')]);
     RemoveInboxMessages::execute($this->account, ['c1']);
 
     expect(InboxPendingMessage::query()->count())->toBe(0);
@@ -336,9 +336,9 @@ test('a removal of a comment still waiting for its post drops it', function () {
 test('waiting comments are stored in time order once their post lands', function () {
     Queue::fake([ImportInboxPost::class, ImportExternalPostMedia::class]);
     $publication = new DiscoveredPublication('18000000000000001', inboxTime('10:00', -2), PublicationContentType::Image, excerpt: 'Launch day');
-    $reply = new IncomingMessage(...[...get_object_vars(postFirstComment('c2', publication: $publication)), 'platformParentId' => 'c1', 'platformCreatedAt' => inboxTime('11:00', -1)]);
+    $reply = new IncomingMessage(...[...get_object_vars(incomingCommentOnPost('c2', publication: $publication)), 'platformParentId' => 'c1', 'platformCreatedAt' => inboxTime('11:00', -1)]);
 
-    UpsertInboxMessages::execute($this->account, [$reply, postFirstComment('c1', publication: $publication)]);
+    UpsertInboxMessages::execute($this->account, [$reply, incomingCommentOnPost('c1', publication: $publication)]);
     (new ImportInboxPost($this->account->id, '18000000000000001'))->handle();
 
     $root = InboxMessage::query()->where('platform_message_id', 'c1')->sole();
@@ -351,7 +351,7 @@ test('a mention only a webhook delivers is stored at once, with no post', functi
     Http::preventStrayRequests();
     Http::fake(["{$this->ig}/18000000000000001*" => Http::response(['id' => '18000000000000001', 'owner' => ['id' => '17899999999999999']])]);
 
-    HandleMetaWebhook::dispatchSync(postFirstWebhook(['text' => '@brand look']));
+    HandleMetaWebhook::dispatchSync(instagramCommentWebhook(['text' => '@brand look']));
 
     $message = InboxMessage::query()->sole();
 
@@ -475,8 +475,8 @@ test('an older delivery of a waiting comment never overwrites the newer one, and
     Queue::fake([ImportInboxPost::class, ImportExternalPostMedia::class]);
     $publication = new DiscoveredPublication('18000000000000001', inboxTime('10:00', -2), PublicationContentType::Image, excerpt: 'Launch day');
 
-    UpsertInboxMessages::execute($this->account, [postFirstComment('c1', publication: $publication, observedAt: inboxTime('12:00', -1), body: 'Edited twice')]);
-    UpsertInboxMessages::execute($this->account, [postFirstComment('c1', publication: $publication, observedAt: inboxTime('11:00', -1), body: 'Edited once')]);
+    UpsertInboxMessages::execute($this->account, [incomingCommentOnPost('c1', publication: $publication, observedAt: inboxTime('12:00', -1), body: 'Edited twice')]);
+    UpsertInboxMessages::execute($this->account, [incomingCommentOnPost('c1', publication: $publication, observedAt: inboxTime('11:00', -1), body: 'Edited once')]);
 
     expect(InboxPendingMessage::query()->sole()->incomingMessage()->body)->toBe('Edited twice');
 
@@ -488,7 +488,7 @@ test('an older delivery of a waiting comment never overwrites the newer one, and
 test('several comments waiting on one post queue a single import of it', function () {
     Queue::fake([ImportInboxPost::class, ImportExternalPostMedia::class]);
 
-    UpsertInboxMessages::execute($this->account, [postFirstComment('c1'), postFirstComment('c2'), postFirstComment('c3', postId: '18000000000000002')]);
+    UpsertInboxMessages::execute($this->account, [incomingCommentOnPost('c1'), incomingCommentOnPost('c2'), incomingCommentOnPost('c3', postId: '18000000000000002')]);
 
     expect(InboxPendingMessage::query()->count())->toBe(3);
     Queue::assertPushed(ImportInboxPost::class, 2);
@@ -501,7 +501,7 @@ test('a comment that starts waiting while its post is imported is stored in the 
         'platform_post_id' => '18000000000000001',
         'platform_post_hash' => PlatformIdHash::of('18000000000000001'),
         'platform_message_hash' => PlatformIdHash::of($id),
-        'incoming_message' => postFirstComment($id)->toArray(),
+        'incoming_message' => incomingCommentOnPost($id)->toArray(),
     ]);
     $pending('c1');
     Http::fake(["{$this->ig}/18000000000000001*" => function () use ($pending) {
@@ -549,21 +549,21 @@ test('an import for a channel that is gone or with nothing waiting reads nothing
     expect(Post::query()->count())->toBe(0);
 })->with(['channel gone' => [true], 'nothing waiting' => [false]]);
 
-function postFirstPending(SocialAccount $account, string $postId, string $commentId): void
+function createPendingComment(SocialAccount $account, string $postId, string $commentId): void
 {
     InboxPendingMessage::factory()->create([
         'social_account_id' => $account->id,
         'platform_post_id' => $postId,
         'platform_post_hash' => PlatformIdHash::of($postId),
         'platform_message_hash' => PlatformIdHash::of($commentId),
-        'incoming_message' => postFirstComment($commentId, $postId)->toArray(),
+        'incoming_message' => incomingCommentOnPost($commentId, $postId)->toArray(),
     ]);
 }
 
 test('a comment on a Facebook video TryPost lacks reads that post by id and imports it with the video preview', function () {
     $graph = config('trypost.platforms.facebook.graph_api');
     $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
-    postFirstPending($page, 'page-1_post-9', 'fc1');
+    createPendingComment($page, 'page-1_post-9', 'fc1');
     Http::fake([
         "{$graph}/page-1_post-9*" => Http::response([
             'id' => 'page-1_post-9',
@@ -590,7 +590,7 @@ test('a comment on a Facebook video TryPost lacks reads that post by id and impo
 test('a comment on a Threads post TryPost lacks reads that post by id and imports it', function () {
     $graph = config('trypost.platforms.threads.graph_api');
     $threads = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-1', 'token_expires_at' => now()->addDays(30)]);
-    postFirstPending($threads, 'thread-9', 'tc1');
+    createPendingComment($threads, 'thread-9', 'tc1');
     Http::fake(["{$graph}/thread-9*" => Http::response([
         'id' => 'thread-9',
         'media_product_type' => 'THREADS',
@@ -612,7 +612,7 @@ test('a post the network answers without its id or time, or that another account
         'facebook' => SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]),
         'threads' => SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-1', 'token_expires_at' => now()->addDays(30)]),
     };
-    postFirstPending($account, 'post-9', 'c9');
+    createPendingComment($account, 'post-9', 'c9');
     $publishedAt = inboxTime('10:00', -2)->format('Y-m-d\TH:i:sO');
     Http::fake([config("trypost.platforms.{$platform}.graph_api").'/post-9*' => Http::response(array_map(fn (mixed $value): mixed => $value === 'published' ? $publishedAt : $value, $row))]);
     Exceptions::fake();

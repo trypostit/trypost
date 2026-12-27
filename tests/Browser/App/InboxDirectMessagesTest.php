@@ -19,13 +19,13 @@ use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
     Queue::fake();
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->account = SocialAccount::factory()->instagram()->create([
         'username' => 'brand',
         'token_expires_at' => null,
         'scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_insights', 'instagram_business_manage_comments', 'instagram_business_manage_messages'],
     ]);
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1', at: now()->subHour()));
+    UpsertInboxMessage::execute($this->account, incomingDirectMessage('m1', at: now()->subHour()));
     $this->dm = InboxConversation::query()->sole();
     $this->user = $this->account->workspace->owner;
     $this->user->update(['current_workspace_id' => $this->account->workspace_id]);
@@ -86,7 +86,7 @@ test('a closed window hides the composer', function () {
 });
 
 test('a conversation whose newest message was answered does not read as resolved by an older one', function () {
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m2', at: now()->subMinutes(10)));
+    UpsertInboxMessage::execute($this->account, incomingDirectMessage('m2', at: now()->subMinutes(10)));
     InboxMessage::query()->where('platform_message_id', 'm1')->sole()->forceFill(['resolved_at' => now()->subMinutes(30)])->save();
     InboxMessage::query()->where('platform_message_id', 'm2')->sole()->forceFill(['answered_at' => now()->subMinutes(5)])->save();
     RecountInboxConversation::execute($this->dm);
@@ -128,7 +128,7 @@ test('the bulk menu resolves every message', function () {
 
 test('older messages load when the thread scrolls up', function () {
     config()->set('app.pagination.default', 5);
-    collect(range(2, 9))->each(fn (int $minute) => UpsertInboxMessage::execute($this->account, inboxDirectIncoming("m{$minute}", at: now()->subMinutes(60 - $minute))));
+    collect(range(2, 9))->each(fn (int $minute) => UpsertInboxMessage::execute($this->account, incomingDirectMessage("m{$minute}", at: now()->subMinutes(60 - $minute))));
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
@@ -186,7 +186,7 @@ test('a participant picture that no longer loads falls back to the initial', fun
 });
 
 test('a conversation the person never wrote in shows the closed window', function () {
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('echo-1', MessageDirection::Outbound, now()->subMinutes(5), participant: 'igsid-echo'));
+    UpsertInboxMessage::execute($this->account, incomingDirectMessage('echo-1', MessageDirection::Outbound, now()->subMinutes(5), participant: 'igsid-echo'));
     $echoOnly = InboxConversation::query()->where('platform_conversation_id', 'igsid-echo')->sole();
 
     $page = visit(route('app.inbox.conversations.show', $echoOnly));
@@ -197,7 +197,7 @@ test('a conversation the person never wrote in shows the closed window', functio
 
 function createSecondDirectConversation(SocialAccount $account): InboxConversation
 {
-    UpsertInboxMessage::execute($account, inboxDirectIncoming('b1', at: now()->subMinutes(10), participant: 'igsid-2'));
+    UpsertInboxMessage::execute($account, incomingDirectMessage('b1', at: now()->subMinutes(10), participant: 'igsid-2'));
     $conversation = InboxConversation::query()->where('platform_conversation_id', 'igsid-2')->sole();
     $conversation->forceFill(['participant_name' => 'Bia Lima', 'participant_username' => 'bia.lima'])->save();
 
@@ -297,7 +297,7 @@ test('a messages channel that must be reconnected says its messages cannot show'
  */
 function storeDirectMessage(SocialAccount $account, string $id, int $minutesAgo, ?string $body, array $media = [], array $attributes = [], MessageDirection $direction = MessageDirection::Inbound, string $participant = 'igsid-1'): InboxMessage
 {
-    $message = UpsertInboxMessage::execute($account, inboxDirectIncoming($id, $direction, at: now()->subMinutes($minutesAgo), participant: $participant));
+    $message = UpsertInboxMessage::execute($account, incomingDirectMessage($id, $direction, at: now()->subMinutes($minutesAgo), participant: $participant));
     $message->forceFill(['body' => $body, 'media' => $media, ...$attributes])->save();
 
     return $message;
@@ -452,7 +452,7 @@ test('the open button names the network it opens the conversation on', function 
 });
 
 test('on desktop the conversation fills the pane with the header on top, the composer at the bottom and only the messages scrolling', function () {
-    collect(range(2, 24))->each(fn (int $minute) => UpsertInboxMessage::execute($this->account, inboxDirectIncoming("m{$minute}", direction: $minute % 3 === 0 ? MessageDirection::Outbound : MessageDirection::Inbound, at: now()->subMinutes(60 - $minute))));
+    collect(range(2, 24))->each(fn (int $minute) => UpsertInboxMessage::execute($this->account, incomingDirectMessage("m{$minute}", direction: $minute % 3 === 0 ? MessageDirection::Outbound : MessageDirection::Inbound, at: now()->subMinutes(60 - $minute))));
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
     waitForState($page, '@inbox-direct-message-messages', 'element.scrollHeight > element.clientHeight && element.scrollHeight - element.scrollTop - element.clientHeight < 2');
@@ -473,7 +473,7 @@ test('on desktop the conversation fills the pane with the header on top, the com
 });
 
 test('the newest message stays in view when the composer grows under it', function () {
-    collect(range(2, 24))->each(fn (int $minute) => UpsertInboxMessage::execute($this->account, inboxDirectIncoming("m{$minute}", at: now()->subMinutes(60 - $minute))));
+    collect(range(2, 24))->each(fn (int $minute) => UpsertInboxMessage::execute($this->account, incomingDirectMessage("m{$minute}", at: now()->subMinutes(60 - $minute))));
     $atBottom = 'element.scrollHeight > element.clientHeight && element.scrollHeight - element.scrollTop - element.clientHeight < 2';
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(1280, 800);
@@ -503,13 +503,13 @@ test('the conversation header names the person, the channel it came in on and la
 });
 
 test('a new conversation joins the top of the messages list on its own and the open one stays open', function () {
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m-second', at: now()->subHours(2), participant: 'igsid-2'));
+    UpsertInboxMessage::execute($this->account, incomingDirectMessage('m-second', at: now()->subHours(2), participant: 'igsid-2'));
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
     waitForState($page, "@inbox-direct-message-card-{$this->dm->id}", inViewport());
     waitForState($page, "@inbox-direct-message-card-{$this->dm->id}", "element.getAttribute('aria-current') === 'true'");
 
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m-fresh', at: now(), participant: 'igsid-3'));
+    UpsertInboxMessage::execute($this->account, incomingDirectMessage('m-fresh', at: now(), participant: 'igsid-3'));
     $fresh = InboxConversation::query()->where('platform_conversation_id', 'igsid-3')->sole();
     broadcastToPage($page, "workspace.{$this->account->workspace_id}", 'inbox.updated', ['conversation_id' => $fresh->id, 'kind' => 'direct_message', 'channel_id' => $this->account->id]);
 
@@ -523,7 +523,7 @@ test('a message that arrives in the open conversation shows in the thread on its
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
     waitForState($page, "@inbox-direct-message-card-{$this->dm->id}", "element.getAttribute('aria-current') === 'true'");
 
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m-arrived', at: now()->addMinute()));
+    UpsertInboxMessage::execute($this->account, incomingDirectMessage('m-arrived', at: now()->addMinute()));
     InboxMessage::query()->where('platform_message_id', 'm-arrived')->update(['body' => 'Are you there?']);
     broadcastToPage($page, "workspace.{$this->account->workspace_id}", 'inbox.updated', ['conversation_id' => $this->dm->id, 'kind' => 'direct_message', 'channel_id' => $this->account->id]);
 
@@ -591,7 +591,7 @@ test('a shared post that came without its link opens its picture in the lightbox
 
 test('resolving this conversation from the menu resolves only the open one', function () {
     $second = createSecondDirectConversation($this->account);
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1-again', at: now()->subMinutes(30)));
+    UpsertInboxMessage::execute($this->account, incomingDirectMessage('m1-again', at: now()->subMinutes(30)));
 
     $page = visit(route('app.inbox.conversations.show', $this->dm));
 
@@ -634,7 +634,7 @@ test('an attachment opens its link with its title, and one with an unsafe link i
 });
 
 test('a conversation card counts its open messages and turns into a check once resolved', function () {
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1-again', at: now()->subMinutes(30)));
+    UpsertInboxMessage::execute($this->account, incomingDirectMessage('m1-again', at: now()->subMinutes(30)));
 
     $page = visit(route('app.inbox.conversations.show', $this->dm));
 

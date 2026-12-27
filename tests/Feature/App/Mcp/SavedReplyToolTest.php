@@ -13,7 +13,7 @@ use App\Models\Workspace;
 use Illuminate\Testing\Fluent\AssertableJson;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id, 'account_id' => $this->user->account_id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('admin'));
@@ -79,7 +79,7 @@ test('a member who needs approval is refused', function () {
 
 test('no tool registers while no network has the inbox', function () {
     useInboxFeatureClass();
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
 
     expect(app(ListSavedRepliesTool::class)->shouldRegister())->toBeFalse()
         ->and(app(CreateSavedReplyTool::class)->shouldRegister())->toBeFalse()

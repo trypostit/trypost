@@ -36,7 +36,7 @@ test('polls stop at the poll ceiling and replies keep the reserve', function () 
         ->and(fn () => $this->quota->spendOnReply(1))->toThrow(YouTubePublishException::class);
 });
 
-test('the refusal is a rate limit that lifts at midnight pacific', function () {
+test('a spent quota refuses as a rate limit that lifts at Pacific midnight', function () {
     $this->quota->exhaust();
 
     try {

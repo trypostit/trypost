@@ -15,7 +15,7 @@ use App\Models\InboxMessage;
 use Illuminate\Support\Facades\DB;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->comment = InboxConversation::factory()->create();
     $this->workspace = $this->comment->workspace;
     $this->mention = InboxConversation::factory()->create([

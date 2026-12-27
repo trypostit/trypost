@@ -26,11 +26,11 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
 });
 
-function hardeningIncoming(string $id, array $overrides = []): IncomingMessage
+function incomingCommentWithOverrides(string $id, array $overrides = []): IncomingMessage
 {
     $values = [
         'kind' => ConversationKind::Comment,
@@ -59,8 +59,8 @@ test('a sync whose upsert fails mid-batch keeps the cursor and records a redacte
     InboxSyncState::query()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment, 'cursor' => 'old', 'backfilled_at' => now()->subDay()]);
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->andReturn(InboxSyncRead::caughtUp([
-            inboxIncoming('c1', at: inboxTime('09:00')),
-            inboxIncoming('c2', at: inboxTime('10:00')),
+            incomingComment('c1', at: inboxTime('09:00')),
+            incomingComment('c2', at: inboxTime('10:00')),
         ], 'new'));
     InboxMessage::creating(function (InboxMessage $message): void {
         if ($message->platform_message_id === 'c2') {
@@ -92,10 +92,10 @@ test('a webhook and a poll storing the same new message at once keep one merged 
         }
 
         $inserted = true;
-        UpsertInboxMessage::execute($account, hardeningIncoming('c1', ['body' => 'From the webhook', 'platformUrl' => null]));
+        UpsertInboxMessage::execute($account, incomingCommentWithOverrides('c1', ['body' => 'From the webhook', 'platformUrl' => null]));
     });
 
-    $message = UpsertInboxMessage::execute($account, hardeningIncoming('c1', ['body' => 'From the poll']));
+    $message = UpsertInboxMessage::execute($account, incomingCommentWithOverrides('c1', ['body' => 'From the poll']));
 
     expect($inserted)->toBeTrue()
         ->and(InboxMessage::query()->count())->toBe(1)
@@ -108,7 +108,7 @@ test('a sync saves the cursor after the messages and then broadcasts', function 
     $account = SocialAccount::factory()->bluesky()->create();
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
-        ->shouldReceive('poll')->andReturn(InboxSyncRead::caughtUp([inboxIncoming('c1')], 'new'));
+        ->shouldReceive('poll')->andReturn(InboxSyncRead::caughtUp([incomingComment('c1')], 'new'));
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
 
@@ -144,9 +144,9 @@ test('a subscription failure carrying a token never reaches the sync state or th
 
 test('a partial delivery never blanks what the stored message already knows', function () {
     $account = SocialAccount::factory()->bluesky()->create();
-    UpsertInboxMessage::execute($account, hardeningIncoming('c1'));
+    UpsertInboxMessage::execute($account, incomingCommentWithOverrides('c1'));
 
-    UpsertInboxMessage::execute($account, hardeningIncoming('c1', [
+    UpsertInboxMessage::execute($account, incomingCommentWithOverrides('c1', [
         'authorPlatformId' => null,
         'authorName' => null,
         'authorUsername' => null,
@@ -169,10 +169,10 @@ test('a partial delivery never blanks what the stored message already knows', fu
 
 test('a reply sent from the inbox stays outbound when its echo looks inbound', function () {
     $account = SocialAccount::factory()->bluesky()->create();
-    $message = UpsertInboxMessage::execute($account, hardeningIncoming('reply-9', ['direction' => MessageDirection::Outbound]));
+    $message = UpsertInboxMessage::execute($account, incomingCommentWithOverrides('reply-9', ['direction' => MessageDirection::Outbound]));
     $message->forceFill(['sent_by_user_id' => $account->workspace->owner->id])->save();
 
-    UpsertInboxMessage::execute($account, hardeningIncoming('reply-9', ['direction' => MessageDirection::Inbound]));
+    UpsertInboxMessage::execute($account, incomingCommentWithOverrides('reply-9', ['direction' => MessageDirection::Inbound]));
 
     expect($message->fresh()->direction)->toBe(MessageDirection::Outbound);
 });

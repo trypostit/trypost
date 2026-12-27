@@ -24,7 +24,7 @@ use Illuminate\Support\Sleep;
 beforeEach(function () {
     Queue::fake([SyncInboxAccount::class]);
     Sleep::fake();
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->travelTo(inboxTime('12:00'));
     $this->account = SocialAccount::factory()->mastodon()->create(['platform_user_id' => '100', 'username' => 'brand']);
     $this->instance = $this->account->mastodon_instance;
@@ -44,7 +44,7 @@ beforeEach(function () {
     ]);
 });
 
-test('a 1:1 conversation becomes a DM conversation with its direct statuses', function () {
+test('a 1:1 conversation becomes a direct message conversation with its direct statuses', function () {
     Http::fake([
         "{$this->instance}/api/v1/conversations*" => Http::response([
             ['id' => 'c-1', 'unread' => true, 'accounts' => [['id' => '200', 'acct' => 'ana@example.social', 'display_name' => 'Ana', 'avatar' => 'https://cdn.example/ana.png']], 'last_status' => ($this->status)('s-2', '100', 'brand', inboxTime('11:00')->toIso8601ZuluString('millisecond'))],
@@ -95,7 +95,7 @@ test('a rate limit keeps what was read and resumes after it', function () {
         ->and($result->retryAt)->not->toBeNull();
 });
 
-test('a reply is a direct status that mentions the participant', function () {
+test('a direct message is sent as a direct status that mentions the participant', function () {
     Http::fake(["{$this->instance}/api/v1/statuses" => Http::response(['id' => 's-9', 'url' => "{$this->instance}/@brand/s-9", 'created_at' => inboxTime('12:00')->toIso8601ZuluString('millisecond')])]);
     $conversation = ($this->dm)();
     InboxMessage::factory()->for($conversation, 'conversation')->create(['social_account_id' => $this->account->id, 'platform_message_id' => 's-2', 'platform_message_hash' => PlatformIdHash::of('s-2'), 'platform_created_at' => now()->subHour()]);
@@ -122,7 +122,7 @@ test('a direct status in notifications is not stored as a comment or mention', f
     }
 });
 
-test('Mastodon DMs have no reply window and use the account limit', function () {
+test('Mastodon direct messages have no reply window and use the account limit', function () {
     expect($this->driver->replyWindowEndsAt(CarbonImmutable::now()))->toBeNull()
         ->and($this->driver->directMessageLimit($this->account)->max)->toBe($this->account->maxContentLength());
 });
@@ -143,7 +143,7 @@ test('a status of the thread that also reaches someone else is left out', functi
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['s-2']);
 });
 
-test('the handle counts as written only as a whole mention', function () {
+test('a direct message gets the participant\'s handle prepended unless the text mentions it whole', function () {
     $conversation = ($this->dm)(['participant_username' => 'ana']);
 
     expect($this->driver->directMessageText($conversation, 'Hi @anastasia'))->toBe('@ana Hi @anastasia')
@@ -152,7 +152,7 @@ test('the handle counts as written only as a whole mention', function () {
         ->and($this->driver->directMessageText($conversation, 'Thanks @ana.'))->toBe('Thanks @ana.');
 });
 
-test('a reply answers the latest message that was not deleted', function () {
+test('a direct message goes in reply to the latest status that was not deleted', function () {
     Http::fake(["{$this->instance}/api/v1/statuses" => Http::response(['id' => 's-9', 'created_at' => inboxTime('12:00')->toIso8601ZuluString('millisecond')])]);
     $conversation = ($this->dm)();
     InboxMessage::factory()->for($conversation, 'conversation')->create(['social_account_id' => $this->account->id, 'platform_message_id' => 's-1', 'platform_message_hash' => PlatformIdHash::of('s-1'), 'platform_created_at' => now()->subHours(2)]);

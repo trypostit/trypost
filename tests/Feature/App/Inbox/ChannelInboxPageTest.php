@@ -12,7 +12,7 @@ use App\Models\Workspace;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->conversation = InboxConversation::factory()->create();
     InboxMessage::factory()->for($this->conversation, 'conversation')->create();
     $this->channel = $this->conversation->socialAccount;
@@ -43,7 +43,7 @@ test('the workspace inbox keeps every channel and no channel scope', function ()
         ->assertInertia(fn (AssertableInertia $page) => $page->where('filters.channel', null)->has('inboxChannels', 2)->has('conversations.data', 2));
 });
 
-test('a channel inbox redirects within the channel', function () {
+test('a channel inbox opened by post on the mentions tab redirects to that channel\'s list view', function () {
     $this->actingAs($this->user)->get(route('app.channels.inbox', [$this->channel, 'tab' => 'mentions']))
         ->assertRedirect(route('app.channels.inbox.list', [$this->channel, 'tab' => 'mentions']));
 });
@@ -91,7 +91,7 @@ test('the sidebar channels say which ones have an inbox', function () {
 
 test('an x channel whose inbox switch is off opens its inbox page with nothing syncing', function () {
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
-    switchInboxOnlyOn(Platform::X);
+    enableInboxOnlyFor(Platform::X);
     subscribeAccount($this->workspace->account);
     $channel = SocialAccount::factory()->x()->withDirectMessageScopes()->create(['workspace_id' => $this->workspace->id]);
 

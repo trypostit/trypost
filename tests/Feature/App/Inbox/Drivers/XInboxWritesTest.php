@@ -42,7 +42,7 @@ use Illuminate\Validation\ValidationException;
 
 beforeEach(function (): void {
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
-    switchInboxOnlyOn(Platform::X);
+    enableInboxOnlyFor(Platform::X);
     Queue::fake([CheckWalletBalance::class]);
 
     $this->account = SocialAccount::factory()->x()->withDirectMessageScopes()->create([
@@ -195,7 +195,7 @@ test('a refused reply whose refund fails at once still says why and is refunded 
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
-test('another refusal is refunded and can be retried', function (): void {
+test('an invalid-request refusal is refunded and can be retried', function (): void {
     Http::fake([$this->tweetsUrl => Http::response(['title' => 'Invalid Request', 'type' => 'https://api.x.com/2/problems/invalid-request'], 400)]);
 
     $reply = ReplyToInboxMessage::execute($this->parent, $this->user, 'Thanks!')->fresh();
@@ -437,7 +437,7 @@ test('with the inbox off a reply and a direct message are refused before they ar
     Queue::assertNotPushed(SendOutboundInboxMessage::class);
 });
 
-test('a reply queued before the inbox was turned off is neither charged nor sent', function (): void {
+test('a reply queued before the inbox was disabled is neither charged nor sent', function (): void {
     Http::fake();
     $reply = xInboxSending($this->parent, 'Thanks!');
     $this->account->forceFill(['x_inbox_enabled_at' => null])->save();
@@ -582,7 +582,7 @@ test('a write x limits is refunded and sending it later pays a new attempt', fun
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
-test('a failed reply is not retried once the inbox is off', function (): void {
+test('a failed reply is not retried once the inbox is disabled', function (): void {
     Http::fake([$this->tweetsUrl => Http::response(['title' => 'Invalid Request', 'type' => 'https://api.x.com/2/problems/invalid-request'], 400)]);
     $reply = ReplyToInboxMessage::execute($this->parent, $this->user, 'Thanks!')->fresh();
     $this->account->forceFill(['x_inbox_enabled_at' => null])->save();
@@ -720,7 +720,7 @@ test('a send refused before it goes out is not marked as attempted and can be re
     'a direct message with the inbox off' => [fn (object $test): InboxMessage => xInboxDirectMessageSending($test->directMessages, 'Hello there'), fn (object $test) => $test->account->forceFill(['x_inbox_enabled_at' => null])->save(), DeliveryError::InboxOff],
     'a reply the balance cannot cover' => [fn (object $test): InboxMessage => xInboxSending($test->parent, 'Thanks!'), fn (object $test) => setWalletBalanceThroughLedger($test->wallet, 1_000), DeliveryError::InsufficientBalance],
     'a direct message the balance cannot cover' => [fn (object $test): InboxMessage => xInboxDirectMessageSending($test->directMessages, 'Hello there'), fn (object $test) => setWalletBalanceThroughLedger($test->wallet, 1_000), DeliveryError::InsufficientBalance],
-    'a direct message with messages switched off' => [fn (object $test): InboxMessage => xInboxDirectMessageSending($test->directMessages, 'Hello there'), fn () => switchInboxOnlyOn(Platform::X, InboxTab::Comments, InboxTab::Mentions), DeliveryError::MessagesUnavailable],
+    'a direct message with messages switched off' => [fn (object $test): InboxMessage => xInboxDirectMessageSending($test->directMessages, 'Hello there'), fn () => enableInboxOnlyFor(Platform::X, InboxTab::Comments, InboxTab::Mentions), DeliveryError::MessagesUnavailable],
     'a direct message whose reply window closed' => [fn (object $test): InboxMessage => xInboxDirectMessageSending($test->directMessages, 'Hello there'), fn () => closeXReplyWindow(), DeliveryError::WindowClosed],
 ]);
 

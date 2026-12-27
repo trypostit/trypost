@@ -23,8 +23,8 @@ beforeEach(function () {
 });
 
 test('removing a top-level comment removes its whole tree and drops the counters', function () {
-    $root = UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
-    UpsertInboxMessage::execute($this->account, inboxIncoming('c2', 'c1'));
+    $root = UpsertInboxMessage::execute($this->account, incomingComment('c1'));
+    UpsertInboxMessage::execute($this->account, incomingComment('c2', 'c1'));
     Event::fake([InboxUpdated::class]);
 
     expect(RemoveInboxMessages::execute($this->account, ['c1']))->toBe(2);
@@ -35,8 +35,8 @@ test('removing a top-level comment removes its whole tree and drops the counters
 });
 
 test('removing a nested reply keeps the rest of the tree', function () {
-    UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
-    $reply = UpsertInboxMessage::execute($this->account, inboxIncoming('c2', 'c1'));
+    UpsertInboxMessage::execute($this->account, incomingComment('c1'));
+    $reply = UpsertInboxMessage::execute($this->account, incomingComment('c2', 'c1'));
 
     expect(RemoveInboxMessages::execute($this->account, ['c2']))->toBe(1)
         ->and(InboxMessage::query()->whereNull('removed_at')->pluck('platform_message_id')->all())->toBe(['c1'])
@@ -52,7 +52,7 @@ test('removing an unknown id stores nothing and broadcasts nothing', function ()
 });
 
 test('removing twice keeps the first removal time', function () {
-    $message = UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
+    $message = UpsertInboxMessage::execute($this->account, incomingComment('c1'));
     RemoveInboxMessages::execute($this->account, ['c1']);
     $first = $message->fresh()->removed_at;
 
@@ -66,8 +66,8 @@ test('removing twice keeps the first removal time', function () {
 
 test('removal never crosses into another channel', function () {
     $other = SocialAccount::factory()->bluesky()->create();
-    $mine = UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
-    $theirs = UpsertInboxMessage::execute($other, inboxIncoming('c1'));
+    $mine = UpsertInboxMessage::execute($this->account, incomingComment('c1'));
+    $theirs = UpsertInboxMessage::execute($other, incomingComment('c1'));
 
     RemoveInboxMessages::execute($other, ['c1']);
 
@@ -76,12 +76,12 @@ test('removal never crosses into another channel', function () {
 });
 
 test('a removed reply reopens its tree even when a failed or sending reply is still there', function () {
-    $root = UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
+    $root = UpsertInboxMessage::execute($this->account, incomingComment('c1'));
     InboxMessage::factory()->outbound()->for($root->conversation, 'conversation')->create([
         'social_account_id' => $this->account->id, 'parent_id' => $root->id, 'root_id' => $root->id,
         'delivery_status' => DeliveryStatus::Failed, 'platform_created_at' => inboxTime('11:00'),
     ]);
-    UpsertInboxMessage::execute($this->account, inboxIncoming('r1', 'c1', MessageDirection::Outbound, inboxTime('12:00')));
+    UpsertInboxMessage::execute($this->account, incomingComment('r1', 'c1', MessageDirection::Outbound, inboxTime('12:00')));
     expect($root->fresh()->answered_at)->not->toBeNull();
 
     RemoveInboxMessages::execute($this->account, ['r1']);
@@ -90,10 +90,10 @@ test('a removed reply reopens its tree even when a failed or sending reply is st
 });
 
 test('a removed reply reopens only the messages it alone answered', function () {
-    $first = UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
-    UpsertInboxMessage::execute($this->account, inboxIncoming('r1', 'c1', MessageDirection::Outbound, inboxTime('11:00')));
-    $second = UpsertInboxMessage::execute($this->account, inboxIncoming('c2', 'r1', at: inboxTime('12:00')));
-    UpsertInboxMessage::execute($this->account, inboxIncoming('r2', 'c2', MessageDirection::Outbound, inboxTime('13:00')));
+    $first = UpsertInboxMessage::execute($this->account, incomingComment('c1'));
+    UpsertInboxMessage::execute($this->account, incomingComment('r1', 'c1', MessageDirection::Outbound, inboxTime('11:00')));
+    $second = UpsertInboxMessage::execute($this->account, incomingComment('c2', 'r1', at: inboxTime('12:00')));
+    UpsertInboxMessage::execute($this->account, incomingComment('r2', 'c2', MessageDirection::Outbound, inboxTime('13:00')));
     expect($second->fresh()->answered_at)->not->toBeNull();
 
     RemoveInboxMessages::execute($this->account, ['r2']);
@@ -119,12 +119,12 @@ test('a removed answer in a direct conversation reopens the messages before it',
 });
 
 test('a removed reply never counts a rejected reply as still answering', function () {
-    $root = UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
+    $root = UpsertInboxMessage::execute($this->account, incomingComment('c1'));
     InboxMessage::factory()->outbound()->for($root->conversation, 'conversation')->create([
         'social_account_id' => $this->account->id, 'parent_id' => $root->id, 'root_id' => $root->id,
         'review_reply_state' => ReviewReplyState::Rejected, 'platform_created_at' => inboxTime('11:00'),
     ]);
-    UpsertInboxMessage::execute($this->account, inboxIncoming('r1', 'c1', MessageDirection::Outbound, inboxTime('12:00')));
+    UpsertInboxMessage::execute($this->account, incomingComment('r1', 'c1', MessageDirection::Outbound, inboxTime('12:00')));
     expect($root->fresh()->answered_at)->not->toBeNull();
 
     RemoveInboxMessages::execute($this->account, ['r1']);
@@ -134,8 +134,8 @@ test('a removed reply never counts a rejected reply as still answering', functio
 
 test('hiding a comment never crosses into another channel', function () {
     $other = SocialAccount::factory()->bluesky()->create();
-    $mine = UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
-    $theirs = UpsertInboxMessage::execute($other, inboxIncoming('c1'));
+    $mine = UpsertInboxMessage::execute($this->account, incomingComment('c1'));
+    $theirs = UpsertInboxMessage::execute($other, incomingComment('c1'));
 
     expect(HideInboxMessages::execute($other, ['c1'], true))->toBe(1);
 
@@ -144,7 +144,7 @@ test('hiding a comment never crosses into another channel', function () {
 });
 
 test('a second reaction by the same person replaces their first and keeps the others', function () {
-    $message = UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
+    $message = UpsertInboxMessage::execute($this->account, incomingComment('c1'));
 
     ReactToInboxMessages::execute($this->account, [
         new InboxReaction('c1', 'fan-1', '❤️'),

@@ -22,7 +22,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->graph = config('trypost.platforms.facebook.graph_api');
 });
 
@@ -260,7 +260,7 @@ test('a channel the inbox no longer reads is not subscribed', function (Closure 
     'token expired' => [fn (SocialAccount $account) => $account->forceFill(['status' => Status::TokenExpired])->save()],
     'disconnected' => [fn (SocialAccount $account) => $account->forceFill(['status' => Status::Disconnected])->save()],
     'deleted' => [fn (SocialAccount $account) => $account->delete()],
-    'inbox turned off' => [fn () => switchInbox(false)],
+    'inbox turned off' => [fn () => setInboxNetworksEnabled(false)],
     'no app access' => [function (SocialAccount $account): void {
         config()->set('trypost.self_hosted', false);
         $account->workspace->account->subscriptions()->delete();

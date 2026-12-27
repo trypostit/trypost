@@ -117,7 +117,7 @@ test('a save that never reaches the server puts the toggle back and says so', fu
 
     $page = visit(route('app.channels.settings', $this->channel));
     waitFor($page, '@x-analytics-toggle');
-    failNextPut($page);
+    failPutRequests($page);
 
     $page->click('@x-analytics-toggle');
     waitForText($page, '[data-sonner-toast]', trans('channels.x_analytics.save_failed'));

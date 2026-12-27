@@ -15,13 +15,13 @@ use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     Queue::fake();
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
 });
 
 /**
  * @return array{0: User, 1: Workspace}
  */
-function savedRepliesOwner(): array
+function savedRepliesOwnerAndWorkspace(): array
 {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['account_id' => $user->account_id, 'user_id' => $user->id]);
@@ -34,7 +34,7 @@ function savedRepliesOwner(): array
 /**
  * @return array{0: User, 1: InboxConversation, 2: InboxMessage}
  */
-function savedRepliesCommentInbox(): array
+function savedRepliesOwnerWithComment(): array
 {
     $conversation = InboxConversation::factory()->create(['subject_text' => 'My launch post']);
     $comment = InboxMessage::factory()->for($conversation, 'conversation')->create([
@@ -60,7 +60,7 @@ function savedRepliesOutboundCount(): int
 }
 
 test('the settings page starts empty and creates, searches, edits and deletes saved replies', function (int $width, int $height) {
-    [$user] = savedRepliesOwner();
+    [$user] = savedRepliesOwnerAndWorkspace();
     connectAiTo($user);
     $this->actingAs($user);
 
@@ -147,7 +147,7 @@ test('the settings page starts empty and creates, searches, edits and deletes sa
 ]);
 
 test('the settings sidebar lists saved replies only for members who can reply in the inbox', function () {
-    [$user, $workspace] = savedRepliesOwner();
+    [$user, $workspace] = savedRepliesOwnerAndWorkspace();
     connectAiTo($user);
     $this->actingAs($user);
 
@@ -167,7 +167,7 @@ test('the settings sidebar lists saved replies only for members who can reply in
 });
 
 test('the comment reply box inserts a saved reply at the caret with the commenter filled in', function (int $width, int $height) {
-    [$user, $conversation] = savedRepliesCommentInbox();
+    [$user, $conversation] = savedRepliesOwnerWithComment();
     $thanks = SavedReply::factory()->create(['workspace_id' => $conversation->workspace_id, 'name' => 'Thanks', 'content' => 'Thanks {first_name} ({name}, @{username})!', 'created_at' => now()]);
     $refunds = SavedReply::factory()->create(['workspace_id' => $conversation->workspace_id, 'name' => 'Refunds', 'content' => 'Refunds take a week.', 'created_at' => now()->subMinute()]);
     connectAiTo($user);
@@ -216,7 +216,7 @@ test('the comment reply box inserts a saved reply at the caret with the commente
 ]);
 
 test('Enter on a saved reply inserts it without sending, and Escape closes the picker', function () {
-    [$user, $conversation] = savedRepliesCommentInbox();
+    [$user, $conversation] = savedRepliesOwnerWithComment();
     $thanks = SavedReply::factory()->create(['workspace_id' => $conversation->workspace_id, 'name' => 'Thanks', 'content' => 'Thanks {first_name}!']);
     connectAiTo($user);
     $this->actingAs($user);
@@ -242,7 +242,7 @@ test('Enter on a saved reply inserts it without sending, and Escape closes the p
 });
 
 test('the picker starts empty, creates a saved reply inline and links to settings', function (int $width, int $height) {
-    [$user] = savedRepliesCommentInbox();
+    [$user] = savedRepliesOwnerWithComment();
     connectAiTo($user);
     $this->actingAs($user);
 
@@ -288,7 +288,7 @@ test('the picker starts empty, creates a saved reply inline and links to setting
 ]);
 
 test('a saved reply created in the picker and deleted in settings is gone from the picker', function () {
-    [$user] = savedRepliesCommentInbox();
+    [$user] = savedRepliesOwnerWithComment();
     connectAiTo($user);
     $this->actingAs($user);
 
@@ -329,7 +329,7 @@ test('the direct message composer inserts a saved reply with the participant fil
         'token_expires_at' => null,
         'scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_insights', 'instagram_business_manage_comments', 'instagram_business_manage_messages'],
     ]);
-    UpsertInboxMessage::execute($account, inboxDirectIncoming('m1', at: now()->subHour()));
+    UpsertInboxMessage::execute($account, incomingDirectMessage('m1', at: now()->subHour()));
     $thanks = SavedReply::factory()->create(['workspace_id' => $account->workspace_id, 'name' => 'Thanks', 'content' => 'Hi {first_name}, thanks for writing!']);
     $user = $account->workspace->owner;
     $user->update(['current_workspace_id' => $account->workspace_id]);
@@ -370,7 +370,7 @@ test('the direct message composer inserts a saved reply with the participant fil
 ]);
 
 test('a member who needs approval sees no saved replies page', function () {
-    [, $workspace] = savedRepliesOwner();
+    [, $workspace] = savedRepliesOwnerAndWorkspace();
     $member = workspaceMember($workspace, 'approval');
     connectAiTo($member);
     $this->actingAs($member);
@@ -381,7 +381,7 @@ test('a member who needs approval sees no saved replies page', function () {
 });
 
 test('a saved reply the picker could not save says so and stays on the form', function () {
-    [$user] = savedRepliesCommentInbox();
+    [$user] = savedRepliesOwnerWithComment();
     connectAiTo($user);
     $this->actingAs($user);
     $store = json_encode(route('app.saved-replies.store', absolute: false));

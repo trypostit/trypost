@@ -23,7 +23,7 @@ use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->travelTo(inboxTime('12:00'));
     Queue::fake([SendNotification::class]);
 
@@ -140,9 +140,9 @@ test('mentions and direct messages are not emailed', function (ConversationKind 
     expect(NotifyInboxActivity::execute())->toBe(0);
 })->with([ConversationKind::Mention, ConversationKind::DirectMessage]);
 
-test('nothing is sent while the inbox is off', function () {
+test('nothing is sent while the inbox is disabled', function () {
     inboxActivityComment($this->conversation);
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
 
     expect(NotifyInboxActivity::execute())->toBe(0);
     expect($this->conversation->fresh()->notified_at)->toBeNull();
@@ -157,7 +157,7 @@ test('a workspace without app access is skipped', function () {
     expect($this->conversation->fresh()->notified_at)->toBeNull();
 });
 
-test('the hourly job runs the action on the inbox queue', function () {
+test('SendInboxActivityEmails runs on the inbox queue and queues the emails', function () {
     inboxActivityComment($this->conversation);
 
     $job = new SendInboxActivityEmails;
@@ -218,10 +218,10 @@ test('notified_at marks the newest message counted, so one stored meanwhile is e
     expect($this->conversation->fresh()->notified_at?->toDateTimeString())->toBe(inboxTime('11:55')->toDateTimeString());
 });
 
-test('an activity email is dropped once the inbox is turned off', function () {
+test('an activity email is dropped once the inbox is disabled', function () {
     Mail::fake();
     inboxActivityComment($this->conversation);
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
 
     (new SendNotification($this->owner, Type::InboxActivity, new InboxCommentsActivity($this->conversation, 1, $this->owner)))->handle();
 

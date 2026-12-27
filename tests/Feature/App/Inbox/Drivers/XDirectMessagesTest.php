@@ -24,7 +24,7 @@ use Illuminate\Support\Sleep;
 
 beforeEach(function (): void {
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
-    switchInboxOnlyOn(Platform::X);
+    enableInboxOnlyFor(Platform::X);
     Queue::fake([CheckWalletBalance::class]);
 
     $this->enabledAt = now()->subHour()->startOfSecond()->toImmutable();

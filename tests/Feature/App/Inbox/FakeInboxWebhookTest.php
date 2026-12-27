@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     config()->set('services.facebook.client_secret', 'fb-secret');
     config()->set('services.instagram.client_secret', 'ig-secret');
     config()->set('services.threads.client_secret', 'th-secret');
@@ -43,7 +43,7 @@ function forwardFakeWebhooks(mixed $test, array $graph = []): void
     ]);
 }
 
-test('the command never runs in production', function () {
+test('inbox:fake-webhook refuses to run in production', function () {
     $this->app['env'] = 'production';
     $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
     Post::factory()->forAccount($page)->published()->create(['platform_post_id' => 'page-1_post-1']);

@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Models\SavedReply;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->api = createApiTestToken();
     $this->headers = ['Authorization' => "Bearer {$this->api['plain_token']}"];
 });
@@ -75,7 +75,7 @@ test('a saved reply of another workspace is not found', function () {
 
 test('the saved replies api is refused while no network has the inbox', function () {
     useInboxFeatureClass();
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
     $savedReply = SavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id]);
 
     $this->withHeaders($this->headers)->getJson(route('api.saved-replies.index'))->assertForbidden();

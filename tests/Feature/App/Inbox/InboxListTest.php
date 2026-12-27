@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->conversation = InboxConversation::factory()->create();
     $this->user = $this->conversation->workspace->owner;
     $this->user->update(['current_workspace_id' => $this->conversation->workspace_id]);
@@ -47,11 +47,11 @@ test('list_around must be a message of the workspace', function () {
         ->assertSessionHasErrors('list_around');
 });
 
-test('a DM conversation says whether every message the person wrote is resolved', function () {
+test('a direct message conversation says whether every message the person wrote is resolved', function () {
     fakeDirectMessageDriver();
     $account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
-    UpsertInboxMessage::execute($account, inboxDirectIncoming('m1', at: now()->subHour()));
-    UpsertInboxMessage::execute($account, inboxDirectIncoming('m2', at: now()->subMinutes(30)));
+    UpsertInboxMessage::execute($account, incomingDirectMessage('m1', at: now()->subHour()));
+    UpsertInboxMessage::execute($account, incomingDirectMessage('m2', at: now()->subMinutes(30)));
     $dm = InboxConversation::query()->where('social_account_id', $account->id)->sole();
     $filters = inboxFilters(['tab' => InboxTab::Messages->value, 'status' => 'all']);
 
@@ -87,20 +87,20 @@ test('the inbox page counts follow the date range while the sidebar badge counts
             ->where('inboxChannels.0.open_count', 1));
 });
 
-test('a DM conversation the person never wrote in is not resolved', function () {
+test('a direct message conversation the person never wrote in is not resolved', function () {
     fakeDirectMessageDriver();
     $account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
-    UpsertInboxMessage::execute($account, inboxDirectIncoming('m1', direction: MessageDirection::Outbound, at: now()->subHour()));
+    UpsertInboxMessage::execute($account, incomingDirectMessage('m1', direction: MessageDirection::Outbound, at: now()->subHour()));
     $dm = InboxConversation::query()->where('social_account_id', $account->id)->sole();
 
     expect($dm->inbound_count)->toBe(0)
         ->and(InboxConversationResource::make(ShowInboxConversation::execute($dm->fresh()))->resolve()['is_resolved'])->toBeFalse();
 });
 
-test('a DM conversation is not shown once its network turns messages off', function () {
+test('a direct message conversation is not shown once its network turns messages off', function () {
     fakeDirectMessageDriver();
     $account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
-    UpsertInboxMessage::execute($account, inboxDirectIncoming('m1', at: now()->subHour()));
+    UpsertInboxMessage::execute($account, incomingDirectMessage('m1', at: now()->subHour()));
     $dm = InboxConversation::query()->where('social_account_id', $account->id)->sole();
     $owner = $account->workspace->owner;
     $owner->update(['current_workspace_id' => $account->workspace_id]);

@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\Fluent\AssertableJson;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     Queue::fake();
     $this->travelTo(inboxTime('12:00'));
     fakeDirectMessageDriver();
@@ -26,11 +26,11 @@ beforeEach(function () {
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
     $this->account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create(['workspace_id' => $this->workspace->id]);
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1', at: inboxTime('10:00')));
+    UpsertInboxMessage::execute($this->account, incomingDirectMessage('m1', at: inboxTime('10:00')));
     $this->dm = InboxConversation::query()->sole();
 });
 
-test('the tool sends a DM', function () {
+test('the tool sends a direct message', function () {
     TryPostServer::actingAs($this->user)->tool(SendInboxDirectMessageTool::class, [
         'conversation_id' => $this->dm->id,
         'text' => 'Thanks!',
@@ -69,7 +69,7 @@ test('the list tool reads the Messages tab', function () {
             ->etc());
 });
 
-test('the conversation tool returns a DM with its resolved state, whether a message can be sent and its messages', function () {
+test('the conversation tool returns a direct message with its resolved state, whether a message can be sent and its messages', function () {
     TryPostServer::actingAs($this->user)->tool(GetInboxConversationTool::class, ['conversation_id' => $this->dm->id])
         ->assertOk()
         ->assertStructuredContent(fn (AssertableJson $json) => $json
@@ -88,7 +88,7 @@ test('the conversation tool returns a DM with its resolved state, whether a mess
 test('the tool refuses an x direct message while the channel inbox is off or the wallet cannot pay for it', function (bool $isInboxEnabled, int $balanceMicros, string $error) {
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
     $channel = SocialAccount::factory()->x()->withDirectMessageScopes()->create(['workspace_id' => $this->workspace->id, 'x_inbox_enabled_at' => now()->subHour()]);
-    UpsertInboxMessage::execute($channel, inboxDirectIncoming('x1', at: inboxTime('10:00')));
+    UpsertInboxMessage::execute($channel, incomingDirectMessage('x1', at: inboxTime('10:00')));
     $channel->forceFill(['x_inbox_enabled_at' => $isInboxEnabled ? now()->subHour() : null])->save();
     subscribeAccount($this->workspace->account);
     $wallet = fundWalletThroughLedger($this->workspace->account->wallet, $balanceMicros);

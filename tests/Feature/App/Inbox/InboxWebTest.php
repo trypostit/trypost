@@ -27,7 +27,7 @@ use Inertia\OptionalProp;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->conversation = InboxConversation::factory()->create();
     $this->comment = InboxMessage::factory()->for($this->conversation, 'conversation')->create();
     $this->user = $this->conversation->workspace->owner;
@@ -56,7 +56,7 @@ test('the list view renders the messages', function () {
 test('every inbox route is refused while no network has the inbox', function (string $method, string $name, string $binding, array $payload) {
     Queue::fake([SendOutboundInboxMessage::class]);
     useInboxFeatureClass();
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
     $parameters = match ($binding) {
         'conversation' => [$this->conversation],
         'message' => [$this->comment],
@@ -79,7 +79,7 @@ test('every inbox route is refused while no network has the inbox', function (st
 
 test('the inbox badge is not shared while no network has the inbox', function (bool $enabled) {
     useInboxFeatureClass();
-    switchInbox($enabled);
+    setInboxNetworksEnabled($enabled);
 
     $this->actingAs($this->user)->get(route('app.settings.preferences'))
         ->assertOk()
@@ -537,15 +537,15 @@ test('the next page of comments never opens a conversation of another workspace 
 })->with(['another workspace', 'a direct message']);
 
 test('the Messages tab without a channel that reads direct messages goes back to the comments', function () {
-    switchInboxOnlyOn(Platform::Bluesky, InboxTab::Comments, InboxTab::Mentions);
+    enableInboxOnlyFor(Platform::Bluesky, InboxTab::Comments, InboxTab::Mentions);
 
     $this->actingAs($this->user)
         ->get(route('app.inbox.index', ['tab' => 'messages', 'open_conversation' => $this->conversation->id, 'direct_messages_page' => 2, 'status' => 'all']))
         ->assertRedirect(route('app.inbox.index', ['status' => 'all']));
 });
 
-test('a conversation whose kind is turned off for its network is a 404', function () {
-    switchInboxOnlyOn(Platform::Bluesky, InboxTab::Comments);
+test('a conversation whose kind is disabled for its network is a 404', function () {
+    enableInboxOnlyFor(Platform::Bluesky, InboxTab::Comments);
     $mention = InboxConversation::factory()->create(['social_account_id' => $this->conversation->social_account_id, 'kind' => ConversationKind::Mention]);
     $direct = InboxConversation::factory()->create(['social_account_id' => $this->conversation->social_account_id, 'kind' => ConversationKind::DirectMessage]);
 

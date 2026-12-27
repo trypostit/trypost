@@ -25,7 +25,7 @@ use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     Exceptions::fake();
     $this->graph = config('trypost.platforms.facebook.graph_api');
@@ -184,7 +184,7 @@ test('a Bluesky read refused for a dead session expires the channel and keeps th
         config('trypost.platforms.bluesky.default_service').'/xrpc/*' => Http::response(['error' => 'ExpiredToken', 'message' => 'Token has expired'], 400),
     ]);
     $account = SocialAccount::factory()->bluesky()->create(['platform_user_id' => 'did:plc:me', 'token_expires_at' => null]);
-    $cursor = (string) json_encode(['notifications' => inboxWatermark(inboxDay(-1)), 'records' => inboxWatermark(inboxDay(-1))]);
+    $cursor = (string) json_encode(['notifications' => inboxWatermarkCursor(inboxDay(-1)), 'records' => inboxWatermarkCursor(inboxDay(-1))]);
     InboxSyncState::factory()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment, 'cursor' => $cursor]);
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
@@ -202,7 +202,7 @@ test('a Bluesky rate limit waits for its reset without being reported and keeps 
         config('trypost.platforms.bluesky.default_service').'/xrpc/*' => Http::response(['error' => 'RateLimitExceeded'], 429, ['ratelimit-reset' => (string) now()->addHours(3)->getTimestamp()]),
     ]);
     $account = SocialAccount::factory()->bluesky()->create(['platform_user_id' => 'did:plc:me', 'token_expires_at' => null]);
-    $cursor = (string) json_encode(['notifications' => inboxWatermark(inboxDay(-1)), 'records' => inboxWatermark(inboxDay(-1))]);
+    $cursor = (string) json_encode(['notifications' => inboxWatermarkCursor(inboxDay(-1)), 'records' => inboxWatermarkCursor(inboxDay(-1))]);
     InboxSyncState::factory()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment, 'cursor' => $cursor]);
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();

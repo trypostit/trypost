@@ -27,7 +27,7 @@ use Illuminate\Support\Sleep;
 
 beforeEach(function (): void {
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
-    switchInboxOnlyOn(Platform::X);
+    enableInboxOnlyFor(Platform::X);
     Queue::fake([CheckWalletBalance::class]);
 
     $this->enabledAt = now()->subHour()->startOfSecond()->toImmutable();
@@ -247,7 +247,7 @@ test('a stored cursor after a long gap still reads no further back than the back
 });
 
 test('with comments off, a reply to a root the channel is known to have written is a mention and no root is read', function (Closure $knownRoot): void {
-    switchInboxOnlyOn(Platform::X, InboxTab::Mentions);
+    enableInboxOnlyFor(Platform::X, InboxTab::Mentions);
     $knownRoot($this->account);
     Http::fake([xMentionsUrl() => Http::response(xMentionsPage([xReply('600', '500', '500', '1'), xReply('595', '850', '850', '1'), xTweet('590')]))]);
 
@@ -268,7 +268,7 @@ test('with comments off, a reply to a root the channel is known to have written 
     'an analytics publication' => [fn (SocialAccount $account) => analyticsPublicationFor($account, ['remote_id' => '500'])],
 ]);
 
-test('only one mentions read per cycle', function (): void {
+test('a comment poll and a mention poll in the same cycle share one mentions read', function (): void {
     Http::fake([xMentionsUrl() => Http::response(xMentionsPage([xTweet('800')]))]);
 
     $comment = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since);
@@ -423,7 +423,7 @@ test('a root that cannot be read for now holds its replies back and the next pol
 test('the read keeps its cursor when mentions take over from comments', function (): void {
     InboxSyncState::query()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Comment])
         ->forceFill(['cursor' => '1500'])->save();
-    switchInboxOnlyOn(Platform::X, InboxTab::Mentions);
+    enableInboxOnlyFor(Platform::X, InboxTab::Mentions);
     Http::fake([xMentionsUrl() => Http::response(xMentionsPage([]))]);
 
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Mention, null, $this->since);
@@ -625,7 +625,7 @@ test('turning the inbox off during a poll keeps the pages read and does not wait
 });
 
 test('with comments off an unknown root is not read and its reply does not hold the cursor back', function (): void {
-    switchInboxOnlyOn(Platform::X, InboxTab::Mentions);
+    enableInboxOnlyFor(Platform::X, InboxTab::Mentions);
     Http::fake([xMentionsUrl() => Http::response(xMentionsPage([xReply('901', '850', '850', '1'), xTweet('800')]))]);
 
     $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Mention, '700', $this->since);

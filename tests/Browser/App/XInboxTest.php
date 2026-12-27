@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Queue;
 beforeEach(function (): void {
     Queue::fake();
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
-    switchInboxOnlyOn(Platform::X);
+    enableInboxOnlyFor(Platform::X);
 
     $this->owner = workspaceOwner(['name' => 'Ana Owner']);
     $this->workspace = $this->owner->currentWorkspace;
@@ -178,7 +178,7 @@ test('a save that never reaches the server puts the switch back and says so', fu
 
     $page = visit(route('app.channels.settings', $this->channel));
     waitFor($page, '@x-inbox-toggle-switch');
-    failNextPut($page);
+    failPutRequests($page);
 
     $page->click('@x-inbox-toggle-switch');
     waitForText($page, '[data-sonner-toast]', __('channels.x_inbox.save_failed'));
@@ -212,7 +212,7 @@ test('the switch is hidden with the wallet off', function () {
 });
 
 test('the switch is hidden while every X inbox tab is off', function () {
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.channels.settings', $this->channel));
@@ -355,7 +355,7 @@ test('a toggle the server never saves goes back and says so', function () {
 
     $page = visit(route('app.channels.settings', $this->channel));
     waitFor($page, '@x-inbox-toggle-switch');
-    failNextPut($page);
+    failPutRequests($page);
 
     $page->click('@x-inbox-toggle-switch');
     waitForText($page, '[data-sonner-toast]', __('channels.x_inbox.save_failed'));

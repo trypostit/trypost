@@ -44,7 +44,7 @@ beforeEach(function () {
  *     participant_avatar?: ?string,
  * }  $shape
  */
-function networkInboxMessage(array $shape, string $signature = 'first'): IncomingMessage
+function incomingMessageWithNetworkFiles(array $shape, string $signature = 'first'): IncomingMessage
 {
     $sign = fn (mixed $value): mixed => is_string($value) ? str_replace('{sig}', $signature, $value) : $value;
     $signAll = fn (array $value): array => json_decode($sign(json_encode($value, JSON_UNESCAPED_SLASHES)), true);
@@ -124,7 +124,7 @@ function inboxResourceFileUrls(InboxMessage $message): array
 }
 
 dataset('network inbox media', [
-    'Instagram DM (Instagram Login)' => [fn () => SocialAccount::factory()->instagram()->create(), [
+    'Instagram direct message (Instagram Login)' => [fn () => SocialAccount::factory()->instagram()->create(), [
         'kind' => ConversationKind::DirectMessage,
         'avatar' => 'https://scontent-gru1-1.cdninstagram.com/v/t51.2885-19/ana_n.jpg?oh={sig}',
         'participant_avatar' => 'https://scontent-gru1-1.cdninstagram.com/v/t51.2885-19/ana_n.jpg?oh={sig}',
@@ -179,7 +179,7 @@ test('every network file an inbox row links is stored on our disk, the row keeps
     Queue::fake([StoreInboxMediaJob::class]);
     $account = $account();
 
-    $message = UpsertInboxMessage::execute($account, networkInboxMessage($shape));
+    $message = UpsertInboxMessage::execute($account, incomingMessageWithNetworkFiles($shape));
     $conversation = $message->conversation;
 
     expect(InboxMediaSlots::pending($message) + InboxMediaSlots::pending($conversation))->toHaveCount($files);
@@ -206,13 +206,13 @@ test('every network file an inbox row links is stored on our disk, the row keeps
 test('a re-read with freshly signed links keeps every copy and downloads nothing again', function (Closure $account, array $shape, int $files) {
     Queue::fake([StoreInboxMediaJob::class]);
     $account = $account();
-    $message = UpsertInboxMessage::execute($account, networkInboxMessage($shape));
+    $message = UpsertInboxMessage::execute($account, incomingMessageWithNetworkFiles($shape));
     runQueuedInboxMediaJobs();
     $stored = [...inboxMediaSlotValues($message->fresh()), ...inboxMediaSlotValues($message->conversation->fresh())];
     Queue::fake([StoreInboxMediaJob::class]);
     $requests = Http::recorded()->count();
 
-    UpsertInboxMessage::execute($account, networkInboxMessage($shape, signature: 'second'));
+    UpsertInboxMessage::execute($account, incomingMessageWithNetworkFiles($shape, signature: 'second'));
     (new StoreInboxMediaJob($message->fresh()))->handle();
     (new StoreInboxMediaJob($message->conversation->fresh()))->handle();
 
@@ -226,7 +226,7 @@ test('a shared post keeps its link to the post and stores only its preview', fun
     Queue::fake([StoreInboxMediaJob::class]);
     $account = SocialAccount::factory()->instagram()->create();
 
-    $message = UpsertInboxMessage::execute($account, networkInboxMessage([
+    $message = UpsertInboxMessage::execute($account, incomingMessageWithNetworkFiles([
         'kind' => ConversationKind::DirectMessage,
         'meta' => ['content' => ['type' => 'shared_post', 'url' => 'https://www.instagram.com/reel/DdbS2uhx6h1/', 'thumbnail_url' => 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=3&signature={sig}']],
     ]));
@@ -244,7 +244,7 @@ test('a file not stored yet is never sent to the client as a network link', func
     Queue::fake([StoreInboxMediaJob::class]);
     $account = SocialAccount::factory()->bluesky()->create();
 
-    $message = UpsertInboxMessage::execute($account, networkInboxMessage([
+    $message = UpsertInboxMessage::execute($account, incomingMessageWithNetworkFiles([
         'kind' => ConversationKind::Comment,
         'avatar' => 'https://cdn.bsky.app/img/avatar/plain/did:plc:fan/bafkreiavatar@jpeg',
         'media' => [['type' => 'image', 'url' => 'https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:fan/bafkreiphoto@jpeg']],
@@ -259,11 +259,11 @@ test('a message whose media is still being copied says so, and stops saying it o
     $account = SocialAccount::factory()->bluesky()->create();
     $resource = fn (InboxMessage $message): array => InboxMessageResource::make($message->fresh())->toArray(Request::create('/'));
 
-    $withMedia = UpsertInboxMessage::execute($account, networkInboxMessage([
+    $withMedia = UpsertInboxMessage::execute($account, incomingMessageWithNetworkFiles([
         'kind' => ConversationKind::Comment,
         'media' => [['type' => 'image', 'url' => 'https://cdn.bsky.app/img/feed_fullsize/plain/did:plc:fan/bafkreiphoto@jpeg']],
     ]));
-    $avatarOnly = UpsertInboxMessage::execute(SocialAccount::factory()->bluesky()->create(), networkInboxMessage([
+    $avatarOnly = UpsertInboxMessage::execute(SocialAccount::factory()->bluesky()->create(), incomingMessageWithNetworkFiles([
         'kind' => ConversationKind::Comment,
         'avatar' => 'https://cdn.bsky.app/img/avatar/plain/did:plc:fan/bafkreiavatar@jpeg',
     ]));
@@ -281,7 +281,7 @@ test('a message the channel wrote shows the channel\'s current picture and store
     $account = SocialAccount::factory()->instagram()->create(['avatar_url' => 'avatars/channel.jpg']);
     $shape = ['kind' => ConversationKind::DirectMessage, 'avatar' => 'https://scontent.cdninstagram.com/v/me.jpg?oh={sig}'];
 
-    $message = UpsertInboxMessage::execute($account, new IncomingMessage(...[...get_object_vars(networkInboxMessage($shape)), 'direction' => MessageDirection::Outbound]));
+    $message = UpsertInboxMessage::execute($account, new IncomingMessage(...[...get_object_vars(incomingMessageWithNetworkFiles($shape)), 'direction' => MessageDirection::Outbound]));
 
     expect($message->fresh()->author_avatar_path)->toBeNull()
         ->and(InboxMediaSlots::pending($message->fresh()))->toBe([])

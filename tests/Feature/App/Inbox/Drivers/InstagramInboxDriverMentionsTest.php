@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $this->facebookGraph = config('trypost.platforms.instagram-facebook.graph_api');
     $this->instagramGraph = config('trypost.platforms.instagram.graph_api');
@@ -49,7 +49,7 @@ function instagramLoginChannel(): SocialAccount
 }
 
 /** @param array<string, mixed> $value */
-function instagramWebhook(string $entryId, string $field, array $value): void
+function dispatchInstagramWebhook(string $entryId, string $field, array $value): void
 {
     HandleMetaWebhook::dispatchSync(['object' => 'instagram', 'entry' => [['id' => $entryId, 'time' => 1760608800, 'changes' => [['field' => $field, 'value' => $value]]]]]);
 }
@@ -61,7 +61,7 @@ test('a caption mention fetches the mentioned media', function () {
         'media_url' => 'https://cdn/p.jpg', 'timestamp' => inboxTime('10:00')->format('Y-m-d\TH:i:sO'), 'username' => 'fan',
     ], 'id' => '17841405726653026'])]);
 
-    instagramWebhook('17841405726653026', 'mentions', ['media_id' => '17918195224117851']);
+    dispatchInstagramWebhook('17841405726653026', 'mentions', ['media_id' => '17918195224117851']);
 
     $conversation = InboxConversation::query()->sole();
     $message = InboxMessage::query()->sole();
@@ -85,7 +85,7 @@ test('a comment mention fetches the mentioned comment', function () {
         'media' => ['id' => '17918195224117851', 'caption' => 'A post', 'media_url' => 'https://cdn/p.jpg', 'permalink' => 'https://www.instagram.com/p/x/', 'username' => 'fan'],
     ], 'id' => '17841405726653026'])]);
 
-    instagramWebhook('17841405726653026', 'mentions', ['comment_id' => '17894227972186120', 'media_id' => '17918195224117851']);
+    dispatchInstagramWebhook('17841405726653026', 'mentions', ['comment_id' => '17894227972186120', 'media_id' => '17918195224117851']);
 
     $message = InboxMessage::query()->sole();
 
@@ -105,17 +105,17 @@ test('a mention that cannot be read is dropped', function () {
     instagramFacebookChannel();
     Http::fake(["{$this->facebookGraph}/*" => Http::response(['error' => ['code' => 100, 'message' => 'comments disabled']], 400)]);
 
-    instagramWebhook('17841405726653026', 'mentions', ['comment_id' => '1', 'media_id' => '2']);
+    dispatchInstagramWebhook('17841405726653026', 'mentions', ['comment_id' => '1', 'media_id' => '2']);
 
     expect(InboxMessage::query()->count())->toBe(0);
 });
 
-test('a mention webhook event is dropped while the inbox is off', function () {
-    switchInbox(false);
+test('a mention webhook event is dropped while the inbox is disabled', function () {
+    setInboxNetworksEnabled(false);
     instagramFacebookChannel();
     Http::fake(['*' => Http::response(['mentioned_media' => ['id' => '17918195224117851', 'caption' => 'Hi @me', 'username' => 'fan', 'timestamp' => inboxTime('10:00')->format('Y-m-d\TH:i:sO')]])]);
 
-    instagramWebhook('17841405726653026', 'mentions', ['media_id' => '17918195224117851']);
+    dispatchInstagramWebhook('17841405726653026', 'mentions', ['media_id' => '17918195224117851']);
 
     expect(InboxConversation::query()->exists())->toBeFalse();
 });
@@ -124,7 +124,7 @@ test('an Instagram Login comment on someone else media is a mention', function (
     instagramLoginChannel();
     Http::fake(["{$this->instagramGraph}/999*" => Http::response(['error' => ['code' => 10, 'message' => 'no permission']], 400)]);
 
-    instagramWebhook('17841400000000000', 'comments', [
+    dispatchInstagramWebhook('17841400000000000', 'comments', [
         'id' => '555', 'from' => ['id' => '42', 'username' => 'fan'], 'text' => '@me hi', 'media' => ['id' => '999', 'media_product_type' => 'FEED'],
     ]);
 
@@ -141,7 +141,7 @@ test('an Instagram Login comment on media owned by someone else by username is a
     instagramLoginChannel();
     Http::fake(["{$this->instagramGraph}/999*" => Http::response(['id' => '999', 'username' => 'stranger'])]);
 
-    instagramWebhook('17841400000000000', 'comments', [
+    dispatchInstagramWebhook('17841400000000000', 'comments', [
         'id' => '557', 'from' => ['id' => '42', 'username' => 'fan'], 'text' => '@me hi', 'media' => ['id' => '999', 'media_product_type' => 'FEED'],
     ]);
 
@@ -153,7 +153,7 @@ test('an Instagram Login comment on the channel media stays a comment', function
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => '999']);
     Http::fake();
 
-    instagramWebhook('17841400000000000', 'comments', [
+    dispatchInstagramWebhook('17841400000000000', 'comments', [
         'id' => '556', 'from' => ['id' => '42', 'username' => 'fan'], 'text' => 'nice', 'media' => ['id' => '999', 'media_product_type' => 'FEED'],
     ]);
 
@@ -213,7 +213,7 @@ test('an Instagram Login comment on the channel media stays a comment after the 
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class, ImportExternalPostMedia::class]);
     Http::fake(["{$this->instagramGraph}/999*" => Http::response(['id' => '999', 'owner' => ['id' => '17841400000000000'], 'media_type' => 'IMAGE', 'caption' => 'Ours', 'timestamp' => inboxTime('10:00', -2)->format('Y-m-d\TH:i:sO')])]);
 
-    instagramWebhook('17841400000000000', 'comments', [
+    dispatchInstagramWebhook('17841400000000000', 'comments', [
         'id' => '558', 'from' => ['id' => '42', 'username' => 'fan'], 'text' => 'nice', 'media' => ['id' => '999', 'media_product_type' => 'FEED'],
     ]);
 
@@ -225,7 +225,7 @@ test('an outage while checking who owns the media retries the delivery instead o
     instagramLoginChannel();
     Http::fake(["{$this->instagramGraph}/999*" => Http::response(['error' => ['code' => 2, 'message' => 'temporary']], 503)]);
 
-    expect(fn () => instagramWebhook('17841400000000000', 'comments', [
+    expect(fn () => dispatchInstagramWebhook('17841400000000000', 'comments', [
         'id' => '559', 'from' => ['id' => '42', 'username' => 'fan'], 'text' => 'nice', 'media' => ['id' => '999', 'media_product_type' => 'FEED'],
     ]))->toThrow(PlatformUnavailableException::class)
         ->and(InboxMessage::query()->count())->toBe(0);
@@ -235,7 +235,7 @@ test('media that does not exist for the channel is someone else media, so the co
     instagramLoginChannel();
     Http::fake(["{$this->instagramGraph}/999*" => Http::response(['error' => ['code' => 100, 'error_subcode' => 33, 'message' => 'Unsupported get request']], 400)]);
 
-    instagramWebhook('17841400000000000', 'comments', [
+    dispatchInstagramWebhook('17841400000000000', 'comments', [
         'id' => '560', 'from' => ['id' => '42', 'username' => 'fan'], 'text' => '@me hi', 'media' => ['id' => '999', 'media_product_type' => 'FEED'],
     ]);
 
@@ -246,7 +246,7 @@ test('an undocumented error while checking who owns the media files nothing', fu
     instagramLoginChannel();
     Http::fake(["{$this->instagramGraph}/999*" => Http::response(['error' => ['code' => 100, 'error_subcode' => 2207023, 'message' => 'Unknown']], 400)]);
 
-    instagramWebhook('17841400000000000', 'comments', [
+    dispatchInstagramWebhook('17841400000000000', 'comments', [
         'id' => '562', 'from' => ['id' => '42', 'username' => 'fan'], 'text' => '@me hi', 'media' => ['id' => '999', 'media_product_type' => 'FEED'],
     ]);
 
@@ -257,7 +257,7 @@ test('a rate limit while checking who owns the media retries the delivery', func
     instagramLoginChannel();
     Http::fake(["{$this->instagramGraph}/999*" => Http::response(['error' => ['code' => 4, 'message' => 'Application request limit reached']], 400)]);
 
-    expect(fn () => instagramWebhook('17841400000000000', 'comments', [
+    expect(fn () => dispatchInstagramWebhook('17841400000000000', 'comments', [
         'id' => '561', 'from' => ['id' => '42', 'username' => 'fan'], 'text' => '@me hi', 'media' => ['id' => '999', 'media_product_type' => 'FEED'],
     ]))->toThrow(PlatformUnavailableException::class);
 });
@@ -315,7 +315,7 @@ test('a mentions webhook never reaches an Instagram Login channel of the same ac
     instagramLoginChannel();
     Http::fake();
 
-    instagramWebhook('17841400000000000', 'mentions', ['media_id' => '17918195224117851']);
+    dispatchInstagramWebhook('17841400000000000', 'mentions', ['media_id' => '17918195224117851']);
 
     expect(InboxMessage::query()->count())->toBe(0);
     Http::assertNothingSent();
@@ -326,7 +326,7 @@ test('a mention whose media read is rate limited or down retries the delivery an
     $account = instagramFacebookChannel();
     Http::fake(["{$this->facebookGraph}/17841405726653026*" => Http::response($body, $status)]);
 
-    expect(fn () => instagramWebhook('17841405726653026', 'mentions', ['media_id' => '17918195224117851']))->toThrow(PlatformUnavailableException::class)
+    expect(fn () => dispatchInstagramWebhook('17841405726653026', 'mentions', ['media_id' => '17918195224117851']))->toThrow(PlatformUnavailableException::class)
         ->and(InboxMessage::query()->count())->toBe(0)
         ->and($account->fresh()->status)->toBe(Status::Connected);
 })->with([
@@ -339,7 +339,7 @@ test('a mention whose media read refuses the token marks the channel expired and
     $account = instagramFacebookChannel();
     Http::fake(["{$this->facebookGraph}/17841405726653026*" => Http::response(['error' => ['code' => 190, 'message' => 'Error validating access token']], 400)]);
 
-    instagramWebhook('17841405726653026', 'mentions', ['media_id' => '17918195224117851']);
+    dispatchInstagramWebhook('17841405726653026', 'mentions', ['media_id' => '17918195224117851']);
 
     expect(InboxMessage::query()->count())->toBe(0)
         ->and($account->fresh()->status)->toBe(Status::TokenExpired);

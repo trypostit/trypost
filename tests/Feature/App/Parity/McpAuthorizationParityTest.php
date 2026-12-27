@@ -194,7 +194,7 @@ function mcpAuthParityFixture(Workspace $workspace, User $owner, ?User $actor = 
     $uploadToken = (string) Str::uuid();
     Media::factory()->temporaryUpload($workspace)->create(['upload_token' => $uploadToken]);
     $inboxConversation = InboxConversation::factory()->create([
-        'social_account_id' => SocialAccount::factory()->bluesky()->create(['workspace_id' => $workspace->id, 'access_token' => inboxBlueskyJwt('com.atproto.appPassPrivileged')])->id,
+        'social_account_id' => SocialAccount::factory()->bluesky()->create(['workspace_id' => $workspace->id, 'access_token' => blueskyJwtWithScope('com.atproto.appPassPrivileged')])->id,
     ]);
     $inboxMessage = InboxMessage::factory()->for($inboxConversation, 'conversation')->create();
 
@@ -392,7 +392,7 @@ function mcpAuthParityBalanceArguments(): array
 beforeEach(function () {
     Queue::fake();
     Http::fake();
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $webhookService = Mockery::mock(WebhookService::class, [app(SafeHttpFetcher::class)])->makePartial();
     $webhookService->shouldReceive('assertEndpointAllowed')->andReturnNull();
     $webhookService->shouldReceive('ping')->andReturnNull();

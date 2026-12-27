@@ -10,7 +10,7 @@ use App\Models\SocialAccount;
 use App\Models\Workspace;
 use App\Support\Wallet\Micros;
 
-function inboxStateWaiting(SocialAccount $channel, ConversationKind $kind = ConversationKind::Comment, array $attributes = []): InboxSyncState
+function unfundedInboxSyncState(SocialAccount $channel, ConversationKind $kind = ConversationKind::Comment, array $attributes = []): InboxSyncState
 {
     return InboxSyncState::factory()->create([
         'social_account_id' => $channel->id,
@@ -31,13 +31,13 @@ test('a credit brings forward the X inbox sync of channels with the inbox on', f
 
     $channel = SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id, 'x_inbox_enabled_at' => now()]);
     $secondChannel = SocialAccount::factory()->x()->create(['workspace_id' => $otherWorkspace->id, 'x_inbox_enabled_at' => now()]);
-    $comments = inboxStateWaiting($channel);
-    $messages = inboxStateWaiting($channel, ConversationKind::DirectMessage);
-    $secondWorkspaceState = inboxStateWaiting($secondChannel);
+    $comments = unfundedInboxSyncState($channel);
+    $messages = unfundedInboxSyncState($channel, ConversationKind::DirectMessage);
+    $secondWorkspaceState = unfundedInboxSyncState($secondChannel);
     $untouched = collect([
-        inboxStateWaiting(SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id])),
-        inboxStateWaiting(SocialAccount::factory()->bluesky()->create(['workspace_id' => $workspace->id, 'x_inbox_enabled_at' => now()])),
-        inboxStateWaiting(SocialAccount::factory()->x()->create(['x_inbox_enabled_at' => now()])),
+        unfundedInboxSyncState(SocialAccount::factory()->x()->create(['workspace_id' => $workspace->id])),
+        unfundedInboxSyncState(SocialAccount::factory()->bluesky()->create(['workspace_id' => $workspace->id, 'x_inbox_enabled_at' => now()])),
+        unfundedInboxSyncState(SocialAccount::factory()->x()->create(['x_inbox_enabled_at' => now()])),
     ]);
 
     app()->call([new QueueXReadsAfterCredit($account->id), 'handle']);
@@ -57,9 +57,9 @@ test('a credit leaves alone the X inbox syncs waiting on a rate limit or a failu
     $account = $owner->currentWorkspace->account;
     fundWalletThroughLedger($account->wallet, Micros::fromDollars(10));
     $channel = SocialAccount::factory()->x()->create(['workspace_id' => $owner->current_workspace_id, 'x_inbox_enabled_at' => now()]);
-    $unfunded = inboxStateWaiting($channel);
-    $rateLimited = inboxStateWaiting($channel, ConversationKind::DirectMessage, ['sync_error' => null]);
-    $backingOff = inboxStateWaiting($channel, ConversationKind::Mention, ['sync_error' => null, 'last_error' => 'X refused the inbox read (503).', 'consecutive_failures' => 2]);
+    $unfunded = unfundedInboxSyncState($channel);
+    $rateLimited = unfundedInboxSyncState($channel, ConversationKind::DirectMessage, ['sync_error' => null]);
+    $backingOff = unfundedInboxSyncState($channel, ConversationKind::Mention, ['sync_error' => null, 'last_error' => 'X refused the inbox read (503).', 'consecutive_failures' => 2]);
 
     app()->call([new QueueXReadsAfterCredit($account->id), 'handle']);
 

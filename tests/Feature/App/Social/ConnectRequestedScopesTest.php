@@ -97,14 +97,14 @@ test('connecting a network asks for the scopes of each inbox tab only while that
         ->values()
         ->all())->toBe([]);
 
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
     expect(collect(ChannelPermissions::scopesForConsent($platform, $account))->intersect([...$notAskedOtherwise($first(ChannelPermissions::inboxScopes($platform, InboxTab::Comments))), ...$tabScopes[InboxTab::Mentions->value], ...$tabScopes[InboxTab::Messages->value]])->values()->all())->toBe([]);
 
     foreach ($tabScopes as $tab => $scopes) {
-        switchInboxOnlyOn($platform, InboxTab::Comments);
+        enableInboxOnlyFor($platform, InboxTab::Comments);
         expect(collect(ChannelPermissions::scopesForConsent($platform, $account))->intersect($scopes)->values()->all())->toBe([]);
 
-        switchInboxOnlyOn($platform, InboxTab::from($tab));
+        enableInboxOnlyFor($platform, InboxTab::from($tab));
         expect(collect($scopes)->diff(ChannelPermissions::scopesForConsent($platform, $account))->values()->all())->toBe([]);
     }
 })->with(fn (): array => collect(Platform::cases())
@@ -113,10 +113,10 @@ test('connecting a network asks for the scopes of each inbox tab only while that
     ->all());
 
 test('connecting x asks for direct messages only while the inbox messages tab is on', function () {
-    switchInboxOnlyOn(Platform::X, InboxTab::Comments, InboxTab::Mentions);
+    enableInboxOnlyFor(Platform::X, InboxTab::Comments, InboxTab::Mentions);
     $withoutMessages = connectRedirectScopes($this->actingAs($this->user)->get(route('app.social.x.connect'))->headers->get('Location'));
 
-    switchInboxOnlyOn(Platform::X, InboxTab::Messages);
+    enableInboxOnlyFor(Platform::X, InboxTab::Messages);
     $withMessages = connectRedirectScopes($this->actingAs($this->user)->get(route('app.social.x.connect'))->headers->get('Location'));
 
     expect($withoutMessages)->toContain('tweet.read', 'users.read')->not->toContain('dm.read')->not->toContain('dm.write')
@@ -124,7 +124,7 @@ test('connecting x asks for direct messages only while the inbox messages tab is
 });
 
 test('an account without the inbox flag is asked for no inbox scope when it connects', function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     defineInboxFlag(false);
 
     $redirect = $this->actingAs($this->user)->get(route('app.social.instagram.connect'));
@@ -136,7 +136,7 @@ test('an account without the inbox flag is asked for no inbox scope when it conn
 });
 
 test('an account with the inbox flag is asked for the inbox scopes when it connects', function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
 
     $redirect = $this->actingAs($this->user)->get(route('app.social.instagram.connect'));
 
@@ -144,14 +144,14 @@ test('an account with the inbox flag is asked for the inbox scopes when it conne
 });
 
 test('without the inbox flag the consent keeps every scope the network asks for', function (Platform $platform) {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     defineInboxFlag(false);
 
     expect(ChannelPermissions::scopesForConsent($platform, $this->user->account))->toBe(ChannelPermissions::requestedScopes($platform));
 })->with([Platform::Instagram, Platform::InstagramFacebook, Platform::Facebook, Platform::Threads, Platform::X]);
 
 test('a self-hosted account with no stored inbox flag is asked for the inbox scopes, a cloud one is not', function (bool $selfHosted, bool $asked) {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     Feature::define(Inbox::class);
     Feature::purge('inbox');
     config()->set('trypost.self_hosted', $selfHosted);

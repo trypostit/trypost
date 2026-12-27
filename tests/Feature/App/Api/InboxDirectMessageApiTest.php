@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Queue;
 use Symfony\Component\HttpFoundation\Response;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     Queue::fake();
     $this->travelTo(inboxTime('12:00'));
     fakeDirectMessageDriver();
@@ -20,7 +20,7 @@ beforeEach(function () {
     $this->server = ['HTTP_HOST' => 'api.trypost.test'];
     $this->workspace = $this->api['workspace'];
     $this->account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create(['workspace_id' => $this->workspace->id]);
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1', at: inboxTime('10:00')));
+    UpsertInboxMessage::execute($this->account, incomingDirectMessage('m1', at: inboxTime('10:00')));
     $this->dm = InboxConversation::query()->sole();
     $this->owner = $this->api['user'];
     $this->owner->update(['current_workspace_id' => $this->workspace->id]);
@@ -28,7 +28,7 @@ beforeEach(function () {
         ->postJson(route('api.inbox.conversations.messages.store', $conversation ?? $this->dm), $payload, $this->server);
 });
 
-test('the API sends a DM', function () {
+test('the API sends a direct message', function () {
     ($this->send)(['text' => 'Thanks!'])
         ->assertStatus(Response::HTTP_CREATED)
         ->assertJsonPath('delivery_status', DeliveryStatus::Sending->value)
@@ -60,7 +60,7 @@ test('the API shows the reply window on the conversation', function () {
 });
 
 test('a comment conversation answers 404', function () {
-    UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
+    UpsertInboxMessage::execute($this->account, incomingComment('c1'));
     $comments = InboxConversation::query()->where('kind', 'comment')->sole();
 
     ($this->send)(['text' => 'Hi'], $comments)->assertNotFound();
@@ -76,7 +76,7 @@ test('a member who needs approval cannot send through the API', function () {
 });
 
 describe('web', function () {
-    test('the web endpoint sends a DM and goes back', function () {
+    test('the web endpoint sends a direct message and goes back', function () {
         $this->actingAs($this->owner)
             ->from(route('app.inbox.conversations.show', $this->dm))
             ->post(route('app.inbox.conversations.messages.store', $this->dm), ['text' => 'Thanks!'])
@@ -98,7 +98,7 @@ describe('web', function () {
     });
 
     test('a comment conversation answers 404', function () {
-        UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
+        UpsertInboxMessage::execute($this->account, incomingComment('c1'));
 
         $this->actingAs($this->owner)
             ->post(route('app.inbox.conversations.messages.store', InboxConversation::query()->where('kind', 'comment')->sole()), ['text' => 'Hi'])
@@ -106,7 +106,7 @@ describe('web', function () {
     });
 });
 
-test('showing a DM conversation over the API carries its last message', function () {
+test('showing a direct message conversation over the API carries its last message', function () {
     $this->withHeaders($this->headers)->getJson(route('api.inbox.conversations.show', $this->dm), $this->server)
         ->assertOk()
         ->assertJsonPath('last_message.id', InboxMessage::query()->sole()->id);

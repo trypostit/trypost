@@ -19,19 +19,19 @@ use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     Queue::fake();
     $this->travelTo(inboxTime('12:00'));
     fakeDirectMessageDriver();
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
     $account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create(['workspace_id' => $this->workspace->id]);
-    UpsertInboxMessage::execute($account, inboxDirectIncoming('m1', at: inboxTime('10:00')));
-    UpsertInboxMessage::execute($account, inboxDirectIncoming('m2', at: inboxTime('09:00'), participant: 'igsid-2'));
-    UpsertInboxMessage::execute($account, inboxIncoming('c1'));
+    UpsertInboxMessage::execute($account, incomingDirectMessage('m1', at: inboxTime('10:00')));
+    UpsertInboxMessage::execute($account, incomingDirectMessage('m2', at: inboxTime('09:00'), participant: 'igsid-2'));
+    UpsertInboxMessage::execute($account, incomingComment('c1'));
     $this->dm = InboxConversation::query()->where('platform_conversation_id', 'igsid-1')->sole();
 });
 
-test('the three surfaces list the same DM conversations', function () {
+test('the three surfaces list the same direct message conversations', function () {
     $web = [];
     $this->actingAs($this->user)->get(route('app.inbox.index', ['tab' => 'messages']))
         ->assertInertia(function (AssertableInertia $page) use (&$web) {
@@ -69,7 +69,7 @@ test('the three surfaces refuse the same message', function (string $text, ?Carb
 ]);
 
 test('the three surfaces refuse a conversation the person never wrote in', function () {
-    UpsertInboxMessage::execute($this->dm->socialAccount, inboxDirectIncoming('echo-1', MessageDirection::Outbound, inboxTime('11:00'), participant: 'igsid-echo'));
+    UpsertInboxMessage::execute($this->dm->socialAccount, incomingDirectMessage('echo-1', MessageDirection::Outbound, inboxTime('11:00'), participant: 'igsid-echo'));
     $echoOnly = InboxConversation::query()->where('platform_conversation_id', 'igsid-echo')->sole();
 
     $this->actingAs($this->user)->post(route('app.inbox.conversations.messages.store', $echoOnly), ['text' => 'Hi'])->assertSessionHasErrors('text');

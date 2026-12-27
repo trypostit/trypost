@@ -11,7 +11,7 @@ use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     Queue::fake();
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->conversation = InboxConversation::factory()->create(['subject_text' => 'My launch post']);
     $this->comment = InboxMessage::factory()->for($this->conversation, 'conversation')->create([
         'body' => 'Love it',
@@ -140,7 +140,7 @@ test('resolving on the post the index opened keeps that post and only its commen
     $this->conversation->update(['last_message_at' => now()->subHours(2)]);
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Second on launch', 'platform_created_at' => now()->subHours(2)]);
     RecountInboxConversation::execute($this->conversation);
-    $other = inboxSecondConversation($this->conversation, 'Another post');
+    $other = createSecondInboxConversation($this->conversation, 'Another post');
     $other->update(['last_message_at' => now()]);
     $otherComment = InboxMessage::query()->where('inbox_conversation_id', $other->id)->sole();
 
@@ -159,7 +159,7 @@ test('resolving on the post the index opened keeps that post and only its commen
 
 test('on mobile next loads the next page of posts', function () {
     config()->set('app.pagination.default', 1);
-    $second = inboxSecondConversation($this->conversation);
+    $second = createSecondInboxConversation($this->conversation);
     $second->update(['open_count' => 0, 'last_message_at' => now()->subDay()]);
 
     $page = visit(route('app.inbox.index'))->resize(390, 844);
@@ -185,7 +185,7 @@ test('a comment card picked with the keyboard opens its reply box', function () 
 });
 
 test('coming back to comments from mentions opens the view the user had', function () {
-    inboxMentionThread($this->conversation);
+    createInboxMention($this->conversation);
 
     $page = visit(route('app.inbox.index'));
 
@@ -213,7 +213,7 @@ test('the list says all caught up only when nothing is open in the tab', functio
 });
 
 test('the status filter names what the tab shows', function () {
-    inboxMentionThread($this->conversation);
+    createInboxMention($this->conversation);
 
     $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
 

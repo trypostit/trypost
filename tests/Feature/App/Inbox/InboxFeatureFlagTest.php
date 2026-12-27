@@ -32,7 +32,7 @@ use Laravel\Pennant\Feature;
 use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->conversation = InboxConversation::factory()->create();
     InboxMessage::factory()->for($this->conversation, 'conversation')->create();
     $this->workspace = $this->conversation->workspace;
@@ -64,7 +64,7 @@ test('an api token of an account without the inbox flag is refused with a messag
         ->assertJson(['message' => __('common.feature_unavailable')]);
 });
 
-function useRealInboxRule(object $test): void
+function activateRealInboxFlag(object $test): void
 {
     Queue::fake();
     config()->set('trypost.self_hosted', false);
@@ -74,13 +74,13 @@ function useRealInboxRule(object $test): void
 }
 
 test('the flag is read for the account of the signed-in user', function () {
-    useRealInboxRule($this);
+    activateRealInboxFlag($this);
 
     $this->actingAs($this->user)->get(route('app.inbox.index'))->assertOk();
 });
 
 test('the flag is read for the account of the api token workspace', function () {
-    useRealInboxRule($this);
+    activateRealInboxFlag($this);
     $token = createApiTestToken(['workspace' => $this->workspace])['plain_token'];
     $this->user->update(['current_workspace_id' => null]);
 
@@ -110,7 +110,7 @@ test('every inbox, saved reply and x inbox route asks for the flag', function ()
 test('an install with no inbox network refuses the inbox routes and shares the flag off', function () {
     $token = createApiTestToken(['workspace' => $this->workspace])['plain_token'];
     useInboxFeatureClass();
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
 
     $this->actingAs($this->user)->get(route('app.inbox.index'))->assertForbidden();
     $this->actingAs($this->user)->get(route('app.saved-replies.index'))->assertForbidden();
@@ -158,9 +158,9 @@ test('an x channel offers the inbox switch next to the shared inbox flag', funct
 ]);
 
 test('the dispatcher puts off a channel of an account without the inbox flag for an hour', function () {
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
     $channel = SocialAccount::factory()->bluesky()->create();
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     defineInboxFlag(false);
     Queue::fake([SyncInboxAccount::class]);
 

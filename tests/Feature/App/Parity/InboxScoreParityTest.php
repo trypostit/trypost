@@ -10,7 +10,7 @@ use App\Models\SocialAccount;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->travelTo(inboxTime('15:00', 2));
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
     $this->user->update(['timezone' => 'Europe/Lisbon']);

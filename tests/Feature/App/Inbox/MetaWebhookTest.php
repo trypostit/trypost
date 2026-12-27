@@ -28,7 +28,7 @@ use Tests\TestCase;
 
 beforeEach(function () {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     config()->set('services.facebook.client_secret', 'fb-secret');
     config()->set('services.instagram.client_secret', 'ig-secret');
     config()->set('services.threads.client_secret', 'th-secret');
@@ -94,7 +94,7 @@ test('an unset verify token refuses everything', function () {
     $this->get(route('webhooks.meta.verify').'?hub.mode=subscribe&hub.verify_token=&hub.challenge=1')->assertForbidden();
 });
 
-test('a valid signature queues the job', function () {
+test('a validly signed delivery queues HandleMetaWebhook on the inbox queue', function () {
     Queue::fake();
 
     postMetaWebhook($this, metaFixture('facebook-feed-comment'), 'fb-secret')->assertOk();
@@ -180,7 +180,7 @@ test('an install with no inbox network still answers the verification and stores
     facebookInboxPage();
     fakeFacebookPost($this->graph);
     useInboxFeatureClass();
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
 
     $this->get(route('webhooks.meta.verify').'?hub.mode=subscribe&hub.verify_token=verify-me&hub.challenge=1158201444')
         ->assertOk()
@@ -281,7 +281,7 @@ test('a threads delete removes the reply from every channel that keeps a copy', 
     Http::assertNothingSent();
 });
 
-test('a channel that must not receive it gets nothing', function (Closure $setup) {
+test('a feed comment reaches no channel without inbox access, with the inbox disabled, disconnected or without app access', function (Closure $setup) {
     $account = facebookInboxPage();
     $setup($account);
     fakeFacebookPost($this->graph);
@@ -291,7 +291,7 @@ test('a channel that must not receive it gets nothing', function (Closure $setup
     expect(InboxMessage::query()->count())->toBe(0);
 })->with([
     'without inbox access' => [fn (SocialAccount $account) => $account->forceFill(['scopes' => ['pages_manage_posts']])->save()],
-    'with the inbox off' => [fn () => switchInbox(false)],
+    'with the inbox off' => [fn () => setInboxNetworksEnabled(false)],
     'disconnected' => [fn (SocialAccount $account) => $account->forceFill(['status' => Status::Disconnected])->save()],
     'without app access' => [fn () => config()->set('trypost.self_hosted', false)],
 ]);

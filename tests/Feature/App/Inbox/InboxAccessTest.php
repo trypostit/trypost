@@ -13,10 +13,10 @@ use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     Queue::fake();
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
 });
 
-test('an old mastodon channel shows the banner and is never synced', function () {
+test('a mastodon channel without read:notifications has no inbox access and is never synced', function () {
     $account = SocialAccount::factory()->mastodon()->create();
     $account->workspace->owner->update(['current_workspace_id' => $account->workspace_id]);
 
@@ -39,7 +39,7 @@ test('read or read:notifications grants mastodon inbox access', function (array 
     'umbrella' => [['read', 'write:statuses', 'write:media']],
 ]);
 
-test('reconnecting with the scope backfills', function () {
+test('reconnecting a mastodon channel with read:notifications queues a comment backfill', function () {
     $account = SocialAccount::factory()->mastodon()->create();
 
     $account->update(['scopes' => [...$account->scopes, 'read:notifications']]);

@@ -13,7 +13,7 @@ const CHATGPT_SIGN_IN_OTHER_IP = '198.51.100.7';
 
 beforeEach(function () {
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     fakeChatGptEgressRanges(['203.0.113.0/24']);
 
     $result = createApiTestToken();

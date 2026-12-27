@@ -25,12 +25,12 @@ use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     Queue::fake([SyncInboxAccount::class]);
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->travelTo(inboxTime('12:00'));
     $this->account = SocialAccount::factory()->bluesky()->create([
         'platform_user_id' => 'did:plc:me',
         'username' => 'brand.bsky.social',
-        'access_token' => inboxBlueskyJwt('com.atproto.appPassPrivileged'),
+        'access_token' => blueskyJwtWithScope('com.atproto.appPassPrivileged'),
         'token_expires_at' => null,
     ]);
     $this->service = config('trypost.platforms.bluesky.default_service');
@@ -43,7 +43,7 @@ beforeEach(function () {
     ]];
 });
 
-test('direct convos become DM conversations and group convos are skipped', function () {
+test('direct convos become direct message conversations, skipping group convos and convos older than the window', function () {
     Http::fake([
         "{$this->service}/xrpc/chat.bsky.convo.listConvos*" => Http::response($this->convos),
         "{$this->service}/xrpc/chat.bsky.convo.getMessages*" => Http::response(['messages' => [
@@ -63,7 +63,7 @@ test('direct convos become DM conversations and group convos are skipped', funct
         ->and($messages['chat:convo-1:msg-1']->subject->platformId)->toBe('convo-1')
         ->and($messages['chat:convo-1:msg-1']->subject->participant?->username)->toBe('ana.bsky.social')
         ->and($messages['chat:convo-1:msg-1']->subject->url)->toBe(config('trypost.platforms.bluesky.web_app').'/messages/convo-1')
-        ->and($result->cursor)->toBe(inboxWatermark(inboxTime('11:00')));
+        ->and($result->cursor)->toBe(inboxWatermarkCursor(inboxTime('11:00')));
     Http::assertSent(fn (Request $request) => str_contains($request->url(), 'chat.bsky.convo.listConvos')
         && str_contains($request->url(), 'kind=direct')
         && $request->hasHeader('atproto-proxy', 'did:web:api.bsky.chat#bsky_chat'));
@@ -97,8 +97,8 @@ test('a send goes to the convo through the chat proxy', function () {
         && $request->hasHeader('atproto-proxy', 'did:web:api.bsky.chat#bsky_chat'));
 });
 
-test('no chat request without DM access', function () {
-    $this->account->update(['access_token' => inboxBlueskyJwt('com.atproto.appPass')]);
+test('a channel without direct message access makes no chat request', function () {
+    $this->account->update(['access_token' => blueskyJwtWithScope('com.atproto.appPass')]);
     Http::fake();
 
     (new SyncInboxAccount($this->account->id, ConversationKind::DirectMessage))->handle();
@@ -107,7 +107,7 @@ test('no chat request without DM access', function () {
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'chat.bsky'));
 });
 
-test('Bluesky DMs have no reply window and a 1000 character limit', function () {
+test('Bluesky direct messages have no reply window and a 1000 character limit', function () {
     expect($this->driver->replyWindowEndsAt(CarbonImmutable::now()))->toBeNull()
         ->and($this->driver->directMessageLimit($this->account)->max)->toBe(1000);
 });
@@ -123,13 +123,13 @@ test('a poll stopped at its page budget resumes from the convo cursor', function
         "{$this->service}/xrpc/chat.bsky.convo.getMessages*" => Http::response(['messages' => []]),
     ]);
 
-    $first = $this->driver->poll($this->account, ConversationKind::DirectMessage, inboxWatermark(inboxDay(-1)), inboxDay(-30));
+    $first = $this->driver->poll($this->account, ConversationKind::DirectMessage, inboxWatermarkCursor(inboxDay(-1)), inboxDay(-30));
 
     expect(json_decode($first->cursor, true))->toEqual(['watermark' => inboxDay(-1)->toIso8601String(), 'after' => 'c9', 'newest' => inboxDay(-1)->toIso8601String()]);
 
     $second = $this->driver->poll($this->account, ConversationKind::DirectMessage, $first->cursor, inboxDay(-30));
 
-    expect($second->cursor)->toBe(inboxWatermark(inboxTime('11:00')));
+    expect($second->cursor)->toBe(inboxWatermarkCursor(inboxTime('11:00')));
     Http::assertSent(fn (Request $request) => str_contains($request->url(), 'listConvos') && str_contains($request->url(), 'cursor=c9'));
 });
 
@@ -172,7 +172,7 @@ test('a DID document that cannot be reached falls back to the stored service wit
     Log::shouldNotHaveReceived('warning');
 });
 
-test('chat falls back to the stored service when the DID document cannot be read', function () {
+test('chat falls back to the stored service when the DID document answers a server error', function () {
     Http::fake([
         config('trypost.platforms.bluesky.plc_directory').'/*' => Http::response([], 500),
         "{$this->service}/xrpc/chat.bsky.convo.listConvos*" => Http::response(['convos' => []]),
@@ -208,7 +208,7 @@ test('a convo is read page by page until a page reaches the watermark', function
             ], 'cursor' => 'm3']),
     ]);
 
-    $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, inboxWatermark(inboxTime('10:00')), inboxDay(-30));
+    $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, inboxWatermarkCursor(inboxTime('10:00')), inboxDay(-30));
 
     expect(collect($result->messages)->pluck('body')->all())->toBe(['Three', 'Two']);
     Http::assertSent(fn (Request $request) => str_contains($request->url(), 'getMessages') && str_contains($request->url(), 'cursor=m2'));
@@ -223,10 +223,10 @@ test('a convo whose last message has no time is not read', function () {
         "{$this->service}/xrpc/chat.bsky.convo.getMessages*" => Http::response(['messages' => []]),
     ]);
 
-    $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, inboxWatermark(inboxTime('10:00')), inboxDay(-30));
+    $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, inboxWatermarkCursor(inboxTime('10:00')), inboxDay(-30));
 
     expect($result->messages)->toBe([])
-        ->and($result->cursor)->toBe(inboxWatermark(inboxTime('10:00')));
+        ->and($result->cursor)->toBe(inboxWatermarkCursor(inboxTime('10:00')));
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'getMessages'));
 });
 

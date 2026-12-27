@@ -26,7 +26,7 @@ use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
 });
 
@@ -119,7 +119,7 @@ test('a partial sync stores what it read, comes back at once and finishes its ba
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->once()->withArgs(fn ($account, $kind, ?string $cursor): bool => $cursor === null)
-        ->andReturn(InboxSyncRead::stoppedAtBudget([inboxIncoming('at://fan/c1')], 'resume-here'))
+        ->andReturn(InboxSyncRead::stoppedAtBudget([incomingComment('at://fan/c1')], 'resume-here'))
         ->shouldReceive('poll')->once()->withArgs(fn ($account, $kind, ?string $cursor): bool => $cursor === 'resume-here')
         ->andReturn(InboxSyncRead::caughtUp([], inboxTime('12:00')->toIso8601ZuluString()));
 

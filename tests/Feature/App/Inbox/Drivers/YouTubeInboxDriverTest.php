@@ -341,7 +341,7 @@ test('a reply refused for quota spends the day', function () {
 
 test('a reply YouTube refuses fails and can be sent again', function (int $status, string $reason) {
     Queue::fake();
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $conversation = InboxConversation::factory()->for($this->account, 'socialAccount')->create(['platform_conversation_id' => 'vid1']);
     $root = InboxMessage::factory()->for($conversation, 'conversation')->create(['social_account_id' => $this->account->id, 'platform_message_id' => 'c1', 'platform_message_hash' => PlatformIdHash::of('c1')]);
     Http::fake(["{$this->api}/comments*" => Http::response(['error' => ['code' => $status, 'message' => $reason, 'errors' => [['reason' => $reason]]]], $status)]);

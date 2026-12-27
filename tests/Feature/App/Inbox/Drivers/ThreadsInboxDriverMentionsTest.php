@@ -27,7 +27,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
 
 beforeEach(function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     Sleep::fake();
     $this->travelTo(inboxTime('12:00'));
@@ -163,11 +163,11 @@ test('the mentions webhook field becomes a mention of the mentioned channel', fu
         ->and(HandleMetaWebhook::isRelevant(threadsWebhook('mentions', threadsMention('1'))))->toBeTrue();
 });
 
-test('a mentions webhook is dropped while the inbox is off or the scope is missing', function () {
-    switchInbox(false);
+test('a mentions webhook is dropped while the inbox is disabled or the scope is missing', function () {
+    setInboxNetworksEnabled(false);
     HandleMetaWebhook::dispatchSync(threadsWebhook('mentions', threadsMention('8901234')));
 
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     $this->account->update(['scopes' => ['threads_basic', 'threads_read_replies', 'threads_manage_replies']]);
     HandleMetaWebhook::dispatchSync(threadsWebhook('mentions', threadsMention('8901235')));
 
@@ -235,16 +235,16 @@ test('replying to a mention uses reply_to_id', function () {
         && $request['media_type'] === 'TEXT');
 });
 
-test('the connect flow asks for threads_manage_mentions while the inbox is on', function () {
+test('the connect flow asks for threads_manage_mentions while the inbox is enabled', function () {
     $user = User::factory()->create();
     $workspace = Workspace::factory()->create(['user_id' => $user->id]);
     $user->update(['current_workspace_id' => $workspace->id]);
     $workspace->members()->attach($user->id, membershipPivot('member'));
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
 
     $without = urldecode((string) $this->actingAs($user)->get(route('app.social.threads.connect'))->headers->get('Location'));
 
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
 
     $with = urldecode((string) $this->actingAs($user)->get(route('app.social.threads.connect'))->headers->get('Location'));
 

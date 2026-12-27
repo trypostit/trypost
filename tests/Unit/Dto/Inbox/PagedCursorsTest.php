@@ -6,7 +6,7 @@ use App\Dto\Inbox\FacebookTaggedPostsCursor;
 use App\Dto\Inbox\MetaDirectMessagesCursor;
 
 test('a caught-up cursor is its watermark', function () {
-    $cursor = FacebookTaggedPostsCursor::from(inboxWatermark(inboxTime('10:00')), inboxDay(-30));
+    $cursor = FacebookTaggedPostsCursor::from(inboxWatermarkCursor(inboxTime('10:00')), inboxDay(-30));
 
     expect($cursor->watermark->toIso8601String())->toBe(inboxTime('10:00')->toIso8601String())
         ->and($cursor->after)->toBeNull()
@@ -25,12 +25,12 @@ test('a stored page cursor resumes there and keeps the newest time', function ()
 });
 
 test('a read ends at its page while pages remain and at the newest time once caught up', function () {
-    $cursor = FacebookTaggedPostsCursor::from(inboxWatermark(inboxTime('10:00')), inboxDay(-30));
+    $cursor = FacebookTaggedPostsCursor::from(inboxWatermarkCursor(inboxTime('10:00')), inboxDay(-30));
     $newest = inboxTime('11:00');
 
     expect(json_decode($cursor->endedAt('page-2', $newest)->toString(), true))->toEqual(['watermark' => inboxTime('10:00')->toIso8601String(), 'after' => 'page-2', 'newest' => inboxTime('11:00')->toIso8601String()])
-        ->and($cursor->endedAt(null, $newest)->toString())->toBe(inboxWatermark(inboxTime('11:00')))
-        ->and($cursor->endedAt(null, $cursor->newest)->toString())->toBe(inboxWatermark(inboxTime('10:00')));
+        ->and($cursor->endedAt(null, $newest)->toString())->toBe(inboxWatermarkCursor(inboxTime('11:00')))
+        ->and($cursor->endedAt(null, $cursor->newest)->toString())->toBe(inboxWatermarkCursor(inboxTime('10:00')));
 });
 
 test('a direct message cursor stopped inside a page keeps the time each conversation it read whole had', function () {
@@ -41,8 +41,8 @@ test('a direct message cursor stopped inside a page keeps the time each conversa
 });
 
 test('a direct message cursor with nothing left to resume is caught up', function () {
-    $cursor = MetaDirectMessagesCursor::from(inboxWatermark(inboxTime('10:00')), inboxDay(-30));
+    $cursor = MetaDirectMessagesCursor::from(inboxWatermarkCursor(inboxTime('10:00')), inboxDay(-30));
 
     expect($cursor->isResuming())->toBeFalse()
-        ->and($cursor->toString())->toBe(inboxWatermark(inboxTime('10:00')));
+        ->and($cursor->toString())->toBe(inboxWatermarkCursor(inboxTime('10:00')));
 });

@@ -10,7 +10,7 @@ use App\Services\Inbox\InboxDrivers;
 use App\Support\Analytics\YouTubeScopes;
 use App\Support\ChannelPermissions;
 
-test('every network is off while the inbox is off', function (Platform $platform) {
+test('every network is off while the inbox is disabled', function (Platform $platform) {
     expect($platform->isInboxEnabled())->toBeFalse()
         ->and(ChannelPermissions::inboxConnectScopes($platform))->toBe([])
         ->and(collect(ConversationKind::cases())->contains(fn (ConversationKind $kind): bool => $platform->isInboxKindEnabled($kind)))->toBeFalse();
@@ -37,7 +37,7 @@ test('every network with an inbox driver has one switch per tab its driver reads
 });
 
 test('a tab switch turns on only the kinds of its tab', function () {
-    switchInboxOnlyOn(Platform::Instagram, InboxTab::Comments);
+    enableInboxOnlyFor(Platform::Instagram, InboxTab::Comments);
 
     expect(Platform::Instagram->isInboxKindEnabled(ConversationKind::Comment))->toBeTrue()
         ->and(Platform::Instagram->isInboxKindEnabled(ConversationKind::Mention))->toBeFalse()
@@ -46,21 +46,21 @@ test('a tab switch turns on only the kinds of its tab', function () {
 });
 
 test('google reviews follow the comments switch', function () {
-    switchInboxOnlyOn(Platform::GoogleBusiness, InboxTab::Comments);
+    enableInboxOnlyFor(Platform::GoogleBusiness, InboxTab::Comments);
 
     expect(Platform::GoogleBusiness->isInboxKindEnabled(ConversationKind::Review))->toBeTrue();
 });
 
 test('the messages switch alone asks for the comment and message scopes, never the mention ones', function () {
-    switchInboxOnlyOn(Platform::Threads, InboxTab::Comments);
+    enableInboxOnlyFor(Platform::Threads, InboxTab::Comments);
     expect(ChannelPermissions::inboxConnectScopes(Platform::Threads))->not->toContain('threads_manage_mentions');
 
-    switchInboxOnlyOn(Platform::Facebook, InboxTab::Messages);
+    enableInboxOnlyFor(Platform::Facebook, InboxTab::Messages);
     expect(ChannelPermissions::inboxConnectScopes(Platform::Facebook))->toBe(['pages_read_user_content', 'pages_manage_engagement', 'pages_manage_metadata', 'pages_messaging']);
 });
 
 test('a network is turned on by its own switch, alone', function (Platform $platform) {
-    switchInboxOnlyOn($platform);
+    enableInboxOnlyFor($platform);
 
     expect(Platform::inboxNetworkValues())->toBe([$platform->value])
         ->and(Platform::hasInboxNetworks())->toBeTrue();
@@ -70,27 +70,27 @@ test('a network is turned on by its own switch, alone', function (Platform $plat
 ]);
 
 test('with every switch off the inbox does not exist', function () {
-    switchInbox(false);
+    setInboxNetworksEnabled(false);
 
     expect(Platform::inboxNetworkValues())->toBe([])
         ->and(Platform::hasInboxNetworks())->toBeFalse();
 });
 
 test('the inbox switches turn on every network with an inbox driver', function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
 
     expect(Platform::inboxNetworkValues())->toBe(['x', 'youtube', 'facebook', 'instagram', 'instagram-facebook', 'threads', 'bluesky', 'mastodon', 'google_business']);
 });
 
 test('networks without an inbox never turn on', function (Platform $platform) {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
 
     expect($platform->isInboxEnabled())->toBeFalse()
         ->and(ChannelPermissions::inboxConnectScopes($platform))->toBe([]);
 })->with([Platform::TikTok, Platform::LinkedIn, Platform::LinkedInPage, Platform::Pinterest, Platform::Telegram, Platform::Discord]);
 
 test('a network without an inbox driver stays off', function () {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
     app()->instance(InboxDrivers::class, new class extends InboxDrivers
     {
         public function forPlatform(Platform $platform): ?InboxDriver
@@ -105,7 +105,7 @@ test('a network without an inbox driver stays off', function () {
 });
 
 test('the inbox switch turns on mentions and direct messages on every network that reads them', function (Platform $platform, bool $mentions, bool $directMessages) {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
 
     expect($platform->isInboxKindEnabled(ConversationKind::Mention))->toBe($mentions)
         ->and($platform->isInboxKindEnabled(ConversationKind::DirectMessage))->toBe($directMessages);
@@ -122,7 +122,7 @@ test('the inbox switch turns on mentions and direct messages on every network th
 ]);
 
 test('connect asks for the comment, mention and message scopes together', function (Platform $platform, array $scopes) {
-    switchInbox(true);
+    setInboxNetworksEnabled(true);
 
     expect(ChannelPermissions::inboxConnectScopes($platform))->toBe($scopes);
 })->with([
@@ -137,10 +137,10 @@ test('connect asks for the comment, mention and message scopes together', functi
 ]);
 
 test('x asks for the message scopes only when messages are on', function () {
-    switchInboxOnlyOn(Platform::X, InboxTab::Comments, InboxTab::Mentions);
+    enableInboxOnlyFor(Platform::X, InboxTab::Comments, InboxTab::Mentions);
     expect(ChannelPermissions::inboxConnectScopes(Platform::X))->toBe(['tweet.read', 'users.read']);
 
-    switchInboxOnlyOn(Platform::X, InboxTab::Messages);
+    enableInboxOnlyFor(Platform::X, InboxTab::Messages);
     expect(ChannelPermissions::inboxConnectScopes(Platform::X))->toBe(['tweet.read', 'users.read', 'dm.read', 'dm.write']);
 });
 

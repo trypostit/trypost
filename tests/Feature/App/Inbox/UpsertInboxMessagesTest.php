@@ -24,8 +24,8 @@ test('a batch broadcasts once per touched conversation, in time order', function
     Event::fake([InboxUpdated::class]);
 
     UpsertInboxMessages::execute($account, [
-        inboxIncoming('c2', 'c1', at: inboxTime('11:00')),
-        inboxIncoming('c1', at: inboxTime('10:00')),
+        incomingComment('c2', 'c1', at: inboxTime('11:00')),
+        incomingComment('c1', at: inboxTime('10:00')),
     ]);
 
     expect(InboxMessage::query()->where('platform_message_id', 'c2')->value('parent_id'))
@@ -35,11 +35,11 @@ test('a batch broadcasts once per touched conversation, in time order', function
 
 test('replaying the same batch broadcasts nothing', function () {
     $account = $this->account;
-    UpsertInboxMessages::execute($account, [inboxIncoming('c1')]);
+    UpsertInboxMessages::execute($account, [incomingComment('c1')]);
     Event::fake([InboxUpdated::class]);
 
-    expect(UpsertInboxMessages::upsert($account, [inboxIncoming('c1')]))->toBeEmpty();
-    UpsertInboxMessages::execute($account, [inboxIncoming('c1')]);
+    expect(UpsertInboxMessages::upsert($account, [incomingComment('c1')]))->toBeEmpty();
+    UpsertInboxMessages::execute($account, [incomingComment('c1')]);
 
     Event::assertNotDispatched(InboxUpdated::class);
 });
@@ -57,16 +57,16 @@ test('an empty batch touches nothing', function () {
 test('a message read without an id is skipped instead of merged into another', function () {
     $account = $this->account;
 
-    UpsertInboxMessages::execute($account, [inboxIncoming(''), inboxIncoming(''), inboxIncoming('c1')]);
+    UpsertInboxMessages::execute($account, [incomingComment(''), incomingComment(''), incomingComment('c1')]);
 
     expect(InboxMessage::query()->pluck('platform_message_id')->all())->toBe(['c1']);
 });
 
 test('a reply whose own subject has no post joins its parent stored under a post instead of waiting', function () {
     Queue::fake([ImportInboxPost::class]);
-    UpsertInboxMessages::execute($this->account, [inboxIncoming('c1')]);
+    UpsertInboxMessages::execute($this->account, [incomingComment('c1')]);
     $reply = new IncomingMessage(...[
-        ...get_object_vars(inboxIncoming('c2', 'c1', at: inboxTime('11:00'))),
+        ...get_object_vars(incomingComment('c2', 'c1', at: inboxTime('11:00'))),
         'subject' => IncomingSubject::channelPost('at://did:plc:fan/app.bsky.feed.post/c1', null, [], null, null, 'c1'),
     ]);
 
@@ -81,13 +81,13 @@ test('a reply whose own subject has no post joins its parent stored under a post
 
 test('a later delivery without the text, the link or the author keeps what is stored', function () {
     UpsertInboxMessages::execute($this->account, [new IncomingMessage(...[
-        ...get_object_vars(inboxIncoming('c1')),
+        ...get_object_vars(incomingComment('c1')),
         'platformUrl' => 'https://bsky.app/profile/fan/post/c1',
         'observedAt' => inboxTime('10:00'),
     ])]);
 
     UpsertInboxMessages::execute($this->account, [new IncomingMessage(...[
-        ...get_object_vars(inboxIncoming('c1')),
+        ...get_object_vars(incomingComment('c1')),
         'body' => '',
         'authorPlatformId' => null,
         'authorName' => null,
@@ -105,8 +105,8 @@ test('a later delivery without the text, the link or the author keeps what is st
 });
 
 test('a comment read again with another time keeps the time it was first stored with', function () {
-    UpsertInboxMessages::execute($this->account, [inboxIncoming('c1', at: inboxTime('10:00'))]);
-    UpsertInboxMessages::execute($this->account, [inboxIncoming('c1', at: inboxTime('12:00'))]);
+    UpsertInboxMessages::execute($this->account, [incomingComment('c1', at: inboxTime('10:00'))]);
+    UpsertInboxMessages::execute($this->account, [incomingComment('c1', at: inboxTime('12:00'))]);
 
     expect(InboxMessage::query()->sole()->platform_created_at->equalTo(inboxTime('10:00')))->toBeTrue();
 });

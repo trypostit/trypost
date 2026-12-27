@@ -54,7 +54,7 @@ function instagramWebhookValue(array $overrides = []): array
     return array_replace_recursive($value, $overrides);
 }
 
-function instagramKnownSubject(SocialAccount $account): void
+function storeKnownInstagramSubject(SocialAccount $account): void
 {
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => '18000000000000001']);
     UpsertInboxMessage::execute($account, new IncomingMessage(
@@ -244,7 +244,7 @@ test('a webhook comment never reads its post, even when the post read would fail
 });
 
 test('a webhook comment on a known post makes no request', function () {
-    instagramKnownSubject($this->account);
+    storeKnownInstagramSubject($this->account);
     Http::preventStrayRequests();
     Http::fake();
 
@@ -255,24 +255,24 @@ test('a webhook comment on a known post makes no request', function () {
 });
 
 test('a webhook reply keeps its top-level parent', function () {
-    instagramKnownSubject($this->account);
+    storeKnownInstagramSubject($this->account);
 
     $events = app(InboxDrivers::class)->forAccount($this->account)->webhookEvents($this->account, instagramWebhookValue(['parent_id' => 'earlier']), 1760600000);
 
     expect($events->messages[0]->platformParentId)->toBe('earlier');
 });
 
-test('own comments from the webhook are outbound', function () {
-    instagramKnownSubject($this->account);
+test('the channel\'s own comments from the webhook are outbound', function () {
+    storeKnownInstagramSubject($this->account);
 
     $events = app(InboxDrivers::class)->forAccount($this->account)->webhookEvents($this->account, instagramWebhookValue(['from' => ['id' => '17841400000000001', 'username' => 'brand']]), 1760600000);
 
     expect($events->messages[0]->direction)->toBe(MessageDirection::Outbound);
 });
 
-test('without a stored professional account id the username decides', function () {
+test('without a stored professional account id, a comment under the channel\'s username is outbound', function () {
     $this->account->forceFill(['meta' => []])->save();
-    instagramKnownSubject($this->account);
+    storeKnownInstagramSubject($this->account);
 
     $events = app(InboxDrivers::class)->forAccount($this->account)->webhookEvents($this->account, instagramWebhookValue(['from' => ['id' => 'x', 'username' => 'brand']]), 1760600000);
 
@@ -286,7 +286,7 @@ test('a webhook without a media id is ignored', function () {
 });
 
 test('a reply to a nested reply goes to the top-level comment', function () {
-    instagramKnownSubject($this->account);
+    storeKnownInstagramSubject($this->account);
     $root = UpsertInboxMessage::execute($this->account, instagramComment('c1'));
     $child = UpsertInboxMessage::execute($this->account, instagramComment('c2', 'c1'));
     Http::fake(["{$this->ig}/c1/replies" => Http::response(['id' => 'c3'])]);
@@ -317,7 +317,7 @@ test('facebook login reads and replies on graph.facebook.com and subscribes thro
     Http::assertSent(fn (Request $request): bool => $request->url() === "{$this->fb}/c1/replies");
 });
 
-test('instagram login subscribes comments on me', function () {
+test('instagram login subscribes to comments through /me', function () {
     Http::fake(["{$this->ig}/me/subscribed_apps" => Http::response(['success' => true])]);
 
     expect(app(InboxDrivers::class)->forAccount($this->account)->subscribeWebhooks($this->account))->toBeTrue();
@@ -344,7 +344,7 @@ test('the reply limit is the account limit and mentions are prefilled', function
 
 test('a channel connected through facebook shows a professional commenter picture, asked once per person', function () {
     $account = SocialAccount::factory()->instagramFacebook()->withInboxCommentScopes()->create(['platform_user_id' => '17841400000000002', 'username' => 'brand', 'token_expires_at' => null, 'meta' => ['page_id' => 'page-1']]);
-    instagramKnownSubject($account);
+    storeKnownInstagramSubject($account);
     Http::preventStrayRequests();
     Http::fake(["{$this->fb}/17841400000000002*" => Http::sequence()
         ->push(['business_discovery' => ['profile_picture_url' => 'https://cdn.example/fan.jpg', 'id' => '1']])
@@ -364,7 +364,7 @@ test('a channel connected through facebook shows a professional commenter pictur
 });
 
 test('instagram login never asks for a commenter picture', function () {
-    instagramKnownSubject($this->account);
+    storeKnownInstagramSubject($this->account);
     Http::preventStrayRequests();
     Http::fake();
 
@@ -430,7 +430,7 @@ test('a webhook comment without its id or its media is ignored', function (array
 
 test('a commenter picture Instagram cannot answer for now is asked again next time', function () {
     $account = SocialAccount::factory()->instagramFacebook()->withInboxCommentScopes()->create(['platform_user_id' => '17841400000000002', 'username' => 'brand', 'token_expires_at' => null, 'meta' => ['page_id' => 'page-1']]);
-    instagramKnownSubject($account);
+    storeKnownInstagramSubject($account);
     Sleep::fake();
     Http::fake(["{$this->fb}/17841400000000002*" => Http::sequence()
         ->push(['error' => ['code' => 2, 'message' => 'Service temporarily unavailable']], 503)
