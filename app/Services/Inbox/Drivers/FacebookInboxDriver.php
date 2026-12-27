@@ -449,7 +449,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
             media: $subject->media,
             platformUrl: $subject->url,
             platformCreatedAt: self::time(data_get($post, 'tagged_time') ?? data_get($post, 'created_time')),
-            meta: [ReplyTarget::META_KEY => (new FacebookReplyTarget($subject->platformId))->toArray()],
+            replyTarget: (new FacebookReplyTarget($subject->platformId)),
         );
     }
 
@@ -461,7 +461,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
 
         $target = new FacebookReplyTarget($topLevelCommentId ?? (string) data_get($comment, 'id'));
 
-        return $this->commentToMessage($account, $subject, $comment, $topLevelCommentId, data_get($comment, 'permalink_url'), ConversationKind::Mention, [ReplyTarget::META_KEY => $target->toArray()]);
+        return $this->commentToMessage($account, $subject, $comment, $topLevelCommentId, data_get($comment, 'permalink_url'), ConversationKind::Mention, $target);
     }
 
     /**
@@ -477,7 +477,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
      * @param  array<string, mixed>  $comment
      * @param  array<string, mixed>  $meta
      */
-    private function commentToMessage(SocialAccount $account, IncomingSubject $subject, array $comment, ?string $parentId, ?string $url, ConversationKind $kind, array $meta = []): IncomingMessage
+    private function commentToMessage(SocialAccount $account, IncomingSubject $subject, array $comment, ?string $parentId, ?string $url, ConversationKind $kind, ?ReplyTarget $replyTarget = null): IncomingMessage
     {
         $authorId = data_get($comment, 'from.id');
 
@@ -495,7 +495,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
             media: [],
             platformUrl: $url,
             platformCreatedAt: self::time(data_get($comment, 'created_time')),
-            meta: $meta,
+            replyTarget: $replyTarget,
             hidden: Arr::exists($comment, 'is_hidden') ? (bool) data_get($comment, 'is_hidden') : null,
         );
     }

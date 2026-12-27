@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Dto\Inbox;
 
+use App\Dto\Inbox\ReplyTarget\ReplyTarget;
+use App\Dto\Inbox\ReplyTarget\ReplyTargetNetwork;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReviewReplyState;
@@ -32,6 +34,7 @@ final readonly class IncomingMessage
         public ?string $platformUrl,
         public CarbonImmutable $platformCreatedAt,
         public array $meta = [],
+        public ?ReplyTarget $replyTarget = null,
         public ?int $rating = null,
         public bool $removed = false,
         public ?ReviewReplyState $reviewReplyState = null,
@@ -62,6 +65,7 @@ final readonly class IncomingMessage
             'platform_url' => $this->platformUrl,
             'platform_created_at' => $this->platformCreatedAt->toIso8601String(),
             'meta' => $this->meta,
+            'reply_target' => $this->replyTarget?->toArray(),
             'rating' => $this->rating,
             'removed' => $this->removed,
             'review_reply_state' => $this->reviewReplyState?->value,
@@ -88,6 +92,7 @@ final readonly class IncomingMessage
             platformUrl: data_get($data, 'platform_url'),
             platformCreatedAt: CarbonImmutable::parse((string) data_get($data, 'platform_created_at')),
             meta: (array) data_get($data, 'meta', []),
+            replyTarget: ReplyTargetNetwork::targetFrom((array) data_get($data, 'reply_target', [])),
             rating: transform(data_get($data, 'rating'), fn (mixed $rating): int => (int) $rating),
             removed: (bool) data_get($data, 'removed', false),
             reviewReplyState: transform(data_get($data, 'review_reply_state'), fn (string $state): ReviewReplyState => ReviewReplyState::from($state)),

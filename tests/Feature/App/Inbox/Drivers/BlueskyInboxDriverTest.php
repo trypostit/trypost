@@ -5,7 +5,6 @@ declare(strict_types=1);
 use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\ReplyTarget\BlueskyReplyTarget;
-use App\Dto\Inbox\ReplyTarget\ReplyTarget;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Exceptions\Inbox\UndeclaredConversationKindException;
@@ -91,7 +90,7 @@ test('poll returns replies on the account posts newer than the cursor', function
         ->and($result->messages[1]->platformParentId)->toBeNull()
         ->and($result->messages[1]->subject->text)->toBe('My post')
         ->and($result->messages[1]->subject->remoteId)->toBe('root1')
-        ->and($result->messages[1]->meta)->toEqual([ReplyTarget::META_KEY => ['network' => 'bluesky', 'cid' => 'cid-c1']]);
+        ->and($result->messages[1]->replyTarget?->toArray())->toEqual(['network' => 'bluesky', 'cid' => 'cid-c1']);
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'updateSeen'));
 });
 

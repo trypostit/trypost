@@ -12,7 +12,6 @@ use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\ReplyTarget\InstagramReplyTarget;
-use App\Dto\Inbox\ReplyTarget\ReplyTarget;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -148,7 +147,7 @@ abstract class InstagramInboxDriver implements DirectMessageDriver, InboxDriver,
             media: $subject->media,
             platformUrl: $subject->url,
             platformCreatedAt: $subject->publishedAt ?? CarbonImmutable::now(),
-            meta: [ReplyTarget::META_KEY => $target->toArray()],
+            replyTarget: $target,
         );
     }
 

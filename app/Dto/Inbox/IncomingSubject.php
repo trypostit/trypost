@@ -5,13 +5,14 @@ declare(strict_types=1);
 namespace App\Dto\Inbox;
 
 use App\Dto\Analytics\DiscoveredPublication;
+use App\Dto\Inbox\ReplyTarget\ReplyTarget;
+use App\Dto\Inbox\ReplyTarget\ReplyTargetNetwork;
 use Carbon\CarbonImmutable;
 
 final readonly class IncomingSubject
 {
     /**
      * @param  list<IncomingMedia>  $media
-     * @param  array<string, mixed>  $meta
      */
     private function __construct(
         public string $platformId,
@@ -20,7 +21,7 @@ final readonly class IncomingSubject
         public ?string $url,
         public ?CarbonImmutable $publishedAt,
         public ?string $remoteId,
-        public array $meta,
+        public ?ReplyTarget $replyTarget,
         public ?IncomingParticipant $participant,
         public ?DiscoveredPublication $publication,
     ) {}
@@ -31,18 +32,18 @@ final readonly class IncomingSubject
      */
     public static function named(string $platformId): self
     {
-        return new self($platformId, null, [], null, null, null, [], null, null);
+        return new self($platformId, null, [], null, null, null, null, null, null);
     }
 
     public static function channelPostId(string $postId): self
     {
-        return new self($postId, null, [], null, null, $postId, [], null, null);
+        return new self($postId, null, [], null, null, $postId, null, null, null);
     }
 
     /** @param list<IncomingMedia> $media */
     public static function channelPost(string $platformId, ?string $text, array $media, ?string $url, ?CarbonImmutable $publishedAt, string $remoteId): self
     {
-        return new self($platformId, $text, $media, $url, $publishedAt, $remoteId, [], null, null);
+        return new self($platformId, $text, $media, $url, $publishedAt, $remoteId, null, null, null);
     }
 
     public static function channelPublication(DiscoveredPublication $publication): self
@@ -54,7 +55,7 @@ final readonly class IncomingSubject
             url: $publication->permalink,
             publishedAt: $publication->publishedAt,
             remoteId: $publication->providerPostId,
-            meta: [],
+            replyTarget: null,
             participant: null,
             publication: $publication,
         );
@@ -63,7 +64,7 @@ final readonly class IncomingSubject
     /** @param list<IncomingMedia> $media */
     public static function post(string $platformId, ?string $text, array $media, ?string $url, ?CarbonImmutable $publishedAt, IncomingParticipant $author): self
     {
-        return new self($platformId, $text, $media, $url, $publishedAt, null, [], $author, null);
+        return new self($platformId, $text, $media, $url, $publishedAt, null, null, $author, null);
     }
 
     /**
@@ -72,18 +73,17 @@ final readonly class IncomingSubject
      */
     public static function unreadPost(string $platformId, IncomingParticipant $author): self
     {
-        return new self($platformId, null, [], null, null, null, [], $author, null);
+        return new self($platformId, null, [], null, null, null, null, $author, null);
     }
 
     public static function directConversation(string $platformId, IncomingParticipant $participant, ?string $url): self
     {
-        return new self($platformId, null, [], $url, null, null, [], $participant, null);
+        return new self($platformId, null, [], $url, null, null, null, $participant, null);
     }
 
-    /** @param array<string, mixed> $meta */
-    public function withMeta(array $meta): self
+    public function withReplyTarget(ReplyTarget $replyTarget): self
     {
-        return new self(...[...get_object_vars($this), 'meta' => $meta]);
+        return new self(...[...get_object_vars($this), 'replyTarget' => $replyTarget]);
     }
 
     /** @return array<string, mixed> */
@@ -96,7 +96,7 @@ final readonly class IncomingSubject
             'url' => $this->url,
             'published_at' => $this->publishedAt?->toIso8601String(),
             'remote_id' => $this->remoteId,
-            'meta' => $this->meta,
+            'reply_target' => $this->replyTarget?->toArray(),
             'participant' => $this->participant?->toArray(),
             'publication' => $this->publication?->toArray(),
         ];
@@ -112,7 +112,7 @@ final readonly class IncomingSubject
             url: data_get($data, 'url'),
             publishedAt: transform(data_get($data, 'published_at'), fn (string $at): CarbonImmutable => CarbonImmutable::parse($at)),
             remoteId: data_get($data, 'remote_id'),
-            meta: (array) data_get($data, 'meta', []),
+            replyTarget: ReplyTargetNetwork::targetFrom((array) data_get($data, 'reply_target', [])),
             participant: transform(data_get($data, 'participant'), fn (array $participant): IncomingParticipant => IncomingParticipant::fromArray($participant)),
             publication: transform(data_get($data, 'publication'), fn (array $publication): DiscoveredPublication => DiscoveredPublication::fromArray($publication)),
         );

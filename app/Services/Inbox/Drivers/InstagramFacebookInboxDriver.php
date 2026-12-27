@@ -9,7 +9,6 @@ use App\Dto\Inbox\InboxWebhookEvents;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\InstagramTagsCursor;
 use App\Dto\Inbox\ReplyTarget\InstagramReplyTarget;
-use App\Dto\Inbox\ReplyTarget\ReplyTarget;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Exceptions\Social\InstagramPublishException;
@@ -143,7 +142,7 @@ class InstagramFacebookInboxDriver extends InstagramInboxDriver
             media: [],
             platformUrl: $subject->url,
             platformCreatedAt: NetworkTime::parseOrNow(data_get($comment, 'timestamp')),
-            meta: [ReplyTarget::META_KEY => InstagramReplyTarget::comment($mediaId, $commentId)->toArray()],
+            replyTarget: InstagramReplyTarget::comment($mediaId, $commentId),
         )]);
     }
 

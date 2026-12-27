@@ -3,7 +3,6 @@
 declare(strict_types=1);
 
 use App\Dto\Inbox\ReplyTarget\InstagramReplyTarget;
-use App\Dto\Inbox\ReplyTarget\ReplyTarget;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\SocialAccount\Status;
 use App\Exceptions\PlatformUnavailableException;
@@ -278,7 +277,7 @@ test('a channel connected through facebook reads the media it was tagged in as m
         ->and($result->messages[0]->platformMessageId)->toBe('18011111111111111')
         ->and($result->messages[0]->authorUsername)->toBe('friend')
         ->and($result->messages[0]->body)->toBe('With @me')
-        ->and($result->messages[0]->meta)->toBe([ReplyTarget::META_KEY => InstagramReplyTarget::tagged('18011111111111111')->toArray()])
+        ->and($result->messages[0]->replyTarget?->toArray())->toBe(InstagramReplyTarget::tagged('18011111111111111')->toArray())
         ->and($result->isPartial())->toBeFalse();
     Http::assertSentCount(2);
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/tags') && data_get($request->data(), 'after') === 'a1');

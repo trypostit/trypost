@@ -17,7 +17,6 @@ use App\Dto\Inbox\MastodonFeeds;
 use App\Dto\Inbox\MastodonThreadRead;
 use App\Dto\Inbox\MessageLimit;
 use App\Dto\Inbox\ReplyTarget\MastodonReplyTarget;
-use App\Dto\Inbox\ReplyTarget\ReplyTarget;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -500,7 +499,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver
             media: $media,
             platformUrl: $url,
             platformCreatedAt: $createdAt,
-            meta: [ReplyTarget::META_KEY => MastodonReplyTarget::fromArray($status)->toArray()],
+            replyTarget: MastodonReplyTarget::fromArray($status),
         );
     }
 
@@ -957,7 +956,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver
             media: $this->media((array) data_get($status, 'media_attachments', [])),
             platformUrl: data_get($status, 'url') ?? data_get($status, 'uri'),
             platformCreatedAt: CarbonImmutable::parse((string) data_get($status, 'created_at')),
-            meta: [ReplyTarget::META_KEY => MastodonReplyTarget::fromArray($status)->toArray()],
+            replyTarget: MastodonReplyTarget::fromArray($status),
         );
     }
 

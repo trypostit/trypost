@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\ReplyTarget\MastodonReplyTarget;
-use App\Dto\Inbox\ReplyTarget\ReplyTarget;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Media\Type as MediaType;
@@ -74,7 +73,7 @@ test('poll emits the whole tree of a reply on our post', function () {
         ->and($messages['c3']->platformParentId)->toBe('c2')
         ->and($messages['c3']->authorUsername)->toBe('fan@other.social')
         ->and($messages['c3']->body)->toBe('Hello & c3')
-        ->and($messages['c3']->meta)->toEqual([ReplyTarget::META_KEY => ['network' => 'mastodon', 'visibility' => 'public', 'spoiler_text' => null]])
+        ->and($messages['c3']->replyTarget?->toArray())->toEqual(['network' => 'mastodon', 'visibility' => 'public', 'spoiler_text' => null])
         ->and($messages['c3']->subject->platformId)->toBe('root')
         ->and($messages['c3']->subject->text)->toBe('Hello & root')
         ->and($messages['c3']->subject->remoteId)->toBe('root')

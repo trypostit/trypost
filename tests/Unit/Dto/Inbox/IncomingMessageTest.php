@@ -7,6 +7,8 @@ use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
+use App\Dto\Inbox\ReplyTarget\BlueskyReplyTarget;
+use App\Dto\Inbox\ReplyTarget\FacebookReplyTarget;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -21,7 +23,7 @@ function fullyPopulatedIncomingSubject(bool $contentTypeReported): IncomingSubje
         'url' => 'https://example.com/p/1',
         'published_at' => inboxTime('09:00', -2)->toIso8601String(),
         'remote_id' => 'remote-1',
-        'meta' => ['location' => 'Main street'],
+        'reply_target' => ['network' => 'bluesky', 'cid' => 'bafy'],
         'participant' => (new IncomingParticipant('Ana Fan', 'ana.fan', 'https://cdn.example/ana.jpg'))->toArray(),
         'publication' => (new DiscoveredPublication(
             providerPostId: 'remote-1',
@@ -90,9 +92,9 @@ test('each kind of subject comes back from its stored payload as it was built', 
 })->with([
     'named' => fn () => IncomingSubject::named('subject-1'),
     'channel post id' => fn () => IncomingSubject::channelPostId('post-1'),
-    'channel post' => fn () => IncomingSubject::channelPost('at://did:plc:me/app.bsky.feed.post/p1', 'Launch day', [], 'https://bsky.app/p1', inboxTime('09:00', -2), 'p1')->withMeta(['cid' => 'bafy']),
+    'channel post' => fn () => IncomingSubject::channelPost('at://did:plc:me/app.bsky.feed.post/p1', 'Launch day', [], 'https://bsky.app/p1', inboxTime('09:00', -2), 'p1')->withReplyTarget(new BlueskyReplyTarget('bafy')),
     'channel publication' => fn () => IncomingSubject::channelPublication(new DiscoveredPublication('post-1', inboxTime('09:00', -2), PublicationContentType::Image, excerpt: 'Launch day', previewMetadata: ['thumbnail_url' => 'https://cdn.example/t.jpg'])),
     'someone else\'s post' => fn () => IncomingSubject::post('post-2', 'Look @me', [], 'https://example.com/p/2', inboxTime('09:00', -1), new IncomingParticipant('Ana Fan', 'ana.fan', null)),
     'unread post' => fn () => IncomingSubject::unreadPost('post-3', new IncomingParticipant('ana.fan', 'ana.fan', null)),
-    'direct conversation' => fn () => IncomingSubject::directConversation('igsid-1', new IncomingParticipant('Ana Fan', 'ana.fan', 'https://cdn.example/ana.jpg'), null)->withMeta(['thread_id' => 't1']),
+    'direct conversation' => fn () => IncomingSubject::directConversation('igsid-1', new IncomingParticipant('Ana Fan', 'ana.fan', 'https://cdn.example/ana.jpg'), null)->withReplyTarget(new FacebookReplyTarget('t1')),
 ]);

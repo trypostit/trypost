@@ -8,7 +8,6 @@ use App\Actions\Media\DeleteOwnedMedia;
 use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\ReplyTarget\ReplyTarget;
-use App\Dto\Inbox\ReplyTarget\ReplyTargetNetwork;
 use App\Dto\Inbox\UpsertedInboxMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -87,7 +86,7 @@ class UpsertInboxMessage
                 'author_avatar_url' => self::authorAvatarUrl($incoming, $isOwn),
                 'body' => $incoming->body,
                 'media' => IncomingMedia::listToArray($incoming->media),
-                ...self::metaColumns($incoming->meta),
+                ...self::metaColumns($incoming),
                 'platform_url' => $incoming->platformUrl,
                 'platform_created_at' => $incoming->platformCreatedAt,
                 'observed_at' => $incoming->observedAt ?? now(),
@@ -259,25 +258,20 @@ class UpsertInboxMessage
      * What a network read carries besides the message itself, each in its
      * own column.
      *
-     * @param  array<string, mixed>  $meta
      * @return array<string, mixed>
      */
-    private static function metaColumns(array $meta): array
+    private static function metaColumns(IncomingMessage $incoming): array
     {
+        $meta = $incoming->meta;
+
         return [
-            'reply_target' => self::replyTargetOf($meta),
+            'reply_target' => $incoming->replyTarget,
             'content' => data_get($meta, 'content'),
             'reactions' => data_get($meta, 'reactions'),
             'policy_violation' => data_get($meta, 'policy_violation'),
             'platform_reply_count' => data_get($meta, 'platform_reply_count'),
             'platform_updated_at' => data_get($meta, 'platform_updated_at'),
         ];
-    }
-
-    /** @param array<string, mixed> $meta */
-    private static function replyTargetOf(array $meta): ?ReplyTarget
-    {
-        return ReplyTargetNetwork::targetFrom((array) data_get($meta, ReplyTarget::META_KEY, []));
     }
 
     /**
@@ -386,7 +380,7 @@ class UpsertInboxMessage
                 'participant_name' => $subject->participant?->name,
                 'participant_username' => $subject->participant?->username,
                 'participant_avatar_url' => $subject->participant?->avatarUrl,
-                'reply_target' => self::replyTargetOf($subject->meta),
+                'reply_target' => $subject->replyTarget,
             ]),
         );
 
