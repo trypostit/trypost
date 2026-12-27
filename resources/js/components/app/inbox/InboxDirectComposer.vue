@@ -146,6 +146,6 @@ const sendMessage = (): void => {
             test-id-prefix="inbox-dm-x-balance"
             data-testid="inbox-dm-x-balance-warning"
         />
-        <InputError :message="error" class="ms-10" />
+        <InputError :message="error" class="ms-10" data-testid="inbox-dm-error" />
     </div>
 </template>

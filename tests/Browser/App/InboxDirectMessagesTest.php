@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Inbox\RecountInboxConversation;
 use App\Actions\Inbox\UpsertInboxMessage;
+use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\SocialAccount\Status;
@@ -566,4 +567,204 @@ test('a shared post that came without its link opens its picture in the lightbox
     $page->assertMissing("{$card} [data-testid=\"inbox-dm-shared-post-link\"]")->click("{$card} [data-testid=\"inbox-dm-shared-post-thumbnail\"]");
     waitForState($page, '@media-lightbox-image', "element.getAttribute('src') === ".json_encode(Storage::url('inbox/shared-no-link.gif')));
     $page->assertSeeIn($card, 'We are ❤️')->assertNoJavaScriptErrors();
+});
+
+test('resolving this conversation from the menu resolves only the open one', function () {
+    $second = secondDirectConversation($this->account);
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1-again', at: now()->subMinutes(30)));
+
+    $page = visit(route('app.inbox.conversations.show', $this->dm));
+
+    waitForText($page, '@inbox-dm-participant', 'Ana Fan');
+    $page->click('@inbox-bulk-resolve');
+    waitForState($page, '@inbox-resolve-conversation', inViewport());
+    $page->assertSeeIn('@inbox-resolve-conversation', __('inbox.resolve_menu.messages_conversation'));
+    $page->click('@inbox-resolve-conversation');
+
+    waitForDatabase($page, fn (): bool => $this->dm->fresh()->open_count === 0);
+    waitForState($page, '@inbox-messages-count', "element.textContent.trim() === '1'");
+    $page->assertNoJavaScriptErrors();
+
+    expect($second->fresh()->open_count)->toBe(1);
+});
+
+test('a message the person deleted reads as deleted, never with what it said', function () {
+    InboxMessage::query()->where('platform_message_id', 'm1')->update(['body' => 'Secret text', 'removed_at' => now()]);
+
+    $page = visit(route('app.inbox.conversations.show', $this->dm));
+
+    waitForText($page, '@inbox-dm-removed', __('inbox.direct.removed'));
+    $page->assertDontSeeIn('@inbox-dm-messages', 'Secret text')->assertNoJavaScriptErrors();
+});
+
+test('an attachment opens its link with its title, and one with an unsafe link is only named', function () {
+    storeDirectContent($this->account, 'm-file', 10, null, meta: ['content' => ['type' => 'attachment', 'url' => 'https://cdn.example.test/menu.pdf', 'title' => 'menu.pdf']]);
+    $unsafe = storeDirectContent($this->account, 'm-unsafe', 5, null, meta: ['content' => ['type' => 'attachment', 'url' => 'javascript:alert(1)']]);
+
+    $page = visit(route('app.inbox.conversations.show', $this->dm));
+
+    waitForCount($page, '@inbox-dm-attachment', 2);
+    $page->assertAttribute('a[data-testid="inbox-dm-attachment"]', 'href', 'https://cdn.example.test/menu.pdf')
+        ->assertAttribute('a[data-testid="inbox-dm-attachment"]', 'target', '_blank')
+        ->assertSeeIn('a[data-testid="inbox-dm-attachment"]', 'menu.pdf');
+
+    $unsafeAttachment = "[data-message-id=\"{$unsafe->id}\"] [data-testid=\"inbox-dm-attachment\"]";
+    waitForState($page, $unsafeAttachment, "element.tagName === 'SPAN' && !element.hasAttribute('href')");
+    $page->assertSeeIn($unsafeAttachment, __('inbox.direct.content.open_attachment'))->assertNoJavaScriptErrors();
+});
+
+test('a conversation card counts its open messages and turns into a check once resolved', function () {
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1-again', at: now()->subMinutes(30)));
+
+    $page = visit(route('app.inbox.conversations.show', $this->dm));
+
+    $card = "@inbox-dm-card-{$this->dm->id}";
+    waitForText($page, "{$card} @inbox-dm-card-count", '2');
+    $page->assertMissing("[data-testid=\"inbox-dm-card-{$this->dm->id}\"] [data-testid=\"inbox-dm-card-answered\"]");
+
+    waitForState($page, '@inbox-dm-resolve', inViewport());
+    $page->click('@inbox-dm-resolve');
+    waitFor($page, "{$card} @inbox-dm-card-answered");
+    $page->assertMissing("[data-testid=\"inbox-dm-card-{$this->dm->id}\"] [data-testid=\"inbox-dm-card-count\"]")->assertNoJavaScriptErrors();
+});
+
+test('a sent message becomes the preview of its conversation card', function () {
+    $page = visit(route('app.inbox.conversations.show', $this->dm));
+
+    waitForState($page, '@inbox-dm-input', inViewport());
+    $page->fill('@inbox-dm-input', 'Thanks for writing!');
+    waitForState($page, '@inbox-dm-send', '!element.disabled');
+    $page->click('@inbox-dm-send');
+
+    waitForText($page, "@inbox-dm-card-{$this->dm->id} @inbox-dm-card-preview", __('inbox.direct.you', ['text' => 'Thanks for writing!']));
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a Mastodon private mention starts with the handle, sends nothing without more, and has no reply window', function () {
+    $mastodon = SocialAccount::factory()->mastodon()->withDirectMessageScopes()->create(['workspace_id' => $this->account->workspace_id]);
+    $private = InboxConversation::factory()->create([
+        'social_account_id' => $mastodon->id,
+        'kind' => ConversationKind::DirectMessage,
+        'participant_name' => 'Fan',
+        'participant_username' => 'fan@m.social',
+        'last_inbound_at' => now()->subMinutes(5),
+        'last_message_at' => now()->subMinutes(5),
+    ]);
+    InboxMessage::factory()->for($private, 'conversation')->create(['author_username' => 'fan@m.social', 'body' => 'Psst', 'platform_created_at' => now()->subMinutes(5)]);
+    RecountInboxConversation::execute($private);
+
+    $page = visit(route('app.inbox.conversations.show', $private));
+
+    waitForState($page, '@inbox-dm-input', "element.value === '@fan@m.social '");
+    waitForState($page, '@inbox-dm-send', 'element.disabled');
+    $page->assertMissing('@inbox-dm-window');
+
+    $page->fill('@inbox-dm-input', '@fan@m.social thanks!');
+    waitForState($page, '@inbox-dm-send', '!element.disabled');
+    $page->click('@inbox-dm-send');
+
+    waitForState($page, '@inbox-dm-message[data-direction="outbound"]', "element.dataset.status === 'sending'");
+    expect(InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->value('body'))->toBe('@fan@m.social thanks!');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a message refused because the window closed says why and keeps the draft', function () {
+    $page = visit(route('app.inbox.conversations.show', $this->dm));
+
+    waitForState($page, '@inbox-dm-input', inViewport());
+    $this->dm->forceFill(['last_inbound_at' => now()->subDays(2)])->save();
+    $page->fill('@inbox-dm-input', 'Are you there?');
+    waitForState($page, '@inbox-dm-send', '!element.disabled');
+    $page->click('@inbox-dm-send');
+
+    $reason = __('inbox.errors.window_closed', ['network' => 'Instagram', 'person' => '@ana.fan', 'window' => trans_choice('inbox.errors.window_hours', 24)]);
+    waitForText($page, '@inbox-dm-error', $reason);
+    waitForState($page, '@inbox-dm-input', "element.value === 'Are you there?' && element.getAttribute('aria-invalid') === 'true'");
+    $page->assertMissing('@inbox-dm-message[data-direction="outbound"]')->assertNoJavaScriptErrors();
+    expect(InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->exists())->toBeFalse();
+});
+
+test('a member who needs approval reads messages without resolve, composer or bulk controls', function () {
+    $member = workspaceMember($this->account->workspace, 'approval');
+    connectAiTo($member);
+    $this->actingAs($member->fresh());
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']));
+
+    waitForState($page, '@inbox-dm-thread', inViewport());
+    waitFor($page, '@inbox-dm-message');
+    $page->assertMissing('@inbox-dm-resolve')
+        ->assertMissing('@inbox-dm-composer-bar')
+        ->assertMissing('@inbox-bulk-resolve')
+        ->assertNoJavaScriptErrors();
+});
+
+test('a conversation on a channel that lost message access shows neither the composer nor a window', function () {
+    $this->account->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_insights', 'instagram_business_manage_comments']]);
+
+    $page = visit(route('app.inbox.conversations.show', $this->dm));
+
+    waitForState($page, '@inbox-dm-composer-bar', inViewport());
+    waitFor($page, '@inbox-dm-message');
+    $page->assertMissing('@inbox-dm-window')->assertMissing('@inbox-dm-input')->assertNoJavaScriptErrors();
+});
+
+test('opening Messages drops a picked channel without messages and says why each one cannot be picked', function () {
+    $youtube = SocialAccount::factory()->youtube()->withInboxScopes()->create(['workspace_id' => $this->account->workspace_id]);
+    $withoutMessages = SocialAccount::factory()->instagram()->withInboxScopes()->create(['workspace_id' => $this->account->workspace_id]);
+
+    $page = visit(route('app.inbox.index', ['channels' => [$this->account->id, $youtube->id]]));
+
+    waitForState($page, '@inbox-tab-messages', inViewport());
+    $page->click('@inbox-tab-messages');
+    waitForCondition($page, "location.search.includes('tab=messages')");
+    $page->assertScript("location.search.includes('{$this->account->id}')", true)
+        ->assertScript("location.search.includes('{$youtube->id}')", false);
+
+    $page->click('@inbox-channel-filter');
+    waitForState($page, "@inbox-channel-option-{$youtube->id}", inViewport()." && element.hasAttribute('data-disabled')");
+    $page->hover("@inbox-channel-option-{$youtube->id}");
+    waitForText($page, "@inbox-channel-reason-{$youtube->id}", __('inbox.direct.unsupported_channel', ['network' => 'YouTube']));
+
+    waitForState($page, "@inbox-channel-option-{$withoutMessages->id}", "element.hasAttribute('data-disabled')");
+    $page->hover("@inbox-channel-option-{$withoutMessages->id}");
+    waitForText($page, "@inbox-channel-reason-{$withoutMessages->id}", __('inbox.direct.reconnect_channel'));
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a message that arrives in the open conversation shows at once and keeps the draft', function () {
+    $page = visit(route('app.inbox.conversations.show', $this->dm));
+
+    waitForState($page, '@inbox-dm-input', inViewport());
+    $page->fill('@inbox-dm-input', 'Half a thought');
+    storeDirectContent($this->account, 'm-live', 0, 'Still there?');
+    broadcastToPage($page, "workspace.{$this->account->workspace_id}", 'inbox.updated', ['conversation_id' => $this->dm->id, 'kind' => 'direct_message', 'channel_id' => $this->account->id]);
+
+    waitForText($page, '@inbox-dm-messages', 'Still there?');
+    waitForState($page, '@inbox-dm-input', "element.value === 'Half a thought'");
+    $page->assertNoJavaScriptErrors();
+});
+
+test('each conversation keeps its own draft when the user switches between them', function () {
+    $second = secondDirectConversation($this->account);
+
+    $page = visit(route('app.inbox.conversations.show', $this->dm));
+
+    waitForState($page, '@inbox-dm-input', inViewport());
+    $page->fill('@inbox-dm-input', 'Draft for Ana');
+    $page->click("@inbox-dm-card-{$second->id}");
+    waitForText($page, '@inbox-dm-participant', 'Bia Lima');
+    waitForState($page, '@inbox-dm-input', "element.value === ''");
+
+    $page->click("@inbox-dm-card-{$this->dm->id}");
+    waitForText($page, '@inbox-dm-participant', 'Ana Fan');
+    waitForState($page, '@inbox-dm-input', "element.value === 'Draft for Ana'");
+    $page->assertNoJavaScriptErrors();
+});
+
+test('filters that match no conversation say so on Messages', function () {
+    $page = visit(route('app.inbox.index', ['tab' => 'messages', 'status' => 'resolved']));
+
+    waitForText($page, '@inbox-empty-filtered', __('inbox.direct.filtered_title'));
+    $page->assertMissing('@inbox-dm-thread')->assertNoJavaScriptErrors();
 });
