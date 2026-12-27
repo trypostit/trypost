@@ -74,6 +74,11 @@ class InboxMessageResource extends JsonResource
         return InboxMediaSlots::url($this->author_avatar_path);
     }
 
+    private function isInConversationOfKind(Request $request, ConversationKind $kind): bool
+    {
+        return $this->conversationOf($request)?->kind === $kind;
+    }
+
     private function rejectionReason(): ?string
     {
         if ($this->review_reply_state !== ReviewReplyState::Rejected) {
@@ -104,18 +109,14 @@ class InboxMessageResource extends JsonResource
             ],
             'body' => $this->body,
             'media' => InboxMediaSlots::itemUrls($this->media),
-            'content' => InboxMediaSlots::contentUrls($this->content),
             'has_pending_media' => InboxMediaSlots::hasPendingContent($this->resource),
-            'reactions' => collect((array) $this->reactions)->pluck('emoji')->values()->all(),
             'platform_url' => $this->platform_url,
             'platform_created_at' => $this->platform_created_at?->toIso8601String(),
             'delivery_status' => $this->delivery_status?->value,
             'delivery_error' => $this->delivery_error?->message($this->channel($request)->platform),
+            'delivery_error_code' => $this->delivery_error?->value,
             'can_retry' => $this->canRetry(),
             'can_delete' => DeleteInboxReply::allows($this->resource, $this->channel($request)),
-            'review_reply_state' => $this->review_reply_state?->value,
-            'policy_violation' => $this->policy_violation,
-            'rejection_reason' => $this->rejectionReason(),
             'sent_by' => $sentBy ? ['id' => $sentBy->id, 'name' => $sentBy->name] : null,
             'answered_at' => $this->answered_at?->toIso8601String(),
             'resolved_at' => $this->resolved_at?->toIso8601String(),
@@ -123,6 +124,15 @@ class InboxMessageResource extends JsonResource
             'hidden_at' => $this->hidden_at?->toIso8601String(),
             'is_open' => $this->isOpen(),
             'accepts_replies' => $this->acceptsReplies(),
+            $this->mergeWhen($this->isInConversationOfKind($request, ConversationKind::DirectMessage), fn (): array => [
+                'content' => InboxMediaSlots::contentUrls($this->content),
+                'reactions' => collect((array) $this->reactions)->pluck('emoji')->values()->all(),
+            ]),
+            $this->mergeWhen($this->isInConversationOfKind($request, ConversationKind::Review), fn (): array => [
+                'review_reply_state' => $this->review_reply_state?->value,
+                'policy_violation' => $this->policy_violation,
+                'rejection_reason' => $this->rejectionReason(),
+            ]),
             'is_subject' => $this->when(
                 $this->relationLoaded('conversation') && filled($this->conversation),
                 fn (): bool => $this->platform_message_hash === $this->conversation->platform_conversation_hash,

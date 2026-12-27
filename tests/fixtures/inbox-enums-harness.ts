@@ -20,6 +20,7 @@ console.log(
         reviewReplyStates: inbox.INBOX_REVIEW_REPLY_STATES,
         replyLengthUnits: inbox.INBOX_REPLY_LENGTH_UNITS,
         deliveryStatuses: inbox.INBOX_DELIVERY_STATUSES,
+        deliveryErrors: inbox.INBOX_DELIVERY_ERRORS,
         statusFilters: inbox.INBOX_STATUS_FILTERS,
         sorts: inbox.INBOX_SORTS,
         postsFilters: inbox.INBOX_POSTS_FILTERS,

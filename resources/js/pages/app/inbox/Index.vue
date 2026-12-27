@@ -51,6 +51,7 @@ import type {
     InboxListedConversation,
     InboxPostConversation,
     InboxDirectConversation,
+    InboxDirectMessage,
     InboxFeedMode,
     InboxPostsFilter,
     InboxView,
@@ -216,10 +217,10 @@ const conversationChannel = computed(
         ) ?? null,
 );
 
-const newerMessage = (
-    newest: InboxMessage | null,
-    message: InboxMessage,
-): InboxMessage => {
+const newerMessage = <T extends InboxMessage>(
+    newest: T | null,
+    message: T,
+): T => {
     if (!newest) {
         return message;
     }
@@ -233,7 +234,10 @@ const newerMessage = (
 
 /** The newest direct message loaded, which an open conversation's card previews. */
 const newestDirectMessage = computed(() =>
-    directMessageList.value.reduce<InboxMessage | null>(newerMessage, null),
+    directMessageList.value.reduce<InboxDirectMessage | null>(
+        newerMessage,
+        null,
+    ),
 );
 
 /**
@@ -242,7 +246,7 @@ const newestDirectMessage = computed(() =>
  */
 const openLastMessage = (
     item: InboxDirectConversation,
-): InboxMessage | null | undefined => {
+): InboxDirectMessage | null | undefined => {
     if (newestDirectMessage.value) {
         return newestDirectMessage.value;
     }

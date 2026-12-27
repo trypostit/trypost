@@ -34,6 +34,7 @@ import {
     inboxAuthorName,
     isInbound,
     isOutbound,
+    isReviewMessage,
     type InboxCommentThread,
 } from '@/lib/app/inbox/threads';
 import { safeHref } from '@/lib/app/safeHref';
@@ -120,7 +121,7 @@ const subjectConversation = computed((): InboxThreadConversation | null => {
 });
 
 const isRejectedReply = (message: InboxMessage): boolean => {
-    if (!isOutbound(message)) {
+    if (!isOutbound(message) || !isReviewMessage(message)) {
         return false;
     }
 
@@ -128,7 +129,7 @@ const isRejectedReply = (message: InboxMessage): boolean => {
 };
 
 const isStandingReply = (message: InboxMessage): boolean => {
-    if (!isOutbound(message)) {
+    if (!isOutbound(message) || !isReviewMessage(message)) {
         return false;
     }
 

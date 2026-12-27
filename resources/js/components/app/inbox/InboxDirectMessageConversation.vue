@@ -30,12 +30,12 @@ import { blank, filled } from '@/lib/helpers';
 import type {
     InboxChannel,
     InboxDirectConversation,
-    InboxMessage,
+    InboxDirectMessage,
 } from '@/types/app/inbox';
 
 const props = defineProps<{
     conversation: InboxDirectConversation;
-    messages: InboxMessage[];
+    messages: InboxDirectMessage[];
     channel: InboxChannel | null;
     canReply: boolean;
 }>();
@@ -96,7 +96,7 @@ const messagesOldestFirst = computed(() =>
     ),
 );
 
-const messageDay = (message: InboxMessage): string => {
+const messageDay = (message: InboxDirectMessage): string => {
     if (filled(message.platform_created_at)) {
         return date.formatDate(message.platform_created_at);
     }
@@ -105,7 +105,7 @@ const messageDay = (message: InboxMessage): string => {
 };
 
 const messagesByDay = computed(() => {
-    const groups: { day: string; label: string; messages: InboxMessage[] }[] =
+    const groups: { day: string; label: string; messages: InboxDirectMessage[] }[] =
         [];
 
     messagesOldestFirst.value.forEach((message) => {
@@ -122,12 +122,12 @@ const messagesByDay = computed(() => {
     return groups;
 });
 
-const latestInboundMessage = computed<InboxMessage | undefined>(() =>
+const latestInboundMessage = computed<InboxDirectMessage | undefined>(() =>
     messagesOldestFirst.value.filter((message) => isInbound(message)).at(-1),
 );
 
 /** The conversation reads as resolved only when its newest inbound message was, so Undo reopens the one the reader sees last. */
-const resolvedInbound = computed<InboxMessage | undefined>(() => {
+const resolvedInbound = computed<InboxDirectMessage | undefined>(() => {
     if (filled(latestInboundMessage.value?.resolved_at)) {
         return latestInboundMessage.value;
     }
@@ -276,7 +276,7 @@ const windowCopy = (
     return translate(key, { network: networkLabel.value, window });
 };
 
-const canRetryMessage = (message: InboxMessage): boolean => {
+const canRetryMessage = (message: InboxDirectMessage): boolean => {
     if (!props.canReply) {
         return false;
     }
@@ -288,7 +288,7 @@ const canRetryMessage = (message: InboxMessage): boolean => {
     return message.can_retry;
 };
 
-const retryMessage = (message: InboxMessage): void => {
+const retryMessage = (message: InboxDirectMessage): void => {
     retry(message.id);
 };
 

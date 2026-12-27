@@ -110,8 +110,8 @@ function inboxMediaSlotNames(HoldsInboxMedia $row): array
 function inboxResourceFileUrls(InboxMessage $message): array
 {
     $message = $message->fresh(['conversation.socialAccount']);
-    $resource = InboxMessageResource::make($message)->toArray(Request::create('/'));
-    $conversation = data_get($resource, 'conversation')->toArray(Request::create('/'));
+    $resource = InboxMessageResource::make($message)->resolve(Request::create('/'));
+    $conversation = data_get($resource, 'conversation')->resolve(Request::create('/'));
 
     return collect([
         data_get($resource, 'author.avatar_url'),
@@ -136,7 +136,7 @@ dataset('network inbox media', [
         'subject_media' => [['type' => 'image', 'url' => 'https://scontent.cdninstagram.com/v/t51.29350-15/post_n.jpg?oh={sig}']],
     ], 1],
     'Facebook Messenger attachment and post picture' => [fn () => SocialAccount::factory()->facebook()->create(), [
-        'kind' => ConversationKind::Mention,
+        'kind' => ConversationKind::DirectMessage,
         'media' => [['type' => 'image', 'url' => 'https://scontent.xx.fbcdn.net/v/t39.30808-6/full_picture.jpg?oh={sig}']],
         'subject_media' => [['type' => 'image', 'url' => 'https://scontent.xx.fbcdn.net/v/t39.30808-6/full_picture.jpg?oh={sig}']],
         'meta' => ['content' => ['type' => 'attachment', 'url' => 'https://cdn.fbsbx.com/v/t59.2708-21/file.png?oh={sig}', 'title' => 'file.png']],
@@ -232,7 +232,7 @@ test('a shared post keeps its link to the post and stores only its preview', fun
     ]));
     runQueuedInboxMediaJobs();
 
-    $content = data_get(InboxMessageResource::make($message->fresh())->toArray(Request::create('/')), 'content');
+    $content = data_get(InboxMessageResource::make($message->fresh())->resolve(Request::create('/')), 'content');
 
     expect(data_get($content, 'url'))->toBe('https://www.instagram.com/reel/DdbS2uhx6h1/')
         ->and(data_get($content, 'thumbnail_url'))->toBe('https://cdn.trypost.test/'.data_get($message->fresh()->content, 'thumbnail_path'))

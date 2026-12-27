@@ -4,7 +4,7 @@ import {
     INBOX_STORY_CONTENT_TYPES,
     InboxDirectMessageContentType,
     type InboxDirectMessageContent,
-    type InboxMessage,
+    type InboxDirectMessage,
     type InboxStoryContent,
 } from '@/types/app/inbox';
 import { Platform, type PlatformValue } from '@/types/platform';
@@ -62,7 +62,7 @@ export const isSharedReel = (content: InboxDirectMessageContent): boolean => {
  * with neither a preview nor a link, or no text, media or content at all.
  * Media still being copied to our storage is on its way, not missing.
  */
-export const isUnavailableMessage = (message: InboxMessage): boolean => {
+export const isUnavailableMessage = (message: InboxDirectMessage): boolean => {
     if (message.removed_at || message.has_pending_media) {
         return false;
     }
@@ -106,7 +106,7 @@ const sharedPostPreviewKey = (content: InboxDirectMessageContent): string => {
 };
 
 export const directMessagePreviewKey = (
-    message: InboxMessage,
+    message: InboxDirectMessage,
     platform: PlatformValue | null,
 ): string => {
     const content = message.content;

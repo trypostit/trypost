@@ -30,11 +30,15 @@ import date from '@/date';
 import {
     inboxAuthorName,
     isOutbound as isOutboundMessage,
+    isReviewMessage,
 } from '@/lib/app/inbox/threads';
 import { safeHref } from '@/lib/app/safeHref';
 import { blank, filled } from '@/lib/helpers';
 import { copyToClipboard } from '@/lib/utils';
-import type { InboxMessage } from '@/types/app/inbox';
+import type {
+    InboxMessage,
+    InboxReviewReplyState as InboxReviewReplyStateValue,
+} from '@/types/app/inbox';
 
 const props = defineProps<{
     message: InboxMessage;
@@ -129,11 +133,19 @@ const sentVia = computed((): string => {
 });
 
 const rejectionReason = computed((): string | null => {
-    if (!isOutbound.value) {
+    if (!isOutbound.value || !isReviewMessage(props.message)) {
         return null;
     }
 
     return props.message.rejection_reason;
+});
+
+const reviewReplyState = computed((): InboxReviewReplyStateValue | null => {
+    if (!isOutbound.value || !isReviewMessage(props.message)) {
+        return null;
+    }
+
+    return props.message.review_reply_state;
 });
 
 const copiedAttribute = computed((): string => String(isLinkCopied.value));
@@ -303,12 +315,10 @@ const deleteReply = (): void => {
                         <IconEyeOff class="size-3.5" />
                     </span>
                 </InboxTooltip>
-                <template v-if="isOutbound">
-                    <InboxReviewReplyState
-                        v-if="message.review_reply_state"
-                        :state="message.review_reply_state"
-                    />
-                </template>
+                <InboxReviewReplyState
+                    v-if="reviewReplyState"
+                    :state="reviewReplyState"
+                />
                 <IconLoader
                     v-if="isSending"
                     class="size-3.5 shrink-0 animate-spin text-muted-foreground"

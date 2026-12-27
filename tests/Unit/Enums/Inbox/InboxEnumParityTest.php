@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\DirectMessageContent;
 use App\Enums\Inbox\InboxDateRange;
@@ -47,6 +48,7 @@ test('every inbox value of the frontend is a case of the PHP enum it mirrors, in
         'reviewReplyStates' => $values(ReviewReplyState::class),
         'replyLengthUnits' => $values(ReplyLengthUnit::class),
         'deliveryStatuses' => $values(DeliveryStatus::class),
+        'deliveryErrors' => $values(DeliveryError::class),
         'statusFilters' => $values(StatusFilter::class),
         'sorts' => $values(Sort::class),
         'postsFilters' => $values(PostsFilter::class),

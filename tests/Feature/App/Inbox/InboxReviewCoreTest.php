@@ -193,7 +193,7 @@ test('a refusal with a reset time defers the next sync until then', function () 
 });
 
 test('the message resource exposes the reply state and the policy violation', function () {
-    $message = InboxMessage::factory()->outbound()->create([
+    $message = InboxMessage::factory()->outbound()->for(InboxConversation::factory()->state(['kind' => ConversationKind::Review]), 'conversation')->create([
         'review_reply_state' => ReviewReplyState::Rejected,
         'policy_violation' => 'OBSCENITY_AND_PROFANITY',
     ]);
@@ -204,8 +204,14 @@ test('the message resource exposes the reply state and the policy violation', fu
         ->and($json['policy_violation'])->toBe('OBSCENITY_AND_PROFANITY');
 });
 
+test('the message resource leaves the review fields out of a message that is not in a review', function () {
+    $json = (new InboxMessageResource(InboxMessage::factory()->outbound()->create()))->resolve();
+
+    expect($json)->not->toHaveKeys(['review_reply_state', 'policy_violation', 'rejection_reason']);
+});
+
 test('a rejected reply explains in the user language why Google refused it', function (?string $violation, string $key) {
-    $message = InboxMessage::factory()->outbound()->create([
+    $message = InboxMessage::factory()->outbound()->for(InboxConversation::factory()->state(['kind' => ConversationKind::Review]), 'conversation')->create([
         'review_reply_state' => ReviewReplyState::Rejected,
         'policy_violation' => $violation,
     ]);
@@ -283,7 +289,7 @@ test('fake engagement reads as a policy refusal', function () {
 });
 
 test('a reply that is not rejected carries no reason', function () {
-    $message = InboxMessage::factory()->outbound()->create(['review_reply_state' => ReviewReplyState::Pending]);
+    $message = InboxMessage::factory()->outbound()->for(InboxConversation::factory()->state(['kind' => ConversationKind::Review]), 'conversation')->create(['review_reply_state' => ReviewReplyState::Pending]);
 
     expect((new InboxMessageResource($message))->resolve()['rejection_reason'])->toBeNull();
 });

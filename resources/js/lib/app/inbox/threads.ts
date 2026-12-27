@@ -1,6 +1,10 @@
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { clamp, filled } from '@/lib/helpers';
-import { InboxMessageDirection, type InboxMessage } from '@/types/app/inbox';
+import {
+    InboxMessageDirection,
+    type InboxMessage,
+    type InboxReviewMessage,
+} from '@/types/app/inbox';
 
 export interface InboxCommentThread {
     root: InboxMessage;
@@ -63,6 +67,12 @@ export const isInbound = (message: Pick<InboxMessage, 'direction'>): boolean =>
 
 export const isOutbound = (message: Pick<InboxMessage, 'direction'>): boolean =>
     message.direction === InboxMessageDirection.Outbound;
+
+export const isReviewMessage = (
+    message: InboxMessage,
+): message is InboxReviewMessage => {
+    return 'review_reply_state' in message;
+};
 
 export const answeredCount = (conversation: {
     inbound_count: number;

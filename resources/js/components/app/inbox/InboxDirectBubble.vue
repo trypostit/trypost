@@ -34,12 +34,12 @@ import {
     type InboxSharedPostContent,
     type InboxStoryContent,
     type InboxMediaItem,
-    type InboxMessage,
+    type InboxDirectMessage,
 } from '@/types/app/inbox';
 import type { PlatformValue } from '@/types/platform';
 
 const props = defineProps<{
-    message: InboxMessage;
+    message: InboxDirectMessage;
     platform: PlatformValue | null;
     participantName: string;
     canRetry: boolean;
@@ -48,7 +48,7 @@ const props = defineProps<{
 }>();
 
 const emit = defineEmits<{
-    retry: [message: InboxMessage];
+    retry: [message: InboxDirectMessage];
 }>();
 
 const { avatarSrc } = useAvatarFallback();

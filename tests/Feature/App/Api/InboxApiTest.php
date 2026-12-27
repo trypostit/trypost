@@ -68,7 +68,8 @@ test('show a conversation with its messages', function () {
         ->assertJsonPath('meta.total', 1);
 });
 
-test('a message carries its reactions and a sent reply shows the channel avatar', function () {
+test('a direct message carries its reactions and a sent reply shows the channel avatar', function () {
+    $this->conversation->update(['kind' => ConversationKind::DirectMessage]);
     $this->comment->forceFill(['reactions' => [['emoji' => '❤️', 'user_id' => 'fan-1'], ['emoji' => '😂', 'user_id' => 'fan-2']]])->save();
     $reply = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create([
         'social_account_id' => $this->conversation->social_account_id,
@@ -84,6 +85,14 @@ test('a message carries its reactions and a sent reply shows the channel avatar'
 
     expect(data_get($messages, "{$this->comment->id}.reactions"))->toBe(['❤️', '😂'])
         ->and(data_get($messages, "{$reply->id}.author.avatar_url"))->toBe($channelAvatar);
+});
+
+test('a comment leaves the direct message fields out', function () {
+    $message = $this->withHeaders($this->headers)->getJson(route('api.inbox.conversations.show', $this->conversation), $this->server)
+        ->assertOk()
+        ->json('messages.0');
+
+    expect($message)->not->toHaveKeys(['content', 'reactions', 'review_reply_state']);
 });
 
 test('show pages the conversation comments with the app page size', function () {

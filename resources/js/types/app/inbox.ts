@@ -53,6 +53,18 @@ export const INBOX_DELIVERY_STATUSES = ['sending', 'sent', 'failed'] as const;
 
 export type InboxDeliveryStatus = (typeof INBOX_DELIVERY_STATUSES)[number];
 
+export const INBOX_DELIVERY_ERRORS = [
+    'delivery_failed',
+    'delivery_window_closed',
+    'delivery_messages_unavailable',
+    'delivery_unconfirmed',
+    'delivery_reply_not_allowed',
+    'delivery_insufficient_balance',
+    'delivery_inbox_off',
+] as const;
+
+export type InboxDeliveryError = (typeof INBOX_DELIVERY_ERRORS)[number];
+
 export const INBOX_STATUS_FILTERS = [
     'all',
     'unanswered',
@@ -160,19 +172,15 @@ interface InboxMessageBase {
     };
     body: string | null;
     media: InboxMediaItem[] | null;
-    content?: InboxDirectMessageContent | null;
-    reactions?: string[];
     platform_url: string | null;
     platform_created_at: string | null;
     can_retry: boolean;
     accepts_replies: boolean;
     can_delete: boolean;
-    review_reply_state: InboxReviewReplyState | null;
-    rejection_reason: string | null;
     resolved_at: string | null;
     removed_at: string | null;
     hidden_at: string | null;
-    has_pending_media?: boolean;
+    has_pending_media: boolean;
     is_open: boolean;
     is_subject?: boolean;
     thread?: InboxMessage[];
@@ -183,6 +191,7 @@ export interface InboxInboundMessage extends InboxMessageBase {
     direction: typeof InboxMessageDirection.Inbound;
     delivery_status: null;
     delivery_error: null;
+    delivery_error_code: null;
     sent_by: null;
 }
 
@@ -190,10 +199,28 @@ export interface InboxOutboundMessage extends InboxMessageBase {
     direction: typeof InboxMessageDirection.Outbound;
     delivery_status: InboxDeliveryStatus | null;
     delivery_error: string | null;
+    delivery_error_code: InboxDeliveryError | null;
     sent_by: { id: string; name: string } | null;
 }
 
 export type InboxMessage = InboxInboundMessage | InboxOutboundMessage;
+
+interface InboxDirectMessageFields {
+    content: InboxDirectMessageContent | null;
+    reactions: string[];
+}
+
+/** A message of a direct conversation, with what only direct messages carry. */
+export type InboxDirectMessage = InboxMessage & InboxDirectMessageFields;
+
+interface InboxReviewReplyFields {
+    review_reply_state: InboxReviewReplyState | null;
+    policy_violation: string | null;
+    rejection_reason: string | null;
+}
+
+/** A message of a review: the review itself, or the channel's reply waiting on Google's approval. */
+export type InboxReviewMessage = InboxMessage & InboxReviewReplyFields;
 
 export interface InboxLinkedPost {
     id: string;
@@ -258,7 +285,7 @@ export interface InboxDirectConversation extends InboxConversationBase {
     reply_window_ends_at: string | null;
     can_send_message: boolean;
     is_resolved?: boolean;
-    last_message?: InboxMessage | null;
+    last_message?: InboxDirectMessage | null;
 }
 
 export type InboxThreadConversation =
@@ -430,7 +457,7 @@ export interface InboxPageProps {
     conversations: InboxScrollProp<InboxListedConversation> | null;
     conversation: InboxListedConversation | null;
     conversationMessages: InboxScrollProp<InboxMessage> | null;
-    directMessages: InboxScrollProp<InboxMessage> | null;
+    directMessages: InboxScrollProp<InboxDirectMessage> | null;
     isConversationOpened: boolean;
     messages: InboxScrollProp<InboxMessage> | null;
     answeredRecentlyCount: number | null;

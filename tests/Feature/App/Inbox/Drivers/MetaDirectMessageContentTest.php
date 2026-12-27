@@ -186,7 +186,7 @@ test('reading a stored empty message again fills what it carries', function () {
     storeAllInboxMedia();
 
     $message = InboxMessage::query()->sole();
-    $resource = InboxMessageResource::make($message)->toArray(HttpRequest::create('/'));
+    $resource = InboxMessageResource::make($message)->resolve(HttpRequest::create('/'));
 
     expect($resource['media'])->toEqual([['type' => 'image', 'url' => Storage::url(data_get($message->media, '0.path')), 'thumbnail_url' => null]])
         ->and($message->media()->sole()->path)->toBe(data_get($message->media, '0.path'));
@@ -204,7 +204,7 @@ test('a share keeps the webhook preview and gains the link a later poll reads', 
     UpsertInboxMessage::execute($this->instagram, $this->service->parseEvent($this->instagram, ($this->event)(['attachments' => [['type' => 'ig_reel', 'payload' => ['url' => 'https://cdn.example/r.mp4', 'title' => 'New drop']]]])));
     storeAllInboxMedia();
 
-    $resource = InboxMessageResource::make(InboxMessage::query()->sole())->toArray(HttpRequest::create('/'));
+    $resource = InboxMessageResource::make(InboxMessage::query()->sole())->resolve(HttpRequest::create('/'));
 
     expect($resource['content'])->toEqual(['type' => 'shared_post', 'url' => 'https://www.instagram.com/reel/abc/', 'title' => 'New drop', 'thumbnail_type' => 'video', 'thumbnail_url' => Storage::url(data_get(InboxMessage::query()->sole()->content, 'thumbnail_path'))])
         ->and($resource['reactions'])->toBe(['❤']);
