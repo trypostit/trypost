@@ -9,12 +9,15 @@ use App\Jobs\Inbox\HandleMetaWebhook;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Jobs\Post\ImportExternalPostMedia;
+use App\Models\AnalyticsPublication;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\InstagramInboxDriver;
+use App\Services\Inbox\PollBudget;
 use App\Support\Inbox\InboxMediaSlots;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -337,4 +340,55 @@ test('a mention whose media read refuses the token marks the channel expired and
 
     expect(InboxMessage::query()->count())->toBe(0)
         ->and($account->fresh()->status)->toBe(Status::TokenExpired);
+});
+
+test('the tags poll reads at most five pages and resumes the older ones next time', function () {
+    $account = instagramFacebookChannel();
+    $page = 0;
+    Http::fake(["{$this->facebookGraph}/17841405726653026/tags*" => function () use (&$page) {
+        $page++;
+
+        return Http::response([
+            'data' => [['id' => "1801000000000000{$page}", 'caption' => 'With @me', 'media_type' => 'IMAGE', 'timestamp' => now()->subMinutes($page)->toIso8601String(), 'username' => 'friend']],
+            'paging' => ['cursors' => ['after' => "a{$page}"]],
+        ]);
+    }]);
+    $driver = app(InstagramInboxDriver::class);
+
+    $first = $driver->poll($account, ConversationKind::Mention, null, now()->subDays(30)->toImmutable());
+    $driver->poll($account, ConversationKind::Mention, $first->cursor, now()->subDays(30)->toImmutable());
+
+    expect($first->messages)->toHaveCount(5)
+        ->and($first->partial)->toBeTrue();
+    Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'after') === 'a5');
+});
+
+test('a tags poll that spends its budget stops after the page it read and resumes from it', function () {
+    $account = instagramFacebookChannel();
+    Http::fake(["{$this->facebookGraph}/17841405726653026/tags*" => Http::sequence()
+        ->push(['data' => [['id' => '18011111111111111', 'caption' => 'With @me', 'media_type' => 'IMAGE', 'timestamp' => now()->subHour()->toIso8601String(), 'username' => 'friend']], 'paging' => ['cursors' => ['after' => 'a1']]])
+        ->push(['data' => [['id' => '18011111111111112', 'caption' => 'With @me', 'media_type' => 'IMAGE', 'timestamp' => now()->subHours(2)->toIso8601String(), 'username' => 'friend']]])]);
+    app()->instance(PollBudget::class, new PollBudget(CarbonImmutable::now()->subSecond()));
+    $driver = app(InstagramInboxDriver::class);
+
+    $first = $driver->poll($account, ConversationKind::Mention, null, now()->subDays(30)->toImmutable());
+    $second = $driver->poll($account, ConversationKind::Mention, $first->cursor, now()->subDays(30)->toImmutable());
+
+    expect(collect($first->messages)->pluck('platformMessageId')->all())->toBe(['18011111111111111'])
+        ->and($first->partial)->toBeTrue()
+        ->and(collect($second->messages)->pluck('platformMessageId')->all())->toBe(['18011111111111112'])
+        ->and($second->partial)->toBeFalse();
+});
+
+test('an Instagram Login comment on media the channel published, known only from its insights, stays a comment without asking its owner', function () {
+    $account = instagramLoginChannel();
+    AnalyticsPublication::factory()->create(['social_account_id' => $account->id, 'workspace_id' => $account->workspace_id, 'remote_id' => '999']);
+    Http::fake();
+
+    $events = app(InstagramInboxDriver::class)->webhookEvents($account, [
+        'id' => '563', 'from' => ['id' => '42', 'username' => 'fan'], 'text' => 'nice', 'media' => ['id' => '999', 'media_product_type' => 'FEED'],
+    ], 1760608800);
+
+    expect($events->messages[0]->kind)->toBe(ConversationKind::Comment);
+    Http::assertNothingSent();
 });
