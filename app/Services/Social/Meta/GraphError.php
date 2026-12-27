@@ -55,6 +55,10 @@ class GraphError
 
     private const int MESSAGES_ACCESS_DISABLED_SUBCODE = 2534041;
 
+    private const int INVALID_PARAMETER_CODE = 100;
+
+    private const int MISSING_OBJECT_SUBCODE = 33;
+
     private const array OUTSIDE_MESSAGING_WINDOW_SUBCODES = [2018278, 2534022];
 
     /**
@@ -112,6 +116,18 @@ class GraphError
      *
      * @param  array<string, mixed>|null  $body
      */
+    /**
+     * Code 100, subcode 33: the object does not exist, or the token can no
+     * longer read it. Graph gives the same answer for both.
+     *
+     * @param  array<string, mixed>|null  $body
+     */
+    public static function isMissingObject(?array $body): bool
+    {
+        return (int) data_get($body, 'error.code') === self::INVALID_PARAMETER_CODE
+            && (int) data_get($body, 'error.error_subcode') === self::MISSING_OBJECT_SUBCODE;
+    }
+
     public static function isPermissionDenied(?array $body): bool
     {
         $code = (int) data_get($body, 'error.code');

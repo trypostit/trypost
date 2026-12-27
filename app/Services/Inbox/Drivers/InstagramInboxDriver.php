@@ -471,7 +471,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
         $body = json_decode((string) $exception->rawResponse, true);
 
         return GraphError::isPermissionDenied(is_array($body) ? $body : null)
-            || ((int) data_get($body, 'error.code') === 100 && (int) data_get($body, 'error.error_subcode') === 33);
+            || GraphError::isMissingObject(is_array($body) ? $body : null);
     }
 
     /** @param array<string, mixed> $value */

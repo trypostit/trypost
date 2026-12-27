@@ -12,6 +12,7 @@ use App\Dto\Inbox\RecentPublicationsCursor;
 use App\Enums\Analytics\PublicationContentType;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Exceptions\PlatformUnavailableException;
+use App\Exceptions\Social\SocialPublishException;
 use App\Exceptions\TokenExpiredException;
 use App\Models\SocialAccount;
 use App\Services\Analytics\Collectors\Publications\PublicationHistoryCollectorFactory;
@@ -38,7 +39,7 @@ trait ScansRecentPublications
         $messages = [];
 
         foreach ($pending as $index => $publication) {
-            $messages = [...$messages, ...$read($publication)];
+            $messages = [...$messages, ...$this->publicationComments($account, $publication, $read)];
 
             if ($index < $pending->count() - 1 && app(InboxSyncBudget::class)->isExhausted()) {
                 return InboxSyncRead::stoppedAtBudget($messages, RecentPublicationsCursor::resumeAfter($publication->providerPostId)->toString());
@@ -46,6 +47,26 @@ trait ScansRecentPublications
         }
 
         return InboxSyncRead::caughtUp($messages, RecentPublicationsCursor::caughtUp(CarbonImmutable::now())->toString());
+    }
+
+    /**
+     * A publication Graph no longer shows is skipped, as long as the account
+     * itself still reads, so one deleted post never fails every scan.
+     *
+     * @param  Closure(DiscoveredPublication): list<IncomingMessage>  $read
+     * @return list<IncomingMessage>
+     */
+    private function publicationComments(SocialAccount $account, DiscoveredPublication $publication, Closure $read): array
+    {
+        try {
+            return $read($publication);
+        } catch (SocialPublishException $exception) {
+            if ($this->skipsMissingItem($account, $account->platform->graphApiUrl(), $exception)) {
+                return [];
+            }
+
+            throw $exception;
+        }
     }
 
     /**

@@ -11,6 +11,7 @@ use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Exceptions\Inbox\DirectMessagesUnavailableException;
 use App\Exceptions\Social\FacebookPublishException;
+use App\Exceptions\Social\InstagramPublishException;
 use App\Exceptions\TokenExpiredException;
 use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
@@ -415,7 +416,7 @@ test('a direct message is sent with the publishing timeout, not the short poll o
     expect($timeouts)->toBe([120]);
 });
 
-test('a message Meta refuses to return fails the whole direct message poll', function () {
+test('a message Meta refuses as missing fails the whole direct message poll when the page itself no longer reads', function () {
     Http::fake(function (Request $request) {
         return match (true) {
             str_contains($request->url(), '/page-1/conversations') => Http::response(['data' => [['id' => 't_1', 'updated_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')]]]),
@@ -425,6 +426,7 @@ test('a message Meta refuses to return fails the whole direct message poll', fun
             ]]]),
             str_contains($request->url(), '/m_2') => Http::response(['id' => 'm_2', 'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO'), 'from' => ['id' => 'psid-1', 'name' => 'Ana Fan'], 'to' => ['data' => [['id' => 'page-1']]], 'message' => 'Hello?']),
             str_contains($request->url(), '/m_1') => Http::response(['error' => ['code' => 100, 'error_subcode' => 33, 'message' => 'Unsupported get request']], 400),
+            str_contains($request->url(), '/me?') => Http::response(['error' => ['code' => 100, 'error_subcode' => 33, 'message' => 'Unsupported get request']], 400),
             default => Http::response(['name' => 'Ana Fan']),
         };
     });
@@ -480,4 +482,41 @@ test('a poll lists at most ten pages of conversations and says it stopped early'
     expect($result->isPartial())->toBeTrue();
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/page-1/conversations') && data_get($request->data(), 'after') === 'p9');
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/page-1/conversations') && data_get($request->data(), 'after') === 'p10');
+});
+
+test('a conversation and a message graph no longer shows are skipped while the account itself still reads', function () {
+    $gone = Http::response(['error' => ['code' => 100, 'error_subcode' => 33, 'message' => 'Object does not exist']], 400);
+    Http::fake([
+        "{$this->igGraph}/me/conversations*" => Http::response(['data' => [
+            ['id' => 'conv-gone', 'updated_time' => inboxTime('11:30')->format('Y-m-d\TH:i:sO')],
+            ['id' => 'conv-new', 'updated_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')],
+        ]]),
+        "{$this->igGraph}/me?*" => Http::response(['id' => 'ig-me']),
+        "{$this->igGraph}/conv-gone*" => $gone,
+        "{$this->igGraph}/conv-new*" => Http::response(['messages' => ['data' => [
+            ['id' => 'mid-gone', 'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')],
+            ['id' => 'mid-1', 'created_time' => inboxTime('10:00')->format('Y-m-d\TH:i:sO')],
+        ]]]),
+        "{$this->igGraph}/mid-gone*" => $gone,
+        "{$this->igGraph}/mid-1*" => Http::response(['id' => 'mid-1', 'created_time' => inboxTime('10:00')->format('Y-m-d\TH:i:sO'), 'from' => ['id' => 'igsid-9', 'username' => 'ana.fan'], 'to' => ['data' => [['id' => 'ig-me', 'username' => 'brand']]], 'message' => 'Do you ship to Lisbon?']),
+        "{$this->igGraph}/igsid-9*" => Http::response(['name' => 'Ana Fan', 'username' => 'ana.fan']),
+    ]);
+
+    $result = $this->service->poll($this->instagram, null, inboxDay(-30));
+
+    expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['mid-1'])
+        ->and($result->cursor)->toBe(inboxWatermark(inboxTime('11:30')));
+});
+
+test('a conversation refused as missing fails the poll when the account itself no longer reads', function () {
+    $gone = Http::response(['error' => ['code' => 100, 'error_subcode' => 33, 'message' => 'Object does not exist']], 400);
+    Http::fake([
+        "{$this->igGraph}/me/conversations*" => Http::response(['data' => [
+            ['id' => 'conv-gone', 'updated_time' => inboxTime('11:30')->format('Y-m-d\TH:i:sO')],
+        ]]),
+        "{$this->igGraph}/me?*" => $gone,
+        "{$this->igGraph}/conv-gone*" => $gone,
+    ]);
+
+    expect(fn () => $this->service->poll($this->instagram, null, inboxDay(-30)))->toThrow(InstagramPublishException::class);
 });

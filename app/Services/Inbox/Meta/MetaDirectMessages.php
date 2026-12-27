@@ -165,8 +165,8 @@ class MetaDirectMessages
      */
     private function conversationMessages(SocialAccount $account, MetaMessagingEndpoint $endpoint, string $conversationId, CarbonImmutable $stopAt, array $done, bool $hasRead): array
     {
-        $listed = collect((array) data_get($this->graphGet($account, "{$endpoint->graphApi}/{$conversationId}", ['fields' => 'messages']), 'messages.data', []))
-            ->take(self::MESSAGE_DETAILS);
+        $conversation = $this->readUnlessMissing($account, $endpoint, "{$endpoint->graphApi}/{$conversationId}", ['fields' => 'messages']);
+        $listed = collect((array) data_get($conversation, 'messages.data', []))->take(self::MESSAGE_DETAILS);
         $budget = app(InboxSyncBudget::class);
         $messages = [];
         $read = collect($done)->intersect($listed->pluck('id')->map(strval(...)))->values()->all();
@@ -183,12 +183,12 @@ class MetaDirectMessages
                 return ['messages' => $messages, 'read' => $read, 'complete' => false];
             }
 
-            $detail = $this->graphGet($account, "{$endpoint->graphApi}/{$messageId}", ['fields' => MetaMessageContent::nodeFields($endpoint)]);
+            $detail = $this->readUnlessMissing($account, $endpoint, "{$endpoint->graphApi}/{$messageId}", ['fields' => MetaMessageContent::nodeFields($endpoint)]);
             $read[] = $messageId;
             $hasRead = true;
             $parts = MetaMessageContent::fromNode($detail);
 
-            if ($parts->isEmpty(data_get($detail, 'message'))) {
+            if (blank($detail) || $parts->isEmpty(data_get($detail, 'message'))) {
                 continue;
             }
 
@@ -210,6 +210,26 @@ class MetaDirectMessages
         }
 
         return ['messages' => $messages, 'read' => $read, 'complete' => true];
+    }
+
+    /**
+     * A conversation or message Graph no longer shows reads as empty, as long
+     * as the account itself still reads, so it never fails every poll.
+     *
+     * @param  array<string, mixed>  $query
+     * @return array<string, mixed>
+     */
+    private function readUnlessMissing(SocialAccount $account, MetaMessagingEndpoint $endpoint, string $url, array $query): array
+    {
+        try {
+            return $this->graphGet($account, $url, $query);
+        } catch (SocialPublishException $exception) {
+            if ($this->skipsMissingItem($account, $endpoint->graphApi, $exception)) {
+                return [];
+            }
+
+            throw $exception;
+        }
     }
 
     /**

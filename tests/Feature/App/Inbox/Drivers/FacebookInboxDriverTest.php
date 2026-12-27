@@ -337,3 +337,36 @@ test('subscribing without the mentions tab installs the app for the feed only', 
 
     Http::assertSent(fn (Request $request): bool => $request->method() === 'POST' && $request['subscribed_fields'] === 'feed');
 });
+
+test('a post graph no longer shows is skipped while the page itself still reads', function () {
+    Http::fake([
+        "{$this->graph}/page-1/published_posts*" => Http::response(['data' => [
+            ['id' => 'page-1_gone', 'message' => 'Deleted', 'created_time' => now()->subDays(2)->toIso8601String()],
+            ['id' => 'page-1_post-1', 'message' => 'Our news', 'created_time' => now()->subDays(3)->toIso8601String()],
+        ]]),
+        "{$this->graph}/page-1_gone/comments*" => Http::response(['error' => ['code' => 100, 'error_subcode' => 33, 'message' => 'Object does not exist']], 400),
+        "{$this->graph}/page-1_post-1/comments*" => Http::response(['data' => [
+            ['id' => 'c1', 'message' => 'Hello', 'from' => ['id' => 'user-9', 'name' => 'Ana Fan'], 'created_time' => now()->subDay()->toIso8601String()],
+        ]]),
+        "{$this->graph}/me*" => Http::response(['id' => 'page-1']),
+    ]);
+
+    $read = $this->driver->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable());
+
+    expect(collect($read->messages)->pluck('platformMessageId')->all())->toBe(['c1'])
+        ->and($read->isPartial())->toBeFalse();
+    Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), "{$this->graph}/me"));
+});
+
+test('a post refused as missing fails the poll when the page itself no longer reads', function () {
+    Http::fake([
+        "{$this->graph}/page-1/published_posts*" => Http::response(['data' => [
+            ['id' => 'page-1_post-1', 'message' => 'Our news', 'created_time' => now()->subDays(2)->toIso8601String()],
+        ]]),
+        "{$this->graph}/page-1_post-1/comments*" => Http::response(['error' => ['code' => 100, 'error_subcode' => 33, 'message' => 'Object does not exist']], 400),
+        "{$this->graph}/me*" => Http::response(['error' => ['code' => 100, 'error_subcode' => 33, 'message' => 'Object does not exist']], 400),
+    ]);
+
+    expect(fn () => $this->driver->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable()))
+        ->toThrow(FacebookPublishException::class);
+});

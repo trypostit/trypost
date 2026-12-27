@@ -53,6 +53,28 @@ trait MetaGraphRequests
     }
 
     /**
+     * Graph answers code 100, subcode 33 both when an item is gone and when
+     * the token lost access to the whole account, so an item that answers it
+     * is skipped only while a read of the account itself still works.
+     */
+    protected function skipsMissingItem(SocialAccount $account, string $graphApi, SocialPublishException $exception): bool
+    {
+        $body = json_decode((string) $exception->rawResponse, true);
+
+        if (! GraphError::isMissingObject(is_array($body) ? $body : null)) {
+            return false;
+        }
+
+        try {
+            $this->graphGet($account, "{$graphApi}/me", ['fields' => 'id']);
+        } catch (SocialPublishException) {
+            return false;
+        }
+
+        return true;
+    }
+
+    /**
      * Subscribes the app to a Page's webhook fields without dropping the
      * fields it already has there: a POST replaces the whole list, and the
      * comment and message setups each add their own.
