@@ -106,8 +106,8 @@ class ImportInboxPost implements ShouldBeUnique, ShouldQueue
     {
         $subjects = $pending->map(fn (InboxPendingMessage $row): IncomingSubject => $row->message()->subject);
 
-        return $subjects->first(fn (IncomingSubject $subject): bool => $subject->publication !== null)
-            ?? $subjects->first(fn (IncomingSubject $subject): bool => $subject->publishedAt !== null)
+        return $subjects->first(fn (IncomingSubject $subject): bool => filled($subject->publication))
+            ?? $subjects->first(fn (IncomingSubject $subject): bool => filled($subject->publishedAt))
             ?? $subjects->first();
     }
 

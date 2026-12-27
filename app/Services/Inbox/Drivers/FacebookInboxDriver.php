@@ -209,10 +209,12 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
 
         $post = $this->mentioningPost($account, $postId);
 
-        if ($commentId === '') {
-            return $post === null
-                ? new InboxWebhookEvents
-                : new InboxWebhookEvents([$this->toPostMention($this->mentionSubject((string) data_get($post, 'id'), $post), $post)]);
+        if (blank($commentId) && blank($post)) {
+            return new InboxWebhookEvents;
+        }
+
+        if (blank($commentId)) {
+            return new InboxWebhookEvents([$this->toPostMention($this->mentionSubject((string) data_get($post, 'id'), $post), $post)]);
         }
 
         try {

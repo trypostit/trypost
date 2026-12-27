@@ -183,8 +183,11 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
     {
         $stored = $known[InboxConversation::hashOf((string) data_get($thread, 'id'))] ?? null;
 
-        return $stored === null
-            || (int) data_get($stored, 'total_reply_count') !== (int) data_get($thread, 'snippet.totalReplyCount')
+        if (blank($stored)) {
+            return true;
+        }
+
+        return (int) data_get($stored, 'total_reply_count') !== (int) data_get($thread, 'snippet.totalReplyCount')
             || data_get($stored, 'updated_at') !== data_get($thread, 'snippet.topLevelComment.snippet.updatedAt');
     }
 

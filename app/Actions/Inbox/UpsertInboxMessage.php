@@ -93,7 +93,7 @@ class UpsertInboxMessage
                 $message->forceFill(['removed_at' => null])->save();
             }
 
-            if ($incoming->hidden !== null && $incoming->hidden !== filled($message->hidden_at)) {
+            if (filled($incoming->hidden) && $incoming->hidden !== filled($message->hidden_at)) {
                 $message->forceFill(['hidden_at' => self::hiddenAt($incoming->hidden)])->save();
             }
 
@@ -152,7 +152,7 @@ class UpsertInboxMessage
             unset($values['direction']);
         }
 
-        if ($incoming->observedAt === null) {
+        if (blank($incoming->observedAt)) {
             unset($values['observed_at']);
         }
 
@@ -304,9 +304,11 @@ class UpsertInboxMessage
      */
     private static function isStale(InboxMessage $message, IncomingMessage $incoming): bool
     {
-        return $incoming->observedAt !== null
-            && filled($message->observed_at)
-            && $incoming->observedAt->lt($message->observed_at);
+        if (blank($incoming->observedAt) || blank($message->observed_at)) {
+            return false;
+        }
+
+        return $incoming->observedAt->lt($message->observed_at);
     }
 
     private static function isReviewReply(IncomingMessage $incoming): bool

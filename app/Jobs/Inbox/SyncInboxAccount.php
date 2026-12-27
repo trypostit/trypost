@@ -78,7 +78,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
 
         $state = InboxSyncState::query()->firstOrCreate(['social_account_id' => $account->id, 'kind' => $this->kind]);
         $since = now()->subDays((int) config('trypost.inbox.backfill_days'))->toImmutable();
-        $resumesBackfill = $state->backfilled_at === null && filled($state->cursor);
+        $resumesBackfill = blank($state->backfilled_at) && filled($state->cursor);
 
         if ($this->hostGuardSpent($account, $state)) {
             return;

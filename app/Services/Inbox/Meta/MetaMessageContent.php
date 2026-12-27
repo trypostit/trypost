@@ -54,8 +54,8 @@ class MetaMessageContent
     {
         $attachments = collect((array) data_get($detail, 'attachments.data', []));
         $media = $attachments->map(fn (mixed $attachment): ?array => self::nodeMedia($attachment))->filter()->values();
-        $file = $attachments->first(fn (mixed $attachment): bool => filled(data_get($attachment, 'file_url')) && self::nodeMedia($attachment) === null);
-        $unmapped = $attachments->contains(fn (mixed $attachment): bool => self::nodeMedia($attachment) === null && blank(data_get($attachment, 'file_url')));
+        $file = $attachments->first(fn (mixed $attachment): bool => filled(data_get($attachment, 'file_url')) && blank(self::nodeMedia($attachment)));
+        $unmapped = $attachments->contains(fn (mixed $attachment): bool => blank(self::nodeMedia($attachment)) && blank(data_get($attachment, 'file_url')));
         $share = data_get($detail, 'shares.data.0');
 
         $content = match (true) {

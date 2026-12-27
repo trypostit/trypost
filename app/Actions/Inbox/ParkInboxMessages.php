@@ -56,7 +56,7 @@ class ParkInboxMessages
     {
         $pending = InboxPendingMessage::query()->createOrFirst($identity, $values);
 
-        if ($pending->wasRecentlyCreated || ($pending->observed_at !== null && $pending->observed_at->gt($observedAt))) {
+        if ($pending->wasRecentlyCreated || (filled($pending->observed_at) && $pending->observed_at->gt($observedAt))) {
             return;
         }
 

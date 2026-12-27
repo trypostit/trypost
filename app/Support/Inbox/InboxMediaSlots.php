@@ -49,9 +49,16 @@ final class InboxMediaSlots
         return blank(self::ownPath($url));
     }
 
+    /**
+     * A path read back from a media item's JSON may hold anything.
+     */
     public static function url(mixed $path): ?string
     {
-        return is_string($path) && filled($path) ? Storage::url($path) : null;
+        if (! is_string($path) || blank($path)) {
+            return null;
+        }
+
+        return Storage::url($path);
     }
 
     /**

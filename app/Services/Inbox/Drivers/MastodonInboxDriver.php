@@ -132,7 +132,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
         $stoppedAt = null;
 
         foreach ($candidates as $index => $id) {
-            if (isset($handled[$id])) {
+            if (Arr::exists($handled, $id)) {
                 continue;
             }
 
@@ -146,7 +146,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
                 $contextCalls++;
                 $root = data_get($this->context($account, $instance, $id), 'ancestors.0');
 
-                if (! is_array($root) || (string) data_get($root, 'account.id') !== $account->platform_user_id || isset($handled[(string) data_get($root, 'id')])) {
+                if (! is_array($root) || (string) data_get($root, 'account.id') !== $account->platform_user_id || Arr::exists($handled, (string) data_get($root, 'id'))) {
                     $handled[$id] = true;
 
                     continue;
@@ -266,7 +266,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             ->values();
 
         foreach ($queue as $index => $item) {
-            if ($retryAt !== null || $calls >= self::MAX_CONTEXT_CALLS) {
+            if (filled($retryAt) || $calls >= self::MAX_CONTEXT_CALLS) {
                 $backlog[] = is_array($item) ? (string) data_get($item, 'id') : $item;
 
                 continue;
@@ -281,11 +281,11 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
 
                 $parentId = (string) data_get($status, 'in_reply_to_id');
 
-                if (! is_array($item) && $parentId !== '' && ! isset($stored[$parentId])) {
+                if (! is_array($item) && filled($parentId) && ! Arr::exists($stored, $parentId)) {
                     $stored += $this->storedMentionParents($account, collect([$parentId]));
                 }
 
-                if ($parentId !== '' && ! isset($stored[$parentId])) {
+                if (filled($parentId) && ! Arr::exists($stored, $parentId)) {
                     if ((string) data_get($status, 'in_reply_to_account_id') === $account->platform_user_id) {
                         continue;
                     }
