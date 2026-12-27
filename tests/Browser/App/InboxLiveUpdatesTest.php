@@ -7,6 +7,7 @@ use App\Actions\Inbox\UpsertInboxMessage;
 use App\Enums\Inbox\MessageDirection;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
+use App\Models\Post;
 use App\Models\SocialAccount;
 use Illuminate\Support\Facades\Queue;
 
@@ -223,4 +224,20 @@ test('news from another tab only refreshes the counts, never the new pill', func
     broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $other->id, 'kind' => 'comment', 'channel_id' => $other->social_account_id]);
     waitFor($page, '@inbox-feed-new-pill');
     $page->assertVisible('@inbox-feed-new-pill')->assertNoJavaScriptErrors();
+});
+
+test('the first comment on an open post that had none shows in place', function () {
+    $quiet = Post::factory()->forAccount($this->conversation->socialAccount)->published()->create(['content' => '<p>Quiet launch</p>']);
+
+    $page = visit(route('app.inbox.index', ['posts' => 'all', 'post' => $quiet->id]));
+
+    waitForState($page, '@inbox-post-no-comments', inViewport());
+    $started = InboxConversation::factory()->linkedTo($quiet)->create(['last_message_at' => now()]);
+    InboxMessage::factory()->for($started, 'conversation')->create(['body' => 'First!', 'platform_created_at' => now()]);
+    RecountInboxConversation::execute($started);
+    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $started->id, 'kind' => 'comment', 'channel_id' => $started->social_account_id, 'post_id' => $quiet->id]);
+
+    waitForText($page, '@inbox-comment-card', 'First!');
+    waitForGone($page, '@inbox-post-no-comments');
+    $page->assertNoJavaScriptErrors();
 });

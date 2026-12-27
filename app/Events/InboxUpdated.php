@@ -28,20 +28,23 @@ class InboxUpdated implements ShouldBroadcast
 
     /**
      * The conversation's kind and channel let the open inbox tell whether the
-     * change belongs to the tab and channels on screen.
+     * change belongs to the tab and channels on screen; its post lets a post
+     * opened before its first comment pick up the conversation that comment
+     * started.
      *
-     * @return array{conversation_id: string|null, kind: string|null, channel_id: string|null}
+     * @return array{conversation_id: string|null, kind: string|null, channel_id: string|null, post_id: string|null}
      */
     public function broadcastWith(): array
     {
         $conversation = filled($this->conversationId)
-            ? InboxConversation::query()->whereKey($this->conversationId)->first(['id', 'kind', 'social_account_id'])
+            ? InboxConversation::query()->whereKey($this->conversationId)->first(['id', 'kind', 'social_account_id', 'post_id'])
             : null;
 
         return [
             'conversation_id' => $this->conversationId,
             'kind' => $conversation?->kind?->value,
             'channel_id' => $conversation?->social_account_id,
+            'post_id' => $conversation?->post_id,
         ];
     }
 

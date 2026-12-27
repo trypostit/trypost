@@ -239,3 +239,15 @@ test('a first insert that loses the race to a concurrent one runs the upsert aga
         ->and(InboxMessage::query()->count())->toBe(1)
         ->and(InboxConversation::query()->sole()->open_count)->toBe(1);
 });
+
+test('the inbox broadcast names the conversation post, so a post opened before its first comment picks it up', function () {
+    $post = Post::factory()->forAccount(SocialAccount::factory()->bluesky()->create())->published()->create();
+    $conversation = InboxConversation::factory()->linkedTo($post)->create();
+
+    expect((new InboxUpdated($conversation->workspace_id, $conversation->id))->broadcastWith())->toBe([
+        'conversation_id' => $conversation->id,
+        'kind' => $conversation->kind->value,
+        'channel_id' => $conversation->social_account_id,
+        'post_id' => $post->id,
+    ]);
+});
