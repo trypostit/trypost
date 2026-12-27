@@ -183,3 +183,19 @@ test('resolving all for a channel of another workspace or without the inbox is n
 
     expect($this->comment->fresh()->resolved_at)->toBeNull();
 })->with(['web', 'api', 'mcp'])->with(['foreign', 'without inbox']);
+
+test('a bulk resolve naming a channel of another workspace or without an inbox resolves nothing on web, api and mcp', function (string $channel, string $scope) {
+    $named = match ($channel) {
+        'another workspace' => SocialAccount::factory()->bluesky()->create(),
+        'no inbox' => SocialAccount::factory()->pinterest()->create(['workspace_id' => $this->workspace->id]),
+    };
+    $this->comment->update(['platform_created_at' => now()->subMonths(2)]);
+
+    $this->actingAs($this->user)->post(route('app.inbox.resolutions.store'), ['scope' => $scope, 'channels' => [$named->id]])->assertNotFound();
+    auth()->forgetGuards();
+    $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.resolutions.store'), ['scope' => $scope, 'channels' => [$named->id]])->assertNotFound();
+    auth()->forgetGuards();
+    TryPostServer::actingAs($this->user)->tool(ResolveInboxMessagesTool::class, ['scope' => $scope, 'channel_ids' => [$named->id]])->assertHasErrors();
+
+    expect($this->comment->fresh()->resolved_at)->toBeNull();
+})->with(['another workspace', 'no inbox'])->with(['all', 'older']);
