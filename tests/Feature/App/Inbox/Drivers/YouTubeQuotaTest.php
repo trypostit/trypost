@@ -144,3 +144,28 @@ test('a thread read past the daily share stores only the replies it read, so a l
     expect($second->messages)->toHaveCount(4);
     Http::assertSent(fn ($request): bool => str_contains($request->url(), '/comments?'));
 });
+
+test('a day google ended refuses a reply too, until midnight pacific', function () {
+    $this->quota->exhaust();
+
+    expect(fn () => $this->quota->spendOnReply(50))
+        ->toThrow(fn (YouTubePublishException $exception) => expect($exception->retryAt->equalTo(pacificMidnightAfterInboxDay()))->toBeTrue());
+    expect($this->quota->used())->toBe(100);
+});
+
+test('the quota resets at pacific midnight on both sides of the clock change', function () {
+    $clockChange = CarbonImmutable::parse('second sunday of march '.(now()->year + 1), 'America/Los_Angeles');
+    $this->travelTo($clockChange->subDay()->setTime(18, 0));
+
+    expect($this->quota->resetsAt()->equalTo($clockChange->utc()))->toBeTrue()
+        ->and($this->quota->resetsAt()->hour)->toBe(8);
+
+    $this->travelTo($clockChange->setTime(18, 0));
+
+    expect($this->quota->resetsAt()->equalTo($clockChange->addDay()->utc()))->toBeTrue()
+        ->and($this->quota->resetsAt()->hour)->toBe(7);
+});
+
+test('with no channel able to read its comments one channel gets every poll unit', function () {
+    expect($this->quota->channelShare())->toBe(50);
+});

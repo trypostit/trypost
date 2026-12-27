@@ -143,3 +143,28 @@ test('a send keeps the publishing timeout while polls keep the short one', funct
     expect($timeout($driver->forSending()))->toBe(120)
         ->and($timeout($driver))->toBe((int) config('trypost.inbox.http_timeout_seconds'));
 });
+
+test('a poll budget lasts the configured seconds and is spent at its deadline', function () {
+    $this->freezeSecond();
+    config()->set('trypost.inbox.poll_budget_seconds', 40);
+    $budget = PollBudget::start();
+
+    $this->travel(39)->seconds();
+    expect($budget->exhausted())->toBeFalse();
+
+    $this->travel(1)->seconds();
+    expect($budget->exhausted())->toBeTrue();
+});
+
+test('each queued sync starts its own poll budget', function () {
+    config()->set('trypost.inbox.poll_budget_seconds', 40);
+    $first = app(PollBudget::class);
+    $this->travel(41)->seconds();
+
+    expect(app(PollBudget::class))->toBe($first)
+        ->and($first->exhausted())->toBeTrue();
+
+    app()->forgetScopedInstances();
+
+    expect(app(PollBudget::class)->exhausted())->toBeFalse();
+});
