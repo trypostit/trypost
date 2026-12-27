@@ -1016,3 +1016,10 @@ test('a reply delete the server refuses says why and keeps the reply and the con
     $page->assertVisible('@confirm-delete-modal')->assertSee('Thanks a lot')->assertNoJavaScriptErrors();
     expect($reply->fresh()->removed_at)->toBeNull();
 });
+
+test('filters that match no comment say so on Comments', function () {
+    $page = visit(route('app.inbox.index', ['status' => 'resolved']));
+
+    waitForText($page, '@inbox-empty-filtered', __('inbox.empty.filtered_title'));
+    $page->assertMissing('@inbox-comment-card')->assertNoJavaScriptErrors();
+});
