@@ -2,6 +2,7 @@ import { router } from '@inertiajs/vue3';
 import { reactive } from 'vue';
 
 import { inboxWriteOptions } from '@/lib/app/inbox';
+import { filled } from '@/lib/helpers';
 import {
     retry as retryReply,
     store as storeReply,
@@ -10,6 +11,14 @@ import {
 const drafts = reactive<Record<string, string>>({});
 const sending = reactive<Record<string, boolean>>({});
 const errors = reactive<Record<string, string | undefined>>({});
+
+const replyError = (validation: Record<string, string>): string | undefined => {
+    if (filled(validation.text)) {
+        return validation.text;
+    }
+
+    return validation.message;
+};
 
 /**
  * Reply drafts live here, keyed by the message they answer, so a real-time
@@ -45,7 +54,7 @@ export const useInboxReplies = () => {
                     onSent?.();
                 },
                 onError: (validation) => {
-                    errors[messageId] = validation.text;
+                    errors[messageId] = replyError(validation);
                 },
                 onFinish: () => {
                     sending[messageId] = false;

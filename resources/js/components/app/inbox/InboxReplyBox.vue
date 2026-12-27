@@ -238,6 +238,6 @@ const handleKeydown = (event: KeyboardEvent): void => {
             test-id-prefix="inbox-reply-x-balance"
             data-testid="inbox-reply-x-balance-warning"
         />
-        <InputError :message="error" class="ms-10" />
+        <InputError :message="error" class="ms-10" data-testid="inbox-reply-error" />
     </div>
 </template>

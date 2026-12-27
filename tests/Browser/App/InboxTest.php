@@ -43,6 +43,19 @@ test('reply to a comment from the inbox', function () {
     $page->assertNoJavaScriptErrors();
 });
 
+test('a reply refused for its comment says why under the reply box', function () {
+    $page = visit(route('app.inbox.index'));
+    waitForState($page, '@inbox-reply-input', "element.value === '@fan.bsky.social '");
+    $this->comment->update(['removed_at' => now()]);
+
+    waitForState($page, '@inbox-reply-send', inViewport());
+    $page->fill('@inbox-reply-input', '@fan.bsky.social thanks!')->click('@inbox-reply-send');
+
+    waitForText($page, '@inbox-reply-error', __('inbox.errors.not_replyable'));
+    $page->assertNoJavaScriptErrors();
+    Queue::assertNotPushed(SendInboxReply::class);
+});
+
 test('resolve and undo update the open count', function () {
     $page = visit(route('app.inbox.index'));
 
