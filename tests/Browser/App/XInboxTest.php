@@ -282,10 +282,10 @@ test('the message box of an X conversation is disabled with the balance warning 
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
-    waitFor($page, '@inbox-dm-x-balance-warning');
+    waitFor($page, '@inbox-direct-message-x-balance-warning');
 
-    $page->fill('@inbox-dm-input', 'Thanks for writing!');
-    waitForState($page, '@inbox-dm-send', 'element.disabled');
+    $page->fill('@inbox-direct-message-input', 'Thanks for writing!');
+    waitForState($page, '@inbox-direct-message-send', 'element.disabled');
 
     $page->assertNoJavaScriptErrors();
 });
@@ -375,9 +375,9 @@ test('an unconfirmed direct message offers no retry', function () {
     setSignedInWalletBalance(1_000_000);
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
-    waitForText($page, '@inbox-dm-failed-reason', __('inbox.errors.delivery_unconfirmed', ['network' => 'X']));
+    waitForText($page, '@inbox-direct-message-failed-reason', __('inbox.errors.delivery_unconfirmed', ['network' => 'X']));
 
-    $page->assertMissing('@inbox-dm-retry')->assertNoJavaScriptErrors();
+    $page->assertMissing('@inbox-direct-message-retry')->assertNoJavaScriptErrors();
 });
 
 test('the reply box warning goes away once funds land and the owner comes back', function () {
@@ -414,12 +414,12 @@ test('the message box warning goes away once funds land and the owner comes back
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
-    waitFor($page, '@inbox-dm-x-balance-warning');
+    waitFor($page, '@inbox-direct-message-x-balance-warning');
 
     setSignedInWalletBalance(1_000_000);
     $page->script("window.dispatchEvent(new Event('focus'))");
 
-    waitForGone($page, '@inbox-dm-x-balance-warning');
+    waitForGone($page, '@inbox-direct-message-x-balance-warning');
     $page->assertNoJavaScriptErrors();
 });
 

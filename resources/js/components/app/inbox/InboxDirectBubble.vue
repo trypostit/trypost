@@ -191,7 +191,7 @@ const sharedPostLabelKey = computed((): string => {
     return 'inbox.direct.content.shared_post';
 });
 const storyTestId = computed(
-    (): string => `inbox-dm-${story.value?.type.replace('_', '-')}`,
+    (): string => `inbox-direct-message-${story.value?.type.replace('_', '-')}`,
 );
 const attachmentTag = computed((): string => {
     if (attachmentUrl.value) {
@@ -327,7 +327,7 @@ const retryMessage = (): void => {
     <div
         class="flex min-w-0 gap-2"
         :class="rowClass"
-        data-testid="inbox-dm-message"
+        data-testid="inbox-direct-message-message"
         :data-direction="message.direction ?? undefined"
         :data-status="message.delivery_status ?? undefined"
         :data-message-id="message.id"
@@ -350,19 +350,19 @@ const retryMessage = (): void => {
             <div
                 class="min-w-0 rounded-lg text-sm wrap-anywhere whitespace-pre-line max-md:text-base max-md:leading-6"
                 :class="bubbleClass"
-                data-testid="inbox-dm-bubble"
+                data-testid="inbox-direct-message-bubble"
             >
                 <span
                     v-if="isRemoved"
                     class="text-muted-foreground italic"
-                    data-testid="inbox-dm-removed"
+                    data-testid="inbox-direct-message-removed"
                     >{{ $t('inbox.direct.removed') }}</span
                 >
                 <template v-else>
                     <span
                         v-if="isUnavailable"
                         class="flex flex-col whitespace-normal"
-                        data-testid="inbox-dm-unavailable"
+                        data-testid="inbox-direct-message-unavailable"
                     >
                         <span class="font-emphasis text-foreground">{{
                             $t(unavailableKeys.title)
@@ -378,7 +378,7 @@ const retryMessage = (): void => {
                             'mb-1': !isCardOnly,
                             'pb-2': hasSharedPostText,
                         }"
-                        data-testid="inbox-dm-shared-post"
+                        data-testid="inbox-direct-message-shared-post"
                         :data-share-kind="sharedPostKind"
                     >
                         <button
@@ -386,7 +386,7 @@ const retryMessage = (): void => {
                             type="button"
                             :aria-label="$t('common.media_lightbox.open')"
                             class="relative block cursor-zoom-in bg-muted"
-                            data-testid="inbox-dm-shared-post-thumbnail"
+                            data-testid="inbox-direct-message-shared-post-thumbnail"
                             @click="openSharedVisual"
                         >
                             <video
@@ -403,14 +403,14 @@ const retryMessage = (): void => {
                                 :src="sharedVisual.url"
                                 alt=""
                                 class="block h-auto max-h-96 w-full object-cover"
-                                data-testid="inbox-dm-shared-post-image"
+                                data-testid="inbox-direct-message-shared-post-image"
                                 loading="lazy"
                                 @error="hideThumbnail"
                             />
                             <span
                                 v-if="isReel"
                                 class="absolute end-2 top-2 flex size-6 items-center justify-center rounded-full bg-black/60 text-white"
-                                data-testid="inbox-dm-shared-reel-badge"
+                                data-testid="inbox-direct-message-shared-reel-badge"
                             >
                                 <IconMovie
                                     class="size-3.5"
@@ -436,7 +436,7 @@ const retryMessage = (): void => {
                             target="_blank"
                             rel="noopener noreferrer"
                             class="flex items-center gap-1 px-3 pt-1 text-sm text-primary-text hover:underline"
-                            data-testid="inbox-dm-shared-post-link"
+                            data-testid="inbox-direct-message-shared-post-link"
                         >
                             <IconExternalLink class="size-3.5 shrink-0" />
                             {{
@@ -476,7 +476,7 @@ const retryMessage = (): void => {
                         :target="attachmentTarget"
                         :rel="attachmentRel"
                         class="flex items-center gap-1.5 text-primary-text hover:underline"
-                        data-testid="inbox-dm-attachment"
+                        data-testid="inbox-direct-message-attachment"
                     >
                         <IconPaperclip class="size-4 shrink-0" />
                         {{ attachmentLabel($t) }}
@@ -492,7 +492,7 @@ const retryMessage = (): void => {
                         :class="{ 'pt-1': hasBody }"
                         role="status"
                         :aria-label="$t('common.loading')"
-                        data-testid="inbox-dm-media-pending"
+                        data-testid="inbox-direct-message-media-pending"
                     />
                     <span
                         v-if="hasVisuals"
@@ -505,7 +505,7 @@ const retryMessage = (): void => {
                             type="button"
                             :aria-label="$t('common.media_lightbox.open')"
                             class="block size-40 cursor-zoom-in overflow-hidden rounded-lg bg-muted"
-                            data-testid="inbox-dm-media"
+                            data-testid="inbox-direct-message-media"
                             @click="openLightbox(index)"
                         >
                             <img
@@ -513,7 +513,7 @@ const retryMessage = (): void => {
                                 :src="visualSource(item)"
                                 alt=""
                                 class="size-full object-cover"
-                                data-testid="inbox-dm-media-image"
+                                data-testid="inbox-direct-message-media-image"
                                 loading="lazy"
                             />
                             <video
@@ -531,7 +531,7 @@ const retryMessage = (): void => {
                 v-if="hasReactions"
                 class="-mt-2 flex items-center gap-1 rounded-full border border-border bg-card px-1.5 text-sm leading-6"
                 :class="reactionsClass"
-                data-testid="inbox-dm-reactions"
+                data-testid="inbox-direct-message-reactions"
             >
                 <span
                     v-for="reaction in reactions"
@@ -553,12 +553,12 @@ const retryMessage = (): void => {
                     v-if="isSending"
                     class="size-3.5 animate-spin"
                     :aria-label="$t('inbox.comment.sending')"
-                    data-testid="inbox-dm-sending"
+                    data-testid="inbox-direct-message-sending"
                 />
                 <time
                     v-if="message.platform_created_at"
                     :datetime="message.platform_created_at"
-                    data-testid="inbox-dm-time"
+                    data-testid="inbox-direct-message-time"
                     >{{ date.formatTime(message.platform_created_at) }}</time
                 >
                 <span v-if="sentByName"
@@ -569,9 +569,9 @@ const retryMessage = (): void => {
             <div
                 v-if="isFailed"
                 class="flex flex-wrap items-center gap-2 text-xs leading-4.5 text-destructive-text"
-                data-testid="inbox-dm-failed"
+                data-testid="inbox-direct-message-failed"
             >
-                <span data-testid="inbox-dm-failed-reason">{{
+                <span data-testid="inbox-direct-message-failed-reason">{{
                     failedReason($t)
                 }}</span>
                 <Button
@@ -579,7 +579,7 @@ const retryMessage = (): void => {
                     variant="outline"
                     size="sm"
                     :loading="retrying"
-                    data-testid="inbox-dm-retry"
+                    data-testid="inbox-direct-message-retry"
                     @click="retryMessage"
                 >
                     {{ $t('inbox.comment.try_again') }}

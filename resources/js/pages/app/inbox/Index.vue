@@ -790,7 +790,7 @@ const selectNextConversation = (): void => {
                             ref="conversationColumn"
                             class="flex min-h-0 min-w-0 flex-1 flex-col"
                             :class="{ 'max-md:hidden': !showsThreadOnMobile }"
-                            data-testid="inbox-dm-pane"
+                            data-testid="inbox-direct-message-pane"
                         >
                             <InboxDirectThread
                                 v-if="directConversation"

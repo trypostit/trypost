@@ -137,17 +137,17 @@ test('sending a message keeps every loaded conversation in the Messages list', f
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
-    waitForCount($page, '@inbox-dm-item', 3);
+    waitForCount($page, '@inbox-direct-message-item', 3);
 
-    waitForState($page, '@inbox-dm-input', inViewport());
-    $page->fill('@inbox-dm-input', 'Thanks for writing!');
-    waitForState($page, '@inbox-dm-send', '!element.disabled');
-    watchMatches($page, '@inbox-dm-item', 'conversations');
-    $page->click('@inbox-dm-send');
-    waitForState($page, '@inbox-dm-message[data-direction="outbound"]', "element.dataset.status === 'sending'");
-    waitForState($page, '@inbox-dm-input', "element.value === ''");
+    waitForState($page, '@inbox-direct-message-input', inViewport());
+    $page->fill('@inbox-direct-message-input', 'Thanks for writing!');
+    waitForState($page, '@inbox-direct-message-send', '!element.disabled');
+    watchMatches($page, '@inbox-direct-message-item', 'conversations');
+    $page->click('@inbox-direct-message-send');
+    waitForState($page, '@inbox-direct-message-message[data-direction="outbound"]', "element.dataset.status === 'sending'");
+    waitForState($page, '@inbox-direct-message-input', "element.value === ''");
 
-    $page->assertValue('@inbox-dm-input', '')->assertCount('@inbox-dm-item', 3)->assertNoJavaScriptErrors();
+    $page->assertValue('@inbox-direct-message-input', '')->assertCount('@inbox-direct-message-item', 3)->assertNoJavaScriptErrors();
     expect(watchedMatches($page, 'conversations')['fewest'])->toBe(3);
 });
 
@@ -164,9 +164,9 @@ test('an unsent direct message never shows its text in the conversation list', f
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
-    waitForText($page, "@inbox-dm-card-{$dm->id} @inbox-dm-card-preview", __('inbox.direct.removed'));
-    $page->assertSeeIn("@inbox-dm-card-{$dm->id}", __('inbox.direct.removed'))
-        ->assertDontSeeIn("@inbox-dm-card-{$dm->id}", 'Secret text')
+    waitForText($page, "@inbox-direct-message-card-{$dm->id} @inbox-direct-message-card-preview", __('inbox.direct.removed'));
+    $page->assertSeeIn("@inbox-direct-message-card-{$dm->id}", __('inbox.direct.removed'))
+        ->assertDontSeeIn("@inbox-direct-message-card-{$dm->id}", 'Secret text')
         ->assertNoJavaScriptErrors();
 });
 

@@ -339,28 +339,28 @@ test('the direct message composer inserts a saved reply with the participant fil
     $dm = InboxConversation::query()->sole();
     $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize($width, $height);
 
-    waitForState($page, "@inbox-dm-card-{$dm->id}", inViewport());
-    $page->click("@inbox-dm-card-{$dm->id}");
-    waitForState($page, '@inbox-dm-window', "element.dataset.state === 'open'");
-    waitForState($page, '@inbox-dm-input', inViewport());
-    $page->fill('@inbox-dm-input', 'See you');
-    waitForState($page, '@inbox-dm-input', "element.value === 'See you'");
-    savedRepliesPlaceCaret($page, 'inbox-dm-input', 0);
+    waitForState($page, "@inbox-direct-message-card-{$dm->id}", inViewport());
+    $page->click("@inbox-direct-message-card-{$dm->id}");
+    waitForState($page, '@inbox-direct-message-window', "element.dataset.state === 'open'");
+    waitForState($page, '@inbox-direct-message-input', inViewport());
+    $page->fill('@inbox-direct-message-input', 'See you');
+    waitForState($page, '@inbox-direct-message-input', "element.value === 'See you'");
+    savedRepliesPlaceCaret($page, 'inbox-direct-message-input', 0);
 
-    waitForState($page, '@inbox-dm-saved-replies', inViewport());
-    $page->click('@inbox-dm-saved-replies');
-    waitForState($page, '@inbox-dm-saved-replies-popover', inViewport());
-    waitForState($page, "@inbox-dm-saved-replies-item-{$thanks->id}", 'document.activeElement === element');
-    $page->type('@inbox-dm-saved-replies-search', 'thanks');
-    waitForState($page, "@inbox-dm-saved-replies-item-{$thanks->id}", inViewport());
-    $page->keys("@inbox-dm-saved-replies-item-{$thanks->id}", 'Enter');
+    waitForState($page, '@inbox-direct-message-saved-replies', inViewport());
+    $page->click('@inbox-direct-message-saved-replies');
+    waitForState($page, '@inbox-direct-message-saved-replies-popover', inViewport());
+    waitForState($page, "@inbox-direct-message-saved-replies-item-{$thanks->id}", 'document.activeElement === element');
+    $page->type('@inbox-direct-message-saved-replies-search', 'thanks');
+    waitForState($page, "@inbox-direct-message-saved-replies-item-{$thanks->id}", inViewport());
+    $page->keys("@inbox-direct-message-saved-replies-item-{$thanks->id}", 'Enter');
 
     $inserted = 'Hi Ana, thanks for writing!';
     $expected = "{$inserted}See you";
     $caret = mb_strlen($inserted);
-    waitForState($page, '@inbox-dm-input', 'element.value === '.json_encode($expected)." && document.activeElement === element && element.selectionStart === {$caret}");
-    $page->assertValue('@inbox-dm-input', $expected);
-    $page->assertMissing('@inbox-dm-counter');
+    waitForState($page, '@inbox-direct-message-input', 'element.value === '.json_encode($expected)." && document.activeElement === element && element.selectionStart === {$caret}");
+    $page->assertValue('@inbox-direct-message-input', $expected);
+    $page->assertMissing('@inbox-direct-message-counter');
 
     expect(savedRepliesOutboundCount())->toBe(0);
     $page->assertNoJavaScriptErrors();

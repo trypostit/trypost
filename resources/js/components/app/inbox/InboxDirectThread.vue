@@ -343,11 +343,11 @@ onMounted(scrollToBottom);
 <template>
     <div
         class="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col"
-        data-testid="inbox-dm-thread"
+        data-testid="inbox-direct-message-thread"
     >
         <div
             class="flex h-16 min-w-0 shrink-0 items-center gap-3 border-b border-border bg-card px-4 max-md:ps-2 md:px-8"
-            data-testid="inbox-dm-header"
+            data-testid="inbox-direct-message-header"
         >
             <Button
                 variant="ghost"
@@ -370,7 +370,7 @@ onMounted(scrollToBottom);
             <div class="flex min-w-0 flex-1 flex-col">
                 <span
                     class="truncate text-base leading-6 font-emphasis text-foreground"
-                    data-testid="inbox-dm-participant"
+                    data-testid="inbox-direct-message-participant"
                     >{{ participantName }}</span
                 >
                 <span
@@ -390,7 +390,7 @@ onMounted(scrollToBottom);
                         >
                         <span
                             class="truncate text-xs"
-                            data-testid="inbox-dm-via"
+                            data-testid="inbox-direct-message-via"
                             >{{
                                 $t('inbox.direct.via_channel', {
                                     channel: ourChannel,
@@ -413,7 +413,7 @@ onMounted(scrollToBottom);
                         :loading="isPending(resolveKey)"
                         :aria-label="$t(resolveLabelKey)"
                         :data-resolved="resolvedAttribute"
-                        data-testid="inbox-dm-resolve"
+                        data-testid="inbox-direct-message-resolve"
                         @click="toggleResolve"
                     >
                         <IconCircleCheckFilled
@@ -447,7 +447,7 @@ onMounted(scrollToBottom);
                                 network: networkLabel,
                             })
                         "
-                        data-testid="inbox-dm-open"
+                        data-testid="inbox-direct-message-open"
                     >
                         <IconExternalLink class="size-4" />
                         <span class="max-md:sr-only">{{
@@ -463,18 +463,18 @@ onMounted(scrollToBottom);
         <div
             ref="scroller"
             class="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain"
-            data-testid="inbox-dm-messages"
+            data-testid="inbox-direct-message-messages"
             @scroll.passive="trackPinned"
         >
             <InfiniteScroll
                 data="directMessages"
-                items-element="#inbox-dm-message-items"
+                items-element="#inbox-direct-message-message-items"
                 :params="{ data: { open_conversation: conversation.id } }"
                 reverse
                 preserve-url
             >
                 <div
-                    id="inbox-dm-message-items"
+                    id="inbox-direct-message-message-items"
                     ref="items"
                     class="flex flex-col gap-3 px-4 py-4 md:px-6"
                 >
@@ -507,12 +507,12 @@ onMounted(scrollToBottom);
         <div
             v-if="showsComposerBar"
             class="flex max-h-[40%] shrink-0 flex-col gap-2 overflow-y-auto border-t border-border bg-card p-4 max-md:pb-[max(1rem,env(safe-area-inset-bottom))]"
-            data-testid="inbox-dm-composer-bar"
+            data-testid="inbox-direct-message-composer-bar"
         >
             <div
                 v-if="isWindowClosed"
                 class="flex flex-col gap-1"
-                data-testid="inbox-dm-window"
+                data-testid="inbox-direct-message-window"
                 data-state="closed"
             >
                 <p class="text-sm font-medium text-foreground">
@@ -543,7 +543,7 @@ onMounted(scrollToBottom);
                     <p
                         class="ms-10 inline-flex w-fit items-center gap-1 text-xs leading-4.5 text-muted-foreground"
                         tabindex="0"
-                        data-testid="inbox-dm-window"
+                        data-testid="inbox-direct-message-window"
                         data-state="open"
                     >
                         <IconClock

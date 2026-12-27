@@ -115,7 +115,7 @@ const sendMessage = (): void => {
 </script>
 
 <template>
-    <div class="flex min-w-0 flex-col gap-1.5" data-testid="inbox-dm-composer">
+    <div class="flex min-w-0 flex-col gap-1.5" data-testid="inbox-direct-message-composer">
         <div class="flex min-w-0 items-end gap-3">
             <ChannelAvatar
                 v-if="channel"
@@ -132,7 +132,7 @@ const sendMessage = (): void => {
                 :placeholder="$t('inbox.direct.placeholder')"
                 :send-label="$t('inbox.direct.send')"
                 :person="conversation.participant"
-                test-id-prefix="inbox-dm"
+                test-id-prefix="inbox-direct-message"
                 :can-send="canSend"
                 :sending="sending"
                 :invalid="isInvalid"
@@ -147,13 +147,13 @@ const sendMessage = (): void => {
             class="ms-10"
             :wallet="shortWallet"
             message-group="inbox.x_balance"
-            test-id-prefix="inbox-dm-x-balance"
-            data-testid="inbox-dm-x-balance-warning"
+            test-id-prefix="inbox-direct-message-x-balance"
+            data-testid="inbox-direct-message-x-balance-warning"
         />
         <InputError
             :message="error"
             class="ms-10"
-            data-testid="inbox-dm-error"
+            data-testid="inbox-direct-message-error"
         />
     </div>
 </template>

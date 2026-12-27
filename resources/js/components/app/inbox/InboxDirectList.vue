@@ -20,7 +20,7 @@ const selectConversation = (conversation: InboxDirectConversation): void => {
 </script>
 
 <template>
-    <div class="flex min-h-0 flex-col" data-testid="inbox-dm-list">
+    <div class="flex min-h-0 flex-col" data-testid="inbox-direct-message-list">
         <div
             class="-mx-4 mb-4 flex h-16 shrink-0 items-center border-b border-border px-4 md:-ms-8 md:ps-8"
         >
@@ -35,14 +35,14 @@ const selectConversation = (conversation: InboxDirectConversation): void => {
             <slot name="notices" />
             <InfiniteScroll
                 data="conversations"
-                items-element="#inbox-dm-items"
+                items-element="#inbox-direct-message-items"
                 preserve-url
             >
-                <ul id="inbox-dm-items" class="flex flex-col gap-2">
+                <ul id="inbox-direct-message-items" class="flex flex-col gap-2">
                     <li
                         v-for="conversation in conversations"
                         :key="conversation.id"
-                        data-testid="inbox-dm-item"
+                        data-testid="inbox-direct-message-item"
                     >
                         <InboxDirectCard
                             :conversation="conversation"

@@ -87,7 +87,7 @@ test('comments that keep failing to load say so on the Comments tab with when th
 
     $page->click('@inbox-tab-messages');
     waitForCondition($page, "location.search.includes('tab=messages')");
-    waitFor($page, '@inbox-dm-thread');
+    waitFor($page, '@inbox-direct-message-thread');
     $page->assertMissing($banner)->assertNoJavaScriptErrors();
 });
 

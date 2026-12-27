@@ -140,7 +140,7 @@ const selectCard = (): void => {
         class="flex w-full flex-col gap-2 rounded-lg border bg-card px-3 py-2 text-start transition-control focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
         :class="cardClass"
         :aria-current="ariaCurrent"
-        :data-testid="`inbox-dm-card-${conversation.id}`"
+        :data-testid="`inbox-direct-message-card-${conversation.id}`"
         @click="selectCard"
     >
         <span class="flex h-4 w-full min-w-0 items-center gap-1">
@@ -174,7 +174,7 @@ const selectCard = (): void => {
                     <span
                         class="min-w-0 flex-1 truncate text-sm font-emphasis max-md:text-base max-md:leading-6"
                         :class="textClass"
-                        data-testid="inbox-dm-card-name"
+                        data-testid="inbox-direct-message-card-name"
                         >{{ participantName }}</span
                     >
                     <span
@@ -188,7 +188,7 @@ const selectCard = (): void => {
                 <span class="flex min-w-0 items-center gap-2">
                     <span
                         class="min-w-0 flex-1 truncate text-sm text-muted-foreground max-md:text-base max-md:leading-6"
-                        data-testid="inbox-dm-card-preview"
+                        data-testid="inbox-direct-message-card-preview"
                     >
                         <template v-if="lastMessage">{{
                             previewText($t)
@@ -198,7 +198,7 @@ const selectCard = (): void => {
                         v-if="isAnswered"
                         class="size-3 shrink-0 text-muted-foreground"
                         :aria-label="$t('inbox.direct.all_answered')"
-                        data-testid="inbox-dm-card-answered"
+                        data-testid="inbox-direct-message-card-answered"
                     />
                     <span
                         v-else
@@ -213,7 +213,7 @@ const selectCard = (): void => {
                                 },
                             )
                         "
-                        data-testid="inbox-dm-card-count"
+                        data-testid="inbox-direct-message-card-count"
                         >{{ conversation.open_count }}</span
                     >
                 </span>
