@@ -194,12 +194,13 @@ test('an upsert without broadcast stays quiet', function () {
 });
 
 test('a message read again with its json in another key order is not saved or broadcast again', function () {
-    $meta = ['zeta' => '1', 'alpha' => ['type' => 'image', 'url' => 'https://cdn.example/a.jpg']];
+    $meta = ['content' => ['type' => 'shared_post', 'url' => 'https://www.instagram.com/p/abc', 'title' => 'Drop']];
     $media = [IncomingMedia::image('https://cdn.example/a.jpg')];
     $subjectMedia = [IncomingMedia::image('https://cdn.example/s.jpg')];
     $message = UpsertInboxMessage::execute($this->account, inboxIncomingWith('at://fan/c1', ['meta' => $meta, 'media' => $media], IncomingSubject::channelPost('at://did:plc:me/app.bsky.feed.post/root1', 'My post', $subjectMedia, 'https://bsky.app/profile/me/post/root1', inboxDay(-1), 'root1')));
     DB::table('inbox_messages')->where('id', $message->id)->update([
-        'meta' => '{"pending_media": {"media:0:path": "https://cdn.example/a.jpg"}, "alpha": {"url": "https://cdn.example/a.jpg", "type": "image"}, "zeta": "1"}',
+        'content' => '{"url": "https://www.instagram.com/p/abc", "title": "Drop", "type": "shared_post"}',
+        'media_storage' => '{"pending": {"media:0:path": "https://cdn.example/a.jpg"}}',
         'media' => '[{"type": "image"}]',
         'updated_at' => inboxDay(-15),
     ]);

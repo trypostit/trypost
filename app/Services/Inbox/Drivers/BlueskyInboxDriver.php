@@ -16,6 +16,8 @@ use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\MessageLimit;
+use App\Dto\Inbox\ReplyTarget\BlueskyReplyTarget;
+use App\Dto\Inbox\ReplyTarget\ReplyTarget;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -301,7 +303,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
                     username: $rootHandle,
                     avatarUrl: data_get($root, 'author.avatar') ?? data_get($item, 'author.avatar'),
                 ),
-            )->withMeta(['cid' => (string) (data_get($item, 'record.reply.root.cid') ?: data_get($item, 'cid'))]),
+            )->withMeta([ReplyTarget::META_KEY => (new BlueskyReplyTarget((string) (data_get($item, 'record.reply.root.cid') ?: data_get($item, 'cid'))))->toArray()]),
             platformMessageId: $uri,
             platformParentId: data_get($item, 'reason') === self::REPLY_REASON ? (string) data_get($item, 'record.reply.parent.uri') : null,
             direction: MessageDirection::Inbound,
@@ -313,7 +315,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
             media: [],
             platformUrl: "{$webApp}/profile/{$authorHandle}/post/".basename($uri),
             platformCreatedAt: CarbonImmutable::parse((string) data_get($item, 'indexedAt')),
-            meta: ['cid' => (string) data_get($item, 'cid')],
+            meta: [ReplyTarget::META_KEY => (new BlueskyReplyTarget((string) data_get($item, 'cid')))->toArray()],
         );
     }
 
@@ -330,7 +332,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
         return new IncomingMessage(
             kind: ConversationKind::Mention,
             subject: IncomingSubject::named((string) data_get($record, 'value.reply.root.uri'))
-                ->withMeta(['cid' => (string) data_get($record, 'value.reply.root.cid')]),
+                ->withMeta([ReplyTarget::META_KEY => (new BlueskyReplyTarget((string) data_get($record, 'value.reply.root.cid')))->toArray()]),
             platformMessageId: (string) data_get($record, 'uri'),
             platformParentId: (string) data_get($record, 'value.reply.parent.uri'),
             direction: MessageDirection::Outbound,
@@ -342,7 +344,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
             media: [],
             platformUrl: "{$webApp}/profile/{$account->username}/post/".basename((string) data_get($record, 'uri')),
             platformCreatedAt: CarbonImmutable::parse((string) data_get($record, 'value.createdAt')),
-            meta: ['cid' => (string) data_get($record, 'cid')],
+            meta: [ReplyTarget::META_KEY => (new BlueskyReplyTarget((string) data_get($record, 'cid')))->toArray()],
         );
     }
 
@@ -370,16 +372,25 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
         $sent = app(BlueskyPublisher::class)->replyTo(
             $account,
             $text,
-            ['uri' => (string) $parent->platform_message_id, 'cid' => (string) data_get($parent->meta, 'cid')],
-            ['uri' => $conversation->platform_conversation_id, 'cid' => (string) data_get($conversation->meta, 'cid')],
+            ['uri' => (string) $parent->platform_message_id, 'cid' => self::cidOf($parent->reply_target)],
+            ['uri' => $conversation->platform_conversation_id, 'cid' => self::cidOf($conversation->reply_target)],
         );
 
         return new SentMessage(
             platformMessageId: $sent['uri'],
             platformUrl: $sent['url'],
             platformCreatedAt: CarbonImmutable::now(),
-            meta: ['cid' => $sent['cid']],
+            replyTarget: new BlueskyReplyTarget($sent['cid']),
         );
+    }
+
+    private static function cidOf(?ReplyTarget $target): string
+    {
+        if (! $target instanceof BlueskyReplyTarget) {
+            return '';
+        }
+
+        return $target->cid;
     }
 
     public function maxReplyLength(SocialAccount $account): int
@@ -612,7 +623,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
             media: [],
             platformUrl: "{$webApp}/profile/{$authorHandle}/post/".basename((string) data_get($item, 'uri')),
             platformCreatedAt: CarbonImmutable::parse((string) data_get($item, 'indexedAt')),
-            meta: ['cid' => (string) data_get($item, 'cid')],
+            meta: [ReplyTarget::META_KEY => (new BlueskyReplyTarget((string) data_get($item, 'cid')))->toArray()],
         );
     }
 
@@ -640,7 +651,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
             media: [],
             platformUrl: "{$webApp}/profile/{$account->username}/post/".basename((string) data_get($record, 'uri')),
             platformCreatedAt: CarbonImmutable::parse((string) data_get($record, 'value.createdAt')),
-            meta: ['cid' => (string) data_get($record, 'cid')],
+            meta: [ReplyTarget::META_KEY => (new BlueskyReplyTarget((string) data_get($record, 'cid')))->toArray()],
         );
     }
 
@@ -666,7 +677,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
             url: "{$webApp}/profile/{$account->username}/post/".basename($rootUri),
             publishedAt: NetworkTime::parse(data_get($root, 'indexedAt')),
             remoteId: basename($rootUri),
-        )->withMeta(['cid' => $rootCid]);
+        )->withMeta([ReplyTarget::META_KEY => (new BlueskyReplyTarget($rootCid))->toArray()]);
     }
 
     /**

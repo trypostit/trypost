@@ -12,6 +12,8 @@ use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
+use App\Dto\Inbox\ReplyTarget\FacebookReplyTarget;
+use App\Dto\Inbox\ReplyTarget\ReplyTarget;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -301,14 +303,10 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         return Str::afterLast($id, '_');
     }
 
-    /**
-     * A reply in a mention is a comment on the mentioning post, or on the
-     * top-level comment when the mention is a comment.
-     */
     public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage
     {
         $root = filled($parent->root_id) ? InboxMessage::query()->findOrFail($parent->root_id) : $parent;
-        $target = data_get($root->meta, 'top_level_comment_id') ?: $root->platform_message_id;
+        $target = self::commentsOn($root);
         $graph = config('trypost.platforms.facebook.graph_api');
         $body = $this->graphSend($account, "{$graph}/{$target}/comments", ['message' => $text]);
 
@@ -317,6 +315,15 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
             platformUrl: null,
             platformCreatedAt: CarbonImmutable::now(),
         );
+    }
+
+    private static function commentsOn(InboxMessage $root): string
+    {
+        if ($root->reply_target instanceof FacebookReplyTarget) {
+            return $root->reply_target->commentsOn;
+        }
+
+        return (string) $root->platform_message_id;
     }
 
     public function maxReplyLength(SocialAccount $account): int
@@ -442,7 +449,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
             media: $subject->media,
             platformUrl: $subject->url,
             platformCreatedAt: self::time(data_get($post, 'tagged_time') ?? data_get($post, 'created_time')),
-            meta: ['post_id' => $subject->platformId],
+            meta: [ReplyTarget::META_KEY => (new FacebookReplyTarget($subject->platformId))->toArray()],
         );
     }
 
@@ -452,11 +459,9 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         $parentId = (string) data_get($comment, 'parent.id');
         $topLevelCommentId = self::commentParent($parentId, $postId);
 
-        return $this->commentToMessage($account, $subject, $comment, $topLevelCommentId, data_get($comment, 'permalink_url'), ConversationKind::Mention, Arr::where([
-            'post_id' => $postId,
-            'comment_id' => (string) data_get($comment, 'id'),
-            'top_level_comment_id' => $topLevelCommentId,
-        ], fn (mixed $value): bool => filled($value)));
+        $target = new FacebookReplyTarget($topLevelCommentId ?? (string) data_get($comment, 'id'));
+
+        return $this->commentToMessage($account, $subject, $comment, $topLevelCommentId, data_get($comment, 'permalink_url'), ConversationKind::Mention, [ReplyTarget::META_KEY => $target->toArray()]);
     }
 
     /**

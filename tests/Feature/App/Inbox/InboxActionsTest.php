@@ -13,6 +13,7 @@ use App\Actions\Inbox\UpsertInboxMessages;
 use App\Dto\Inbox\ChannelSelection;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
+use App\Dto\Inbox\ReplyTarget\BlueskyReplyTarget;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryError;
@@ -117,7 +118,7 @@ test('a reply the channel wrote on the network stores no picture either', functi
     $reply = InboxMessage::query()->where('platform_message_id', 'own-reply')->sole();
 
     expect($reply->author_avatar_path)->toBeNull()
-        ->and(data_get($reply->meta, 'pending_media'))->toBeNull()
+        ->and($reply->media_storage)->toBeNull()
         ->and(data_get(InboxMessageResource::make($reply)->toArray(request()), 'author.avatar_url'))->toBe($this->comment->socialAccount->avatar_url);
 });
 
@@ -129,12 +130,13 @@ test('a sent reply gets its id and answers the comment', function () {
     Queue::fake([SendOutboundInboxMessage::class]);
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('reply')->once()
-        ->andReturn(new SentMessage('at://me/r1', 'https://bsky.app/r1', CarbonImmutable::now(), ['cid' => 'c']));
+        ->andReturn(new SentMessage('at://me/r1', 'https://bsky.app/r1', CarbonImmutable::now(), new BlueskyReplyTarget('c')));
 
     (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Sent)
         ->and($reply->fresh()->platform_message_id)->toBe('at://me/r1')
+        ->and($reply->fresh()->reply_target)->toEqual(new BlueskyReplyTarget('c'))
         ->and($this->comment->fresh()->answered_at)->not->toBeNull()
         ->and($this->conversation->fresh()->open_count)->toBe(0);
 });

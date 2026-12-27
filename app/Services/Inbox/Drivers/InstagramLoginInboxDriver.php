@@ -8,6 +8,8 @@ use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
+use App\Dto\Inbox\ReplyTarget\InstagramReplyTarget;
+use App\Dto\Inbox\ReplyTarget\ReplyTarget;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Exceptions\Social\InstagramPublishException;
@@ -110,7 +112,7 @@ class InstagramLoginInboxDriver extends InstagramInboxDriver
             media: [],
             platformUrl: null,
             platformCreatedAt: $createdAt,
-            meta: ['media_id' => $mediaId, 'comment_id' => (string) data_get($value, 'id')],
+            meta: [ReplyTarget::META_KEY => InstagramReplyTarget::comment($mediaId, (string) data_get($value, 'id'))->toArray()],
         );
     }
 

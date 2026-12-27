@@ -8,8 +8,8 @@ use Illuminate\Support\Arr;
 
 /**
  * What a Meta direct message carries besides its text: media shown in the
- * bubble, other content (`meta.content`) and the reactions it received
- * (`meta.reactions`).
+ * bubble, other content (`content`) and the reactions it received
+ * (`reactions`).
  */
 final readonly class MetaMessageParts
 {

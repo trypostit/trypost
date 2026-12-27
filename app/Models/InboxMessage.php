@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Actions\Media\DeleteOwnedMedia;
+use App\Casts\ReplyTargetCast;
+use App\Dto\Inbox\ReplyTarget\InstagramReplyTarget;
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
@@ -35,7 +37,7 @@ class InboxMessage extends Model implements HoldsInboxMedia
         'platform_message_id', 'platform_message_hash', 'platform_parent_id', 'platform_parent_hash',
         'parent_id', 'root_id', 'direction', 'origin', 'sent_by_user_id', 'delivery_status', 'delivery_error',
         'author_platform_id', 'author_name', 'author_username', 'author_avatar_path',
-        'body', 'media', 'meta', 'platform_url', 'platform_created_at', 'observed_at', 'review_reply_state',
+        'body', 'media', 'reply_target', 'content', 'reactions', 'policy_violation', 'platform_reply_count', 'platform_updated_at', 'media_storage', 'platform_url', 'platform_created_at', 'observed_at', 'review_reply_state',
         'answered_at', 'resolved_at', 'resolved_by_user_id', 'removed_at', 'hidden_at',
     ];
 
@@ -55,7 +57,12 @@ class InboxMessage extends Model implements HoldsInboxMedia
             'delivery_error' => DeliveryError::class,
             'review_reply_state' => ReviewReplyState::class,
             'media' => 'array',
-            'meta' => 'array',
+            'reply_target' => ReplyTargetCast::class,
+            'content' => 'array',
+            'reactions' => 'array',
+            'media_storage' => 'array',
+            'platform_reply_count' => 'integer',
+            'platform_updated_at' => 'datetime',
             'platform_created_at' => 'datetime',
             'observed_at' => 'datetime',
             'delivery_attempted_at' => 'datetime',
@@ -115,13 +122,13 @@ class InboxMessage extends Model implements HoldsInboxMedia
         return $this->delivery_error !== DeliveryError::Unconfirmed;
     }
 
-    /**
-     * Instagram's mentions edge answers a caption or comment mention only;
-     * a photo tag takes no comment from the tagged account.
-     */
     public function acceptsReplies(): bool
     {
-        return data_get($this->meta, 'tagged') !== true;
+        if (! $this->reply_target instanceof InstagramReplyTarget) {
+            return true;
+        }
+
+        return ! $this->reply_target->tagged;
     }
 
     public function isOpen(): bool
@@ -269,7 +276,7 @@ class InboxMessage extends Model implements HoldsInboxMedia
      */
     public function inboxMediaSource(): array
     {
-        return ['author_avatar_path' => $this->author_avatar_path, 'media' => $this->media ?? [], 'meta' => $this->meta ?? []];
+        return ['author_avatar_path' => $this->author_avatar_path, 'media' => $this->media ?? [], 'content' => $this->content, 'media_storage' => $this->media_storage];
     }
 
     /**
@@ -278,7 +285,7 @@ class InboxMessage extends Model implements HoldsInboxMedia
      */
     public function inboxMediaSlots(array $source): array
     {
-        return ['author_avatar_path', ...InboxMediaSlots::itemSlots($source, 'media'), 'meta.content.path', 'meta.content.thumbnail_path'];
+        return ['author_avatar_path', ...InboxMediaSlots::itemSlots($source, 'media'), 'content.path', 'content.thumbnail_path'];
     }
 
     public function inboxConversation(): InboxConversation

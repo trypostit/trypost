@@ -8,7 +8,7 @@ use Illuminate\Support\Arr;
 
 /**
  * What a direct message carries besides its text and media, stored in
- * `inbox_messages.meta.content` so the bubble and the list can name it.
+ * `inbox_messages.content` so the bubble and the list can name it.
  */
 enum DirectMessageContent: string
 {

@@ -11,6 +11,8 @@ use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingParticipant;
 use App\Dto\Inbox\IncomingSubject;
+use App\Dto\Inbox\ReplyTarget\InstagramReplyTarget;
+use App\Dto\Inbox\ReplyTarget\ReplyTarget;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -129,9 +131,8 @@ abstract class InstagramInboxDriver implements DirectMessageDriver, InboxDriver,
      * mention itself.
      *
      * @param  array<string, mixed>  $media
-     * @param  array<string, mixed>  $meta
      */
-    protected function mediaMention(SocialAccount $account, IncomingSubject $subject, array $media, array $meta): IncomingMessage
+    protected function mediaMention(SocialAccount $account, IncomingSubject $subject, array $media, InstagramReplyTarget $target): IncomingMessage
     {
         return new IncomingMessage(
             kind: ConversationKind::Mention,
@@ -147,7 +148,7 @@ abstract class InstagramInboxDriver implements DirectMessageDriver, InboxDriver,
             media: $subject->media,
             platformUrl: $subject->url,
             platformCreatedAt: $subject->publishedAt ?? CarbonImmutable::now(),
-            meta: $meta,
+            meta: [ReplyTarget::META_KEY => $target->toArray()],
         );
     }
 
@@ -249,8 +250,7 @@ abstract class InstagramInboxDriver implements DirectMessageDriver, InboxDriver,
 
         if ($parent->conversation?->kind === ConversationKind::Mention) {
             $body = $this->graphSend($account, "{$account->platform->graphApiUrl()}/{$account->instagramAccountId()}/mentions", [
-                'media_id' => (string) (data_get($root->meta, 'media_id') ?: $parent->conversation->platform_conversation_id),
-                'comment_id' => data_get($root->meta, 'comment_id'),
+                ...self::mentionTarget($root),
                 'message' => $text,
             ]);
 
@@ -268,6 +268,16 @@ abstract class InstagramInboxDriver implements DirectMessageDriver, InboxDriver,
             platformUrl: null,
             platformCreatedAt: CarbonImmutable::now(),
         );
+    }
+
+    /** @return array{media_id: string, comment_id: ?string} */
+    private static function mentionTarget(InboxMessage $root): array
+    {
+        if ($root->reply_target instanceof InstagramReplyTarget) {
+            return ['media_id' => $root->reply_target->mediaId, 'comment_id' => $root->reply_target->commentId];
+        }
+
+        return ['media_id' => (string) $root->conversation->platform_conversation_id, 'comment_id' => null];
     }
 
     public function maxReplyLength(SocialAccount $account): int

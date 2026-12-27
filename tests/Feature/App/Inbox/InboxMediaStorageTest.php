@@ -91,7 +91,7 @@ test('files already in our storage keep their path, inline data is dropped and n
     expect($message->media)->toEqual([['type' => 'image', 'path' => 'medias/photo.jpg'], ['type' => 'image']])
         ->and($message->author_avatar_path)->toBeNull()
         ->and($message->conversation->participant_avatar_path)->toBe('avatars/ana.jpg')
-        ->and(data_get($message->meta, InboxMediaSlots::PENDING))->toBeNull();
+        ->and(data_get($message->media_storage, InboxMediaSlots::PENDING))->toBeNull();
 });
 
 test('the job copies the media and the shared content of a DM and stores their paths', function () {
@@ -107,10 +107,10 @@ test('the job copies the media and the shared content of a DM and stores their p
     $rows = $message->media()->get();
     expect($rows)->toHaveCount(2)
         ->and($rows->every(fn (Media $media): bool => $media->collection === Media::COLLECTION_MEDIA && $media->mediable_type === $message->getMorphClass() && $media->upload_token === null && $media->workspace_id === $this->account->workspace_id))->toBeTrue()
-        ->and($rows->pluck('path')->all())->toEqualCanonicalizing([data_get($message->media, '0.path'), data_get($message->meta, 'content.thumbnail_path')])
+        ->and($rows->pluck('path')->all())->toEqualCanonicalizing([data_get($message->media, '0.path'), data_get($message->content, 'thumbnail_path')])
         ->and($message->author_avatar_path)->toBeNull()
-        ->and(data_get($message->meta, InboxMediaSlots::PENDING))->toBeNull()
-        ->and(data_get($message->meta, 'content.url'))->toBe('https://www.instagram.com/p/abc')
+        ->and(data_get($message->media_storage, InboxMediaSlots::PENDING))->toBeNull()
+        ->and(data_get($message->content, 'url'))->toBe('https://www.instagram.com/p/abc')
         ->and($message->body)->toBe('Look')
         ->and(InboxMediaSlots::pending($message))->toBe([]);
     $rows->each(fn (Media $media) => Storage::assertExists($media->path));
@@ -283,7 +283,6 @@ test('the conversation owns its participant avatar and skips subject media shown
         ...InboxMediaSlots::fromNetwork([
             'participant_avatar_url' => $this->avatar,
             'subject_media' => [['type' => 'image', 'url' => 'https://scontent.xx.fbcdn.net/v/post.jpg']],
-            'meta' => [],
         ]),
     ]);
 
@@ -373,8 +372,8 @@ test('deleting a message deletes its copies', function () {
 test('the backfill queues every row still linking a network file', function () {
     Storage::fake(config('filesystems.default'), ['url' => 'https://cdn.trypost.test']);
     Queue::fake([StoreInboxMediaJob::class]);
-    $network = fn (string $url): array => InboxMediaSlots::fromNetwork(['media' => [['type' => 'image', 'url' => $url]], 'meta' => []]);
-    $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, ...InboxMediaSlots::fromNetwork(['participant_avatar_url' => $this->avatar, 'meta' => []])]);
+    $network = fn (string $url): array => InboxMediaSlots::fromNetwork(['media' => [['type' => 'image', 'url' => $url]]]);
+    $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, ...InboxMediaSlots::fromNetwork(['participant_avatar_url' => $this->avatar])]);
     InboxMessage::factory()->for($conversation, 'conversation')->create($network($this->photo));
     InboxMessage::factory()->for($conversation, 'conversation')->create($network('https://cdn.bsky.app/img/feed_thumbnail/plain/did:plc:fan/bafy@jpeg'));
     InboxMessage::factory()->for($conversation, 'conversation')->create($network(Storage::url('medias/copy.jpg')));
@@ -496,7 +495,7 @@ test('a re-read never deletes a copy another row owns', function () {
     storeInboxMediaNow($message);
     $other = Media::factory()->ownedByInboxMessage(InboxMessage::factory()->create())->create();
     $message->refresh();
-    $message->forceFill(['meta' => [...$message->meta, InboxMediaSlots::MARKERS => ['media:0:path' => $other->id]]])->save();
+    $message->forceFill(['media_storage' => [...(array) $message->media_storage, InboxMediaSlots::MARKERS => ['media:0:path' => $other->id]]])->save();
 
     UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'video', 'url' => 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=222']], null));
 

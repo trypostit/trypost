@@ -27,7 +27,8 @@ return new class extends Migration
             $table->string('participant_username')->nullable();
             $table->string('participant_avatar_path')->nullable();
             $table->unsignedTinyInteger('rating')->nullable();
-            $table->json('meta')->nullable();
+            $table->json('reply_target')->nullable();
+            $table->json('media_storage')->nullable();
             $table->unsignedInteger('open_count')->default(0);
             $table->unsignedInteger('message_count')->default(0);
             $table->unsignedInteger('inbound_count')->default(0);

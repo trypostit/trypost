@@ -177,7 +177,7 @@ test('an inbound DM stores no picture of its own', function () {
     $message = InboxMessage::query()->where('platform_message_id', 'm9')->sole();
 
     expect($message->author_avatar_path)->toBeNull()
-        ->and(data_get($message->meta, 'pending_media'))->toBeEmpty();
+        ->and(data_get($message->media_storage, 'pending'))->toBeEmpty();
 });
 
 test('the open DM thread pages under its own page name, newest first', function () {

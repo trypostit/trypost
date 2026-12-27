@@ -179,7 +179,7 @@ test('reading a stored empty message again fills what it carries', function () {
     fakePublicDns();
     Http::fake(["{$this->igGraph}/igsid-9*" => Http::response(['username' => 'ana.fan']), 'https://cdn.example/*' => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')))]);
     $stored = UpsertInboxMessage::execute($this->instagram, $this->service->parseEvent($this->instagram, ($this->event)(['text' => 'placeholder'])));
-    $stored->forceFill(['body' => null, 'media' => [], 'meta' => []])->save();
+    $stored->forceFill(['body' => null, 'media' => [], 'content' => null, 'reactions' => null, 'media_storage' => null])->save();
 
     $image = $this->service->parseEvent($this->instagram, ($this->event)(['attachments' => [['type' => 'image', 'payload' => ['url' => 'https://cdn.example/a.jpg']]]]));
     UpsertInboxMessage::execute($this->instagram, $image);
@@ -206,7 +206,7 @@ test('a share keeps the webhook preview and gains the link a later poll reads', 
 
     $resource = InboxMessageResource::make(InboxMessage::query()->sole())->toArray(HttpRequest::create('/'));
 
-    expect($resource['content'])->toEqual(['type' => 'shared_post', 'url' => 'https://www.instagram.com/reel/abc/', 'title' => 'New drop', 'thumbnail_type' => 'video', 'thumbnail_url' => Storage::url(data_get(InboxMessage::query()->sole()->meta, 'content.thumbnail_path'))])
+    expect($resource['content'])->toEqual(['type' => 'shared_post', 'url' => 'https://www.instagram.com/reel/abc/', 'title' => 'New drop', 'thumbnail_type' => 'video', 'thumbnail_url' => Storage::url(data_get(InboxMessage::query()->sole()->content, 'thumbnail_path'))])
         ->and($resource['reactions'])->toBe(['❤']);
 });
 

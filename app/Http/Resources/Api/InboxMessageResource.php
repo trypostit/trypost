@@ -80,7 +80,7 @@ class InboxMessageResource extends JsonResource
             return null;
         }
 
-        return ReviewRejectionReason::fromGoogle(data_get($this->meta, 'policy_violation'))->message();
+        return ReviewRejectionReason::fromGoogle($this->policy_violation)->message();
     }
 
     /**
@@ -104,9 +104,9 @@ class InboxMessageResource extends JsonResource
             ],
             'body' => $this->body,
             'media' => InboxMediaSlots::itemUrls($this->media),
-            'content' => InboxMediaSlots::contentUrls(data_get($this->meta, 'content')),
+            'content' => InboxMediaSlots::contentUrls($this->content),
             'has_pending_media' => InboxMediaSlots::hasPendingContent($this->resource),
-            'reactions' => collect((array) data_get($this->meta, 'reactions', []))->pluck('emoji')->values()->all(),
+            'reactions' => collect((array) $this->reactions)->pluck('emoji')->values()->all(),
             'platform_url' => $this->platform_url,
             'platform_created_at' => $this->platform_created_at?->toIso8601String(),
             'delivery_status' => $this->delivery_status?->value,
@@ -114,7 +114,7 @@ class InboxMessageResource extends JsonResource
             'can_retry' => $this->canRetry(),
             'can_delete' => DeleteInboxReply::allows($this->resource, $this->channel($request)),
             'review_reply_state' => $this->review_reply_state?->value,
-            'policy_violation' => data_get($this->meta, 'policy_violation'),
+            'policy_violation' => $this->policy_violation,
             'rejection_reason' => $this->rejectionReason(),
             'sent_by' => $sentBy ? ['id' => $sentBy->id, 'name' => $sentBy->name] : null,
             'answered_at' => $this->answered_at?->toIso8601String(),

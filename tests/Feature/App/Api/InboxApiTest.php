@@ -69,7 +69,7 @@ test('show a conversation with its messages', function () {
 });
 
 test('a message carries its reactions and a sent reply shows the channel avatar', function () {
-    $this->comment->forceFill(['meta' => ['reactions' => [['emoji' => '❤️', 'user_id' => 'fan-1'], ['emoji' => '😂', 'user_id' => 'fan-2']]]])->save();
+    $this->comment->forceFill(['reactions' => [['emoji' => '❤️', 'user_id' => 'fan-1'], ['emoji' => '😂', 'user_id' => 'fan-2']]])->save();
     $reply = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create([
         'social_account_id' => $this->conversation->social_account_id,
         'author_avatar_path' => 'inbox/someone-else.jpg',

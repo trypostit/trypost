@@ -167,7 +167,7 @@ class YouTubeInboxDriver implements InboxDriver
 
     /**
      * @param  Collection<int, array<string, mixed>>  $threads
-     * @return array<string, array<string, mixed>>
+     * @return array<string, InboxMessage>
      */
     private function knownRoots(SocialAccount $account, Collection $threads): array
     {
@@ -176,25 +176,38 @@ class YouTubeInboxDriver implements InboxDriver
         return InboxMessage::query()
             ->where('social_account_id', $account->id)
             ->whereIn('platform_message_hash', $hashes)
-            ->get(['platform_message_hash', 'meta'])
-            ->mapWithKeys(fn (InboxMessage $message): array => [$message->platform_message_hash => (array) $message->meta])
+            ->get(['platform_message_hash', 'platform_reply_count', 'platform_updated_at'])
+            ->keyBy('platform_message_hash')
             ->all();
     }
 
     /**
      * @param  array<string, mixed>  $thread
-     * @param  array<string, array<string, mixed>>  $known
+     * @param  array<string, InboxMessage>  $known
      */
     private function hasChanged(array $thread, array $known): bool
     {
-        $stored = $known[PlatformIdHash::of((string) data_get($thread, 'id'))] ?? null;
+        $stored = data_get($known, PlatformIdHash::of((string) data_get($thread, 'id')));
 
-        if (blank($stored)) {
+        if (! $stored instanceof InboxMessage) {
             return true;
         }
 
-        return (int) data_get($stored, 'total_reply_count') !== (int) data_get($thread, 'snippet.totalReplyCount')
-            || data_get($stored, 'updated_at') !== data_get($thread, 'snippet.topLevelComment.snippet.updatedAt');
+        if ((int) $stored->platform_reply_count !== (int) data_get($thread, 'snippet.totalReplyCount')) {
+            return true;
+        }
+
+        $updatedAt = data_get($thread, 'snippet.topLevelComment.snippet.updatedAt');
+
+        if (blank($updatedAt)) {
+            return filled($stored->platform_updated_at);
+        }
+
+        if (blank($stored->platform_updated_at)) {
+            return true;
+        }
+
+        return ! $stored->platform_updated_at->equalTo(CarbonImmutable::parse((string) $updatedAt));
     }
 
     /**
@@ -219,8 +232,8 @@ class YouTubeInboxDriver implements InboxDriver
         $readCount = min($replies->count(), $totalReplies);
 
         $root = $this->commentToMessage($account, (array) data_get($thread, 'snippet.topLevelComment'), $subject, null, [
-            'total_reply_count' => $readCount,
-            'updated_at' => data_get($thread, 'snippet.topLevelComment.snippet.updatedAt'),
+            'platform_reply_count' => $readCount,
+            'platform_updated_at' => data_get($thread, 'snippet.topLevelComment.snippet.updatedAt'),
         ]);
 
         return [

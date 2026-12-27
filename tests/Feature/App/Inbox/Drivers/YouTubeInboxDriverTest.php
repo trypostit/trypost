@@ -89,7 +89,7 @@ test('poll maps threads, inline replies and the channel own reply', function () 
         ->and($result->messages[0]->platformMessageId)->toBe('c1')
         ->and($result->messages[0]->direction)->toBe(MessageDirection::Inbound)
         ->and($result->messages[0]->authorUsername)->toBe('fan')
-        ->and($result->messages[0]->meta)->toEqual(['total_reply_count' => 1, 'updated_at' => inboxTime('10:00')->toIso8601ZuluString()])
+        ->and($result->messages[0]->meta)->toEqual(['platform_reply_count' => 1, 'platform_updated_at' => inboxTime('10:00')->toIso8601ZuluString()])
         ->and($result->messages[0]->subject->platformId)->toBe('vid1')
         ->and($result->messages[0]->subject->text)->toBe('My video')
         ->and($result->messages[0]->subject->remoteId)->toBe('vid1')
@@ -107,7 +107,7 @@ test('an unchanged thread is skipped without reading its replies', function () {
     InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => 'c1',
         'platform_message_hash' => PlatformIdHash::of('c1'),
-        'meta' => ['total_reply_count' => 3, 'updated_at' => inboxTime('10:00')->toIso8601ZuluString()],
+        'platform_reply_count' => 3, 'platform_updated_at' => inboxTime('10:00'),
     ]);
     Http::fake([
         "{$this->api}/commentThreads*" => Http::response(['items' => [youtubeThread('c1', 3)]]),
@@ -125,7 +125,7 @@ test('a thread whose reply count changed fetches its replies', function () {
     InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => 'c1',
         'platform_message_hash' => PlatformIdHash::of('c1'),
-        'meta' => ['total_reply_count' => 0, 'updated_at' => inboxTime('10:00', -26)->toIso8601ZuluString()],
+        'platform_reply_count' => 0, 'platform_updated_at' => inboxTime('10:00', -26),
     ]);
     Http::fake([
         "{$this->api}/commentThreads*" => Http::response(['items' => [youtubeThread('c1', 2, [], inboxTime('10:00', -26)->toIso8601ZuluString())]]),
@@ -239,7 +239,7 @@ test('an edited top-level comment is read again although its reply count is the 
     InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => 'c1',
         'platform_message_hash' => PlatformIdHash::of('c1'),
-        'meta' => ['total_reply_count' => 0, 'updated_at' => inboxTime('09:00')->toIso8601ZuluString()],
+        'platform_reply_count' => 0, 'platform_updated_at' => inboxTime('09:00'),
     ]);
     Http::fake([
         "{$this->api}/commentThreads*" => Http::response(['items' => [youtubeThread('c1', 0)]]),

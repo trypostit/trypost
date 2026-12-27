@@ -195,7 +195,7 @@ class MetaDirectMessages
                 text: data_get($detail, 'message'),
                 parts: $parts,
                 at: NetworkTime::parse(data_get($detail, 'created_time')) ?? CarbonImmutable::now(),
-            ), $participant, ['graph_conversation_id' => $conversationId], removed: false);
+            ), $participant, removed: false);
         }
 
         return MetaConversationRead::complete($messages, $read);
@@ -262,14 +262,13 @@ class MetaDirectMessages
             text: data_get($message, 'text'),
             parts: $parts,
             at: CarbonImmutable::createFromTimestampMs((int) data_get($event, 'timestamp', now()->getTimestampMs())),
-        ), [], [], $removed);
+        ), [], $removed);
     }
 
     /**
      * @param  array<string, mixed>  $participant  what the message itself tells about the person
-     * @param  array<string, string>  $subjectMeta
      */
-    private function incoming(SocialAccount $account, MetaDirectMessageNode $node, array $participant, array $subjectMeta, bool $removed): IncomingMessage
+    private function incoming(SocialAccount $account, MetaDirectMessageNode $node, array $participant, bool $removed): IncomingMessage
     {
         $profile = $this->profile($account, $node->participantId);
         $username = data_get($profile, 'username') ?? data_get($participant, 'username');
@@ -279,8 +278,7 @@ class MetaDirectMessages
 
         return new IncomingMessage(
             kind: ConversationKind::DirectMessage,
-            subject: IncomingSubject::directConversation($node->participantId, new IncomingParticipant($name, $username, $avatar), null)
-                ->withMeta($subjectMeta),
+            subject: IncomingSubject::directConversation($node->participantId, new IncomingParticipant($name, $username, $avatar), null),
             platformMessageId: $node->messageId,
             platformParentId: null,
             direction: $node->direction,

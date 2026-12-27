@@ -32,7 +32,13 @@ return new class extends Migration
             $table->string('author_avatar_path')->nullable();
             $table->text('body')->nullable();
             $table->json('media')->nullable();
-            $table->json('meta')->nullable();
+            $table->json('reply_target')->nullable();
+            $table->json('content')->nullable();
+            $table->json('reactions')->nullable();
+            $table->string('policy_violation')->nullable();
+            $table->unsignedInteger('platform_reply_count')->nullable();
+            $table->timestamp('platform_updated_at')->nullable();
+            $table->json('media_storage')->nullable();
             $table->string('platform_url', 2048)->nullable();
             $table->timestamp('platform_created_at')->nullable()->index();
             $table->timestamp('observed_at')->nullable();

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Dto\Inbox\ReplyTarget\InstagramReplyTarget;
+use App\Dto\Inbox\ReplyTarget\ReplyTarget;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\SocialAccount\Status;
 use App\Exceptions\PlatformUnavailableException;
@@ -17,7 +19,6 @@ use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\InstagramFacebookInboxDriver;
 use App\Services\Inbox\InboxDrivers;
 use App\Services\Inbox\InboxSyncBudget;
-use App\Support\Inbox\InboxMediaSlots;
 use App\Support\Inbox\PlatformIdHash;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
@@ -72,7 +73,7 @@ test('a caption mention fetches the mentioned media', function () {
         ->and($message->platform_message_id)->toBe('17918195224117851')
         ->and($message->body)->toBe('Shoutout @me')
         ->and($message->author_username)->toBe('fan')
-        ->and(collect($message->meta)->except(InboxMediaSlots::PENDING)->all())->toEqual(['media_id' => '17918195224117851']);
+        ->and($message->reply_target)->toEqual(InstagramReplyTarget::caption('17918195224117851'));
     Http::assertSent(fn (Request $request): bool => str_contains(urldecode($request->url()), 'mentioned_media.media_id(17918195224117851)'));
 });
 
@@ -95,7 +96,7 @@ test('a comment mention fetches the mentioned comment', function () {
         ->and($message->conversation->platform_conversation_id)->toBe('17918195224117851')
         ->and($message->conversation->subject_text)->toBe('A post')
         ->and($message->conversation->subject_url)->toBe('https://www.instagram.com/p/x/')
-        ->and($message->meta)->toEqual(['media_id' => '17918195224117851', 'comment_id' => '17894227972186120']);
+        ->and($message->reply_target)->toEqual(InstagramReplyTarget::comment('17918195224117851', '17894227972186120'));
     Http::assertSent(fn (Request $request): bool => str_contains(urldecode($request->url()), 'mentioned_comment.comment_id(17894227972186120)')
         && str_contains(urldecode($request->url()), 'from{id,username}'));
 });
@@ -133,7 +134,7 @@ test('an Instagram Login comment on someone else media is a mention', function (
         ->and($message->conversation->platform_conversation_id)->toBe('999')
         ->and($message->conversation->participant_username)->toBe('fan')
         ->and($message->author_username)->toBe('fan')
-        ->and($message->meta)->toEqual(['media_id' => '999', 'comment_id' => '555']);
+        ->and($message->reply_target)->toEqual(InstagramReplyTarget::comment('999', '555'));
 });
 
 test('an Instagram Login comment on media owned by someone else by username is a mention', function () {
@@ -169,7 +170,7 @@ test('replying to a comment mention posts to the mentions edge', function () {
     $parent = InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => '17894227972186120',
         'platform_message_hash' => PlatformIdHash::of('17894227972186120'),
-        'meta' => ['media_id' => '17918195224117851', 'comment_id' => '17894227972186120'],
+        'reply_target' => InstagramReplyTarget::comment('17918195224117851', '17894227972186120'),
     ]);
     Http::fake(["{$this->facebookGraph}/17841405726653026/mentions" => Http::response(['id' => '17846319838228163'])]);
 
@@ -188,7 +189,7 @@ test('replying to a caption mention sends no comment id', function () {
         'platform_conversation_id' => '777', 'platform_conversation_hash' => PlatformIdHash::of('777'),
     ]);
     $parent = InboxMessage::factory()->for($conversation, 'conversation')->create([
-        'platform_message_id' => '777', 'platform_message_hash' => PlatformIdHash::of('777'), 'meta' => ['media_id' => '777'],
+        'platform_message_id' => '777', 'platform_message_hash' => PlatformIdHash::of('777'), 'reply_target' => InstagramReplyTarget::caption('777'),
     ]);
     Http::fake(["{$this->instagramGraph}/17841400000000000/mentions" => Http::response(['id' => 'c-1'])]);
 
@@ -277,7 +278,7 @@ test('a channel connected through facebook reads the media it was tagged in as m
         ->and($result->messages[0]->platformMessageId)->toBe('18011111111111111')
         ->and($result->messages[0]->authorUsername)->toBe('friend')
         ->and($result->messages[0]->body)->toBe('With @me')
-        ->and($result->messages[0]->meta)->toBe(['media_id' => '18011111111111111', 'tagged' => true])
+        ->and($result->messages[0]->meta)->toBe([ReplyTarget::META_KEY => InstagramReplyTarget::tagged('18011111111111111')->toArray()])
         ->and($result->isPartial())->toBeFalse();
     Http::assertSentCount(2);
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/tags') && data_get($request->data(), 'after') === 'a1');

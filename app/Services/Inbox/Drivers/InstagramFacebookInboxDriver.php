@@ -8,6 +8,8 @@ use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\InboxWebhookEvents;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\InstagramTagsCursor;
+use App\Dto\Inbox\ReplyTarget\InstagramReplyTarget;
+use App\Dto\Inbox\ReplyTarget\ReplyTarget;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Exceptions\Social\InstagramPublishException;
@@ -61,7 +63,7 @@ class InstagramFacebookInboxDriver extends InstagramInboxDriver
                 $newest = NetworkTime::later($newest, $taggedAt);
 
                 if ($mediaId !== '') {
-                    $messages[] = $this->mediaMention($account, $this->mentionSubject($mediaId, $media), $media, ['media_id' => $mediaId, 'tagged' => true]);
+                    $messages[] = $this->mediaMention($account, $this->mentionSubject($mediaId, $media), $media, InstagramReplyTarget::tagged($mediaId));
                 }
             }
 
@@ -121,7 +123,7 @@ class InstagramFacebookInboxDriver extends InstagramInboxDriver
         $subject = $this->mentionSubject($mediaId, $media);
 
         if ($commentId === '') {
-            return new InboxWebhookEvents([$this->mediaMention($account, $subject, $media, ['media_id' => $mediaId])]);
+            return new InboxWebhookEvents([$this->mediaMention($account, $subject, $media, InstagramReplyTarget::caption($mediaId))]);
         }
 
         $comment = (array) data_get($body, 'mentioned_comment', []);
@@ -141,7 +143,7 @@ class InstagramFacebookInboxDriver extends InstagramInboxDriver
             media: [],
             platformUrl: $subject->url,
             platformCreatedAt: NetworkTime::parseOrNow(data_get($comment, 'timestamp')),
-            meta: ['media_id' => $mediaId, 'comment_id' => $commentId],
+            meta: [ReplyTarget::META_KEY => InstagramReplyTarget::comment($mediaId, $commentId)->toArray()],
         )]);
     }
 

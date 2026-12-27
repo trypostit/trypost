@@ -16,6 +16,8 @@ use App\Dto\Inbox\MastodonFeedPage;
 use App\Dto\Inbox\MastodonFeeds;
 use App\Dto\Inbox\MastodonThreadRead;
 use App\Dto\Inbox\MessageLimit;
+use App\Dto\Inbox\ReplyTarget\MastodonReplyTarget;
+use App\Dto\Inbox\ReplyTarget\ReplyTarget;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -497,18 +499,14 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver
             media: $media,
             platformUrl: $url,
             platformCreatedAt: $createdAt,
-            meta: Arr::where([
-                'visibility' => data_get($status, 'visibility'),
-                'spoiler_text' => data_get($status, 'spoiler_text'),
-            ], fn (mixed $value): bool => filled($value)),
+            meta: [ReplyTarget::META_KEY => MastodonReplyTarget::fromArray($status)->toArray()],
         );
     }
 
     public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage
     {
-        $visibility = collect(self::REPLY_VISIBILITIES)->containsStrict(data_get($parent->meta, 'visibility'))
-            ? (string) data_get($parent->meta, 'visibility')
-            : 'public';
+        $target = self::replyTargetOf($parent);
+        $visibility = collect(self::REPLY_VISIBILITIES)->containsStrict($target->visibility) ? (string) $target->visibility : 'public';
 
         $response = $this->sendingHttp()->withToken($account->access_token)
             ->withHeaders(['Idempotency-Key' => self::idempotencyKey("{$parent->id}:{$text}")])
@@ -516,7 +514,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver
                 'status' => $text,
                 'in_reply_to_id' => $parent->platform_message_id,
                 'visibility' => $visibility,
-                'spoiler_text' => data_get($parent->meta, 'spoiler_text'),
+                'spoiler_text' => $target->spoilerText,
             ], fn (mixed $value): bool => filled($value)));
 
         if ($response->failed()) {
@@ -527,8 +525,17 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver
             platformMessageId: (string) $response->json('id'),
             platformUrl: $response->json('url'),
             platformCreatedAt: CarbonImmutable::parse((string) $response->json('created_at')),
-            meta: ['visibility' => $visibility],
+            replyTarget: new MastodonReplyTarget($visibility),
         );
+    }
+
+    private static function replyTargetOf(InboxMessage $parent): MastodonReplyTarget
+    {
+        if ($parent->reply_target instanceof MastodonReplyTarget) {
+            return $parent->reply_target;
+        }
+
+        return new MastodonReplyTarget(null);
     }
 
     /**
@@ -951,10 +958,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver
             media: $this->media((array) data_get($status, 'media_attachments', [])),
             platformUrl: data_get($status, 'url') ?? data_get($status, 'uri'),
             platformCreatedAt: CarbonImmutable::parse((string) data_get($status, 'created_at')),
-            meta: Arr::where([
-                'visibility' => data_get($status, 'visibility'),
-                'spoiler_text' => data_get($status, 'spoiler_text'),
-            ], fn (mixed $value): bool => filled($value)),
+            meta: [ReplyTarget::META_KEY => MastodonReplyTarget::fromArray($status)->toArray()],
         );
     }
 

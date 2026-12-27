@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Inbox\UpsertInboxMessage;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
+use App\Dto\Inbox\ReplyTarget\FacebookReplyTarget;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\SocialAccount\Status;
@@ -76,10 +77,10 @@ test('a post mention fetches the mentioning post', function () {
         ->and($message->body)->toBe('Loving @Acme today')
         ->and($message->author_name)->toBe('Ana Fan')
         ->and($message->author_platform_id)->toBe('user-9')
-        ->and(collect(data_get($message->meta, InboxMediaSlots::PENDING))->values()->all())->toContain('https://lookaside.example/ana.jpg')
+        ->and(collect(data_get($message->media_storage, InboxMediaSlots::PENDING))->values()->all())->toContain('https://lookaside.example/ana.jpg')
         ->and($message->direction)->toBe(MessageDirection::Inbound)
         ->and($message->platform_url)->toBe('https://www.facebook.com/user-9/posts/7')
-        ->and(collect($message->meta)->except(InboxMediaSlots::PENDING)->all())->toEqual(['post_id' => 'user-9_post-7']);
+        ->and($message->reply_target)->toEqual(new FacebookReplyTarget('user-9_post-7'));
     Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), "{$this->graph}/user-9_post-7")
         && str_contains(urldecode($request->url()), 'permalink_url'));
 });
@@ -106,7 +107,7 @@ test('a comment mention lands under the mentioning post', function () {
         ->and($message->body)->toBe('Ask @Acme')
         ->and($message->author_name)->toBe('Bia')
         ->and($message->platform_url)->toBe('https://www.facebook.com/c1')
-        ->and($message->meta)->toEqual(['post_id' => 'user-9_post-7', 'comment_id' => 'post-7_c1']);
+        ->and($message->reply_target)->toEqual(new FacebookReplyTarget('post-7_c1'));
 });
 
 test('a comment mention in a reply keeps its top-level comment', function () {
@@ -120,7 +121,7 @@ test('a comment mention in a reply keeps its top-level comment', function () {
 
     facebookMentionWebhook(['item' => 'comment', 'comment_id' => 'post-7_c2']);
 
-    expect(InboxMessage::query()->sole()->meta)->toEqual(['post_id' => 'user-9_post-7', 'comment_id' => 'post-7_c2', 'top_level_comment_id' => 'post-7_c1']);
+    expect(InboxMessage::query()->sole()->reply_target)->toEqual(new FacebookReplyTarget('post-7_c1'));
 });
 
 test('removing, deleting or hiding a mention removes it', function (string $verb) {

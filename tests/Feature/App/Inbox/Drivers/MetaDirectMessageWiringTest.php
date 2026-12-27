@@ -69,7 +69,7 @@ test('a webhook share, story reply and unsupported message are stored with what 
         $event('mid-unsupported', ['is_unsupported' => true]),
     ]]]]);
 
-    $content = InboxMessage::query()->pluck('meta', 'platform_message_id')->map(fn (?array $meta): ?string => data_get($meta, 'content.type'));
+    $content = InboxMessage::query()->pluck('content', 'platform_message_id')->map(fn (?array $content): ?string => data_get($content, 'type'));
 
     expect($content->all())->toEqual(['mid-share' => 'shared_post', 'mid-story' => 'story_reply', 'mid-unsupported' => 'unsupported'])
         ->and(InboxMessage::query()->where('platform_message_id', 'mid-story')->value('body'))->toBe('Love it');
@@ -84,12 +84,12 @@ test('a reaction webhook lands on the message it is about and an unreact removes
 
     HandleMetaWebhook::dispatchSync($reaction('react'));
 
-    expect(InboxMessage::query()->where('platform_message_id', 'mid-2')->sole()->meta)->toEqual(['reactions' => [['emoji' => '❤️', 'user_id' => 'igsid-9']]])
+    expect(InboxMessage::query()->where('platform_message_id', 'mid-2')->sole()->reactions)->toEqual([['emoji' => '❤️', 'user_id' => 'igsid-9']])
         ->and(InboxMessage::query()->count())->toBe(2);
 
     HandleMetaWebhook::dispatchSync($reaction('unreact'));
 
-    expect(InboxMessage::query()->where('platform_message_id', 'mid-2')->sole()->meta)->toBe([]);
+    expect(InboxMessage::query()->where('platform_message_id', 'mid-2')->sole()->reactions)->toBeNull();
 });
 
 test('a Messenger event reaches the Page', function () {

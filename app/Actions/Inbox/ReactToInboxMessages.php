@@ -8,13 +8,12 @@ use App\Dto\Inbox\InboxReaction;
 use App\Events\InboxUpdated;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
-use Illuminate\Support\Arr;
 
 class ReactToInboxMessages
 {
     /**
      * Records each person's reaction on the stored message it is about
-     * (`meta.reactions`), one per person: a new reaction replaces theirs and
+     * (`reactions`), one per person: a new reaction replaces theirs and
      * an unreact removes it. A reaction to a message that is not stored is
      * dropped.
      *
@@ -32,17 +31,16 @@ class ReactToInboxMessages
                 continue;
             }
 
-            $messageReactions = collect((array) data_get($message->meta, 'reactions', []))
+            $messageReactions = collect((array) $message->reactions)
                 ->reject(fn (mixed $stored): bool => (string) data_get($stored, 'user_id') === $reaction->userId);
 
             if (filled($reaction->emoji)) {
                 $messageReactions->push(['emoji' => $reaction->emoji, 'user_id' => $reaction->userId]);
             }
 
-            $meta = Arr::where([...(array) $message->meta, 'reactions' => $messageReactions->values()->all()], fn (mixed $value): bool => filled($value));
-            $message->forceFill(['meta' => $meta]);
+            $message->forceFill(['reactions' => $messageReactions->isEmpty() ? null : $messageReactions->values()->all()]);
 
-            if ($message->isDirty('meta')) {
+            if ($message->isDirty('reactions')) {
                 $message->save();
                 InboxUpdated::dispatch($message->conversation);
             }

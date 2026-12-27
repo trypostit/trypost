@@ -241,7 +241,7 @@ class SendOutboundInboxMessage implements ShouldQueue
                     'platform_message_id' => $sent->platformMessageId,
                     'platform_url' => $sent->platformUrl,
                     'platform_created_at' => $sent->platformCreatedAt,
-                    'meta' => $sent->meta,
+                    'reply_target' => $sent->replyTarget,
                     'review_reply_state' => $sent->reviewReplyState,
                     'delivery_status' => DeliveryStatus::Sent,
                     'delivery_error' => null,
@@ -279,9 +279,11 @@ class SendOutboundInboxMessage implements ShouldQueue
      */
     private function replacedReviewReplyAttributes(SentMessage $sent): array
     {
-        return filled($sent->reviewReplyState)
-            ? ['platform_created_at' => $sent->platformCreatedAt, 'meta' => $sent->meta]
-            : [];
+        if (blank($sent->reviewReplyState)) {
+            return [];
+        }
+
+        return ['platform_created_at' => $sent->platformCreatedAt, 'policy_violation' => null];
     }
 
     private function findEcho(InboxMessage $message, string $hash): ?InboxMessage

@@ -114,7 +114,7 @@ test('a rejected review reply reopens the review', function () {
 test('replacing a review reply keeps one row with the new text', function () {
     [$review, $reply] = inboxReviewIncoming(ReviewReplyState::Rejected, 'Old reply');
     UpsertInboxMessage::execute($this->account, $review);
-    UpsertInboxMessage::execute($this->account, $reply)->forceFill(['meta' => ['policy_violation' => 'OBSCENITY_AND_PROFANITY']])->save();
+    UpsertInboxMessage::execute($this->account, $reply)->forceFill(['policy_violation' => 'OBSCENITY_AND_PROFANITY'])->save();
     $parent = InboxMessage::query()->where('direction', MessageDirection::Inbound->value)->sole();
 
     $pending = InboxMessage::factory()->outbound()->create([
@@ -145,7 +145,7 @@ test('replacing a review reply keeps one row with the new text', function () {
         ->and($outbound->review_reply_state)->toBe(ReviewReplyState::Pending)
         ->and($outbound->sent_by_user_id)->toBe($this->account->workspace->owner->id)
         ->and($outbound->platform_created_at->toDateTimeString())->toBe(inboxTime('09:00')->toDateTimeString())
-        ->and($outbound->meta)->not->toHaveKey('policy_violation');
+        ->and($outbound->policy_violation)->toBeNull();
 });
 
 test('a review reply replaced on Google takes its new text, state and time on the next read', function () {
@@ -195,7 +195,7 @@ test('a refusal with a reset time defers the next sync until then', function () 
 test('the message resource exposes the reply state and the policy violation', function () {
     $message = InboxMessage::factory()->outbound()->create([
         'review_reply_state' => ReviewReplyState::Rejected,
-        'meta' => ['policy_violation' => 'OBSCENITY_AND_PROFANITY'],
+        'policy_violation' => 'OBSCENITY_AND_PROFANITY',
     ]);
 
     $json = (new InboxMessageResource($message))->resolve();
@@ -207,7 +207,7 @@ test('the message resource exposes the reply state and the policy violation', fu
 test('a rejected reply explains in the user language why Google refused it', function (?string $violation, string $key) {
     $message = InboxMessage::factory()->outbound()->create([
         'review_reply_state' => ReviewReplyState::Rejected,
-        'meta' => array_filter(['policy_violation' => $violation]),
+        'policy_violation' => $violation,
     ]);
 
     expect((new InboxMessageResource($message))->resolve()['rejection_reason'])->toBe(__("inbox.review.rejection.{$key}"));

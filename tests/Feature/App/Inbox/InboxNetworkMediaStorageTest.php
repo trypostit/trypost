@@ -98,7 +98,7 @@ function inboxMediaSlotValues(HoldsInboxMedia $row): array
 function inboxMediaSlotNames(HoldsInboxMedia $row): array
 {
     if ($row instanceof InboxMessage) {
-        return ['author_avatar_path', 'meta.content.path', 'meta.content.thumbnail_path', ...collect($row->media ?? [])->keys()->flatMap(fn (int $index): array => ["media.{$index}.path", "media.{$index}.thumbnail_path"])->all()];
+        return ['author_avatar_path', 'content.path', 'content.thumbnail_path', ...collect($row->media ?? [])->keys()->flatMap(fn (int $index): array => ["media.{$index}.path", "media.{$index}.thumbnail_path"])->all()];
     }
 
     return ['participant_avatar_path', ...collect($row->subject_media ?? [])->keys()->flatMap(fn (int $index): array => ["subject_media.{$index}.path", "subject_media.{$index}.thumbnail_path"])->all()];
@@ -196,8 +196,8 @@ test('every network file an inbox row links is stored on our disk, the row keeps
         ->and($paths)->toHaveCount($files)
         ->and($rows->pluck('path')->all())->toEqualCanonicalizing($paths)
         ->and($urls)->toEqualCanonicalizing(array_map(fn (string $path): string => "https://cdn.trypost.test/{$path}", $paths))
-        ->and(data_get($message->meta, InboxMediaSlots::PENDING))->toBeNull()
-        ->and(data_get($conversation->meta, InboxMediaSlots::PENDING))->toBeNull()
+        ->and(data_get($message->media_storage, InboxMediaSlots::PENDING))->toBeNull()
+        ->and(data_get($conversation->media_storage, InboxMediaSlots::PENDING))->toBeNull()
         ->and(InboxMediaSlots::pending($message))->toBe([])
         ->and(InboxMediaSlots::pending($conversation))->toBe([]);
     $rows->each(fn (Media $media) => Storage::assertExists($media->path));
@@ -235,7 +235,7 @@ test('a shared post keeps its link to the post and stores only its preview', fun
     $content = data_get(InboxMessageResource::make($message->fresh())->toArray(Request::create('/')), 'content');
 
     expect(data_get($content, 'url'))->toBe('https://www.instagram.com/reel/DdbS2uhx6h1/')
-        ->and(data_get($content, 'thumbnail_url'))->toBe('https://cdn.trypost.test/'.data_get($message->fresh()->meta, 'content.thumbnail_path'))
+        ->and(data_get($content, 'thumbnail_url'))->toBe('https://cdn.trypost.test/'.data_get($message->fresh()->content, 'thumbnail_path'))
         ->and(Media::query()->count())->toBe(1);
     Http::assertNotSent(fn (ClientRequest $request): bool => str_contains($request->url(), 'instagram.com/reel'));
 });

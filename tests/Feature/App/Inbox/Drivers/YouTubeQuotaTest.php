@@ -129,7 +129,7 @@ test('a thread read past the daily share stores only the replies it read, so a l
     $first = app(YouTubeInboxDriver::class)->poll($account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable());
 
     expect($first->messages)->toHaveCount(2)
-        ->and($first->messages[0]->meta['total_reply_count'])->toBe(1);
+        ->and(data_get($first->messages[0]->meta, 'platform_reply_count'))->toBe(1);
     Http::assertNotSent(fn ($request): bool => str_contains($request->url(), '/comments?'));
 
     $conversation = InboxConversation::factory()->create(['social_account_id' => $account->id]);
@@ -137,7 +137,7 @@ test('a thread read past the daily share stores only the replies it read, so a l
         'social_account_id' => $account->id,
         'platform_message_id' => 't1',
         'platform_message_hash' => PlatformIdHash::of('t1'),
-        'meta' => $first->messages[0]->meta,
+        ...$first->messages[0]->meta,
     ]);
     $this->travelTo(now()->addDay());
 

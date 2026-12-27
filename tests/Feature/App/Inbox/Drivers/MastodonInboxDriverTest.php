@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Dto\Inbox\IncomingMedia;
+use App\Dto\Inbox\ReplyTarget\MastodonReplyTarget;
+use App\Dto\Inbox\ReplyTarget\ReplyTarget;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Media\Type as MediaType;
@@ -72,7 +74,7 @@ test('poll emits the whole tree of a reply on our post', function () {
         ->and($messages['c3']->platformParentId)->toBe('c2')
         ->and($messages['c3']->authorUsername)->toBe('fan@other.social')
         ->and($messages['c3']->body)->toBe('Hello & c3')
-        ->and($messages['c3']->meta)->toEqual(['visibility' => 'public'])
+        ->and($messages['c3']->meta)->toEqual([ReplyTarget::META_KEY => ['network' => 'mastodon', 'visibility' => 'public', 'spoiler_text' => null]])
         ->and($messages['c3']->subject->platformId)->toBe('root')
         ->and($messages['c3']->subject->text)->toBe('Hello & root')
         ->and($messages['c3']->subject->remoteId)->toBe('root')
@@ -114,14 +116,14 @@ test('a reply keeps the parent visibility and content warning', function () {
     $parent = InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => 'c1',
         'platform_message_hash' => PlatformIdHash::of('c1'),
-        'meta' => ['visibility' => 'unlisted', 'spoiler_text' => 'spoilers'],
+        'reply_target' => new MastodonReplyTarget('unlisted', 'spoilers'),
     ]);
     Http::fake(["{$this->instance}/api/v1/statuses" => Http::response(mastodonStatus('r1', '100', 'c1', 'unlisted'))]);
 
     $sent = app(MastodonInboxDriver::class)->reply($this->account, $parent, '@fan@other.social thanks');
 
     expect($sent->platformMessageId)->toBe('r1')
-        ->and($sent->meta)->toEqual(['visibility' => 'unlisted']);
+        ->and($sent->replyTarget)->toEqual(new MastodonReplyTarget('unlisted'));
     Http::assertSent(fn (Request $request): bool => $request['in_reply_to_id'] === 'c1'
         && $request['visibility'] === 'unlisted'
         && $request['spoiler_text'] === 'spoilers'
@@ -314,7 +316,7 @@ test('a reply to a direct or unknown visibility goes out public and a refused on
     $parent = InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => 'c1',
         'platform_message_hash' => PlatformIdHash::of('c1'),
-        'meta' => ['visibility' => 'direct'],
+        'reply_target' => new MastodonReplyTarget('direct'),
     ]);
     Http::fake(["{$this->instance}/api/v1/statuses" => Http::sequence()
         ->push(mastodonStatus('r1', '100', 'c1'))
@@ -323,7 +325,7 @@ test('a reply to a direct or unknown visibility goes out public and a refused on
 
     $sent = $driver->reply($this->account, $parent, 'Thanks');
 
-    expect($sent->meta)->toEqual(['visibility' => 'public'])
+    expect($sent->replyTarget)->toEqual(new MastodonReplyTarget('public'))
         ->and(fn () => $driver->reply($this->account, $parent, 'Thanks again'))->toThrow(MastodonPublishException::class);
     Http::assertSent(fn (Request $request): bool => $request->method() === 'POST' && $request['visibility'] === 'public' && blank(data_get($request->data(), 'spoiler_text')));
 });

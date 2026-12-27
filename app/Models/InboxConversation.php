@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Actions\Media\DeleteOwnedMedia;
+use App\Casts\ReplyTargetCast;
 use App\Dto\Inbox\InboxSubject;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxTab;
@@ -35,7 +36,7 @@ class InboxConversation extends Model implements HoldsInboxMedia
         'workspace_id', 'social_account_id', 'analytics_publication_id', 'kind',
         'platform_conversation_id', 'platform_conversation_hash',
         'subject_text', 'subject_media', 'subject_url', 'subject_published_at', 'post_id',
-        'participant_name', 'participant_username', 'participant_avatar_path', 'rating', 'meta',
+        'participant_name', 'participant_username', 'participant_avatar_path', 'rating', 'reply_target', 'media_storage',
         'open_count', 'message_count', 'inbound_count', 'last_message_at', 'last_inbound_at', 'notified_at', 'reply_window_ends_at',
     ];
 
@@ -44,7 +45,8 @@ class InboxConversation extends Model implements HoldsInboxMedia
         return [
             'kind' => ConversationKind::class,
             'subject_media' => 'array',
-            'meta' => 'array',
+            'reply_target' => ReplyTargetCast::class,
+            'media_storage' => 'array',
             'subject_published_at' => 'datetime',
             'last_message_at' => 'datetime',
             'last_inbound_at' => 'datetime',
@@ -264,7 +266,7 @@ class InboxConversation extends Model implements HoldsInboxMedia
      */
     public function inboxMediaSource(): array
     {
-        return ['participant_avatar_path' => $this->participant_avatar_path, 'subject_media' => $this->subject_media ?? [], 'meta' => $this->meta ?? []];
+        return ['participant_avatar_path' => $this->participant_avatar_path, 'subject_media' => $this->subject_media ?? [], 'media_storage' => $this->media_storage];
     }
 
     /**

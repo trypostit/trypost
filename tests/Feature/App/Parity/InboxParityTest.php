@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Dto\Inbox\ReplyTarget\InstagramReplyTarget;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
@@ -100,7 +101,7 @@ test('a reply to our own reply is refused on web, api and mcp', function () {
 test('a reply to an Instagram photo tag is refused on web, api and mcp, and the message says so', function () {
     $account = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create(['workspace_id' => $this->workspace->id]);
     $mentions = InboxConversation::factory()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Mention]);
-    $tag = InboxMessage::factory()->for($mentions, 'conversation')->create(['meta' => ['media_id' => 'media-1', 'tagged' => true]]);
+    $tag = InboxMessage::factory()->for($mentions, 'conversation')->create(['reply_target' => InstagramReplyTarget::tagged('media-1')]);
 
     $this->actingAs($this->user)->postJson(route('app.inbox.replies.store', $tag), ['text' => 'hi'])->assertUnprocessable()->assertJsonValidationErrors(['message' => __('inbox.errors.tag_reply_unsupported')]);
     auth()->forgetGuards();

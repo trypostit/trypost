@@ -7,6 +7,8 @@ namespace App\Actions\Inbox;
 use App\Actions\Media\DeleteOwnedMedia;
 use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\ReplyTarget\ReplyTarget;
+use App\Dto\Inbox\ReplyTarget\ReplyTargetNetwork;
 use App\Dto\Inbox\UpsertedInboxMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -28,6 +30,10 @@ use Illuminate\Support\Facades\DB;
 
 class UpsertInboxMessage
 {
+    private const array META_COLUMNS = ['reply_target', 'content', 'reactions', 'policy_violation', 'platform_reply_count', 'platform_updated_at'];
+
+    private const array JSON_COLUMNS = ['media', 'reply_target', 'content', 'reactions', InboxMediaSlots::STORAGE];
+
     public static function execute(SocialAccount $account, IncomingMessage $incoming): InboxMessage
     {
         $upserted = self::upsert($account, $incoming);
@@ -81,7 +87,7 @@ class UpsertInboxMessage
                 'author_avatar_url' => self::authorAvatarUrl($incoming, $isOwn),
                 'body' => $incoming->body,
                 'media' => IncomingMedia::listToArray($incoming->media),
-                'meta' => $incoming->meta,
+                ...self::metaColumns($incoming->meta),
                 'platform_url' => $incoming->platformUrl,
                 'platform_created_at' => $incoming->platformCreatedAt,
                 'observed_at' => $incoming->observedAt ?? now(),
@@ -189,21 +195,22 @@ class UpsertInboxMessage
         }
 
         if (self::isStale($message, $incoming)) {
-            foreach (['body', 'media', 'meta', 'platform_url', 'author_platform_id', 'author_name', 'author_username', 'author_avatar_path', 'review_reply_state', 'observed_at'] as $key) {
+            foreach (['body', 'media', ...self::META_COLUMNS, 'platform_url', 'author_platform_id', 'author_name', 'author_username', 'author_avatar_path', 'review_reply_state', 'observed_at'] as $key) {
                 if (filled($message->getAttribute($key))) {
                     unset($values[$key]);
                 }
             }
 
-            return self::withoutEquivalentJson($message, InboxMediaSlots::keepStored($message, $values), ['media', 'meta']);
+            return self::withoutEquivalentJson($message, InboxMediaSlots::keepStored($message, $values), self::JSON_COLUMNS);
         }
 
         if ($incoming->kind === ConversationKind::DirectMessage) {
             $values['media'] = self::directMessageMedia((array) $message->media, (array) data_get($values, 'media', []));
-            $values['meta'] = self::directMessageMeta((array) $message->meta, (array) data_get($values, 'meta', []));
+            $values['content'] = self::directMessageContent((array) $message->content, (array) data_get($values, 'content', []));
+            $values['reactions'] = data_get($values, 'reactions') ?? $message->reactions;
         }
 
-        return self::withoutEquivalentJson($message, InboxMediaSlots::keepStored($message, $values), ['media', 'meta']);
+        return self::withoutEquivalentJson($message, InboxMediaSlots::keepStored($message, $values), self::JSON_COLUMNS);
     }
 
     /**
@@ -233,6 +240,10 @@ class UpsertInboxMessage
 
     private static function sortedKeys(mixed $value): mixed
     {
+        if ($value instanceof ReplyTarget) {
+            return self::sortedKeys($value->toArray());
+        }
+
         if (! is_array($value)) {
             return $value;
         }
@@ -245,6 +256,31 @@ class UpsertInboxMessage
     }
 
     /**
+     * What a network read carries besides the message itself, each in its
+     * own column.
+     *
+     * @param  array<string, mixed>  $meta
+     * @return array<string, mixed>
+     */
+    private static function metaColumns(array $meta): array
+    {
+        return [
+            'reply_target' => self::replyTargetOf($meta),
+            'content' => data_get($meta, 'content'),
+            'reactions' => data_get($meta, 'reactions'),
+            'policy_violation' => data_get($meta, 'policy_violation'),
+            'platform_reply_count' => data_get($meta, 'platform_reply_count'),
+            'platform_updated_at' => data_get($meta, 'platform_updated_at'),
+        ];
+    }
+
+    /** @param array<string, mixed> $meta */
+    private static function replyTargetOf(array $meta): ?ReplyTarget
+    {
+        return ReplyTargetNetwork::targetFrom((array) data_get($meta, ReplyTarget::META_KEY, []));
+    }
+
+    /**
      * A direct message read again fills what an earlier read left empty without losing
      * what only the earlier read had: a webhook brings a shared post's
      * preview, the Conversations API its link. Reactions come from the
@@ -252,30 +288,12 @@ class UpsertInboxMessage
      *
      * @param  array<string, mixed>  $stored
      * @param  array<string, mixed>  $incoming
-     * @return array<string, mixed>
+     * @return array<string, mixed>|null
      */
-    private static function directMessageMeta(array $stored, array $incoming): array
-    {
-        $storedContent = (array) data_get($stored, 'content', []);
-        $incomingContent = (array) data_get($incoming, 'content', []);
-
-        return Arr::where([
-            ...$stored,
-            ...$incoming,
-            'content' => self::directMessageContent($storedContent, $incomingContent),
-            'reactions' => data_get($incoming, 'reactions') ?? data_get($stored, 'reactions'),
-        ], fn (mixed $value): bool => filled($value));
-    }
-
-    /**
-     * @param  array<string, mixed>  $stored
-     * @param  array<string, mixed>  $incoming
-     * @return array<string, mixed>
-     */
-    private static function directMessageContent(array $stored, array $incoming): array
+    private static function directMessageContent(array $stored, array $incoming): ?array
     {
         if (blank($incoming)) {
-            return $stored;
+            return filled($stored) ? $stored : null;
         }
 
         if (data_get($stored, 'type') === data_get($incoming, 'type')) {
@@ -368,7 +386,7 @@ class UpsertInboxMessage
                 'participant_name' => $subject->participant?->name,
                 'participant_username' => $subject->participant?->username,
                 'participant_avatar_url' => $subject->participant?->avatarUrl,
-                'meta' => $subject->meta,
+                'reply_target' => self::replyTargetOf($subject->meta),
             ]),
         );
 
@@ -385,11 +403,11 @@ class UpsertInboxMessage
             'participant_username' => $subject->participant?->username,
             'participant_avatar_url' => $subject->participant?->avatarUrl,
             'analytics_publication_id' => self::missing($conversation->analytics_publication_id, fn (): ?string => self::publicationId($account, $incoming)),
-        ], fn (mixed $value): bool => filled($value)), 'meta' => $conversation->meta ?? []]));
+        ], fn (mixed $value): bool => filled($value)), InboxMediaSlots::STORAGE => $conversation->media_storage]));
         $released = InboxMediaSlots::releasedCopies($conversation, $known);
         $conversation->fill($known);
 
-        foreach (['subject_media', 'meta'] as $key) {
+        foreach (['subject_media', InboxMediaSlots::STORAGE] as $key) {
             if (self::sameJson($conversation->getOriginal($key), $conversation->getAttribute($key))) {
                 $conversation->syncOriginalAttribute($key);
             }

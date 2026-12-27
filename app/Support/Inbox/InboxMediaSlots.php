@@ -16,17 +16,19 @@ use Illuminate\Support\Uri;
  * The places an inbox row shows a file (an avatar, a media item's file or
  * thumbnail, a direct message's shared content). A row stores only paths on our disk
  * there; a slot is a dotted path into the row's attributes
- * (`media.0.path`). A network link waits in `meta.pending_media` (slot with
+ * (`media.0.path`). A network link waits in `media_storage.pending` (slot with
  * dots written as colons -> link) until the file is copied, and
- * `meta.stored_media` maps each handled slot to the medias row that holds
+ * `media_storage.stored` maps each handled slot to the medias row that holds
  * its copy, or to `unstored` once the file could not be copied (the slot
  * then stays empty).
  */
 final class InboxMediaSlots
 {
-    public const string MARKERS = 'stored_media';
+    public const string STORAGE = 'media_storage';
 
-    public const string PENDING = 'pending_media';
+    public const string MARKERS = 'stored';
+
+    public const string PENDING = 'pending';
 
     public const string UNSTORED = 'unstored';
 
@@ -103,7 +105,7 @@ final class InboxMediaSlots
     /**
      * Turns the links a network read brings into stored values: a file
      * already on our disk keeps its path, a network link leaves its slot
-     * empty and waits in `meta.pending_media`.
+     * empty and waits in `media_storage.pending`.
      *
      * @param  array<string, mixed>  $values
      * @return array<string, mixed>
@@ -144,19 +146,19 @@ final class InboxMediaSlots
             }
         }
 
-        $content = data_get($values, 'meta.content');
+        $content = data_get($values, 'content');
 
         if (is_array($content)) {
             $isLink = data_get($content, 'type') === DirectMessageContent::SharedPost->value;
-            $values['meta']['content'] = Arr::where([
+            $values['content'] = Arr::where([
                 ...collect($content)->except(['thumbnail_url', ...($isLink ? [] : ['url'])])->all(),
-                'path' => $isLink ? null : $toPath('meta.content.path', data_get($content, 'url')),
-                'thumbnail_path' => $toPath('meta.content.thumbnail_path', data_get($content, 'thumbnail_url')),
+                'path' => $isLink ? null : $toPath('content.path', data_get($content, 'url')),
+                'thumbnail_path' => $toPath('content.thumbnail_path', data_get($content, 'thumbnail_url')),
             ], fn (mixed $value): bool => filled($value));
         }
 
         if ($pending !== []) {
-            $values['meta'] = [...(array) data_get($values, 'meta', []), self::PENDING => $pending];
+            $values[self::STORAGE] = [...(array) data_get($values, self::STORAGE, []), self::PENDING => $pending];
         }
 
         return $values;
@@ -180,7 +182,7 @@ final class InboxMediaSlots
     public static function pending(HoldsInboxMedia $model): array
     {
         $source = self::source($model);
-        $links = (array) data_get($source, 'meta.'.self::PENDING, []);
+        $links = (array) data_get($source, self::STORAGE.'.'.self::PENDING, []);
 
         return collect($model->inboxMediaSlots($source))
             ->reject(fn (string $slot): bool => filled(self::markerOf($source, $slot)))
@@ -198,7 +200,7 @@ final class InboxMediaSlots
     {
         return collect(self::pending($message))
             ->keys()
-            ->contains(fn (string $slot): bool => str_starts_with($slot, 'media.') || str_starts_with($slot, 'meta.content.'));
+            ->contains(fn (string $slot): bool => str_starts_with($slot, 'media.') || str_starts_with($slot, 'content.'));
     }
 
     /**
@@ -206,7 +208,7 @@ final class InboxMediaSlots
      */
     public static function allowedTypes(HoldsInboxMedia $model, string $slot): array
     {
-        if (str_starts_with($slot, 'meta.content.')) {
+        if (str_starts_with($slot, 'content.')) {
             return MediaType::cases();
         }
 
@@ -224,7 +226,7 @@ final class InboxMediaSlots
      */
     public static function markerOf(array $source, string $slot): ?string
     {
-        $marker = data_get($source, 'meta.'.self::MARKERS.'.'.self::markerKey($slot));
+        $marker = data_get($source, self::STORAGE.'.'.self::MARKERS.'.'.self::markerKey($slot));
 
         return is_string($marker) ? $marker : null;
     }
@@ -234,7 +236,7 @@ final class InboxMediaSlots
      */
     public static function pendingLinkOf(array $source, string $slot): ?string
     {
-        $link = data_get($source, 'meta.'.self::PENDING.'.'.self::markerKey($slot));
+        $link = data_get($source, self::STORAGE.'.'.self::PENDING.'.'.self::markerKey($slot));
 
         return is_string($link) ? $link : null;
     }
@@ -247,11 +249,10 @@ final class InboxMediaSlots
      */
     public static function withMarker(array $source, string $slot, string $marker): array
     {
-        $meta = (array) data_get($source, 'meta', []);
-        $meta[self::MARKERS] = [...(array) data_get($meta, self::MARKERS, []), self::markerKey($slot) => $marker];
-        $pending = collect((array) data_get($meta, self::PENDING, []))->except(self::markerKey($slot))->all();
-        unset($meta[self::PENDING]);
-        $source['meta'] = $pending === [] ? $meta : [...$meta, self::PENDING => $pending];
+        $storage = (array) data_get($source, self::STORAGE, []);
+        $markers = [...(array) data_get($storage, self::MARKERS, []), self::markerKey($slot) => $marker];
+        $pending = collect((array) data_get($storage, self::PENDING, []))->except(self::markerKey($slot))->all();
+        $source[self::STORAGE] = self::storage($markers, $pending);
 
         return $source;
     }
@@ -271,8 +272,8 @@ final class InboxMediaSlots
         $stored = self::source($model);
         $incomingKeys = array_keys(array_intersect_key($values, $stored));
         $final = [...$stored, ...array_intersect_key($values, $stored)];
-        $markers = (array) data_get($stored, 'meta.'.self::MARKERS, []);
-        $pending = [...(array) data_get($stored, 'meta.'.self::PENDING, []), ...(array) data_get($values, 'meta.'.self::PENDING, [])];
+        $markers = (array) data_get($stored, self::STORAGE.'.'.self::MARKERS, []);
+        $pending = [...(array) data_get($stored, self::STORAGE.'.'.self::PENDING, []), ...(array) data_get($values, self::STORAGE.'.'.self::PENDING, [])];
         $kept = [];
 
         foreach ($markers as $key => $marker) {
@@ -298,10 +299,9 @@ final class InboxMediaSlots
         $slots = collect($model->inboxMediaSlots($final))->map(fn (string $slot): string => self::markerKey($slot))->all();
         $pending = Arr::only($pending, $slots);
 
-        $meta = collect((array) data_get($final, 'meta', []))->except([self::MARKERS, self::PENDING])->all();
-        $final['meta'] = Arr::where([...$meta, self::MARKERS => $kept, self::PENDING => $pending], fn (mixed $value): bool => $value !== []);
+        $final[self::STORAGE] = self::storage($kept, $pending);
 
-        return [...$values, ...Arr::only($final, [...$incomingKeys, 'meta'])];
+        return [...$values, ...Arr::only($final, [...$incomingKeys, self::STORAGE])];
     }
 
     /**
@@ -312,16 +312,32 @@ final class InboxMediaSlots
      */
     public static function releasedCopies(HoldsInboxMedia $model, array $values): array
     {
-        if (! Arr::exists($values, 'meta')) {
+        if (! Arr::exists($values, self::STORAGE)) {
             return [];
         }
 
-        $kept = collect((array) data_get($values, 'meta.'.self::MARKERS, []));
+        $kept = collect((array) data_get($values, self::STORAGE.'.'.self::MARKERS, []));
 
-        return collect((array) data_get(self::source($model), 'meta.'.self::MARKERS, []))
+        return collect((array) data_get(self::source($model), self::STORAGE.'.'.self::MARKERS, []))
             ->filter(fn (mixed $marker): bool => is_string($marker) && $marker !== self::UNSTORED && ! $kept->containsStrict($marker))
             ->values()
             ->all();
+    }
+
+    /**
+     * @param  array<string, string>  $markers
+     * @param  array<string, string>  $pending
+     * @return array{stored?: array<string, string>, pending?: array<string, string>}|null
+     */
+    private static function storage(array $markers, array $pending): ?array
+    {
+        $storage = Arr::where([self::MARKERS => $markers, self::PENDING => $pending], fn (array $slots): bool => filled($slots));
+
+        if (blank($storage)) {
+            return null;
+        }
+
+        return $storage;
     }
 
     private static function ownPath(string $url): ?string

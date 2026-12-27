@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Dto\Inbox\IncomingMedia;
 use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\ReplyTarget\BlueskyReplyTarget;
+use App\Dto\Inbox\ReplyTarget\ReplyTarget;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Exceptions\Inbox\UndeclaredConversationKindException;
@@ -89,7 +91,7 @@ test('poll returns replies on the account posts newer than the cursor', function
         ->and($result->messages[1]->platformParentId)->toBeNull()
         ->and($result->messages[1]->subject->text)->toBe('My post')
         ->and($result->messages[1]->subject->remoteId)->toBe('root1')
-        ->and($result->messages[1]->meta)->toEqual(['cid' => 'cid-c1']);
+        ->and($result->messages[1]->meta)->toEqual([ReplyTarget::META_KEY => ['network' => 'bluesky', 'cid' => 'cid-c1']]);
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'updateSeen'));
 });
 
@@ -126,18 +128,18 @@ test('reply posts under the parent with the root reference', function () {
         'social_account_id' => $this->account->id,
         'platform_conversation_id' => 'at://did:plc:me/app.bsky.feed.post/root1',
         'platform_conversation_hash' => PlatformIdHash::of('at://did:plc:me/app.bsky.feed.post/root1'),
-        'meta' => ['cid' => 'cid-root1'],
+        'reply_target' => new BlueskyReplyTarget('cid-root1'),
     ]);
     $parent = InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => 'at://did:plc:fan/app.bsky.feed.post/c1',
-        'meta' => ['cid' => 'cid-c1'],
+        'reply_target' => new BlueskyReplyTarget('cid-c1'),
     ]);
     Http::fake(["{$this->service}/xrpc/".BlueskyLexicon::CREATE_RECORD => Http::response(['uri' => 'at://did:plc:me/app.bsky.feed.post/r1', 'cid' => 'cid-r1'])]);
 
     $sent = app(BlueskyInboxDriver::class)->reply($this->account, $parent, '@fan.bsky.social thanks!');
 
     expect($sent->platformMessageId)->toBe('at://did:plc:me/app.bsky.feed.post/r1')
-        ->and($sent->meta)->toEqual(['cid' => 'cid-r1']);
+        ->and($sent->replyTarget)->toEqual(new BlueskyReplyTarget('cid-r1'));
     Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'record.reply.parent.uri') === 'at://did:plc:fan/app.bsky.feed.post/c1'
         && data_get($request->data(), 'record.reply.root.cid') === 'cid-root1');
 });

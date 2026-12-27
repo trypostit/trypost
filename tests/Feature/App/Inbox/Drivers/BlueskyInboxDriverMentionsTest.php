@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Inbox\UpsertInboxMessage;
+use App\Dto\Inbox\ReplyTarget\ReplyTarget;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Models\SocialAccount;
@@ -88,7 +89,7 @@ test('a mention inside someone else thread uses the thread root as subject', fun
 
     expect($message->subject->platformId)->toBe('at://did:plc:other/app.bsky.feed.post/r')
         ->and($message->subject->text)->toBe('Root by other')
-        ->and($message->subject->meta)->toEqual(['cid' => 'cid-root'])
+        ->and($message->subject->meta)->toEqual([ReplyTarget::META_KEY => ['network' => 'bluesky', 'cid' => 'cid-root']])
         ->and($message->platformParentId)->toBeNull();
 });
 

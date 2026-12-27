@@ -106,7 +106,7 @@ test('a rejected reply says why in words and opens the reply box with its text t
         'root_id' => $this->review->id,
         'body' => 'Call me at 555-0100',
         'review_reply_state' => ReviewReplyState::Rejected,
-        'meta' => ['policy_violation' => 'PERSONAL_INFO'],
+        'policy_violation' => 'PERSONAL_INFO',
     ]);
     RecountInboxConversation::execute($this->conversation);
 

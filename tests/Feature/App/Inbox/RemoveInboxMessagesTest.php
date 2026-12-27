@@ -152,7 +152,7 @@ test('a second reaction by the same person replaces their first and keeps the ot
     ]);
     ReactToInboxMessages::execute($this->account, [new InboxReaction('c1', 'fan-1', '👍')]);
 
-    expect(data_get($message->fresh()->meta, 'reactions'))->toEqual([
+    expect($message->fresh()->reactions)->toEqual([
         ['emoji' => '😂', 'user_id' => 'fan-2'],
         ['emoji' => '👍', 'user_id' => 'fan-1'],
     ]);
