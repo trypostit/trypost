@@ -304,7 +304,7 @@ const retryMessage = (): void => {
         />
         <div class="flex max-w-[70%] min-w-0 flex-col gap-1 max-md:max-w-[80%]" :class="columnClass">
             <div
-                class="min-w-0 rounded-lg text-sm leading-[21px] wrap-anywhere whitespace-pre-line max-md:text-base max-md:leading-6"
+                class="min-w-0 rounded-lg text-sm wrap-anywhere whitespace-pre-line max-md:text-base max-md:leading-6"
                 :class="bubbleClass"
                 data-testid="inbox-dm-bubble"
             >
@@ -313,8 +313,8 @@ const retryMessage = (): void => {
                 }}</span>
                 <template v-else>
                     <span v-if="isUnavailable" class="flex flex-col whitespace-normal" data-testid="inbox-dm-unavailable">
-                        <span class="font-semibold text-foreground">{{ $t(unavailableKeys.title) }}</span>
-                        <span class="text-sm leading-[21px] text-muted-foreground">{{ $t(unavailableKeys.body) }}</span>
+                        <span class="font-emphasis text-foreground">{{ $t(unavailableKeys.title) }}</span>
+                        <span class="text-sm text-muted-foreground">{{ $t(unavailableKeys.body) }}</span>
                     </span>
                     <span
                         v-if="sharedPost"
@@ -357,10 +357,10 @@ const retryMessage = (): void => {
                                 <IconMovie class="size-3.5" :aria-label="$t('inbox.direct.content.shared_reel')" />
                             </span>
                         </button>
-                        <span v-if="sharedPost.title" class="line-clamp-2 px-3 pt-2 text-sm leading-[21px] text-foreground">{{
+                        <span v-if="sharedPost.title" class="line-clamp-2 px-3 pt-2 text-sm text-foreground">{{
                             sharedPost.title
                         }}</span>
-                        <span v-else-if="!sharedVisual" class="px-3 pt-2 text-sm leading-[21px] text-muted-foreground">{{
+                        <span v-else-if="!sharedVisual" class="px-3 pt-2 text-sm text-muted-foreground">{{
                             $t(sharedPostLabelKey)
                         }}</span>
                         <a
@@ -368,7 +368,7 @@ const retryMessage = (): void => {
                             :href="sharedPostUrl"
                             target="_blank"
                             rel="noopener noreferrer"
-                            class="flex items-center gap-1 px-3 pt-1 text-sm leading-[21px] text-primary-text hover:underline"
+                            class="flex items-center gap-1 px-3 pt-1 text-sm text-primary-text hover:underline"
                             data-testid="inbox-dm-shared-post-link"
                         >
                             <IconExternalLink class="size-3.5 shrink-0" />
@@ -377,7 +377,7 @@ const retryMessage = (): void => {
                     </span>
                     <span
                         v-if="story"
-                        class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-[18px] text-muted-foreground"
+                        class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-4.5 text-muted-foreground"
                         :class="{ 'mb-1': hasBody }"
                         :data-testid="storyTestId"
                     >
@@ -452,7 +452,7 @@ const retryMessage = (): void => {
                     }}</span>
                 </span>
             </span>
-            <span class="flex items-center gap-1 text-xs leading-[18px] text-muted-foreground">
+            <span class="flex items-center gap-1 text-xs leading-4.5 text-muted-foreground">
                 <IconLoader
                     v-if="isSending"
                     class="size-3.5 animate-spin"
@@ -466,7 +466,7 @@ const retryMessage = (): void => {
             </span>
             <div
                 v-if="isFailed"
-                class="flex flex-wrap items-center gap-2 text-xs leading-[18px] text-destructive-text"
+                class="flex flex-wrap items-center gap-2 text-xs leading-4.5 text-destructive-text"
                 data-testid="inbox-dm-failed"
             >
                 <span data-testid="inbox-dm-failed-reason">{{ failedReason($t) }}</span>

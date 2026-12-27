@@ -69,7 +69,7 @@ const cardClass = computed((): string => {
         return 'border-primary-text';
     }
 
-    return 'border-border hover:border-border-strong';
+    return 'border-border-strong hover:bg-accent/40';
 });
 
 const ariaCurrent = computed((): 'true' | undefined => {
@@ -139,7 +139,7 @@ const selectCard = (): void => {
                 :class="{ 'opacity-60 grayscale': isAnswered }"
             />
             <span
-                class="truncate text-xs leading-3 font-medium max-md:text-sm max-md:leading-[14px]"
+                class="truncate text-xs leading-3 font-medium max-md:text-sm max-md:leading-3.5"
                 :class="textClass"
                 >{{ conversation.channel.username }}</span
             >
@@ -159,20 +159,20 @@ const selectCard = (): void => {
             <span class="flex min-w-0 flex-1 flex-col">
                 <span class="flex min-w-0 items-center gap-2">
                     <span
-                        class="min-w-0 flex-1 truncate text-sm leading-[21px] font-semibold max-md:text-base max-md:leading-6"
+                        class="min-w-0 flex-1 truncate text-sm font-emphasis max-md:text-base max-md:leading-6"
                         :class="textClass"
                         data-testid="inbox-dm-card-name"
                         >{{ participantName }}</span
                     >
                     <span
                         v-if="conversation.last_message_at"
-                        class="shrink-0 text-xs leading-[18px] text-muted-foreground"
+                        class="shrink-0 text-xs leading-4.5 text-muted-foreground"
                         >{{ date.diffForHumans(conversation.last_message_at) }}</span
                     >
                 </span>
                 <span class="flex min-w-0 items-center gap-2">
                     <span
-                        class="min-w-0 flex-1 truncate text-sm leading-[21px] text-muted-foreground max-md:text-base max-md:leading-6"
+                        class="min-w-0 flex-1 truncate text-sm text-muted-foreground max-md:text-base max-md:leading-6"
                         data-testid="inbox-dm-card-preview"
                     >
                         <template v-if="lastMessage">{{ previewText($t) }}</template>
@@ -185,7 +185,7 @@ const selectCard = (): void => {
                     />
                     <span
                         v-else
-                        class="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full px-1 text-xs font-medium tabular-nums max-md:text-sm"
+                        class="inline-flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full px-1 text-xs font-medium tabular-nums max-md:text-sm"
                         :class="countClass"
                         :aria-label="
                             $tChoice('inbox.direct.open_count', conversation.open_count, {

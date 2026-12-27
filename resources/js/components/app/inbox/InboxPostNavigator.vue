@@ -8,6 +8,7 @@ import { computed } from 'vue';
 
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
 import { Button } from '@/components/ui/button';
+import { Progress } from '@/components/ui/progress';
 import { answeredCount, answeredShare as shareOfAnswered } from '@/lib/app/inbox/threads';
 import type { InboxPostConversation } from '@/types/app/inbox';
 
@@ -68,7 +69,7 @@ const goToNext = (): void => {
         </InboxTooltip>
 
         <div
-            class="flex h-[21px] min-w-0 flex-1 items-center gap-2"
+            class="flex h-5 min-w-0 flex-1 items-center gap-2"
             :aria-description="
                 $t('inbox.posts.progress', {
                     percent: String(answeredShare),
@@ -76,24 +77,20 @@ const goToNext = (): void => {
                 })
             "
         >
-            <span
-                class="h-[3px] min-w-0 flex-1 overflow-hidden rounded-full bg-secondary"
+            <Progress
+                :model-value="answeredShare"
+                class="h-0.5 min-w-0 flex-1"
                 aria-hidden="true"
-            >
-                <span
-                    class="block h-full rounded-full bg-primary-text"
-                    :style="{ width: `${answeredShare}%` }"
-                />
-            </span>
+            />
             <span
-                class="shrink-0 text-sm leading-[21px] text-foreground tabular-nums"
+                class="shrink-0 text-sm text-foreground tabular-nums"
                 data-testid="inbox-post-navigator-count"
                 >{{ shownAnsweredCount
                 }}<span class="text-muted-foreground">/{{ total }}</span></span
             >
             <span
                 v-if="hasOpen"
-                class="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-primary-subtle px-1 text-sm font-medium text-primary-text tabular-nums"
+                class="inline-flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full bg-primary-subtle px-1 text-sm font-medium text-primary-text tabular-nums"
                 :aria-label="
                     $tChoice('inbox.posts.open', conversation.open_count, {
                         count: String(conversation.open_count),

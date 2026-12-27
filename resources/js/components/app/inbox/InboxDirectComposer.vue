@@ -121,7 +121,7 @@ const sendMessage = (): void => {
                 :size="28"
                 :badge="false"
                 :reserve-space="false"
-                class="mb-[5px] shrink-0"
+                class="mb-1 shrink-0"
             />
             <InboxComposerPill
                 v-model="text"

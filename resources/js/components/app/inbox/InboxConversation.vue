@@ -109,7 +109,7 @@ const isDividerAfter = (index: number): boolean => index === dividerAfterIndex.v
                     />
                     <div
                         v-if="isDividerAfter(index)"
-                        class="flex h-[18px] items-center gap-1 text-xs leading-[18px] font-medium text-primary-text"
+                        class="flex h-4.5 items-center gap-1 text-xs leading-4.5 font-medium text-primary-text"
                         role="separator"
                         :aria-label="$t('inbox.conversation.new_divider')"
                         data-testid="inbox-new-comments-divider"

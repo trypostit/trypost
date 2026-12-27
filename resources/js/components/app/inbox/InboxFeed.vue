@@ -114,7 +114,7 @@ const ratingOf = (message: InboxMessage): number | null => message.conversation?
 
         <p
             v-if="showsRepliedRecently"
-            class="flex items-center justify-between gap-3 px-1 text-xs leading-[18px] text-foreground"
+            class="flex items-center justify-between gap-3 px-1 text-xs leading-4.5 text-foreground"
             data-testid="inbox-replied-recently"
         >
             <span class="flex min-w-0 items-center gap-2">

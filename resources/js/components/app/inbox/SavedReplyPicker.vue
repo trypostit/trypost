@@ -159,7 +159,7 @@ const save = async (): Promise<void> => {
         >
             <template v-if="isListView">
                 <div class="mb-2 flex items-center justify-between gap-2">
-                    <h3 class="text-sm font-semibold text-foreground">
+                    <h3 class="text-sm font-emphasis text-foreground">
                         {{ $t('saved_replies.title') }}
                     </h3>
                     <div class="flex items-center gap-1">
@@ -269,7 +269,7 @@ const save = async (): Promise<void> => {
             </template>
 
             <template v-else>
-                <h3 class="mb-3 text-sm font-semibold text-foreground">
+                <h3 class="mb-3 text-sm font-emphasis text-foreground">
                     {{ $t('saved_replies.create.title') }}
                 </h3>
                 <SavedReplyForm

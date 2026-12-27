@@ -196,7 +196,7 @@ const handleKeydown = (event: KeyboardEvent): void => {
     >
         <p
             v-if="username"
-            class="ms-10 flex min-w-0 items-center text-xs leading-[18px] text-muted-foreground max-md:text-sm max-md:leading-[21px]"
+            class="ms-10 flex min-w-0 items-center text-xs leading-4.5 text-muted-foreground max-md:text-sm max-md:leading-[21px]"
             data-testid="inbox-replying-to"
         >
             <span class="truncate">{{
@@ -212,7 +212,7 @@ const handleKeydown = (event: KeyboardEvent): void => {
                 :size="28"
                 :badge="false"
                 :reserve-space="false"
-                class="mb-[5px] shrink-0"
+                class="mb-1 shrink-0"
             />
             <InboxComposerPill
                 ref="pill"
@@ -232,14 +232,14 @@ const handleKeydown = (event: KeyboardEvent): void => {
         </div>
         <p
             v-if="replacesReply"
-            class="ms-10 text-xs leading-[18px] text-muted-foreground"
+            class="ms-10 text-xs leading-4.5 text-muted-foreground"
             data-testid="inbox-review-replaces-reply"
         >
             {{ $t('inbox.review.replaces_reply') }}
         </p>
         <p
             v-if="linkPrice"
-            class="ms-10 text-xs leading-[18px] text-muted-foreground"
+            class="ms-10 text-xs leading-4.5 text-muted-foreground"
             data-testid="inbox-reply-x-link-price"
         >
             {{ $t('inbox.reply.x_link_price', linkPrice) }}

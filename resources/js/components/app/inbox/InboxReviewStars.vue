@@ -10,7 +10,7 @@ const STARS = [1, 2, 3, 4, 5];
 
 <template>
     <span
-        class="inline-flex shrink-0 items-center gap-0.5 text-[#F2B90F]"
+        class="inline-flex shrink-0 items-center gap-0.5 text-rating"
         role="img"
         :aria-label="$t('inbox.review.rating', { rating: String(rating) })"
         :data-rating="rating"

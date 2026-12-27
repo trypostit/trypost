@@ -3,6 +3,7 @@ import { IconCheck } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import PlatformLogo from '@/components/PlatformLogo.vue';
+import { Progress } from '@/components/ui/progress';
 import { inboxItemKey } from '@/lib/app/inbox/filters';
 import { answeredCount, answeredShare as shareOfAnswered } from '@/lib/app/inbox/threads';
 import { conversationVisuals } from '@/lib/app/inbox/visuals';
@@ -98,7 +99,7 @@ const cardClass = computed((): string => {
         return 'border-primary-text';
     }
 
-    return 'border-border hover:border-border-strong';
+    return 'border-border-strong hover:bg-accent/40';
 });
 
 const ariaCurrent = computed((): 'true' | undefined => {
@@ -151,13 +152,13 @@ const selectCard = (): void => {
                         :class="{ 'opacity-60 grayscale': isAnswered }"
                     />
                     <span
-                        class="truncate text-xs leading-3 font-medium max-md:text-sm max-md:leading-[14px]"
+                        class="truncate text-xs leading-3 font-medium max-md:text-sm max-md:leading-3.5"
                         :class="textClass"
                         >{{ conversation.channel.username }}</span
                     >
                 </span>
                 <span
-                    class="line-clamp-2 h-[42px] min-w-0 text-sm leading-[21px] wrap-anywhere max-md:h-12 max-md:text-base max-md:leading-6"
+                    class="line-clamp-2 h-10 min-w-0 text-sm wrap-anywhere max-md:h-12 max-md:text-base max-md:leading-6"
                     :class="textClass"
                     >{{ conversation.subject.text }}</span
                 >
@@ -186,7 +187,7 @@ const selectCard = (): void => {
                 />
                 <span
                     v-if="hasExtraMedia"
-                    class="absolute start-0.5 top-7 rounded-full bg-black/60 px-1 text-[10px] leading-[18px] font-semibold text-white"
+                    class="absolute start-0.5 top-7 rounded-full bg-black/60 px-1 text-xs font-medium text-white"
                     >{{
                         $t('inbox.posts.media_more', {
                             count: String(extraMedia),
@@ -198,14 +199,14 @@ const selectCard = (): void => {
 
         <span
             v-if="hasNoComments"
-            class="flex h-[18px] w-full items-center justify-end truncate text-xs leading-[18px] text-muted-foreground"
+            class="flex h-4.5 w-full items-center justify-end truncate text-xs leading-4.5 text-muted-foreground"
             data-testid="inbox-post-card-no-comments"
         >
             {{ $t('inbox.posts.no_comments') }}
         </span>
         <span
             v-else-if="isAnswered"
-            class="flex h-[18px] w-full items-center justify-end"
+            class="flex h-4.5 w-full items-center justify-end"
         >
             <IconCheck
                 class="size-3 text-muted-foreground"
@@ -213,18 +214,14 @@ const selectCard = (): void => {
                 data-testid="inbox-post-card-answered"
             />
         </span>
-        <span v-else class="flex h-[21px] w-full items-center gap-2">
-            <span
-                class="h-[3px] flex-1 overflow-hidden rounded-full bg-secondary"
+        <span v-else class="flex h-5 w-full items-center gap-2">
+            <Progress
+                :model-value="answeredShare"
+                class="h-0.5 flex-1"
                 aria-hidden="true"
-            >
-                <span
-                    class="block h-full rounded-full bg-primary-text"
-                    :style="{ width: `${answeredShare}%` }"
-                />
-            </span>
+            />
             <span
-                class="inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1 text-xs font-medium tabular-nums max-md:text-sm"
+                class="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1 text-xs font-medium tabular-nums max-md:text-sm"
                 :class="countClass"
                 :aria-label="
                     $tChoice('inbox.posts.open', conversation.open_count, {

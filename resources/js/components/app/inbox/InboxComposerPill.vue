@@ -138,7 +138,7 @@ defineExpose({ focusAtEnd });
 
 <template>
     <InputGroup
-        class="min-w-0 flex-1 items-end rounded-[18px] border-transparent bg-muted shadow-none transition-colors hover:border-border-strong has-[[data-slot=input-group-control]:focus-visible]:bg-card"
+        class="min-w-0 flex-1 items-end rounded-2xl border border-input bg-muted shadow-none transition-colors hover:border-border-strong has-[[data-slot=input-group-control]:focus-visible]:bg-card"
         :class="{ 'border-destructive hover:border-destructive': invalid }"
         :data-testid="`${testIdPrefix}-composer`"
     >
@@ -147,7 +147,7 @@ defineExpose({ focusAtEnd });
             v-model="text"
             rows="1"
             data-slot="input-group-control"
-            class="block min-h-0 w-full min-w-0 flex-1 resize-none bg-transparent py-[7px] ps-4 text-sm leading-5 text-foreground outline-none [field-sizing:content] placeholder:text-muted-foreground max-md:text-base max-md:leading-6"
+            class="block min-h-0 w-full min-w-0 flex-1 resize-none bg-transparent py-2 ps-4 text-sm leading-5 text-foreground outline-none [field-sizing:content] placeholder:text-muted-foreground max-md:text-base max-md:leading-6"
             :class="maxHeightClass"
             :placeholder="placeholder"
             :aria-label="placeholder"

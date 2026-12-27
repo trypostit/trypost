@@ -20,7 +20,7 @@ const everyCommentAnswered = computed((): boolean => {
 
 <template>
     <div
-        class="flex min-w-0 items-center gap-3 text-xs leading-[18px] text-foreground max-md:text-sm max-md:leading-[21px]"
+        class="flex min-w-0 items-center gap-3 text-xs leading-4.5 text-foreground max-md:text-sm max-md:leading-[21px]"
         data-testid="inbox-status-line"
     >
         <span v-if="everyCommentAnswered" class="flex min-w-0 items-center gap-1.5 max-md:shrink-0">
