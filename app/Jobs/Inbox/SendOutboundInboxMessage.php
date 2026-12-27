@@ -15,11 +15,8 @@ use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\OutboundMessageKind;
 use App\Enums\Post\Origin;
 use App\Events\InboxUpdated;
-use App\Exceptions\Inbox\DeliveryUnconfirmedException;
 use App\Exceptions\Inbox\DirectMessagesUnavailableException;
-use App\Exceptions\Inbox\InboxDisabledException;
-use App\Exceptions\Inbox\ReplyNotAllowedException;
-use App\Exceptions\Inbox\ReplyWindowClosedException;
+use App\Exceptions\Inbox\HasDeliveryError;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\PublishedNothing;
 use App\Exceptions\Social\SocialPublishException;
@@ -90,7 +87,7 @@ class SendOutboundInboxMessage implements ShouldQueue
         }
 
         if (blank($sent->platformMessageId)) {
-            $this->markFailed($message, null, DeliveryError::Unconfirmed);
+            $this->markKnownFailure($message, DeliveryError::Unconfirmed);
 
             return;
         }
@@ -98,7 +95,7 @@ class SendOutboundInboxMessage implements ShouldQueue
         try {
             $outbound = $this->storeSentMessage($message, $sent);
         } catch (Throwable $exception) {
-            $this->markFailed($message, $exception, $this->deliveryErrorAfterFailure($message));
+            $this->markFailure($message, $exception, $this->deliveryErrorAfterFailure($message));
 
             return;
         }
@@ -162,56 +159,31 @@ class SendOutboundInboxMessage implements ShouldQueue
      */
     private function markSendFailed(InboxMessage $message, Throwable $exception, DeliveryAttempt $attempt): void
     {
-        $knownError = self::knownDeliveryError($exception);
+        if ($exception instanceof HasDeliveryError) {
+            $this->markKnownFailure($message, $exception->deliveryError());
 
-        if (filled($knownError)) {
-            $this->markFailed($message, null, $knownError);
+            return;
+        }
+
+        if ($exception instanceof InsufficientBalanceException) {
+            $this->markKnownFailure($message, DeliveryError::InsufficientBalance);
 
             return;
         }
 
         if ($exception instanceof PublishedNothing) {
-            $this->markFailed($message, $exception);
+            $this->markFailure($message, $exception, DeliveryError::Failed);
 
             return;
         }
 
         if ($attempt->mayHaveDelivered()) {
-            $this->markFailed($message, $exception, DeliveryError::Unconfirmed);
+            $this->markFailure($message, $exception, DeliveryError::Unconfirmed);
 
             return;
         }
 
-        $this->markFailed($message, $exception);
-    }
-
-    private static function knownDeliveryError(Throwable $exception): ?DeliveryError
-    {
-        if ($exception instanceof ReplyWindowClosedException) {
-            return DeliveryError::WindowClosed;
-        }
-
-        if ($exception instanceof DirectMessagesUnavailableException) {
-            return DeliveryError::MessagesUnavailable;
-        }
-
-        if ($exception instanceof DeliveryUnconfirmedException) {
-            return DeliveryError::Unconfirmed;
-        }
-
-        if ($exception instanceof ReplyNotAllowedException) {
-            return DeliveryError::ReplyNotAllowed;
-        }
-
-        if ($exception instanceof InsufficientBalanceException) {
-            return DeliveryError::InsufficientBalance;
-        }
-
-        if ($exception instanceof InboxDisabledException) {
-            return DeliveryError::InboxOff;
-        }
-
-        return null;
+        $this->markFailure($message, $exception, DeliveryError::Failed);
     }
 
     private function sendDirectMessage(InboxDriver $driver, InboxMessage $message): SentMessage
@@ -310,31 +282,47 @@ class SendOutboundInboxMessage implements ShouldQueue
             return;
         }
 
-        $message->forceFill([
-            'delivery_status' => DeliveryStatus::Failed,
-            'delivery_error' => $this->deliveryErrorAfterFailure($message),
-        ])->save();
+        $this->markKnownFailure($message, $this->deliveryErrorAfterFailure($message));
+    }
 
+    private function markKnownFailure(InboxMessage $message, DeliveryError $error): void
+    {
+        $this->saveFailure($message, $error);
         self::broadcastChange($message);
     }
 
-    private function markFailed(InboxMessage $message, ?Throwable $exception, DeliveryError $error = DeliveryError::Failed): void
+    private function markFailure(InboxMessage $message, Throwable $exception, DeliveryError $error): void
     {
-        $account = $message->socialAccount;
+        $this->saveFailure($message, $error);
+        $this->reportFailure($message, $exception);
+        self::broadcastChange($message);
+    }
 
+    private function saveFailure(InboxMessage $message, DeliveryError $error): void
+    {
         $message->forceFill([
             'delivery_status' => DeliveryStatus::Failed,
             'delivery_error' => $error,
         ])->save();
+    }
 
+    private function reportFailure(InboxMessage $message, Throwable $exception): void
+    {
         if ($exception instanceof TokenExpiredException) {
-            $account?->markAsTokenExpired($exception->getMessage());
-        } elseif ($exception && ! $exception instanceof PlatformUnavailableException
-            && ! ($exception instanceof SocialPublishException && $exception->isLimit())) {
-            RedactedError::report($exception);
+            $message->socialAccount->markAsTokenExpired($exception->getMessage());
+
+            return;
         }
 
-        self::broadcastChange($message);
+        if ($exception instanceof PlatformUnavailableException) {
+            return;
+        }
+
+        if ($exception instanceof SocialPublishException && $exception->isLimit()) {
+            return;
+        }
+
+        RedactedError::report($exception);
     }
 
     private static function broadcastChange(InboxMessage $message): void
