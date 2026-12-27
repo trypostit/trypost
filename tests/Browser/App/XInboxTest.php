@@ -125,7 +125,12 @@ test('the switch is disabled while a save is in flight', function () {
 
     $page = visit(route('app.channels.settings', $this->channel));
 
-    assertDisabledRightAfterClick($page, '@x-inbox-toggle-switch');
+    holdRequests($page, 'PUT');
+
+    $page->click('@x-inbox-toggle-switch');
+    waitForState($page, '@x-inbox-toggle-switch', 'element.disabled');
+    releaseHeldRequests($page);
+    waitForState($page, '@x-inbox-toggle-switch', '!element.disabled');
     $page->assertNoJavaScriptErrors();
 });
 
@@ -139,9 +144,9 @@ test('a server value that arrives while a save runs does not move the switch', f
     $page->click('@x-inbox-toggle-switch');
     waitForState($page, '@x-inbox-toggle-switch', "element.getAttribute('aria-checked') === 'true' && element.disabled");
     $this->channel->forceFill(['x_inbox_enabled_at' => now()])->save();
-    reloadPageProps($page, ['channel']);
+    reloadInertiaProps($page, ['channel']);
     $this->channel->forceFill(['x_inbox_enabled_at' => null])->save();
-    reloadPageProps($page, ['channel']);
+    reloadInertiaProps($page, ['channel']);
 
     $page->assertAttribute('@x-inbox-toggle-switch', 'aria-checked', 'true');
 

@@ -587,28 +587,6 @@ function releaseHeldRequests(mixed $page): void
     $page->script('window.__heldRequests.splice(0).forEach((send) => send())');
 }
 
-/**
- * @param  list<string>  $only
- */
-function reloadPageProps(mixed $page, array $only): void
-{
-    $props = json_encode($only);
-
-    $page->script("(() => { window.__propsReloaded = false; document.getElementById('app').__vue_app__.config.globalProperties.\$inertia.reload({ only: {$props}, onFinish: () => { window.__propsReloaded = true; } }); })()");
-    waitForCondition($page, 'window.__propsReloaded === true');
-}
-
-function assertDisabledRightAfterClick(mixed $page, string $selector): void
-{
-    rememberElement($page, $selector, 'clicked');
-    $page->script("window.__remembered.clicked.addEventListener('click', () => { window.__disabledAfterClick = null; setTimeout(() => { window.__disabledAfterClick = window.__remembered.clicked.disabled; }, 0); })");
-
-    $page->click($selector);
-    waitForCondition($page, 'window.__disabledAfterClick === true || window.__disabledAfterClick === false');
-
-    $page->assertScript('window.__disabledAfterClick', true);
-}
-
 function putOnGenericTrial(Account $account): void
 {
     $account->subscriptions()->delete();
@@ -1702,6 +1680,19 @@ function clickWithoutPointer(mixed $page, string $selector): void
     $selector = jsSelector($selector);
 
     $page->script("document.querySelector({$selector}).click()");
+}
+
+/**
+ * Reloads props the page itself never reloads (a server change landing mid-save), through the mounted app's Inertia router.
+ *
+ * @param  list<string>  $only
+ */
+function reloadInertiaProps(mixed $page, array $only): void
+{
+    $props = json_encode($only);
+
+    $page->script("(() => { window.__propsReloaded = false; document.getElementById('app').__vue_app__.config.globalProperties.\$inertia.reload({ only: {$props}, onFinish: () => { window.__propsReloaded = true; } }); })()");
+    waitForCondition($page, 'window.__propsReloaded === true');
 }
 
 /**

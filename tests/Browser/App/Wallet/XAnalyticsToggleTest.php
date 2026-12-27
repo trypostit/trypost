@@ -132,7 +132,12 @@ test('the toggle is disabled while a save is in flight', function () {
 
     $page = visit(route('app.channels.settings', $this->channel));
 
-    assertDisabledRightAfterClick($page, '@x-analytics-toggle');
+    holdRequests($page, 'PUT');
+
+    $page->click('@x-analytics-toggle');
+    waitForState($page, '@x-analytics-toggle', 'element.disabled');
+    releaseHeldRequests($page);
+    waitForState($page, '@x-analytics-toggle', '!element.disabled');
     $page->assertNoJavaScriptErrors();
 });
 
