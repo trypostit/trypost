@@ -50,8 +50,8 @@ class InboxConversationController extends Controller
             $workspace,
             $filters,
             'post',
-            $this->scrolledConversation($workspace, $filters, $request->validated('thread_conversation'))
-                ?? $this->pickedPost($workspace, $filters, $request->validated('post')),
+            $this->onChannel($this->scrolledConversation($workspace, $filters, $request->validated('thread_conversation')), $account)
+                ?? $this->onChannel($this->pickedPost($workspace, $filters, $request->validated('post')), $account),
             $request->validated('thread_around'),
         ));
     }
@@ -129,6 +129,15 @@ class InboxConversationController extends Controller
         return filled($conversationId)
             ? InboxConversation::query()->visibleIn($workspace)->where('kind', $kind)->find($conversationId)
             : null;
+    }
+
+    private function onChannel(?InboxConversation $conversation, ?SocialAccount $account): ?InboxConversation
+    {
+        if (blank($account) || $conversation?->social_account_id === $account->id) {
+            return $conversation;
+        }
+
+        return null;
     }
 
     /**

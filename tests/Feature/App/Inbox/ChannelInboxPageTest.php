@@ -6,6 +6,7 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\SocialAccount\Platform;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
+use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
 use Inertia\Testing\AssertableInertia;
@@ -114,3 +115,13 @@ test('an x channel whose inbox switch is off opens its inbox page with nothing s
             ->where('tabCounts.mentions', 0)
             ->where('tabCounts.messages', 0));
 });
+
+test('a channel inbox never opens a conversation or post of another channel', function (string $query) {
+    $otherPost = Post::factory()->forAccount($this->other->socialAccount)->published()->create(['published_at' => now()->subHour()]);
+    $this->other->update(['post_id' => $otherPost->id]);
+    $parameters = ['thread_conversation' => ['thread_conversation' => $this->other->id], 'post' => ['post' => $otherPost->id]][$query];
+
+    $this->actingAs($this->user)->get(route('app.channels.inbox', [$this->channel, ...$parameters]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('conversation.id', $this->conversation->id));
+})->with(['thread_conversation', 'post']);
