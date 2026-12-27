@@ -227,3 +227,37 @@ test('a reconnect backfills again, and the subscription follows that backfill', 
     Queue::assertPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job): bool => $job->socialAccountId === $account->id && $job->backfill);
     Queue::assertNotPushed(SubscribeInboxWebhooks::class);
 });
+
+test('a successful subscription clears the error of an earlier one', function () {
+    Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
+    $account = inboxReadyPage();
+    InboxSyncState::query()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment, 'last_error' => 'Refused.']);
+    Http::fake(["{$this->graph}/page-1/subscribed_apps*" => Http::response(['success' => true])]);
+
+    (new SubscribeInboxWebhooks($account->id))->handle();
+
+    $state = InboxSyncState::query()->where('social_account_id', $account->id)->sole();
+
+    expect($state->webhook_subscribed_at)->not->toBeNull()
+        ->and($state->last_error)->toBeNull();
+});
+
+test('a channel the inbox no longer reads is not subscribed', function (Closure $change) {
+    Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
+    $account = inboxReadyPage();
+    $change($account);
+    Http::preventStrayRequests();
+
+    (new SubscribeInboxWebhooks($account->id))->handle();
+
+    expect(InboxSyncState::query()->where('social_account_id', $account->id)->exists())->toBeFalse();
+})->with([
+    'token expired' => [fn (SocialAccount $account) => $account->forceFill(['status' => Status::TokenExpired])->save()],
+    'disconnected' => [fn (SocialAccount $account) => $account->forceFill(['status' => Status::Disconnected])->save()],
+    'deleted' => [fn (SocialAccount $account) => $account->delete()],
+    'inbox turned off' => [fn () => switchInbox(false)],
+    'no app access' => [function (SocialAccount $account): void {
+        config()->set('trypost.self_hosted', false);
+        $account->workspace->account->subscriptions()->delete();
+    }],
+]);
