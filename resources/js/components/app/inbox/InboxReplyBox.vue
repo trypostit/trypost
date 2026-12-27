@@ -11,7 +11,7 @@ import { useXSendBalance } from '@/composables/app/useXSendBalance';
 import { byteLength, characterCount, isBlankText } from '@/lib/app/characters';
 import { containsXLink } from '@/lib/app/xLinks';
 import { xCreatePriceMicros } from '@/lib/app/xPostCost';
-import { filled } from '@/lib/helpers';
+import { blank, filled } from '@/lib/helpers';
 import { currencyFromMicros } from '@/lib/money';
 import type { InboxChannel, InboxMessage } from '@/types/app/inbox';
 import type { XPublishPrices } from '@/types/app/wallet';
@@ -44,9 +44,11 @@ const prefill = computed(() => {
         return props.initialText;
     }
 
-    return props.channel?.prefills_mention && username.value
-        ? `@${username.value} `
-        : '';
+    if (props.channel?.prefills_mention && filled(username.value)) {
+        return `@${username.value} `;
+    }
+
+    return '';
 });
 
 const text = computed({
@@ -55,21 +57,70 @@ const text = computed({
 });
 
 const maxLength = computed(() => props.channel?.max_reply_length ?? 0);
-const length = computed(() =>
-    props.channel?.reply_length_unit === 'bytes'
-        ? byteLength(text.value)
-        : characterCount(text.value),
-);
-const isTooLong = computed(() => maxLength.value > 0 && length.value > maxLength.value);
-const showsCounter = computed(
-    () => maxLength.value > 0 && length.value >= Math.floor(maxLength.value * COUNTER_THRESHOLD),
-);
+const countsBytes = computed(() => props.channel?.reply_length_unit === 'bytes');
+const length = computed((): number => {
+    if (countsBytes.value) {
+        return byteLength(text.value);
+    }
+
+    return characterCount(text.value);
+});
+const isTooLong = computed((): boolean => {
+    if (maxLength.value <= 0) {
+        return false;
+    }
+
+    return length.value > maxLength.value;
+});
+const showsCounter = computed((): boolean => {
+    if (maxLength.value <= 0) {
+        return false;
+    }
+
+    return length.value >= Math.floor(maxLength.value * COUNTER_THRESHOLD);
+});
 const sending = computed(() => isSending(props.target.id));
 const error = computed(() => errorFor(props.target.id));
 /** Only the prefilled @mention is not a reply yet; a rejected review reply may go again as it is. */
-const isOnlyMention = computed(
-    () => !props.initialText && prefill.value !== '' && text.value.trim() === prefill.value.trim(),
-);
+const isOnlyMention = computed((): boolean => {
+    if (filled(props.initialText) || blank(prefill.value)) {
+        return false;
+    }
+
+    return text.value.trim() === prefill.value.trim();
+});
+const isInvalid = computed((): boolean => {
+    if (filled(error.value)) {
+        return true;
+    }
+
+    return isTooLong.value;
+});
+const channelName = computed((): string => {
+    if (!props.channel) {
+        return '';
+    }
+
+    if (filled(props.channel.display_name)) {
+        return props.channel.display_name;
+    }
+
+    return props.channel.username;
+});
+
+type Translate = (key: string, replacements?: Record<string, string>) => string;
+
+const counterText = (translate: Translate): string | null => {
+    if (!showsCounter.value) {
+        return null;
+    }
+
+    if (countsBytes.value) {
+        return translate('inbox.counter.bytes', { length: String(length.value), max: String(maxLength.value) });
+    }
+
+    return `${length.value}/${maxLength.value}`;
+};
 
 const isX = computed((): boolean => props.channel?.platform === Platform.X);
 
@@ -187,7 +238,7 @@ const handleKeydown = (event: KeyboardEvent): void => {
             <ChannelAvatar
                 v-if="channel"
                 :platform="channel.platform"
-                :name="channel.display_name || channel.username"
+                :name="channelName"
                 :src="avatarSrc(channel.avatar_url)"
                 :size="28"
                 :badge="false"
@@ -203,14 +254,8 @@ const handleKeydown = (event: KeyboardEvent): void => {
                 test-id-prefix="inbox-reply"
                 :can-send="canSend"
                 :sending="sending"
-                :invalid="Boolean(error) || isTooLong"
-                :counter="
-                    showsCounter
-                        ? channel?.reply_length_unit === 'bytes'
-                            ? $t('inbox.counter.bytes', { length: String(length), max: String(maxLength) })
-                            : `${length}/${maxLength}`
-                        : null
-                "
+                :invalid="isInvalid"
+                :counter="counterText($t)"
                 :counter-invalid="isTooLong"
                 @send="sendReply"
                 @keydown="handleKeydown"

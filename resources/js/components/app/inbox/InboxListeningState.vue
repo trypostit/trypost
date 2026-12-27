@@ -6,6 +6,7 @@ import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDialog';
 import { openPostComposer } from '@/composables/app/useGlobalPostComposer';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
+import { blank, filled } from '@/lib/helpers';
 import type { InboxChannel } from '@/types/app/inbox';
 
 const props = withDefaults(
@@ -22,13 +23,25 @@ const props = withDefaults(
  * Comments on channels that only have reviews (Google Business Profile):
  * nothing there is posted to get people talking, so the state speaks of reviews.
  */
-const isReviewsOnly = computed(
-    () =>
-        !props.mentions &&
-        !props.messages &&
-        props.channels.length > 0 &&
-        props.channels.every((channel) => channel.kinds.includes('review') && !channel.kinds.includes('comment')),
-);
+const hasOnlyReviews = (channel: InboxChannel): boolean => {
+    if (!channel.kinds.includes('review')) {
+        return false;
+    }
+
+    return !channel.kinds.includes('comment');
+};
+
+const isReviewsOnly = computed((): boolean => {
+    if (props.mentions || props.messages) {
+        return false;
+    }
+
+    if (blank(props.channels)) {
+        return false;
+    }
+
+    return props.channels.every(hasOnlyReviews);
+});
 
 /** The copy of the tab the state stands for: comments, reviews, mentions or messages. */
 const copyKeys = computed(() => {
@@ -48,31 +61,67 @@ const copyKeys = computed(() => {
         };
     }
 
-    return props.mentions
-        ? {
-              title: 'inbox.mentions.listening_title',
-              description: 'inbox.mentions.listening_description',
-              how: 'inbox.mentions.how_description',
-          }
-        : {
-              title: 'inbox.listening.title',
-              description: 'inbox.listening.description',
-              how: 'inbox.listening.how_description',
-          };
+    if (props.mentions) {
+        return {
+            title: 'inbox.mentions.listening_title',
+            description: 'inbox.mentions.listening_description',
+            how: 'inbox.mentions.how_description',
+        };
+    }
+
+    return {
+        title: 'inbox.listening.title',
+        description: 'inbox.listening.description',
+        how: 'inbox.listening.how_description',
+    };
 });
 
 const { canManageAccounts } = useWorkspaceAbilities();
 const { open: openConnectDialog } = useConnectChannelDialog();
 
-const listenedChannels = computed(() =>
-    props.channels.filter(
-        (channel) =>
-            channel.has_inbox_access &&
-            channel.is_connected &&
-            (!props.mentions || (channel.supports_mentions && channel.has_mention_access)) &&
-            (!props.messages || (channel.supports_direct_messages && channel.has_direct_message_access)),
-    ),
-);
+const listensForMentions = (channel: InboxChannel): boolean => {
+    if (!channel.supports_mentions) {
+        return false;
+    }
+
+    return channel.has_mention_access;
+};
+
+const listensForMessages = (channel: InboxChannel): boolean => {
+    if (!channel.supports_direct_messages) {
+        return false;
+    }
+
+    return channel.has_direct_message_access;
+};
+
+const isListened = (channel: InboxChannel): boolean => {
+    if (!channel.has_inbox_access || !channel.is_connected) {
+        return false;
+    }
+
+    if (props.mentions && !listensForMentions(channel)) {
+        return false;
+    }
+
+    if (props.messages && !listensForMessages(channel)) {
+        return false;
+    }
+
+    return true;
+};
+
+const listenedChannels = computed(() => props.channels.filter(isListened));
+
+const hasListenedChannels = computed(() => filled(listenedChannels.value));
+
+const channelName = (channel: InboxChannel): string => {
+    if (filled(channel.display_name)) {
+        return channel.display_name;
+    }
+
+    return channel.username;
+};
 
 const postSomethingNew = (): void => {
     openPostComposer({
@@ -103,7 +152,7 @@ const connectMoreChannels = (): void => {
         </p>
 
         <div
-            v-if="listenedChannels.length"
+            v-if="hasListenedChannels"
             class="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs leading-[18px] text-muted-foreground"
             data-testid="inbox-listening-channels"
         >
@@ -115,7 +164,7 @@ const connectMoreChannels = (): void => {
             >
                 <ChannelAvatar
                     :platform="channel.platform"
-                    :name="channel.display_name || channel.username"
+                    :name="channelName(channel)"
                     :src="channel.avatar_url"
                     :size="20"
                     ring="card"
