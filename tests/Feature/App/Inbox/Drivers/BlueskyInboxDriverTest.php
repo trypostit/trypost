@@ -15,6 +15,7 @@ use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     $this->account = SocialAccount::factory()->bluesky()->create([
@@ -307,4 +308,27 @@ test('the driver reads comments and mentions and replies within the account limi
     expect($driver->kinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage])
         ->and($driver->replyLength($this->account))->toBe(300)
         ->and($driver->poll($this->account, ConversationKind::Review, 'c', CarbonImmutable::now())->messages)->toBe([]);
+});
+
+test('reads use the inbox timeout while a reply keeps the social timeout', function () {
+    config()->set('trypost.inbox.http_timeout_seconds', 7);
+    $this->account->update(['token_expires_at' => now()->addDay()]);
+    $timeouts = collect();
+    Http::fake(function (Request $request, array $options) use ($timeouts) {
+        $timeouts->put(Str::contains($request->url(), BlueskyLexicon::CREATE_RECORD) ? 'reply' : 'read', data_get($options, 'timeout'));
+
+        if (Str::contains($request->url(), BlueskyLexicon::CREATE_RECORD)) {
+            return Http::response(['uri' => 'at://did:plc:me/app.bsky.feed.post/r1', 'cid' => 'cid-r1']);
+        }
+
+        return Http::response([]);
+    });
+    $driver = app(BlueskyInboxDriver::class);
+    $parent = InboxMessage::factory()->for(InboxConversation::factory()->create(['social_account_id' => $this->account->id]), 'conversation')->create();
+
+    $driver->poll($this->account, ConversationKind::Comment, null, now()->subDay()->toImmutable());
+    $driver->forSending()->reply($this->account, $parent, 'thanks!');
+
+    expect($timeouts->get('read'))->toBe(7)
+        ->and($timeouts->get('reply'))->toBe(120);
 });
