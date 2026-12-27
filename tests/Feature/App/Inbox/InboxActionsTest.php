@@ -748,3 +748,47 @@ test('a duplicate id with no echo to merge leaves the reply failed', function ()
         ->and(InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->count())->toBe(1);
     Exceptions::assertReported(UniqueConstraintViolationException::class);
 });
+
+test('a Threads reply that may have gone out is unconfirmed whatever stopped it', function (array $container, Closure $publish) {
+    Sleep::fake();
+    Queue::fake([SendInboxReply::class, SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
+    $account = SocialAccount::factory()->threads()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
+    $graph = config('trypost.platforms.threads.graph_api');
+    Http::fake([
+        "{$graph}/threads-user-1/threads_publishing_limit*" => Http::response(['data' => [['reply_quota_usage' => 1, 'reply_config' => ['quota_total' => 1000]]]]),
+        "{$graph}/threads-user-1/threads" => Http::response(['id' => 'container-1']),
+        "{$graph}/container-1*" => Http::response($container),
+        "{$graph}/threads-user-1/threads_publish" => $publish,
+    ]);
+    $comment = InboxMessage::factory()->for(InboxConversation::factory()->create(['social_account_id' => $account->id, 'workspace_id' => $account->workspace_id]), 'conversation')->create(['platform_message_id' => 'reply-1']);
+    $reply = ReplyToInboxMessage::execute($comment, $this->user, 'Thanks!');
+
+    (new SendInboxReply($reply->id))->handle();
+
+    expect($reply->fresh()->delivery_error)->toBe(DeliveryError::Unconfirmed)
+        ->and($reply->fresh()->canRetry())->toBeFalse();
+})->with([
+    'the publish gets no answer' => [['status' => 'FINISHED'], fn () => throw new ConnectionException('Operation timed out')],
+    'the publish succeeds without an id' => [['status' => 'FINISHED'], fn () => Http::response([])],
+    'Threads answers the publish with a server error' => [['status' => 'FINISHED'], fn () => Http::response(['error' => ['message' => 'Unknown error', 'code' => 2]], 500)],
+]);
+
+test('a Threads reply the network refuses can be sent again', function () {
+    Sleep::fake();
+    Queue::fake([SendInboxReply::class, SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
+    $account = SocialAccount::factory()->threads()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
+    $graph = config('trypost.platforms.threads.graph_api');
+    Http::fake([
+        "{$graph}/threads-user-1/threads_publishing_limit*" => Http::response(['data' => [['reply_quota_usage' => 1, 'reply_config' => ['quota_total' => 1000]]]]),
+        "{$graph}/threads-user-1/threads" => Http::response(['id' => 'container-1']),
+        "{$graph}/container-1*" => Http::response(['status' => 'FINISHED']),
+        "{$graph}/threads-user-1/threads_publish" => Http::response(['error' => ['message' => 'Invalid parameter', 'type' => 'OAuthException', 'code' => 100]], 400),
+    ]);
+    $comment = InboxMessage::factory()->for(InboxConversation::factory()->create(['social_account_id' => $account->id, 'workspace_id' => $account->workspace_id]), 'conversation')->create(['platform_message_id' => 'reply-1']);
+    $reply = ReplyToInboxMessage::execute($comment, $this->user, 'Thanks!');
+
+    (new SendInboxReply($reply->id))->handle();
+
+    expect($reply->fresh()->delivery_error)->toBe(DeliveryError::ReplyFailed)
+        ->and($reply->fresh()->canRetry())->toBeTrue();
+});
