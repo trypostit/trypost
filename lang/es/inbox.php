@@ -24,7 +24,7 @@ return [
         'status' => [
             'all' => 'Todos',
             'unanswered' => 'Sin responder',
-            'replied' => 'Respondidos',
+            'answered' => 'Respondidos',
             'resolved' => 'Resueltos',
         ],
         'menu' => 'Ordenar y filtrar',
@@ -78,7 +78,7 @@ return [
     'conversation' => [
         'replied_part' => ':replied respondidos',
         'total_part' => '/ :total comentarios en total',
-        'all_replied' => '{1} Respondiste el comentario de esta publicación|[0,*] Respondiste los :count comentarios de esta publicación',
+        'all_answered' => '{1} Respondiste el comentario de esta publicación|[0,*] Respondiste los :count comentarios de esta publicación',
         'includes_replies' => 'Incluye respuestas desde :network',
         'open_post' => 'Abrir publicación en :network',
         'new_available' => 'Hay comentarios nuevos',
@@ -118,10 +118,10 @@ return [
         'send' => 'Enviar respuesta',
     ],
     'feed' => [
-        'replied_recently' => '{1} Respondiste :count comentario en los últimos 7 días|[0,*] Respondiste :count comentarios en los últimos 7 días',
+        'answered_recently' => '{1} Respondiste :count comentario en los últimos 7 días|[0,*] Respondiste :count comentarios en los últimos 7 días',
         'caught_up_title' => '¡Estás al día! 🎉',
         'caught_up_description' => 'Te avisaremos cuando lleguen comentarios nuevos.',
-        'replied_recently_reviews' => '{1} Respondiste :count reseña en los últimos 7 días|[0,*] Respondiste :count reseñas en los últimos 7 días',
+        'answered_recently_reviews' => '{1} Respondiste :count reseña en los últimos 7 días|[0,*] Respondiste :count reseñas en los últimos 7 días',
         'caught_up_description_reviews' => 'Te avisaremos cuando lleguen reseñas nuevas.',
     ],
     'empty' => [

@@ -24,7 +24,7 @@ const everyCommentReplied = computed((): boolean => {
         <span v-if="everyCommentReplied" class="flex min-w-0 items-center gap-1.5 max-md:shrink-0">
             <IconCircleCheck class="size-4 shrink-0 text-success-text" />
             <span class="truncate">{{
-                $tChoice('inbox.conversation.all_replied', totalCount, {
+                $tChoice('inbox.conversation.all_answered', totalCount, {
                     count: String(totalCount),
                 })
             }}</span>

@@ -24,7 +24,7 @@ return [
         'status' => [
             'all' => 'Tümü',
             'unanswered' => 'Yanıtsız',
-            'replied' => 'Yanıtlanan',
+            'answered' => 'Yanıtlanan',
             'resolved' => 'Çözülen',
         ],
         'menu' => 'Sırala ve filtrele',
@@ -78,7 +78,7 @@ return [
     'conversation' => [
         'replied_part' => ':replied yanıtlandı',
         'total_part' => '/ toplam :total yorum',
-        'all_replied' => '{1} Bu gönderideki yorumu yanıtladın|[0,*] Bu gönderideki :count yorumun hepsini yanıtladın',
+        'all_answered' => '{1} Bu gönderideki yorumu yanıtladın|[0,*] Bu gönderideki :count yorumun hepsini yanıtladın',
         'includes_replies' => ':network üzerinden yanıtlar dahil',
         'open_post' => ':network üzerinde gönderiyi aç',
         'new_available' => 'Yeni yorumlar var',
@@ -118,10 +118,10 @@ return [
         'send' => 'Yanıtı gönder',
     ],
     'feed' => [
-        'replied_recently' => '{1} Son 7 günde :count yorumu yanıtladın|[0,*] Son 7 günde :count yorumu yanıtladın',
+        'answered_recently' => '{1} Son 7 günde :count yorumu yanıtladın|[0,*] Son 7 günde :count yorumu yanıtladın',
         'caught_up_title' => 'Her şey yolunda! 🎉',
         'caught_up_description' => 'Yeni yorumlar geldiğinde sana haber vereceğiz.',
-        'replied_recently_reviews' => '{1} Son 7 günde :count yorumu yanıtladın|[0,*] Son 7 günde :count yorumu yanıtladın',
+        'answered_recently_reviews' => '{1} Son 7 günde :count yorumu yanıtladın|[0,*] Son 7 günde :count yorumu yanıtladın',
         'caught_up_description_reviews' => 'Yeni değerlendirmeler geldiğinde sana haber vereceğiz.',
     ],
     'empty' => [

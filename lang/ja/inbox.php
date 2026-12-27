@@ -24,7 +24,7 @@ return [
         'status' => [
             'all' => 'すべて',
             'unanswered' => '未返信',
-            'replied' => '返信済み',
+            'answered' => '返信済み',
             'resolved' => '解決済み',
         ],
         'menu' => '並べ替えと絞り込み',
@@ -78,7 +78,7 @@ return [
     'conversation' => [
         'replied_part' => '返信済み :replied件',
         'total_part' => '/ コメント合計 :total件',
-        'all_replied' => '{1} この投稿のコメントに返信しました|[0,*] この投稿のコメント:count件すべてに返信しました',
+        'all_answered' => '{1} この投稿のコメントに返信しました|[0,*] この投稿のコメント:count件すべてに返信しました',
         'includes_replies' => ':networkでの返信を含みます',
         'open_post' => ':networkで投稿を開く',
         'new_available' => '新しいコメントがあります',
@@ -118,10 +118,10 @@ return [
         'send' => '返信を送信',
     ],
     'feed' => [
-        'replied_recently' => '{1} 過去7日間に:count件のコメントに返信しました|[0,*] 過去7日間に:count件のコメントに返信しました',
+        'answered_recently' => '{1} 過去7日間に:count件のコメントに返信しました|[0,*] 過去7日間に:count件のコメントに返信しました',
         'caught_up_title' => 'すべて対応済みです！🎉',
         'caught_up_description' => '新しいコメントが届いたらお知らせします。',
-        'replied_recently_reviews' => '{1} 過去7日間に:count件のレビューに返信しました|[0,*] 過去7日間に:count件のレビューに返信しました',
+        'answered_recently_reviews' => '{1} 過去7日間に:count件のレビューに返信しました|[0,*] 過去7日間に:count件のレビューに返信しました',
         'caught_up_description_reviews' => '新しいレビューが届いたらお知らせします。',
     ],
     'empty' => [

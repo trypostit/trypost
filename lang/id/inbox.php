@@ -24,7 +24,7 @@ return [
         'status' => [
             'all' => 'Semua',
             'unanswered' => 'Belum dibalas',
-            'replied' => 'Dibalas',
+            'answered' => 'Dibalas',
             'resolved' => 'Selesai',
         ],
         'menu' => 'Urutkan dan filter',
@@ -78,7 +78,7 @@ return [
     'conversation' => [
         'replied_part' => ':replied dibalas',
         'total_part' => '/ :total total komentar',
-        'all_replied' => '{1} Kamu sudah membalas komentar di postingan ini|[0,*] Kamu sudah membalas semua :count komentar di postingan ini',
+        'all_answered' => '{1} Kamu sudah membalas komentar di postingan ini|[0,*] Kamu sudah membalas semua :count komentar di postingan ini',
         'includes_replies' => 'Termasuk balasan lewat :network',
         'open_post' => 'Buka postingan di :network',
         'new_available' => 'Ada komentar baru',
@@ -118,10 +118,10 @@ return [
         'send' => 'Kirim balasan',
     ],
     'feed' => [
-        'replied_recently' => '{1} Kamu sudah membalas :count komentar dalam 7 hari terakhir|[0,*] Kamu sudah membalas :count komentar dalam 7 hari terakhir',
+        'answered_recently' => '{1} Kamu sudah membalas :count komentar dalam 7 hari terakhir|[0,*] Kamu sudah membalas :count komentar dalam 7 hari terakhir',
         'caught_up_title' => 'Semua sudah kamu balas! 🎉',
         'caught_up_description' => 'Kami akan memberi tahu kamu saat ada komentar baru.',
-        'replied_recently_reviews' => '{1} Kamu sudah membalas :count ulasan dalam 7 hari terakhir|[0,*] Kamu sudah membalas :count ulasan dalam 7 hari terakhir',
+        'answered_recently_reviews' => '{1} Kamu sudah membalas :count ulasan dalam 7 hari terakhir|[0,*] Kamu sudah membalas :count ulasan dalam 7 hari terakhir',
         'caught_up_description_reviews' => 'Kami akan memberi tahu kamu saat ada ulasan baru.',
     ],
     'empty' => [

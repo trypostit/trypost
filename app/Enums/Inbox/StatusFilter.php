@@ -8,7 +8,7 @@ enum StatusFilter: string
 {
     case All = 'all';
     case Unanswered = 'unanswered';
-    case Replied = 'replied';
+    case Answered = 'answered';
     case Resolved = 'resolved';
 
     public const DEFAULT = self::All;

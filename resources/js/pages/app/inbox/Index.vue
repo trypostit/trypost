@@ -66,7 +66,7 @@ const props = defineProps<{
     directMessages: InboxScrollProp<InboxMessage> | null;
     isConversationOpened: boolean;
     messages: InboxScrollProp<InboxMessage> | null;
-    repliedRecentlyCount: number | null;
+    answeredRecentlyCount: number | null;
     tabCounts: InboxTabCounts;
     commentScore?: InboxCommentScore;
     mentionsAvailability: InboxMentionNetwork[];
@@ -237,7 +237,7 @@ const withOpenNumbers = (item: InboxPostConversation, open: InboxPostConversatio
     ...item,
     open_count: open.open_count,
     inbound_count: open.inbound_count,
-    replied_count: open.replied_count ?? item.replied_count,
+    answered_count: open.answered_count ?? item.answered_count,
     last_message_at: open.last_message_at,
     last_inbound_at: open.last_inbound_at,
     last_message: openLastMessage(item),
@@ -595,7 +595,7 @@ const feedMode = computed((): 'mentions' | 'comments' => {
     return 'comments';
 });
 
-const repliedRecentlyCountOrZero = computed(() => props.repliedRecentlyCount ?? 0);
+const answeredRecentlyCountOrZero = computed(() => props.answeredRecentlyCount ?? 0);
 
 const selectedConversationId = computed(() => props.conversation?.id ?? null);
 
@@ -852,7 +852,7 @@ const selectNextConversation = (): void => {
                     :messages="messageList"
                     :channels="inboxChannels"
                     :can-reply="canReply"
-                    :replied-recently-count="repliedRecentlyCountOrZero"
+                    :answered-recently-count="answeredRecentlyCountOrZero"
                     :open-count="feedOpenCount"
                     :mode="feedMode"
                     :reviews-only="isReviewOnlyScope"

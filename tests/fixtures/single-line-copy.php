@@ -163,7 +163,7 @@ return [
     'inbox.tabs.messages' => 12,
     'inbox.filters.status.all' => 9,
     'inbox.filters.status.unanswered' => 14,
-    'inbox.filters.status.replied' => 13,
+    'inbox.filters.status.answered' => 13,
     'inbox.filters.status.resolved' => 11,
     'inbox.filters.sort_by' => 15,
     'inbox.filters.sort.unanswered_first' => 23,

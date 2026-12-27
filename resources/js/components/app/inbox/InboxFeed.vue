@@ -23,7 +23,7 @@ const props = withDefaults(
         messages: InboxMessage[];
         channels: InboxChannel[];
         canReply: boolean;
-        repliedRecentlyCount: number;
+        answeredRecentlyCount: number;
         openCount: number;
         mode?: 'comments' | 'mentions';
         reviewsOnly?: boolean;
@@ -125,10 +125,10 @@ const caughtUpDescriptionKey = computed((): string => {
 
 const repliedRecentlyKey = computed((): string => {
     if (props.reviewsOnly) {
-        return 'inbox.feed.replied_recently_reviews';
+        return 'inbox.feed.answered_recently_reviews';
     }
 
-    return 'inbox.feed.replied_recently';
+    return 'inbox.feed.answered_recently';
 });
 
 const kindOf = (message: InboxMessage): InboxConversationKind | null => message.conversation?.kind ?? null;
@@ -168,8 +168,8 @@ const ratingOf = (message: InboxMessage): number | null => message.conversation?
                 <span class="truncate">{{
                     $tChoice(
                         repliedRecentlyKey,
-                        repliedRecentlyCount,
-                        { count: String(repliedRecentlyCount) },
+                        answeredRecentlyCount,
+                        { count: String(answeredRecentlyCount) },
                     )
                 }}</span>
             </span>

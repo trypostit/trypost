@@ -24,7 +24,7 @@ return [
         'status' => [
             'all' => 'Alla',
             'unanswered' => 'Obesvarade',
-            'replied' => 'Besvarade',
+            'answered' => 'Besvarade',
             'resolved' => 'Lösta',
         ],
         'menu' => 'Sortera och filtrera',
@@ -78,7 +78,7 @@ return [
     'conversation' => [
         'replied_part' => ':replied besvarade',
         'total_part' => '/ :total kommentarer totalt',
-        'all_replied' => '{1} Du har svarat på kommentaren på det här inlägget|[0,*] Du har svarat på alla :count kommentarer på det här inlägget',
+        'all_answered' => '{1} Du har svarat på kommentaren på det här inlägget|[0,*] Du har svarat på alla :count kommentarer på det här inlägget',
         'includes_replies' => 'Inkluderar svar via :network',
         'open_post' => 'Öppna inlägget på :network',
         'new_available' => 'Nya kommentarer finns',
@@ -118,10 +118,10 @@ return [
         'send' => 'Skicka svar',
     ],
     'feed' => [
-        'replied_recently' => '{1} Du har svarat på :count kommentar de senaste 7 dagarna|[0,*] Du har svarat på :count kommentarer de senaste 7 dagarna',
+        'answered_recently' => '{1} Du har svarat på :count kommentar de senaste 7 dagarna|[0,*] Du har svarat på :count kommentarer de senaste 7 dagarna',
         'caught_up_title' => 'Du är helt i fas! 🎉',
         'caught_up_description' => 'Vi säger till när nya kommentarer dyker upp.',
-        'replied_recently_reviews' => '{1} Du har svarat på :count recension de senaste 7 dagarna|[0,*] Du har svarat på :count recensioner de senaste 7 dagarna',
+        'answered_recently_reviews' => '{1} Du har svarat på :count recension de senaste 7 dagarna|[0,*] Du har svarat på :count recensioner de senaste 7 dagarna',
         'caught_up_description_reviews' => 'Vi säger till när nya recensioner dyker upp.',
     ],
     'empty' => [

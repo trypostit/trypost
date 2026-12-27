@@ -24,7 +24,7 @@ return [
         'status' => [
             'all' => 'Todos',
             'unanswered' => 'Sem resposta',
-            'replied' => 'Respondidos',
+            'answered' => 'Respondidos',
             'resolved' => 'Resolvidos',
         ],
         'menu' => 'Ordenar e filtrar',
@@ -78,7 +78,7 @@ return [
     'conversation' => [
         'replied_part' => ':replied respondidos',
         'total_part' => '/ :total comentários no total',
-        'all_replied' => '{1} Você respondeu ao comentário deste post|[0,*] Você respondeu a todos os :count comentários deste post',
+        'all_answered' => '{1} Você respondeu ao comentário deste post|[0,*] Você respondeu a todos os :count comentários deste post',
         'includes_replies' => 'Inclui respostas pelo :network',
         'open_post' => 'Abrir post no :network',
         'new_available' => 'Novos comentários',
@@ -118,10 +118,10 @@ return [
         'send' => 'Enviar resposta',
     ],
     'feed' => [
-        'replied_recently' => '{1} Você respondeu a :count comentário nos últimos 7 dias|[0,*] Você respondeu a :count comentários nos últimos 7 dias',
+        'answered_recently' => '{1} Você respondeu a :count comentário nos últimos 7 dias|[0,*] Você respondeu a :count comentários nos últimos 7 dias',
         'caught_up_title' => 'Tudo em dia! 🎉',
         'caught_up_description' => 'Avisamos você quando chegarem novos comentários.',
-        'replied_recently_reviews' => '{1} Você respondeu a :count avaliação nos últimos 7 dias|[0,*] Você respondeu a :count avaliações nos últimos 7 dias',
+        'answered_recently_reviews' => '{1} Você respondeu a :count avaliação nos últimos 7 dias|[0,*] Você respondeu a :count avaliações nos últimos 7 dias',
         'caught_up_description_reviews' => 'Avisamos você quando chegarem novas avaliações.',
     ],
     'empty' => [

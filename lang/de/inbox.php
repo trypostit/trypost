@@ -24,7 +24,7 @@ return [
         'status' => [
             'all' => 'Alle',
             'unanswered' => 'Unbeantwortet',
-            'replied' => 'Beantwortet',
+            'answered' => 'Beantwortet',
             'resolved' => 'Erledigt',
         ],
         'menu' => 'Sortieren und filtern',
@@ -78,7 +78,7 @@ return [
     'conversation' => [
         'replied_part' => ':replied beantwortet',
         'total_part' => '/ :total Kommentare insgesamt',
-        'all_replied' => '{1} Du hast den Kommentar zu diesem Post beantwortet|[0,*] Du hast alle :count Kommentare zu diesem Post beantwortet',
+        'all_answered' => '{1} Du hast den Kommentar zu diesem Post beantwortet|[0,*] Du hast alle :count Kommentare zu diesem Post beantwortet',
         'includes_replies' => 'Inklusive Antworten über :network',
         'open_post' => 'Post auf :network öffnen',
         'new_available' => 'Neue Kommentare da',
@@ -118,10 +118,10 @@ return [
         'send' => 'Antwort senden',
     ],
     'feed' => [
-        'replied_recently' => '{1} Du hast in den letzten 7 Tagen :count Kommentar beantwortet|[0,*] Du hast in den letzten 7 Tagen :count Kommentare beantwortet',
+        'answered_recently' => '{1} Du hast in den letzten 7 Tagen :count Kommentar beantwortet|[0,*] Du hast in den letzten 7 Tagen :count Kommentare beantwortet',
         'caught_up_title' => 'Alles erledigt! 🎉',
         'caught_up_description' => 'Wir sagen dir Bescheid, sobald neue Kommentare eingehen.',
-        'replied_recently_reviews' => '{1} Du hast in den letzten 7 Tagen :count Bewertung beantwortet|[0,*] Du hast in den letzten 7 Tagen :count Bewertungen beantwortet',
+        'answered_recently_reviews' => '{1} Du hast in den letzten 7 Tagen :count Bewertung beantwortet|[0,*] Du hast in den letzten 7 Tagen :count Bewertungen beantwortet',
         'caught_up_description_reviews' => 'Wir sagen dir Bescheid, sobald neue Bewertungen eingehen.',
     ],
     'empty' => [

@@ -46,7 +46,7 @@ const emit = defineEmits<{
     change: [filters: InboxFilters];
 }>();
 
-const STATUSES: InboxStatusFilter[] = ['all', 'unanswered', 'replied', 'resolved'];
+const STATUSES: InboxStatusFilter[] = ['all', 'unanswered', 'answered', 'resolved'];
 const SORTS: InboxSort[] = ['unanswered_first', 'newest', 'oldest'];
 const RANGES: InboxDateRange[] = ['7d', '30d', '6m', '12m'];
 

@@ -217,7 +217,7 @@ class InboxMessage extends Model implements HoldsInboxMedia
                 "MAX(CASE WHEN platform_created_at >= ? AND platform_created_at < ? THEN 1 ELSE 0 END) as day_{$index}_comments",
                 [$start->utc(), $end->utc()],
             )->selectRaw(
-                "MAX(CASE WHEN platform_created_at >= ? AND platform_created_at < ? AND answered_at >= ? AND answered_at < ? THEN 1 ELSE 0 END) as day_{$index}_replied",
+                "MAX(CASE WHEN platform_created_at >= ? AND platform_created_at < ? AND answered_at >= ? AND answered_at < ? THEN 1 ELSE 0 END) as day_{$index}_answered",
                 [$start->utc(), $end->utc(), $start->utc(), $end->utc()],
             );
         }

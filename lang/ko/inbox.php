@@ -24,7 +24,7 @@ return [
         'status' => [
             'all' => '전체',
             'unanswered' => '미답변',
-            'replied' => '답변함',
+            'answered' => '답변함',
             'resolved' => '해결됨',
         ],
         'menu' => '정렬 및 필터',
@@ -78,7 +78,7 @@ return [
     'conversation' => [
         'replied_part' => '답변 :replied개',
         'total_part' => '/ 전체 댓글 :total개',
-        'all_replied' => '{1} 이 게시물의 댓글에 답변했습니다|[0,*] 이 게시물의 댓글 :count개에 모두 답변했습니다',
+        'all_answered' => '{1} 이 게시물의 댓글에 답변했습니다|[0,*] 이 게시물의 댓글 :count개에 모두 답변했습니다',
         'includes_replies' => ':network에서 단 답글 포함',
         'open_post' => ':network에서 게시물 열기',
         'new_available' => '새 댓글이 있어요',
@@ -118,10 +118,10 @@ return [
         'send' => '답글 보내기',
     ],
     'feed' => [
-        'replied_recently' => '{1} 최근 7일 동안 댓글 :count개에 답변했습니다|[0,*] 최근 7일 동안 댓글 :count개에 답변했습니다',
+        'answered_recently' => '{1} 최근 7일 동안 댓글 :count개에 답변했습니다|[0,*] 최근 7일 동안 댓글 :count개에 답변했습니다',
         'caught_up_title' => '모두 확인했어요! 🎉',
         'caught_up_description' => '새 댓글이 오면 알려 드릴게요.',
-        'replied_recently_reviews' => '{1} 최근 7일 동안 리뷰 :count개에 답변했습니다|[0,*] 최근 7일 동안 리뷰 :count개에 답변했습니다',
+        'answered_recently_reviews' => '{1} 최근 7일 동안 리뷰 :count개에 답변했습니다|[0,*] 최근 7일 동안 리뷰 :count개에 답변했습니다',
         'caught_up_description_reviews' => '새 리뷰가 오면 알려 드릴게요.',
     ],
     'empty' => [

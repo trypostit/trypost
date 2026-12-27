@@ -27,11 +27,11 @@ const total = computed(() => props.conversation.inbound_count);
 
 /** The same number the status line says it replied to, so the two never disagree. */
 const repliedCount = computed((): number => {
-    if (props.conversation.replied_count === undefined) {
+    if (props.conversation.answered_count === undefined) {
         return answeredCount(props.conversation);
     }
 
-    return Math.min(props.conversation.replied_count, total.value);
+    return Math.min(props.conversation.answered_count, total.value);
 });
 
 const answeredShare = computed(() => shareOfAnswered(repliedCount.value, total.value));

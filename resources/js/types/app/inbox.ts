@@ -20,7 +20,7 @@ export type InboxReplyLengthUnit = 'characters' | 'bytes';
 
 export type InboxDeliveryStatus = 'sending' | 'sent' | 'failed';
 
-export type InboxStatusFilter = 'all' | 'unanswered' | 'replied' | 'resolved';
+export type InboxStatusFilter = 'all' | 'unanswered' | 'answered' | 'resolved';
 
 export type InboxSort = 'unanswered_first' | 'newest' | 'oldest';
 export type InboxPostsFilter = 'commented' | 'all';
@@ -131,7 +131,7 @@ export interface InboxConversation {
     };
     rating: number | null;
     open_count: number;
-    replied_count?: number;
+    answered_count?: number;
     inbound_count: number;
     last_message_at: string | null;
     last_inbound_at: string | null;

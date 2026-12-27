@@ -24,7 +24,7 @@ return [
         'status' => [
             'all' => 'الكل',
             'unanswered' => 'بلا رد',
-            'replied' => 'تم الرد',
+            'answered' => 'تم الرد',
             'resolved' => 'تم الحل',
         ],
         'menu' => 'الترتيب والتصفية',
@@ -78,7 +78,7 @@ return [
     'conversation' => [
         'replied_part' => 'تم الرد: :replied',
         'total_part' => '/ إجمالي التعليقات: :total',
-        'all_replied' => '{1} تم الرد على تعليق هذا المنشور|[0,*] تم الرد على كل تعليقات هذا المنشور (:count)',
+        'all_answered' => '{1} تم الرد على تعليق هذا المنشور|[0,*] تم الرد على كل تعليقات هذا المنشور (:count)',
         'includes_replies' => 'يشمل الردود عبر :network',
         'open_post' => 'فتح المنشور على :network',
         'new_available' => 'تعليقات جديدة',
@@ -118,10 +118,10 @@ return [
         'send' => 'إرسال الرد',
     ],
     'feed' => [
-        'replied_recently' => '{1} الردود على التعليقات خلال آخر 7 أيام: :count|[0,*] الردود على التعليقات خلال آخر 7 أيام: :count',
+        'answered_recently' => '{1} الردود على التعليقات خلال آخر 7 أيام: :count|[0,*] الردود على التعليقات خلال آخر 7 أيام: :count',
         'caught_up_title' => 'لا شيء بانتظارك! 🎉',
         'caught_up_description' => 'سنخبرك عند وصول تعليقات جديدة.',
-        'replied_recently_reviews' => '{1} الردود على التقييمات خلال آخر 7 أيام: :count|[0,*] الردود على التقييمات خلال آخر 7 أيام: :count',
+        'answered_recently_reviews' => '{1} الردود على التقييمات خلال آخر 7 أيام: :count|[0,*] الردود على التقييمات خلال آخر 7 أيام: :count',
         'caught_up_description_reviews' => 'سنخبرك عند وصول تقييمات جديدة.',
     ],
     'empty' => [

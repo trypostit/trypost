@@ -29,7 +29,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(true)]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
-#[Description('List the inbound comments of the current workspace\'s inbox, one row per top-level comment, with its replies. Filter by channel_ids (one or more channels), status (all, unanswered, replied, resolved), sort and range. Pass tab=mentions for posts by other accounts that mention a channel, or tab=messages for the inbound direct messages. Paginated with the app page size: pass page; the response carries total, per_page, current_page and last_page.')]
+#[Description('List the inbound comments of the current workspace\'s inbox, one row per top-level comment, with its replies. Filter by channel_ids (one or more channels), status (all, unanswered, answered, resolved), sort and range. Pass tab=mentions for posts by other accounts that mention a channel, or tab=messages for the inbound direct messages. Paginated with the app page size: pass page; the response carries total, per_page, current_page and last_page.')]
 class ListInboxMessagesTool extends Tool
 {
     use AuthorizesMcpTool;

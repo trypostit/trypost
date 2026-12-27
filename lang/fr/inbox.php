@@ -24,7 +24,7 @@ return [
         'status' => [
             'all' => 'Tous',
             'unanswered' => 'Sans réponse',
-            'replied' => 'Répondus',
+            'answered' => 'Répondus',
             'resolved' => 'Résolus',
         ],
         'menu' => 'Trier et filtrer',
@@ -78,7 +78,7 @@ return [
     'conversation' => [
         'replied_part' => ':replied répondus',
         'total_part' => '/ :total commentaires au total',
-        'all_replied' => '{1} Tu as répondu au commentaire de ce post|[0,*] Tu as répondu aux :count commentaires de ce post',
+        'all_answered' => '{1} Tu as répondu au commentaire de ce post|[0,*] Tu as répondu aux :count commentaires de ce post',
         'includes_replies' => 'Inclut les réponses via :network',
         'open_post' => 'Ouvrir le post sur :network',
         'new_available' => 'Nouveaux commentaires',
@@ -118,10 +118,10 @@ return [
         'send' => 'Envoyer la réponse',
     ],
     'feed' => [
-        'replied_recently' => '{1} Tu as répondu à :count commentaire ces 7 derniers jours|[0,*] Tu as répondu à :count commentaires ces 7 derniers jours',
+        'answered_recently' => '{1} Tu as répondu à :count commentaire ces 7 derniers jours|[0,*] Tu as répondu à :count commentaires ces 7 derniers jours',
         'caught_up_title' => 'Tu es à jour ! 🎉',
         'caught_up_description' => 'On te prévient dès que de nouveaux commentaires arrivent.',
-        'replied_recently_reviews' => '{1} Tu as répondu à :count avis ces 7 derniers jours|[0,*] Tu as répondu à :count avis ces 7 derniers jours',
+        'answered_recently_reviews' => '{1} Tu as répondu à :count avis ces 7 derniers jours|[0,*] Tu as répondu à :count avis ces 7 derniers jours',
         'caught_up_description_reviews' => 'On te prévient dès que de nouveaux avis arrivent.',
     ],
     'empty' => [

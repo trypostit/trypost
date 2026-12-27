@@ -162,7 +162,7 @@ test('a review-only channel has no view toggle and uses review wording when all 
     $page->assertVisible('@inbox-caught-up')
         ->assertSeeIn('@inbox-caught-up', __('inbox.feed.caught_up_description_reviews'))
         ->assertVisible('@inbox-replied-recently')
-        ->assertSeeIn('@inbox-replied-recently', trans_choice('inbox.feed.replied_recently_reviews', 1, ['count' => 1]))
+        ->assertSeeIn('@inbox-replied-recently', trans_choice('inbox.feed.answered_recently_reviews', 1, ['count' => 1]))
         ->assertVisible('@inbox-replied-includes')
         ->assertMissing('@inbox-view-post')
         ->assertMissing('@inbox-view-list')

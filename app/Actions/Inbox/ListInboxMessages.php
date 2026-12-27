@@ -30,7 +30,7 @@ class ListInboxMessages
             match ($filters->status) {
                 StatusFilter::All => null,
                 StatusFilter::Unanswered => $messages->open(),
-                StatusFilter::Replied => $messages->whereNotNull('answered_at'),
+                StatusFilter::Answered => $messages->whereNotNull('answered_at'),
                 StatusFilter::Resolved => $messages->whereNotNull('resolved_at'),
             };
         };

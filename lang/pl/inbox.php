@@ -24,7 +24,7 @@ return [
         'status' => [
             'all' => 'Wszystkie',
             'unanswered' => 'Bez odpowiedzi',
-            'replied' => 'Z odpowiedzią',
+            'answered' => 'Z odpowiedzią',
             'resolved' => 'Rozwiązane',
         ],
         'menu' => 'Sortuj i filtruj',
@@ -78,7 +78,7 @@ return [
     'conversation' => [
         'replied_part' => 'Z odpowiedzią: :replied',
         'total_part' => '/ wszystkich komentarzy: :total',
-        'all_replied' => '{1} Komentarz pod tym postem ma już odpowiedź|[0,*] Wszystkie komentarze pod tym postem (:count) mają już odpowiedź',
+        'all_answered' => '{1} Komentarz pod tym postem ma już odpowiedź|[0,*] Wszystkie komentarze pod tym postem (:count) mają już odpowiedź',
         'includes_replies' => 'Z odpowiedziami przez :network',
         'open_post' => 'Otwórz post w :network',
         'new_available' => 'Nowe komentarze',
@@ -118,10 +118,10 @@ return [
         'send' => 'Wyślij odpowiedź',
     ],
     'feed' => [
-        'replied_recently' => '{1} Odpowiedzi na komentarze z ostatnich 7 dni: :count|[0,*] Odpowiedzi na komentarze z ostatnich 7 dni: :count',
+        'answered_recently' => '{1} Odpowiedzi na komentarze z ostatnich 7 dni: :count|[0,*] Odpowiedzi na komentarze z ostatnich 7 dni: :count',
         'caught_up_title' => 'Wszystko ogarnięte! 🎉',
         'caught_up_description' => 'Damy znać, gdy pojawią się nowe komentarze.',
-        'replied_recently_reviews' => '{1} Odpowiedzi na opinie z ostatnich 7 dni: :count|[0,*] Odpowiedzi na opinie z ostatnich 7 dni: :count',
+        'answered_recently_reviews' => '{1} Odpowiedzi na opinie z ostatnich 7 dni: :count|[0,*] Odpowiedzi na opinie z ostatnich 7 dni: :count',
         'caught_up_description_reviews' => 'Damy znać, gdy pojawią się nowe opinie.',
     ],
     'empty' => [

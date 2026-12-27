@@ -39,7 +39,7 @@ test('the status filter narrows the list', function (StatusFilter $status, strin
     $ids = ListInboxConversations::execute($this->workspace, InboxFilters::fromArray(['status' => $status->value]))->pluck('id')->all();
 
     expect($ids)->toBe([$this->{$expected}->id]);
-})->with([[StatusFilter::Unanswered, 'open'], [StatusFilter::Replied, 'answered']]);
+})->with([[StatusFilter::Unanswered, 'open'], [StatusFilter::Answered, 'answered']]);
 
 test('unanswered first puts more open messages first and breaks a tie by the newest', function () {
     $busier = InboxConversation::factory()->create(['social_account_id' => $this->open->social_account_id, 'last_message_at' => now()->subHours(3)]);
@@ -156,7 +156,7 @@ test('showing a conversation loads its channel and replied count, not its messag
 
     expect($shown->relationLoaded('socialAccount'))->toBeTrue()
         ->and($shown->relationLoaded('messages'))->toBeFalse()
-        ->and($shown->replied_count)->toBe(0);
+        ->and($shown->answered_count)->toBe(0);
 });
 
 test('a conversation pages its top-level comments newest first with their reply trees', function () {
@@ -219,7 +219,7 @@ test('the message list status and range filters match the comment or a message u
     expect(ListInboxMessages::execute($this->workspace, $filters)->pluck('id')->all())->toContain($root->id);
 })->with([
     'unanswered' => [StatusFilter::Unanswered, []],
-    'replied' => [StatusFilter::Replied, ['answered_at' => now()]],
+    'answered' => [StatusFilter::Answered, ['answered_at' => now()]],
     'resolved' => [StatusFilter::Resolved, ['resolved_at' => now()]],
     'all' => [StatusFilter::All, []],
 ]);

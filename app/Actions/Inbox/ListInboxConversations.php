@@ -43,7 +43,7 @@ class ListInboxConversations
         match ($filters->status) {
             StatusFilter::All => null,
             StatusFilter::Unanswered => $query->where('open_count', '>', 0),
-            StatusFilter::Replied => $query->whereHas('messages', fn (Builder $messages) => self::inbound($messages)->whereNotNull('answered_at')),
+            StatusFilter::Answered => $query->whereHas('messages', fn (Builder $messages) => self::inbound($messages)->whereNotNull('answered_at')),
             StatusFilter::Resolved => $query->whereHas('messages', fn (Builder $messages) => self::inbound($messages)->whereNotNull('resolved_at')),
         };
 

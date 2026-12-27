@@ -69,8 +69,8 @@ class CalculateInboxScore
         $rate = min($answeredCount / $commentsCount * 100, self::rateCap($commentsCount));
         $speed = self::speed($workspace, $channelIds, $startsAt, $answeredCount);
         $daysWithComments = collect($days)->keys()->filter(fn (int $index): bool => (int) data_get($totals, "day_{$index}_comments") === 1);
-        $daysReplied = $daysWithComments->filter(fn (int $index): bool => (int) data_get($totals, "day_{$index}_replied") === 1);
-        $consistency = $daysReplied->count() / $daysWithComments->count() * 100;
+        $daysAnswered = $daysWithComments->filter(fn (int $index): bool => (int) data_get($totals, "day_{$index}_answered") === 1);
+        $consistency = $daysAnswered->count() / $daysWithComments->count() * 100;
         $score = (int) round(self::WEIGHTS['rate'] * $rate + self::WEIGHTS['speed'] * $speed + self::WEIGHTS['consistency'] * $consistency);
 
         return [

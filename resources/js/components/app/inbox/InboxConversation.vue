@@ -45,7 +45,7 @@ const hasNoComments = computed(() => blank(props.conversation.id));
 
 const isReview = computed(() => props.conversation.kind === 'review');
 
-const repliedCount = computed(() => props.conversation.replied_count ?? 0);
+const repliedCount = computed(() => props.conversation.answered_count ?? 0);
 
 const { replyTargetId, hasChosenTarget, targetMessage, moveTarget } = useInboxReplyTarget(threads);
 

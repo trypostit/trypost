@@ -709,7 +709,7 @@ test('the mentions tab says when every mention is handled and when filters match
     $page->assertSeeIn('@inbox-caught-up', __('inbox.mentions.caught_up_description'))
         ->assertMissing('@inbox-replied-recently');
 
-    $filtered = visit(route('app.inbox.list.index', ['tab' => 'mentions', 'status' => 'replied']));
+    $filtered = visit(route('app.inbox.list.index', ['tab' => 'mentions', 'status' => 'answered']));
     waitForState($filtered, '@inbox-empty-filtered', inViewport());
     $filtered->assertSeeIn('@inbox-empty-filtered', __('inbox.mentions.filtered_title'))->assertNoJavaScriptErrors();
 });

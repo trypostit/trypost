@@ -24,7 +24,7 @@ return [
         'status' => [
             'all' => 'All',
             'unanswered' => 'Unanswered',
-            'replied' => 'Replied',
+            'answered' => 'Replied',
             'resolved' => 'Resolved',
         ],
         'menu' => 'Sort and filter',
@@ -78,7 +78,7 @@ return [
     'conversation' => [
         'replied_part' => ':replied replied',
         'total_part' => '/ :total total comments',
-        'all_replied' => "{1} You've replied to the comment on this post|[0,*] You've replied to all :count comments for this post",
+        'all_answered' => "{1} You've replied to the comment on this post|[0,*] You've replied to all :count comments for this post",
         'includes_replies' => 'Includes replies via :network',
         'open_post' => 'Open post on :network',
         'new_available' => 'New comments available',
@@ -118,10 +118,10 @@ return [
         'send' => 'Send reply',
     ],
     'feed' => [
-        'replied_recently' => "{1} You've replied to :count comment within the last 7 days|[0,*] You've replied to :count comments within the last 7 days",
+        'answered_recently' => "{1} You've replied to :count comment within the last 7 days|[0,*] You've replied to :count comments within the last 7 days",
         'caught_up_title' => "You're all caught up! 🎉",
         'caught_up_description' => "We'll let you know when new comments appear.",
-        'replied_recently_reviews' => "{1} You've replied to :count review within the last 7 days|[0,*] You've replied to :count reviews within the last 7 days",
+        'answered_recently_reviews' => "{1} You've replied to :count review within the last 7 days|[0,*] You've replied to :count reviews within the last 7 days",
         'caught_up_description_reviews' => "We'll let you know when new reviews appear.",
     ],
     'empty' => [

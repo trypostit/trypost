@@ -63,7 +63,7 @@ class BuildInboxPageProps
             'directMessages' => self::directMessagesProp($view, $opened, $perPage),
             'isConversationOpened' => $isOpened,
             'messages' => self::messagesProp($workspace, $filters, $view, $perPage, $listAround),
-            'repliedRecentlyCount' => self::repliedRecentlyCountProp($workspace, $filters, $view),
+            'answeredRecentlyCount' => self::answeredRecentlyCountProp($workspace, $filters, $view),
             'tabCounts' => fn (): array => self::tabCounts($workspace, $filters),
             'commentScore' => Inertia::defer(fn (): array => InboxScoreResource::make(CalculateInboxScore::cached($workspace, $user, $filters->channelIds))->resolve()),
             'mentionsAvailability' => fn (): array => self::mentionsAvailability(),
@@ -226,13 +226,13 @@ class BuildInboxPageProps
         return ListInboxMessages::pageOf($workspace, $filters, $listAround, $perPage);
     }
 
-    private static function repliedRecentlyCountProp(Workspace $workspace, InboxFilters $filters, InboxView $view): ?Closure
+    private static function answeredRecentlyCountProp(Workspace $workspace, InboxFilters $filters, InboxView $view): ?Closure
     {
         if ($view->listsConversations() || $filters->tab === InboxTab::Mentions) {
             return null;
         }
 
-        return fn (): int => self::repliedRecentlyCount($workspace, $filters->channelIds);
+        return fn (): int => self::answeredRecentlyCount($workspace, $filters->channelIds);
     }
 
     /**
@@ -273,7 +273,7 @@ class BuildInboxPageProps
     /**
      * @param  list<string>  $channelIds
      */
-    private static function repliedRecentlyCount(Workspace $workspace, array $channelIds): int
+    private static function answeredRecentlyCount(Workspace $workspace, array $channelIds): int
     {
         return InboxMessage::query()
             ->where('direction', MessageDirection::Inbound->value)

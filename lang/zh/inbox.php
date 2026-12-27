@@ -24,7 +24,7 @@ return [
         'status' => [
             'all' => '全部',
             'unanswered' => '未回复',
-            'replied' => '已回复',
+            'answered' => '已回复',
             'resolved' => '已解决',
         ],
         'menu' => '排序和筛选',
@@ -78,7 +78,7 @@ return [
     'conversation' => [
         'replied_part' => '已回复 :replied 条',
         'total_part' => '/ 共 :total 条评论',
-        'all_replied' => '{1} 你已回复此帖子的评论|[0,*] 你已回复此帖子的全部 :count 条评论',
+        'all_answered' => '{1} 你已回复此帖子的评论|[0,*] 你已回复此帖子的全部 :count 条评论',
         'includes_replies' => '包含通过 :network 发出的回复',
         'open_post' => '在 :network 上打开帖子',
         'new_available' => '有新评论',
@@ -118,10 +118,10 @@ return [
         'send' => '发送回复',
     ],
     'feed' => [
-        'replied_recently' => '{1} 最近 7 天你回复了 :count 条评论|[0,*] 最近 7 天你回复了 :count 条评论',
+        'answered_recently' => '{1} 最近 7 天你回复了 :count 条评论|[0,*] 最近 7 天你回复了 :count 条评论',
         'caught_up_title' => '全部处理完毕！🎉',
         'caught_up_description' => '有新评论时我们会通知你。',
-        'replied_recently_reviews' => '{1} 最近 7 天你回复了 :count 条评价|[0,*] 最近 7 天你回复了 :count 条评价',
+        'answered_recently_reviews' => '{1} 最近 7 天你回复了 :count 条评价|[0,*] 最近 7 天你回复了 :count 条评价',
         'caught_up_description_reviews' => '有新评价时我们会通知你。',
     ],
     'empty' => [

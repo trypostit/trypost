@@ -98,7 +98,7 @@ test('an old post with recent comments stays in the range', function () {
 });
 
 test('the status filter keeps to the conversations and still adds the posts without comments', function () {
-    expect(allPostsRows(['status' => 'replied']))->toBe([['id' => null, 'post_id' => $this->quiet->id]]);
+    expect(allPostsRows(['status' => 'answered']))->toBe([['id' => null, 'post_id' => $this->quiet->id]]);
 });
 
 test('all posts leaves out drafts, other workspaces and channels without comments', function () {

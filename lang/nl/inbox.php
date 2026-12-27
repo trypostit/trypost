@@ -24,7 +24,7 @@ return [
         'status' => [
             'all' => 'Alle',
             'unanswered' => 'Onbeantwoord',
-            'replied' => 'Beantwoord',
+            'answered' => 'Beantwoord',
             'resolved' => 'Afgehandeld',
         ],
         'menu' => 'Sorteren en filteren',
@@ -78,7 +78,7 @@ return [
     'conversation' => [
         'replied_part' => ':replied beantwoord',
         'total_part' => '/ :total reacties in totaal',
-        'all_replied' => '{1} Je hebt de reactie op deze post beantwoord|[0,*] Je hebt alle :count reacties op deze post beantwoord',
+        'all_answered' => '{1} Je hebt de reactie op deze post beantwoord|[0,*] Je hebt alle :count reacties op deze post beantwoord',
         'includes_replies' => 'Inclusief antwoorden via :network',
         'open_post' => 'Post openen op :network',
         'new_available' => 'Nieuwe opmerkingen',
@@ -118,10 +118,10 @@ return [
         'send' => 'Antwoord versturen',
     ],
     'feed' => [
-        'replied_recently' => '{1} Je hebt de afgelopen 7 dagen :count reactie beantwoord|[0,*] Je hebt de afgelopen 7 dagen :count reacties beantwoord',
+        'answered_recently' => '{1} Je hebt de afgelopen 7 dagen :count reactie beantwoord|[0,*] Je hebt de afgelopen 7 dagen :count reacties beantwoord',
         'caught_up_title' => 'Je bent helemaal bij! 🎉',
         'caught_up_description' => 'We laten het je weten zodra er nieuwe reacties zijn.',
-        'replied_recently_reviews' => '{1} Je hebt de afgelopen 7 dagen :count review beantwoord|[0,*] Je hebt de afgelopen 7 dagen :count reviews beantwoord',
+        'answered_recently_reviews' => '{1} Je hebt de afgelopen 7 dagen :count review beantwoord|[0,*] Je hebt de afgelopen 7 dagen :count reviews beantwoord',
         'caught_up_description_reviews' => 'We laten het je weten zodra er nieuwe reviews zijn.',
     ],
     'empty' => [

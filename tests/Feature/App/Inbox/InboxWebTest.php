@@ -189,7 +189,7 @@ test('the list view carries each comment post and the comments replied in the la
     $this->actingAs($this->user)->get(route('app.inbox.list.index'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->component('app/inbox/Index', false)
-            ->where('repliedRecentlyCount', 1)
+            ->where('answeredRecentlyCount', 1)
             ->where('messages.data.0.conversation.id', $this->conversation->id)
             ->where('messages.data.0.conversation.subject.text', $this->conversation->subject_text));
 });
@@ -202,9 +202,9 @@ test('the replied count follows the channel filter and never counts a mention', 
     InboxMessage::factory()->for($mentions, 'conversation')->answered()->create();
 
     $this->actingAs($this->user)->get(route('app.inbox.list.index', ['channels' => [$this->conversation->social_account_id]]))
-        ->assertInertia(fn ($page) => $page->where('repliedRecentlyCount', 0));
+        ->assertInertia(fn ($page) => $page->where('answeredRecentlyCount', 0));
     $this->actingAs($this->user)->get(route('app.inbox.list.index', ['channels' => [$other->id]]))
-        ->assertInertia(fn ($page) => $page->where('repliedRecentlyCount', 1));
+        ->assertInertia(fn ($page) => $page->where('answeredRecentlyCount', 1));
 });
 
 test('each inbox channel says whether a reply starts with the mention, and the page carries the backfill days', function () {
@@ -224,7 +224,7 @@ test('the post view leaves out the replied count', function () {
     $this->actingAs($this->user)->get(route('app.inbox.index'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->component('app/inbox/Index', false)
-            ->where('repliedRecentlyCount', null));
+            ->where('answeredRecentlyCount', null));
 });
 
 test('retrying a failed reply on the web sends the same row and goes back', function () {
@@ -450,7 +450,7 @@ test('the mentions tab renders the feed with its own count', function () {
             ->where('filters.tab', 'mentions')
             ->where('tabCounts.comments', 1)
             ->where('tabCounts.mentions', 1)
-            ->where('repliedRecentlyCount', null)
+            ->where('answeredRecentlyCount', null)
             ->where('hasConversations', true)
             ->where('inboxChannels.0.open_count', 1)
             ->where('inboxChannels.0.supports_mentions', true)
@@ -521,7 +521,7 @@ test('by post sends the open conversation threads as a scroll prop', function ()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('conversationMessages.data', 1)
             ->missing('conversation.messages')
-            ->where('conversation.replied_count', 0));
+            ->where('conversation.answered_count', 0));
 });
 
 test('the next page of a post comments keeps to the post it was opened on', function () {

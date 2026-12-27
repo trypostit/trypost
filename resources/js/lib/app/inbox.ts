@@ -35,7 +35,7 @@ export const INBOX_RELOAD_KEYS = [
     'messages',
     'inbox',
     'inboxChannels',
-    'repliedRecentlyCount',
+    'answeredRecentlyCount',
     'tabCounts',
     'hasConversations',
     'commentScore',
@@ -70,7 +70,7 @@ export const INBOX_COUNT_KEYS = [
     'inbox',
     'inboxChannels',
     'tabCounts',
-    'repliedRecentlyCount',
+    'answeredRecentlyCount',
     'hasConversations',
 ];
 

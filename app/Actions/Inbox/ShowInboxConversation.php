@@ -21,7 +21,7 @@ class ShowInboxConversation
             $conversation->load('latestMessage')->loadExists(InboxConversation::unresolvedInboundCheck());
         }
 
-        $conversation->setAttribute('replied_count', $conversation->exists ? ListConversationThreads::repliedCount($conversation) : 0);
+        $conversation->setAttribute('answered_count', $conversation->exists ? ListConversationThreads::answeredCount($conversation) : 0);
 
         return $conversation;
     }

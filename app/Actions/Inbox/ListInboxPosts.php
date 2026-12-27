@@ -190,7 +190,7 @@ class ListInboxPosts
             'inbound_count' => 0,
         ]);
 
-        $conversation->setAttribute('replied_count', 0);
+        $conversation->setAttribute('answered_count', 0);
 
         return $conversation->setRelation('socialAccount', $post->socialAccount)->setRelation('post', $post);
     }

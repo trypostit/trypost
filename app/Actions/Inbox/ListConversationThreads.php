@@ -56,7 +56,7 @@ class ListConversationThreads
         return intdiv($newer, max(1, $perPage)) + 1;
     }
 
-    public static function repliedCount(InboxConversation $conversation): int
+    public static function answeredCount(InboxConversation $conversation): int
     {
         return InboxMessage::query()
             ->where('inbox_conversation_id', $conversation->id)
