@@ -7,8 +7,9 @@ import XBalanceWarning from '@/components/app/XBalanceWarning.vue';
 import InputError from '@/components/InputError.vue';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { useInboxReplies } from '@/composables/app/inbox/useInboxReplies';
+import { useInboxTextLength } from '@/composables/app/inbox/useInboxTextLength';
 import { useXSendBalance } from '@/composables/app/useXSendBalance';
-import { byteLength, characterCount, isBlankText } from '@/lib/app/characters';
+import { isBlankText } from '@/lib/app/characters';
 import { containsXLink } from '@/lib/app/xLinks';
 import { xCreatePriceMicros } from '@/lib/app/xPostCost';
 import { blank, filled } from '@/lib/helpers';
@@ -28,8 +29,6 @@ const props = defineProps<{
 const emit = defineEmits<{
     move: [direction: -1 | 1];
 }>();
-
-const COUNTER_THRESHOLD = 0.9;
 
 const { draftFor, updateDraft, isSending, errorFor, send } = useInboxReplies();
 
@@ -57,28 +56,11 @@ const text = computed({
 });
 
 const maxLength = computed(() => props.channel?.max_reply_length ?? 0);
-const countsBytes = computed(() => props.channel?.reply_length_unit === 'bytes');
-const length = computed((): number => {
-    if (countsBytes.value) {
-        return byteLength(text.value);
-    }
-
-    return characterCount(text.value);
-});
-const isTooLong = computed((): boolean => {
-    if (maxLength.value <= 0) {
-        return false;
-    }
-
-    return length.value > maxLength.value;
-});
-const showsCounter = computed((): boolean => {
-    if (maxLength.value <= 0) {
-        return false;
-    }
-
-    return length.value >= Math.floor(maxLength.value * COUNTER_THRESHOLD);
-});
+const { isTooLong, counterText } = useInboxTextLength(
+    text,
+    maxLength,
+    computed(() => props.channel?.reply_length_unit),
+);
 const sending = computed(() => isSending(props.target.id));
 const error = computed(() => errorFor(props.target.id));
 /** Only the prefilled @mention is not a reply yet; a rejected review reply may go again as it is. */
@@ -108,19 +90,6 @@ const channelName = computed((): string => {
     return props.channel.username;
 });
 
-type Translate = (key: string, replacements?: Record<string, string>) => string;
-
-const counterText = (translate: Translate): string | null => {
-    if (!showsCounter.value) {
-        return null;
-    }
-
-    if (countsBytes.value) {
-        return translate('inbox.counter.bytes', { length: String(length.value), max: String(maxLength.value) });
-    }
-
-    return `${length.value}/${maxLength.value}`;
-};
 
 const isX = computed((): boolean => props.channel?.platform === Platform.X);
 

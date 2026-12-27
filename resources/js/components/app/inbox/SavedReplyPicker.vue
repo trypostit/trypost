@@ -20,6 +20,7 @@ import {
 } from '@/components/ui/popover';
 import { useSavedReplies } from '@/composables/app/inbox/useSavedReplies';
 import { type SavedReply, type SavedReplyPerson, fillSavedReply } from '@/lib/app/savedReplies';
+import { blank } from '@/lib/helpers';
 import { filterBySearch } from '@/lib/search';
 import {
     index as savedRepliesIndex,
@@ -57,6 +58,10 @@ const filtered = computed(() =>
         savedReply.content,
     ]),
 );
+
+const isListView = computed(() => view.value === 'list');
+const hasNoSavedReplies = computed(() => blank(savedReplies.value));
+const hasNoResults = computed(() => blank(filtered.value));
 
 const items = (): HTMLElement[] =>
     Array.from(list.value?.querySelectorAll<HTMLElement>('[data-saved-reply-item]') ?? []);
@@ -152,7 +157,7 @@ const save = async (): Promise<void> => {
             @open-auto-focus="focusFirstItem"
             @close-auto-focus="handleCloseAutoFocus"
         >
-            <template v-if="view === 'list'">
+            <template v-if="isListView">
                 <div class="mb-2 flex items-center justify-between gap-2">
                     <h3 class="text-sm font-semibold text-foreground">
                         {{ $t('saved_replies.title') }}
@@ -191,7 +196,7 @@ const save = async (): Promise<void> => {
                 </div>
 
                 <FilterEmptyState
-                    v-if="savedReplies.length === 0"
+                    v-if="hasNoSavedReplies"
                     :icon="IconClipboardText"
                     :title="$t('saved_replies.empty_title')"
                     :description="$t('saved_replies.empty_description')"
@@ -222,7 +227,7 @@ const save = async (): Promise<void> => {
                         />
                     </div>
                     <p
-                        v-if="filtered.length === 0"
+                        v-if="hasNoResults"
                         class="px-1 py-3 text-sm text-muted-foreground"
                         :data-testid="`${testIdPrefix}-no-results`"
                     >

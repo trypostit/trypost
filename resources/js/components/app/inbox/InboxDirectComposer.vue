@@ -7,8 +7,9 @@ import XBalanceWarning from '@/components/app/XBalanceWarning.vue';
 import InputError from '@/components/InputError.vue';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { useInboxDirectMessages } from '@/composables/app/inbox/useInboxDirectMessages';
+import { useInboxTextLength } from '@/composables/app/inbox/useInboxTextLength';
 import { useXSendBalance } from '@/composables/app/useXSendBalance';
-import { byteLength, characterCount, isBlankText } from '@/lib/app/characters';
+import { isBlankText } from '@/lib/app/characters';
 import { filled } from '@/lib/helpers';
 import type { InboxChannel, InboxConversation } from '@/types/app/inbox';
 import type { XPublishPrices } from '@/types/app/wallet';
@@ -27,14 +28,16 @@ const { draftFor, updateDraft, isSending, errorFor, send } = useInboxDirectMessa
 
 const { avatarSrc } = useAvatarFallback();
 
-const COUNTER_THRESHOLD = 0.9;
-
 /** A Mastodon message is a private mention, so it starts with the person's handle. */
-const prefill = computed(() =>
-    props.conversation.channel.platform === Platform.Mastodon && props.conversation.participant.username
-        ? `@${props.conversation.participant.username} `
-        : '',
-);
+const prefill = computed((): string => {
+    const username = props.conversation.participant.username;
+
+    if (props.conversation.channel.platform === Platform.Mastodon && filled(username)) {
+        return `@${username} `;
+    }
+
+    return '';
+});
 
 const text = computed({
     get: () => draftFor(props.conversation.id, prefill.value),
@@ -42,15 +45,31 @@ const text = computed({
 });
 
 const maxLength = computed(() => props.channel?.max_message_length ?? 0);
-const length = computed(() =>
-    props.channel?.message_length_unit === 'bytes' ? byteLength(text.value) : characterCount(text.value),
-);
-const isTooLong = computed(() => maxLength.value > 0 && length.value > maxLength.value);
-const showsCounter = computed(
-    () => maxLength.value > 0 && length.value >= Math.floor(maxLength.value * COUNTER_THRESHOLD),
+const { isTooLong, counterText } = useInboxTextLength(
+    text,
+    maxLength,
+    computed(() => props.channel?.message_length_unit),
 );
 const sending = computed(() => isSending(props.conversation.id));
 const error = computed(() => errorFor(props.conversation.id));
+const isInvalid = computed((): boolean => {
+    if (filled(error.value)) {
+        return true;
+    }
+
+    return isTooLong.value;
+});
+const channelName = computed((): string => {
+    if (!props.channel) {
+        return '';
+    }
+
+    if (filled(props.channel.display_name)) {
+        return props.channel.display_name;
+    }
+
+    return props.channel.username;
+});
 
 const messageCostMicros = (prices: XPublishPrices): number => {
     if (props.conversation.channel.platform !== Platform.X) {
@@ -97,7 +116,7 @@ const sendMessage = (): void => {
             <ChannelAvatar
                 v-if="channel"
                 :platform="channel.platform"
-                :name="channel.display_name || channel.username"
+                :name="channelName"
                 :src="avatarSrc(channel.avatar_url)"
                 :size="28"
                 :badge="false"
@@ -112,14 +131,8 @@ const sendMessage = (): void => {
                 test-id-prefix="inbox-dm"
                 :can-send="canSend"
                 :sending="sending"
-                :invalid="Boolean(error) || isTooLong"
-                :counter="
-                    showsCounter
-                        ? channel?.message_length_unit === 'bytes'
-                            ? $t('inbox.counter.bytes', { length: String(length), max: String(maxLength) })
-                            : `${length}/${maxLength}`
-                        : null
-                "
+                :invalid="isInvalid"
+                :counter="counterText($t)"
                 :counter-invalid="isTooLong"
                 max-height-class="max-h-[min(15rem,30dvh)]"
                 @send="sendMessage"
