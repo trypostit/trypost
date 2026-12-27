@@ -34,7 +34,7 @@ beforeEach(function () {
             return $this->graphPost($account, $url, $form);
         }
 
-        protected function graphException(Response $response): SocialPublishException
+        protected function graphException(SocialAccount $account, Response $response): SocialPublishException
         {
             return FacebookPublishException::fromApiResponse($response);
         }
