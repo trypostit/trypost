@@ -242,7 +242,7 @@ const deleteReply = (): void => {
         class="group/message relative flex min-w-0 gap-3"
         :class="{ 'opacity-60': isSending }"
         :data-testid="messageTestId"
-        :data-status="message.delivery_status ?? undefined"
+        :data-status="message.delivery_status"
         :data-message-id="message.id"
     >
         <div

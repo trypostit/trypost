@@ -13,6 +13,7 @@ import {
     answeredCount,
     answeredPercentage as shareOfAnswered,
 } from '@/lib/app/inbox/threads';
+import { filled } from '@/lib/helpers';
 import type { InboxPostConversation } from '@/types/app/inbox';
 
 const props = defineProps<{
@@ -31,7 +32,7 @@ const total = computed(() => props.conversation.inbound_count);
 
 /** The same number the status line says it answered, so the two never disagree. */
 const shownAnsweredCount = computed((): number => {
-    if (props.conversation.answered_count === undefined) {
+    if (!filled(props.conversation.answered_count)) {
         return answeredCount(props.conversation);
     }
 

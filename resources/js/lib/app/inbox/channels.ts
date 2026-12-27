@@ -55,7 +55,7 @@ export const syncErrorInTab = (
     return (
         (channel.sync_states ?? []).find(
             (state): state is InboxSyncError =>
-                state.sync_error !== null && KIND_TABS[state.kind] === tab,
+                filled(state.sync_error) && KIND_TABS[state.kind] === tab,
         ) ?? null
     );
 };

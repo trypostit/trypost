@@ -48,6 +48,7 @@ import { openPostComposer } from '@/composables/app/useGlobalPostComposer';
 import { useInboxCounts } from '@/composables/app/useInboxCounts';
 import { usePublishView } from '@/composables/app/usePublishView';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
+import { filled } from '@/lib/helpers';
 import { insights } from '@/routes/app';
 import { index as ideasIndex, create as createIdea } from '@/routes/app/create/ideas';
 import { index as inboxIndex } from '@/routes/app/inbox';
@@ -92,7 +93,7 @@ const { inboxCounts } = useInboxCounts();
 const inboxNavItems = computed((): NavItem[] => {
     const counts = inboxCounts.value;
 
-    if (!counts) {
+    if (!filled(counts)) {
         return [];
     }
 

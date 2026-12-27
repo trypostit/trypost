@@ -54,7 +54,7 @@ const text = computed({
 });
 
 const directMessages = computed((): InboxChannelDirectMessages | null => {
-    if (!props.channel) {
+    if (!filled(props.channel)) {
         return null;
     }
 
@@ -92,7 +92,7 @@ const isInvalid = computed((): boolean => {
     return isTooLong.value;
 });
 const channelName = computed((): string => {
-    if (!props.channel) {
+    if (!filled(props.channel)) {
         return '';
     }
 

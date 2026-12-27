@@ -328,8 +328,8 @@ const retryMessage = (): void => {
         class="flex min-w-0 gap-2"
         :class="rowClass"
         data-testid="inbox-direct-message-message"
-        :data-direction="message.direction ?? undefined"
-        :data-status="message.delivery_status ?? undefined"
+        :data-direction="message.direction"
+        :data-status="message.delivery_status"
         :data-message-id="message.id"
     >
         <ChannelAvatar

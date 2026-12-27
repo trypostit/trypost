@@ -5,7 +5,6 @@ import {
     IconFilter2,
     IconMessages,
 } from '@tabler/icons-vue';
-import { wTrans } from 'laravel-vue-i18n';
 import { computed, ref, watch } from 'vue';
 
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
@@ -34,6 +33,7 @@ import type {
     InboxTab,
     InboxVisibleTab,
 } from '@/types/app/inbox';
+import type { MultiSelectDisabledReason } from '@/types/multi-select';
 
 const props = defineProps<{
     filters: InboxFilters;
@@ -78,11 +78,6 @@ const activeTab = computed((): InboxVisibleTab => {
     return props.tabs[0];
 });
 
-interface UnavailableReason {
-    key: string;
-    params?: Record<string, string>;
-}
-
 /**
  * On Mentions and Messages, a channel whose network has no such tab, or that
  * must be reconnected for it, cannot be picked. The reason stays a lang key so
@@ -91,7 +86,7 @@ interface UnavailableReason {
 const reasonFor = (
     tab: InboxTab,
     channel: InboxChannel,
-): UnavailableReason | null => {
+): MultiSelectDisabledReason | null => {
     const network = { network: getPlatformLabel(channel.platform) };
 
     if (tab === 'mentions') {
@@ -124,14 +119,14 @@ const reasonFor = (
     return null;
 };
 
-const NO_INBOX_REASON: UnavailableReason = {
+const NO_INBOX_REASON: MultiSelectDisabledReason = {
     key: 'inbox.filters.unavailable.network',
 };
 
 /** Why a channel cannot be picked here: its network has no inbox, or the current tab does not cover it. */
 const unavailableReasonFor = (
     channel: InboxFilterChannel,
-): UnavailableReason | null => {
+): MultiSelectDisabledReason | null => {
     const inboxChannel = props.channels.find((item) => item.id === channel.id);
 
     if (!channel.has_inbox || !inboxChannel) {
@@ -139,16 +134,6 @@ const unavailableReasonFor = (
     }
 
     return reasonFor(props.filters.tab, inboxChannel);
-};
-
-const disabledReasonFor = (channel: InboxFilterChannel): string | null => {
-    const reason = unavailableReasonFor(channel);
-
-    if (!reason) {
-        return null;
-    }
-
-    return wTrans(reason.key, reason.params).value;
 };
 
 const channelLabel = (channel: InboxFilterChannel): string => {
@@ -167,7 +152,7 @@ const channelOptions = computed(() =>
         username: channel.username,
         avatar_url: channel.avatar_url,
         status: channel.status,
-        disabled_reason: disabledReasonFor(channel),
+        disabled_reason: unavailableReasonFor(channel),
     })),
 );
 

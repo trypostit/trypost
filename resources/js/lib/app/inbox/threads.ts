@@ -31,7 +31,8 @@ export const buildThreads = (
 ): InboxCommentThread[] => {
     const ids = new Set(messages.map((message) => message.id));
     const roots = messages.filter(
-        (message) => !message.parent_id || !ids.has(message.parent_id),
+        (message) =>
+            !filled(message.parent_id) || !ids.has(message.parent_id),
     );
     const rootIds = new Set(roots.map((root) => root.id));
     const repliesByRoot = new Map<string, InboxMessage[]>();

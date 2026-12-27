@@ -12,7 +12,10 @@ import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { filled } from '@/lib/helpers';
 import { settings } from '@/routes/app/channels';
-import type { MultiSelectOption } from '@/types/multi-select';
+import type {
+    MultiSelectDisabledReason,
+    MultiSelectOption,
+} from '@/types/multi-select';
 import type { SocialAccountStatusValue } from '@/types/social-account-status';
 
 interface Channel {
@@ -23,7 +26,7 @@ interface Channel {
     avatar_url: string | null;
     status?: SocialAccountStatusValue | null;
     insights_off?: boolean;
-    disabled_reason?: string | null;
+    disabled_reason?: MultiSelectDisabledReason | null;
 }
 
 const props = withDefaults(

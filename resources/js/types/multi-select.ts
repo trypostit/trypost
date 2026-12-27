@@ -1,3 +1,8 @@
+export interface MultiSelectDisabledReason {
+    key: string;
+    params?: Record<string, string>;
+}
+
 export interface MultiSelectOption {
     id: string;
     label: string;
@@ -5,5 +10,5 @@ export interface MultiSelectOption {
     ariaLabel?: string;
     disabled?: boolean;
     /** Shown as a tooltip on the option, in place of the `disabled-hint` slot. */
-    disabledReason?: string;
+    disabledReason?: MultiSelectDisabledReason;
 }

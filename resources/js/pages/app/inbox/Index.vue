@@ -79,6 +79,14 @@ const showsViewToggle = computed((): boolean => {
     return !isReviewOnlyScope.value;
 });
 
+const showsHeaderActions = computed((): boolean => {
+    if (!props.hasInboxChannels) {
+        return false;
+    }
+
+    return showsViewToggle.value;
+});
+
 const showsMentionsAvailability = computed((): boolean => {
     if (!isMentionsTab.value) {
         return false;
@@ -717,7 +725,7 @@ const selectNextConversation = (): void => {
                 </Deferred>
             </HeaderTitle>
         </template>
-        <template v-if="hasInboxChannels && showsViewToggle" #header-actions>
+        <template v-if="showsHeaderActions" #header-actions>
             <InboxHeader
                 :view="view"
                 :filters="filters"

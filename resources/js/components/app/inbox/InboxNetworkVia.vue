@@ -1,12 +1,16 @@
 <script setup lang="ts">
+import { computed } from 'vue';
+
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { Platform } from '@/types/platform';
 
-defineProps<{
+const props = defineProps<{
     label: string;
     platform: string;
 }>();
+
+const showsNetworkName = computed(() => props.platform !== Platform.X);
 </script>
 
 <template>
@@ -21,7 +25,7 @@ defineProps<{
             :platform="platform"
             class="shrink-0"
         />
-        <span v-if="platform !== Platform.X" class="truncate">{{
+        <span v-if="showsNetworkName" class="truncate">{{
             getPlatformLabel(platform)
         }}</span>
     </span>

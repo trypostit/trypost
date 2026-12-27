@@ -11,7 +11,7 @@ import {
 import { Progress } from '@/components/ui/progress';
 import date from '@/date';
 import dayjs from '@/dayjs';
-import { filled } from '@/lib/helpers';
+import { blank, filled } from '@/lib/helpers';
 import type { InboxChannel, InboxScore } from '@/types/app/inbox';
 
 const props = defineProps<{
@@ -93,7 +93,7 @@ const summary = (translate: Translate): string => {
 const metricValue = (metric: Metric, translate: Translate): string => {
     const value = props.score[metric];
 
-    if (value === null) {
+    if (blank(value)) {
         return '—';
     }
 

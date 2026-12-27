@@ -93,7 +93,7 @@ const isResolved = computed(() => filled(root.value.resolved_at));
 const isReview = computed(() => props.conversation?.kind === 'review');
 
 const kindKey = computed((): InboxConversationKind => {
-    if (!props.conversation) {
+    if (!filled(props.conversation)) {
         return 'comment';
     }
 

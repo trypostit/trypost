@@ -103,6 +103,21 @@ const showsReasonTooltip = (option: MultiSelectOption): boolean => {
     return hasDisabledReason(option);
 };
 
+const reasonText = (
+    t: (key: string, params?: Record<string, string>) => string,
+    option: MultiSelectOption,
+): string => {
+    if (!filled(option.disabledReason)) {
+        return '';
+    }
+
+    return t(option.disabledReason.key, option.disabledReason.params);
+};
+
+const checkboxAtStart = computed(() => props.checkboxPosition === 'start');
+
+const checkboxAtEnd = computed(() => props.checkboxPosition === 'end');
+
 const reasonId = (option: MultiSelectOption): string =>
     `${props.testId}-reason-text-${option.id}`;
 
@@ -233,7 +248,7 @@ const toggleAll = (): void => {
             @click="toggleOption(option)"
         >
             <Checkbox
-                v-if="checkboxPosition === 'start'"
+                v-if="checkboxAtStart"
                 :model-value="selectedIds.includes(option.id)"
                 :aria-label="optionAriaLabel(option)"
                 :disabled="option.disabled"
@@ -251,11 +266,11 @@ const toggleAll = (): void => {
                     :id="reasonId(option)"
                     :class="reasonClass"
                     :data-testid="`${testId}-unavailable-${option.id}`"
-                    >{{ option.disabledReason }}</span
+                    >{{ reasonText($t, option) }}</span
                 >
             </span>
             <Checkbox
-                v-if="checkboxPosition === 'end'"
+                v-if="checkboxAtEnd"
                 :model-value="selectedIds.includes(option.id)"
                 :aria-label="optionAriaLabel(option)"
                 :disabled="option.disabled"
@@ -330,7 +345,7 @@ const toggleAll = (): void => {
                             side="top"
                             :data-testid="`${testId}-reason-${option.id}`"
                         >
-                            {{ option.disabledReason }}
+                            {{ reasonText($t, option) }}
                         </TooltipContent>
                     </Tooltip>
                     <ReuseOption v-else :option="option" />
@@ -351,7 +366,7 @@ const toggleAll = (): void => {
                         :data-testid="`${testId}-option-${option.id}`"
                     >
                         <Checkbox
-                            v-if="checkboxPosition === 'start'"
+                            v-if="checkboxAtStart"
                             disabled
                             :aria-label="optionAriaLabel(option)"
                             :data-testid="`${testId}-checkbox-${option.id}`"
@@ -362,7 +377,7 @@ const toggleAll = (): void => {
                             }}</slot>
                         </span>
                         <Checkbox
-                            v-if="checkboxPosition === 'end'"
+                            v-if="checkboxAtEnd"
                             disabled
                             :aria-label="optionAriaLabel(option)"
                             :data-testid="`${testId}-checkbox-${option.id}`"
