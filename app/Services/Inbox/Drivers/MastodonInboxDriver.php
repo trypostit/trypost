@@ -19,6 +19,7 @@ use App\Models\SocialAccount;
 use App\Services\Inbox\Concerns\InboxHttpClient;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
+use App\Support\Inbox\DeliveryAttempt;
 use App\Support\Inbox\RedactedError;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
@@ -460,7 +461,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver
             : 'public';
 
         $response = $this->socialHttp()->withToken($account->access_token)
-            ->withHeaders(['Idempotency-Key' => hash('sha256', "{$parent->id}:{$text}")])
+            ->withHeaders(['Idempotency-Key' => self::idempotencyKey("{$parent->id}:{$text}")])
             ->post("{$account->mastodon_instance}/api/v1/statuses", array_filter([
                 'status' => $text,
                 'in_reply_to_id' => $parent->platform_message_id,
@@ -501,7 +502,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver
             $fresh = $listed->filter(fn (array $conversation): bool => filled(data_get($conversation, 'last_status.created_at'))
                 && CarbonImmutable::parse((string) data_get($conversation, 'last_status.created_at'))->gt($stopAt));
             $conversations = $conversations->concat($fresh);
-            $maxId = (string) data_get($listed->last(), 'id');
+            $maxId = (string) data_get($listed->last(), 'last_status.id');
 
             if ($fresh->count() < $listed->count() || $listed->count() < self::CONVERSATIONS_PAGE_SIZE) {
                 break;
@@ -673,6 +674,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver
         $latest = $conversation->messages()->whereNotNull('platform_message_id')->whereNull('removed_at')->orderByDesc('platform_created_at')->first();
 
         $response = $this->socialHttp()->withToken($account->access_token)
+            ->withHeaders(['Idempotency-Key' => self::idempotencyKey("{$conversation->id}:{$text}")])
             ->post("{$account->mastodon_instance}/api/v1/statuses", array_filter([
                 'status' => $text,
                 'visibility' => 'direct',
@@ -688,6 +690,15 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver
             platformUrl: $response->json('url'),
             platformCreatedAt: CarbonImmutable::parse((string) ($response->json('created_at') ?? now()->toIso8601String())),
         );
+    }
+
+    /**
+     * Keyed by the outbound message the job sends, so two identical replies
+     * stay two statuses while a resend of the same one is never posted twice.
+     */
+    private static function idempotencyKey(string $fallback): string
+    {
+        return hash('sha256', app(DeliveryAttempt::class)->messageId() ?? $fallback);
     }
 
     /**

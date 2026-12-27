@@ -33,9 +33,12 @@ final class DeliveryAttempt
 
     private ?int $lastWriteStatus = null;
 
-    public function watch(Closure $onFirstWrite): void
+    private ?string $messageId = null;
+
+    public function watch(Closure $onFirstWrite, string $messageId): void
     {
         $this->onFirstWrite = $onFirstWrite;
+        $this->messageId = $messageId;
         $this->wrote = false;
         $this->lastWriteNeverSent = false;
         $this->lastWriteStatus = null;
@@ -44,6 +47,13 @@ final class DeliveryAttempt
     public function stop(): void
     {
         $this->onFirstWrite = null;
+        $this->messageId = null;
+    }
+
+    /** The outbound message being sent, so a network that dedupes requests keys them by it. */
+    public function messageId(): ?string
+    {
+        return $this->messageId;
     }
 
     /** @return Closure(callable): Closure */

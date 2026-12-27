@@ -120,7 +120,7 @@ class SendInboxReply implements ShouldQueue
             return $this->deliver($driver->beforeSending($markAttempted), $message);
         }
 
-        $attempt->watch($markAttempted);
+        $attempt->watch($markAttempted, $message->id);
 
         try {
             return $this->deliver($driver, $message);

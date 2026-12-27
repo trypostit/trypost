@@ -3,7 +3,10 @@
 declare(strict_types=1);
 
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
+use App\Enums\Post\Origin;
+use App\Jobs\Inbox\SendInboxReply;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
@@ -169,4 +172,53 @@ test('a conversation whose last status is gone moves the watermark past it', fun
 
     expect($result->messages)->toBe([])
         ->and($result->cursor)->toBe('2026-10-16T11:00:00+00:00');
+});
+
+test('the conversations are paged by the last status, as Mastodon pages them', function () {
+    $conversation = fn (int $index): array => ['id' => "c-{$index}", 'accounts' => [['id' => "2{$index}", 'acct' => "fan{$index}"]], 'last_status' => ($this->status)("s-{$index}", "2{$index}", "fan{$index}", now()->subMinutes($index)->toIso8601ZuluString())];
+    Http::fake([
+        "{$this->instance}/api/v1/conversations*" => Http::sequence()
+            ->push(collect(range(1, 40))->map($conversation)->all())
+            ->push([]),
+        "{$this->instance}/api/v1/statuses/*/context" => Http::response(['ancestors' => [], 'descendants' => []]),
+    ]);
+
+    $this->driver->poll($this->account, ConversationKind::DirectMessage, null, CarbonImmutable::parse('2026-09-16'));
+
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), 'api/v1/conversations') && str_contains($request->url(), 'max_id=s-40'));
+});
+
+test('a direct message and a reply are keyed by the message sent, so two identical ones stay two', function () {
+    subscribeAccount($this->account->workspace->account);
+    $this->account->update(['scopes' => SocialAccount::factory()->mastodon()->withDirectMessageScopes()->make()->scopes]);
+    $conversation = ($this->dm)();
+    $parent = InboxMessage::factory()->for($conversation, 'conversation')->create(['social_account_id' => $this->account->id, 'platform_message_id' => 's-2', 'platform_message_hash' => InboxConversation::hashOf('s-2'), 'platform_created_at' => now()->subHour()]);
+    $sending = fn (?InboxMessage $replyTo): InboxMessage => InboxMessage::query()->create([
+        'inbox_conversation_id' => $conversation->id,
+        'social_account_id' => $this->account->id,
+        'parent_id' => $replyTo?->id,
+        'root_id' => $replyTo?->id,
+        'direction' => MessageDirection::Outbound,
+        'origin' => Origin::TryPost,
+        'delivery_status' => DeliveryStatus::Sending,
+        'author_platform_id' => '100',
+        'body' => 'Thanks!',
+        'platform_created_at' => now(),
+    ]);
+    $statusId = 0;
+    Http::fake(["{$this->instance}/api/v1/statuses" => function () use (&$statusId) {
+        $statusId++;
+
+        return Http::response(['id' => "s-sent-{$statusId}", 'url' => "{$this->instance}/@brand/s-sent-{$statusId}", 'created_at' => now()->toIso8601ZuluString()]);
+    }]);
+    $messages = [$sending(null), $sending(null)];
+
+    foreach ($messages as $message) {
+        (new SendInboxReply($message->id))->handle();
+    }
+
+    foreach ($messages as $message) {
+        Http::assertSent(fn (Request $request) => $request->hasHeader('Idempotency-Key', hash('sha256', $message->id)));
+    }
+    expect(collect($messages)->map(fn (InboxMessage $message) => $message->fresh()->delivery_status)->unique()->all())->toBe([DeliveryStatus::Sent]);
 });
