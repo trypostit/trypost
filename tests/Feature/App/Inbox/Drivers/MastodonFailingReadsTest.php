@@ -8,6 +8,7 @@ use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\MastodonInboxDriver;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -82,3 +83,33 @@ test('a direct conversation that keeps failing is passed after five polls', func
         ->and(json_decode((string) $cursors[4], true))->toBe(['watermark' => inboxTime('11:00')->toIso8601String()]);
     expect(collect(Exceptions::reported())->whereInstanceOf(MastodonPublishException::class))->toHaveCount(1);
 });
+
+test('a lost connection keeps the read for five minutes and counts it, in every poll', function (ConversationKind $kind, Closure $fake, ?string $cursor, string $id) {
+    $this->freezeSecond();
+    $fake($this->instance);
+
+    $result = $this->driver->poll($this->account, $kind, $cursor, $this->since);
+    $next = json_decode((string) $result->cursor, true);
+
+    expect($result->retryAt->equalTo(now()->addMinutes(5)))->toBeTrue()
+        ->and($next['attempts'])->toBe([$id => 1])
+        ->and(data_get($next, 'backlog', [$id]))->toBe([$id]);
+    expect(collect(Exceptions::reported())->whereInstanceOf(ConnectionException::class))->toBeEmpty();
+})->with([
+    'comments' => [ConversationKind::Comment, fn (string $instance) => Http::fake([
+        "{$instance}/api/v1/notifications*" => Http::response([]),
+        "{$instance}/api/v1/accounts/100/statuses*" => Http::response([]),
+        "{$instance}/api/v1/statuses/c1/context" => fn () => throw new ConnectionException('cURL error 28: Operation timed out'),
+    ]), json_encode(['notifications' => null, 'statuses' => null, 'backlog' => ['c1']]), 'c1'],
+    'mentions' => [ConversationKind::Mention, fn (string $instance) => Http::fake([
+        "{$instance}/api/v1/notifications*" => Http::response([]),
+        "{$instance}/api/v1/accounts/100/statuses*" => Http::response([]),
+        "{$instance}/api/v1/statuses/m1" => fn () => throw new ConnectionException('cURL error 28: Operation timed out'),
+    ]), json_encode(['notifications' => null, 'statuses' => null, 'backlog' => ['m1']]), 'm1'],
+    'direct messages' => [ConversationKind::DirectMessage, fn (string $instance) => Http::fake([
+        "{$instance}/api/v1/conversations*" => Http::response([
+            ['id' => 'c-1', 'accounts' => [['id' => '200', 'acct' => 'ana']], 'last_status' => ['id' => 's-1', 'created_at' => inboxTime('11:00')->toIso8601ZuluString('millisecond'), 'visibility' => 'direct']],
+        ]),
+        "{$instance}/api/v1/statuses/s-1/context" => fn () => throw new ConnectionException('cURL error 28: Operation timed out'),
+    ]), null, 'c-1'],
+]);

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
+use App\Exceptions\Social\MastodonPublishException;
 use App\Exceptions\TokenExpiredException;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
@@ -285,4 +286,75 @@ test('a comment poll never makes more context calls than its budget', function (
 
     expect(collect(Http::recorded())->filter(fn (array $pair): bool => str_ends_with($pair[0]->url(), '/context'))->count())->toBeLessThanOrEqual(MastodonInboxDriver::MAX_CONTEXT_CALLS)
         ->and(json_decode((string) $result->cursor, true)['backlog'])->toBe(['c30']);
+});
+
+test('a first poll pages back with max_id until a page reaches the backfill start', function () {
+    $page = collect(range(80, 1))->map(fn (int $i): array => ['id' => "n{$i}", 'type' => 'mention', 'created_at' => inboxTime('10:00')->toIso8601ZuluString('millisecond'), 'status' => []])->all();
+    $older = [
+        ...collect(range(79, 1))->map(fn (int $i): array => ['id' => "m{$i}", 'type' => 'mention', 'created_at' => inboxTime('10:00')->toIso8601ZuluString('millisecond'), 'status' => []])->all(),
+        ['id' => 'old', 'type' => 'mention', 'created_at' => inboxDay(-40)->toIso8601ZuluString('millisecond'), 'status' => []],
+    ];
+    Http::fake([
+        "{$this->instance}/api/v1/notifications*" => Http::sequence()->push($page)->push($older)->push([]),
+        "{$this->instance}/api/v1/accounts/100/statuses*" => Http::response([]),
+    ]);
+
+    $result = app(MastodonInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since);
+
+    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/notifications') && str_contains($request->url(), 'max_id=n1'));
+    expect(collect(Http::recorded())->filter(fn (array $pair): bool => str_contains($pair[0]->url(), '/notifications'))->count())->toBe(2)
+        ->and(json_decode((string) $result->cursor, true)['notifications'])->toBe('n80');
+});
+
+test('a reply to a direct or unknown visibility goes out public and a refused one fails', function () {
+    $conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id, 'platform_conversation_id' => 'root']);
+    $parent = InboxMessage::factory()->for($conversation, 'conversation')->create([
+        'platform_message_id' => 'c1',
+        'platform_message_hash' => InboxConversation::hashOf('c1'),
+        'meta' => ['visibility' => 'direct'],
+    ]);
+    Http::fake(["{$this->instance}/api/v1/statuses" => Http::sequence()
+        ->push(mastodonStatus('r1', '100', 'c1'))
+        ->push(['error' => 'Validation failed: Text character limit of 500 exceeded'], 422)]);
+    $driver = app(MastodonInboxDriver::class);
+
+    $sent = $driver->reply($this->account, $parent, 'Thanks');
+
+    expect($sent->meta)->toEqual(['visibility' => 'public'])
+        ->and(fn () => $driver->reply($this->account, $parent, 'Thanks again'))->toThrow(MastodonPublishException::class);
+    Http::assertSent(fn (Request $request): bool => $request->method() === 'POST' && $request['visibility'] === 'public' && blank(data_get($request->data(), 'spoiler_text')));
+});
+
+test('a status keeps its images and videos, a GIF as a video, and drops other attachments', function () {
+    $root = mastodonStatus('root', '100', null, at: inboxTime('10:00', -1)->toIso8601ZuluString('millisecond'));
+    $c1 = [...mastodonStatus('c1', '200', 'root'), 'content' => '<p>First line<br>second</p><p>Next &quot;paragraph&quot;</p>', 'media_attachments' => [
+        ['type' => 'image', 'url' => 'https://files.example/a.png', 'preview_url' => 'https://files.example/a-small.png'],
+        ['type' => 'gifv', 'url' => 'https://files.example/b.mp4', 'preview_url' => 'https://files.example/b.png'],
+        ['type' => 'audio', 'url' => 'https://files.example/c.mp3', 'preview_url' => null],
+        ['type' => 'unknown', 'url' => 'https://files.example/d', 'preview_url' => null],
+    ]];
+    mastodonFake($this->instance, [['id' => 'n1', 'type' => 'mention', 'created_at' => inboxTime('12:00')->toIso8601ZuluString('millisecond'), 'status' => $c1]], [], [
+        'c1' => ['ancestors' => [$root], 'descendants' => []],
+        'root' => ['ancestors' => [], 'descendants' => [$c1]],
+    ]);
+
+    $result = app(MastodonInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since);
+
+    expect($result->messages[0]->media)->toBe([
+        ['type' => 'image', 'url' => 'https://files.example/a.png', 'thumbnail_url' => 'https://files.example/a-small.png'],
+        ['type' => 'video', 'url' => 'https://files.example/b.mp4', 'thumbnail_url' => 'https://files.example/b.png'],
+    ])->and($result->messages[0]->body)->toBe("First line\nsecond\n\nNext \"paragraph\"");
+});
+
+test('a backlog left by a stopped poll keeps at most four hundred replies', function () {
+    $backlog = collect(range(1, 450))->map(fn (int $i): string => "b{$i}")->all();
+    Http::fake([
+        "{$this->instance}/api/v1/notifications*" => Http::response([]),
+        "{$this->instance}/api/v1/accounts/100/statuses*" => Http::response([]),
+        "{$this->instance}/api/v1/statuses/*/context" => Http::response(['error' => 'Too many requests'], 429),
+    ]);
+
+    $result = app(MastodonInboxDriver::class)->poll($this->account, ConversationKind::Comment, json_encode(['notifications' => 'n1', 'statuses' => 's1', 'backlog' => $backlog]), $this->since);
+
+    expect(json_decode((string) $result->cursor, true)['backlog'])->toBe(array_slice($backlog, 0, 400));
 });

@@ -6,6 +6,7 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Post\Origin;
+use App\Exceptions\Social\MastodonPublishException;
 use App\Jobs\Inbox\SendInboxReply;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\InboxConversation;
@@ -221,4 +222,36 @@ test('a direct message and a reply are keyed by the message sent, so two identic
         Http::assertSent(fn (Request $request) => $request->hasHeader('Idempotency-Key', hash('sha256', $message->id)));
     }
     expect(collect($messages)->map(fn (InboxMessage $message) => $message->fresh()->delivery_status)->unique()->all())->toBe([DeliveryStatus::Sent]);
+});
+
+test('a poll reads at most sixty conversations, the oldest first, and the next one resumes after them', function () {
+    $conversation = fn (int $index): array => ['id' => "c-{$index}", 'accounts' => [['id' => "2{$index}", 'acct' => "fan{$index}"]], 'last_status' => ($this->status)("s-{$index}", "2{$index}", "fan{$index}", now()->subMinutes($index)->toIso8601ZuluString())];
+    Http::fake([
+        "{$this->instance}/api/v1/conversations*" => Http::sequence()
+            ->push(collect(range(1, 40))->map($conversation)->all())
+            ->push(collect(range(41, 70))->map($conversation)->all()),
+        "{$this->instance}/api/v1/statuses/*/context" => Http::response(['ancestors' => [], 'descendants' => []]),
+    ]);
+
+    $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, null, inboxDay(-30));
+
+    expect(collect(Http::recorded())->filter(fn (array $pair): bool => str_ends_with($pair[0]->url(), '/context'))->count())->toBe(MastodonInboxDriver::MAX_CONTEXT_CALLS)
+        ->and(collect($result->messages)->pluck('platformMessageId'))->not->toContain('s-10')
+        ->and(collect($result->messages)->pluck('platformMessageId'))->toContain('s-70', 's-11')
+        ->and(json_decode((string) $result->cursor, true))->toBe(['watermark' => now()->subMinutes(11)->toIso8601String()]);
+});
+
+test('a direct message Mastodon refuses fails', function () {
+    Http::fake(["{$this->instance}/api/v1/statuses" => Http::response(['error' => 'Validation failed'], 422)]);
+
+    expect(fn () => $this->driver->sendDirectMessage($this->account, ($this->dm)(), '@ana@example.social Hi'))->toThrow(MastodonPublishException::class);
+});
+
+test('a direct message Mastodon answers without a time is dated now', function () {
+    Http::fake(["{$this->instance}/api/v1/statuses" => Http::response(['id' => 's-9', 'url' => "{$this->instance}/@brand/s-9"])]);
+
+    $sent = $this->driver->sendDirectMessage($this->account, ($this->dm)(), '@ana@example.social Hi');
+
+    expect($sent->platformCreatedAt->equalTo(now()))->toBeTrue();
+    Http::assertSent(fn (Request $request) => blank(data_get($request->data(), 'in_reply_to_id')));
 });

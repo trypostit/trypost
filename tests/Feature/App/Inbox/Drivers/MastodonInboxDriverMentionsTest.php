@@ -194,3 +194,18 @@ test('a backlog mention answering a stored message keeps it as parent', function
         ->and($result->messages[0]->platformParentId)->toBe('100');
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/context'));
 });
+
+test('a rate limit while reading mentions keeps the rest in the backlog and says when to come back', function () {
+    Http::fake([
+        "{$this->instance}/api/v1/notifications*" => Http::response([]),
+        "{$this->instance}/api/v1/accounts/1/statuses*" => Http::response([]),
+        "{$this->instance}/api/v1/statuses/700" => Http::response(['error' => 'Too many requests'], 429, ['X-RateLimit-Reset' => now()->addMinutes(3)->toIso8601String()]),
+    ]);
+
+    $result = app(MastodonInboxDriver::class)->poll($this->account, ConversationKind::Mention, json_encode(['notifications' => 'n1', 'statuses' => '1', 'backlog' => ['700', '701']]), $this->since);
+
+    expect($result->messages)->toBe([])
+        ->and($result->retryAt->isFuture())->toBeTrue()
+        ->and(json_decode((string) $result->cursor, true))->toEqual(['notifications' => 'n1', 'statuses' => '1', 'backlog' => ['700', '701']]);
+    Http::assertNotSent(fn (Request $request): bool => str_ends_with($request->url(), '/statuses/701'));
+});
