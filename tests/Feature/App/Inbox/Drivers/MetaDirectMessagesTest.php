@@ -17,6 +17,7 @@ use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\InboxConversation;
 use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
+use App\Services\Inbox\Drivers\FacebookInboxDriver;
 use App\Services\Inbox\Meta\MetaDirectMessages;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Exceptions;
@@ -396,3 +397,17 @@ test('a Messenger send Meta refuses or loses ends as its outcome and is never se
     'server error' => [['code' => 2, 'message' => 'Service temporarily unavailable'], 500, DeliveryError::Unconfirmed, false, 1],
     'bad gateway' => [[], 502, DeliveryError::Unconfirmed, false, 1],
 ]);
+
+test('a direct message is sent with the publishing timeout, not the short poll one', function () {
+    $timeouts = [];
+    Http::fake(["{$this->fbGraph}/page-1/messages*" => function (Request $request, array $options) use (&$timeouts) {
+        $timeouts[] = data_get($options, 'timeout');
+
+        return Http::response(['message_id' => 'm_abc']);
+    }]);
+    $conversation = ($this->dm)($this->facebook, 'psid-1', ['last_inbound_at' => now()]);
+
+    app(FacebookInboxDriver::class)->sendDirectMessage($this->facebook, $conversation, 'Hello');
+
+    expect($timeouts)->toBe([120]);
+});
