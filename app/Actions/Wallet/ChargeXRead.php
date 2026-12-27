@@ -126,7 +126,7 @@ class ChargeXRead
             return ($settlement->returnedQuantity)($response);
         }
 
-        return count($this->billableIds($charge, $response));
+        return collect($this->billableIds($charge, $response))->count();
     }
 
     /** @return list<string> */

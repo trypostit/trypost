@@ -39,7 +39,7 @@ class GraphPage
     {
         $listed = (array) data_get($page, 'data', []);
 
-        if (blank($listed) || $freshCount !== count($listed)) {
+        if (blank($listed) || $freshCount !== collect($listed)->count()) {
             return null;
         }
 

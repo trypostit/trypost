@@ -27,6 +27,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * @see https://developers.google.com/youtube/v3/docs/commentThreads/list
@@ -312,7 +313,7 @@ class YouTubeInboxDriver implements InboxDriver
             direction: MessageDirection::fromAuthor((string) $authorId, $account),
             authorPlatformId: $authorId,
             authorName: $displayName ?: null,
-            authorUsername: ltrim($displayName, '@') ?: null,
+            authorUsername: Str::ltrim($displayName, '@') ?: null,
             authorAvatarUrl: data_get($comment, 'snippet.authorProfileImageUrl'),
             body: data_get($comment, 'snippet.textDisplay'),
             media: [],

@@ -226,7 +226,7 @@ class UpsertInboxMessage
     {
         foreach ($keys as $key) {
             if (Arr::exists($values, $key) && self::sameJson($model->getAttribute($key), data_get($values, $key))) {
-                unset($values[$key]);
+                Arr::forget($values, $key);
             }
         }
 

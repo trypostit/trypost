@@ -207,7 +207,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
                 }
             }
 
-            $after = GraphPage::afterWhileFresh($body, count($items));
+            $after = GraphPage::afterWhileFresh($body, collect($items)->count());
 
             if (blank($after) || app(InboxSyncBudget::class)->isExhausted()) {
                 break;

@@ -75,7 +75,7 @@ class BlueskyPdsResolver
 
                 $endpoint = data_get($entry, 'serviceEndpoint');
 
-                if (is_string($endpoint) && $endpoint !== '') {
+                if (is_string($endpoint) && filled($endpoint)) {
                     return $endpoint;
                 }
             }
@@ -92,13 +92,13 @@ class BlueskyPdsResolver
      */
     private function documentUrl(string $did): ?string
     {
-        if (str_starts_with($did, 'did:plc:')) {
+        if (Str::startsWith($did, 'did:plc:')) {
             $directory = (string) config('trypost.platforms.bluesky.plc_directory');
 
             return "{$directory}/".rawurlencode($did);
         }
 
-        if (! str_starts_with($did, 'did:web:')) {
+        if (! Str::startsWith($did, 'did:web:')) {
             return null;
         }
 

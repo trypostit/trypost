@@ -40,6 +40,7 @@ use Carbon\CarbonInterface;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -983,7 +984,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver
     {
         $text = preg_replace(['/<br\s*\/?>/i', '/<\/p>\s*<p>/i'], ["\n", "\n\n"], $html) ?? $html;
 
-        return trim(html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5));
+        return trim(html_entity_decode(Str::of($text)->stripTags()->toString(), ENT_QUOTES | ENT_HTML5));
     }
 
     /** @param  list<IncomingMessage>  $messages */

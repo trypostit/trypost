@@ -103,7 +103,7 @@ trait ScansRecentPublications
                 $page = $collector->page($account, $cursor, $since);
                 $found = [...$found, ...$page->publications];
                 $cursor = $page->nextCursor;
-            } while (filled($cursor) && ! $page->providerExhausted && count($found) < self::MAX_PUBLICATIONS);
+            } while (filled($cursor) && ! $page->providerExhausted && collect($found)->count() < self::MAX_PUBLICATIONS);
         } catch (AnalyticsCollectionException $exception) {
             throw match ($exception->category) {
                 CollectionError::Authentication => new TokenExpiredException($exception->getMessage()),

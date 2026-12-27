@@ -36,9 +36,11 @@ use App\Services\Social\BlueskyPublisher;
 use App\Services\Social\ConnectionVerifier;
 use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
+use GuzzleHttp\Psr7\Query;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Str;
 
 /**
  * Replies and mentions on the channel's Bluesky posts, and its 1:1 chats.
@@ -251,7 +253,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
 
     private function isOnOwnThread(SocialAccount $account, string $uri): bool
     {
-        return str_starts_with($uri, "at://{$account->platform_user_id}/");
+        return Str::startsWith($uri, "at://{$account->platform_user_id}/");
     }
 
     /** @param array<string, mixed> $record */
@@ -356,12 +358,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
      */
     private static function xrpcQuery(array $parameters): string
     {
-        return collect($parameters)
-            ->reject(fn (mixed $value): bool => blank($value))
-            ->flatMap(fn (mixed $value, string $key): array => collect((array) $value)
-                ->map(fn (mixed $item): string => rawurlencode($key).'='.rawurlencode((string) $item))
-                ->all())
-            ->implode('&');
+        return Query::build(collect($parameters)->reject(fn (mixed $value): bool => blank($value))->all());
     }
 
     public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage
@@ -494,7 +491,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
             foreach ((array) data_get($response->json(), 'convos', []) as $convo) {
                 $lastAt = NetworkTime::parse(data_get($convo, 'lastMessage.sentAt'));
 
-                if (count((array) data_get($convo, 'members', [])) !== 2 || ! $lastAt?->gt($stopAt)) {
+                if (collect(data_get($convo, 'members', []))->count() !== 2 || ! $lastAt?->gt($stopAt)) {
                     continue;
                 }
 
