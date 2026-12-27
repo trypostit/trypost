@@ -154,8 +154,9 @@ class SendInboxReply implements ShouldQueue
     }
 
     /**
-     * A refusal or a request that never left can be sent again; a failure
-     * once a write may have reached the network leaves the send unconfirmed.
+     * A refusal, a request that never left or a network saying nothing was
+     * published can be sent again; a failure once a write may have reached
+     * the network leaves the send unconfirmed.
      */
     private function markUnsent(InboxMessage $message, Throwable $exception, DeliveryAttempt $attempt): void
     {
@@ -163,6 +164,12 @@ class SendInboxReply implements ShouldQueue
 
         if (filled($knownError)) {
             $this->markFailed($message, null, $knownError);
+
+            return;
+        }
+
+        if ($exception instanceof SocialPublishException && $exception->publishedNothing()) {
+            $this->markFailed($message, $exception);
 
             return;
         }

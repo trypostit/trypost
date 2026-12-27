@@ -44,6 +44,7 @@ use GuzzleHttp\Psr7\Request as GuzzleRequest;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Request as HttpClientRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -793,6 +794,31 @@ test('a Threads reply the network refuses can be sent again', function () {
     expect($reply->fresh()->delivery_error)->toBe(DeliveryError::ReplyFailed)
         ->and($reply->fresh()->canRetry())->toBeTrue();
 });
+
+test('a Threads reply whose container fails before it is published can be sent again', function (Closure $container) {
+    Sleep::fake();
+    Queue::fake([SendInboxReply::class, SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
+    $account = SocialAccount::factory()->threads()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
+    $graph = config('trypost.platforms.threads.graph_api');
+    Http::fake([
+        "{$graph}/threads-user-1/threads_publishing_limit*" => Http::response(['data' => [['reply_quota_usage' => 1, 'reply_config' => ['quota_total' => 1000]]]]),
+        "{$graph}/threads-user-1/threads" => Http::response(['id' => 'container-1']),
+        "{$graph}/container-1*" => $container,
+        "{$graph}/threads-user-1/threads_publish" => Http::response(['id' => 'reply-9']),
+    ]);
+    $comment = InboxMessage::factory()->for(InboxConversation::factory()->create(['social_account_id' => $account->id, 'workspace_id' => $account->workspace_id]), 'conversation')->create(['platform_message_id' => 'reply-1']);
+    $reply = ReplyToInboxMessage::execute($comment, $this->user, 'Thanks!');
+
+    (new SendInboxReply($reply->id))->handle();
+
+    expect($reply->fresh()->delivery_error)->toBe(DeliveryError::ReplyFailed)
+        ->and($reply->fresh()->canRetry())->toBeTrue();
+    Http::assertNotSent(fn (HttpClientRequest $request) => Str::endsWith($request->url(), '/threads_publish'));
+})->with([
+    'the container fails processing' => [fn () => Http::response(['status' => 'ERROR', 'error_message' => 'Unknown'])],
+    'the container expires' => [fn () => Http::response(['status' => 'EXPIRED'])],
+    'Threads no longer has the container' => [fn () => Http::response(['error' => ['message' => 'Media not found', 'code' => 24, 'error_subcode' => 4279009]], 400)],
+]);
 
 test('a Bluesky reply ends unconfirmed when its record may exist and retryable when Bluesky refuses it', function (Closure $createRecord, DeliveryError $error, bool $retryable) {
     Queue::fake([SendInboxReply::class]);

@@ -22,12 +22,12 @@ final class ThreadsMediaContainerNotFoundException extends ThreadsPublishExcepti
     public static function fromApiResponse(mixed $response): static
     {
         /** @var Response $response */
-        return new self(
+        return (new self(
             userMessage: 'Threads could not find the processed media. Please try again.',
             category: ErrorCategory::ServerError,
             platformErrorCode: (string) self::ERROR_CODE,
             rawResponse: $response->body(),
-        );
+        ))->asPublishedNothing();
     }
 
     /**
@@ -36,9 +36,9 @@ final class ThreadsMediaContainerNotFoundException extends ThreadsPublishExcepti
      */
     public static function expired(): self
     {
-        return new self(
+        return (new self(
             userMessage: 'Threads media container expired. Please try again.',
             category: ErrorCategory::ServerError,
-        );
+        ))->asPublishedNothing();
     }
 }

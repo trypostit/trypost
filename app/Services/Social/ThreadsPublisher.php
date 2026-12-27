@@ -543,10 +543,10 @@ class ThreadsPublisher
             if ($status === ContainerStatus::Error) {
                 $this->rememberNotPublished($workflow);
 
-                throw new ThreadsPublishException(
+                throw (new ThreadsPublishException(
                     userMessage: 'Threads media processing failed. Please try a different file.',
                     category: ErrorCategory::ServerError,
-                );
+                ))->asPublishedNothing();
             }
 
             if ($status === ContainerStatus::Expired) {
