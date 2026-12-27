@@ -22,11 +22,13 @@ use App\Models\SocialAccount;
 use App\Support\Inbox\HoldsInboxMedia;
 use App\Support\Inbox\InboxMediaSlots;
 use Illuminate\Database\QueryException;
+use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     Storage::fake();
@@ -363,4 +365,44 @@ test('the backfill queues every row still linking a network file', function () {
     $this->artisan('inbox:store-media')->assertSuccessful();
 
     Queue::assertPushed(StoreInboxMediaJob::class, 3);
+});
+
+test('the job waits a minute, then five, then gives the file up on its last attempt', function () {
+    Http::fake(['https://lookaside.fbsbx.com/*' => Http::response('', 403)]);
+    Queue::fake([StoreInboxMediaJob::class]);
+    $message = UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], null));
+    $attempt = function (int $attempts) use ($message): StoreInboxMediaJob {
+        $job = (new StoreInboxMediaJob(StoreInboxMediaJob::MESSAGE, $message->id))->withFakeQueueInteractions();
+        $job->job->attempts = $attempts;
+        $job->handle();
+
+        return $job;
+    };
+
+    $attempt(1)->assertReleased(delay: 60);
+    $attempt(2)->assertReleased(delay: 300);
+
+    expect(InboxMediaSlots::pending($message->fresh()))->not->toBe([]);
+
+    $attempt(3)->assertNotReleased();
+
+    expect(InboxMediaSlots::pending($message->fresh()))->toBe([])
+        ->and(InboxMediaSlots::markerOf(InboxMediaSlots::source($message->fresh()), 'media.0.path'))->toBe(InboxMediaSlots::UNSTORED);
+});
+
+test('a job that times out leaves its files unstored, and one whose row is gone does nothing', function () {
+    Http::fake();
+    Queue::fake([StoreInboxMediaJob::class]);
+    $message = UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], null));
+
+    (new StoreInboxMediaJob(StoreInboxMediaJob::MESSAGE, $message->id))->failed(new TimeoutExceededException);
+
+    expect(InboxMediaSlots::pending($message->fresh()))->toBe([])
+        ->and(InboxMediaSlots::markerOf(InboxMediaSlots::source($message->fresh()), 'media.0.path'))->toBe(InboxMediaSlots::UNSTORED);
+
+    $gone = (string) Str::uuid();
+    (new StoreInboxMediaJob(StoreInboxMediaJob::MESSAGE, $gone))->failed(new TimeoutExceededException);
+    (new StoreInboxMediaJob(StoreInboxMediaJob::CONVERSATION, $gone))->handle();
+
+    Http::assertNothingSent();
 });
