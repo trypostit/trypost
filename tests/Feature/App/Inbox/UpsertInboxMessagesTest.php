@@ -3,11 +3,16 @@
 declare(strict_types=1);
 
 use App\Actions\Inbox\UpsertInboxMessages;
+use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\IncomingSubject;
 use App\Events\InboxUpdated;
+use App\Jobs\Inbox\ImportInboxPost;
 use App\Models\InboxMessage;
+use App\Models\InboxPendingMessage;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     $this->account = SocialAccount::factory()->bluesky()->create(['platform_user_id' => 'did:plc:me']);
@@ -54,4 +59,53 @@ test('a message read without an id is skipped instead of merged into another', f
     UpsertInboxMessages::execute($account, [inboxIncoming(''), inboxIncoming(''), inboxIncoming('c1')]);
 
     expect(InboxMessage::query()->pluck('platform_message_id')->all())->toBe(['c1']);
+});
+
+test('a reply whose own subject has no post joins its parent stored under a post instead of waiting', function () {
+    Queue::fake([ImportInboxPost::class]);
+    UpsertInboxMessages::execute($this->account, [inboxIncoming('c1')]);
+    $reply = new IncomingMessage(...[
+        ...get_object_vars(inboxIncoming('c2', 'c1', at: inboxTime('11:00'))),
+        'subject' => new IncomingSubject('at://did:plc:fan/app.bsky.feed.post/c1', null, [], null, null, 'c1'),
+    ]);
+
+    UpsertInboxMessages::execute($this->account, [$reply]);
+
+    $parent = InboxMessage::query()->where('platform_message_id', 'c1')->sole();
+
+    expect(InboxMessage::query()->where('platform_message_id', 'c2')->sole()->inbox_conversation_id)->toBe($parent->inbox_conversation_id)
+        ->and(InboxPendingMessage::query()->count())->toBe(0);
+    Queue::assertNotPushed(ImportInboxPost::class);
+});
+
+test('a later delivery without the text, the link or the author keeps what is stored', function () {
+    UpsertInboxMessages::execute($this->account, [new IncomingMessage(...[
+        ...get_object_vars(inboxIncoming('c1')),
+        'platformUrl' => 'https://bsky.app/profile/fan/post/c1',
+        'observedAt' => inboxTime('10:00'),
+    ])]);
+
+    UpsertInboxMessages::execute($this->account, [new IncomingMessage(...[
+        ...get_object_vars(inboxIncoming('c1')),
+        'body' => '',
+        'authorPlatformId' => null,
+        'authorName' => null,
+        'authorUsername' => null,
+        'observedAt' => inboxTime('11:00'),
+    ])]);
+
+    $message = InboxMessage::query()->sole();
+
+    expect($message->body)->toBe('Nice post')
+        ->and($message->platform_url)->toBe('https://bsky.app/profile/fan/post/c1')
+        ->and($message->author_platform_id)->toBe('did:plc:fan')
+        ->and($message->author_name)->toBe('Fan')
+        ->and($message->author_username)->toBe('fan.bsky.social');
+});
+
+test('a comment read again with another time keeps the time it was first stored with', function () {
+    UpsertInboxMessages::execute($this->account, [inboxIncoming('c1', at: inboxTime('10:00'))]);
+    UpsertInboxMessages::execute($this->account, [inboxIncoming('c1', at: inboxTime('12:00'))]);
+
+    expect(InboxMessage::query()->sole()->platform_created_at->equalTo(inboxTime('10:00')))->toBeTrue();
 });
