@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\SocialAccount\Platform;
 use App\Jobs\Inbox\HandleMetaWebhook;
@@ -178,3 +179,15 @@ test('a Page subscription keeps the fields the app already has there', function 
     'messenger keeps feed set by the Instagram page' => [Platform::Facebook, ['feed'], 'feed,mention,messages,message_echoes,message_reactions'],
     'instagram via facebook keeps the Page messages' => [Platform::InstagramFacebook, ['messages', 'message_echoes'], 'messages,message_echoes,feed'],
 ]);
+
+test('the webhook subscription leaves the message fields out while the Messages tab is off, even when DMs are granted', function () {
+    $graph = config('trypost.platforms.facebook.graph_api');
+    $page = SocialAccount::factory()->facebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
+    $page->update(['scopes' => [...$page->scopes, 'pages_messaging']]);
+    switchInboxOnlyOn(Platform::Facebook, InboxTab::Comments, InboxTab::Mentions);
+    Http::fake(["{$graph}/page-1/subscribed_apps" => Http::response(['success' => true])]);
+
+    (new SubscribeInboxWebhooks($page->id))->handle();
+
+    Http::assertSent(fn (Request $request) => $request->method() === 'POST' && str_contains($request->url(), 'page-1/subscribed_apps') && $request['subscribed_fields'] === 'feed,mention');
+});
