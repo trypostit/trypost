@@ -616,6 +616,15 @@ class SocialAccount extends Model
         return $this->hasMany(InboxConversation::class);
     }
 
+    public function authorName(): ?string
+    {
+        if (filled($this->display_name)) {
+            return $this->display_name;
+        }
+
+        return $this->username;
+    }
+
     /**
      * @param  Builder<self>  $query
      * @return Builder<self>

@@ -263,7 +263,7 @@ class MetaDirectMessages
             platformParentId: null,
             direction: MessageDirection::sentByChannel($isOutbound),
             authorPlatformId: $isOutbound ? (string) $account->platform_user_id : $participantId,
-            authorName: $isOutbound ? ($account->display_name ?: $account->username) : $name,
+            authorName: $isOutbound ? $account->authorName() : $name,
             authorUsername: $isOutbound ? $account->username : $username,
             authorAvatarUrl: $isOutbound ? null : $avatar,
             body: $text,

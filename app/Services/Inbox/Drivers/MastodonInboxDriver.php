@@ -24,7 +24,9 @@ use App\Support\Inbox\DeliveryAttempt;
 use App\Support\Inbox\NetworkTime;
 use App\Support\Inbox\RedactedError;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Throwable;
 
@@ -167,9 +169,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
                     continue;
                 }
 
-                $retryAt = $exception->isLimit()
-                    ? ($exception->retryAt ?? now()->addMinutes(self::RATE_LIMIT_WINDOW_MINUTES))
-                    : now()->addMinutes(self::TRANSIENT_RETRY_MINUTES);
+                $retryAt = self::retryAfter($exception);
                 $stoppedAt = $index;
 
                 break;
@@ -200,11 +200,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             }
         }
 
-        $backlog = $stoppedAt === null ? [] : $candidates->slice($stoppedAt)
-            ->reject(fn (string $id): bool => isset($handled[$id]))
-            ->take(self::MAX_BACKLOG)
-            ->values()
-            ->all();
+        $backlog = self::backlog($candidates, $stoppedAt, $handled);
 
         return new PollResult(
             messages: array_values($messages),
@@ -311,9 +307,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
                     continue;
                 }
 
-                $retryAt = $exception->isLimit()
-                    ? ($exception->retryAt ?? now()->addMinutes(self::RATE_LIMIT_WINDOW_MINUTES))
-                    : now()->addMinutes(self::TRANSIENT_RETRY_MINUTES);
+                $retryAt = self::retryAfter($exception);
                 $backlog[] = is_array($item) ? (string) data_get($item, 'id') : $item;
 
                 continue;
@@ -542,9 +536,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
                     continue;
                 }
 
-                $retryAt = $exception->isLimit()
-                    ? ($exception->retryAt ?? now()->addMinutes(self::RATE_LIMIT_WINDOW_MINUTES))
-                    : now()->addMinutes(self::TRANSIENT_RETRY_MINUTES);
+                $retryAt = self::retryAfter($exception);
 
                 break;
             } catch (ConnectionException $exception) {
@@ -889,5 +881,34 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
         $text = preg_replace(['/<br\s*\/?>/i', '/<\/p>\s*<p>/i'], ["\n", "\n\n"], $html) ?? $html;
 
         return trim(html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5));
+    }
+
+    private static function retryAfter(MastodonPublishException $exception): CarbonInterface
+    {
+        if (! $exception->isLimit()) {
+            return now()->addMinutes(self::TRANSIENT_RETRY_MINUTES);
+        }
+
+        return $exception->retryAt ?? now()->addMinutes(self::RATE_LIMIT_WINDOW_MINUTES);
+    }
+
+    /**
+     * The replies a poll stopped before, kept for the next one.
+     *
+     * @param  Collection<int, string>  $candidates
+     * @param  array<string, true>  $handled
+     * @return list<string>
+     */
+    private static function backlog(Collection $candidates, ?int $stoppedAt, array $handled): array
+    {
+        if (blank($stoppedAt)) {
+            return [];
+        }
+
+        return $candidates->slice($stoppedAt)
+            ->reject(fn (string $id): bool => Arr::has($handled, $id))
+            ->take(self::MAX_BACKLOG)
+            ->values()
+            ->all();
     }
 }

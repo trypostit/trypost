@@ -273,13 +273,13 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             kind: ConversationKind::Mention,
             subject: new IncomingSubject(
                 platformId: $rootUri,
-                text: data_get($root, 'record.text') ?? ($rootUri === $uri ? data_get($item, 'record.text') : null),
+                text: self::mentionSubjectText($root, $item, $rootUri === $uri),
                 media: collect((array) data_get($root, 'embed.images', []))->map(fn (array $image): array => ['type' => 'image', 'url' => (string) data_get($image, 'thumb')])->all(),
                 url: "{$webApp}/profile/{$rootHandle}/post/".basename($rootUri),
                 publishedAt: CarbonImmutable::parse((string) (data_get($root, 'indexedAt') ?: data_get($item, 'indexedAt'))),
                 remoteId: null,
                 meta: ['cid' => (string) (data_get($item, 'record.reply.root.cid') ?: data_get($item, 'cid'))],
-                participantName: data_get($root, 'author.displayName') ?: (data_get($item, 'author.displayName') ?: $authorHandle),
+                participantName: self::firstFilled([data_get($root, 'author.displayName'), data_get($item, 'author.displayName'), $authorHandle]),
                 participantUsername: $rootHandle,
                 participantAvatarUrl: data_get($root, 'author.avatar') ?? data_get($item, 'author.avatar'),
             ),
@@ -323,7 +323,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             platformParentId: (string) data_get($record, 'value.reply.parent.uri'),
             direction: MessageDirection::Outbound,
             authorPlatformId: $account->platform_user_id,
-            authorName: $account->display_name ?: $account->username,
+            authorName: $account->authorName(),
             authorUsername: $account->username,
             authorAvatarUrl: null,
             body: data_get($record, 'value.text'),
@@ -549,7 +549,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             platformParentId: null,
             direction: MessageDirection::sentByChannel($isOutbound),
             authorPlatformId: (string) data_get($message, 'sender.did'),
-            authorName: $isOutbound ? ($account->display_name ?: $account->username) : $name,
+            authorName: $isOutbound ? $account->authorName() : $name,
             authorUsername: $isOutbound ? $account->username : $handle,
             authorAvatarUrl: $isOutbound ? null : data_get($participant, 'avatar'),
             body: data_get($message, 'text'),
@@ -627,7 +627,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             platformParentId: $parentUri === $rootUri ? null : $parentUri,
             direction: MessageDirection::Outbound,
             authorPlatformId: $account->platform_user_id,
-            authorName: $account->display_name ?: $account->username,
+            authorName: $account->authorName(),
             authorUsername: $account->username,
             authorAvatarUrl: null,
             body: data_get($record, 'value.text'),
@@ -653,5 +653,28 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             remoteId: basename($rootUri),
             meta: ['cid' => $rootCid],
         );
+    }
+
+    /**
+     * The root post's own text; a mention that is itself the root carries it.
+     *
+     * @param  array<string, mixed>  $root
+     * @param  array<string, mixed>  $item
+     */
+    private static function mentionSubjectText(array $root, array $item, bool $isRoot): ?string
+    {
+        if (filled(data_get($root, 'record.text')) || ! $isRoot) {
+            return data_get($root, 'record.text');
+        }
+
+        return data_get($item, 'record.text');
+    }
+
+    /**
+     * @param  list<mixed>  $candidates
+     */
+    private static function firstFilled(array $candidates): ?string
+    {
+        return transform(collect($candidates)->first(fn (mixed $value): bool => filled($value)), fn (mixed $value): string => (string) $value);
     }
 }

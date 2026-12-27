@@ -258,7 +258,7 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsWithSocialTimeout
                 platformParentId: $name,
                 direction: MessageDirection::Outbound,
                 authorPlatformId: $account->platform_user_id,
-                authorName: $account->display_name ?: $account->username,
+                authorName: $account->authorName(),
                 authorUsername: null,
                 authorAvatarUrl: null,
                 body: data_get($review, 'reviewReply.comment'),

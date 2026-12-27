@@ -312,7 +312,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
             return new InboxWebhookEvents;
         }
 
-        $media = $commentId !== '' ? (array) data_get($body, 'mentioned_comment.media', []) : (array) data_get($body, 'mentioned_media', []);
+        $media = (array) data_get($body, self::mentionedMediaPath($commentId), []);
         $subject = $this->mentionSubject($mediaId, $media);
 
         if ($commentId === '') {
@@ -599,5 +599,14 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
         return filled($accountId)
             ? (string) data_get($comment, 'from.id') === $accountId
             : filled($account->username) && (data_get($comment, 'from.username') ?? data_get($comment, 'username')) === $account->username;
+    }
+
+    private static function mentionedMediaPath(string $commentId): string
+    {
+        if (blank($commentId)) {
+            return 'mentioned_media';
+        }
+
+        return 'mentioned_comment.media';
     }
 }

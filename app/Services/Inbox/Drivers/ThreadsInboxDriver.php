@@ -178,7 +178,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
         $graph = config('trypost.platforms.threads.graph_api');
         $resumed = json_decode((string) $cursor, true);
         $place = is_array($resumed) ? $resumed : [];
-        $watermark = filled($cursor) && blank($place) ? (int) $cursor : null;
+        $watermark = self::watermark($cursor, $place);
         $from = (int) data_get($place, 'since', max(self::MENTIONS_SINCE_MINIMUM, $watermark ?? $since->getTimestamp()));
         $until = (int) data_get($place, 'until', now()->getTimestamp());
         $newest = transform(data_get($place, 'newest', $watermark), fn (mixed $time): int => (int) $time);
@@ -360,7 +360,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
             kind: ConversationKind::Comment,
             subject: $subject,
             platformMessageId: (string) data_get($reply, 'id'),
-            platformParentId: filled($parentId) && $parentId !== $rootId ? $parentId : null,
+            platformParentId: self::parentBelowRoot($parentId, $rootId),
             direction: MessageDirection::sentByChannel($own),
             authorPlatformId: null,
             authorName: $username,
@@ -389,5 +389,28 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
             'NOT_HUSHED', 'UNHUSHED' => false,
             'COVERED', 'BLOCKED', 'RESTRICTED', null => null,
         };
+    }
+
+    /**
+     * A cursor that is not a resume place is the newest mention's time.
+     *
+     * @param  array<string, mixed>  $place
+     */
+    private static function watermark(?string $cursor, array $place): ?int
+    {
+        if (blank($cursor) || filled($place)) {
+            return null;
+        }
+
+        return (int) $cursor;
+    }
+
+    private static function parentBelowRoot(string $parentId, string $rootId): ?string
+    {
+        if (blank($parentId) || $parentId === $rootId) {
+            return null;
+        }
+
+        return $parentId;
     }
 }

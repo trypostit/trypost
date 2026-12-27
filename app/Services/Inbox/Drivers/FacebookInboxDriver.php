@@ -167,7 +167,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
             $account,
             $this->webhookSubject($postId),
             [...$value, 'id' => $commentId, 'from' => [...(array) data_get($value, 'from', []), 'picture' => ['data' => ['url' => $picture]]]],
-            filled($parentId) && $parentId !== $postId ? (string) $parentId : null,
+            self::parentBelowPost((string) $parentId, $postId),
             null,
         )]);
     }
@@ -446,7 +446,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
     private function toCommentMention(SocialAccount $account, IncomingSubject $subject, array $comment, string $postId): IncomingMessage
     {
         $parentId = (string) data_get($comment, 'parent.id');
-        $topLevelCommentId = $parentId !== '' && ! self::sameObject($parentId, $postId) ? $parentId : null;
+        $topLevelCommentId = self::commentParent($parentId, $postId);
 
         return $this->toMessage($account, $subject, $comment, $topLevelCommentId, data_get($comment, 'permalink_url'), ConversationKind::Mention, array_filter([
             'post_id' => $postId,
@@ -545,5 +545,23 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         }
 
         return NetworkTime::parseOrNow($value);
+    }
+
+    private static function parentBelowPost(string $parentId, string $postId): ?string
+    {
+        if (blank($parentId) || $parentId === $postId) {
+            return null;
+        }
+
+        return $parentId;
+    }
+
+    private static function commentParent(string $parentId, string $postId): ?string
+    {
+        if (blank($parentId) || self::sameObject($parentId, $postId)) {
+            return null;
+        }
+
+        return $parentId;
     }
 }
