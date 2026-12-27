@@ -5,11 +5,14 @@ declare(strict_types=1);
 use App\Actions\Inbox\ReplyToInboxMessage;
 use App\Actions\Inbox\UpsertInboxMessage;
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\DeliveryError;
+use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReviewReplyState;
 use App\Enums\SocialAccount\Status;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\GoogleBusinessPublishException;
+use App\Jobs\Inbox\SendInboxReply;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
@@ -282,4 +285,188 @@ test('a pending reply on an older review is decided by the review list, even whe
     expect($reply->fresh()->review_reply_state)->toBe(ReviewReplyState::Approved)
         ->and($reply->fresh()->removed_at)->toBeNull();
     Http::assertNotSent(fn (Request $request): bool => str_ends_with($request->url(), '/reviews/r1'));
+});
+
+test('a 401 that a live verify fixes reads the reviews with the verified token', function () {
+    $this->mock(ConnectionVerifier::class)->shouldReceive('verify')->once()->andReturnUsing(function (SocialAccount $account): bool {
+        $account->forceFill(['access_token' => 'verified-token'])->save();
+
+        return true;
+    });
+    Http::fake(["{$this->api}/{$this->location}/reviews*" => Http::sequence()
+        ->push(['error' => ['code' => 401, 'status' => 'UNAUTHENTICATED']], 401)
+        ->push(['reviews' => [googleReview('r1', inboxTime('10:00')->toIso8601ZuluString())]])]);
+
+    $result = app(GoogleBusinessInboxDriver::class)->poll($this->account, ConversationKind::Review, inboxDay(-4)->toIso8601ZuluString(), $this->since);
+
+    expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(["{$this->location}/reviews/r1"]);
+    Http::assertSentCount(2);
+    Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization', 'Bearer verified-token'));
+});
+
+test('a reply refused with a 401 that a live verify fixes is put once more with the verified token', function () {
+    $this->mock(ConnectionVerifier::class)->shouldReceive('verify')->once()->andReturnUsing(function (SocialAccount $account): bool {
+        $account->forceFill(['access_token' => 'verified-token'])->save();
+
+        return true;
+    });
+    $review = pendingGoogleReply($this->account, 'r1')->parent;
+    Http::fake(["{$this->api}/{$this->location}/reviews/r1/reply" => Http::sequence()
+        ->push(['error' => ['code' => 401, 'status' => 'UNAUTHENTICATED']], 401)
+        ->push(['comment' => 'Thanks!', 'updateTime' => inboxTime('12:00')->toIso8601ZuluString(), 'reviewReplyState' => 'PENDING'])]);
+
+    $sent = app(GoogleBusinessInboxDriver::class)->reply($this->account, $review, 'Thanks!');
+
+    expect($sent->platformMessageId)->toBe("{$this->location}/reviews/r1/reply");
+    Http::assertSentCount(2);
+    Http::assertSent(fn (Request $request): bool => $request->method() === 'PUT' && $request->hasHeader('Authorization', 'Bearer verified-token'));
+});
+
+test('a rate limit on a pending reply recheck fails the poll', function () {
+    pendingGoogleReply($this->account, 'r1');
+    Http::fake([
+        "{$this->api}/{$this->location}/reviews/r1" => Http::response(['error' => ['code' => 429, 'status' => 'RESOURCE_EXHAUSTED']], 429),
+        "{$this->api}/{$this->location}/reviews*" => Http::response(['reviews' => []]),
+    ]);
+    Exceptions::fake();
+
+    try {
+        app(GoogleBusinessInboxDriver::class)->poll($this->account, ConversationKind::Review, inboxDay(-4)->toIso8601ZuluString(), $this->since);
+        $this->fail('Expected the rate limit to fail the poll.');
+    } catch (GoogleBusinessPublishException $exception) {
+        expect($exception->isLimit())->toBeTrue();
+    }
+
+    Exceptions::assertNothingReported();
+});
+
+test('the review list is read page after page until a page reaches the watermark', function () {
+    Http::fake(["{$this->api}/{$this->location}/reviews*" => Http::sequence()
+        ->push(['reviews' => [googleReview('r3', inboxTime('12:00')->toIso8601ZuluString())], 'nextPageToken' => 'p2'])
+        ->push(['reviews' => [googleReview('r2', inboxTime('11:00')->toIso8601ZuluString()), googleReview('r1', inboxDay(-6)->toIso8601ZuluString())], 'nextPageToken' => 'p3'])]);
+
+    $result = app(GoogleBusinessInboxDriver::class)->poll($this->account, ConversationKind::Review, inboxDay(-4)->toIso8601ZuluString(), $this->since);
+
+    expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(["{$this->location}/reviews/r3", "{$this->location}/reviews/r2"])
+        ->and($result->cursor)->toBe(inboxTime('12:00')->toIso8601ZuluString());
+    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), 'pageToken=p2'));
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'pageToken=p3'));
+});
+
+test('a reply Google refuses fails and can be sent again', function (int $status, string $reason) {
+    Queue::fake();
+    switchInbox(true);
+    $account = SocialAccount::factory()->googleBusiness()->withInboxScopes()->create(['token_expires_at' => now()->addHour()]);
+    $review = pendingGoogleReply($account, 'r1')->parent;
+    Http::fake(["{$this->api}/{$this->location}/reviews/r1/reply" => Http::response(['error' => ['code' => $status, 'status' => $reason]], $status)]);
+    Exceptions::fake();
+    $reply = ReplyToInboxMessage::execute($review, $account->workspace->owner, 'Thanks!');
+
+    (new SendInboxReply($reply->id))->handle();
+
+    expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::ReplyFailed)
+        ->and($reply->fresh()->canRetry())->toBeTrue();
+})->with([
+    'review gone' => [404, 'NOT_FOUND'],
+    'precondition' => [400, 'FAILED_PRECONDITION'],
+    'rate limited' => [429, 'RESOURCE_EXHAUSTED'],
+]);
+
+test('a reply to the review own reply is put on the review', function () {
+    $reply = pendingGoogleReply($this->account, 'r1');
+    Http::fake(["{$this->api}/*" => Http::response(['comment' => 'Thanks again', 'updateTime' => inboxTime('12:00')->toIso8601ZuluString()])]);
+
+    $sent = app(GoogleBusinessInboxDriver::class)->reply($this->account, $reply, 'Thanks again');
+
+    expect($sent->platformMessageId)->toBe("{$this->location}/reviews/r1/reply");
+    Http::assertSent(fn (Request $request): bool => $request->url() === "{$this->api}/{$this->location}/reviews/r1/reply");
+});
+
+test('a channel without a location cannot be polled', function () {
+    $this->account->update(['meta' => []]);
+    Http::fake();
+
+    expect(fn () => app(GoogleBusinessInboxDriver::class)->poll($this->account, ConversationKind::Review, null, $this->since))
+        ->toThrow(PlatformUnavailableException::class);
+    Http::assertNothingSent();
+});
+
+test('an expired token is refreshed before the reviews are read', function () {
+    $this->account->update(['token_expires_at' => now()->subMinute()]);
+    $this->mock(ConnectionVerifier::class)->shouldReceive('refreshToken')->atLeast()->once()->andReturnUsing(function (SocialAccount $account): bool {
+        $account->forceFill(['access_token' => 'refreshed-token', 'token_expires_at' => now()->addHour()])->save();
+
+        return true;
+    });
+    Http::fake(["{$this->api}/*" => Http::response(['reviews' => []])]);
+
+    app(GoogleBusinessInboxDriver::class)->poll($this->account, ConversationKind::Review, null, $this->since);
+
+    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/reviews') && $request->hasHeader('Authorization', 'Bearer refreshed-token'));
+    Http::assertNotSent(fn (Request $request): bool => ! $request->hasHeader('Authorization', 'Bearer refreshed-token'));
+});
+
+test('review media keeps a video with its thumbnail, an image by its thumbnail, and drops an item without one', function () {
+    $review = googleReview('r1', inboxTime('10:00')->toIso8601ZuluString());
+    $review['reviewMediaItems'] = [
+        ['thumbnailUrl' => 'https://lh3.example/video-thumb.jpg', 'videoUrl' => 'https://video.example/clip.mp4'],
+        ['thumbnailUrl' => 'https://lh3.example/photo.jpg', 'googleUrl' => 'https://photos.example/photo'],
+        ['googleUrl' => 'https://photos.example/no-thumb'],
+    ];
+    Http::fake(["{$this->api}/*" => Http::response(['reviews' => [$review]])]);
+
+    $result = app(GoogleBusinessInboxDriver::class)->poll($this->account, ConversationKind::Review, null, $this->since);
+
+    expect($result->messages[0]->subject->media)->toBe([
+        ['type' => 'video', 'url' => 'https://video.example/clip.mp4', 'thumbnail_url' => 'https://lh3.example/video-thumb.jpg'],
+        ['type' => 'image', 'url' => 'https://lh3.example/photo.jpg'],
+    ]);
+});
+
+test('a review without its own link or reply dates falls back to the place link, the review time and approved', function () {
+    $this->account->update(['meta' => [...$this->account->meta, 'maps_uri' => 'https://maps.google.com/?cid=1']]);
+    $review = googleReview('r1', inboxTime('10:00')->toIso8601ZuluString(), ['comment' => 'Thanks']);
+    unset($review['reviewReplyUrl']);
+    Http::fake(["{$this->api}/*" => Http::response(['reviews' => [$review]])]);
+
+    $result = app(GoogleBusinessInboxDriver::class)->poll($this->account, ConversationKind::Review, null, $this->since);
+
+    expect($result->messages[0]->subject->url)->toBe('https://maps.google.com/?cid=1')
+        ->and($result->messages[1]->platformCreatedAt->equalTo(inboxTime('10:00')))->toBeTrue()
+        ->and($result->messages[1]->reviewReplyState)->toBe(ReviewReplyState::Approved);
+});
+
+test('a sent reply Google answers without a state or time is pending as of now', function () {
+    $this->freezeSecond();
+    $review = pendingGoogleReply($this->account, 'r1')->parent;
+    Http::fake(["{$this->api}/*" => Http::response(['comment' => 'Thanks!'])]);
+
+    $sent = app(GoogleBusinessInboxDriver::class)->reply($this->account, $review, 'Thanks!');
+
+    expect($sent->reviewReplyState)->toBe(ReviewReplyState::Pending)
+        ->and($sent->platformCreatedAt->equalTo(now()))->toBeTrue();
+});
+
+test('a pending reply whose review this poll already read is not read again and the review comes once', function () {
+    pendingGoogleReply($this->account, 'r1');
+    Http::fake(["{$this->api}/{$this->location}/reviews*" => Http::response(['reviews' => [googleReview('r1', inboxTime('10:00')->toIso8601ZuluString(), ['comment' => 'Thanks', 'reviewReplyState' => 'APPROVED'])]])]);
+
+    $result = app(GoogleBusinessInboxDriver::class)->poll($this->account, ConversationKind::Review, inboxDay(-4)->toIso8601ZuluString(), $this->since);
+
+    expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(["{$this->location}/reviews/r1", "{$this->location}/reviews/r1/reply"]);
+    Http::assertSentCount(1);
+});
+
+test('a poll that only rechecks older pending reviews never moves the cursor back', function () {
+    pendingGoogleReply($this->account, 'r1');
+    Http::fake([
+        "{$this->api}/{$this->location}/reviews/r1" => Http::response(googleReview('r1', inboxDay(-15)->toIso8601ZuluString(), ['comment' => 'Thanks', 'reviewReplyState' => 'APPROVED'])),
+        "{$this->api}/{$this->location}/reviews*" => Http::response(['reviews' => []]),
+    ]);
+
+    $result = app(GoogleBusinessInboxDriver::class)->poll($this->account, ConversationKind::Review, inboxDay(-4)->toIso8601ZuluString(), $this->since);
+
+    expect($result->cursor)->toBe(inboxDay(-4)->toIso8601ZuluString())
+        ->and(collect($result->messages)->pluck('platformMessageId')->all())->toContain("{$this->location}/reviews/r1/reply");
 });
