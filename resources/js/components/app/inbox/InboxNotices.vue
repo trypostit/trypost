@@ -26,19 +26,19 @@ const dismiss = (channel: InboxChannel, error: InboxSyncError): void => {
             v-for="channel in withoutAccess"
             :key="channel.id"
             :channel="channel"
-            :tab="tab"
+            :reason="tab"
         />
         <InboxReconnectBanner
             v-for="channel in withoutMentionAccess"
             :key="`mentions-${channel.id}`"
             :channel="channel"
-            mentions
+            reason="mentions"
         />
         <InboxReconnectBanner
             v-for="channel in withoutMessageAccess"
             :key="`messages-${channel.id}`"
             :channel="channel"
-            messages
+            reason="message_access"
         />
         <InboxSyncErrorBanner
             v-for="{ channel, error } in syncErrors"

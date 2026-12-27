@@ -12,17 +12,13 @@ import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDial
 import { openPostComposer } from '@/composables/app/useGlobalPostComposer';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { blank, filled } from '@/lib/helpers';
-import type { InboxChannel } from '@/types/app/inbox';
+import type { InboxChannel, InboxTab } from '@/types/app/inbox';
 
-const props = withDefaults(
-    defineProps<{
-        channels: InboxChannel[];
-        backfillDays: number;
-        mentions?: boolean;
-        messages?: boolean;
-    }>(),
-    { mentions: false, messages: false },
-);
+const props = defineProps<{
+    channels: InboxChannel[];
+    backfillDays: number;
+    tab: InboxTab;
+}>();
 
 /**
  * Comments on channels that only have reviews (Google Business Profile):
@@ -37,7 +33,7 @@ const hasOnlyReviews = (channel: InboxChannel): boolean => {
 };
 
 const isReviewsOnly = computed((): boolean => {
-    if (props.mentions || props.messages) {
+    if (props.tab !== 'comments') {
         return false;
     }
 
@@ -50,7 +46,7 @@ const isReviewsOnly = computed((): boolean => {
 
 /** The copy of the tab the state stands for: comments, reviews, mentions or messages. */
 const copyKeys = computed(() => {
-    if (props.messages) {
+    if (props.tab === 'messages') {
         return {
             title: 'inbox.direct.listening_title',
             description: 'inbox.direct.listening_description',
@@ -66,7 +62,7 @@ const copyKeys = computed(() => {
         };
     }
 
-    if (props.mentions) {
+    if (props.tab === 'mentions') {
         return {
             title: 'inbox.mentions.listening_title',
             description: 'inbox.mentions.listening_description',
@@ -105,11 +101,11 @@ const isListened = (channel: InboxChannel): boolean => {
         return false;
     }
 
-    if (props.mentions && !listensForMentions(channel)) {
+    if (props.tab === 'mentions' && !listensForMentions(channel)) {
         return false;
     }
 
-    if (props.messages && !listensForMessages(channel)) {
+    if (props.tab === 'messages' && !listensForMessages(channel)) {
         return false;
     }
 

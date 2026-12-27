@@ -7,29 +7,16 @@ import { Button } from '@/components/ui/button';
 import { useNetworkConnect } from '@/composables/app/useNetworkConnect';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { inboxChannelName } from '@/lib/app/inbox/channels';
-import type { InboxChannel, InboxTab } from '@/types/app/inbox';
+import type { InboxChannel, InboxReconnectReason } from '@/types/app/inbox';
 import type { AvailablePlatform } from '@/types/app/social-account';
 import { Platform } from '@/types/platform';
 
-const props = withDefaults(
-    defineProps<{
-        channel: InboxChannel;
-        mentions?: boolean;
-        messages?: boolean;
-        tab?: InboxTab;
-    }>(),
-    { mentions: false, messages: false, tab: 'comments' },
-);
+const props = defineProps<{
+    channel: InboxChannel;
+    reason: InboxReconnectReason;
+}>();
 
 const channelName = computed(() => inboxChannelName(props.channel));
-
-const isMentionsTab = computed((): boolean => {
-    if (props.mentions) {
-        return true;
-    }
-
-    return props.tab === 'mentions';
-});
 
 const messagesDescriptionKey = computed((): string => {
     if (props.channel.platform === Platform.Bluesky) {
@@ -39,30 +26,41 @@ const messagesDescriptionKey = computed((): string => {
     return 'inbox.reconnect.messages_description';
 });
 
-/** A channel that lost access says what the open tab cannot show. */
-const titleKey = computed(() => {
-    if (props.messages) {
+const titleKey = computed((): string => {
+    if (props.reason === 'message_access') {
         return 'inbox.reconnect.messages_title';
     }
 
-    if (isMentionsTab.value) {
+    if (props.reason === 'mentions') {
         return 'inbox.mentions.reconnect_title';
     }
 
     return 'inbox.reconnect.title';
 });
 
-/** What reconnecting brings back on the open tab, said to the admin who can do it. */
-const descriptionKey = computed(() => {
-    if (isMentionsTab.value) {
+/** What reconnecting brings back, said to the admin who can do it. */
+const descriptionKey = computed((): string => {
+    if (props.reason === 'message_access') {
+        return messagesDescriptionKey.value;
+    }
+
+    if (props.reason === 'mentions') {
         return 'inbox.mentions.reconnect_description';
     }
 
-    if (props.tab === 'messages') {
+    if (props.reason === 'messages') {
         return 'inbox.reconnect.description_messages';
     }
 
     return 'inbox.reconnect.description';
+});
+
+const descriptionTestId = computed((): string => {
+    if (props.reason === 'message_access') {
+        return `inbox-reconnect-messages-${props.channel.id}`;
+    }
+
+    return `inbox-reconnect-description-${props.channel.id}`;
 });
 
 const page = usePage();
@@ -85,18 +83,7 @@ const reconnectChannel = (): void => {
             {{ $t(titleKey, { name: channelName }) }}
         </p>
         <template v-if="canManageAccounts">
-            <p
-                v-if="messages"
-                class="text-muted-foreground"
-                :data-testid="`inbox-reconnect-messages-${channel.id}`"
-            >
-                {{ $t(messagesDescriptionKey) }}
-            </p>
-            <p
-                v-else
-                class="text-muted-foreground"
-                :data-testid="`inbox-reconnect-description-${channel.id}`"
-            >
+            <p class="text-muted-foreground" :data-testid="descriptionTestId">
                 {{ $t(descriptionKey) }}
             </p>
         </template>

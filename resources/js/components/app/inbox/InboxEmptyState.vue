@@ -7,15 +7,15 @@ import InboxEmptyIllustration from '@/components/app/inbox/InboxEmptyIllustratio
 import { Button } from '@/components/ui/button';
 import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDialog';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
+import type { InboxTab } from '@/types/app/inbox';
 
 const props = withDefaults(
     defineProps<{
         filtered: boolean;
-        mentions?: boolean;
-        messages?: boolean;
+        tab?: InboxTab;
         resettable?: boolean;
     }>(),
-    { mentions: false, messages: false, resettable: false },
+    { tab: 'comments', resettable: false },
 );
 
 const emit = defineEmits<{
@@ -30,11 +30,11 @@ const { canManageAccounts } = useWorkspaceAbilities();
 const { open: openConnectDialog } = useConnectChannelDialog();
 
 const filteredTitleKey = computed((): string => {
-    if (props.messages) {
+    if (props.tab === 'messages') {
         return 'inbox.direct.filtered_title';
     }
 
-    if (props.mentions) {
+    if (props.tab === 'mentions') {
         return 'inbox.mentions.filtered_title';
     }
 
