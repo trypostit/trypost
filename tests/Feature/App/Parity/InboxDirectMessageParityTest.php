@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Inbox\UpsertInboxMessage;
+use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
 use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Inbox\ListInboxConversationsTool;
@@ -10,6 +11,7 @@ use App\Mcp\Tools\Inbox\SendInboxDirectMessageTool;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
+use App\Support\ChannelPermissions;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
@@ -76,4 +78,17 @@ test('the three surfaces refuse a conversation the person never wrote in', funct
     TryPostServer::actingAs($this->user)->tool(SendInboxDirectMessageTool::class, ['conversation_id' => $echoOnly->id, 'text' => 'Hi'])->assertHasErrors();
 
     expect(InboxMessage::query()->where('direction', 'outbound')->count())->toBe(1);
+});
+
+test('the three surfaces refuse a message on a channel that lost its direct message scopes', function () {
+    $account = $this->dm->socialAccount;
+    $account->update(['scopes' => ChannelPermissions::firstAlternatives(ChannelPermissions::inboxScopes($account->platform, InboxTab::Comments))]);
+
+    $this->actingAs($this->user)->post(route('app.inbox.conversations.messages.store', $this->dm), ['text' => 'Hi'])->assertForbidden();
+    auth()->forgetGuards();
+    $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.conversations.messages.store', $this->dm), ['text' => 'Hi'])->assertForbidden();
+    auth()->forgetGuards();
+    TryPostServer::actingAs($this->user)->tool(SendInboxDirectMessageTool::class, ['conversation_id' => $this->dm->id, 'text' => 'Hi'])->assertHasErrors();
+
+    expect(InboxMessage::query()->where('direction', 'outbound')->exists())->toBeFalse();
 });

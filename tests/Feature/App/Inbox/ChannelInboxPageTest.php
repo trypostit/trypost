@@ -125,3 +125,17 @@ test('a channel inbox never opens a conversation or post of another channel', fu
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->where('conversation.id', $this->conversation->id));
 })->with(['thread_conversation', 'post']);
+
+test('a mention or review opened on its channel inbox goes to that channel list view', function (string $network, ConversationKind $kind, array $query) {
+    $channel = match ($network) {
+        'bluesky' => $this->channel,
+        'google business' => SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->workspace->id]),
+    };
+    $conversation = InboxConversation::factory()->create(['social_account_id' => $channel->id, 'kind' => $kind]);
+
+    $this->actingAs($this->user)->get(route('app.channels.inbox.conversations', [$channel, $conversation]))
+        ->assertRedirect(route('app.channels.inbox.messages', [$channel, ...$query, 'status' => 'all']));
+})->with([
+    'mention' => ['bluesky', ConversationKind::Mention, ['tab' => 'mentions']],
+    'review' => ['google business', ConversationKind::Review, []],
+]);

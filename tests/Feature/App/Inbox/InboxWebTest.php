@@ -7,6 +7,7 @@ use App\Actions\Inbox\RecountInboxConversation;
 use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryStatus;
+use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\InboxView;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\SocialAccount\Platform;
@@ -525,6 +526,40 @@ test('the next page of a post comments keeps to the post it was opened on', func
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('conversationThreads.data', 1)
             ->where('conversationThreads.data.0.id', $second->id));
+});
+
+test('the next page of comments never opens a conversation of another workspace or of another tab', function (string $which) {
+    $named = match ($which) {
+        'another workspace' => InboxConversation::factory()->create(),
+        'a direct message' => InboxConversation::factory()->create(['social_account_id' => $this->conversation->social_account_id, 'kind' => ConversationKind::DirectMessage]),
+    };
+    $foreign = InboxMessage::factory()->for($named, 'conversation')->create();
+
+    $this->actingAs($this->user)
+        ->get(route('app.inbox.index', ['thread_conversation' => $named->id]))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('conversation.id', $this->conversation->id)
+            ->where('conversationThreads.data', fn ($threads): bool => ! collect($threads)->pluck('id')->contains($foreign->id)));
+})->with(['another workspace', 'a direct message']);
+
+test('the Messages tab without a channel that reads direct messages goes back to the comments', function () {
+    switchInboxOnlyOn(Platform::Bluesky, InboxTab::Comments, InboxTab::Mentions);
+
+    $this->actingAs($this->user)
+        ->get(route('app.inbox.index', ['tab' => 'messages', 'thread_conversation' => $this->conversation->id, 'dm_page' => 2, 'status' => 'all']))
+        ->assertRedirect(route('app.inbox.index', ['status' => 'all']));
+});
+
+test('a conversation whose kind is turned off for its network is a 404', function () {
+    switchInboxOnlyOn(Platform::Bluesky, InboxTab::Comments);
+    $mention = InboxConversation::factory()->create(['social_account_id' => $this->conversation->social_account_id, 'kind' => ConversationKind::Mention]);
+    $direct = InboxConversation::factory()->create(['social_account_id' => $this->conversation->social_account_id, 'kind' => ConversationKind::DirectMessage]);
+
+    $this->actingAs($this->user)->get(route('app.inbox.conversations.show', $mention))->assertNotFound();
+    $this->actingAs($this->user)->post(route('app.inbox.conversations.messages.store', $direct), ['text' => 'Hi'])->assertNotFound();
+
+    expect(InboxMessage::query()->where('inbox_conversation_id', $direct->id)->exists())->toBeFalse();
 });
 
 test('reading the post comments again around a comment returns the page that holds it', function () {
