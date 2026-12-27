@@ -16,8 +16,31 @@ export const SAVED_REPLY_VARIABLES = ['name', 'first_name', 'username'] as const
 
 export type SavedReplyVariable = (typeof SAVED_REPLY_VARIABLES)[number];
 
-const stripAt = (username: string | null): string =>
-    (username ?? '').trim().replace(/^@+/, '');
+import { filled } from '@/lib/helpers';
+
+const stripAt = (username: string | null): string => {
+    if (!filled(username)) {
+        return '';
+    }
+
+    return username.trim().replace(/^@+/, '');
+};
+
+const trimmedName = (name: string | null): string => {
+    if (!filled(name)) {
+        return '';
+    }
+
+    return name.trim();
+};
+
+const orUsername = (value: string, username: string): string => {
+    if (filled(value)) {
+        return value;
+    }
+
+    return username;
+};
 
 /**
  * The value each variable takes for the person being answered: the full
@@ -28,11 +51,11 @@ export const savedReplyValues = (
     person: SavedReplyPerson,
 ): Record<SavedReplyVariable, string> => {
     const username = stripAt(person.username);
-    const name = (person.name ?? '').trim();
+    const name = trimmedName(person.name);
 
     return {
-        name: name || username,
-        first_name: name.split(/\s+/)[0] || username,
+        name: orUsername(name, username),
+        first_name: orUsername(name.split(/\s+/)[0] ?? '', username),
         username,
     };
 };

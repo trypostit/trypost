@@ -2,11 +2,20 @@ import { router } from '@inertiajs/vue3';
 import { reactive } from 'vue';
 
 import { inboxWriteOptions } from '@/lib/app/inbox';
+import { filled } from '@/lib/helpers';
 import { store as storeMessage } from '@/routes/app/inbox/conversations/messages';
 
 const drafts = reactive<Record<string, string>>({});
 const sending = reactive<Record<string, boolean>>({});
 const errors = reactive<Record<string, string | undefined>>({});
+
+const messageError = (validation: Record<string, string>): string | undefined => {
+    if (filled(validation.text)) {
+        return validation.text;
+    }
+
+    return validation.conversation;
+};
 
 /**
  * Message drafts live here, keyed by the conversation, so a real-time reload
@@ -42,7 +51,7 @@ export const useInboxDirectMessages = () => {
                     onSent?.();
                 },
                 onError: (validation) => {
-                    errors[conversationId] = validation.text ?? validation.conversation;
+                    errors[conversationId] = messageError(validation);
                 },
                 onFinish: () => {
                     sending[conversationId] = false;
