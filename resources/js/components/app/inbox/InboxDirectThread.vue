@@ -223,7 +223,11 @@ const showsComposerBar = computed((): boolean => {
         return false;
     }
 
-    return windowState.value !== 'unavailable' || filled(reconnectChannel.value);
+    if (windowState.value !== 'unavailable') {
+        return true;
+    }
+
+    return filled(reconnectChannel.value);
 });
 
 const DEFAULT_WINDOW_HOURS = 24;
@@ -237,6 +241,15 @@ const windowHours = computed((): number => {
 
     return Math.round(dayjs(endsAt).diff(dayjs(lastInboundAt), 'hour'));
 });
+
+type Translate = (key: string, replacements?: Record<string, string>) => string;
+type TranslateChoice = (key: string, count: number, replacements?: Record<string, string>) => string;
+
+const windowCopy = (key: string, translate: Translate, translateChoice: TranslateChoice): string => {
+    const window = translateChoice('inbox.errors.window_hours', windowHours.value, { count: String(windowHours.value) });
+
+    return translate(key, { network: networkLabel.value, window });
+};
 
 const canRetryMessage = (message: InboxMessage): boolean => {
     if (!props.canReply) {
@@ -326,7 +339,7 @@ onMounted(scrollToBottom);
                 ring="card"
             />
             <div class="flex min-w-0 flex-1 flex-col">
-                <span class="truncate text-base leading-6 font-semibold text-foreground" data-testid="inbox-dm-participant">{{
+                <span class="truncate text-base leading-6 font-emphasis text-foreground" data-testid="inbox-dm-participant">{{
                     participantName
                 }}</span>
                 <span class="flex min-w-0 items-center gap-1.5 text-sm leading-5 text-muted-foreground">
@@ -392,7 +405,7 @@ onMounted(scrollToBottom);
             >
                 <div id="inbox-dm-message-items" ref="items" class="flex flex-col gap-3 px-4 py-4 md:px-6">
                     <template v-for="group in days" :key="group.day">
-                        <p class="text-center text-xs leading-[18px] text-muted-foreground" role="separator">
+                        <p class="text-center text-xs leading-4.5 text-muted-foreground" role="separator">
                             {{ group.label }}
                         </p>
                         <InboxDirectBubble
@@ -425,32 +438,22 @@ onMounted(scrollToBottom);
                 data-testid="inbox-dm-window"
                 data-state="closed"
             >
-                <p class="text-sm leading-[21px] font-medium text-foreground">
+                <p class="text-sm font-medium text-foreground">
                     {{ $t('inbox.direct.window_closed_title', { person }) }}
                 </p>
-                <p class="text-sm leading-[21px] text-muted-foreground">
-                    {{
-                        $t('inbox.direct.window_closed_description', {
-                            network: networkLabel,
-                            window: $tChoice('inbox.errors.window_hours', windowHours, { count: String(windowHours) }),
-                        })
-                    }}
+                <p class="text-sm text-muted-foreground">
+                    {{ windowCopy('inbox.direct.window_closed_description', $t, $tChoice) }}
                 </p>
             </div>
             <InboxReplyReconnect v-else-if="reconnectChannel" :channel="reconnectChannel" />
             <template v-else-if="showsComposer">
                 <InboxTooltip
                     v-if="isWindowOpen"
-                    :label="
-                        $t('inbox.direct.window_tooltip', {
-                            network: networkLabel,
-                            window: $tChoice('inbox.errors.window_hours', windowHours, { count: String(windowHours) }),
-                        })
-                    "
+                    :label="windowCopy('inbox.direct.window_tooltip', $t, $tChoice)"
                     side="top"
                 >
                     <p
-                        class="ms-10 inline-flex w-fit items-center gap-1 text-xs leading-[18px] text-muted-foreground"
+                        class="ms-10 inline-flex w-fit items-center gap-1 text-xs leading-4.5 text-muted-foreground"
                         tabindex="0"
                         data-testid="inbox-dm-window"
                         data-state="open"
