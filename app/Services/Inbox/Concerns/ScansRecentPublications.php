@@ -8,6 +8,7 @@ use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
+use App\Dto\Inbox\RecentPublicationsCursor;
 use App\Enums\Analytics\PublicationContentType;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Exceptions\PlatformUnavailableException;
@@ -33,18 +34,18 @@ trait ScansRecentPublications
      */
     protected function scanPublications(SocialAccount $account, ?string $cursor, CarbonImmutable $since, Closure $read): InboxSyncRead
     {
-        $pending = self::publicationsAfter($this->recentPublications($account, $since), (string) data_get(json_decode((string) $cursor, true), 'resume_after'));
+        $pending = self::publicationsAfter($this->recentPublications($account, $since), RecentPublicationsCursor::from($cursor));
         $messages = [];
 
         foreach ($pending as $index => $publication) {
             $messages = [...$messages, ...$read($publication)];
 
             if ($index < $pending->count() - 1 && app(InboxSyncBudget::class)->isExhausted()) {
-                return new InboxSyncRead($messages, (string) json_encode(['resume_after' => $publication->providerPostId]), isPartial: true);
+                return new InboxSyncRead($messages, RecentPublicationsCursor::resumeAfter($publication->providerPostId)->toString(), isPartial: true);
             }
         }
 
-        return new InboxSyncRead($messages, now()->toIso8601String());
+        return new InboxSyncRead($messages, RecentPublicationsCursor::caughtUp(CarbonImmutable::now())->toString());
     }
 
     /**
@@ -54,9 +55,13 @@ trait ScansRecentPublications
      * @param  list<DiscoveredPublication>  $publications
      * @return Collection<int, DiscoveredPublication>
      */
-    private static function publicationsAfter(array $publications, string $resumeAfter): Collection
+    private static function publicationsAfter(array $publications, RecentPublicationsCursor $cursor): Collection
     {
-        $position = collect($publications)->search(fn (DiscoveredPublication $publication): bool => $publication->providerPostId === $resumeAfter);
+        if (blank($cursor->resumeAfter)) {
+            return collect($publications)->values();
+        }
+
+        $position = collect($publications)->search(fn (DiscoveredPublication $publication): bool => $publication->providerPostId === $cursor->resumeAfter);
 
         if ($position === false) {
             return collect($publications)->values();

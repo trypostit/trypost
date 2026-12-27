@@ -10,6 +10,7 @@ use App\Dto\Inbox\InboxWebhookEvents;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\SentMessage;
+use App\Dto\Inbox\ThreadsMentionsCursor;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
@@ -177,20 +178,17 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
     private function pollMentions(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
         $graph = config('trypost.platforms.threads.graph_api');
-        $resumed = json_decode((string) $cursor, true);
-        $place = is_array($resumed) ? $resumed : [];
-        $watermark = self::watermark($cursor, $place);
-        $from = (int) data_get($place, 'since', max(self::MENTIONS_SINCE_MINIMUM, $watermark ?? $since->getTimestamp()));
-        $until = (int) data_get($place, 'until', now()->getTimestamp());
-        $newest = transform(data_get($place, 'newest', $watermark), fn (mixed $time): int => (int) $time);
-        $after = data_get($place, 'after');
+        $place = ThreadsMentionsCursor::from($cursor, $since);
+        $from = max(self::MENTIONS_SINCE_MINIMUM, $place->since);
+        $newest = max(self::MENTIONS_SINCE_MINIMUM, $place->newest);
+        $after = $place->after;
         $messages = [];
 
         for ($page = 0; $page < self::MAX_MENTION_PAGES; $page++) {
             $body = $this->graphGet($account, "{$graph}/{$account->platform_user_id}/mentions", [
                 'fields' => self::MENTION_FIELDS,
                 'since' => $from,
-                'until' => $until,
+                'until' => $place->until,
                 'after' => $after,
             ]);
             $items = (array) data_get($body, 'data', []);
@@ -198,7 +196,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
             foreach ($items as $media) {
                 $timestamp = NetworkTime::parse(data_get($media, 'timestamp'))?->getTimestamp();
 
-                if (filled($timestamp) && $timestamp > ($newest ?? 0)) {
+                if (filled($timestamp) && $timestamp > $newest) {
                     $newest = $timestamp;
                 }
 
@@ -214,11 +212,9 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
             }
         }
 
-        if (filled($after)) {
-            return new InboxSyncRead($messages, (string) json_encode(['since' => $from, 'until' => $until, 'after' => $after, 'newest' => $newest]), isPartial: true);
-        }
+        $next = $place->endedAt($after, $newest);
 
-        return new InboxSyncRead($messages, transform($newest, fn (int $time): string => (string) $time));
+        return new InboxSyncRead($messages, $next->toString(), isPartial: $next->isResuming());
     }
 
     /** @param array<string, mixed> $media */
@@ -390,20 +386,6 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
             'NOT_HUSHED', 'UNHUSHED' => false,
             'COVERED', 'BLOCKED', 'RESTRICTED', null => null,
         };
-    }
-
-    /**
-     * A cursor that is not a resume place is the newest mention's time.
-     *
-     * @param  array<string, mixed>  $place
-     */
-    private static function watermark(?string $cursor, array $place): ?int
-    {
-        if (blank($cursor) || filled($place)) {
-            return null;
-        }
-
-        return (int) $cursor;
     }
 
     private static function parentBelowRoot(string $parentId, string $rootId): ?string

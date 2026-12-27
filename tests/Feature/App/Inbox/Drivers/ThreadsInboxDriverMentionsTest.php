@@ -88,7 +88,7 @@ function storedThreadsMention(SocialAccount $account, string $id): void
 test('the mentions edge is polled from the watermark', function () {
     Http::fake(["{$this->graph}/78901/mentions*" => Http::response(['data' => [threadsMention('8901234')], 'paging' => ['cursors' => ['after' => 'a1']]])]);
 
-    $result = app(ThreadsInboxDriver::class)->poll($this->account, ConversationKind::Mention, '1760000000', inboxDay(-30));
+    $result = app(ThreadsInboxDriver::class)->poll($this->account, ConversationKind::Mention, (string) json_encode(['watermark' => 1760000000]), inboxDay(-30));
     $message = $result->messages[0];
 
     expect($result->messages)->toHaveCount(1)
@@ -98,7 +98,7 @@ test('the mentions edge is polled from the watermark', function () {
         ->and($message->subject->participantUsername)->toBe('test_username')
         ->and($message->platformParentId)->toBeNull()
         ->and($message->platformUrl)->toBe('https://www.threads.net/@test_username/post/8901234')
-        ->and($result->cursor)->toBe((string) inboxTime('10:33:16')->getTimestamp());
+        ->and($result->cursor)->toBe((string) json_encode(['watermark' => inboxTime('10:33:16')->getTimestamp()]));
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/78901/mentions')
         && (int) $request['since'] === 1760000000
         && (int) $request['until'] === now()->getTimestamp()
@@ -111,7 +111,7 @@ test('a backfill starts at the since date and never before the edge minimum', fu
     $result = app(ThreadsInboxDriver::class)->poll($this->account, ConversationKind::Mention, null, inboxDay()->subYears(10));
 
     Http::assertSent(fn (Request $request): bool => (int) $request['since'] === 1688540400);
-    expect($result->cursor)->toBeNull();
+    expect($result->cursor)->toBe((string) json_encode(['watermark' => 1688540400]));
 });
 
 test('a poll that stops at its page limit resumes the older mentions before moving the watermark', function () {
@@ -123,7 +123,7 @@ test('a poll that stops at its page limit resumes the older mentions before movi
     Http::fake(["{$this->graph}/78901/mentions*" => Http::sequence($pages)]);
     $driver = app(ThreadsInboxDriver::class);
 
-    $first = $driver->poll($this->account, ConversationKind::Mention, '1760000000', inboxDay(-30));
+    $first = $driver->poll($this->account, ConversationKind::Mention, (string) json_encode(['watermark' => 1760000000]), inboxDay(-30));
     $this->travel(5)->minutes();
     $second = $driver->poll($this->account, ConversationKind::Mention, $first->cursor, inboxDay(-30));
 
@@ -132,7 +132,7 @@ test('a poll that stops at its page limit resumes the older mentions before movi
         ->and($second->messages)->toHaveCount(1)
         ->and($second->messages[0]->platformMessageId)->toBe('m11')
         ->and($second->isPartial)->toBeFalse()
-        ->and($second->cursor)->toBe((string) inboxTime('10:33:16')->getTimestamp());
+        ->and($second->cursor)->toBe((string) json_encode(['watermark' => inboxTime('10:33:16')->getTimestamp()]));
     Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'after') === 'a10'
         && (int) $request['since'] === 1760000000
         && (int) $request['until'] === now()->subMinutes(5)->getTimestamp());
@@ -277,7 +277,7 @@ test('a mentions poll that spends its budget stops after the page it read and re
     app()->instance(InboxSyncBudget::class, new InboxSyncBudget(CarbonImmutable::now()->subSecond()));
     $driver = app(ThreadsInboxDriver::class);
 
-    $first = $driver->poll($this->account, ConversationKind::Mention, '1760000000', inboxDay(-30));
+    $first = $driver->poll($this->account, ConversationKind::Mention, (string) json_encode(['watermark' => 1760000000]), inboxDay(-30));
     $second = $driver->poll($this->account, ConversationKind::Mention, $first->cursor, inboxDay(-30));
 
     expect(collect($first->messages)->pluck('platformMessageId')->all())->toBe(['m1'])
@@ -291,7 +291,7 @@ test('a polled mention in a reply under a published post of the channel is left 
     AnalyticsPublication::factory()->create(['social_account_id' => $this->account->id, 'workspace_id' => $this->account->workspace_id, 'remote_id' => 'own-root']);
     Http::fake(["{$this->graph}/78901/mentions*" => Http::response(['data' => [threadsMention('m1', isReply: true, root: 'own-root'), threadsMention('m2', isReply: true, root: 'foreign-root')]])]);
 
-    $result = app(ThreadsInboxDriver::class)->poll($this->account, ConversationKind::Mention, '1760000000', inboxDay(-30));
+    $result = app(ThreadsInboxDriver::class)->poll($this->account, ConversationKind::Mention, (string) json_encode(['watermark' => 1760000000]), inboxDay(-30));
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['m2']);
 });
