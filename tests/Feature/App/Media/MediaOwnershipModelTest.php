@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 use App\Exceptions\MediaOwnershipViolation;
 use App\Models\Idea;
+use App\Models\InboxConversation;
+use App\Models\InboxMessage;
 use App\Models\Media;
 use App\Models\Post;
 use App\Models\RssFeedItem;
@@ -136,11 +138,13 @@ test('a media row whose workspace differs from its owner cannot be saved', funct
         'idea' => Media::factory()->ownedByIdea(Idea::factory()->create()),
         'feed item' => Media::factory()->ownedByFeedItem(RssFeedItem::factory()->create()),
         'workspace' => Media::factory()->libraryAsset(Workspace::factory()->create()),
+        'inbox message' => Media::factory()->ownedByInboxMessage(InboxMessage::factory()->create()),
+        'inbox conversation' => Media::factory()->ownedByInboxConversation(InboxConversation::factory()->create()),
     };
     $other = Workspace::factory()->create();
 
     expect(fn () => $factory->create(['workspace_id' => $other->id]))->toThrow(MediaOwnershipViolation::class);
-})->with(['post', 'idea', 'feed item', 'workspace']);
+})->with(['post', 'idea', 'feed item', 'workspace', 'inbox message', 'inbox conversation']);
 
 test('moving a row to another workspace\'s post is rejected', function () {
     $post = Post::factory()->create();
@@ -179,4 +183,11 @@ test('issuing an upload token sets it once', function () {
     expect($token)->toBeString()
         ->and(Str::isUuid($token))->toBeTrue()
         ->and($media->fresh()->upload_token)->toBe($token);
+});
+
+test('an inbox media row owned by its message and its conversation at once cannot be saved', function () {
+    $message = InboxMessage::factory()->create();
+
+    expect(fn () => Media::factory()->ownedByInboxMessage($message)->create(['inbox_conversation_id' => $message->inbox_conversation_id]))
+        ->toThrow(MediaOwnershipViolation::class);
 });
