@@ -20,7 +20,9 @@ class InboxConversationFactory extends Factory
      */
     public function definition(): array
     {
-        $id = 'at://did:plc:'.fake()->lexify('????????').'/app.bsky.feed.post/'.fake()->lexify('?????????????');
+        $did = fake()->lexify('????????');
+        $rkey = fake()->lexify('?????????????');
+        $id = "at://did:plc:{$did}/app.bsky.feed.post/{$rkey}";
 
         return [
             'social_account_id' => SocialAccount::factory()->bluesky(),

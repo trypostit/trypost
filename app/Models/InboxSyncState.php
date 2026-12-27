@@ -44,11 +44,6 @@ class InboxSyncState extends Model
         return $this->belongsTo(SocialAccount::class);
     }
 
-    /**
-     * Makes every kind of the channel due again: after a (re)connect or a
-     * scope change, a kind the dispatcher put off for missing access is
-     * looked at on its next run.
-     */
     public static function clearWaits(string $socialAccountId): void
     {
         self::query()->where('social_account_id', $socialAccountId)->update(['next_sync_at' => null]);

@@ -157,12 +157,7 @@ class InboxConversation extends Model implements HoldsInboxMedia
         return $this->belongsTo(AnalyticsPublication::class);
     }
 
-    /**
-     * The post of the channel this conversation's subject is, published
-     * through TryPost or imported from the network.
-     *
-     * @return BelongsTo<Post, $this>
-     */
+    /** @return BelongsTo<Post, $this> */
     public function post(): BelongsTo
     {
         return $this->belongsTo(Post::class);
