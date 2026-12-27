@@ -13,7 +13,7 @@ import { Button } from '@/components/ui/button';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
-import { conversationVisuals, isVisual, postVisuals as visualsOfPost } from '@/lib/app/inbox';
+import { conversationVisuals, isVisual, postVisuals as visualsOfPost } from '@/lib/app/inbox/visuals';
 import { safeHref } from '@/lib/app/safeHref';
 import { videoFrameUrl } from '@/lib/app/videoFrame';
 import { clamp, filled } from '@/lib/helpers';

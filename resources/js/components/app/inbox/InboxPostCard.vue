@@ -3,7 +3,9 @@ import { IconCheck } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import PlatformLogo from '@/components/PlatformLogo.vue';
-import { answeredCount, answeredShare as shareOfAnswered, conversationVisuals, inboxItemKey } from '@/lib/app/inbox';
+import { inboxItemKey } from '@/lib/app/inbox/filters';
+import { answeredCount, answeredShare as shareOfAnswered } from '@/lib/app/inbox/threads';
+import { conversationVisuals } from '@/lib/app/inbox/visuals';
 import { videoFrameUrl } from '@/lib/app/videoFrame';
 import { blank, clamp, filled } from '@/lib/helpers';
 import { isVideo } from '@/lib/mediaType';

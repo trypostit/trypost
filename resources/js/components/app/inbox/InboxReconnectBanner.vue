@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { useNetworkConnect } from '@/composables/app/useNetworkConnect';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
-import { inboxChannelName } from '@/lib/app/inbox';
+import { inboxChannelName } from '@/lib/app/inbox/channels';
 import { filled } from '@/lib/helpers';
 import type { InboxChannel, InboxTab } from '@/types/app/inbox';
 import type { AvailablePlatform } from '@/types/app/social-account';

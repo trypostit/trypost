@@ -24,60 +24,23 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useInboxRealtime } from '@/composables/app/inbox/useInboxRealtime';
 import { useInboxSyncErrors } from '@/composables/app/inbox/useInboxSyncErrors';
 import AppLayout from '@/layouts/AppLayout.vue';
-import {
-    applyInboxFilters,
-    channelShowsInTab,
-    commentsView,
-    conversationUrl,
-    inboxPostUrl,
-    inboxViewUrl,
-    isInboxFiltered,
-    isSameInboxItem,
-    rememberPosts,
-    rememberCommentsView,
-    rememberedPosts,
-    syncErrorInTab,
-    byCreatedAt,
-    inboxItemKey,
-} from '@/lib/app/inbox';
+import { channelShowsInTab, syncErrorInTab } from '@/lib/app/inbox/channels';
+import { applyInboxFilters, commentsView, conversationUrl, inboxItemKey, inboxPostUrl, inboxViewUrl, isInboxFiltered, isSameInboxItem, rememberCommentsView, rememberedPosts, rememberPosts } from '@/lib/app/inbox/filters';
+import { byCreatedAt } from '@/lib/app/inbox/threads';
 import { blank, filled } from '@/lib/helpers';
 import { store as dismissReorderHint } from '@/routes/app/inbox/reorder-hint';
 import type {
     InboxChannel,
-    InboxCommentScore,
     InboxConversation as InboxConversationData,
-    InboxFilterChannel,
     InboxFilters as InboxFiltersData,
-    InboxMentionNetwork,
     InboxMessage,
+    InboxPageProps,
     InboxPostConversation,
     InboxPostsFilter,
-    InboxScrollProp,
-    InboxTabCounts,
     InboxView,
 } from '@/types/app/inbox';
 
-const props = defineProps<{
-    view: InboxView;
-    filters: InboxFiltersData;
-    conversations: InboxScrollProp<InboxPostConversation> | null;
-    conversation: InboxPostConversation | null;
-    conversationMessages: InboxScrollProp<InboxMessage> | null;
-    directMessages: InboxScrollProp<InboxMessage> | null;
-    isConversationOpened: boolean;
-    messages: InboxScrollProp<InboxMessage> | null;
-    answeredRecentlyCount: number | null;
-    tabCounts: InboxTabCounts;
-    inboxScore?: InboxCommentScore;
-    mentionNetworks: InboxMentionNetwork[];
-    inboxChannels: InboxChannel[];
-    filterChannels: InboxFilterChannel[];
-    hasInboxChannels: boolean;
-    hasConversations: boolean;
-    showsReorderHint: boolean;
-    backfillDays: number;
-    canReply: boolean;
-}>();
+const props = defineProps<InboxPageProps>();
 
 const conversationColumn = useTemplateRef<HTMLElement>('conversationColumn');
 

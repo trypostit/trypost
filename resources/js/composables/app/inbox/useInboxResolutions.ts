@@ -2,11 +2,7 @@ import { router, usePage } from '@inertiajs/vue3';
 import { reactive } from 'vue';
 import { toast } from 'vue-sonner';
 
-import {
-    inboxReloadOptions,
-    inboxWriteOptions,
-    reloadOpenConversation,
-} from '@/lib/app/inbox';
+import { inboxReloadOptions, inboxWriteOptions, reloadOpenConversation } from '@/lib/app/inbox/reload';
 import {
     destroy as destroyResolution,
     store as storeResolution,

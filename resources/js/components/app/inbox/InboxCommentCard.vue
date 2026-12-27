@@ -28,7 +28,8 @@ import { useInboxDeletes } from '@/composables/app/inbox/useInboxDeletes';
 import { useInboxReplies } from '@/composables/app/inbox/useInboxReplies';
 import { useInboxResolutions } from '@/composables/app/inbox/useInboxResolutions';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
-import { inboxChannelName, type InboxThread } from '@/lib/app/inbox';
+import { inboxChannelName } from '@/lib/app/inbox/channels';
+import { isInbound, isOutbound, type InboxThread } from '@/lib/app/inbox/threads';
 import { safeHref } from '@/lib/app/safeHref';
 import { filled } from '@/lib/helpers';
 import { copyToClipboard } from '@/lib/utils';
@@ -90,7 +91,7 @@ const ratingFor = (message: InboxMessage): number | null => {
 };
 
 const isRejectedReply = (message: InboxMessage): boolean => {
-    if (message.direction !== 'outbound') {
+    if (!isOutbound(message)) {
         return false;
     }
 
@@ -98,7 +99,7 @@ const isRejectedReply = (message: InboxMessage): boolean => {
 };
 
 const isStandingReply = (message: InboxMessage): boolean => {
-    if (message.direction !== 'outbound') {
+    if (!isOutbound(message)) {
         return false;
     }
 
@@ -211,7 +212,7 @@ const isParentComment = (candidate: InboxMessage, message: InboxMessage): boolea
         return false;
     }
 
-    return candidate.direction === 'inbound';
+    return isInbound(candidate);
 };
 
 const answeredBy = (message: InboxMessage): InboxMessage | null => {
@@ -221,7 +222,7 @@ const answeredBy = (message: InboxMessage): InboxMessage | null => {
         return parent;
     }
 
-    if (root.value.direction === 'inbound') {
+    if (isInbound(root.value)) {
         return root.value;
     }
 
@@ -229,7 +230,7 @@ const answeredBy = (message: InboxMessage): InboxMessage | null => {
 };
 
 const replyTargetOf = (message: InboxMessage): InboxMessage | null => {
-    if (message.direction === 'inbound') {
+    if (isInbound(message)) {
         return message;
     }
 

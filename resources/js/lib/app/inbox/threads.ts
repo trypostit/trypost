@@ -1,0 +1,65 @@
+import { clamp } from '@/lib/helpers';
+import { InboxMessageDirection, type InboxMessage } from '@/types/app/inbox';
+
+export interface InboxThread {
+    root: InboxMessage;
+    messages: InboxMessage[];
+}
+
+export const byCreatedAt = (a: { platform_created_at: string | null }, b: { platform_created_at: string | null }): number =>
+    (a.platform_created_at ?? '').localeCompare(b.platform_created_at ?? '');
+
+const replyRootId = (reply: InboxMessage, rootIds: Set<string>): string => {
+    if (reply.root_id && rootIds.has(reply.root_id)) {
+        return reply.root_id;
+    }
+
+    return reply.parent_id ?? '';
+};
+
+/** Top-level comments newest first, each with its replies oldest first, as a thread reads. */
+export const buildThreads = (messages: InboxMessage[]): InboxThread[] => {
+    const ids = new Set(messages.map((message) => message.id));
+    const roots = messages.filter(
+        (message) => !message.parent_id || !ids.has(message.parent_id),
+    );
+    const rootIds = new Set(roots.map((root) => root.id));
+    const repliesByRoot = new Map<string, InboxMessage[]>();
+
+    messages
+        .filter((message) => !rootIds.has(message.id))
+        .forEach((reply) => {
+            const rootId = replyRootId(reply, rootIds);
+            repliesByRoot.set(rootId, [
+                ...(repliesByRoot.get(rootId) ?? []),
+                reply,
+            ]);
+        });
+
+    return [...roots].sort((a, b) => byCreatedAt(b, a)).map((root) => ({
+        root,
+        messages: [root, ...(repliesByRoot.get(root.id) ?? []).sort(byCreatedAt)],
+    }));
+};
+
+export const threadOf = (message: InboxMessage): InboxThread =>
+    buildThreads([message, ...(message.thread ?? [])]).find(
+        (thread) => thread.root.id === message.id,
+    ) ?? { root: message, messages: [message] };
+
+export const isInbound = (message: Pick<InboxMessage, 'direction'>): boolean =>
+    message.direction === InboxMessageDirection.Inbound;
+
+export const isOutbound = (message: Pick<InboxMessage, 'direction'>): boolean =>
+    message.direction === InboxMessageDirection.Outbound;
+
+export const answeredCount = (conversation: { inbound_count: number; open_count: number }): number =>
+    conversation.inbound_count - Math.min(conversation.open_count, conversation.inbound_count);
+
+export const answeredShare = (answered: number, total: number): number => {
+    if (total <= 0) {
+        return 100;
+    }
+
+    return Math.round((clamp(answered, 0, total) / total) * 100);
+};

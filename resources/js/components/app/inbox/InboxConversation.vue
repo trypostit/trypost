@@ -9,7 +9,7 @@ import InboxStatusLine from '@/components/app/inbox/InboxStatusLine.vue';
 import InboxSubjectCard from '@/components/app/inbox/InboxSubjectCard.vue';
 import { TableLoadMore } from '@/components/ui/table';
 import { useInboxReplyTarget } from '@/composables/app/inbox/useInboxReplyTarget';
-import { byCreatedAt, threadOf } from '@/lib/app/inbox';
+import { byCreatedAt, threadOf } from '@/lib/app/inbox/threads';
 import { blank } from '@/lib/helpers';
 import type { InboxChannel, InboxMessage, InboxPostConversation } from '@/types/app/inbox';
 

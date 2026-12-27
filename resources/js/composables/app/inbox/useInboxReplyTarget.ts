@@ -1,6 +1,6 @@
 import { computed, type Ref, ref } from 'vue';
 
-import { isInbound, type InboxThread } from '@/lib/app/inbox';
+import { type InboxThread, isInbound } from '@/lib/app/inbox/threads';
 import { filled } from '@/lib/helpers';
 import type { InboxMessage } from '@/types/app/inbox';
 

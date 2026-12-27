@@ -1,7 +1,7 @@
 import { router } from '@inertiajs/vue3';
 import { reactive } from 'vue';
 
-import { inboxWriteOptions } from '@/lib/app/inbox';
+import { inboxWriteOptions } from '@/lib/app/inbox/reload';
 import { filled } from '@/lib/helpers';
 import { store as storeMessage } from '@/routes/app/inbox/conversations/messages';
 

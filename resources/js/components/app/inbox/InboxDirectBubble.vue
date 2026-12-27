@@ -8,11 +8,13 @@ import { Button } from '@/components/ui/button';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
-import { hasSharedPreview, isSharedReel, isUnavailableMessage, isVisual, unavailableMessageKeys } from '@/lib/app/inbox';
+import { hasSharedPreview, isSharedReel, isStoryContent, isUnavailableMessage, unavailableMessageKeys } from '@/lib/app/inbox/directMessages';
+import { isOutbound as isOutboundMessage } from '@/lib/app/inbox/threads';
+import { isVisual } from '@/lib/app/inbox/visuals';
 import { safeHref } from '@/lib/app/safeHref';
 import { blank, filled } from '@/lib/helpers';
 import { isImage, isVideo } from '@/lib/mediaType';
-import type { InboxDirectContent, InboxMediaItem, InboxMessage } from '@/types/app/inbox';
+import { InboxDirectContentType, type InboxDirectContent, type InboxMediaItem, type InboxMessage } from '@/types/app/inbox';
 import type { PlatformValue } from '@/types/platform';
 
 const props = defineProps<{
@@ -31,17 +33,16 @@ const emit = defineEmits<{
 const { avatarSrc } = useAvatarFallback();
 
 const platformName = computed((): string => props.platform ?? '');
-const isOutbound = computed(() => props.message.direction === 'outbound');
+const isOutbound = computed(() => isOutboundMessage(props.message));
 const isSending = computed(() => props.message.delivery_status === 'sending');
 const isFailed = computed(() => props.message.delivery_status === 'failed');
 const isRemoved = computed(() => Boolean(props.message.removed_at));
 const media = computed(() => props.message.media ?? []);
 const content = computed(() => props.message.content ?? null);
 const unavailableKeys = computed(() => unavailableMessageKeys(props.platform));
-const STORY_CONTENT_TYPES = ['story_reply', 'story_mention'];
 
 const sharedPost = computed((): InboxDirectContent | null => {
-    if (content.value?.type !== 'shared_post') {
+    if (content.value?.type !== InboxDirectContentType.SharedPost) {
         return null;
     }
 
@@ -65,13 +66,15 @@ const isReel = computed((): boolean => {
 });
 const isVideoThumbnail = computed(() => isVideo({ type: sharedPost.value?.thumbnail_type }));
 const story = computed((): InboxDirectContent | null => {
-    if (content.value && STORY_CONTENT_TYPES.includes(content.value.type)) {
+    if (isStoryContent(content.value)) {
         return content.value;
     }
 
     return null;
 });
 const storyUrl = computed(() => safeHref(story.value?.url));
+
+const isStoryReply = computed(() => story.value?.type === InboxDirectContentType.StoryReply);
 const attachment = computed((): InboxDirectContent | null => {
     if (content.value?.type === 'attachment') {
         return content.value;
@@ -375,7 +378,7 @@ const retryMessage = (): void => {
                         :data-testid="storyTestId"
                     >
                         <span class="flex items-center gap-1">
-                            <IconHistory v-if="story.type === 'story_reply'" class="size-3.5 shrink-0" />
+                            <IconHistory v-if="isStoryReply" class="size-3.5 shrink-0" />
                             <IconAt v-else class="size-3.5 shrink-0" />
                             {{ $t(`inbox.direct.content.${story.type}`) }}
                         </span>

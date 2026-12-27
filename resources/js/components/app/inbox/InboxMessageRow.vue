@@ -11,6 +11,7 @@ import { Button } from '@/components/ui/button';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
+import { isOutbound as isOutboundMessage } from '@/lib/app/inbox/threads';
 import { safeHref } from '@/lib/app/safeHref';
 import { blank, filled } from '@/lib/helpers';
 import { copyToClipboard } from '@/lib/utils';
@@ -44,7 +45,7 @@ let copiedTimer: number | undefined;
 
 const platformUrl = computed(() => safeHref(props.message.platform_url));
 
-const isOutbound = computed(() => props.message.direction === 'outbound');
+const isOutbound = computed(() => isOutboundMessage(props.message));
 const isSending = computed(() => props.message.delivery_status === 'sending');
 const isFailed = computed(() => props.message.delivery_status === 'failed');
 

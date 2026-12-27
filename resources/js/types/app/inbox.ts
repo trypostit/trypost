@@ -12,7 +12,12 @@ export type InboxConversationKind =
     | 'mention'
     | 'direct_message';
 
-export type InboxMessageDirection = 'inbound' | 'outbound';
+export const InboxMessageDirection = {
+    Inbound: 'inbound',
+    Outbound: 'outbound',
+} as const;
+
+export type InboxMessageDirection = (typeof InboxMessageDirection)[keyof typeof InboxMessageDirection];
 
 export type InboxReviewReplyState = 'pending' | 'approved' | 'rejected';
 
@@ -40,12 +45,20 @@ export interface InboxMediaItem {
     thumbnail_url?: string | null;
 }
 
-export type InboxDirectContentType =
-    | 'shared_post'
-    | 'story_reply'
-    | 'story_mention'
-    | 'attachment'
-    | 'unsupported';
+export const InboxDirectContentType = {
+    SharedPost: 'shared_post',
+    StoryReply: 'story_reply',
+    StoryMention: 'story_mention',
+    Attachment: 'attachment',
+    Unsupported: 'unsupported',
+} as const;
+
+export type InboxDirectContentType = (typeof InboxDirectContentType)[keyof typeof InboxDirectContentType];
+
+export const INBOX_STORY_CONTENT_TYPES: InboxDirectContentType[] = [
+    InboxDirectContentType.StoryReply,
+    InboxDirectContentType.StoryMention,
+];
 
 export interface InboxDirectContent {
     type: InboxDirectContentType;
@@ -237,3 +250,27 @@ export interface InboxCounts {
 export interface InboxScrollProp<T> {
     data: T[];
 }
+
+export interface InboxPageProps {
+    view: InboxView;
+    filters: InboxFilters;
+    conversations: InboxScrollProp<InboxPostConversation> | null;
+    conversation: InboxPostConversation | null;
+    conversationMessages: InboxScrollProp<InboxMessage> | null;
+    directMessages: InboxScrollProp<InboxMessage> | null;
+    isConversationOpened: boolean;
+    messages: InboxScrollProp<InboxMessage> | null;
+    answeredRecentlyCount: number | null;
+    tabCounts: InboxTabCounts;
+    inboxScore?: InboxCommentScore;
+    mentionNetworks: InboxMentionNetwork[];
+    inboxChannels: InboxChannel[];
+    filterChannels: InboxFilterChannel[];
+    hasInboxChannels: boolean;
+    hasConversations: boolean;
+    showsReorderHint: boolean;
+    backfillDays: number;
+    canReply: boolean;
+}
+
+export type InboxPageProp = keyof InboxPageProps;

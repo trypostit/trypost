@@ -4,7 +4,7 @@ import { IconLayoutSidebar, IconList } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
-import { inboxViewUrl } from '@/lib/app/inbox';
+import { inboxViewUrl } from '@/lib/app/inbox/filters';
 import type { InboxFilters, InboxView } from '@/types/app/inbox';
 
 const props = defineProps<{

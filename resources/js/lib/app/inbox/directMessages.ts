@@ -1,0 +1,118 @@
+import { blank, filled } from '@/lib/helpers';
+import { isVideo } from '@/lib/mediaType';
+import {
+    INBOX_STORY_CONTENT_TYPES,
+    InboxDirectContentType,
+    type InboxDirectContent,
+    type InboxMessage,
+} from '@/types/app/inbox';
+import { Platform, type PlatformValue } from '@/types/platform';
+
+/**
+ * How a message Meta cannot show is named: Messenger says it expired,
+ * Instagram that it is unavailable, as each app does.
+ */
+export const unavailableMessageKeys = (platform: PlatformValue | null): { title: string; body: string } => {
+    if (platform === Platform.Facebook) {
+        return { title: 'inbox.direct.content.expired_title', body: 'inbox.direct.content.expired_body' };
+    }
+
+    return { title: 'inbox.direct.content.unavailable_title', body: 'inbox.direct.content.unavailable_body' };
+};
+
+export const hasSharedPreview = (content: InboxDirectContent): boolean => {
+    if (content.type !== InboxDirectContentType.SharedPost) {
+        return false;
+    }
+
+    if (filled(content.thumbnail_url)) {
+        return true;
+    }
+
+    return filled(content.title);
+};
+
+const REEL_URL = /\/reels?\//;
+
+export const isSharedReel = (content: InboxDirectContent): boolean => {
+    if (content.type !== InboxDirectContentType.SharedPost) {
+        return false;
+    }
+
+    if (isVideo({ type: content.thumbnail_type })) {
+        return true;
+    }
+
+    return REEL_URL.test(content.url ?? '');
+};
+
+/**
+ * A DM that shows nothing Meta delivered: unsupported content, a share
+ * with neither a preview nor a link, or no text, media or content at all.
+ * Media still being copied to our storage is on its way, not missing.
+ */
+export const isUnavailableMessage = (message: InboxMessage): boolean => {
+    if (message.removed_at || message.has_pending_media) {
+        return false;
+    }
+
+    const content = message.content;
+
+    if (!content) {
+        return blank(message.body) && blank(message.media);
+    }
+
+    if (content.type === InboxDirectContentType.Unsupported) {
+        return true;
+    }
+
+    if (content.type !== InboxDirectContentType.SharedPost) {
+        return false;
+    }
+
+    return !hasSharedPreview(content) && blank(content.url);
+};
+
+export const isOnlyLink = (body: string | null | undefined): boolean => /^https?:\/\/\S+$/i.test((body ?? '').trim());
+
+export const isStoryContent = (content: InboxDirectContent | null | undefined): content is InboxDirectContent => {
+    if (!content) {
+        return false;
+    }
+
+    return INBOX_STORY_CONTENT_TYPES.includes(content.type);
+};
+
+const sharedPostPreviewKey = (content: InboxDirectContent): string => {
+    if (isSharedReel(content)) {
+        return 'inbox.direct.content.shared_reel';
+    }
+
+    return 'inbox.direct.content.shared_post';
+};
+
+export const directMessagePreviewKey = (message: InboxMessage, platform: PlatformValue | null): string => {
+    const content = message.content;
+
+    if (message.removed_at) {
+        return 'inbox.direct.removed';
+    }
+
+    if (isUnavailableMessage(message)) {
+        return unavailableMessageKeys(platform).title;
+    }
+
+    if (content?.type === InboxDirectContentType.SharedPost) {
+        return sharedPostPreviewKey(content);
+    }
+
+    if (isStoryContent(content)) {
+        return `inbox.direct.content.${content.type}`;
+    }
+
+    if (isOnlyLink(message.body)) {
+        return 'inbox.direct.shared_link';
+    }
+
+    return 'inbox.direct.attachment';
+};

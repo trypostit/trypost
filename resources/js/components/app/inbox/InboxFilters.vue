@@ -21,7 +21,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
-import { DATE_RANGE_KEYS, DEFAULT_INBOX_FILTERS } from '@/lib/app/inbox';
+import { DEFAULT_INBOX_FILTERS } from '@/lib/app/inbox/filters';
 import { blank, filled } from '@/lib/helpers';
 import type {
     InboxChannel,
@@ -489,7 +489,7 @@ const statusFilterLabel = (translate: Translate): string =>
                         :data-testid="`inbox-range-${range}`"
                         @select="selectRange(range)"
                     >
-                        {{ $t(`inbox.filters.range.${DATE_RANGE_KEYS[range]}`) }}
+                        {{ $t(`inbox.filters.range.${range}`) }}
                         <IconCheck
                             v-if="isRange(range)"
                             class="ms-auto size-4"

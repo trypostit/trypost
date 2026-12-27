@@ -7,8 +7,9 @@ import PlatformLogo from '@/components/PlatformLogo.vue';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
-import { directMessagePreviewKey, isOnlyLink } from '@/lib/app/inbox';
-import { blank, filled } from '@/lib/helpers';
+import { directMessagePreviewKey, isOnlyLink } from '@/lib/app/inbox/directMessages';
+import { isOutbound } from '@/lib/app/inbox/threads';
+import { blank, filled, transform } from '@/lib/helpers';
 import type { InboxConversation } from '@/types/app/inbox';
 
 const props = defineProps<{
@@ -42,7 +43,7 @@ const isAnswered = computed(() => props.conversation.open_count === 0);
 
 const lastMessage = computed(() => props.conversation.last_message ?? null);
 
-const isOwnLastMessage = computed(() => lastMessage.value?.direction === 'outbound');
+const isOwnLastMessage = computed(() => transform(lastMessage.value, isOutbound, false));
 
 /** An unsent message never shows what it said, and a lone link is named instead. */
 const previewBody = computed(() => {

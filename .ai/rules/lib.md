@@ -1,6 +1,6 @@
 ---
 paths:
-  - resources/js/lib/app/inbox.ts
+  - 'resources/js/lib/app/inbox/**'
 ---
 
 # Lib

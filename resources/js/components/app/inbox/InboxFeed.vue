@@ -10,7 +10,7 @@ import PlatformLogo from '@/components/PlatformLogo.vue';
 import { TableLoadMore } from '@/components/ui/table';
 import { useInboxReplyTarget } from '@/composables/app/inbox/useInboxReplyTarget';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
-import { threadOf } from '@/lib/app/inbox';
+import { threadOf } from '@/lib/app/inbox/threads';
 import type {
     InboxChannel,
     InboxConversation,

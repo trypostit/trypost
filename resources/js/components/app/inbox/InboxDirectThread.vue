@@ -22,7 +22,7 @@ import { useInboxResolutions } from '@/composables/app/inbox/useInboxResolutions
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import dayjs from '@/dayjs';
-import { byCreatedAt } from '@/lib/app/inbox';
+import { byCreatedAt, isInbound } from '@/lib/app/inbox/threads';
 import { safeHref } from '@/lib/app/safeHref';
 import { blank, filled } from '@/lib/helpers';
 import type { InboxChannel, InboxConversation, InboxMessage } from '@/types/app/inbox';
@@ -114,7 +114,7 @@ const days = computed(() => {
 });
 
 const latestInbound = computed<InboxMessage | undefined>(() =>
-    ordered.value.filter((message) => message.direction === 'inbound').at(-1),
+    ordered.value.filter((message) => isInbound(message)).at(-1),
 );
 
 /** The conversation reads as resolved only when its newest inbound message was, so Undo reopens the one the reader sees last. */

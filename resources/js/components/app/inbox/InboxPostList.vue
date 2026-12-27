@@ -13,7 +13,7 @@ import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
 import { Button } from '@/components/ui/button';
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
 import { TableLoadMore } from '@/components/ui/table';
-import { inboxItemKey, isSameInboxItem } from '@/lib/app/inbox';
+import { inboxItemKey, isSameInboxItem } from '@/lib/app/inbox/filters';
 import { blank } from '@/lib/helpers';
 import type { InboxPostConversation } from '@/types/app/inbox';
 

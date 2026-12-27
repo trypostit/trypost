@@ -487,8 +487,8 @@ test('an unknown tab is refused', function () {
 });
 
 test('the inbox filter visit asks for every prop of the page except the once props it keeps', function () {
-    $source = (string) file_get_contents(resource_path('js/lib/app/inbox.ts'));
-    $listed = fn (string $name): array => preg_match("/const {$name} = \\[(.*?)\\];/s", $source, $match) === 1
+    $source = (string) file_get_contents(resource_path('js/lib/app/inbox/reload.ts'));
+    $listed = fn (string $name): array => preg_match("/const {$name}: \\w+\\[\\] = \\[(.*?)\\];/s", $source, $match) === 1
         ? (preg_match_all("/'([A-Za-z]+)'/", $match[1], $keys) ? $keys[1] : [])
         : [];
     $pageKeys = [...$listed('INBOX_RELOAD_KEYS'), ...$listed('INBOX_PAGE_KEYS')];

@@ -8,7 +8,7 @@ import { computed } from 'vue';
 
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
 import { Button } from '@/components/ui/button';
-import { answeredCount, answeredShare as shareOfAnswered } from '@/lib/app/inbox';
+import { answeredCount, answeredShare as shareOfAnswered } from '@/lib/app/inbox/threads';
 import type { InboxPostConversation } from '@/types/app/inbox';
 
 const props = defineProps<{

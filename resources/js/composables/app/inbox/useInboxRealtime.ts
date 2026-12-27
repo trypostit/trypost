@@ -3,13 +3,8 @@ import { onBeforeUnmount, ref } from 'vue';
 
 import { useWorkspaceEcho } from '@/composables/app/echo/useWorkspaceEcho';
 import debounce from '@/debounce';
-import {
-    INBOX_COUNT_KEYS,
-    reloadInbox,
-    reloadInboxCounts,
-    reloadListMessage,
-    reloadOpenConversation,
-} from '@/lib/app/inbox';
+import { INBOX_COUNT_KEYS, reloadInbox, reloadInboxCounts, reloadListMessage, reloadOpenConversation } from '@/lib/app/inbox/reload';
+import { isInbound } from '@/lib/app/inbox/threads';
 import { blank, filled } from '@/lib/helpers';
 import type {
     InboxConversationKind,
@@ -64,7 +59,7 @@ const inboundIds = (threads: InboxMessage[]): Set<string> =>
     new Set(
         threads
             .flatMap((root) => [root, ...(root.thread ?? [])])
-            .filter((message) => message.direction === 'inbound')
+            .filter(isInbound)
             .map((message) => message.id),
     );
 
