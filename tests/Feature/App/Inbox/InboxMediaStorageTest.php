@@ -20,7 +20,6 @@ use App\Models\Media;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Support\Inbox\InboxMediaSlots;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Event;
@@ -57,7 +56,7 @@ function inboxDirectWithMedia(string $id, array $media, ?string $avatar, array $
         body: 'Look',
         media: $media,
         platformUrl: null,
-        platformCreatedAt: CarbonImmutable::parse('2026-10-16 10:00:00'),
+        platformCreatedAt: inboxTime('10:00'),
         meta: $meta,
     );
 }

@@ -522,7 +522,7 @@ function inboxActivityConversation(array $attributes = [], array $account = []):
     return InboxConversation::factory()->create([
         'social_account_id' => $channel->id,
         'subject_text' => 'Launch day is here',
-        'subject_published_at' => CarbonImmutable::parse('2026-10-07 15:00', 'UTC'),
+        'subject_published_at' => inboxTime('15:00', -9),
         ...$attributes,
     ]);
 }
@@ -533,7 +533,7 @@ test('the comments email renders the count, the post card, the time and the link
 
     $previousLocale = app()->getLocale();
     app()->setLocale($locale->value);
-    $time = RecipientTime::dateTime(CarbonImmutable::parse('2026-10-07 15:00', 'UTC'), $recipient);
+    $time = RecipientTime::dateTime(inboxTime('15:00', -9), $recipient);
     app()->setLocale($previousLocale);
 
     $mailable = (new InboxActivity($conversation->id, 3, $recipient))->locale($locale->value);
@@ -553,8 +553,10 @@ test('the comments email renders the count, the post card, the time and the link
 test('the comments email shows the time on the recipient clock', function () {
     $recipient = User::factory()->create(['timezone' => 'America/Sao_Paulo', 'time_format' => TimeFormat::TwelveHour]);
 
+    $day = inboxDay(-9)->format('F j, Y');
+
     expect((new InboxActivity(inboxActivityConversation()->id, 1, $recipient))->render())
-        ->toContain('October 7, 2026 12:00 PM (America/Sao_Paulo)');
+        ->toContain("{$day} 12:00 PM (America/Sao_Paulo)");
 });
 
 test('the comments email falls back when the post has no text', function () {
@@ -573,7 +575,7 @@ test('the review email shows the stars, the reviewer and the review', function (
     InboxMessage::factory()->for($conversation, 'conversation')->create([
         'author_name' => 'Maria Souza',
         'body' => 'Best croissants in town',
-        'platform_created_at' => CarbonImmutable::parse('2026-10-07 15:00', 'UTC'),
+        'platform_created_at' => inboxTime('15:00', -9),
     ]);
 
     $mailable = new InboxActivity($conversation->id, 1, $recipient);
@@ -584,7 +586,8 @@ test('the review email shows the stars, the reviewer and the review', function (
     $mailable->assertSeeInHtml('Best croissants in town');
     $mailable->assertSeeInHtml(asset('images/accounts/google_business.png'));
     $mailable->assertSeeInHtml(__('mail.inbox_activity.review_button'));
-    $mailable->assertSeeInHtml('October 7, 2026 15:00 (UTC)');
+    $day = inboxDay(-9)->format('F j, Y');
+    $mailable->assertSeeInHtml("{$day} 15:00 (UTC)");
 });
 
 test('a review without a rating has no stars', function () {

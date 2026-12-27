@@ -9,7 +9,6 @@ use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\MastodonInboxDriver;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -17,15 +16,15 @@ use Illuminate\Support\Facades\Http;
 beforeEach(function () {
     $this->account = SocialAccount::factory()->mastodon()->create(['platform_user_id' => '100', 'username' => 'me']);
     $this->instance = $this->account->mastodon_instance;
-    $this->since = CarbonImmutable::parse('2026-09-16');
+    $this->since = inboxDay(-30);
 });
 
-function mastodonStatus(string $id, string $accountId, ?string $inReplyTo, string $visibility = 'public', string $at = '2026-10-16T10:00:00.000Z'): array
+function mastodonStatus(string $id, string $accountId, ?string $inReplyTo, string $visibility = 'public', ?string $at = null): array
 {
     return [
         'id' => $id,
         'url' => "https://mastodon.social/@user/{$id}",
-        'created_at' => $at,
+        'created_at' => $at ?? inboxTime('10:00')->toIso8601ZuluString('millisecond'),
         'visibility' => $visibility,
         'in_reply_to_id' => $inReplyTo,
         'spoiler_text' => '',
@@ -51,11 +50,11 @@ function mastodonFake(string $instance, array $notifications, array $ownStatuses
 }
 
 test('poll emits the whole tree of a reply on our post', function () {
-    $root = mastodonStatus('root', '100', null, at: '2026-10-15T10:00:00.000Z');
+    $root = mastodonStatus('root', '100', null, at: inboxTime('10:00', -1)->toIso8601ZuluString('millisecond'));
     $c1 = mastodonStatus('c1', '200', 'root');
-    $c2 = mastodonStatus('c2', '100', 'c1', at: '2026-10-16T11:00:00.000Z');
-    $c3 = mastodonStatus('c3', '200', 'c2', at: '2026-10-16T12:00:00.000Z');
-    mastodonFake($this->instance, [['id' => 'n9', 'type' => 'mention', 'created_at' => '2026-10-16T12:00:00.000Z', 'status' => $c3]], [], [
+    $c2 = mastodonStatus('c2', '100', 'c1', at: inboxTime('11:00')->toIso8601ZuluString('millisecond'));
+    $c3 = mastodonStatus('c3', '200', 'c2', at: inboxTime('12:00')->toIso8601ZuluString('millisecond'));
+    mastodonFake($this->instance, [['id' => 'n9', 'type' => 'mention', 'created_at' => inboxTime('12:00')->toIso8601ZuluString('millisecond'), 'status' => $c3]], [], [
         'c3' => ['ancestors' => [$root, $c1, $c2], 'descendants' => []],
         'root' => ['ancestors' => [], 'descendants' => [$c1, $c2, $c3]],
     ]);
@@ -82,9 +81,9 @@ test('mentions outside our posts, top-level mentions and direct messages are lef
     $topLevel = mastodonStatus('t1', '200', null);
     $direct = mastodonStatus('d1', '200', 'root', 'direct');
     mastodonFake($this->instance, [
-        ['id' => 'n3', 'type' => 'mention', 'created_at' => '2026-10-16T10:00:00.000Z', 'status' => $onForeign],
-        ['id' => 'n2', 'type' => 'mention', 'created_at' => '2026-10-16T10:00:00.000Z', 'status' => $topLevel],
-        ['id' => 'n1', 'type' => 'mention', 'created_at' => '2026-10-16T10:00:00.000Z', 'status' => $direct],
+        ['id' => 'n3', 'type' => 'mention', 'created_at' => inboxTime('10:00')->toIso8601ZuluString('millisecond'), 'status' => $onForeign],
+        ['id' => 'n2', 'type' => 'mention', 'created_at' => inboxTime('10:00')->toIso8601ZuluString('millisecond'), 'status' => $topLevel],
+        ['id' => 'n1', 'type' => 'mention', 'created_at' => inboxTime('10:00')->toIso8601ZuluString('millisecond'), 'status' => $direct],
     ], [], [
         'f1' => ['ancestors' => [$foreignRoot], 'descendants' => []],
     ]);
@@ -133,8 +132,8 @@ test('a dead token surfaces as token expired', function () {
 });
 
 test('the next poll starts after the newest notification read, not the first page', function () {
-    $firstPage = collect(range(80, 1))->map(fn (int $i): array => ['id' => (string) $i, 'type' => 'mention', 'created_at' => '2026-10-16T10:00:00.000Z', 'status' => []])->all();
-    $secondPage = collect(range(85, 81))->map(fn (int $i): array => ['id' => (string) $i, 'type' => 'mention', 'created_at' => '2026-10-16T10:00:00.000Z', 'status' => []])->all();
+    $firstPage = collect(range(80, 1))->map(fn (int $i): array => ['id' => (string) $i, 'type' => 'mention', 'created_at' => inboxTime('10:00')->toIso8601ZuluString('millisecond'), 'status' => []])->all();
+    $secondPage = collect(range(85, 81))->map(fn (int $i): array => ['id' => (string) $i, 'type' => 'mention', 'created_at' => inboxTime('10:00')->toIso8601ZuluString('millisecond'), 'status' => []])->all();
     Http::fake([
         "{$this->instance}/api/v1/notifications*" => Http::sequence()->push($firstPage)->push($secondPage),
         "{$this->instance}/api/v1/accounts/100/statuses*" => Http::response([]),
@@ -169,13 +168,13 @@ test('a poll reads a capped number of threads and resumes the rest on the next p
 });
 
 test('a rate limit while reading threads keeps what was read and says when to come back', function () {
-    $root = mastodonStatus('root', '100', null, at: '2026-10-15T10:00:00.000Z');
+    $root = mastodonStatus('root', '100', null, at: inboxTime('10:00', -1)->toIso8601ZuluString('millisecond'));
     $c1 = mastodonStatus('c1', '200', 'root');
     $c2 = mastodonStatus('c2', '200', 'other');
     Http::fake([
         "{$this->instance}/api/v1/notifications*" => Http::response([
-            ['id' => 'n2', 'type' => 'mention', 'created_at' => '2026-10-16T12:00:00.000Z', 'status' => $c1],
-            ['id' => 'n1', 'type' => 'mention', 'created_at' => '2026-10-16T11:00:00.000Z', 'status' => $c2],
+            ['id' => 'n2', 'type' => 'mention', 'created_at' => inboxTime('12:00')->toIso8601ZuluString('millisecond'), 'status' => $c1],
+            ['id' => 'n1', 'type' => 'mention', 'created_at' => inboxTime('11:00')->toIso8601ZuluString('millisecond'), 'status' => $c2],
         ]),
         "{$this->instance}/api/v1/accounts/100/statuses*" => Http::response([]),
         "{$this->instance}/api/v1/statuses/c1/context" => Http::response(['ancestors' => [$root], 'descendants' => []]),
@@ -192,11 +191,11 @@ test('a rate limit while reading threads keeps what was read and says when to co
 });
 
 test('a backlog thread that is gone is dropped and the poll still advances', function () {
-    $root = mastodonStatus('root', '100', null, at: '2026-10-15T10:00:00.000Z');
+    $root = mastodonStatus('root', '100', null, at: inboxTime('10:00', -1)->toIso8601ZuluString('millisecond'));
     $c1 = mastodonStatus('c1', '200', 'root');
     Http::fake([
         "{$this->instance}/api/v1/notifications*" => Http::response([
-            ['id' => 'n2', 'type' => 'mention', 'created_at' => '2026-10-16T12:00:00.000Z', 'status' => $c1],
+            ['id' => 'n2', 'type' => 'mention', 'created_at' => inboxTime('12:00')->toIso8601ZuluString('millisecond'), 'status' => $c1],
         ]),
         "{$this->instance}/api/v1/accounts/100/statuses*" => Http::response([]),
         "{$this->instance}/api/v1/statuses/gone/context" => Http::response(['error' => 'Record not found'], 404),
@@ -213,9 +212,9 @@ test('a backlog thread that is gone is dropped and the poll still advances', fun
 });
 
 test('a server error while reading a thread keeps it in the backlog and the next poll recovers it', function () {
-    $root = mastodonStatus('root', '100', null, at: '2026-10-15T10:00:00.000Z');
+    $root = mastodonStatus('root', '100', null, at: inboxTime('10:00', -1)->toIso8601ZuluString('millisecond'));
     $c1 = mastodonStatus('c1', '200', 'root');
-    $notifications = [['id' => 'n2', 'type' => 'mention', 'created_at' => '2026-10-16T12:00:00.000Z', 'status' => $c1]];
+    $notifications = [['id' => 'n2', 'type' => 'mention', 'created_at' => inboxTime('12:00')->toIso8601ZuluString('millisecond'), 'status' => $c1]];
 
     foreach ([500, 502, 503, 504] as $status) {
         Http::swap(new HttpFactory);
@@ -264,7 +263,7 @@ test('a 410 thread is dropped like a 404', function () {
 test('a dead token while reading a thread surfaces as token expired', function () {
     $c1 = mastodonStatus('c1', '200', 'root');
     Http::fake([
-        "{$this->instance}/api/v1/notifications*" => Http::response([['id' => 'n2', 'type' => 'mention', 'created_at' => '2026-10-16T12:00:00.000Z', 'status' => $c1]]),
+        "{$this->instance}/api/v1/notifications*" => Http::response([['id' => 'n2', 'type' => 'mention', 'created_at' => inboxTime('12:00')->toIso8601ZuluString('millisecond'), 'status' => $c1]]),
         "{$this->instance}/api/v1/accounts/100/statuses*" => Http::response([]),
         "{$this->instance}/api/v1/statuses/c1/context" => Http::response(['error' => 'The access token is invalid'], 401),
     ]);

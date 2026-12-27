@@ -329,7 +329,7 @@ test('the direct message composer inserts a saved reply with the participant fil
         'token_expires_at' => null,
         'scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_insights', 'instagram_business_manage_comments', 'instagram_business_manage_messages'],
     ]);
-    UpsertInboxMessage::execute($account, inboxDirectIncoming('m1', at: now()->subHour()->toDateTimeString()));
+    UpsertInboxMessage::execute($account, inboxDirectIncoming('m1', at: now()->subHour()));
     $thanks = WorkspaceSavedReply::factory()->create(['workspace_id' => $account->workspace_id, 'name' => 'Thanks', 'content' => 'Hi {first_name}, thanks for writing!']);
     $user = $account->workspace->owner;
     $user->update(['current_workspace_id' => $account->workspace_id]);

@@ -48,8 +48,8 @@ test('messages_around must be a message of the workspace', function () {
 test('a DM conversation says whether every message the person wrote is resolved', function () {
     fakeDirectMessageDriver();
     $account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
-    UpsertInboxMessage::execute($account, inboxDirectIncoming('m1', at: now()->subHour()->toDateTimeString()));
-    UpsertInboxMessage::execute($account, inboxDirectIncoming('m2', at: now()->subMinutes(30)->toDateTimeString()));
+    UpsertInboxMessage::execute($account, inboxDirectIncoming('m1', at: now()->subHour()));
+    UpsertInboxMessage::execute($account, inboxDirectIncoming('m2', at: now()->subMinutes(30)));
     $dm = InboxConversation::query()->where('social_account_id', $account->id)->sole();
     $filters = InboxFilters::fromArray(['tab' => InboxTab::Messages->value, 'status' => 'all']);
 

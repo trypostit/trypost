@@ -48,7 +48,7 @@ function facebookMentioningPost(array $overrides = []): array
         'id' => 'user-9_post-7',
         'message' => 'Loving @Acme today',
         'from' => ['id' => 'user-9', 'name' => 'Ana Fan', 'picture' => ['data' => ['is_silhouette' => false, 'url' => 'https://lookaside.example/ana.jpg']]],
-        'created_time' => '2026-10-16T10:00:00+0000',
+        'created_time' => inboxTime('10:00')->format('Y-m-d\TH:i:sO'),
         'permalink_url' => 'https://www.facebook.com/user-9/posts/7',
         'full_picture' => 'https://cdn.example/p.jpg',
         ...$overrides,
@@ -85,7 +85,7 @@ test('a comment mention lands under the mentioning post', function () {
         "{$this->graph}/user-9_post-7*" => Http::response(facebookMentioningPost(['message' => 'Weekend plans'])),
         "{$this->graph}/post-7_c1*" => Http::response([
             'id' => 'post-7_c1', 'message' => 'Ask @Acme', 'from' => ['id' => 'user-5', 'name' => 'Bia'],
-            'created_time' => '2026-10-16T11:00:00+0000', 'permalink_url' => 'https://www.facebook.com/c1', 'parent' => ['id' => 'user-9_post-7'],
+            'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO'), 'permalink_url' => 'https://www.facebook.com/c1', 'parent' => ['id' => 'user-9_post-7'],
         ]),
     ]);
 
@@ -110,7 +110,7 @@ test('a comment mention in a reply keeps its top-level comment', function () {
         "{$this->graph}/user-9_post-7*" => Http::response(facebookMentioningPost()),
         "{$this->graph}/post-7_c2*" => Http::response([
             'id' => 'post-7_c2', 'message' => '@Acme?', 'from' => ['id' => 'user-5', 'name' => 'Bia'],
-            'created_time' => '2026-10-16T11:00:00+0000', 'parent' => ['id' => 'post-7_c1'],
+            'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO'), 'parent' => ['id' => 'post-7_c1'],
         ]),
     ]);
 
@@ -152,7 +152,7 @@ test('a post mention on a profile is found on the tagged posts and stored under 
     Http::fake([
         "{$this->graph}/page-1/tagged*" => Http::response(['data' => [
             facebookMentioningPost(['id' => 'user-9-real_post-8', 'message' => 'Another post']),
-            facebookMentioningPost(['id' => 'user-9-real_post-7', 'tagged_time' => '2026-10-16T10:00:01+0000']),
+            facebookMentioningPost(['id' => 'user-9-real_post-7', 'tagged_time' => inboxTime('10:00:01')->format('Y-m-d\TH:i:sO')]),
         ]]),
         "{$this->graph}/*" => Http::response(['error' => ['code' => 10, 'message' => 'requires pages_read_engagement or Page Public Content Access']], 400),
     ]);
@@ -196,7 +196,7 @@ test('a comment mention whose post cannot be read still lands, named by its post
     Http::fake([
         "{$this->graph}/post-7_c1*" => Http::response([
             'id' => 'post-7_c1', 'message' => 'Ask @Acme', 'from' => ['id' => 'user-5', 'name' => 'Bia'],
-            'created_time' => '2026-10-16T11:00:00+0000', 'permalink_url' => 'https://www.facebook.com/c1', 'parent' => ['id' => 'user-9-real_post-7'],
+            'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO'), 'permalink_url' => 'https://www.facebook.com/c1', 'parent' => ['id' => 'user-9-real_post-7'],
         ]),
         "{$this->graph}/page-1/tagged*" => Http::response(['data' => []]),
         "{$this->graph}/*" => Http::response(['error' => ['code' => 10, 'message' => 'no permission']], 400),
@@ -216,7 +216,7 @@ test('a comment mention whose post cannot be read still lands, named by its post
 test('a mention on the page own post is left to the feed comments', function () {
     Http::fake([
         "{$this->graph}/page-1_post-1*" => Http::response(facebookMentioningPost(['id' => 'page-1_post-1'])),
-        "{$this->graph}/post-1_c1*" => Http::response(['id' => 'post-1_c1', 'message' => '@Acme', 'created_time' => '2026-10-16T11:00:00+0000']),
+        "{$this->graph}/post-1_c1*" => Http::response(['id' => 'post-1_c1', 'message' => '@Acme', 'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')]),
     ]);
 
     facebookMentionWebhook(['post_id' => 'page-1_post-1', 'item' => 'comment', 'comment_id' => 'post-1_c1']);
@@ -322,7 +322,7 @@ test('replying to a comment mention answers its top-level comment', function (ar
     Http::fake([
         "{$this->graph}/{$target}/comments" => Http::response(['id' => 'reply-1']),
         "{$this->graph}/user-9_post-7*" => Http::response(facebookMentioningPost()),
-        "{$this->graph}/post-7_c2*" => Http::response(['id' => 'post-7_c2', 'message' => '@Acme?', 'created_time' => '2026-10-16T11:00:00+0000', 'parent' => $parent]),
+        "{$this->graph}/post-7_c2*" => Http::response(['id' => 'post-7_c2', 'message' => '@Acme?', 'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO'), 'parent' => $parent]),
     ]);
     facebookMentionWebhook(['item' => 'comment', 'comment_id' => 'post-7_c2']);
 

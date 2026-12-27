@@ -52,23 +52,23 @@ function blueskyReplyNotification(string $rkey, string $parentUri, string $index
 test('poll returns replies on the account posts newer than the cursor', function () {
     Http::fake([
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::response(['notifications' => [
-            blueskyReplyNotification('c2', 'at://did:plc:fan/app.bsky.feed.post/c1', '2026-10-16T12:00:00Z'),
-            blueskyReplyNotification('c1', 'at://did:plc:me/app.bsky.feed.post/root1', '2026-10-16T11:00:00Z'),
-            blueskyReplyNotification('old', 'at://did:plc:me/app.bsky.feed.post/root1', '2026-10-16T09:00:00Z'),
+            blueskyReplyNotification('c2', 'at://did:plc:fan/app.bsky.feed.post/c1', inboxTime('12:00')->toIso8601ZuluString()),
+            blueskyReplyNotification('c1', 'at://did:plc:me/app.bsky.feed.post/root1', inboxTime('11:00')->toIso8601ZuluString()),
+            blueskyReplyNotification('old', 'at://did:plc:me/app.bsky.feed.post/root1', inboxTime('09:00')->toIso8601ZuluString()),
         ]]),
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_RECORDS.'*' => Http::response(['records' => []]),
         "{$this->appview}/xrpc/".BlueskyLexicon::GET_POSTS.'*' => Http::response(['posts' => [[
             'uri' => 'at://did:plc:me/app.bsky.feed.post/root1',
             'cid' => 'cid-root1',
-            'indexedAt' => '2026-10-15T10:00:00Z',
+            'indexedAt' => inboxTime('10:00', -1)->toIso8601ZuluString(),
             'record' => ['text' => 'My post'],
         ]]]),
     ]);
 
-    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, '2026-10-16T10:00:00Z', CarbonImmutable::parse('2026-09-16'));
+    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, inboxTime('10:00')->toIso8601ZuluString(), inboxDay(-30));
 
     expect($result->messages)->toHaveCount(2)
-        ->and(blueskyFeedWatermarks($result->cursor))->toBe(['notifications' => '2026-10-16T12:00:00+00:00', 'records' => '2026-10-16T10:00:00+00:00'])
+        ->and(blueskyFeedWatermarks($result->cursor))->toBe(['notifications' => inboxTime('12:00')->toIso8601String(), 'records' => inboxTime('10:00')->toIso8601String()])
         ->and($result->messages[0]->platformParentId)->toBe('at://did:plc:fan/app.bsky.feed.post/c1')
         ->and($result->messages[1]->platformParentId)->toBeNull()
         ->and($result->messages[1]->subject->text)->toBe('My post')
@@ -78,7 +78,7 @@ test('poll returns replies on the account posts newer than the cursor', function
 });
 
 test('a reply on the account post that mentions the account is a comment', function () {
-    $mention = blueskyReplyNotification('c1', 'at://did:plc:me/app.bsky.feed.post/root1', '2026-10-16T11:00:00Z');
+    $mention = blueskyReplyNotification('c1', 'at://did:plc:me/app.bsky.feed.post/root1', inboxTime('11:00')->toIso8601ZuluString());
     data_set($mention, 'reason', 'mention');
     Http::fake([
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::response(['notifications' => [$mention]]),
@@ -86,7 +86,7 @@ test('a reply on the account post that mentions the account is a comment', funct
         "{$this->appview}/xrpc/*" => Http::response(['posts' => []]),
     ]);
 
-    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, '2026-10-16T10:00:00Z', CarbonImmutable::parse('2026-09-16'));
+    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, inboxTime('10:00')->toIso8601ZuluString(), inboxDay(-30));
 
     expect($result->messages)->toHaveCount(1)
         ->and($result->messages[0]->kind)->toBe(ConversationKind::Comment)
@@ -96,11 +96,11 @@ test('a reply on the account post that mentions the account is a comment', funct
 });
 
 test('poll skips replies on posts of other accounts', function () {
-    $foreign = blueskyReplyNotification('c1', 'at://did:plc:other/app.bsky.feed.post/p', '2026-10-16T11:00:00Z');
+    $foreign = blueskyReplyNotification('c1', 'at://did:plc:other/app.bsky.feed.post/p', inboxTime('11:00')->toIso8601ZuluString());
     data_set($foreign, 'record.reply.root.uri', 'at://did:plc:other/app.bsky.feed.post/p');
     Http::fake(["{$this->service}/xrpc/*" => Http::response(['notifications' => [$foreign]])]);
 
-    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, CarbonImmutable::parse('2026-09-16'));
+    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, inboxDay(-30));
 
     expect($result->messages)->toBe([]);
 });
@@ -145,13 +145,13 @@ function blueskyOwnReplyRecord(string $rkey, string $parentUri, string $createdA
 test('poll asks for reply and mention notifications and posts in the repeated-key form atproto reads', function () {
     Http::fake([
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::response(['notifications' => [
-            blueskyReplyNotification('c1', 'at://did:plc:me/app.bsky.feed.post/root1', '2026-10-16T11:00:00Z'),
+            blueskyReplyNotification('c1', 'at://did:plc:me/app.bsky.feed.post/root1', inboxTime('11:00')->toIso8601ZuluString()),
         ]]),
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_RECORDS.'*' => Http::response(['records' => []]),
         "{$this->appview}/xrpc/".BlueskyLexicon::GET_POSTS.'*' => Http::response(['posts' => []]),
     ]);
 
-    app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, '2026-10-16T10:00:00Z', CarbonImmutable::parse('2026-09-16'));
+    app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, inboxTime('10:00')->toIso8601ZuluString(), inboxDay(-30));
 
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), BlueskyLexicon::LIST_NOTIFICATIONS)
         && parse_url($request->url(), PHP_URL_QUERY) === 'reasons=reply&reasons=mention&limit=100');
@@ -161,18 +161,18 @@ test('poll asks for reply and mention notifications and posts in the repeated-ke
 });
 
 test('poll drops notifications that are not replies', function () {
-    $like = blueskyReplyNotification('l1', 'at://did:plc:me/app.bsky.feed.post/root1', '2026-10-16T11:00:00Z');
+    $like = blueskyReplyNotification('l1', 'at://did:plc:me/app.bsky.feed.post/root1', inboxTime('11:00')->toIso8601ZuluString());
     $like['reason'] = 'like';
     Http::fake([
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::response(['notifications' => [
             $like,
-            blueskyReplyNotification('c1', 'at://did:plc:me/app.bsky.feed.post/root1', '2026-10-16T10:30:00Z'),
+            blueskyReplyNotification('c1', 'at://did:plc:me/app.bsky.feed.post/root1', inboxTime('10:30')->toIso8601ZuluString()),
         ]]),
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_RECORDS.'*' => Http::response(['records' => []]),
         "{$this->appview}/xrpc/*" => Http::response(['posts' => []]),
     ]);
 
-    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, '2026-10-16T10:00:00Z', CarbonImmutable::parse('2026-09-16'));
+    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, inboxTime('10:00')->toIso8601ZuluString(), inboxDay(-30));
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['at://did:plc:fan/app.bsky.feed.post/c1']);
 });
@@ -181,35 +181,35 @@ test('poll picks up replies the account wrote in the Bluesky app', function () {
     Http::fake([
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::response(['notifications' => []]),
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_RECORDS.'*' => Http::response(['records' => [
-            blueskyOwnReplyRecord('r2', 'at://did:plc:fan/app.bsky.feed.post/c1', '2026-10-16T12:00:00Z'),
-            blueskyOwnReplyRecord('thread2', 'at://did:plc:me/app.bsky.feed.post/root1', '2026-10-16T11:30:00Z'),
-            blueskyOwnReplyRecord('elsewhere', 'at://did:plc:other/app.bsky.feed.post/x', '2026-10-16T11:00:00Z', 'at://did:plc:other/app.bsky.feed.post/x'),
-            blueskyOwnReplyRecord('old', 'at://did:plc:fan/app.bsky.feed.post/c0', '2026-10-16T09:00:00Z'),
+            blueskyOwnReplyRecord('r2', 'at://did:plc:fan/app.bsky.feed.post/c1', inboxTime('12:00')->toIso8601ZuluString()),
+            blueskyOwnReplyRecord('thread2', 'at://did:plc:me/app.bsky.feed.post/root1', inboxTime('11:30')->toIso8601ZuluString()),
+            blueskyOwnReplyRecord('elsewhere', 'at://did:plc:other/app.bsky.feed.post/x', inboxTime('11:00')->toIso8601ZuluString(), 'at://did:plc:other/app.bsky.feed.post/x'),
+            blueskyOwnReplyRecord('old', 'at://did:plc:fan/app.bsky.feed.post/c0', inboxTime('09:00')->toIso8601ZuluString()),
         ]]),
         "{$this->appview}/xrpc/*" => Http::response(['posts' => []]),
     ]);
 
-    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, '2026-10-16T10:00:00Z', CarbonImmutable::parse('2026-09-16'));
+    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, inboxTime('10:00')->toIso8601ZuluString(), inboxDay(-30));
 
     expect($result->messages)->toHaveCount(1)
         ->and($result->messages[0]->platformMessageId)->toBe('at://did:plc:me/app.bsky.feed.post/r2')
         ->and($result->messages[0]->direction)->toBe(MessageDirection::Outbound)
         ->and($result->messages[0]->platformParentId)->toBe('at://did:plc:fan/app.bsky.feed.post/c1')
         ->and($result->messages[0]->subject->platformId)->toBe('at://did:plc:me/app.bsky.feed.post/root1')
-        ->and($result->messages[0]->platformCreatedAt->toIso8601ZuluString())->toBe('2026-10-16T12:00:00Z');
+        ->and($result->messages[0]->platformCreatedAt->toIso8601ZuluString())->toBe(inboxTime('12:00')->toIso8601ZuluString());
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), BlueskyLexicon::LIST_RECORDS)
         && parse_url($request->url(), PHP_URL_QUERY) === 'repo='.rawurlencode('did:plc:me').'&collection=app.bsky.feed.post&limit=100');
 });
 
 test('a reply written in the Bluesky app marks the comment answered', function () {
-    $this->travelTo(CarbonImmutable::parse('2026-10-16 12:00:00'));
+    $this->travelTo(inboxTime('12:00'));
     switchInbox(true);
     Http::fake([
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::response(['notifications' => [
-            blueskyReplyNotification('c1', 'at://did:plc:me/app.bsky.feed.post/root1', '2026-10-16T11:00:00Z'),
+            blueskyReplyNotification('c1', 'at://did:plc:me/app.bsky.feed.post/root1', inboxTime('11:00')->toIso8601ZuluString()),
         ]]),
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_RECORDS.'*' => Http::response(['records' => [
-            blueskyOwnReplyRecord('r1', 'at://did:plc:fan/app.bsky.feed.post/c1', '2026-10-16T12:00:00Z'),
+            blueskyOwnReplyRecord('r1', 'at://did:plc:fan/app.bsky.feed.post/c1', inboxTime('12:00')->toIso8601ZuluString()),
         ]]),
         "{$this->appview}/xrpc/*" => Http::response(['posts' => []]),
     ]);
@@ -226,37 +226,37 @@ test('a reply written in the Bluesky app marks the comment answered', function (
 test('the cursor never moves backwards', function () {
     Http::fake([
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::response(['notifications' => [
-            blueskyReplyNotification('old', 'at://did:plc:me/app.bsky.feed.post/root1', '2026-10-16T09:00:00Z'),
+            blueskyReplyNotification('old', 'at://did:plc:me/app.bsky.feed.post/root1', inboxTime('09:00')->toIso8601ZuluString()),
         ]]),
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_RECORDS.'*' => Http::response(['records' => [
-            blueskyOwnReplyRecord('older', 'at://did:plc:fan/app.bsky.feed.post/c0', '2026-10-16T08:00:00Z'),
+            blueskyOwnReplyRecord('older', 'at://did:plc:fan/app.bsky.feed.post/c0', inboxTime('08:00')->toIso8601ZuluString()),
         ]]),
         "{$this->appview}/xrpc/*" => Http::response(['posts' => []]),
     ]);
 
-    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, '2026-10-16T10:00:00Z', CarbonImmutable::parse('2026-09-16'));
+    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, inboxTime('10:00')->toIso8601ZuluString(), inboxDay(-30));
 
-    expect(blueskyFeedWatermarks($result->cursor))->toBe(['notifications' => '2026-10-16T10:00:00+00:00', 'records' => '2026-10-16T10:00:00+00:00']);
+    expect(blueskyFeedWatermarks($result->cursor))->toBe(['notifications' => inboxTime('10:00')->toIso8601String(), 'records' => inboxTime('10:00')->toIso8601String()]);
 });
 
 test('an own reply dated ahead never moves the notifications past one not indexed yet', function () {
     Http::fake([
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::sequence()
-            ->push(['notifications' => [blueskyReplyNotification('c1', 'at://did:plc:me/app.bsky.feed.post/root1', '2026-10-16T11:00:00Z')]])
+            ->push(['notifications' => [blueskyReplyNotification('c1', 'at://did:plc:me/app.bsky.feed.post/root1', inboxTime('11:00')->toIso8601ZuluString())]])
             ->push(['notifications' => [
-                blueskyReplyNotification('late', 'at://did:plc:me/app.bsky.feed.post/root1', '2026-10-16T11:30:00Z'),
-                blueskyReplyNotification('c1', 'at://did:plc:me/app.bsky.feed.post/root1', '2026-10-16T11:00:00Z'),
+                blueskyReplyNotification('late', 'at://did:plc:me/app.bsky.feed.post/root1', inboxTime('11:30')->toIso8601ZuluString()),
+                blueskyReplyNotification('c1', 'at://did:plc:me/app.bsky.feed.post/root1', inboxTime('11:00')->toIso8601ZuluString()),
             ]]),
         "{$this->service}/xrpc/".BlueskyLexicon::LIST_RECORDS.'*' => Http::response(['records' => [
-            blueskyOwnReplyRecord('mine', 'at://did:plc:fan/app.bsky.feed.post/c1', '2026-10-16T11:45:00Z'),
+            blueskyOwnReplyRecord('mine', 'at://did:plc:fan/app.bsky.feed.post/c1', inboxTime('11:45')->toIso8601ZuluString()),
         ]]),
         "{$this->appview}/xrpc/*" => Http::response(['posts' => []]),
     ]);
-    $this->travelTo(CarbonImmutable::parse('2026-10-16T12:00:00Z'));
+    $this->travelTo(inboxTime('12:00'));
     $driver = app(BlueskyInboxDriver::class);
 
-    $first = $driver->poll($this->account, ConversationKind::Comment, '2026-10-16T10:00:00Z', CarbonImmutable::parse('2026-09-16'));
-    $second = $driver->poll($this->account, ConversationKind::Comment, $first->cursor, CarbonImmutable::parse('2026-09-16'));
+    $first = $driver->poll($this->account, ConversationKind::Comment, inboxTime('10:00')->toIso8601ZuluString(), inboxDay(-30));
+    $second = $driver->poll($this->account, ConversationKind::Comment, $first->cursor, inboxDay(-30));
 
     expect(collect($second->messages)->pluck('platformMessageId')->all())->toContain('at://did:plc:fan/app.bsky.feed.post/late');
 });
@@ -279,8 +279,8 @@ test('a poll that stops at its page limit resumes the older notifications before
     $driver = app(BlueskyInboxDriver::class);
     $watermark = now()->subDay()->toIso8601ZuluString();
 
-    $first = $driver->poll($this->account, ConversationKind::Comment, $watermark, CarbonImmutable::parse('2026-09-16'));
-    $second = $driver->poll($this->account, ConversationKind::Comment, $first->cursor, CarbonImmutable::parse('2026-09-16'));
+    $first = $driver->poll($this->account, ConversationKind::Comment, $watermark, inboxDay(-30));
+    $second = $driver->poll($this->account, ConversationKind::Comment, $first->cursor, inboxDay(-30));
 
     expect($first->messages)->toHaveCount(20)
         ->and($first->partial)->toBeTrue()

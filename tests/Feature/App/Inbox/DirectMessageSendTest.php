@@ -22,10 +22,10 @@ use Illuminate\Validation\ValidationException;
 
 beforeEach(function () {
     switchInbox(true);
-    $this->travelTo('2026-10-16 12:00:00');
+    $this->travelTo(inboxTime('12:00'));
     $this->driver = fakeDirectMessageDriver();
     $this->account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
-    $this->inbound = UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1', at: '2026-10-16 10:00:00'));
+    $this->inbound = UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1', at: inboxTime('10:00')));
     $this->conversation = InboxConversation::query()->sole();
     $this->user = $this->account->workspace->owner;
 });
@@ -57,7 +57,7 @@ test('the job delivers the DM and answers the conversation', function () {
 });
 
 test('a message after the window is refused', function () {
-    $this->travelTo('2026-10-17 10:00:01');
+    $this->travelTo(inboxTime('10:00:01', 1));
 
     expect(fn () => SendInboxDirectMessage::execute($this->conversation, $this->user, 'Late'))
         ->toThrow(ValidationException::class, "You can't answer @ana.fan right now. Instagram only allows answers within 24 hours of their last message");
@@ -67,7 +67,7 @@ test('a message after the window is refused', function () {
 test('a network without a window always accepts a message', function () {
     fakeDirectMessageDriver(windowHours: null, unit: ReplyLengthUnit::Characters);
     $this->conversation->forceFill(['reply_window_ends_at' => null])->save();
-    $this->travelTo('2026-12-01 00:00:00');
+    $this->travelTo(inboxDay(46));
     Queue::fake();
 
     expect(SendInboxDirectMessage::execute($this->conversation, $this->user, 'Hello')->delivery_status)->toBe(DeliveryStatus::Sending);
@@ -92,7 +92,7 @@ test('only a DM conversation accepts a message', function () {
 test('the job does not send once the window has closed', function () {
     Queue::fake();
     $message = SendInboxDirectMessage::execute($this->conversation, $this->user, 'Thanks!');
-    $this->travelTo('2026-10-17 10:00:01');
+    $this->travelTo(inboxTime('10:00:01', 1));
 
     (new SendInboxReply($message->id))->handle();
 
@@ -105,7 +105,7 @@ test('a failed DM cannot be retried after the window', function () {
     Queue::fake();
     $message = SendInboxDirectMessage::execute($this->conversation, $this->user, 'Thanks!');
     $message->forceFill(['delivery_status' => DeliveryStatus::Failed, 'delivery_error' => DeliveryError::ReplyFailed])->save();
-    $this->travelTo('2026-10-17 10:00:01');
+    $this->travelTo(inboxTime('10:00:01', 1));
 
     expect(fn () => RetryInboxReply::execute($message))->toThrow(ValidationException::class);
 });
@@ -113,7 +113,7 @@ test('a failed DM cannot be retried after the window', function () {
 test('an echo that lands first is merged', function () {
     Queue::fake();
     $message = SendInboxDirectMessage::execute($this->conversation, $this->user, 'Thanks!');
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('mid-1', MessageDirection::Outbound, '2026-10-16 12:00:00'));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('mid-1', MessageDirection::Outbound, inboxTime('12:00')));
 
     (new SendInboxReply($message->id))->handle();
 
@@ -131,7 +131,7 @@ test('a DM is never answered as a comment reply', function () {
 
 test('a conversation the person never wrote in cannot be messaged on a network with a window', function () {
     Queue::fake();
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('echo-1', MessageDirection::Outbound, '2026-10-16 11:00:00', participant: 'igsid-echo'));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('echo-1', MessageDirection::Outbound, inboxTime('11:00'), participant: 'igsid-echo'));
     $echoOnly = InboxConversation::query()->where('platform_conversation_id', 'igsid-echo')->sole();
 
     expect($echoOnly->isReplyWindowOpen())->toBeFalse()
@@ -170,10 +170,10 @@ test('a Meta conversation stops taking messages 24 hours after the person wrote'
     Queue::fake();
     app()->forgetInstance(InboxDrivers::class);
     $page = SocialAccount::factory()->facebook()->withDirectMessageScopes()->create();
-    UpsertInboxMessage::execute($page, inboxDirectIncoming('fb-1', at: '2026-10-15 06:00:00', participant: 'psid-1'));
+    UpsertInboxMessage::execute($page, inboxDirectIncoming('fb-1', at: inboxTime('06:00', -1), participant: 'psid-1'));
     $conversation = InboxConversation::query()->where('social_account_id', $page->id)->sole();
 
     expect($conversation->isReplyWindowOpen())->toBeFalse()
-        ->and($conversation->liveReplyWindowEndsAt()->toIso8601String())->toBe('2026-10-16T06:00:00+00:00')
+        ->and($conversation->liveReplyWindowEndsAt()->toIso8601String())->toBe(inboxTime('06:00')->toIso8601String())
         ->and(fn () => SendInboxDirectMessage::execute($conversation, $this->user, 'Hi'))->toThrow(ReplyWindowClosedException::class);
 });

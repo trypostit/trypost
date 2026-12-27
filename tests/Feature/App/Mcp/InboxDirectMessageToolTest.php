@@ -17,14 +17,14 @@ use Illuminate\Testing\Fluent\AssertableJson;
 beforeEach(function () {
     switchInbox(true);
     Queue::fake();
-    $this->travelTo('2026-10-16 12:00:00');
+    $this->travelTo(inboxTime('12:00'));
     fakeDirectMessageDriver();
     $this->user = User::factory()->create();
     $this->workspace = Workspace::factory()->create(['user_id' => $this->user->id]);
     $this->workspace->members()->attach($this->user->id, membershipPivot('member'));
     $this->user->update(['current_workspace_id' => $this->workspace->id]);
     $this->account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create(['workspace_id' => $this->workspace->id]);
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1', at: '2026-10-16 10:00:00'));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1', at: inboxTime('10:00')));
     $this->dm = InboxConversation::query()->sole();
 });
 
@@ -40,7 +40,7 @@ test('the tool sends a DM', function () {
 });
 
 test('the tool refuses after the window, outside the workspace and for members who need approval', function () {
-    $this->travelTo('2026-10-17 10:00:01');
+    $this->travelTo(inboxTime('10:00:01', 1));
     TryPostServer::actingAs($this->user)->tool(SendInboxDirectMessageTool::class, ['conversation_id' => $this->dm->id, 'text' => 'Late'])->assertHasErrors();
 
     $outsider = User::factory()->create();
@@ -49,7 +49,7 @@ test('the tool refuses after the window, outside the workspace and for members w
     $outsider->update(['current_workspace_id' => $other->id]);
     TryPostServer::actingAs($outsider)->tool(SendInboxDirectMessageTool::class, ['conversation_id' => $this->dm->id, 'text' => 'Hi'])->assertHasErrors(['Inbox conversation not found.']);
 
-    $this->travelTo('2026-10-16 12:00:00');
+    $this->travelTo(inboxTime('12:00'));
     TryPostServer::actingAs(workspaceMember($this->workspace, 'approval'))->tool(SendInboxDirectMessageTool::class, ['conversation_id' => $this->dm->id, 'text' => 'Hi'])->assertHasErrors();
 
     expect(InboxMessage::query()->where('direction', 'outbound')->exists())->toBeFalse();

@@ -1893,11 +1893,29 @@ function storeAllInboxMedia(): void
     InboxConversation::query()->get()->each(fn (InboxConversation $conversation): bool => StoreInboxMedia::execute($conversation, true, ImportRemoteMedia::timeoutSeconds()));
 }
 
-function inboxIncoming(string $id, ?string $parent = null, MessageDirection $direction = MessageDirection::Inbound, string $at = '2026-10-16 10:00:00'): IncomingMessage
+/**
+ * The inbox tests' fixed day: the 16th of last month, read once from the clock
+ * so a test that travels in time keeps the same day.
+ */
+function inboxDay(int $days = 0): CarbonImmutable
+{
+    static $anchor = null;
+
+    $anchor ??= CarbonImmutable::now('UTC')->subMonthNoOverflow()->startOfMonth()->addDays(15);
+
+    return $anchor->addDays($days);
+}
+
+function inboxTime(string $clock, int $days = 0): CarbonImmutable
+{
+    return inboxDay($days)->setTimeFromTimeString($clock);
+}
+
+function inboxIncoming(string $id, ?string $parent = null, MessageDirection $direction = MessageDirection::Inbound, ?CarbonImmutable $at = null): IncomingMessage
 {
     return new IncomingMessage(
         kind: ConversationKind::Comment,
-        subject: new IncomingSubject('at://did:plc:me/app.bsky.feed.post/root1', 'My post', [], 'https://bsky.app/profile/me/post/root1', CarbonImmutable::parse('2026-10-15'), 'root1'),
+        subject: new IncomingSubject('at://did:plc:me/app.bsky.feed.post/root1', 'My post', [], 'https://bsky.app/profile/me/post/root1', inboxDay(-1), 'root1'),
         platformMessageId: $id,
         platformParentId: $parent,
         direction: $direction,
@@ -1908,15 +1926,15 @@ function inboxIncoming(string $id, ?string $parent = null, MessageDirection $dir
         body: 'Nice post',
         media: [],
         platformUrl: null,
-        platformCreatedAt: CarbonImmutable::parse($at),
+        platformCreatedAt: $at ?? inboxTime('10:00'),
     );
 }
 
-function inboxMention(string $id, ?string $parent = null, MessageDirection $direction = MessageDirection::Inbound, string $subjectId = 'at://did:plc:fan/app.bsky.feed.post/m1', string $at = '2026-10-16 10:00:00'): IncomingMessage
+function inboxMention(string $id, ?string $parent = null, MessageDirection $direction = MessageDirection::Inbound, string $subjectId = 'at://did:plc:fan/app.bsky.feed.post/m1', ?CarbonImmutable $at = null): IncomingMessage
 {
     return new IncomingMessage(
         kind: ConversationKind::Mention,
-        subject: new IncomingSubject($subjectId, 'Hey @me look', [], 'https://bsky.app/profile/fan/post/m1', CarbonImmutable::parse('2026-10-16'), null, [], 'Fan', 'fan.bsky.social', null),
+        subject: new IncomingSubject($subjectId, 'Hey @me look', [], 'https://bsky.app/profile/fan/post/m1', inboxDay(), null, [], 'Fan', 'fan.bsky.social', null),
         platformMessageId: $id,
         platformParentId: $parent,
         direction: $direction,
@@ -1927,7 +1945,7 @@ function inboxMention(string $id, ?string $parent = null, MessageDirection $dire
         body: 'Hey @me look',
         media: [],
         platformUrl: null,
-        platformCreatedAt: CarbonImmutable::parse($at),
+        platformCreatedAt: $at ?? inboxTime('10:00'),
     );
 }
 
@@ -2023,7 +2041,7 @@ function fakeDirectMessageDriver(?int $windowHours = 24, int $max = 1000, ReplyL
     return $driver;
 }
 
-function inboxDirectIncoming(string $id, MessageDirection $direction = MessageDirection::Inbound, string $at = '2026-10-16 10:00:00', string $participant = 'igsid-1', bool $removed = false): IncomingMessage
+function inboxDirectIncoming(string $id, MessageDirection $direction = MessageDirection::Inbound, ?CarbonImmutable $at = null, string $participant = 'igsid-1', bool $removed = false): IncomingMessage
 {
     $isOutbound = $direction === MessageDirection::Outbound;
 
@@ -2040,7 +2058,7 @@ function inboxDirectIncoming(string $id, MessageDirection $direction = MessageDi
         body: 'Hi there',
         media: [],
         platformUrl: null,
-        platformCreatedAt: CarbonImmutable::parse($at),
+        platformCreatedAt: $at ?? inboxTime('10:00'),
         removed: $removed,
     );
 }

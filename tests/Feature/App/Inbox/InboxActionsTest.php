@@ -96,7 +96,7 @@ test('a reply the channel wrote on the network stores no picture either', functi
         body: 'Thanks',
         media: [],
         platformUrl: null,
-        platformCreatedAt: CarbonImmutable::parse('2026-10-16 11:00:00'),
+        platformCreatedAt: inboxTime('11:00'),
     ));
 
     $reply = InboxMessage::query()->where('platform_message_id', 'own-reply')->sole();

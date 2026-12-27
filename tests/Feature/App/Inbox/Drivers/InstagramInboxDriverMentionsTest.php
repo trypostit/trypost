@@ -14,7 +14,6 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\InstagramInboxDriver;
 use App\Support\Inbox\InboxMediaSlots;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -51,7 +50,7 @@ test('a caption mention fetches the mentioned media', function () {
     instagramFacebookChannel();
     Http::fake(["{$this->facebookGraph}/17841405726653026*" => Http::response(['mentioned_media' => [
         'id' => '17918195224117851', 'caption' => 'Shoutout @me', 'media_type' => 'IMAGE',
-        'media_url' => 'https://cdn/p.jpg', 'timestamp' => '2026-10-16T10:00:00+0000', 'username' => 'fan',
+        'media_url' => 'https://cdn/p.jpg', 'timestamp' => inboxTime('10:00')->format('Y-m-d\TH:i:sO'), 'username' => 'fan',
     ], 'id' => '17841405726653026'])]);
 
     instagramWebhook('17841405726653026', 'mentions', ['media_id' => '17918195224117851']);
@@ -73,7 +72,7 @@ test('a caption mention fetches the mentioned media', function () {
 test('a comment mention fetches the mentioned comment', function () {
     instagramFacebookChannel();
     Http::fake(["{$this->facebookGraph}/17841405726653026*" => Http::response(['mentioned_comment' => [
-        'id' => '17894227972186120', 'text' => '@me what do you think?', 'timestamp' => '2026-10-16T10:05:00+0000',
+        'id' => '17894227972186120', 'text' => '@me what do you think?', 'timestamp' => inboxTime('10:05')->format('Y-m-d\TH:i:sO'),
         'from' => ['id' => '17841400000000099', 'username' => 'commenter'],
         'media' => ['id' => '17918195224117851', 'caption' => 'A post', 'media_url' => 'https://cdn/p.jpg', 'permalink' => 'https://www.instagram.com/p/x/', 'username' => 'fan'],
     ], 'id' => '17841405726653026'])]);
@@ -106,7 +105,7 @@ test('a mention that cannot be read is dropped', function () {
 test('a mention webhook event is dropped while the inbox is off', function () {
     switchInbox(false);
     instagramFacebookChannel();
-    Http::fake(['*' => Http::response(['mentioned_media' => ['id' => '17918195224117851', 'caption' => 'Hi @me', 'username' => 'fan', 'timestamp' => '2026-10-16T10:00:00+0000']])]);
+    Http::fake(['*' => Http::response(['mentioned_media' => ['id' => '17918195224117851', 'caption' => 'Hi @me', 'username' => 'fan', 'timestamp' => inboxTime('10:00')->format('Y-m-d\TH:i:sO')]])]);
 
     instagramWebhook('17841405726653026', 'mentions', ['media_id' => '17918195224117851']);
 
@@ -196,7 +195,7 @@ test('instagram mentions are never backfilled', function () {
     Http::fake();
 
     expect(app(InstagramInboxDriver::class)->kinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage])
-        ->and(app(InstagramInboxDriver::class)->poll($account, ConversationKind::Mention, 'c', CarbonImmutable::parse('2026-09-16'))->messages)->toBe([]);
+        ->and(app(InstagramInboxDriver::class)->poll($account, ConversationKind::Mention, 'c', inboxDay(-30))->messages)->toBe([]);
     Http::assertNothingSent();
 });
 
@@ -204,7 +203,7 @@ test('an Instagram Login comment on the channel media stays a comment after the 
     $account = instagramLoginChannel();
     $account->update(['username' => 'old-name']);
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class, ImportExternalPostMedia::class]);
-    Http::fake(["{$this->instagramGraph}/999*" => Http::response(['id' => '999', 'owner' => ['id' => '17841400000000000'], 'media_type' => 'IMAGE', 'caption' => 'Ours', 'timestamp' => '2026-10-14T10:00:00+0000'])]);
+    Http::fake(["{$this->instagramGraph}/999*" => Http::response(['id' => '999', 'owner' => ['id' => '17841400000000000'], 'media_type' => 'IMAGE', 'caption' => 'Ours', 'timestamp' => inboxTime('10:00', -2)->format('Y-m-d\TH:i:sO')])]);
 
     instagramWebhook('17841400000000000', 'comments', [
         'id' => '558', 'from' => ['id' => '42', 'username' => 'fan'], 'text' => 'nice', 'media' => ['id' => '999', 'media_product_type' => 'FEED'],
@@ -280,10 +279,10 @@ test('a channel connected through facebook reads the media it was tagged in as m
 test('tagged media older than the last poll ends the read', function () {
     $account = instagramFacebookChannel();
     Http::fake(["{$this->facebookGraph}/17841405726653026/tags*" => Http::response(['data' => [[
-        'id' => '18022222222222222', 'caption' => 'Old', 'media_type' => 'IMAGE', 'timestamp' => '2026-10-01T10:00:00+0000', 'username' => 'friend',
+        'id' => '18022222222222222', 'caption' => 'Old', 'media_type' => 'IMAGE', 'timestamp' => inboxTime('10:00', -15)->format('Y-m-d\TH:i:sO'), 'username' => 'friend',
     ]], 'paging' => ['cursors' => ['after' => 'a1']]])]);
 
-    $result = app(InstagramInboxDriver::class)->poll($account, ConversationKind::Mention, '2026-10-10T00:00:00+00:00', now()->subDays(30)->toImmutable());
+    $result = app(InstagramInboxDriver::class)->poll($account, ConversationKind::Mention, inboxDay(-6)->toIso8601String(), now()->subDays(30)->toImmutable());
 
     expect($result->messages)->toBe([]);
     Http::assertSentCount(1);

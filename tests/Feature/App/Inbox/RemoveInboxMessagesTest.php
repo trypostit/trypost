@@ -74,9 +74,9 @@ test('a removed reply reopens its tree even when a failed or sending reply is st
     $root = UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
     InboxMessage::factory()->outbound()->for($root->conversation, 'conversation')->create([
         'social_account_id' => $this->account->id, 'parent_id' => $root->id, 'root_id' => $root->id,
-        'delivery_status' => DeliveryStatus::Failed, 'platform_created_at' => '2026-10-16 11:00:00',
+        'delivery_status' => DeliveryStatus::Failed, 'platform_created_at' => inboxTime('11:00'),
     ]);
-    UpsertInboxMessage::execute($this->account, inboxIncoming('r1', 'c1', MessageDirection::Outbound, '2026-10-16 12:00:00'));
+    UpsertInboxMessage::execute($this->account, inboxIncoming('r1', 'c1', MessageDirection::Outbound, inboxTime('12:00')));
     expect($root->fresh()->answered_at)->not->toBeNull();
 
     RemoveInboxMessages::execute($this->account, ['r1']);
@@ -86,9 +86,9 @@ test('a removed reply reopens its tree even when a failed or sending reply is st
 
 test('a removed reply reopens only the messages it alone answered', function () {
     $first = UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
-    UpsertInboxMessage::execute($this->account, inboxIncoming('r1', 'c1', MessageDirection::Outbound, '2026-10-16 11:00:00'));
-    $second = UpsertInboxMessage::execute($this->account, inboxIncoming('c2', 'r1', at: '2026-10-16 12:00:00'));
-    UpsertInboxMessage::execute($this->account, inboxIncoming('r2', 'c2', MessageDirection::Outbound, '2026-10-16 13:00:00'));
+    UpsertInboxMessage::execute($this->account, inboxIncoming('r1', 'c1', MessageDirection::Outbound, inboxTime('11:00')));
+    $second = UpsertInboxMessage::execute($this->account, inboxIncoming('c2', 'r1', at: inboxTime('12:00')));
+    UpsertInboxMessage::execute($this->account, inboxIncoming('r2', 'c2', MessageDirection::Outbound, inboxTime('13:00')));
     expect($second->fresh()->answered_at)->not->toBeNull();
 
     RemoveInboxMessages::execute($this->account, ['r2']);
@@ -101,11 +101,11 @@ test('a removed answer in a direct conversation reopens the messages before it',
     $conversation = InboxConversation::factory()->for($this->account, 'socialAccount')->create(['kind' => ConversationKind::DirectMessage]);
     $inbound = InboxMessage::factory()->for($conversation, 'conversation')->create([
         'social_account_id' => $this->account->id, 'platform_message_id' => 'm1', 'platform_message_hash' => InboxConversation::hashOf('m1'),
-        'platform_created_at' => '2026-10-16 10:00:00', 'answered_at' => '2026-10-16 11:00:00',
+        'platform_created_at' => inboxTime('10:00'), 'answered_at' => inboxTime('11:00'),
     ]);
     InboxMessage::factory()->outbound()->for($conversation, 'conversation')->create([
         'social_account_id' => $this->account->id, 'platform_message_id' => 'm2', 'platform_message_hash' => InboxConversation::hashOf('m2'),
-        'platform_created_at' => '2026-10-16 11:00:00', 'delivery_status' => DeliveryStatus::Sent,
+        'platform_created_at' => inboxTime('11:00'), 'delivery_status' => DeliveryStatus::Sent,
     ]);
 
     RemoveInboxMessages::execute($this->account, ['m2']);

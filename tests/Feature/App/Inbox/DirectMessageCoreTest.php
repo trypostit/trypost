@@ -21,7 +21,7 @@ beforeEach(function () {
 
 test('a DM conversation stores its participant and flat messages', function () {
     UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1'));
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m2', at: '2026-10-16 10:05:00'));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m2', at: inboxTime('10:05')));
 
     $conversation = InboxConversation::query()->sole();
 
@@ -37,10 +37,10 @@ test('a DM conversation stores its participant and flat messages', function () {
 });
 
 test('an outbound DM answers every earlier inbound message of the conversation', function () {
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1', at: '2026-10-16 10:00:00'));
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m2', at: '2026-10-16 10:01:00'));
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m3', MessageDirection::Outbound, '2026-10-16 10:02:00'));
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m4', at: '2026-10-16 10:03:00'));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1', at: inboxTime('10:00')));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m2', at: inboxTime('10:01')));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m3', MessageDirection::Outbound, inboxTime('10:02')));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m4', at: inboxTime('10:03')));
 
     $answered = InboxMessage::query()->whereNotNull('answered_at')->pluck('platform_message_id')->sort()->values()->all();
 
@@ -49,38 +49,38 @@ test('an outbound DM answers every earlier inbound message of the conversation',
 });
 
 test('an outbound DM that arrives before an earlier inbound one still answers it', function () {
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m3', MessageDirection::Outbound, '2026-10-16 10:02:00'));
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1', at: '2026-10-16 10:00:00'));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m3', MessageDirection::Outbound, inboxTime('10:02')));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1', at: inboxTime('10:00')));
 
     expect(InboxMessage::query()->where('platform_message_id', 'm1')->value('answered_at'))->not->toBeNull()
         ->and(InboxConversation::query()->sole()->open_count)->toBe(0);
 });
 
 test('a DM still being sent answers nothing yet', function () {
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1', at: '2026-10-16 10:00:00'));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1', at: inboxTime('10:00')));
     $conversation = InboxConversation::query()->sole();
     InboxMessage::factory()->for($conversation, 'conversation')->create([
         'social_account_id' => $this->account->id,
         'direction' => MessageDirection::Outbound,
         'delivery_status' => DeliveryStatus::Sending,
         'platform_message_id' => null,
-        'platform_created_at' => '2026-10-16 11:00:00',
+        'platform_created_at' => inboxTime('11:00'),
     ]);
 
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m2', at: '2026-10-16 10:30:00'));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m2', at: inboxTime('10:30')));
 
     expect(InboxMessage::query()->where('direction', MessageDirection::Inbound->value)->whereNotNull('answered_at')->exists())->toBeFalse();
 });
 
 test('the reply window follows the last inbound message', function () {
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1', at: '2026-10-16 10:00:00'));
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m2', MessageDirection::Outbound, '2026-10-16 12:00:00'));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1', at: inboxTime('10:00')));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m2', MessageDirection::Outbound, inboxTime('12:00')));
 
-    expect(InboxConversation::query()->sole()->reply_window_ends_at->toIso8601String())->toBe('2026-10-17T10:00:00+00:00');
+    expect(InboxConversation::query()->sole()->reply_window_ends_at->toIso8601String())->toBe(inboxTime('10:00', 1)->toIso8601String());
 
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m3', at: '2026-10-16 15:00:00'));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m3', at: inboxTime('15:00')));
 
-    expect(InboxConversation::query()->sole()->reply_window_ends_at->toIso8601String())->toBe('2026-10-17T15:00:00+00:00');
+    expect(InboxConversation::query()->sole()->reply_window_ends_at->toIso8601String())->toBe(inboxTime('15:00', 1)->toIso8601String());
 });
 
 test('a network without a window leaves it empty', function () {
@@ -114,9 +114,9 @@ test('a message limit measures characters or bytes', function () {
 });
 
 test('the latest message loads once per conversation', function () {
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('a1', at: '2026-10-16 10:00:00'));
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('a2', at: '2026-10-16 11:00:00'));
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('b1', at: '2026-10-16 09:00:00', participant: 'igsid-2'));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('a1', at: inboxTime('10:00')));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('a2', at: inboxTime('11:00')));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('b1', at: inboxTime('09:00'), participant: 'igsid-2'));
 
     $latest = InboxConversation::query()->with('latestMessage')->get()
         ->mapWithKeys(fn (InboxConversation $conversation) => [$conversation->platform_conversation_id => $conversation->latestMessage->platform_message_id]);

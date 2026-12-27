@@ -125,17 +125,17 @@ test('the inbox page gives every channel the sync state of each kind it syncs', 
     $workspace->members()->attach($user->id, membershipPivot('admin'));
     $user->update(['current_workspace_id' => $workspace->id]);
     $account = SocialAccount::factory()->facebook()->withDirectMessageScopes()->create(['workspace_id' => $workspace->id, 'token_expires_at' => null]);
-    InboxSyncState::query()->updateOrCreate(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment], ['consecutive_failures' => 3, 'last_synced_at' => '2026-10-16 10:00:00']);
+    InboxSyncState::query()->updateOrCreate(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment], ['consecutive_failures' => 3, 'last_synced_at' => inboxTime('10:00')]);
     InboxSyncState::query()->updateOrCreate(['social_account_id' => $account->id, 'kind' => ConversationKind::DirectMessage], ['error_category' => SyncError::MessagesUnavailable, 'consecutive_failures' => 0, 'last_synced_at' => null]);
-    InboxSyncState::query()->updateOrCreate(['social_account_id' => $account->id, 'kind' => ConversationKind::Mention], ['error_category' => SyncError::Permission, 'consecutive_failures' => 1, 'last_synced_at' => '2026-10-16 09:00:00']);
+    InboxSyncState::query()->updateOrCreate(['social_account_id' => $account->id, 'kind' => ConversationKind::Mention], ['error_category' => SyncError::Permission, 'consecutive_failures' => 1, 'last_synced_at' => inboxTime('09:00')]);
 
     $this->actingAs($user->fresh())->get(route('app.inbox.index'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('inboxChannels.0.id', $account->id)
             ->where('inboxChannels.0.sync_states', [
-                ['kind' => 'comment', 'sync_error' => 'failing', 'last_synced_at' => '2026-10-16T10:00:00+00:00'],
-                ['kind' => 'mention', 'sync_error' => 'permission', 'last_synced_at' => '2026-10-16T09:00:00+00:00'],
+                ['kind' => 'comment', 'sync_error' => 'failing', 'last_synced_at' => inboxTime('10:00')->toIso8601String()],
+                ['kind' => 'mention', 'sync_error' => 'permission', 'last_synced_at' => inboxTime('09:00')->toIso8601String()],
                 ['kind' => 'direct_message', 'sync_error' => 'messages_unavailable', 'last_synced_at' => null],
             ]));
 });

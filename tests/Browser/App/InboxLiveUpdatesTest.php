@@ -139,7 +139,7 @@ test('sending a message keeps every loaded conversation in the Messages list', f
     ]);
     collect(['igsid-1', 'igsid-2', 'igsid-3'])->each(fn (string $participant, int $index) => UpsertInboxMessage::execute(
         $account,
-        inboxDirectIncoming("m{$index}", at: now()->subMinutes(10 + $index)->toDateTimeString(), participant: $participant),
+        inboxDirectIncoming("m{$index}", at: now()->subMinutes(10 + $index), participant: $participant),
     ));
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
@@ -165,7 +165,7 @@ test('an unsent direct message never shows its text in the conversation list', f
         'token_expires_at' => null,
         'scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_insights', 'instagram_business_manage_comments', 'instagram_business_manage_messages'],
     ]);
-    UpsertInboxMessage::execute($account, inboxDirectIncoming('m1', at: now()->subHour()->toDateTimeString()));
+    UpsertInboxMessage::execute($account, inboxDirectIncoming('m1', at: now()->subHour()));
     $dm = InboxConversation::query()->where('social_account_id', $account->id)->sole();
     InboxMessage::query()->where('inbox_conversation_id', $dm->id)->update(['body' => 'Secret text', 'removed_at' => now()]);
 

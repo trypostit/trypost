@@ -10,7 +10,6 @@ use App\Models\InboxMessage;
 use App\Models\Media;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Meta\MetaDirectMessages;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
@@ -19,7 +18,7 @@ use Illuminate\Support\Facades\Storage;
 
 beforeEach(function () {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
-    $this->travelTo('2026-10-16 12:00:00');
+    $this->travelTo(inboxTime('12:00'));
     $this->instagram = SocialAccount::factory()->instagram()->create([
         'platform_user_id' => 'app-scoped-1',
         'meta' => ['ig_user_id' => 'ig-me'],
@@ -29,13 +28,13 @@ beforeEach(function () {
     $this->igGraph = config('trypost.platforms.instagram.graph_api');
     $this->pollWith = function (array $detail): array {
         Http::fake([
-            "{$this->igGraph}/me/conversations*" => Http::response(['data' => [['id' => 'conv-1', 'updated_time' => '2026-10-16T11:00:00+0000']]]),
-            "{$this->igGraph}/conv-1*" => Http::response(['messages' => ['data' => [['id' => 'mid-1', 'created_time' => '2026-10-16T11:00:00+0000']]]]),
-            "{$this->igGraph}/mid-1*" => Http::response(['id' => 'mid-1', 'created_time' => '2026-10-16T11:00:00+0000', 'from' => ['id' => 'igsid-9', 'username' => 'ana.fan'], 'to' => ['data' => [['id' => 'ig-me']]], 'message' => '', ...$detail]),
+            "{$this->igGraph}/me/conversations*" => Http::response(['data' => [['id' => 'conv-1', 'updated_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')]]]),
+            "{$this->igGraph}/conv-1*" => Http::response(['messages' => ['data' => [['id' => 'mid-1', 'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')]]]]),
+            "{$this->igGraph}/mid-1*" => Http::response(['id' => 'mid-1', 'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO'), 'from' => ['id' => 'igsid-9', 'username' => 'ana.fan'], 'to' => ['data' => [['id' => 'ig-me']]], 'message' => '', ...$detail]),
             "{$this->igGraph}/igsid-9*" => Http::response(['username' => 'ana.fan']),
         ]);
 
-        return $this->service->poll($this->instagram, null, CarbonImmutable::parse('2026-09-16'))->messages;
+        return $this->service->poll($this->instagram, null, inboxDay(-30))->messages;
     };
     $this->event = fn (array $message): array => [
         'sender' => ['id' => 'igsid-9'],

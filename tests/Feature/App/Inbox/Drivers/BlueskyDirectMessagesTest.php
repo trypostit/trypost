@@ -20,7 +20,7 @@ use Inertia\Testing\AssertableInertia;
 beforeEach(function () {
     Queue::fake([SyncInboxAccount::class]);
     switchInbox(true);
-    $this->travelTo('2026-10-16 12:00:00');
+    $this->travelTo(inboxTime('12:00'));
     $this->account = SocialAccount::factory()->bluesky()->create([
         'platform_user_id' => 'did:plc:me',
         'username' => 'brand.bsky.social',
@@ -31,9 +31,9 @@ beforeEach(function () {
     $this->driver = app(BlueskyInboxDriver::class);
     $member = fn (string $did, string $handle) => ['did' => $did, 'handle' => $handle, 'displayName' => ucfirst(explode('.', $handle)[0]), 'avatar' => "https://cdn.example/{$handle}.jpg"];
     $this->convos = ['convos' => [
-        ['id' => 'convo-1', 'rev' => '3', 'members' => [$member('did:plc:me', 'brand.bsky.social'), $member('did:plc:ana', 'ana.bsky.social')], 'lastMessage' => ['id' => 'msg-2', 'sentAt' => '2026-10-16T11:00:00Z', 'sender' => ['did' => 'did:plc:me'], 'text' => 'Sure!']],
-        ['id' => 'convo-group', 'rev' => '2', 'members' => [$member('did:plc:me', 'brand.bsky.social'), $member('did:plc:a', 'a.bsky.social'), $member('did:plc:b', 'b.bsky.social')], 'lastMessage' => ['id' => 'g-1', 'sentAt' => '2026-10-16T11:00:00Z', 'sender' => ['did' => 'did:plc:a'], 'text' => 'Hey all']],
-        ['id' => 'convo-old', 'rev' => '1', 'members' => [$member('did:plc:me', 'brand.bsky.social'), $member('did:plc:old', 'old.bsky.social')], 'lastMessage' => ['id' => 'o-1', 'sentAt' => '2026-08-01T11:00:00Z', 'sender' => ['did' => 'did:plc:old'], 'text' => 'Old']],
+        ['id' => 'convo-1', 'rev' => '3', 'members' => [$member('did:plc:me', 'brand.bsky.social'), $member('did:plc:ana', 'ana.bsky.social')], 'lastMessage' => ['id' => 'msg-2', 'sentAt' => inboxTime('11:00')->toIso8601ZuluString(), 'sender' => ['did' => 'did:plc:me'], 'text' => 'Sure!']],
+        ['id' => 'convo-group', 'rev' => '2', 'members' => [$member('did:plc:me', 'brand.bsky.social'), $member('did:plc:a', 'a.bsky.social'), $member('did:plc:b', 'b.bsky.social')], 'lastMessage' => ['id' => 'g-1', 'sentAt' => inboxTime('11:00')->toIso8601ZuluString(), 'sender' => ['did' => 'did:plc:a'], 'text' => 'Hey all']],
+        ['id' => 'convo-old', 'rev' => '1', 'members' => [$member('did:plc:me', 'brand.bsky.social'), $member('did:plc:old', 'old.bsky.social')], 'lastMessage' => ['id' => 'o-1', 'sentAt' => inboxTime('11:00', -76)->toIso8601ZuluString(), 'sender' => ['did' => 'did:plc:old'], 'text' => 'Old']],
     ]];
 });
 
@@ -41,13 +41,13 @@ test('direct convos become DM conversations and group convos are skipped', funct
     Http::fake([
         "{$this->service}/xrpc/chat.bsky.convo.listConvos*" => Http::response($this->convos),
         "{$this->service}/xrpc/chat.bsky.convo.getMessages*" => Http::response(['messages' => [
-            ['id' => 'msg-2', 'rev' => '3', 'text' => 'Sure!', 'sender' => ['did' => 'did:plc:me'], 'sentAt' => '2026-10-16T11:00:00Z'],
-            ['id' => 'msg-1', 'rev' => '2', 'text' => 'Can I ask something?', 'sender' => ['did' => 'did:plc:ana'], 'sentAt' => '2026-10-16T10:00:00Z'],
-            ['id' => 'msg-0', 'rev' => '1', 'sender' => ['did' => 'did:plc:ana'], 'sentAt' => '2026-10-16T09:00:00Z'],
+            ['id' => 'msg-2', 'rev' => '3', 'text' => 'Sure!', 'sender' => ['did' => 'did:plc:me'], 'sentAt' => inboxTime('11:00')->toIso8601ZuluString()],
+            ['id' => 'msg-1', 'rev' => '2', 'text' => 'Can I ask something?', 'sender' => ['did' => 'did:plc:ana'], 'sentAt' => inboxTime('10:00')->toIso8601ZuluString()],
+            ['id' => 'msg-0', 'rev' => '1', 'sender' => ['did' => 'did:plc:ana'], 'sentAt' => inboxTime('09:00')->toIso8601ZuluString()],
         ]]),
     ]);
 
-    $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, null, CarbonImmutable::parse('2026-09-16'));
+    $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, null, inboxDay(-30));
     $messages = collect($result->messages)->keyBy('platformMessageId');
 
     expect($messages->keys()->sort()->values()->all())->toBe(['chat:convo-1:msg-0', 'chat:convo-1:msg-1', 'chat:convo-1:msg-2'])
@@ -57,7 +57,7 @@ test('direct convos become DM conversations and group convos are skipped', funct
         ->and($messages['chat:convo-1:msg-1']->subject->platformId)->toBe('convo-1')
         ->and($messages['chat:convo-1:msg-1']->subject->participantUsername)->toBe('ana.bsky.social')
         ->and($messages['chat:convo-1:msg-1']->subject->url)->toBe(config('trypost.platforms.bluesky.web_app').'/messages/convo-1')
-        ->and($result->cursor)->toBe('2026-10-16T11:00:00+00:00');
+        ->and($result->cursor)->toBe(inboxTime('11:00')->toIso8601String());
     Http::assertSent(fn (Request $request) => str_contains($request->url(), 'chat.bsky.convo.listConvos')
         && str_contains($request->url(), 'kind=direct')
         && $request->hasHeader('atproto-proxy', 'did:web:api.bsky.chat#bsky_chat'));
@@ -70,12 +70,12 @@ test('group convos are skipped', function () {
         '*' => Http::response(['messages' => []]),
     ]);
 
-    expect($this->driver->poll($this->account, ConversationKind::DirectMessage, null, CarbonImmutable::parse('2026-09-16'))->messages)->toBe([]);
+    expect($this->driver->poll($this->account, ConversationKind::DirectMessage, null, inboxDay(-30))->messages)->toBe([]);
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'getMessages'));
 });
 
 test('a send goes to the convo through the chat proxy', function () {
-    Http::fake(["{$this->service}/xrpc/chat.bsky.convo.sendMessage" => Http::response(['id' => 'msg-9', 'rev' => '9', 'text' => 'Hi', 'sender' => ['did' => 'did:plc:me'], 'sentAt' => '2026-10-16T12:00:00Z'])]);
+    Http::fake(["{$this->service}/xrpc/chat.bsky.convo.sendMessage" => Http::response(['id' => 'msg-9', 'rev' => '9', 'text' => 'Hi', 'sender' => ['did' => 'did:plc:me'], 'sentAt' => inboxTime('12:00')->toIso8601ZuluString()])]);
     $conversation = InboxConversation::factory()->for($this->account, 'socialAccount')->create([
         'kind' => ConversationKind::DirectMessage,
         'platform_conversation_id' => 'convo-1',
@@ -142,13 +142,13 @@ test('a poll stopped at its page budget resumes from the convo cursor', function
         "{$this->service}/xrpc/chat.bsky.convo.getMessages*" => Http::response(['messages' => []]),
     ]);
 
-    $first = $this->driver->poll($this->account, ConversationKind::DirectMessage, '2026-10-15T00:00:00+00:00', CarbonImmutable::parse('2026-09-16'));
+    $first = $this->driver->poll($this->account, ConversationKind::DirectMessage, inboxDay(-1)->toIso8601String(), inboxDay(-30));
 
-    expect(json_decode($first->cursor, true))->toEqual(['watermark' => '2026-10-15T00:00:00+00:00', 'after' => 'c9', 'newest' => null]);
+    expect(json_decode($first->cursor, true))->toEqual(['watermark' => inboxDay(-1)->toIso8601String(), 'after' => 'c9', 'newest' => null]);
 
-    $second = $this->driver->poll($this->account, ConversationKind::DirectMessage, $first->cursor, CarbonImmutable::parse('2026-09-16'));
+    $second = $this->driver->poll($this->account, ConversationKind::DirectMessage, $first->cursor, inboxDay(-30));
 
-    expect($second->cursor)->toBe('2026-10-16T11:00:00+00:00');
+    expect($second->cursor)->toBe(inboxTime('11:00')->toIso8601String());
     Http::assertSent(fn (Request $request) => str_contains($request->url(), 'listConvos') && str_contains($request->url(), 'cursor=c9'));
 });
 
@@ -158,9 +158,9 @@ test('every chat call goes to the PDS from the DID document, not the entryway', 
         config('trypost.platforms.bluesky.plc_directory').'/did%3Aplc%3Ame' => Http::response(['id' => 'did:plc:me', 'service' => [['id' => '#atproto_pds', 'type' => 'AtprotoPersonalDataServer', 'serviceEndpoint' => $pds]]]),
         "{$pds}/xrpc/chat.bsky.convo.listConvos*" => Http::response(['convos' => [$this->convos['convos'][0]]]),
         "{$pds}/xrpc/chat.bsky.convo.getMessages*" => Http::response(['messages' => [
-            ['id' => 'msg-1', 'rev' => '2', 'text' => 'Can I ask something?', 'sender' => ['did' => 'did:plc:ana'], 'sentAt' => '2026-10-16T10:00:00Z'],
+            ['id' => 'msg-1', 'rev' => '2', 'text' => 'Can I ask something?', 'sender' => ['did' => 'did:plc:ana'], 'sentAt' => inboxTime('10:00')->toIso8601ZuluString()],
         ]]),
-        "{$pds}/xrpc/chat.bsky.convo.sendMessage" => Http::response(['id' => 'msg-9', 'sentAt' => '2026-10-16T12:00:00Z']),
+        "{$pds}/xrpc/chat.bsky.convo.sendMessage" => Http::response(['id' => 'msg-9', 'sentAt' => inboxTime('12:00')->toIso8601ZuluString()]),
     ]);
     $conversation = InboxConversation::factory()->for($this->account, 'socialAccount')->create([
         'kind' => ConversationKind::DirectMessage,
@@ -168,7 +168,7 @@ test('every chat call goes to the PDS from the DID document, not the entryway', 
         'platform_conversation_hash' => InboxConversation::hashOf('convo-1'),
     ]);
 
-    $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, null, CarbonImmutable::parse('2026-09-16'));
+    $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, null, inboxDay(-30));
     $this->driver->sendDirectMessage($this->account, $conversation, 'Hi');
 
     expect($result->messages)->toHaveCount(1);
@@ -185,7 +185,7 @@ test('a DID document that cannot be reached falls back to the stored service wit
         "{$this->service}/xrpc/chat.bsky.convo.listConvos*" => Http::response(['convos' => []]),
     ]);
 
-    $this->driver->poll($this->account, ConversationKind::DirectMessage, null, CarbonImmutable::parse('2026-09-16'));
+    $this->driver->poll($this->account, ConversationKind::DirectMessage, null, inboxDay(-30));
 
     Http::assertSent(fn (Request $request) => str_starts_with($request->url(), "{$this->service}/xrpc/chat.bsky.convo.listConvos"));
     Log::shouldNotHaveReceived('warning');
@@ -197,7 +197,7 @@ test('chat falls back to the stored service when the DID document cannot be read
         "{$this->service}/xrpc/chat.bsky.convo.listConvos*" => Http::response(['convos' => []]),
     ]);
 
-    $this->driver->poll($this->account, ConversationKind::DirectMessage, null, CarbonImmutable::parse('2026-09-16'));
+    $this->driver->poll($this->account, ConversationKind::DirectMessage, null, inboxDay(-30));
 
     Http::assertSent(fn (Request $request) => str_starts_with($request->url(), "{$this->service}/xrpc/chat.bsky.convo.listConvos"));
 });
@@ -209,8 +209,8 @@ test('the PDS endpoint is read once per DID and remembered across polls', functi
         "{$pds}/xrpc/chat.bsky.convo.listConvos*" => Http::response(['convos' => []]),
     ]);
 
-    $this->driver->poll($this->account, ConversationKind::DirectMessage, null, CarbonImmutable::parse('2026-09-16'));
-    $this->driver->poll($this->account, ConversationKind::DirectMessage, null, CarbonImmutable::parse('2026-09-16'));
+    $this->driver->poll($this->account, ConversationKind::DirectMessage, null, inboxDay(-30));
+    $this->driver->poll($this->account, ConversationKind::DirectMessage, null, inboxDay(-30));
 
     Http::assertSentCount(3);
     Http::assertSent(fn (Request $request) => str_starts_with($request->url(), config('trypost.platforms.bluesky.plc_directory')));

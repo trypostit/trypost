@@ -51,8 +51,8 @@ test('upserting the same message twice keeps one row and the same counters', fun
 
 test('a reply nests under its parent and keeps the root', function () {
     $comment = UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c1'));
-    $reply = UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c2', 'at://fan/c1', at: '2026-10-16 10:05:00'));
-    $deeper = UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c3', 'at://fan/c2', at: '2026-10-16 10:06:00'));
+    $reply = UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c2', 'at://fan/c1', at: inboxTime('10:05')));
+    $deeper = UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c3', 'at://fan/c2', at: inboxTime('10:06')));
 
     expect($reply->parent_id)->toBe($comment->id)
         ->and($reply->root_id)->toBe($comment->id)
@@ -60,7 +60,7 @@ test('a reply nests under its parent and keeps the root', function () {
 });
 
 test('an orphan reply is re-linked when its parent arrives', function () {
-    $reply = UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c2', 'at://fan/c1', at: '2026-10-16 10:05:00'));
+    $reply = UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c2', 'at://fan/c1', at: inboxTime('10:05')));
     $comment = UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c1'));
 
     expect($reply->fresh()->parent_id)->toBe($comment->id)
@@ -69,10 +69,10 @@ test('an orphan reply is re-linked when its parent arrives', function () {
 
 test('an outbound reply answers every earlier inbound message of its tree only', function () {
     $comment = UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c1'));
-    $later = UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c9', 'at://fan/c1', at: '2026-10-16 12:00:00'));
+    $later = UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c9', 'at://fan/c1', at: inboxTime('12:00')));
     $other = UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/x1'));
 
-    UpsertInboxMessage::execute($this->account, inboxIncoming('at://me/r1', 'at://fan/c1', MessageDirection::Outbound, '2026-10-16 11:00:00'));
+    UpsertInboxMessage::execute($this->account, inboxIncoming('at://me/r1', 'at://fan/c1', MessageDirection::Outbound, inboxTime('11:00')));
 
     expect($comment->fresh()->answered_at)->not->toBeNull()
         ->and($later->fresh()->answered_at)->toBeNull()
@@ -93,8 +93,8 @@ test('the conversation links the known publication', function () {
 });
 
 test('an out-of-order chain is re-rooted all the way down', function () {
-    $c3 = UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c3', 'at://fan/c2', at: '2026-10-16 10:06:00'));
-    $c2 = UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c2', 'at://fan/c1', at: '2026-10-16 10:05:00'));
+    $c3 = UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c3', 'at://fan/c2', at: inboxTime('10:06')));
+    $c2 = UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c2', 'at://fan/c1', at: inboxTime('10:05')));
     $c1 = UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c1'));
 
     expect($c1->fresh()->root_id)->toBeNull()
@@ -105,7 +105,7 @@ test('an out-of-order chain is re-rooted all the way down', function () {
 });
 
 test('an outbound reply that arrives before its parent answers it once the parent lands', function () {
-    UpsertInboxMessage::execute($this->account, inboxIncoming('at://me/r1', 'at://fan/c1', MessageDirection::Outbound, '2026-10-16 11:00:00'));
+    UpsertInboxMessage::execute($this->account, inboxIncoming('at://me/r1', 'at://fan/c1', MessageDirection::Outbound, inboxTime('11:00')));
     $comment = UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c1'));
 
     expect($comment->fresh()->answered_at)->not->toBeNull()
@@ -114,8 +114,8 @@ test('an outbound reply that arrives before its parent answers it once the paren
 
 test('an inbound message with an earlier time arriving after the reply is answered', function () {
     $comment = UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c1'));
-    UpsertInboxMessage::execute($this->account, inboxIncoming('at://me/r1', 'at://fan/c1', MessageDirection::Outbound, '2026-10-16 11:00:00'));
-    $early = UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c5', 'at://fan/c1', at: '2026-10-16 10:30:00'));
+    UpsertInboxMessage::execute($this->account, inboxIncoming('at://me/r1', 'at://fan/c1', MessageDirection::Outbound, inboxTime('11:00')));
+    $early = UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c5', 'at://fan/c1', at: inboxTime('10:30')));
 
     expect($early->fresh()->answered_at)->not->toBeNull()
         ->and($comment->fresh()->answered_at)->not->toBeNull()
@@ -166,7 +166,7 @@ test('a message the network removed is stamped removed and leaves the counts', f
 
 test('the inbound count leaves out our replies', function () {
     UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c1'));
-    UpsertInboxMessage::execute($this->account, inboxIncoming('at://me/r1', 'at://fan/c1', MessageDirection::Outbound, '2026-10-16 11:00:00'));
+    UpsertInboxMessage::execute($this->account, inboxIncoming('at://me/r1', 'at://fan/c1', MessageDirection::Outbound, inboxTime('11:00')));
 
     $conversation = InboxConversation::query()->sole();
     expect($conversation->message_count)->toBe(2)
@@ -206,19 +206,19 @@ test('a message read again with its json in another key order is not saved or br
     DB::table('inbox_messages')->where('id', $message->id)->update([
         'meta' => '{"pending_media": {"media:0:path": "https://cdn.example/a.jpg"}, "alpha": {"url": "https://cdn.example/a.jpg", "type": "image"}, "zeta": "1"}',
         'media' => '[{"type": "image"}]',
-        'updated_at' => '2026-10-01 00:00:00',
+        'updated_at' => inboxDay(-15),
     ]);
     DB::table('inbox_conversations')->where('id', $message->inbox_conversation_id)->update([
         'subject_media' => '[{"type": "image"}]',
-        'updated_at' => '2026-10-01 00:00:00',
+        'updated_at' => inboxDay(-15),
     ]);
     Event::fake([InboxUpdated::class]);
 
     $touched = UpsertInboxMessages::execute($this->account, [inboxIncomingWith('at://fan/c1', ['meta' => $meta, 'media' => $media], ['media' => $subjectMedia])]);
 
     expect($touched)->toBeEmpty()
-        ->and(InboxMessage::query()->sole()->updated_at->toDateString())->toBe('2026-10-01')
-        ->and(InboxConversation::query()->sole()->updated_at->toDateString())->toBe('2026-10-01');
+        ->and(InboxMessage::query()->sole()->updated_at->toDateString())->toBe(inboxDay(-15)->toDateString())
+        ->and(InboxConversation::query()->sole()->updated_at->toDateString())->toBe(inboxDay(-15)->toDateString());
     Event::assertNotDispatched(InboxUpdated::class);
 });
 

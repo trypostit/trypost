@@ -15,7 +15,6 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\InstagramInboxDriver;
 use App\Services\Inbox\InboxDrivers;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -69,7 +68,7 @@ function instagramKnownSubject(SocialAccount $account): void
         body: 'First',
         media: [],
         platformUrl: null,
-        platformCreatedAt: CarbonImmutable::parse('2026-10-15 10:00:00'),
+        platformCreatedAt: inboxTime('10:00', -1),
     ));
 }
 
@@ -88,7 +87,7 @@ function instagramComment(string $id, ?string $parent = null): IncomingMessage
         body: 'Nice',
         media: [],
         platformUrl: null,
-        platformCreatedAt: CarbonImmutable::parse("2026-10-15 10:0{$id[1]}:00"),
+        platformCreatedAt: inboxTime("10:0{$id[1]}", -1),
     );
 }
 
@@ -211,7 +210,7 @@ test('a hidden comment is not a removed one', function () {
 });
 
 test('a webhook comment on an unknown post checks its owner and leaves the post to its import', function () {
-    Http::fake(["{$this->ig}/18000000000000001*" => Http::response(['id' => '18000000000000001', 'owner' => ['id' => '17841400000000001'], 'caption' => 'Launch day', 'permalink' => 'https://www.instagram.com/p/abc/', 'timestamp' => '2026-10-14T10:00:00+0000'])]);
+    Http::fake(["{$this->ig}/18000000000000001*" => Http::response(['id' => '18000000000000001', 'owner' => ['id' => '17841400000000001'], 'caption' => 'Launch day', 'permalink' => 'https://www.instagram.com/p/abc/', 'timestamp' => inboxTime('10:00', -2)->format('Y-m-d\TH:i:sO')])]);
 
     $events = $this->driver->webhookEvents($this->account, instagramWebhookValue(), 1760600000);
 

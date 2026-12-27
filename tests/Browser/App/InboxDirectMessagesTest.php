@@ -24,7 +24,7 @@ beforeEach(function () {
         'token_expires_at' => null,
         'scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_insights', 'instagram_business_manage_comments', 'instagram_business_manage_messages'],
     ]);
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1', at: now()->subHour()->toDateTimeString()));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1', at: now()->subHour()));
     $this->dm = InboxConversation::query()->sole();
     $this->user = $this->account->workspace->owner;
     $this->user->update(['current_workspace_id' => $this->account->workspace_id]);
@@ -85,7 +85,7 @@ test('a closed window hides the composer', function () {
 });
 
 test('a conversation whose newest message was answered does not read as resolved by an older one', function () {
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m2', at: now()->subMinutes(10)->toDateTimeString()));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m2', at: now()->subMinutes(10)));
     InboxMessage::query()->where('platform_message_id', 'm1')->sole()->forceFill(['resolved_at' => now()->subMinutes(30)])->save();
     InboxMessage::query()->where('platform_message_id', 'm2')->sole()->forceFill(['answered_at' => now()->subMinutes(5)])->save();
     RecountInboxConversation::execute($this->dm);
@@ -127,7 +127,7 @@ test('the bulk menu resolves every message', function () {
 
 test('older messages load when the thread scrolls up', function () {
     config()->set('app.pagination.default', 5);
-    collect(range(2, 9))->each(fn (int $minute) => UpsertInboxMessage::execute($this->account, inboxDirectIncoming("m{$minute}", at: now()->subMinutes(60 - $minute)->toDateTimeString())));
+    collect(range(2, 9))->each(fn (int $minute) => UpsertInboxMessage::execute($this->account, inboxDirectIncoming("m{$minute}", at: now()->subMinutes(60 - $minute))));
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
@@ -192,7 +192,7 @@ test('a participant picture that no longer loads falls back to the initial', fun
 });
 
 test('a conversation the person never wrote in shows the closed window', function () {
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('echo-1', MessageDirection::Outbound, now()->subMinutes(5)->toDateTimeString(), participant: 'igsid-echo'));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('echo-1', MessageDirection::Outbound, now()->subMinutes(5), participant: 'igsid-echo'));
     $echoOnly = InboxConversation::query()->where('platform_conversation_id', 'igsid-echo')->sole();
 
     $page = visit(route('app.inbox.conversations.show', $echoOnly));
@@ -203,7 +203,7 @@ test('a conversation the person never wrote in shows the closed window', functio
 
 function secondDirectConversation(SocialAccount $account): InboxConversation
 {
-    UpsertInboxMessage::execute($account, inboxDirectIncoming('b1', at: now()->subMinutes(10)->toDateTimeString(), participant: 'igsid-2'));
+    UpsertInboxMessage::execute($account, inboxDirectIncoming('b1', at: now()->subMinutes(10), participant: 'igsid-2'));
     $conversation = InboxConversation::query()->where('platform_conversation_id', 'igsid-2')->sole();
     $conversation->forceFill(['participant_name' => 'Bia Lima', 'participant_username' => 'bia.lima'])->save();
 
@@ -303,7 +303,7 @@ test('a messages channel that must be reconnected says its messages cannot show'
  */
 function storeDirectContent(SocialAccount $account, string $id, int $minutesAgo, ?string $body, array $media = [], array $meta = [], MessageDirection $direction = MessageDirection::Inbound, string $participant = 'igsid-1'): InboxMessage
 {
-    $message = UpsertInboxMessage::execute($account, inboxDirectIncoming($id, $direction, at: now()->subMinutes($minutesAgo)->toDateTimeString(), participant: $participant));
+    $message = UpsertInboxMessage::execute($account, inboxDirectIncoming($id, $direction, at: now()->subMinutes($minutesAgo), participant: $participant));
     $message->forceFill(['body' => $body, 'media' => $media, 'meta' => $meta])->save();
 
     return $message;
@@ -462,7 +462,7 @@ test('the open button names the network it opens the conversation on', function 
 });
 
 test('on desktop the conversation fills the pane with the header on top, the composer at the bottom and only the messages scrolling', function () {
-    collect(range(2, 24))->each(fn (int $minute) => UpsertInboxMessage::execute($this->account, inboxDirectIncoming("m{$minute}", direction: $minute % 3 === 0 ? MessageDirection::Outbound : MessageDirection::Inbound, at: now()->subMinutes(60 - $minute)->toDateTimeString())));
+    collect(range(2, 24))->each(fn (int $minute) => UpsertInboxMessage::execute($this->account, inboxDirectIncoming("m{$minute}", direction: $minute % 3 === 0 ? MessageDirection::Outbound : MessageDirection::Inbound, at: now()->subMinutes(60 - $minute))));
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']))->resize(1280, 800);
 
@@ -496,12 +496,12 @@ test('the conversation header names the person, the channel it came in on and la
 });
 
 test('the new messages pill sits above the first conversation and restarts the list at the top', function () {
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m-second', at: now()->subHours(2)->toDateTimeString(), participant: 'igsid-2'));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m-second', at: now()->subHours(2), participant: 'igsid-2'));
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
     waitForState($page, "@inbox-dm-card-{$this->dm->id}", inViewport());
 
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m-fresh', at: now()->toDateTimeString(), participant: 'igsid-3'));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m-fresh', at: now(), participant: 'igsid-3'));
     $fresh = InboxConversation::query()->where('platform_conversation_id', 'igsid-3')->sole();
     broadcastToPage($page, "workspace.{$this->account->workspace_id}", 'inbox.updated', ['conversation_id' => $fresh->id]);
 

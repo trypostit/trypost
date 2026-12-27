@@ -30,14 +30,14 @@ beforeEach(function () {
     $this->account = SocialAccount::factory()->googleBusiness()->create(['platform_user_id' => 'locations/987654321']);
 });
 
-function inboxReviewIncoming(?ReviewReplyState $replyState = null, string $replyText = 'Thank you!', string $replyAt = '2026-10-15 12:00:00'): array
+function inboxReviewIncoming(?ReviewReplyState $replyState = null, string $replyText = 'Thank you!', ?CarbonImmutable $replyAt = null): array
 {
     $subject = new IncomingSubject(
         platformId: 'accounts/1/locations/2/reviews/r1',
         text: 'Great coffee',
         media: [],
         url: 'https://business.google.com/reviews/r1',
-        publishedAt: CarbonImmutable::parse('2026-10-15 10:00:00'),
+        publishedAt: inboxTime('10:00', -1),
         remoteId: null,
         participantName: 'Ana Souza',
         participantAvatarUrl: 'https://lh3.googleusercontent.com/ana.jpg',
@@ -56,7 +56,7 @@ function inboxReviewIncoming(?ReviewReplyState $replyState = null, string $reply
         body: 'Great coffee',
         media: [],
         platformUrl: 'https://business.google.com/reviews/r1',
-        platformCreatedAt: CarbonImmutable::parse('2026-10-15 10:00:00'),
+        platformCreatedAt: inboxTime('10:00', -1),
         rating: 4,
     );
 
@@ -73,7 +73,7 @@ function inboxReviewIncoming(?ReviewReplyState $replyState = null, string $reply
         body: $replyText,
         media: [],
         platformUrl: null,
-        platformCreatedAt: CarbonImmutable::parse($replyAt),
+        platformCreatedAt: $replyAt ?? inboxTime('12:00', -1),
         reviewReplyState: $replyState,
     ) : null;
 
@@ -131,7 +131,7 @@ test('replacing a review reply keeps one row with the new text', function () {
     $driver->shouldReceive('reply')->once()->andReturn(new SentReply(
         platformMessageId: 'accounts/1/locations/2/reviews/r1/reply',
         platformUrl: null,
-        platformCreatedAt: CarbonImmutable::parse('2026-10-16 09:00:00'),
+        platformCreatedAt: inboxTime('09:00'),
         reviewReplyState: ReviewReplyState::Pending,
     ));
     $drivers = Mockery::mock(InboxDrivers::class)->makePartial();
@@ -144,32 +144,32 @@ test('replacing a review reply keeps one row with the new text', function () {
     expect($outbound->body)->toBe('New reply')
         ->and($outbound->review_reply_state)->toBe(ReviewReplyState::Pending)
         ->and($outbound->sent_by_user_id)->toBe($this->account->workspace->owner->id)
-        ->and($outbound->platform_created_at->toDateTimeString())->toBe('2026-10-16 09:00:00')
+        ->and($outbound->platform_created_at->toDateTimeString())->toBe(inboxTime('09:00')->toDateTimeString())
         ->and($outbound->meta)->not->toHaveKey('policy_violation');
 });
 
 test('a review reply replaced on Google takes its new text, state and time on the next read', function () {
-    [$review, $reply] = inboxReviewIncoming(ReviewReplyState::Pending, 'Old reply', '2026-10-15 12:00:00');
+    [$review, $reply] = inboxReviewIncoming(ReviewReplyState::Pending, 'Old reply', inboxTime('12:00', -1));
     UpsertInboxMessage::execute($this->account, $review);
     UpsertInboxMessage::execute($this->account, $reply);
 
-    [, $replaced] = inboxReviewIncoming(ReviewReplyState::Approved, 'New reply', '2026-10-16 08:30:00');
+    [, $replaced] = inboxReviewIncoming(ReviewReplyState::Approved, 'New reply', inboxTime('08:30'));
     UpsertInboxMessage::execute($this->account, $replaced);
 
     $outbound = InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->sole();
     expect($outbound->body)->toBe('New reply')
         ->and($outbound->review_reply_state)->toBe(ReviewReplyState::Approved)
-        ->and($outbound->platform_created_at->toDateTimeString())->toBe('2026-10-16 08:30:00');
+        ->and($outbound->platform_created_at->toDateTimeString())->toBe(inboxTime('08:30')->toDateTimeString());
 });
 
 test('a review keeps the time it was first written when Google reads it again', function () {
     [$review] = inboxReviewIncoming();
     UpsertInboxMessage::execute($this->account, $review);
 
-    $later = new IncomingMessage(...[...get_object_vars($review), 'platformCreatedAt' => CarbonImmutable::parse('2026-10-16 11:00:00')]);
+    $later = new IncomingMessage(...[...get_object_vars($review), 'platformCreatedAt' => inboxTime('11:00')]);
     UpsertInboxMessage::execute($this->account, $later);
 
-    expect(InboxMessage::query()->sole()->platform_created_at->toDateTimeString())->toBe('2026-10-15 10:00:00');
+    expect(InboxMessage::query()->sole()->platform_created_at->toDateTimeString())->toBe(inboxTime('10:00', -1)->toDateTimeString());
 });
 
 test('a refusal with a reset time defers the next sync until then', function () {
@@ -321,7 +321,7 @@ test('a reply sent again after the old one was removed is visible and answers th
     $driver->shouldReceive('reply')->once()->andReturn(new SentReply(
         platformMessageId: 'accounts/1/locations/2/reviews/r1/reply',
         platformUrl: null,
-        platformCreatedAt: CarbonImmutable::parse('2026-10-16 09:00:00'),
+        platformCreatedAt: inboxTime('09:00'),
         reviewReplyState: ReviewReplyState::Pending,
     ));
     $drivers = Mockery::mock(InboxDrivers::class)->makePartial();

@@ -14,7 +14,6 @@ use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\ThreadsInboxDriver;
 use App\Services\Inbox\InboxDrivers;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -37,7 +36,7 @@ function threadsReplyValue(array $overrides = []): array
 {
     $value = data_get(json_decode((string) file_get_contents(base_path('tests/fixtures/inbox/threads-reply.json')), true), 'values.value');
 
-    return array_replace_recursive($value, $overrides);
+    return array_replace_recursive($value, ['timestamp' => inboxTime('10:33:16')->format('Y-m-d\TH:i:sO')], $overrides);
 }
 
 function threadsReply(string $id): IncomingMessage
@@ -55,7 +54,7 @@ function threadsReply(string $id): IncomingMessage
         body: 'Reply',
         media: [],
         platformUrl: null,
-        platformCreatedAt: CarbonImmutable::parse('2026-10-15 10:00:00'),
+        platformCreatedAt: inboxTime('10:00', -1),
     );
 }
 
@@ -85,7 +84,7 @@ test('a webhook reply to the post has no parent and only names the post', functi
         ->and($events->messages[0]->direction)->toBe(MessageDirection::Inbound)
         ->and($events->messages[0]->authorUsername)->toBe('fan')
         ->and($events->messages[0]->platformUrl)->toBe('https://www.threads.net/@fan/post/Pp')
-        ->and($events->messages[0]->platformCreatedAt->equalTo(CarbonImmutable::parse('2026-10-16 10:33:16', 'UTC')))->toBeTrue()
+        ->and($events->messages[0]->platformCreatedAt->equalTo(inboxTime('10:33:16')))->toBeTrue()
         ->and($events->messages[0]->subject->remoteId)->toBe('root-1')
         ->and($events->messages[0]->subject->text)->toBeNull();
     Http::assertNothingSent();

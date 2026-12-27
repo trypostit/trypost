@@ -15,7 +15,6 @@ use App\Models\InboxMessage;
 use App\Models\Media;
 use App\Models\SocialAccount;
 use App\Support\Inbox\InboxMediaSlots;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request as ClientRequest;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Event;
@@ -71,7 +70,7 @@ function networkInboxMessage(array $shape, string $signature = 'first'): Incomin
         body: 'Look',
         media: $signAll(data_get($shape, 'media', [])),
         platformUrl: null,
-        platformCreatedAt: CarbonImmutable::parse('2026-10-16 10:00:00'),
+        platformCreatedAt: inboxTime('10:00'),
         meta: $signAll(data_get($shape, 'meta', [])),
     );
 }

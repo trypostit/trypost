@@ -14,7 +14,6 @@ use App\Models\InboxConversation;
 use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Meta\MetaDirectMessages;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
@@ -22,7 +21,7 @@ use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
-    $this->travelTo('2026-10-16 12:00:00');
+    $this->travelTo(inboxTime('12:00'));
     $this->instagram = SocialAccount::factory()->instagram()->create([
         'platform_user_id' => 'app-scoped-1',
         'meta' => ['ig_user_id' => 'ig-me'],
@@ -44,19 +43,19 @@ beforeEach(function () {
 test('the Instagram poll reads conversations, their messages and the participant', function () {
     Http::fake([
         "{$this->igGraph}/me/conversations*" => Http::response(['data' => [
-            ['id' => 'conv-new', 'updated_time' => '2026-10-16T11:00:00+0000'],
-            ['id' => 'conv-old', 'updated_time' => '2026-09-01T11:00:00+0000'],
+            ['id' => 'conv-new', 'updated_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')],
+            ['id' => 'conv-old', 'updated_time' => inboxTime('11:00', -45)->format('Y-m-d\TH:i:sO')],
         ]]),
         "{$this->igGraph}/conv-new*" => Http::response(['messages' => ['data' => [
-            ['id' => 'mid-2', 'created_time' => '2026-10-16T11:00:00+0000'],
-            ['id' => 'mid-1', 'created_time' => '2026-10-16T10:00:00+0000'],
+            ['id' => 'mid-2', 'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')],
+            ['id' => 'mid-1', 'created_time' => inboxTime('10:00')->format('Y-m-d\TH:i:sO')],
         ]]]),
-        "{$this->igGraph}/mid-1*" => Http::response(['id' => 'mid-1', 'created_time' => '2026-10-16T10:00:00+0000', 'from' => ['id' => 'igsid-9', 'username' => 'ana.fan'], 'to' => ['data' => [['id' => 'ig-me', 'username' => 'brand']]], 'message' => 'Do you ship to Lisbon?']),
-        "{$this->igGraph}/mid-2*" => Http::response(['id' => 'mid-2', 'created_time' => '2026-10-16T11:00:00+0000', 'from' => ['id' => 'ig-me', 'username' => 'brand'], 'to' => ['data' => [['id' => 'igsid-9', 'username' => 'ana.fan']]], 'message' => 'We do!']),
+        "{$this->igGraph}/mid-1*" => Http::response(['id' => 'mid-1', 'created_time' => inboxTime('10:00')->format('Y-m-d\TH:i:sO'), 'from' => ['id' => 'igsid-9', 'username' => 'ana.fan'], 'to' => ['data' => [['id' => 'ig-me', 'username' => 'brand']]], 'message' => 'Do you ship to Lisbon?']),
+        "{$this->igGraph}/mid-2*" => Http::response(['id' => 'mid-2', 'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO'), 'from' => ['id' => 'ig-me', 'username' => 'brand'], 'to' => ['data' => [['id' => 'igsid-9', 'username' => 'ana.fan']]], 'message' => 'We do!']),
         "{$this->igGraph}/igsid-9*" => Http::response(['name' => 'Ana Fan', 'username' => 'ana.fan', 'profile_pic' => 'https://cdn.example/ana.jpg']),
     ]);
 
-    $result = $this->service->poll($this->instagram, null, CarbonImmutable::parse('2026-09-16'));
+    $result = $this->service->poll($this->instagram, null, inboxDay(-30));
     $messages = collect($result->messages)->keyBy('platformMessageId');
 
     expect($result->messages)->toHaveCount(2)
@@ -68,20 +67,20 @@ test('the Instagram poll reads conversations, their messages and the participant
         ->and($messages['mid-1']->direction)->toBe(MessageDirection::Inbound)
         ->and($messages['mid-1']->body)->toBe('Do you ship to Lisbon?')
         ->and($messages['mid-2']->direction)->toBe(MessageDirection::Outbound)
-        ->and($result->cursor)->toBe('2026-10-16T11:00:00+00:00');
+        ->and($result->cursor)->toBe(inboxTime('11:00')->toIso8601String());
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'conv-old'));
     Http::assertSent(fn (Request $request) => str_contains($request->url(), '/me/conversations') && $request['platform'] === 'instagram');
 });
 
 test('the poll stops at the cursor', function () {
     Http::fake(["{$this->igGraph}/me/conversations*" => Http::response(['data' => [
-        ['id' => 'conv-1', 'updated_time' => '2026-10-16T09:00:00+0000'],
+        ['id' => 'conv-1', 'updated_time' => inboxTime('09:00')->format('Y-m-d\TH:i:sO')],
     ]])]);
 
-    $result = $this->service->poll($this->instagram, '2026-10-16T10:00:00+00:00', CarbonImmutable::parse('2026-09-16'));
+    $result = $this->service->poll($this->instagram, inboxTime('10:00')->toIso8601String(), inboxDay(-30));
 
     expect($result->messages)->toBe([])
-        ->and($result->cursor)->toBe('2026-10-16T10:00:00+00:00');
+        ->and($result->cursor)->toBe(inboxTime('10:00')->toIso8601String());
 });
 
 test('a Messenger send answers inside the window', function () {
@@ -98,7 +97,7 @@ test('a Messenger send answers inside the window', function () {
 });
 
 test('the window is 24 hours', function () {
-    expect($this->service->windowEndsAt(CarbonImmutable::parse('2026-10-16 10:00:00'))->toIso8601String())->toBe('2026-10-17T10:00:00+00:00')
+    expect($this->service->windowEndsAt(inboxTime('10:00'))->toIso8601String())->toBe(inboxTime('10:00', 1)->toIso8601String())
         ->and($this->service->windowEndsAt(null))->toBeNull();
 });
 
@@ -124,7 +123,7 @@ test('webhook events become DMs', function (array $message, MessageDirection $di
     $incoming = $this->service->parseEvent($this->instagram, [
         'sender' => ['id' => $isEcho ? 'ig-me' : 'igsid-9'],
         'recipient' => ['id' => $isEcho ? 'igsid-9' : 'ig-me'],
-        'timestamp' => 1760608800000,
+        'timestamp' => inboxTime('10:00')->getTimestampMs(),
         'message' => $message,
     ]);
 
@@ -132,7 +131,7 @@ test('webhook events become DMs', function (array $message, MessageDirection $di
         ->and($incoming->subject->platformId)->toBe('igsid-9')
         ->and($incoming->subject->participantUsername)->toBe('ana.fan')
         ->and($incoming->removed)->toBe($removed)
-        ->and($incoming->platformCreatedAt->toIso8601String())->toBe('2025-10-16T10:00:00+00:00');
+        ->and($incoming->platformCreatedAt->toIso8601String())->toBe(inboxTime('10:00')->toIso8601String());
 })->with([
     'inbound' => [['mid' => 'mid-1', 'text' => 'Hi'], MessageDirection::Inbound, false],
     'echo' => [['mid' => 'mid-2', 'text' => 'Hello', 'is_echo' => true], MessageDirection::Outbound, false],
@@ -171,7 +170,7 @@ test('an Instagram account connected through Facebook talks to its Page', functi
     $graph = config('trypost.platforms.instagram-facebook.graph_api');
     Http::fake(["{$graph}/page-7/conversations*" => Http::response(['data' => []])]);
 
-    $this->service->poll($account, null, CarbonImmutable::parse('2026-09-16'));
+    $this->service->poll($account, null, inboxDay(-30));
 
     Http::assertSent(fn (Request $request) => str_contains($request->url(), "{$graph}/page-7/conversations") && $request['platform'] === 'instagram');
 });
@@ -179,15 +178,15 @@ test('an Instagram account connected through Facebook talks to its Page', functi
 test('a Messenger poll reads its messages without the reactions Meta keeps for Instagram', function () {
     Http::fake(function (Request $request) {
         return match (true) {
-            str_contains($request->url(), '/page-1/conversations') => Http::response(['data' => [['id' => 't_1', 'updated_time' => '2026-10-16T11:00:00+0000']]]),
-            str_contains($request->url(), '/t_1') => Http::response(['messages' => ['data' => [['id' => 'm_1', 'created_time' => '2026-10-16T11:00:00+0000']]]]),
+            str_contains($request->url(), '/page-1/conversations') => Http::response(['data' => [['id' => 't_1', 'updated_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')]]]),
+            str_contains($request->url(), '/t_1') => Http::response(['messages' => ['data' => [['id' => 'm_1', 'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')]]]]),
             str_contains($request->url(), '/m_1') && str_contains((string) $request['fields'], 'reactions') => Http::response(['error' => ['code' => 230, 'message' => 'Requires instagram_manage_messages permission to manage the object']], 403),
-            str_contains($request->url(), '/m_1') => Http::response(['id' => 'm_1', 'created_time' => '2026-10-16T11:00:00+0000', 'from' => ['id' => 'psid-1', 'name' => 'Ana Fan'], 'to' => ['data' => [['id' => 'page-1']]], 'message' => 'Do you have a free plan?']),
+            str_contains($request->url(), '/m_1') => Http::response(['id' => 'm_1', 'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO'), 'from' => ['id' => 'psid-1', 'name' => 'Ana Fan'], 'to' => ['data' => [['id' => 'page-1']]], 'message' => 'Do you have a free plan?']),
             default => Http::response(['name' => 'Ana Fan']),
         };
     });
 
-    $result = $this->service->poll($this->facebook, null, CarbonImmutable::parse('2026-09-16'));
+    $result = $this->service->poll($this->facebook, null, inboxDay(-30));
 
     expect($result->messages)->toHaveCount(1)
         ->and($result->messages[0]->body)->toBe('Do you have a free plan?');
@@ -229,7 +228,7 @@ test('a webhook message whose profile Meta does not share takes the name from th
 
 test('a poll stopped at its page budget resumes where it stopped', function () {
     $page = fn (int $number, ?string $after) => Http::response([
-        'data' => [['id' => "conv-{$number}", 'updated_time' => '2026-10-16T'.str_pad((string) (11 - $number), 2, '0', STR_PAD_LEFT).':00:00+0000']],
+        'data' => [['id' => "conv-{$number}", 'updated_time' => inboxDay()->setHour(11 - $number)->format('Y-m-d\TH:i:sO')]],
         'paging' => array_filter(['cursors' => ['after' => $after], 'next' => $after ? "https://next/{$after}" : null]),
     ]);
     $sequence = Http::sequence();
@@ -242,13 +241,13 @@ test('a poll stopped at its page budget resumes where it stopped', function () {
         "{$this->igGraph}/conv-*" => Http::response(['messages' => ['data' => []]]),
     ]);
 
-    $first = $this->service->poll($this->instagram, '2026-10-15T00:00:00+00:00', CarbonImmutable::parse('2026-09-16'));
+    $first = $this->service->poll($this->instagram, inboxDay(-1)->toIso8601String(), inboxDay(-30));
 
-    expect(json_decode($first->cursor, true))->toEqual(['watermark' => '2026-10-15T00:00:00+00:00', 'after' => 'p9', 'newest' => '2026-10-16T11:00:00+00:00']);
+    expect(json_decode($first->cursor, true))->toEqual(['watermark' => inboxDay(-1)->toIso8601String(), 'after' => 'p9', 'newest' => inboxTime('11:00')->toIso8601String()]);
 
-    $second = $this->service->poll($this->instagram, $first->cursor, CarbonImmutable::parse('2026-09-16'));
+    $second = $this->service->poll($this->instagram, $first->cursor, inboxDay(-30));
 
-    expect($second->cursor)->toBe('2026-10-16T11:00:00+00:00');
+    expect($second->cursor)->toBe(inboxTime('11:00')->toIso8601String());
     Http::assertSent(fn (Request $request) => str_contains($request->url(), '/me/conversations') && str_contains($request->url(), 'after=p9'));
 });
 
@@ -256,15 +255,15 @@ test('group threads are listed but never read', function () {
     $member = fn (string $id) => ['id' => $id, 'username' => $id];
     Http::fake([
         "{$this->igGraph}/me/conversations*" => Http::response(['data' => [
-            ['id' => 'conv-group', 'updated_time' => '2026-10-16T11:30:00+0000', 'participants' => ['data' => [$member('ig-me'), $member('igsid-1'), $member('igsid-2')]]],
-            ['id' => 'conv-one', 'updated_time' => '2026-10-16T11:00:00+0000', 'participants' => ['data' => [$member('ig-me'), $member('igsid-9')]]],
+            ['id' => 'conv-group', 'updated_time' => inboxTime('11:30')->format('Y-m-d\TH:i:sO'), 'participants' => ['data' => [$member('ig-me'), $member('igsid-1'), $member('igsid-2')]]],
+            ['id' => 'conv-one', 'updated_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO'), 'participants' => ['data' => [$member('ig-me'), $member('igsid-9')]]],
         ]]),
-        "{$this->igGraph}/conv-one*" => Http::response(['messages' => ['data' => [['id' => 'mid-1', 'created_time' => '2026-10-16T11:00:00+0000']]]]),
-        "{$this->igGraph}/mid-1*" => Http::response(['id' => 'mid-1', 'created_time' => '2026-10-16T11:00:00+0000', 'from' => ['id' => 'igsid-9'], 'to' => ['data' => [['id' => 'ig-me']]], 'message' => 'Hi']),
+        "{$this->igGraph}/conv-one*" => Http::response(['messages' => ['data' => [['id' => 'mid-1', 'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')]]]]),
+        "{$this->igGraph}/mid-1*" => Http::response(['id' => 'mid-1', 'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO'), 'from' => ['id' => 'igsid-9'], 'to' => ['data' => [['id' => 'ig-me']]], 'message' => 'Hi']),
         "{$this->igGraph}/igsid-9*" => Http::response(['username' => 'ana.fan']),
     ]);
 
-    $result = $this->service->poll($this->instagram, null, CarbonImmutable::parse('2026-09-16'));
+    $result = $this->service->poll($this->instagram, null, inboxDay(-30));
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['mid-1']);
     Http::assertSent(fn (Request $request) => str_contains($request->url(), '/me/conversations') && str_contains((string) $request['fields'], 'participants'));
@@ -282,7 +281,7 @@ test('messages the account owner turned off are a known unavailable state', func
     ]], 403)]);
     $account = SocialAccount::factory()->instagramFacebook()->withDirectMessageScopes()->create(['token_expires_at' => null]);
 
-    expect(fn () => $this->service->poll($account, null, CarbonImmutable::parse('2026-09-16')))->toThrow(DirectMessagesUnavailableException::class);
+    expect(fn () => $this->service->poll($account, null, inboxDay(-30)))->toThrow(DirectMessagesUnavailableException::class);
 
     (new SyncInboxAccount($account->id, ConversationKind::DirectMessage))->handle();
 
@@ -294,7 +293,7 @@ test('messages the account owner turned off are a known unavailable state', func
 });
 
 test('a large inbox stops at the poll budget inside a page and resumes without reading anything twice', function () {
-    $conversations = collect(range(1, 30))->map(fn (int $number) => ['id' => "conv-{$number}", 'updated_time' => '2026-10-16T10:00:00+0000']);
+    $conversations = collect(range(1, 30))->map(fn (int $number) => ['id' => "conv-{$number}", 'updated_time' => inboxTime('10:00')->format('Y-m-d\TH:i:sO')]);
     $details = [];
     Http::fake(function (Request $request) use ($conversations, &$details) {
         $this->travel(1)->seconds();
@@ -304,12 +303,12 @@ test('a large inbox stops at the poll budget inside a page and resumes without r
 
         return match (true) {
             str_ends_with($path, '/me/conversations') => Http::response(['data' => $isLastPage ? $conversations->slice(25)->values()->all() : $conversations->take(25)->all(), 'paging' => $isLastPage ? [] : ['cursors' => ['after' => 'p2'], 'next' => 'https://next/p2']]),
-            str_starts_with($node, 'conv-') => Http::response(['messages' => ['data' => collect(range(1, 5))->map(fn (int $index) => ['id' => 'mid-'.substr($node, 5)."-{$index}", 'created_time' => '2026-10-16T10:00:00+0000'])->all()]]),
+            str_starts_with($node, 'conv-') => Http::response(['messages' => ['data' => collect(range(1, 5))->map(fn (int $index) => ['id' => 'mid-'.substr($node, 5)."-{$index}", 'created_time' => inboxTime('10:00')->format('Y-m-d\TH:i:sO')])->all()]]),
             str_starts_with($node, 'igsid-') => Http::response(['name' => 'Fan', 'username' => $node]),
             default => (function () use ($node, &$details) {
                 $details[] = $node;
 
-                return Http::response(['id' => $node, 'created_time' => '2026-10-16T10:00:00+0000', 'from' => ['id' => 'igsid-'.explode('-', $node)[1]], 'to' => ['data' => [['id' => 'ig-me']]], 'message' => "Hi {$node}"]);
+                return Http::response(['id' => $node, 'created_time' => inboxTime('10:00')->format('Y-m-d\TH:i:sO'), 'from' => ['id' => 'igsid-'.explode('-', $node)[1]], 'to' => ['data' => [['id' => 'ig-me']]], 'message' => "Hi {$node}"]);
             })(),
         };
     });
@@ -321,7 +320,7 @@ test('a large inbox stops at the poll budget inside a page and resumes without r
     do {
         app()->forgetScopedInstances();
         $startedAt = now();
-        $result = $this->service->poll($this->instagram, $cursor, CarbonImmutable::parse('2026-09-16'));
+        $result = $this->service->poll($this->instagram, $cursor, inboxDay(-30));
         $cursor = $result->cursor;
         $read = [...$read, ...collect($result->messages)->pluck('platformMessageId')->all()];
         $runs++;
@@ -334,7 +333,7 @@ test('a large inbox stops at the poll budget inside a page and resumes without r
         ->and($read)->toHaveCount(150)
         ->and(array_unique($read))->toHaveCount(150)
         ->and($details)->toHaveCount(150)
-        ->and($cursor)->toBe('2026-10-16T10:00:00+00:00');
+        ->and($cursor)->toBe(inboxTime('10:00')->toIso8601String());
 });
 
 test('a conversation read earlier in an unfinished page is read again when a new message arrives in it', function (string $updatedTime, array $expectedDetails) {
@@ -345,24 +344,24 @@ test('a conversation read earlier in an unfinished page is read again when a new
         return match ($node) {
             'conversations' => Http::response(['data' => [['id' => 'conv-1', 'updated_time' => $updatedTime]]]),
             'conv-1' => Http::response(['messages' => ['data' => [
-                ['id' => 'mid-new', 'created_time' => '2026-10-16T11:00:00+0000'],
-                ['id' => 'mid-old', 'created_time' => '2026-10-16T10:00:00+0000'],
+                ['id' => 'mid-new', 'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')],
+                ['id' => 'mid-old', 'created_time' => inboxTime('10:00')->format('Y-m-d\TH:i:sO')],
             ]]]),
             'igsid-fan' => Http::response(['name' => 'Fan', 'username' => 'fan']),
             default => (function () use ($node, &$details) {
                 $details[] = $node;
 
-                return Http::response(['id' => $node, 'created_time' => '2026-10-16T11:00:00+0000', 'from' => ['id' => 'igsid-fan'], 'to' => ['data' => [['id' => 'ig-me']]], 'message' => 'Awesome!']);
+                return Http::response(['id' => $node, 'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO'), 'from' => ['id' => 'igsid-fan'], 'to' => ['data' => [['id' => 'ig-me']]], 'message' => 'Awesome!']);
             })(),
         };
     });
-    $cursor = (string) json_encode(['watermark' => null, 'after' => null, 'newest' => '2026-10-16T10:00:00+00:00', 'seen' => ['conv-1' => '2026-10-16T10:00:00+00:00']]);
+    $cursor = (string) json_encode(['watermark' => null, 'after' => null, 'newest' => inboxTime('10:00')->toIso8601String(), 'seen' => ['conv-1' => inboxTime('10:00')->toIso8601String()]]);
 
-    $result = $this->service->poll($this->instagram, $cursor, CarbonImmutable::parse('2026-09-16'));
+    $result = $this->service->poll($this->instagram, $cursor, inboxDay(-30));
 
     expect($details)->toBe($expectedDetails)
         ->and(collect($result->messages)->pluck('platformMessageId')->all())->toBe($expectedDetails);
 })->with([
-    'a new message' => ['2026-10-16T11:00:00+0000', ['mid-new']],
-    'nothing new' => ['2026-10-16T10:00:00+0000', []],
+    'a new message' => [inboxTime('11:00')->format('Y-m-d\TH:i:sO'), ['mid-new']],
+    'nothing new' => [inboxTime('10:00')->format('Y-m-d\TH:i:sO'), []],
 ]);

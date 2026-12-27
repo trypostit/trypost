@@ -18,7 +18,6 @@ use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\BlueskyInboxDriver;
 use App\Services\Inbox\Drivers\FacebookInboxDriver;
 use App\Support\Inbox\InboxMediaSlots;
-use Carbon\CarbonImmutable;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -45,7 +44,7 @@ function hardeningIncoming(string $id, array $overrides = []): IncomingMessage
         'body' => 'Hello',
         'media' => [],
         'platformUrl' => 'https://example.com/c1',
-        'platformCreatedAt' => CarbonImmutable::parse('2026-10-15 10:00:00'),
+        'platformCreatedAt' => inboxTime('10:00', -1),
         ...$overrides,
     ];
 
@@ -59,8 +58,8 @@ test('a sync whose upsert fails mid-batch keeps the cursor and records a redacte
     InboxSyncState::query()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment, 'cursor' => 'old', 'backfilled_at' => now()->subDay()]);
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->andReturn(new PollResult([
-            inboxIncoming('c1', at: '2026-10-16 09:00:00'),
-            inboxIncoming('c2', at: '2026-10-16 10:00:00'),
+            inboxIncoming('c1', at: inboxTime('09:00')),
+            inboxIncoming('c2', at: inboxTime('10:00')),
         ], 'new'));
     InboxMessage::creating(function (InboxMessage $message): void {
         if ($message->platform_message_id === 'c2') {
@@ -152,7 +151,7 @@ test('a partial delivery never blanks what the stored message already knows', fu
         'authorUsername' => null,
         'authorAvatarUrl' => null,
         'platformUrl' => null,
-        'platformCreatedAt' => CarbonImmutable::parse('2026-10-16 08:00:00'),
+        'platformCreatedAt' => inboxTime('08:00'),
         'body' => 'Hello, edited',
     ]));
 
@@ -164,7 +163,7 @@ test('a partial delivery never blanks what the stored message already knows', fu
         ->and($message->author_username)->toBe('ana')
         ->and(InboxMediaSlots::pendingLinkOf(InboxMediaSlots::source($message), 'author_avatar_path'))->toBe('https://cdn.example/ana.jpg')
         ->and($message->platform_url)->toBe('https://example.com/c1')
-        ->and($message->platform_created_at->equalTo(CarbonImmutable::parse('2026-10-15 10:00:00')))->toBeTrue();
+        ->and($message->platform_created_at->equalTo(inboxTime('10:00', -1)))->toBeTrue();
 });
 
 test('a reply sent from the inbox stays outbound when its echo looks inbound', function () {

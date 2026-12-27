@@ -22,7 +22,7 @@ beforeEach(function () {
     Queue::fake([SyncInboxAccount::class]);
     Sleep::fake();
     switchInbox(true);
-    $this->travelTo('2026-10-16 12:00:00');
+    $this->travelTo(inboxTime('12:00'));
     $this->account = SocialAccount::factory()->mastodon()->create(['platform_user_id' => '100', 'username' => 'brand']);
     $this->instance = $this->account->mastodon_instance;
     $this->driver = app(MastodonInboxDriver::class);
@@ -44,16 +44,16 @@ beforeEach(function () {
 test('a 1:1 conversation becomes a DM conversation with its direct statuses', function () {
     Http::fake([
         "{$this->instance}/api/v1/conversations*" => Http::response([
-            ['id' => 'c-1', 'unread' => true, 'accounts' => [['id' => '200', 'acct' => 'ana@example.social', 'display_name' => 'Ana', 'avatar' => 'https://cdn.example/ana.png']], 'last_status' => ($this->status)('s-2', '100', 'brand', '2026-10-16T11:00:00.000Z')],
-            ['id' => 'c-group', 'unread' => false, 'accounts' => [['id' => '201', 'acct' => 'a'], ['id' => '202', 'acct' => 'b']], 'last_status' => ($this->status)('g-1', '201', 'a', '2026-10-16T11:00:00.000Z')],
+            ['id' => 'c-1', 'unread' => true, 'accounts' => [['id' => '200', 'acct' => 'ana@example.social', 'display_name' => 'Ana', 'avatar' => 'https://cdn.example/ana.png']], 'last_status' => ($this->status)('s-2', '100', 'brand', inboxTime('11:00')->toIso8601ZuluString('millisecond'))],
+            ['id' => 'c-group', 'unread' => false, 'accounts' => [['id' => '201', 'acct' => 'a'], ['id' => '202', 'acct' => 'b']], 'last_status' => ($this->status)('g-1', '201', 'a', inboxTime('11:00')->toIso8601ZuluString('millisecond'))],
         ]),
         "{$this->instance}/api/v1/statuses/s-2/context" => Http::response([
-            'ancestors' => [($this->status)('p-1', '200', 'ana@example.social', '2026-10-16T09:00:00.000Z', 'public'), ($this->status)('s-1', '200', 'ana@example.social', '2026-10-16T10:00:00.000Z')],
+            'ancestors' => [($this->status)('p-1', '200', 'ana@example.social', inboxTime('09:00')->toIso8601ZuluString('millisecond'), 'public'), ($this->status)('s-1', '200', 'ana@example.social', inboxTime('10:00')->toIso8601ZuluString('millisecond'))],
             'descendants' => [],
         ]),
     ]);
 
-    $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, null, CarbonImmutable::parse('2026-09-16'));
+    $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, null, inboxDay(-30));
     $messages = collect($result->messages)->keyBy('platformMessageId');
 
     expect($messages->keys()->sort()->values()->all())->toBe(['s-1', 's-2'])
@@ -62,38 +62,38 @@ test('a 1:1 conversation becomes a DM conversation with its direct statuses', fu
         ->and($messages['s-1']->body)->toBe('Hello from ana@example.social')
         ->and($messages['s-1']->subject->platformId)->toBe('c-1')
         ->and($messages['s-1']->subject->participantUsername)->toBe('ana@example.social')
-        ->and($result->cursor)->toBe('2026-10-16T11:00:00+00:00');
+        ->and($result->cursor)->toBe(inboxTime('11:00')->toIso8601String());
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'g-1/context'));
 });
 
 test('a private mention to several people is skipped', function () {
     Http::fake(["{$this->instance}/api/v1/conversations*" => Http::response([
-        ['id' => 'c-group', 'unread' => false, 'accounts' => [['id' => '201', 'acct' => 'a'], ['id' => '202', 'acct' => 'b']], 'last_status' => ($this->status)('g-1', '201', 'a', '2026-10-16T11:00:00.000Z')],
+        ['id' => 'c-group', 'unread' => false, 'accounts' => [['id' => '201', 'acct' => 'a'], ['id' => '202', 'acct' => 'b']], 'last_status' => ($this->status)('g-1', '201', 'a', inboxTime('11:00')->toIso8601ZuluString('millisecond'))],
     ])]);
 
-    expect($this->driver->poll($this->account, ConversationKind::DirectMessage, null, CarbonImmutable::parse('2026-09-16'))->messages)->toBe([]);
+    expect($this->driver->poll($this->account, ConversationKind::DirectMessage, null, inboxDay(-30))->messages)->toBe([]);
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), '/context'));
 });
 
 test('a rate limit keeps what was read and resumes after it', function () {
     Http::fake([
         "{$this->instance}/api/v1/conversations*" => Http::response([
-            ['id' => 'c-2', 'accounts' => [['id' => '300', 'acct' => 'bo']], 'last_status' => ($this->status)('s-20', '300', 'bo', '2026-10-16T11:30:00.000Z')],
-            ['id' => 'c-1', 'accounts' => [['id' => '200', 'acct' => 'ana']], 'last_status' => ($this->status)('s-10', '200', 'ana', '2026-10-16T11:00:00.000Z')],
+            ['id' => 'c-2', 'accounts' => [['id' => '300', 'acct' => 'bo']], 'last_status' => ($this->status)('s-20', '300', 'bo', inboxTime('11:30')->toIso8601ZuluString('millisecond'))],
+            ['id' => 'c-1', 'accounts' => [['id' => '200', 'acct' => 'ana']], 'last_status' => ($this->status)('s-10', '200', 'ana', inboxTime('11:00')->toIso8601ZuluString('millisecond'))],
         ]),
         "{$this->instance}/api/v1/statuses/s-10/context" => Http::response(['ancestors' => [], 'descendants' => []]),
         "{$this->instance}/api/v1/statuses/s-20/context" => Http::response(['error' => 'Too many requests'], 429),
     ]);
 
-    $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, null, CarbonImmutable::parse('2026-09-16'));
+    $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, null, inboxDay(-30));
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['s-10'])
-        ->and($result->cursor)->toBe('2026-10-16T11:00:00+00:00')
+        ->and($result->cursor)->toBe(inboxTime('11:00')->toIso8601String())
         ->and($result->retryAt)->not->toBeNull();
 });
 
 test('a reply is a direct status that mentions the participant', function () {
-    Http::fake(["{$this->instance}/api/v1/statuses" => Http::response(['id' => 's-9', 'url' => "{$this->instance}/@brand/s-9", 'created_at' => '2026-10-16T12:00:00.000Z'])]);
+    Http::fake(["{$this->instance}/api/v1/statuses" => Http::response(['id' => 's-9', 'url' => "{$this->instance}/@brand/s-9", 'created_at' => inboxTime('12:00')->toIso8601ZuluString('millisecond')])]);
     $conversation = ($this->dm)();
     InboxMessage::factory()->for($conversation, 'conversation')->create(['social_account_id' => $this->account->id, 'platform_message_id' => 's-2', 'platform_message_hash' => InboxConversation::hashOf('s-2'), 'platform_created_at' => now()->subHour()]);
 
@@ -109,13 +109,13 @@ test('a reply is a direct status that mentions the participant', function () {
 test('a direct status in notifications is not stored as a comment or mention', function () {
     Http::fake([
         "{$this->instance}/api/v1/notifications*" => Http::response([
-            ['id' => 'n-1', 'type' => 'mention', 'created_at' => '2026-10-16T10:00:00.000Z', 'account' => ['id' => '200', 'acct' => 'ana@example.social'], 'status' => [...($this->status)('s-1', '200', 'ana@example.social', '2026-10-16T10:00:00.000Z'), 'in_reply_to_id' => 'own-post']],
+            ['id' => 'n-1', 'type' => 'mention', 'created_at' => inboxTime('10:00')->toIso8601ZuluString('millisecond'), 'account' => ['id' => '200', 'acct' => 'ana@example.social'], 'status' => [...($this->status)('s-1', '200', 'ana@example.social', inboxTime('10:00')->toIso8601ZuluString('millisecond')), 'in_reply_to_id' => 'own-post']],
         ]),
         '*' => Http::response([]),
     ]);
 
     foreach ([ConversationKind::Comment, ConversationKind::Mention] as $kind) {
-        expect($this->driver->poll($this->account, $kind, null, CarbonImmutable::parse('2026-09-16'))->messages)->toBe([]);
+        expect($this->driver->poll($this->account, $kind, null, inboxDay(-30))->messages)->toBe([]);
     }
 });
 
@@ -127,15 +127,15 @@ test('Mastodon DMs have no reply window and use the account limit', function () 
 test('a status of the thread that also reaches someone else is left out', function () {
     Http::fake([
         "{$this->instance}/api/v1/conversations*" => Http::response([
-            ['id' => 'c-1', 'accounts' => [['id' => '200', 'acct' => 'ana@example.social']], 'last_status' => ($this->status)('s-2', '100', 'brand', '2026-10-16T11:00:00.000Z')],
+            ['id' => 'c-1', 'accounts' => [['id' => '200', 'acct' => 'ana@example.social']], 'last_status' => ($this->status)('s-2', '100', 'brand', inboxTime('11:00')->toIso8601ZuluString('millisecond'))],
         ]),
         "{$this->instance}/api/v1/statuses/s-2/context" => Http::response([
-            'ancestors' => [($this->status)('s-1', '200', 'ana@example.social', '2026-10-16T10:00:00.000Z', mentions: ['100', '300'])],
+            'ancestors' => [($this->status)('s-1', '200', 'ana@example.social', inboxTime('10:00')->toIso8601ZuluString('millisecond'), mentions: ['100', '300'])],
             'descendants' => [],
         ]),
     ]);
 
-    $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, null, CarbonImmutable::parse('2026-09-16'));
+    $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, null, inboxDay(-30));
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['s-2']);
 });
@@ -150,7 +150,7 @@ test('the handle counts as written only as a whole mention', function () {
 });
 
 test('a reply answers the latest message that was not deleted', function () {
-    Http::fake(["{$this->instance}/api/v1/statuses" => Http::response(['id' => 's-9', 'created_at' => '2026-10-16T12:00:00.000Z'])]);
+    Http::fake(["{$this->instance}/api/v1/statuses" => Http::response(['id' => 's-9', 'created_at' => inboxTime('12:00')->toIso8601ZuluString('millisecond')])]);
     $conversation = ($this->dm)();
     InboxMessage::factory()->for($conversation, 'conversation')->create(['social_account_id' => $this->account->id, 'platform_message_id' => 's-1', 'platform_message_hash' => InboxConversation::hashOf('s-1'), 'platform_created_at' => now()->subHours(2)]);
     InboxMessage::factory()->for($conversation, 'conversation')->create(['social_account_id' => $this->account->id, 'platform_message_id' => 's-2', 'platform_message_hash' => InboxConversation::hashOf('s-2'), 'platform_created_at' => now()->subHour(), 'removed_at' => now()]);
@@ -163,15 +163,15 @@ test('a reply answers the latest message that was not deleted', function () {
 test('a conversation whose last status is gone moves the watermark past it', function () {
     Http::fake([
         "{$this->instance}/api/v1/conversations*" => Http::response([
-            ['id' => 'c-1', 'accounts' => [['id' => '200', 'acct' => 'ana']], 'last_status' => ($this->status)('s-10', '200', 'ana', '2026-10-16T11:00:00.000Z')],
+            ['id' => 'c-1', 'accounts' => [['id' => '200', 'acct' => 'ana']], 'last_status' => ($this->status)('s-10', '200', 'ana', inboxTime('11:00')->toIso8601ZuluString('millisecond'))],
         ]),
         "{$this->instance}/api/v1/statuses/s-10/context" => Http::response(['error' => 'Record not found'], 404),
     ]);
 
-    $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, '2026-10-16T10:00:00+00:00', CarbonImmutable::parse('2026-09-16'));
+    $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, inboxTime('10:00')->toIso8601String(), inboxDay(-30));
 
     expect($result->messages)->toBe([])
-        ->and($result->cursor)->toBe('2026-10-16T11:00:00+00:00');
+        ->and($result->cursor)->toBe(inboxTime('11:00')->toIso8601String());
 });
 
 test('the conversations are paged by the last status, as Mastodon pages them', function () {
@@ -183,7 +183,7 @@ test('the conversations are paged by the last status, as Mastodon pages them', f
         "{$this->instance}/api/v1/statuses/*/context" => Http::response(['ancestors' => [], 'descendants' => []]),
     ]);
 
-    $this->driver->poll($this->account, ConversationKind::DirectMessage, null, CarbonImmutable::parse('2026-09-16'));
+    $this->driver->poll($this->account, ConversationKind::DirectMessage, null, inboxDay(-30));
 
     Http::assertSent(fn (Request $request) => str_contains($request->url(), 'api/v1/conversations') && str_contains($request->url(), 'max_id=s-40'));
 });

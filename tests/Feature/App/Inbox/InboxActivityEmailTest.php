@@ -14,14 +14,13 @@ use App\Models\InboxMessage;
 use App\Models\NotificationPreference;
 use App\Models\Post;
 use App\Models\SocialAccount;
-use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
     switchInbox(true);
-    $this->travelTo(CarbonImmutable::parse('2026-10-16 12:00:00', 'UTC'));
+    $this->travelTo(inboxTime('12:00'));
     Queue::fake([SendNotification::class]);
 
     $this->post = Post::factory()->forAccount(SocialAccount::factory()->bluesky()->create())->published()->create(['published_at' => now()->subHours(3)]);
@@ -60,7 +59,7 @@ test('new comments on a recent post email the people who publish directly, once'
         && $job->mailable->recipient->is($this->owner));
     Queue::assertPushed(SendNotification::class, fn (SendNotification $job): bool => $job->user->is($directMember));
     Queue::assertNotPushed(SendNotification::class, fn (SendNotification $job): bool => $job->user->is($approvalMember));
-    expect($this->conversation->fresh()->notified_at?->toDateTimeString())->toBe('2026-10-16 11:59:59');
+    expect($this->conversation->fresh()->notified_at?->toDateTimeString())->toBe(inboxTime('11:59:59')->toDateTimeString());
 
     expect(NotifyInboxActivity::execute())->toBe(0);
     Queue::assertPushed(SendNotification::class, 2);
@@ -200,19 +199,19 @@ test('an activity email is sent while something is open, unless the user turned 
 });
 
 test('notified_at marks the newest message counted, so one stored meanwhile is emailed next', function () {
-    $this->travelTo(CarbonImmutable::parse('2026-10-16 11:50:00', 'UTC'));
+    $this->travelTo(inboxTime('11:50'));
     inboxActivityComment($this->conversation, ['author_platform_id' => 'did:plc:ana', 'created_at' => now()]);
-    $this->travelTo(CarbonImmutable::parse('2026-10-16 12:00:00', 'UTC'));
+    $this->travelTo(inboxTime('12:00'));
 
     expect(NotifyInboxActivity::execute())->toBe(1)
-        ->and($this->conversation->fresh()->notified_at?->toDateTimeString())->toBe('2026-10-16 11:50:00');
+        ->and($this->conversation->fresh()->notified_at?->toDateTimeString())->toBe(inboxTime('11:50')->toDateTimeString());
 
     $late = inboxActivityComment($this->conversation, ['author_platform_id' => 'did:plc:bia']);
-    $late->forceFill(['created_at' => CarbonImmutable::parse('2026-10-16 11:55:00', 'UTC')])->save();
+    $late->forceFill(['created_at' => inboxTime('11:55')])->save();
 
     expect(NotifyInboxActivity::execute())->toBe(1);
     Queue::assertPushed(SendNotification::class, fn (SendNotification $job): bool => $job->mailable->peopleCount === 1);
-    expect($this->conversation->fresh()->notified_at?->toDateTimeString())->toBe('2026-10-16 11:55:00');
+    expect($this->conversation->fresh()->notified_at?->toDateTimeString())->toBe(inboxTime('11:55')->toDateTimeString());
 });
 
 test('an activity email is dropped once the inbox is turned off', function () {

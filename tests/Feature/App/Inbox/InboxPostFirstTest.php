@@ -70,7 +70,7 @@ function fakeInstagramMediaRead(string $ig): void
         'media_type' => 'VIDEO',
         'media_product_type' => 'REELS',
         'permalink' => 'https://www.instagram.com/reel/abc/',
-        'timestamp' => '2026-10-14T10:00:00+0000',
+        'timestamp' => inboxTime('10:00', -2)->format('Y-m-d\TH:i:sO'),
     ])]);
 }
 
@@ -89,7 +89,7 @@ function postFirstComment(string $id, string $postId = '18000000000000001', ?Dis
         body: $body,
         media: [],
         platformUrl: null,
-        platformCreatedAt: CarbonImmutable::parse('2026-10-15 10:00:00'),
+        platformCreatedAt: inboxTime('10:00', -1),
         removed: $removed,
         observedAt: $observedAt,
     );
@@ -242,7 +242,7 @@ test('a post the workspace removed from TryPost is not imported again and its co
 });
 
 test('importing the same post twice, or after the analytics sync imported it, keeps one post', function () {
-    $publication = new DiscoveredPublication('18000000000000001', CarbonImmutable::parse('2026-10-14 10:00:00'), PublicationContentType::Image, excerpt: 'Launch day');
+    $publication = new DiscoveredPublication('18000000000000001', inboxTime('10:00', -2), PublicationContentType::Image, excerpt: 'Launch day');
     $subject = new IncomingSubject('18000000000000001', null, [], null, null, '18000000000000001', publication: $publication);
 
     $first = ImportInboxConversationPost::execute($this->account, $subject);
@@ -265,7 +265,7 @@ test('a comment on a post TryPost published is linked to it, never imported as a
 
 test('a webhook and then a poll of the same comment keep one message, and the reverse too', function (bool $webhookFirst) {
     Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => '18000000000000001']);
-    $webhook = postFirstComment('c1', observedAt: CarbonImmutable::parse('2026-10-15 10:00:05'));
+    $webhook = postFirstComment('c1', observedAt: inboxTime('10:00:05', -1));
     $poll = postFirstComment('c1');
 
     UpsertInboxMessages::execute($this->account, [$webhookFirst ? $webhook : $poll]);
@@ -294,12 +294,12 @@ test('a delivery Meta retries keeps one message, also while it waits for its pos
 test('an older delivery arriving after a newer one never overwrites it', function () {
     Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => '18000000000000001']);
 
-    UpsertInboxMessages::execute($this->account, [postFirstComment('c1', observedAt: CarbonImmutable::parse('2026-10-15 12:00:00'), body: 'Edited twice')]);
-    UpsertInboxMessages::execute($this->account, [postFirstComment('c1', observedAt: CarbonImmutable::parse('2026-10-15 11:00:00'), body: 'Edited once')]);
+    UpsertInboxMessages::execute($this->account, [postFirstComment('c1', observedAt: inboxTime('12:00', -1), body: 'Edited twice')]);
+    UpsertInboxMessages::execute($this->account, [postFirstComment('c1', observedAt: inboxTime('11:00', -1), body: 'Edited once')]);
 
     expect(InboxMessage::query()->sole()->body)->toBe('Edited twice');
 
-    UpsertInboxMessages::execute($this->account, [postFirstComment('c1', observedAt: CarbonImmutable::parse('2026-10-15 13:00:00'), body: 'Edited three times')]);
+    UpsertInboxMessages::execute($this->account, [postFirstComment('c1', observedAt: inboxTime('13:00', -1), body: 'Edited three times')]);
 
     expect(InboxMessage::query()->sole()->body)->toBe('Edited three times');
 });
@@ -325,8 +325,8 @@ test('a removal of a comment still waiting for its post drops it', function () {
 
 test('waiting comments are stored in time order once their post lands', function () {
     Queue::fake([ImportInboxPost::class, ImportExternalPostMedia::class]);
-    $publication = new DiscoveredPublication('18000000000000001', CarbonImmutable::parse('2026-10-14 10:00:00'), PublicationContentType::Image, excerpt: 'Launch day');
-    $reply = new IncomingMessage(...[...get_object_vars(postFirstComment('c2', publication: $publication)), 'platformParentId' => 'c1', 'platformCreatedAt' => CarbonImmutable::parse('2026-10-15 11:00:00')]);
+    $publication = new DiscoveredPublication('18000000000000001', inboxTime('10:00', -2), PublicationContentType::Image, excerpt: 'Launch day');
+    $reply = new IncomingMessage(...[...get_object_vars(postFirstComment('c2', publication: $publication)), 'platformParentId' => 'c1', 'platformCreatedAt' => inboxTime('11:00', -1)]);
 
     UpsertInboxMessages::execute($this->account, [$reply, postFirstComment('c1', publication: $publication)]);
     (new ImportInboxPost($this->account->id, '18000000000000001'))->handle();

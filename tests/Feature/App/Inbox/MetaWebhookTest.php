@@ -356,7 +356,7 @@ test('one failing channel does not stop the others', function () {
 test('a comment on a post not imported yet reads that post once with the channel token', function () {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class, ImportExternalPostMedia::class]);
     $account = facebookInboxPage(withPost: false);
-    Http::fake(["{$this->graph}/page-1_post-1*" => Http::response(['id' => 'page-1_post-1', 'message' => 'Our news', 'created_time' => '2026-10-15T10:00:00+0000', 'permalink_url' => 'https://www.facebook.com/page-1/posts/1', 'from' => ['id' => 'page-1']])]);
+    Http::fake(["{$this->graph}/page-1_post-1*" => Http::response(['id' => 'page-1_post-1', 'message' => 'Our news', 'created_time' => inboxTime('10:00', -1)->format('Y-m-d\TH:i:sO'), 'permalink_url' => 'https://www.facebook.com/page-1/posts/1', 'from' => ['id' => 'page-1']])]);
 
     HandleMetaWebhook::dispatchSync(metaPayload('facebook-feed-comment'));
 
@@ -368,7 +368,7 @@ test('a comment on a post not imported yet reads that post once with the channel
 test('a comment on a visitor post in the Page feed is dropped without importing that post', function () {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class, ImportExternalPostMedia::class]);
     $account = facebookInboxPage(withPost: false);
-    Http::fake(["{$this->graph}/page-1_post-1*" => Http::response(['id' => 'page-1_post-1', 'message' => 'Hi page!', 'created_time' => '2026-10-15T10:00:00+0000', 'from' => ['id' => 'visitor-9']])]);
+    Http::fake(["{$this->graph}/page-1_post-1*" => Http::response(['id' => 'page-1_post-1', 'message' => 'Hi page!', 'created_time' => inboxTime('10:00', -1)->format('Y-m-d\TH:i:sO'), 'from' => ['id' => 'visitor-9']])]);
 
     HandleMetaWebhook::dispatchSync(metaPayload('facebook-feed-comment'));
 

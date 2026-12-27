@@ -19,8 +19,8 @@ test('a batch broadcasts once per touched conversation, in time order', function
     Event::fake([InboxUpdated::class]);
 
     $touched = UpsertInboxMessages::execute($account, [
-        inboxIncoming('c2', 'c1', at: '2026-10-16 11:00:00'),
-        inboxIncoming('c1', at: '2026-10-16 10:00:00'),
+        inboxIncoming('c2', 'c1', at: inboxTime('11:00')),
+        inboxIncoming('c1', at: inboxTime('10:00')),
     ]);
 
     expect($touched)->toHaveCount(1)

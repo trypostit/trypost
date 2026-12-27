@@ -13,14 +13,14 @@ use Symfony\Component\HttpFoundation\Response;
 beforeEach(function () {
     switchInbox(true);
     Queue::fake();
-    $this->travelTo('2026-10-16 12:00:00');
+    $this->travelTo(inboxTime('12:00'));
     fakeDirectMessageDriver();
     $this->api = createApiTestToken();
     $this->headers = ['Authorization' => "Bearer {$this->api['plain_token']}", 'Accept' => 'application/json'];
     $this->server = ['HTTP_HOST' => 'api.trypost.test'];
     $this->workspace = $this->api['workspace'];
     $this->account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create(['workspace_id' => $this->workspace->id]);
-    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1', at: '2026-10-16 10:00:00'));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1', at: inboxTime('10:00')));
     $this->dm = InboxConversation::query()->sole();
     $this->owner = $this->api['user'];
     $this->owner->update(['current_workspace_id' => $this->workspace->id]);
@@ -37,7 +37,7 @@ test('the API sends a DM', function () {
 });
 
 test('the API refuses a message after the window', function () {
-    $this->travelTo('2026-10-17 10:00:01');
+    $this->travelTo(inboxTime('10:00:01', 1));
 
     ($this->send)(['text' => 'Late'])
         ->assertStatus(Response::HTTP_UNPROCESSABLE_ENTITY)
@@ -54,7 +54,7 @@ test('the API shows the reply window on the conversation', function () {
         ->getJson(route('api.inbox.conversations.index', ['tab' => 'messages']), $this->server)
         ->assertOk()
         ->assertJsonPath('data.0.id', $this->dm->id)
-        ->assertJsonPath('data.0.reply_window_ends_at', '2026-10-17T10:00:00+00:00')
+        ->assertJsonPath('data.0.reply_window_ends_at', inboxTime('10:00', 1)->toIso8601String())
         ->assertJsonPath('data.0.can_send_message', true)
         ->assertJsonPath('data.0.last_message.body', 'Hi there');
 });

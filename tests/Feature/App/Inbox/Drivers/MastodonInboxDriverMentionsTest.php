@@ -8,7 +8,6 @@ use App\Enums\Inbox\MessageDirection;
 use App\Models\InboxConversation;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\MastodonInboxDriver;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -18,7 +17,7 @@ beforeEach(function () {
     Queue::fake();
     $this->account = SocialAccount::factory()->mastodon()->create(['platform_user_id' => '1', 'username' => 'me']);
     $this->instance = $this->account->mastodon_instance;
-    $this->since = CarbonImmutable::parse('2026-09-16');
+    $this->since = inboxDay(-30);
 });
 
 function mastodonMention(string $id, string $visibility = 'public', ?string $inReplyTo = null, ?string $inReplyToAccount = null): array
@@ -26,13 +25,13 @@ function mastodonMention(string $id, string $visibility = 'public', ?string $inR
     return [
         'id' => "n{$id}",
         'type' => 'mention',
-        'created_at' => '2026-10-16T12:00:00.000Z',
+        'created_at' => inboxTime('12:00')->toIso8601ZuluString('millisecond'),
         'account' => ['id' => '9', 'acct' => 'fan@other.social', 'display_name' => 'Fan', 'avatar' => 'https://cdn/fan.png'],
         'status' => [
             'id' => $id,
             'uri' => "https://other.social/users/fan/statuses/{$id}",
             'url' => "https://other.social/@fan/{$id}",
-            'created_at' => '2026-10-16T12:00:00.000Z',
+            'created_at' => inboxTime('12:00')->toIso8601ZuluString('millisecond'),
             'visibility' => $visibility,
             'in_reply_to_id' => $inReplyTo,
             'in_reply_to_account_id' => $inReplyToAccount,
@@ -118,8 +117,8 @@ test('a reply to the channel answer keeps its parent and lands in the mention', 
 test('the channel own reply to a stored mention is outbound, other own statuses are ignored', function () {
     UpsertInboxMessage::execute($this->account, inboxMention('100', subjectId: '100'));
     mastodonMentionsFake($this->instance, [], [
-        ['id' => '201', 'in_reply_to_id' => '100', 'created_at' => '2026-10-16T13:00:00.000Z', 'visibility' => 'public', 'spoiler_text' => '', 'content' => '<p>Thanks</p>', 'url' => 'https://mastodon.social/@me/201', 'media_attachments' => [], 'account' => ['id' => '1', 'acct' => 'me']],
-        ['id' => '202', 'in_reply_to_id' => '999', 'created_at' => '2026-10-16T13:00:00.000Z', 'visibility' => 'public', 'spoiler_text' => '', 'content' => '<p>Elsewhere</p>', 'url' => 'https://mastodon.social/@me/202', 'media_attachments' => [], 'account' => ['id' => '1', 'acct' => 'me']],
+        ['id' => '201', 'in_reply_to_id' => '100', 'created_at' => inboxTime('13:00')->toIso8601ZuluString('millisecond'), 'visibility' => 'public', 'spoiler_text' => '', 'content' => '<p>Thanks</p>', 'url' => 'https://mastodon.social/@me/201', 'media_attachments' => [], 'account' => ['id' => '1', 'acct' => 'me']],
+        ['id' => '202', 'in_reply_to_id' => '999', 'created_at' => inboxTime('13:00')->toIso8601ZuluString('millisecond'), 'visibility' => 'public', 'spoiler_text' => '', 'content' => '<p>Elsewhere</p>', 'url' => 'https://mastodon.social/@me/202', 'media_attachments' => [], 'account' => ['id' => '1', 'acct' => 'me']],
     ]);
 
     $messages = app(MastodonInboxDriver::class)->poll($this->account, ConversationKind::Mention, null, $this->since)->messages;
@@ -132,7 +131,7 @@ test('the channel own reply to a stored mention is outbound, other own statuses 
 
 test('the channel own reply to a mention read in the same poll is kept', function () {
     mastodonMentionsFake($this->instance, [mastodonMention('100')], [
-        ['id' => '201', 'in_reply_to_id' => '100', 'created_at' => '2026-10-16T13:00:00.000Z', 'visibility' => 'public', 'spoiler_text' => '', 'content' => '<p>Thanks</p>', 'url' => 'https://mastodon.social/@me/201', 'media_attachments' => [], 'account' => ['id' => '1', 'acct' => 'me']],
+        ['id' => '201', 'in_reply_to_id' => '100', 'created_at' => inboxTime('13:00')->toIso8601ZuluString('millisecond'), 'visibility' => 'public', 'spoiler_text' => '', 'content' => '<p>Thanks</p>', 'url' => 'https://mastodon.social/@me/201', 'media_attachments' => [], 'account' => ['id' => '1', 'acct' => 'me']],
     ]);
 
     $messages = app(MastodonInboxDriver::class)->poll($this->account, ConversationKind::Mention, null, $this->since)->messages;

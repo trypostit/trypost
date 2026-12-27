@@ -10,18 +10,19 @@ use App\Mcp\Tools\Inbox\SendInboxDirectMessageTool;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
+use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
     switchInbox(true);
     Queue::fake();
-    $this->travelTo('2026-10-16 12:00:00');
+    $this->travelTo(inboxTime('12:00'));
     fakeDirectMessageDriver();
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
     $account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create(['workspace_id' => $this->workspace->id]);
-    UpsertInboxMessage::execute($account, inboxDirectIncoming('m1', at: '2026-10-16 10:00:00'));
-    UpsertInboxMessage::execute($account, inboxDirectIncoming('m2', at: '2026-10-16 09:00:00', participant: 'igsid-2'));
+    UpsertInboxMessage::execute($account, inboxDirectIncoming('m1', at: inboxTime('10:00')));
+    UpsertInboxMessage::execute($account, inboxDirectIncoming('m2', at: inboxTime('09:00'), participant: 'igsid-2'));
     UpsertInboxMessage::execute($account, inboxIncoming('c1'));
     $this->dm = InboxConversation::query()->where('platform_conversation_id', 'igsid-1')->sole();
 });
@@ -45,8 +46,8 @@ test('the three surfaces list the same DM conversations', function () {
         ->assertStructuredContent(parityMcpPage('conversations', $api));
 });
 
-test('the three surfaces refuse the same message', function (string $text, ?string $at) {
-    if ($at) {
+test('the three surfaces refuse the same message', function (string $text, ?CarbonImmutable $at) {
+    if (filled($at)) {
         $this->travelTo($at);
     }
 
@@ -60,11 +61,11 @@ test('the three surfaces refuse the same message', function (string $text, ?stri
 })->with([
     'blank' => ['   ', null],
     'over the byte limit' => [str_repeat('😀', 300), null],
-    'after the window' => ['Late', '2026-10-17 10:00:01'],
+    'after the window' => ['Late', inboxTime('10:00:01', 1)],
 ]);
 
 test('the three surfaces refuse a conversation the person never wrote in', function () {
-    UpsertInboxMessage::execute($this->dm->socialAccount, inboxDirectIncoming('echo-1', MessageDirection::Outbound, '2026-10-16 11:00:00', participant: 'igsid-echo'));
+    UpsertInboxMessage::execute($this->dm->socialAccount, inboxDirectIncoming('echo-1', MessageDirection::Outbound, inboxTime('11:00'), participant: 'igsid-echo'));
     $echoOnly = InboxConversation::query()->where('platform_conversation_id', 'igsid-echo')->sole();
 
     $this->actingAs($this->user)->post(route('app.inbox.conversations.messages.store', $echoOnly), ['text' => 'Hi'])->assertSessionHasErrors('text');

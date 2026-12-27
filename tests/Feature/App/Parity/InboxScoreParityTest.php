@@ -7,12 +7,11 @@ use App\Mcp\Tools\Inbox\GetInboxScoreTool;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
-use Carbon\CarbonImmutable;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
     switchInbox(true);
-    $this->travelTo(CarbonImmutable::parse('2026-10-18 15:00:00', 'UTC'));
+    $this->travelTo(inboxTime('15:00', 2));
     ['user' => $this->user, 'workspace' => $this->workspace, 'token' => $this->token] = parityContext();
     $this->user->update(['timezone' => 'Europe/Lisbon']);
     $this->account = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id]);

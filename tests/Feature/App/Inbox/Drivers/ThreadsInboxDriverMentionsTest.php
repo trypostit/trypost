@@ -16,7 +16,6 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Inbox\Drivers\ThreadsInboxDriver;
-use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -26,7 +25,7 @@ beforeEach(function () {
     switchInbox(true);
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     Sleep::fake();
-    $this->travelTo(CarbonImmutable::parse('2026-10-16 12:00:00'));
+    $this->travelTo(inboxTime('12:00'));
     $this->account = SocialAccount::factory()->threads()->create([
         'platform_user_id' => '78901',
         'username' => 'me',
@@ -44,7 +43,7 @@ function threadsMention(string $id, bool $isReply = false, ?string $root = null,
         'text' => 'Look @me',
         'username' => 'test_username',
         'permalink' => "https://www.threads.net/@test_username/post/{$id}",
-        'timestamp' => '2026-10-16T10:33:16+0000',
+        'timestamp' => inboxTime('10:33:16')->format('Y-m-d\TH:i:sO'),
         'media_type' => 'TEXT_POST',
         'media_url' => null,
         'is_reply' => $isReply,
@@ -67,7 +66,7 @@ function storedThreadsMention(SocialAccount $account, string $id): void
 {
     UpsertInboxMessage::execute($account, new IncomingMessage(
         kind: ConversationKind::Mention,
-        subject: new IncomingSubject($id, 'Look @me', [], "https://www.threads.net/@test_username/post/{$id}", CarbonImmutable::parse('2026-10-16'), null, [], 'test_username', 'test_username'),
+        subject: new IncomingSubject($id, 'Look @me', [], "https://www.threads.net/@test_username/post/{$id}", inboxDay(), null, [], 'test_username', 'test_username'),
         platformMessageId: $id,
         platformParentId: null,
         direction: MessageDirection::Inbound,
@@ -78,14 +77,14 @@ function storedThreadsMention(SocialAccount $account, string $id): void
         body: 'Look @me',
         media: [],
         platformUrl: null,
-        platformCreatedAt: CarbonImmutable::parse('2026-10-16 10:00:00'),
+        platformCreatedAt: inboxTime('10:00'),
     ));
 }
 
 test('the mentions edge is polled from the watermark', function () {
     Http::fake(["{$this->graph}/78901/mentions*" => Http::response(['data' => [threadsMention('8901234')], 'paging' => ['cursors' => ['after' => 'a1']]])]);
 
-    $result = app(ThreadsInboxDriver::class)->poll($this->account, ConversationKind::Mention, '1760000000', CarbonImmutable::parse('2026-09-16'));
+    $result = app(ThreadsInboxDriver::class)->poll($this->account, ConversationKind::Mention, '1760000000', inboxDay(-30));
     $message = $result->messages[0];
 
     expect($result->messages)->toHaveCount(1)
@@ -95,7 +94,7 @@ test('the mentions edge is polled from the watermark', function () {
         ->and($message->subject->participantUsername)->toBe('test_username')
         ->and($message->platformParentId)->toBeNull()
         ->and($message->platformUrl)->toBe('https://www.threads.net/@test_username/post/8901234')
-        ->and($result->cursor)->toBe((string) CarbonImmutable::parse('2026-10-16T10:33:16+0000')->getTimestamp());
+        ->and($result->cursor)->toBe((string) inboxTime('10:33:16')->getTimestamp());
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/78901/mentions')
         && (int) $request['since'] === 1760000000
         && (int) $request['until'] === now()->getTimestamp()
@@ -105,7 +104,7 @@ test('the mentions edge is polled from the watermark', function () {
 test('a backfill starts at the since date and never before the edge minimum', function () {
     Http::fake(["{$this->graph}/78901/mentions*" => Http::response(['data' => []])]);
 
-    $result = app(ThreadsInboxDriver::class)->poll($this->account, ConversationKind::Mention, null, CarbonImmutable::parse('2020-01-01'));
+    $result = app(ThreadsInboxDriver::class)->poll($this->account, ConversationKind::Mention, null, inboxDay()->subYears(10));
 
     Http::assertSent(fn (Request $request): bool => (int) $request['since'] === 1688540400);
     expect($result->cursor)->toBeNull();
@@ -120,16 +119,16 @@ test('a poll that stops at its page limit resumes the older mentions before movi
     Http::fake(["{$this->graph}/78901/mentions*" => Http::sequence($pages)]);
     $driver = app(ThreadsInboxDriver::class);
 
-    $first = $driver->poll($this->account, ConversationKind::Mention, '1760000000', CarbonImmutable::parse('2026-09-16'));
+    $first = $driver->poll($this->account, ConversationKind::Mention, '1760000000', inboxDay(-30));
     $this->travel(5)->minutes();
-    $second = $driver->poll($this->account, ConversationKind::Mention, $first->cursor, CarbonImmutable::parse('2026-09-16'));
+    $second = $driver->poll($this->account, ConversationKind::Mention, $first->cursor, inboxDay(-30));
 
     expect($first->messages)->toHaveCount(10)
         ->and($first->partial)->toBeTrue()
         ->and($second->messages)->toHaveCount(1)
         ->and($second->messages[0]->platformMessageId)->toBe('m11')
         ->and($second->partial)->toBeFalse()
-        ->and($second->cursor)->toBe((string) CarbonImmutable::parse('2026-10-16T10:33:16+0000')->getTimestamp());
+        ->and($second->cursor)->toBe((string) inboxTime('10:33:16')->getTimestamp());
     Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'after') === 'a10'
         && (int) $request['since'] === 1760000000
         && (int) $request['until'] === now()->subMinutes(5)->getTimestamp());
@@ -142,7 +141,7 @@ test('a polled mention in a reply under the channel own post is left to comments
     ]);
     Http::fake(["{$this->graph}/78901/mentions*" => Http::response(['data' => [threadsMention('m-own', true, 'own-root', 'own-root')]])]);
 
-    expect(app(ThreadsInboxDriver::class)->poll($this->account, ConversationKind::Mention, null, CarbonImmutable::parse('2026-09-16'))->messages)->toBe([]);
+    expect(app(ThreadsInboxDriver::class)->poll($this->account, ConversationKind::Mention, null, inboxDay(-30))->messages)->toBe([]);
 });
 
 test('the mentions webhook field becomes a mention of the mentioned channel', function () {
@@ -191,7 +190,7 @@ test('a reply under the channel answer on a foreign post joins the mention', fun
         body: 'Thanks',
         media: [],
         platformUrl: null,
-        platformCreatedAt: CarbonImmutable::parse('2026-10-16 11:00:00'),
+        platformCreatedAt: inboxTime('11:00'),
     ));
     Http::preventStrayRequests();
 
@@ -253,7 +252,7 @@ test('a mention answering a stored message keeps it as parent on the webhook and
     $value = threadsMention('m-reply', true, 'foreign-root', '8901234', 'someone-else');
     Http::fake(["{$this->graph}/78901/mentions*" => Http::response(['data' => [$value]])]);
 
-    $polled = app(ThreadsInboxDriver::class)->poll($this->account, ConversationKind::Mention, null, CarbonImmutable::parse('2026-09-16'))->messages[0];
+    $polled = app(ThreadsInboxDriver::class)->poll($this->account, ConversationKind::Mention, null, inboxDay(-30))->messages[0];
     $pushed = app(ThreadsInboxDriver::class)->mentionWebhookEvents($this->account, $value)->messages[0];
 
     expect($polled->platformParentId)->toBe('8901234')

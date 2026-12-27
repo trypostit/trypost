@@ -54,7 +54,7 @@ function facebookComment(string $id, ?string $parent = null): IncomingMessage
         body: 'Great news',
         media: [],
         platformUrl: null,
-        platformCreatedAt: CarbonImmutable::parse($parent ? '2026-10-15 11:00:00' : '2026-10-15 10:00:00'),
+        platformCreatedAt: CarbonImmutable::parse($parent ? inboxTime('11:00', -1) : inboxTime('10:00', -1)),
     );
 }
 

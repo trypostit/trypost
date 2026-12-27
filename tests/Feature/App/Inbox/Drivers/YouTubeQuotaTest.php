@@ -15,9 +15,14 @@ use Illuminate\Support\Facades\Http;
 beforeEach(function () {
     config()->set('trypost.inbox.youtube.daily_units', 100);
     config()->set('trypost.inbox.youtube.reply_reserve_units', 50);
-    $this->travelTo(CarbonImmutable::parse('2026-10-16 18:00:00', 'UTC'));
+    $this->travelTo(inboxTime('18:00'));
     $this->quota = app(YouTubeQuota::class);
 });
+
+function pacificMidnightAfterInboxDay(): CarbonImmutable
+{
+    return CarbonImmutable::parse(inboxDay(1)->toDateString(), 'America/Los_Angeles')->utc();
+}
 
 test('polls stop at the poll ceiling and replies keep the reserve', function () {
     $this->quota->spendOnPoll(50);
@@ -37,7 +42,7 @@ test('the refusal is a rate limit that lifts at midnight pacific', function () {
     } catch (YouTubePublishException $exception) {
         expect($exception->isLimit())->toBeTrue()
             ->and($exception->platformErrorCode)->toBe('quotaExceeded')
-            ->and($exception->retryAt?->toIso8601String())->toBe('2026-10-17T07:00:00+00:00');
+            ->and($exception->retryAt?->toIso8601String())->toBe(pacificMidnightAfterInboxDay()->toIso8601String());
     }
 
     expect($exception ?? null)->not->toBeNull();
@@ -45,7 +50,7 @@ test('the refusal is a rate limit that lifts at midnight pacific', function () {
 
 test('the count starts again on the next pacific day', function () {
     $this->quota->exhaust();
-    $this->travelTo(CarbonImmutable::parse('2026-10-17 07:00:01', 'UTC'));
+    $this->travelTo(pacificMidnightAfterInboxDay()->addSecond());
 
     $this->quota->spendOnPoll(1);
 

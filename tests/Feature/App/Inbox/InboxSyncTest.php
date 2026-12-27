@@ -51,14 +51,14 @@ test('a sync stores the messages and the cursor', function () {
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->once()->andReturn(new PollResult(
             [inboxIncoming('at://fan/c1')],
-            '2026-10-16T12:00:00Z',
+            inboxTime('12:00')->toIso8601ZuluString(),
         ));
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
 
     $state = InboxSyncState::query()->sole();
     expect(InboxMessage::query()->count())->toBe(1)
-        ->and($state->cursor)->toBe('2026-10-16T12:00:00Z')
+        ->and($state->cursor)->toBe(inboxTime('12:00')->toIso8601ZuluString())
         ->and($state->next_sync_at->isFuture())->toBeTrue();
 });
 
@@ -214,8 +214,8 @@ test('a sync broadcasts once per touched conversation after the batch', function
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->twice()->andReturn(new PollResult(
-            [inboxIncoming('at://fan/c1'), inboxIncoming('at://fan/c2', 'at://fan/c1', at: '2026-10-16 11:00:00')],
-            '2026-10-16T12:00:00Z',
+            [inboxIncoming('at://fan/c1'), inboxIncoming('at://fan/c2', 'at://fan/c1', at: inboxTime('11:00'))],
+            inboxTime('12:00')->toIso8601ZuluString(),
         ));
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();

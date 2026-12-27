@@ -18,7 +18,6 @@ use App\Models\InboxMessage;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
-use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
@@ -34,7 +33,7 @@ function inboxCommentOn(string $subjectId, ?string $remoteId, string $id = 'c1')
 {
     return new IncomingMessage(
         kind: ConversationKind::Comment,
-        subject: new IncomingSubject($subjectId, 'My post', [], null, CarbonImmutable::parse('2026-10-15'), $remoteId),
+        subject: new IncomingSubject($subjectId, 'My post', [], null, inboxDay(-1), $remoteId),
         platformMessageId: $id,
         platformParentId: null,
         direction: MessageDirection::Inbound,
@@ -45,7 +44,7 @@ function inboxCommentOn(string $subjectId, ?string $remoteId, string $id = 'c1')
         body: 'Nice post',
         media: [],
         platformUrl: null,
-        platformCreatedAt: CarbonImmutable::parse('2026-10-16 10:00:00'),
+        platformCreatedAt: inboxTime('10:00'),
     );
 }
 
@@ -163,7 +162,7 @@ test('a direct message sent from the inbox is a TryPost message', function () {
     Queue::fake([SendInboxReply::class]);
     fakeDirectMessageDriver();
     $account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
-    UpsertInboxMessage::execute($account, inboxDirectIncoming('d1', at: now()->subHour()->toDateTimeString()));
+    UpsertInboxMessage::execute($account, inboxDirectIncoming('d1', at: now()->subHour()));
 
     $message = SendInboxDirectMessage::execute(InboxConversation::query()->sole(), $account->workspace->owner, 'Hello');
 

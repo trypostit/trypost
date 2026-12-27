@@ -84,11 +84,11 @@ test('a youtube poll that spends its budget keeps the threads it read and the cu
     ]);
     spendInboxPollBudget();
 
-    $result = app(YouTubeInboxDriver::class)->poll($account, ConversationKind::Comment, '2026-10-01T00:00:00Z', now()->subDays(30)->toImmutable());
+    $result = app(YouTubeInboxDriver::class)->poll($account, ConversationKind::Comment, inboxDay(-15)->toIso8601ZuluString(), now()->subDays(30)->toImmutable());
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['t1'])
         ->and($result->partial)->toBeTrue()
-        ->and($result->cursor)->toBe('2026-10-01T00:00:00Z');
+        ->and($result->cursor)->toBe(inboxDay(-15)->toIso8601ZuluString());
 });
 
 test('a partial sync stores what it read, comes back at once and finishes its backfill from the cursor', function () {
@@ -98,7 +98,7 @@ test('a partial sync stores what it read, comes back at once and finishes its ba
         ->shouldReceive('poll')->once()->withArgs(fn ($account, $kind, ?string $cursor): bool => $cursor === null)
         ->andReturn(new PollResult([inboxIncoming('at://fan/c1')], 'resume-here', partial: true))
         ->shouldReceive('poll')->once()->withArgs(fn ($account, $kind, ?string $cursor): bool => $cursor === 'resume-here')
-        ->andReturn(new PollResult([], '2026-10-16T12:00:00Z'));
+        ->andReturn(new PollResult([], inboxTime('12:00')->toIso8601ZuluString()));
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment, true))->handle();
     $state = InboxSyncState::query()->sole();
@@ -110,7 +110,7 @@ test('a partial sync stores what it read, comes back at once and finishes its ba
     (new SyncInboxAccount($account->id, ConversationKind::Comment, true))->handle();
 
     expect($state->refresh()->backfilled_at)->not->toBeNull()
-        ->and($state->cursor)->toBe('2026-10-16T12:00:00Z');
+        ->and($state->cursor)->toBe(inboxTime('12:00')->toIso8601ZuluString());
 });
 
 test('a sync killed by its timeout records the failure and backs off', function () {

@@ -614,9 +614,9 @@ test('a channel without an inbox cannot be picked', function () {
 });
 
 test('dismissing the reorder hint again keeps the first time it was seen', function () {
-    $this->user->forceFill(['inbox_reorder_hint_seen_at' => '2026-10-01 09:00:00'])->save();
+    $this->user->forceFill(['inbox_reorder_hint_seen_at' => inboxTime('09:00', -15)])->save();
 
     $this->actingAs($this->user)->post(route('app.inbox.reorder-hint.store'))->assertRedirect();
 
-    expect($this->user->fresh()->inbox_reorder_hint_seen_at->toDateTimeString())->toBe('2026-10-01 09:00:00');
+    expect($this->user->fresh()->inbox_reorder_hint_seen_at->toDateTimeString())->toBe(inboxTime('09:00', -15)->toDateTimeString());
 });
