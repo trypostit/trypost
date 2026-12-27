@@ -3,18 +3,18 @@ import { InfiniteScroll } from '@inertiajs/vue3';
 
 import InboxDirectCard from '@/components/app/inbox/InboxDirectCard.vue';
 import { TableLoadMore } from '@/components/ui/table';
-import type { InboxConversation } from '@/types/app/inbox';
+import type { InboxDirectConversation } from '@/types/app/inbox';
 
 defineProps<{
-    conversations: InboxConversation[];
+    conversations: InboxDirectConversation[];
     selectedId: string | null;
 }>();
 
 const emit = defineEmits<{
-    select: [conversation: InboxConversation];
+    select: [conversation: InboxDirectConversation];
 }>();
 
-const selectConversation = (conversation: InboxConversation): void => {
+const selectConversation = (conversation: InboxDirectConversation): void => {
     emit('select', conversation);
 };
 </script>

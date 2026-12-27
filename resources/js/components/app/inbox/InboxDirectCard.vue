@@ -13,15 +13,15 @@ import {
 } from '@/lib/app/inbox/directMessages';
 import { isOutbound } from '@/lib/app/inbox/threads';
 import { blank, filled, transform } from '@/lib/helpers';
-import type { InboxConversation } from '@/types/app/inbox';
+import type { InboxDirectConversation } from '@/types/app/inbox';
 
 const props = defineProps<{
-    conversation: InboxConversation;
+    conversation: InboxDirectConversation;
     selected: boolean;
 }>();
 
 const emit = defineEmits<{
-    select: [conversation: InboxConversation];
+    select: [conversation: InboxDirectConversation];
 }>();
 
 const { avatarSrc } = useAvatarFallback();

@@ -15,8 +15,8 @@ import { blank, filled } from '@/lib/helpers';
 import type {
     InboxConversationKind,
     InboxFilters,
+    InboxListedConversation,
     InboxMessage,
-    InboxPostConversation,
     InboxTab,
     InboxView,
 } from '@/types/app/inbox';
@@ -85,7 +85,7 @@ const inboundIds = (threads: InboxMessage[]): Set<string> =>
  */
 export const useInboxRealtime = (options: {
     view: () => InboxView;
-    conversation: () => InboxPostConversation | null;
+    conversation: () => InboxListedConversation | null;
     messages: () => InboxMessage[];
     filters: () => InboxFilters;
 }) => {

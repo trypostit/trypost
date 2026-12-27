@@ -15,6 +15,7 @@ import type {
     InboxChannel,
     InboxMessage,
     InboxPostConversation,
+    InboxThreadConversation,
 } from '@/types/app/inbox';
 
 const props = withDefaults(
@@ -39,7 +40,17 @@ const threads = computed(() =>
                 b.root.id.localeCompare(a.root.id),
         ),
 );
-const platform = computed(() => props.conversation.channel.platform ?? '');
+const platform = computed(() => props.conversation.channel.platform);
+
+const threadConversation = computed((): InboxThreadConversation | null => {
+    const conversation = props.conversation;
+
+    if (conversation.id === null) {
+        return null;
+    }
+
+    return conversation;
+});
 
 /** A post from "Show all posts" nobody has commented on yet. */
 const hasNoComments = computed(() => blank(props.conversation.id));
@@ -114,13 +125,12 @@ const isDividerAfter = (index: number): boolean =>
                 >
                     <InboxCommentCard
                         :thread="thread"
+                        :conversation="threadConversation"
                         :platform="platform"
                         :channel="channel"
                         :can-reply="canReply"
                         :reply-target-id="replyTargetId"
                         :autofocus-reply="hasChosenTarget"
-                        :kind="conversation.kind"
-                        :rating="conversation.rating"
                         @target="targetMessage"
                         @move="moveTarget"
                     />

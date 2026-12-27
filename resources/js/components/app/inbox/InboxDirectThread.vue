@@ -29,12 +29,12 @@ import { safeHref } from '@/lib/app/safeHref';
 import { blank, filled } from '@/lib/helpers';
 import type {
     InboxChannel,
-    InboxConversation,
+    InboxDirectConversation,
     InboxMessage,
 } from '@/types/app/inbox';
 
 const props = defineProps<{
-    conversation: InboxConversation;
+    conversation: InboxDirectConversation;
     messages: InboxMessage[];
     channel: InboxChannel | null;
     canReply: boolean;

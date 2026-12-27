@@ -42,21 +42,21 @@ import { copyToClipboard } from '@/lib/utils';
 import { destroy as destroyReply } from '@/routes/app/inbox/replies';
 import type {
     InboxChannel,
-    InboxConversation,
     InboxConversationKind,
     InboxMessage,
+    InboxThreadConversation,
 } from '@/types/app/inbox';
+import type { PlatformValue } from '@/types/platform';
 
 const props = defineProps<{
     thread: InboxThread;
-    platform: string;
+    conversation: InboxThreadConversation | null;
+    platform: PlatformValue;
     channel: InboxChannel | null;
     canReply: boolean;
     replyTargetId: string | null;
     autofocusReply?: boolean;
-    subject?: InboxConversation | null;
-    kind?: InboxConversationKind | null;
-    rating?: number | null;
+    showsSubject?: boolean;
 }>();
 
 /** The channel to reconnect before a reply can go out: its token is gone, so a reply could only fail. */
@@ -89,25 +89,35 @@ const rootUrl = computed(() => safeHref(root.value.platform_url));
 const { avatarSrc } = useAvatarFallback();
 
 const isResolved = computed(() => filled(root.value.resolved_at));
-const isReview = computed(() => props.kind === 'review');
-
-const VIEW_KINDS: InboxConversationKind[] = ['review', 'mention'];
+const isReview = computed(() => props.conversation?.kind === 'review');
 
 const kindKey = computed((): InboxConversationKind => {
-    if (props.kind && VIEW_KINDS.includes(props.kind)) {
-        return props.kind;
+    if (!props.conversation) {
+        return 'comment';
     }
 
-    return 'comment';
+    return props.conversation.kind;
 });
 
 const ratingFor = (message: InboxMessage): number | null => {
-    if (!isReview.value || message.id !== root.value.id) {
+    if (props.conversation?.kind !== 'review') {
         return null;
     }
 
-    return props.rating ?? null;
+    if (message.id !== root.value.id) {
+        return null;
+    }
+
+    return props.conversation.rating;
 };
+
+const subjectConversation = computed((): InboxThreadConversation | null => {
+    if (!props.showsSubject) {
+        return null;
+    }
+
+    return props.conversation;
+});
 
 const isRejectedReply = (message: InboxMessage): boolean => {
     if (!isOutbound(message)) {
@@ -338,8 +348,8 @@ const moveReply = (direction: -1 | 1): void => {
                 :class="{ 'opacity-60': isMuted }"
             >
                 <InboxSubjectCard
-                    v-if="subject"
-                    :conversation="subject"
+                    v-if="subjectConversation"
+                    :conversation="subjectConversation"
                     nested
                 />
                 <div class="flex flex-col">

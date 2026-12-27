@@ -12,24 +12,21 @@ import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { threadOf } from '@/lib/app/inbox/threads';
 import type {
     InboxChannel,
-    InboxConversation,
-    InboxConversationKind,
+    InboxFeedMode,
     InboxMessage,
+    InboxThreadConversation,
 } from '@/types/app/inbox';
+import type { PlatformValue } from '@/types/platform';
 
-const props = withDefaults(
-    defineProps<{
-        messages: InboxMessage[];
-        channels: InboxChannel[];
-        canReply: boolean;
-        answeredRecentlyCount: number;
-        openCount: number;
-        mode?: 'comments' | 'mentions';
-        reviewsOnly?: boolean;
-        platform?: string | null;
-    }>(),
-    { mode: 'comments', reviewsOnly: false, platform: null },
-);
+const props = defineProps<{
+    messages: InboxMessage[];
+    channels: InboxChannel[];
+    canReply: boolean;
+    answeredRecentlyCount: number;
+    openCount: number;
+    mode: InboxFeedMode;
+    platform: PlatformValue | null;
+}>();
 
 const isMentions = computed(() => props.mode === 'mentions');
 
@@ -43,24 +40,41 @@ const channelFor = (message: InboxMessage): InboxChannel | null =>
         (channel) => channel.id === message.conversation?.channel.id,
     ) ?? null;
 
-const platformFor = (message: InboxMessage): string =>
-    message.conversation?.channel.platform ?? '';
+const conversationOf = (
+    message: InboxMessage,
+): InboxThreadConversation | null => {
+    const conversation = message.conversation;
 
-/** A run of comments on the same post shows that post once, on its first card; a mention that is the post itself shows no separate post. */
-const subjectFor = (index: number): InboxConversation | null => {
-    const root = threads.value[index]?.root;
-    const conversation = root?.conversation ?? null;
-    const previous = threads.value[index - 1]?.root.conversation ?? null;
-
-    if (!conversation || root?.is_subject) {
-        return null;
-    }
-
-    if (conversation.id === previous?.id) {
+    if (!conversation || conversation.kind === 'direct_message') {
         return null;
     }
 
     return conversation;
+};
+
+/** Each feed card is a thread with the conversation it belongs to, which the feed always loads. */
+const cards = computed(() =>
+    threads.value.flatMap((thread) => {
+        const conversation = conversationOf(thread.root);
+
+        if (!conversation) {
+            return [];
+        }
+
+        return [{ thread, conversation }];
+    }),
+);
+
+/** A run of comments on the same post shows that post once, on its first card; a mention that is the post itself shows no separate post. */
+const showsSubjectAt = (index: number): boolean => {
+    const card = cards.value[index];
+    const previous = cards.value[index - 1];
+
+    if (card.thread.root.is_subject) {
+        return false;
+    }
+
+    return card.conversation.id !== previous?.conversation.id;
 };
 
 /** Caught up means nothing open in the tab, not only on the loaded page. */
@@ -79,7 +93,7 @@ const caughtUpDescriptionKey = computed((): string => {
         return 'inbox.mentions.caught_up_description';
     }
 
-    if (props.reviewsOnly) {
+    if (props.mode === 'reviews') {
         return 'inbox.feed.caught_up_description_reviews';
     }
 
@@ -87,18 +101,12 @@ const caughtUpDescriptionKey = computed((): string => {
 });
 
 const repliedRecentlyKey = computed((): string => {
-    if (props.reviewsOnly) {
+    if (props.mode === 'reviews') {
         return 'inbox.feed.answered_recently_reviews';
     }
 
     return 'inbox.feed.answered_recently';
 });
-
-const kindOf = (message: InboxMessage): InboxConversationKind | null =>
-    message.conversation?.kind ?? null;
-
-const ratingOf = (message: InboxMessage): number | null =>
-    message.conversation?.rating ?? null;
 </script>
 
 <template>
@@ -154,16 +162,15 @@ const ratingOf = (message: InboxMessage): number | null =>
         >
             <div id="inbox-feed-items" class="flex flex-col gap-3">
                 <InboxCommentCard
-                    v-for="(thread, index) in threads"
-                    :key="thread.root.id"
-                    :thread="thread"
-                    :platform="platformFor(thread.root)"
-                    :channel="channelFor(thread.root)"
+                    v-for="(card, index) in cards"
+                    :key="card.thread.root.id"
+                    :thread="card.thread"
+                    :platform="card.conversation.channel.platform"
+                    :channel="channelFor(card.thread.root)"
                     :can-reply="canReply"
                     :reply-target-id="replyTargetId"
-                    :subject="subjectFor(index)"
-                    :kind="kindOf(thread.root)"
-                    :rating="ratingOf(thread.root)"
+                    :conversation="card.conversation"
+                    :shows-subject="showsSubjectAt(index)"
                     :autofocus-reply="hasChosenTarget"
                     @target="targetMessage"
                     @move="moveTarget"

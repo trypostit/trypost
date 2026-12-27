@@ -6,7 +6,10 @@ import { index as inboxIndex } from '@/routes/app/inbox';
 import { show as showConversation } from '@/routes/app/inbox/conversations';
 import { index as inboxListIndex } from '@/routes/app/inbox/list';
 import type {
+    InboxDirectConversation,
     InboxFilters,
+    InboxListedConversation,
+    InboxPostConversation,
     InboxPostsFilter,
     InboxView,
 } from '@/types/app/inbox';
@@ -226,3 +229,15 @@ export const filterVisitQuery = (
     filters: InboxFilters,
 ): Record<string, string | string[]> =>
     inboxQuery(appliedFilters(view, filters));
+
+export const isDirectConversation = (
+    item: InboxListedConversation,
+): item is InboxDirectConversation => {
+    return item.kind === 'direct_message';
+};
+
+export const isPostConversation = (
+    item: InboxListedConversation,
+): item is InboxPostConversation => {
+    return item.kind !== 'direct_message';
+};

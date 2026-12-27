@@ -6,6 +6,12 @@ export type InboxView = 'post' | 'list' | 'messages';
 
 export type InboxTab = 'comments' | 'mentions' | 'messages';
 
+/** Why a channel must be reconnected: its comments, mentions or messages tab lost access, or it never let TryPost read messages. */
+export type InboxReconnectReason =
+    'comments' | 'mentions' | 'messages' | 'message_access';
+
+export type InboxFeedMode = 'comments' | 'mentions' | 'reviews';
+
 export type InboxConversationKind =
     'comment' | 'review' | 'mention' | 'direct_message';
 
@@ -64,9 +70,9 @@ export interface InboxDirectContent {
 }
 
 export interface InboxConversationChannel {
-    id: string | null;
-    platform: PlatformValue | null;
-    username: string | null;
+    id: string;
+    platform: PlatformValue;
+    username: string;
     display_name: string | null;
     avatar_url: string | null;
 }
@@ -120,38 +126,80 @@ export interface InboxLinkedPost {
     }>;
 }
 
-export interface InboxConversation {
+interface InboxConversationSubject {
+    text: string | null;
+    media: InboxMediaItem[] | null;
+    url: string | null;
+    published_at: string | null;
+}
+
+interface InboxParticipant {
+    name: string | null;
+    username: string | null;
+    avatar_url: string | null;
+}
+
+interface InboxConversationBase {
     id: string;
-    kind: InboxConversationKind | null;
     channel: InboxConversationChannel;
-    subject: {
-        text: string | null;
-        media: InboxMediaItem[] | null;
-        url: string | null;
-        published_at: string | null;
-    };
+    subject: InboxConversationSubject;
     post_id: string | null;
-    post: InboxLinkedPost | null;
-    participant: {
-        name: string | null;
-        username: string | null;
-        avatar_url: string | null;
-    };
-    rating: number | null;
     open_count: number;
     answered_count?: number;
     inbound_count: number;
     last_message_at: string | null;
     last_inbound_at: string | null;
+}
+
+export interface InboxCommentConversation extends InboxConversationBase {
+    kind: 'comment';
+    post: InboxLinkedPost | null;
+}
+
+export interface InboxMentionConversation extends InboxConversationBase {
+    kind: 'mention';
+    participant: InboxParticipant;
+    post: InboxLinkedPost | null;
+}
+
+export interface InboxReviewConversation extends InboxConversationBase {
+    kind: 'review';
+    participant: InboxParticipant;
+    post: InboxLinkedPost | null;
+    rating: number | null;
+}
+
+export interface InboxDirectConversation extends InboxConversationBase {
+    kind: 'direct_message';
+    participant: InboxParticipant;
     reply_window_ends_at: string | null;
     can_send_message: boolean;
+    is_resolved?: boolean;
     last_message?: InboxMessage | null;
 }
 
-/** A card of By post: a conversation, or with "Show all posts" a post nobody has commented on yet (no id). */
-export type InboxPostConversation = Omit<InboxConversation, 'id'> & {
-    id: string | null;
-};
+export type InboxThreadConversation =
+    | InboxCommentConversation
+    | InboxMentionConversation
+    | InboxReviewConversation;
+
+export type InboxConversation =
+    InboxThreadConversation | InboxDirectConversation;
+
+/** A post nobody has commented on yet, listed by "Show all posts" next to the conversations. */
+export interface InboxUncommentedPost extends Omit<
+    InboxCommentConversation,
+    'id'
+> {
+    id: null;
+}
+
+export type InboxPostConversation =
+    InboxThreadConversation | InboxUncommentedPost;
+
+/** A card of the conversations list: a post's conversation on By post, a direct conversation on Messages. */
+export type InboxListedConversation =
+    InboxPostConversation | InboxDirectConversation;
 
 export interface InboxChannel {
     id: string;
@@ -252,8 +300,8 @@ export interface InboxScrollProp<T> {
 export interface InboxPageProps {
     view: InboxView;
     filters: InboxFilters;
-    conversations: InboxScrollProp<InboxPostConversation> | null;
-    conversation: InboxPostConversation | null;
+    conversations: InboxScrollProp<InboxListedConversation> | null;
+    conversation: InboxListedConversation | null;
     conversationMessages: InboxScrollProp<InboxMessage> | null;
     directMessages: InboxScrollProp<InboxMessage> | null;
     isConversationOpened: boolean;
@@ -266,7 +314,7 @@ export interface InboxPageProps {
     filterChannels: InboxFilterChannel[];
     hasInboxChannels: boolean;
     hasConversations: boolean;
-    liveConversation?: InboxPostConversation | null;
+    liveConversation?: InboxListedConversation | null;
     liveMessages?: InboxMessage[];
     backfillDays: number;
     canReply: boolean;

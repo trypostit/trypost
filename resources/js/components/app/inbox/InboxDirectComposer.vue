@@ -11,12 +11,12 @@ import { useInboxTextLength } from '@/composables/app/inbox/useInboxTextLength';
 import { useXSendBalance } from '@/composables/app/useXSendBalance';
 import { isBlankText } from '@/lib/app/characters';
 import { filled } from '@/lib/helpers';
-import type { InboxChannel, InboxConversation } from '@/types/app/inbox';
+import type { InboxChannel, InboxDirectConversation } from '@/types/app/inbox';
 import type { XPublishPrices } from '@/types/app/wallet';
 import { Platform } from '@/types/platform';
 
 const props = defineProps<{
-    conversation: InboxConversation;
+    conversation: InboxDirectConversation;
     channel: InboxChannel | null;
 }>();
 

@@ -9,9 +9,9 @@ import {
 import { blank, filled } from '@/lib/helpers';
 import type {
     InboxFilters,
+    InboxListedConversation,
     InboxMessage,
     InboxPageProp,
-    InboxPostConversation,
     InboxScrollProp,
     InboxSort,
     InboxView,
@@ -271,8 +271,8 @@ const hasMorePages = (prop: InboxPageProp): boolean =>
     filled(usePage().scrollProps?.[prop]?.nextPage);
 
 const isNewer = (
-    row: InboxPostConversation,
-    before: InboxPostConversation | null,
+    row: InboxListedConversation,
+    before: InboxListedConversation | null,
 ): boolean => {
     if (!before) {
         return true;
@@ -283,8 +283,8 @@ const isNewer = (
 
 /** A row the sort shows newest first goes to the top once it has news. */
 const goesToTop = (
-    row: InboxPostConversation,
-    before: InboxPostConversation | null,
+    row: InboxListedConversation,
+    before: InboxListedConversation | null,
     sort: InboxSort,
 ): boolean => {
     if (!isNewer(row, before)) {
@@ -303,9 +303,9 @@ const goesToTop = (
 };
 
 const withoutRow = (
-    rows: InboxPostConversation[],
-    row: InboxPostConversation,
-): InboxPostConversation[] =>
+    rows: InboxListedConversation[],
+    row: InboxListedConversation,
+): InboxListedConversation[] =>
     rows.filter((candidate) => !isSameInboxItem(candidate, row));
 
 /**
@@ -316,12 +316,12 @@ const withoutRow = (
  * keep leaves the list.
  */
 export const placeConversationRow = (
-    rows: InboxPostConversation[],
-    before: InboxPostConversation | null,
-    row: InboxPostConversation | null,
+    rows: InboxListedConversation[],
+    before: InboxListedConversation | null,
+    row: InboxListedConversation | null,
     filters: Pick<InboxFilters, 'sort' | 'status'>,
     hasMore: boolean,
-): InboxPostConversation[] => {
+): InboxListedConversation[] => {
     if (!row) {
         if (before && filters.status !== 'all') {
             return withoutRow(rows, before);
@@ -354,11 +354,11 @@ export const placeConversationRow = (
 const conversationRow = (
     conversationId: string,
     postId: string | null,
-): InboxPostConversation | null => {
+): InboxListedConversation | null => {
     const rows =
         (
             usePage().props
-                .conversations as InboxScrollProp<InboxPostConversation> | null
+                .conversations as InboxScrollProp<InboxListedConversation> | null
         )?.data ?? [];
 
     return toRaw(
@@ -384,14 +384,15 @@ export const reloadConversationRow = (
         onSuccess: (page) => {
             const filters = page.props.filters as InboxFilters;
             const row =
-                (page.props.liveConversation as InboxPostConversation | null) ??
+                (page.props
+                    .liveConversation as InboxListedConversation | null) ??
                 null;
             const before = conversationRow(conversationId, postId);
             const hasMore = hasMorePages('conversations');
 
             router.replaceProp(
                 'conversations.data',
-                (rows: InboxPostConversation[]) =>
+                (rows: InboxListedConversation[]) =>
                     placeConversationRow(rows, before, row, filters, hasMore),
             );
         },

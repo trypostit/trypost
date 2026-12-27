@@ -31,7 +31,9 @@ import {
     inboxItemKey,
     inboxPostUrl,
     inboxViewUrl,
+    isDirectConversation,
     isInboxFiltered,
+    isPostConversation,
     isSameInboxItem,
     rememberCommentsView,
     rememberedPosts,
@@ -42,14 +44,17 @@ import { byCreatedAt } from '@/lib/app/inbox/threads';
 import { blank, filled } from '@/lib/helpers';
 import type {
     InboxChannel,
-    InboxConversation as InboxConversationData,
     InboxFilters as InboxFiltersData,
     InboxMessage,
     InboxPageProps,
+    InboxListedConversation,
     InboxPostConversation,
+    InboxDirectConversation,
+    InboxFeedMode,
     InboxPostsFilter,
     InboxView,
 } from '@/types/app/inbox';
+import type { PlatformValue } from '@/types/platform';
 
 const props = defineProps<InboxPageProps>();
 
@@ -207,9 +212,9 @@ const newestDirectMessage = computed(() =>
  * takes those numbers at once, before its own row is read again.
  */
 const openLastMessage = (
-    item: InboxPostConversation,
+    item: InboxDirectConversation,
 ): InboxMessage | null | undefined => {
-    if (isMessagesView.value && newestDirectMessage.value) {
+    if (newestDirectMessage.value) {
         return newestDirectMessage.value;
     }
 
@@ -217,17 +222,23 @@ const openLastMessage = (
 };
 
 const withOpenNumbers = (
-    item: InboxPostConversation,
-    open: InboxPostConversation,
-): InboxPostConversation => ({
-    ...item,
-    open_count: open.open_count,
-    inbound_count: open.inbound_count,
-    answered_count: open.answered_count ?? item.answered_count,
-    last_message_at: open.last_message_at,
-    last_inbound_at: open.last_inbound_at,
-    last_message: openLastMessage(item),
-});
+    item: InboxListedConversation,
+    open: InboxListedConversation,
+): InboxListedConversation => {
+    const numbers = {
+        open_count: open.open_count,
+        inbound_count: open.inbound_count,
+        answered_count: open.answered_count ?? item.answered_count,
+        last_message_at: open.last_message_at,
+        last_inbound_at: open.last_inbound_at,
+    };
+
+    if (isDirectConversation(item)) {
+        return { ...item, ...numbers, last_message: openLastMessage(item) };
+    }
+
+    return { ...item, ...numbers };
+};
 
 const conversationList = computed(() => {
     const open = props.conversation;
@@ -240,17 +251,24 @@ const conversationList = computed(() => {
         return item;
     });
 });
-const isStoredConversation = (
-    item: InboxPostConversation,
-): item is InboxConversationData => filled(item.id);
-
-/** Direct message conversations always exist; only By post lists posts without one. */
 const directConversations = computed(() =>
-    conversationList.value.filter(isStoredConversation),
+    conversationList.value.filter(isDirectConversation),
 );
 
-const directConversation = computed((): InboxConversationData | null => {
-    if (props.conversation && isStoredConversation(props.conversation)) {
+const postConversations = computed(() =>
+    conversationList.value.filter(isPostConversation),
+);
+
+const directConversation = computed((): InboxDirectConversation | null => {
+    if (props.conversation && isDirectConversation(props.conversation)) {
+        return props.conversation;
+    }
+
+    return null;
+});
+
+const postConversation = computed((): InboxPostConversation | null => {
+    if (props.conversation && isPostConversation(props.conversation)) {
         return props.conversation;
     }
 
@@ -324,7 +342,7 @@ const scopedChannelIds = computed((): string[] => {
 });
 
 /** The network of the picked channels, when they all share one. */
-const selectedPlatform = computed((): string | null => {
+const selectedPlatform = computed((): PlatformValue | null => {
     const platforms = new Set(
         props.inboxChannels
             .filter((channel) => scopedChannelIds.value.includes(channel.id))
@@ -432,7 +450,7 @@ const threadPropOfView = (): 'directMessages' | 'conversationMessages' => {
     return 'conversationMessages';
 };
 
-const inboxItemUrl = (conversation: InboxPostConversation): string => {
+const inboxItemUrl = (conversation: InboxListedConversation): string => {
     if (conversation.id) {
         return conversationUrl(conversation.id, props.filters);
     }
@@ -440,7 +458,7 @@ const inboxItemUrl = (conversation: InboxPostConversation): string => {
     return inboxPostUrl(conversation.post_id ?? '', props.filters);
 };
 
-const selectConversation = (conversation: InboxPostConversation): void => {
+const selectConversation = (conversation: InboxListedConversation): void => {
     if (isMessagesView.value) {
         showsThreadOnMobile.value = true;
     }
@@ -597,9 +615,13 @@ const feedOpenCount = computed((): number => {
     return props.tabCounts.comments;
 });
 
-const feedMode = computed((): 'mentions' | 'comments' => {
+const feedMode = computed((): InboxFeedMode => {
     if (isMentionsTab.value) {
         return 'mentions';
+    }
+
+    if (isReviewOnlyScope.value) {
+        return 'reviews';
     }
 
     return 'comments';
@@ -742,12 +764,12 @@ const selectNextConversation = (): void => {
                         class="flex-1 px-4 md:px-8"
                         :channels="inboxChannels"
                         :backfill-days="backfillDays"
-                        messages
+                        tab="messages"
                     />
                     <InboxEmptyState
                         v-else-if="hasNoDirectConversations"
                         :filtered="true"
-                        messages
+                        tab="messages"
                         :resettable="isFiltered"
                         class="px-4 pt-10 md:px-8"
                         @reset="resetFilters"
@@ -792,8 +814,8 @@ const selectNextConversation = (): void => {
                         ref="postList"
                         class="w-full shrink-0 px-4 max-md:min-h-0 max-md:flex-1 md:w-[300px] md:border-e md:border-border md:ps-8 md:pe-4"
                         :class="{ 'max-md:hidden': !isPostsPanelOpen }"
-                        :conversations="conversationList"
-                        :selected="conversation"
+                        :conversations="postConversations"
+                        :selected="postConversation"
                         :all-posts="isAllPosts"
                         @select="selectConversation"
                         @toggle-all-posts="toggleAllPosts"
@@ -809,11 +831,11 @@ const selectNextConversation = (): void => {
                             v-if="hasBanners"
                             class="mx-auto w-full max-w-[725px] md:mb-4"
                         />
-                        <template v-if="conversation">
+                        <template v-if="postConversation">
                             <InboxPostNavigator
                                 v-if="!isPostsPanelOpen"
                                 class="me-10 md:hidden"
-                                :conversation="conversation"
+                                :conversation="postConversation"
                                 :has-previous="hasPreviousConversation"
                                 :has-next="hasNextConversation"
                                 @toggle="togglePostsPanel"
@@ -822,7 +844,7 @@ const selectNextConversation = (): void => {
                             />
                             <InboxConversation
                                 :key="conversationKey"
-                                :conversation="conversation"
+                                :conversation="postConversation"
                                 :threads="conversationThreadList"
                                 :channel="conversationChannel"
                                 :can-reply="canReply"
@@ -834,6 +856,7 @@ const selectNextConversation = (): void => {
                             v-else-if="!hasConversations"
                             :channels="inboxChannels"
                             :backfill-days="backfillDays"
+                            tab="comments"
                         />
                         <InboxEmptyState
                             v-else
@@ -857,12 +880,12 @@ const selectNextConversation = (): void => {
                         v-if="!hasConversations"
                         :channels="inboxChannels"
                         :backfill-days="backfillDays"
-                        :mentions="isMentionsTab"
+                        :tab="filters.tab"
                     />
                     <InboxEmptyState
                         v-else-if="showsFilteredListEmpty"
                         :filtered="true"
-                        :mentions="isMentionsTab"
+                        :tab="filters.tab"
                         :resettable="isFiltered"
                         @reset="resetFilters"
                     />
@@ -874,7 +897,6 @@ const selectNextConversation = (): void => {
                         :answered-recently-count="answeredRecentlyCountOrZero"
                         :open-count="feedOpenCount"
                         :mode="feedMode"
-                        :reviews-only="isReviewOnlyScope"
                         :platform="selectedPlatform"
                     />
                 </div>
