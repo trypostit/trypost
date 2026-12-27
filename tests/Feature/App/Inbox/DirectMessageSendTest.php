@@ -81,6 +81,24 @@ test('blank text and text past the limit are refused', function (string $text) {
     'over 1000 bytes in under 1000 characters' => [str_repeat('😀', 300)],
 ]);
 
+test('a message past the limit names the network in bytes and the count in characters', function (ReplyLengthUnit $unit, string $expected) {
+    fakeDirectMessageDriver(max: 4, unit: $unit);
+
+    expect(fn () => SendInboxDirectMessage::execute($this->conversation, $this->user, 'Hello'))
+        ->toThrow(ValidationException::class, $expected);
+})->with([
+    'bytes' => [ReplyLengthUnit::Bytes, 'Your message is too long for Instagram. Shorten it and try again.'],
+    'characters' => [ReplyLengthUnit::Characters, 'Your message is too long. Keep it under 4 characters.'],
+]);
+
+test('a closed window names a person without a handle by their name', function () {
+    $this->conversation->forceFill(['participant_username' => null, 'participant_name' => 'Ana Fan'])->save();
+    $this->travelTo(inboxTime('10:00:01', 1));
+
+    expect(fn () => SendInboxDirectMessage::execute($this->conversation, $this->user, 'Late'))
+        ->toThrow(ValidationException::class, "You can't answer Ana Fan right now.");
+});
+
 test('only a DM conversation accepts a message', function () {
     UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
     $comments = InboxConversation::query()->where('kind', 'comment')->sole();
