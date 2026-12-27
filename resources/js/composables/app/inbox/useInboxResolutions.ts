@@ -35,6 +35,23 @@ const pendingCallbacks = (key: string) => ({
     },
 });
 
+const resolutionVisitOptions = (
+    scope: Exclude<InboxResolveScope, 'message' | 'thread'>,
+    callbacks: ReturnType<typeof pendingCallbacks>,
+) => {
+    if (scope === 'conversation') {
+        return inboxWriteOptions(callbacks);
+    }
+
+    return {
+        async: true,
+        preserveScroll: true,
+        preserveState: true,
+        ...callbacks,
+        ...inboxReloadOptions(),
+    };
+};
+
 export const useInboxResolutions = () => {
     const isPending = (key: string): boolean => Boolean(pending[key]);
 
@@ -91,15 +108,7 @@ export const useInboxResolutions = () => {
                 channels: target.channelIds ?? [],
                 tab: target.tab ?? 'comments',
             },
-            scope === 'conversation'
-                ? inboxWriteOptions(callbacks)
-                : {
-                      async: true,
-                      preserveScroll: true,
-                      preserveState: true,
-                      ...callbacks,
-                      ...inboxReloadOptions(),
-                  },
+            resolutionVisitOptions(scope, callbacks),
         );
     };
 

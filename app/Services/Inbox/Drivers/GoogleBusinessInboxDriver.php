@@ -82,8 +82,25 @@ class GoogleBusinessInboxDriver implements InboxDriver
 
         return InboxSyncRead::caughtUp(
             messages: $reviews->unique('name')->flatMap(fn (array $review): array => $this->toMessages($account, $review))->values()->all(),
-            cursor: filled($newest) && (blank($cursor) || CarbonImmutable::parse($newest)->gt($stopAt)) ? $newest : $cursor,
+            cursor: $this->nextCursor($newest, $cursor, $stopAt),
         );
+    }
+
+    private function nextCursor(?string $newest, ?string $cursor, CarbonImmutable $stopAt): ?string
+    {
+        if (blank($newest)) {
+            return $cursor;
+        }
+
+        if (blank($cursor)) {
+            return $newest;
+        }
+
+        if (CarbonImmutable::parse($newest)->gt($stopAt)) {
+            return $newest;
+        }
+
+        return $cursor;
     }
 
     public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage

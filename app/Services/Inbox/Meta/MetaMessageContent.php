@@ -122,8 +122,20 @@ class MetaMessageContent
         return new InboxReaction(
             (string) $messageId,
             $userId,
-            data_get($event, 'reaction.action') === 'unreact' ? null : (data_get($event, 'reaction.emoji') ?: null),
+            self::reactionEmoji($event),
         );
+    }
+
+    /**
+     * @param  array<string, mixed>  $event
+     */
+    private static function reactionEmoji(array $event): ?string
+    {
+        if (data_get($event, 'reaction.action') === 'unreact') {
+            return null;
+        }
+
+        return data_get($event, 'reaction.emoji') ?: null;
     }
 
     private static function nodeMedia(mixed $attachment): ?IncomingMedia

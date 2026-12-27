@@ -151,7 +151,7 @@ final class InboxMediaSlots
         if (is_array($content)) {
             $isLink = data_get($content, 'type') === DirectMessageContent::SharedPost->value;
             $values['content'] = Arr::where([
-                ...collect($content)->except(['thumbnail_url', ...($isLink ? [] : ['url'])])->all(),
+                ...collect($content)->except(self::contentLinkKeys($isLink))->all(),
                 'path' => $isLink ? null : $toPath('content.path', data_get($content, 'url')),
                 'thumbnail_path' => $toPath('content.thumbnail_path', data_get($content, 'thumbnail_url')),
             ], fn (mixed $value): bool => filled($value));
@@ -162,6 +162,20 @@ final class InboxMediaSlots
         }
 
         return $values;
+    }
+
+    /**
+     * A shared post keeps its `url`: it links to the post, not to a file.
+     *
+     * @return list<string>
+     */
+    private static function contentLinkKeys(bool $isLink): array
+    {
+        if ($isLink) {
+            return ['thumbnail_url'];
+        }
+
+        return ['thumbnail_url', 'url'];
     }
 
     /**
@@ -218,7 +232,11 @@ final class InboxMediaSlots
 
         $type = MediaType::tryFrom((string) data_get(self::source($model), self::parentSlot($slot).'.type'));
 
-        return $type ? [$type] : [MediaType::Image, MediaType::Video];
+        if ($type instanceof MediaType) {
+            return [$type];
+        }
+
+        return [MediaType::Image, MediaType::Video];
     }
 
     /**

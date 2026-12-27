@@ -75,7 +75,32 @@ class FacebookPublicationCollector extends AbstractMetaPublicationCollector impl
             return null;
         }
 
-        return $publishedAt && filled(data_get($row, 'id')) ? $this->publication($account, $row, $publishedAt) : null;
+        if (blank($publishedAt)) {
+            return null;
+        }
+
+        if (blank(data_get($row, 'id'))) {
+            return null;
+        }
+
+        return $this->publication($account, $row, $publishedAt);
+    }
+
+    /**
+     * @param  array<string, mixed>  $row
+     * @param  array<string, mixed>  $attachment
+     */
+    private function providerContentType(array $row, array $attachment): ?string
+    {
+        if (filled(data_get($attachment, 'type'))) {
+            return data_get($attachment, 'type');
+        }
+
+        if (filled(data_get($attachment, 'media_type'))) {
+            return data_get($attachment, 'media_type');
+        }
+
+        return data_get($row, 'status_type');
     }
 
     /** @param array<string, mixed> $row */
@@ -98,7 +123,7 @@ class FacebookPublicationCollector extends AbstractMetaPublicationCollector impl
             providerPostId: (string) data_get($row, 'id'),
             publishedAt: $publishedAt,
             contentType: $this->contentType($attachment),
-            providerContentType: data_get($attachment, 'type') ?: data_get($attachment, 'media_type') ?: data_get($row, 'status_type'),
+            providerContentType: $this->providerContentType($row, $attachment),
             permalink: $permalink,
             excerpt: data_get($row, 'message'),
             previewMetadata: $this->preview($previewUrl),

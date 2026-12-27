@@ -320,7 +320,11 @@ class MetaDirectMessages
      */
     private function messagingType(MetaMessagingEndpoint $endpoint): array
     {
-        return $endpoint->isInstagramLogin ? [] : ['messaging_type' => 'RESPONSE'];
+        if ($endpoint->isInstagramLogin) {
+            return [];
+        }
+
+        return ['messaging_type' => 'RESPONSE'];
     }
 
     public function limit(SocialAccount $account): MessageLimit
