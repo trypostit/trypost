@@ -371,3 +371,22 @@ test('instagram login never asks for a commenter picture', function () {
     expect($message->authorAvatarUrl)->toBeNull();
     Http::assertNothingSent();
 });
+
+test('poll never reads the comments of a story or of a post older than the window', function () {
+    Http::fake([
+        "{$this->ig}/app-scoped-1/media*" => Http::response(['data' => [
+            ['id' => 'recent', 'caption' => 'Reel', 'media_type' => 'VIDEO', 'media_product_type' => 'REELS', 'thumbnail_url' => 'https://cdn.example/reel.jpg', 'permalink' => 'https://www.instagram.com/reel/abc/', 'timestamp' => now()->subDays(2)->toIso8601String()],
+            ['id' => 'old', 'caption' => 'Old', 'media_type' => 'IMAGE', 'media_url' => 'https://cdn.example/old.jpg', 'permalink' => 'https://www.instagram.com/p/old/', 'timestamp' => now()->subDays(40)->toIso8601String()],
+        ]]),
+        "{$this->ig}/app-scoped-1/stories*" => Http::response(['data' => [
+            ['id' => 'story', 'media_type' => 'IMAGE', 'media_url' => 'https://cdn.example/story.jpg', 'timestamp' => now()->subHour()->toIso8601String()],
+        ]]),
+        "{$this->ig}/recent/comments*" => Http::response(['data' => [['id' => 'c1', 'text' => 'Nice', 'timestamp' => now()->subDay()->toIso8601String(), 'from' => ['id' => '9', 'username' => 'fan']]]]),
+    ]);
+
+    $messages = $this->driver->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable())->messages;
+
+    expect(collect($messages)->pluck('platformMessageId')->all())->toBe(['c1'])
+        ->and($messages[0]->subject->media)->toBe([['type' => 'image', 'url' => 'https://cdn.example/reel.jpg']]);
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/old/comments') || str_contains($request->url(), '/story/comments'));
+});
