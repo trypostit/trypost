@@ -116,8 +116,9 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
                         $account,
                         $subject,
                         $comment,
-                        data_get($comment, 'parent.id'),
+                        transform(data_get($comment, 'parent.id'), fn (mixed $id): string => (string) $id),
                         data_get($comment, 'permalink_url'),
+                        ConversationKind::Comment,
                     );
                 }
 
@@ -171,6 +172,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
             [...$value, 'id' => $commentId, 'from' => [...(array) data_get($value, 'from', []), 'picture' => ['data' => ['url' => $picture]]]],
             self::parentBelowPost((string) $parentId, $postId),
             null,
+            ConversationKind::Comment,
         )]);
     }
 
@@ -472,7 +474,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
      * @param  array<string, mixed>  $comment
      * @param  array<string, mixed>  $meta
      */
-    private function commentToMessage(SocialAccount $account, IncomingSubject $subject, array $comment, mixed $parentId, ?string $url, ConversationKind $kind = ConversationKind::Comment, array $meta = []): IncomingMessage
+    private function commentToMessage(SocialAccount $account, IncomingSubject $subject, array $comment, ?string $parentId, ?string $url, ConversationKind $kind, array $meta = []): IncomingMessage
     {
         $authorId = data_get($comment, 'from.id');
 
@@ -480,7 +482,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
             kind: $kind,
             subject: $subject,
             platformMessageId: (string) data_get($comment, 'id'),
-            platformParentId: filled($parentId) ? (string) $parentId : null,
+            platformParentId: filled($parentId) ? $parentId : null,
             direction: MessageDirection::fromAuthor((string) $authorId, $account),
             authorPlatformId: filled($authorId) ? (string) $authorId : null,
             authorName: data_get($comment, 'from.name'),

@@ -103,10 +103,10 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
                 ]);
 
                 foreach ((array) data_get($body, 'data', []) as $comment) {
-                    $comments = self::mergeComment($comments, $comment, data_get($comment, 'parent_id'));
+                    $comments = self::mergeComment($comments, $comment, transform(data_get($comment, 'parent_id'), fn (mixed $id): string => (string) $id));
 
                     foreach ($this->replies($account, $base, $comment) as $reply) {
-                        $comments = self::mergeComment($comments, $reply, data_get($comment, 'id'));
+                        $comments = self::mergeComment($comments, $reply, (string) data_get($comment, 'id'));
                     }
                 }
 
@@ -194,7 +194,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
             authorPlatformId: null,
             authorName: data_get($media, 'username'),
             authorUsername: data_get($media, 'username'),
-            authorAvatarUrl: $this->authorAvatar($account, data_get($media, 'username')),
+            authorAvatarUrl: $this->authorAvatar($account, transform(data_get($media, 'username'), fn (mixed $name): string => (string) $name)),
             body: data_get($media, 'caption'),
             media: $subject->media,
             platformUrl: $subject->url,
@@ -221,14 +221,14 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
      * @param  array<string, mixed>  $comment
      * @return array<string, array<string, mixed>>
      */
-    private static function mergeComment(array $comments, array $comment, mixed $parentId): array
+    private static function mergeComment(array $comments, array $comment, ?string $parentId): array
     {
         $id = (string) data_get($comment, 'id');
         $known = data_get($comments, $id, []);
         $merged = [...$known, ...Arr::where($comment, fn (mixed $value): bool => filled($value))];
 
         if (filled($parentId)) {
-            $merged['parent_id'] = (string) $parentId;
+            $merged['parent_id'] = $parentId;
         }
 
         $comments[$id] = $merged;
@@ -324,7 +324,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
         }
 
         $comment = (array) data_get($body, 'mentioned_comment', []);
-        $username = data_get($comment, 'from.username');
+        $username = transform(data_get($comment, 'from.username'), fn (mixed $name): string => (string) $name);
 
         return new InboxWebhookEvents([new IncomingMessage(
             kind: ConversationKind::Mention,
@@ -477,7 +477,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
     /** @param array<string, mixed> $value */
     private function foreignCommentMention(SocialAccount $account, array $value, string $mediaId, CarbonImmutable $createdAt): IncomingMessage
     {
-        $username = data_get($value, 'from.username');
+        $username = transform(data_get($value, 'from.username'), fn (mixed $name): string => (string) $name);
 
         return new IncomingMessage(
             kind: ConversationKind::Mention,
@@ -510,7 +510,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
     private function mentionSubject(string $mediaId, array $media): IncomingSubject
     {
         $thumbnail = data_get($media, 'thumbnail_url') ?: data_get($media, 'media_url');
-        $username = data_get($media, 'username');
+        $username = transform(data_get($media, 'username'), fn (mixed $name): string => (string) $name);
 
         return new IncomingSubject(
             platformId: $mediaId,
@@ -566,7 +566,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
      *
      * @see https://developers.facebook.com/docs/instagram-platform/instagram-api-with-facebook-login/business-discovery
      */
-    private function authorAvatar(SocialAccount $account, mixed $username): ?string
+    private function authorAvatar(SocialAccount $account, ?string $username): ?string
     {
         if ($account->platform !== Platform::InstagramFacebook || blank($username)) {
             return null;
