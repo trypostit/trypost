@@ -681,6 +681,7 @@ test('a send that cannot be marked as attempted is refunded and never goes out',
     $message->refresh();
     expect($message->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($message->delivery_error)->toBe(DeliveryError::Failed)
+        ->and($message->delivery_attempted_at)->toBeNull()
         ->and($message->canRetry())->toBeTrue()
         ->and(walletCharges()->sole()->amount_micros)->toBe(-15_000)
         ->and(walletRefundedMicros())->toBe(15_000)

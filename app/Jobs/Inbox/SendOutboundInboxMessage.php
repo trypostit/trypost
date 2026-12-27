@@ -112,7 +112,7 @@ class SendOutboundInboxMessage implements ShouldQueue
      */
     private function sendWatchingDelivery(InboxDriver $driver, InboxMessage $message, DeliveryAttempt $attempt): SentMessage
     {
-        $markAttempted = fn () => $message->forceFill(['delivery_attempted_at' => now()])->save();
+        $markAttempted = fn () => self::markAttempted($message);
 
         if ($driver instanceof PaysPerRequest) {
             return $this->sendPaid($driver, $message, $markAttempted);
@@ -124,6 +124,21 @@ class SendOutboundInboxMessage implements ShouldQueue
             return $this->send($driver, $message);
         } finally {
             $attempt->stop();
+        }
+    }
+
+    /**
+     * A stamp that could not be saved is taken back, so saving the failure
+     * after it never records an attempt that did not happen.
+     */
+    private static function markAttempted(InboxMessage $message): void
+    {
+        try {
+            $message->forceFill(['delivery_attempted_at' => now()])->save();
+        } catch (Throwable $exception) {
+            $message->forceFill(['delivery_attempted_at' => $message->getOriginal('delivery_attempted_at')]);
+
+            throw $exception;
         }
     }
 

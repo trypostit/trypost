@@ -870,3 +870,31 @@ test('a reply whose token refresh fails before it is sent can be tried again', f
     'Bluesky answers 502' => [fn () => Http::response(['error' => 'UpstreamFailure'], 502)],
     'the request times out' => [fn () => throw new ConnectionException('cURL error 28: Operation timed out')],
 ]);
+
+test('a Threads reply whose attempted mark cannot be saved sends nothing and can be tried again', function () {
+    Sleep::fake();
+    Queue::fake([SendOutboundInboxMessage::class, SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
+    $account = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
+    $graph = config('trypost.platforms.threads.graph_api');
+    Http::fake([
+        "{$graph}/threads-user-1/threads_publishing_limit*" => Http::response(['data' => [['reply_quota_usage' => 1, 'reply_config' => ['quota_total' => 1000]]]]),
+        "{$graph}/threads-user-1/threads" => Http::response(['id' => 'container-1']),
+        "{$graph}/container-1*" => Http::response(['status' => 'FINISHED']),
+        "{$graph}/threads-user-1/threads_publish" => Http::response(['id' => 'reply-9']),
+    ]);
+    $comment = InboxMessage::factory()->for(InboxConversation::factory()->create(['social_account_id' => $account->id, 'workspace_id' => $account->workspace_id]), 'conversation')->create(['platform_message_id' => 'reply-1']);
+    $reply = ReplyToInboxMessage::execute($comment, $this->user, 'Thanks!');
+    InboxMessage::saving(function (InboxMessage $message): void {
+        if ($message->delivery_status === DeliveryStatus::Sending && $message->isDirty('delivery_attempted_at')) {
+            throw new RuntimeException('Saving the attempt failed.');
+        }
+    });
+
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
+
+    expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::Failed)
+        ->and($reply->fresh()->delivery_attempted_at)->toBeNull()
+        ->and($reply->fresh()->canRetry())->toBeTrue();
+    Http::assertNotSent(fn (HttpClientRequest $request): bool => $request->method() === 'POST');
+});
