@@ -487,3 +487,56 @@ test('several comments waiting on one post queue a single import of it', functio
     Queue::assertPushed(ImportInboxPost::class, fn (ImportInboxPost $job): bool => $job->platformPostId === '18000000000000001');
     Queue::assertPushed(ImportInboxPost::class, fn (ImportInboxPost $job): bool => $job->platformPostId === '18000000000000002');
 });
+test('a comment that starts waiting while its post is imported is stored in the same run', function () {
+    $pending = fn (string $id): InboxPendingMessage => InboxPendingMessage::factory()->create([
+        'social_account_id' => $this->account->id,
+        'platform_post_id' => '18000000000000001',
+        'platform_post_hash' => InboxConversation::hashOf('18000000000000001'),
+        'platform_message_hash' => InboxConversation::hashOf($id),
+        'payload' => postFirstComment($id)->toArray(),
+    ]);
+    $pending('c1');
+    Http::fake(["{$this->ig}/18000000000000001*" => function () use ($pending) {
+        $pending('c2');
+
+        return Http::response([
+            'id' => '18000000000000001',
+            'owner' => ['id' => '17841400000000001'],
+            'media_type' => 'IMAGE',
+            'media_product_type' => 'FEED',
+            'permalink' => 'https://www.instagram.com/p/abc/',
+            'timestamp' => inboxTime('10:00', -2)->format('Y-m-d\TH:i:sO'),
+        ]);
+    }]);
+
+    (new ImportInboxPost($this->account->id, '18000000000000001'))->handle();
+
+    expect(InboxMessage::query()->pluck('platform_message_id')->sort()->values()->all())->toBe(['c1', 'c2'])
+        ->and(InboxPendingMessage::query()->count())->toBe(0);
+});
+
+test('each later attempt waits longer before the post is read again', function (int $attempts, int $delay) {
+    Http::fake(["{$this->ig}/18000000000000001*" => Http::response(['error' => ['code' => 10, 'message' => 'no permission']], 403)]);
+    InboxPendingMessage::factory()->create(['social_account_id' => $this->account->id, 'platform_post_id' => '18000000000000001', 'platform_post_hash' => InboxConversation::hashOf('18000000000000001')]);
+
+    $job = (new ImportInboxPost($this->account->id, '18000000000000001'))->withFakeQueueInteractions();
+    $job->job->attempts = $attempts;
+    $job->handle();
+
+    $job->assertReleased($delay);
+})->with([[1, 60], [2, 300], [3, 1800], [4, 7200]]);
+
+test('an import for a channel that is gone or with nothing waiting reads nothing', function (bool $channelGone) {
+    Http::preventStrayRequests();
+
+    if ($channelGone) {
+        InboxPendingMessage::factory()->create(['social_account_id' => $this->account->id, 'platform_post_id' => '18000000000000001', 'platform_post_hash' => InboxConversation::hashOf('18000000000000001')]);
+        $this->account->delete();
+    }
+
+    $job = (new ImportInboxPost($this->account->id, '18000000000000001'))->withFakeQueueInteractions();
+    $job->handle();
+
+    $job->assertNotReleased();
+    expect(Post::query()->count())->toBe(0);
+})->with(['channel gone' => [true], 'nothing waiting' => [false]]);
