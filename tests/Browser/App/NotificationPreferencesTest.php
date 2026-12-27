@@ -70,6 +70,7 @@ test('the comments and reviews switch shows with the inbox on and saves on its o
 });
 
 test('the comments and reviews switch is hidden while the inbox is off', function () {
+    useInboxFeatureClass();
     $user = notificationPreferencesUser();
     $this->actingAs($user);
 

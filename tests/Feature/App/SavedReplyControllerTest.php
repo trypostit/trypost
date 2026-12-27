@@ -154,14 +154,15 @@ test('a member who publishes directly manages saved replies', function () {
     $this->actingAs($member)->postJson(route('app.saved-replies.store'), ['name' => 'X', 'content' => 'Y'])->assertCreated();
 });
 
-test('saved replies do not exist while the inbox is off', function () {
+test('saved replies are refused while the inbox is off', function () {
+    useInboxFeatureClass();
     switchInbox(false);
     $savedReply = SavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
 
-    $this->actingAs($this->user)->get(route('app.saved-replies.index'))->assertNotFound();
-    $this->actingAs($this->user)->postJson(route('app.saved-replies.store'), ['name' => 'X', 'content' => 'Y'])->assertNotFound();
-    $this->actingAs($this->user)->putJson(route('app.saved-replies.update', $savedReply), ['name' => 'X', 'content' => 'Y'])->assertNotFound();
-    $this->actingAs($this->user)->delete(route('app.saved-replies.destroy', $savedReply))->assertNotFound();
+    $this->actingAs($this->user)->get(route('app.saved-replies.index'))->assertForbidden();
+    $this->actingAs($this->user)->postJson(route('app.saved-replies.store'), ['name' => 'X', 'content' => 'Y'])->assertForbidden();
+    $this->actingAs($this->user)->putJson(route('app.saved-replies.update', $savedReply), ['name' => 'X', 'content' => 'Y'])->assertForbidden();
+    $this->actingAs($this->user)->delete(route('app.saved-replies.destroy', $savedReply))->assertForbidden();
 
     expect(SavedReply::query()->count())->toBe(1);
 });
