@@ -302,3 +302,13 @@ test('a tag polled is stored as a mention with no post', function () {
         ->and($conversation->post_id)->toBeNull()
         ->and($conversation->subject_text)->toBe('Tagged');
 });
+
+test('a mentions webhook never reaches an Instagram Login channel of the same account', function () {
+    instagramLoginChannel();
+    Http::fake();
+
+    instagramWebhook('17841400000000000', 'mentions', ['media_id' => '17918195224117851']);
+
+    expect(InboxMessage::query()->count())->toBe(0);
+    Http::assertNothingSent();
+});

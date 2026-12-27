@@ -18,6 +18,7 @@ use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\FacebookInboxDriver;
 use App\Services\Inbox\Drivers\InstagramInboxDriver;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
@@ -450,3 +451,62 @@ test('a verification with array query values is refused, not a server error', fu
     'token' => [['hub.mode' => 'subscribe', 'hub.verify_token' => ['verify-me'], 'hub.challenge' => 'abc']],
     'challenge' => [['hub.mode' => 'subscribe', 'hub.verify_token' => 'verify-me', 'hub.challenge' => ['abc']]],
 ]);
+
+test('a channel that fails for an unexpected reason is reported without its token and the others still store theirs', function () {
+    Exceptions::fake();
+    $attributes = ['token_expires_at' => now()->addDays(30), 'meta' => ['ig_user_id' => '17841400000000001']];
+    $failing = SocialAccount::factory()->instagram()->withInboxScopes()->create($attributes);
+    $working = SocialAccount::factory()->instagram()->withInboxScopes()->create($attributes);
+    Http::fake();
+    $real = new InstagramInboxDriver;
+
+    $this->partialMock(InstagramInboxDriver::class, function ($mock) use ($failing, $real) {
+        $mock->shouldReceive('webhookEvents')->andReturnUsing(function (SocialAccount $account, array $value, int $time) use ($failing, $real) {
+            if ($account->is($failing)) {
+                throw new RuntimeException('Read failed for ?access_token=secret-token');
+            }
+
+            return $real->webhookEvents($account, $value, $time);
+        });
+    });
+
+    HandleMetaWebhook::dispatchSync(metaPayload('instagram-comment'));
+
+    expect(InboxMessage::query()->sole()->social_account_id)->toBe($working->id)
+        ->and($failing->fresh()->status)->toBe(Status::Connected);
+    Exceptions::assertReported(fn (RuntimeException $exception): bool => str_contains($exception->getMessage(), 'access_token=[REDACTED]')
+        && ! str_contains($exception->getMessage(), 'secret-token'));
+});
+
+test('a threads delete of a reply still waiting for its post drops it and keeps it from landing later', function () {
+    $account = SocialAccount::factory()->threads()->withInboxScopes()->create(['platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
+    InboxPendingMessage::factory()->create([
+        'social_account_id' => $account->id,
+        'platform_post_id' => 'root-1',
+        'platform_post_hash' => InboxConversation::hashOf('root-1'),
+        'platform_message_hash' => InboxConversation::hashOf('reply-1'),
+    ]);
+    Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root-1']);
+    Http::fake();
+
+    postMetaWebhook($this, metaFixture('threads-delete'), 'th-secret')->assertOk();
+
+    expect(InboxPendingMessage::query()->count())->toBe(0);
+
+    HandleMetaWebhook::dispatchSync(metaPayload('threads-reply'));
+
+    expect(InboxMessage::query()->sole()->removed_at)->not->toBeNull();
+});
+
+test('a threads delivery without a time is observed when it arrives', function () {
+    $this->freezeSecond();
+    $account = SocialAccount::factory()->threads()->withInboxScopes()->create(['platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
+    Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root-1']);
+    Http::fake();
+    $payload = metaPayload('threads-reply');
+    unset($payload['time']);
+
+    HandleMetaWebhook::dispatchSync($payload);
+
+    expect(InboxMessage::query()->sole()->observed_at?->equalTo(now()))->toBeTrue();
+});
