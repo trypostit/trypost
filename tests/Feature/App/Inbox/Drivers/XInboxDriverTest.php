@@ -725,3 +725,32 @@ test('mentions older than the read floor are dropped and stop the read even when
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
+
+test('a post the channel wrote itself is outbound', function (): void {
+    Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => '500']);
+    $own = [...xReply('600', '500', '500', '1'), 'author_id' => '1'];
+    Http::fake([xMentionsUrl() => Http::response([...xMentionsPage([$own]), 'includes' => ['users' => [['id' => '1', 'name' => 'Brand', 'username' => 'brand']]]])]);
+
+    $message = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since)->messages[0];
+
+    expect($message->direction)->toBe(MessageDirection::Outbound)
+        ->and($message->authorPlatformId)->toBe('1')
+        ->and($message->platformUrl)->toBe(config('trypost.platforms.x.web').'/brand/status/600')
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a post whose author x leaves out of the includes has no author name and no link', function (): void {
+    Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => '500']);
+    Http::fake([xMentionsUrl() => Http::response(xMentionsPage([[...xReply('600', '500', '500', '1'), 'author_id' => '7']]))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::Comment, null, $this->since);
+    $message = $result->messages[0];
+
+    expect($result->messages)->toHaveCount(1)
+        ->and($message->authorPlatformId)->toBe('7')
+        ->and($message->authorName)->toBeNull()
+        ->and($message->authorUsername)->toBeNull()
+        ->and($message->platformUrl)->toBeNull()
+        ->and($message->direction)->toBe(MessageDirection::Inbound)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
