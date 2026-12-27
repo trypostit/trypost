@@ -21,7 +21,7 @@ class InboxMessageResource extends JsonResource
      * The message's channel, whose picture every message it wrote shows; read
      * once per channel and request when the relation is not loaded.
      */
-    private function channel(Request $request): ?SocialAccount
+    private function channel(Request $request): SocialAccount
     {
         if ($this->resource->relationLoaded('socialAccount')) {
             return $this->socialAccount;
@@ -30,7 +30,7 @@ class InboxMessageResource extends JsonResource
         $key = "inbox.channel.{$this->social_account_id}";
 
         if (! $request->attributes->has($key)) {
-            $request->attributes->set($key, SocialAccount::query()->find($this->social_account_id));
+            $request->attributes->set($key, SocialAccount::query()->findOrFail($this->social_account_id));
         }
 
         return $request->attributes->get($key);
@@ -62,7 +62,7 @@ class InboxMessageResource extends JsonResource
     private function avatarUrl(Request $request): ?string
     {
         if ($this->direction === MessageDirection::Outbound) {
-            return $this->channel($request)?->avatar_url;
+            return $this->channel($request)->avatar_url;
         }
 
         $conversation = $this->conversationOf($request);
@@ -110,7 +110,7 @@ class InboxMessageResource extends JsonResource
             'platform_url' => $this->platform_url,
             'platform_created_at' => $this->platform_created_at?->toIso8601String(),
             'delivery_status' => $this->delivery_status?->value,
-            'delivery_error' => $this->delivery_error?->message($this->channel($request)?->platform),
+            'delivery_error' => $this->delivery_error?->message($this->channel($request)->platform),
             'can_retry' => $this->canRetry(),
             'can_delete' => DeleteInboxReply::allows($this->resource, $this->channel($request)),
             'review_reply_state' => $this->review_reply_state?->value,

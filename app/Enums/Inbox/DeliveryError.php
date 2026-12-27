@@ -16,8 +16,8 @@ enum DeliveryError: string
     case InsufficientBalance = 'delivery_insufficient_balance';
     case InboxOff = 'delivery_inbox_off';
 
-    public function message(?Platform $platform): string
+    public function message(Platform $platform): string
     {
-        return __("inbox.errors.{$this->value}", ['network' => $platform?->label()]);
+        return __("inbox.errors.{$this->value}", ['network' => $platform->label()]);
     }
 }

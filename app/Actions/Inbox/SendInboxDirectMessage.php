@@ -61,7 +61,7 @@ class SendInboxDirectMessage
         }
 
         throw ReplyWindowClosedException::withMessages(['text' => __('inbox.errors.window_closed', [
-            'network' => $conversation->socialAccount?->platform->label(),
+            'network' => $conversation->socialAccount->platform->label(),
             'person' => self::person($conversation),
             'window' => trans_choice('inbox.errors.window_hours', self::windowHours($conversation)),
         ])]);
