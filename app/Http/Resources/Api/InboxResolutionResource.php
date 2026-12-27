@@ -16,6 +16,6 @@ class InboxResolutionResource extends JsonResource
      */
     public function toArray(Request $request): array
     {
-        return ['resolved' => (int) $this->resource];
+        return ['resolved_count' => (int) $this->resource];
     }
 }

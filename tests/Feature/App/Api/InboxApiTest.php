@@ -155,7 +155,7 @@ test('another workspace is a 404 everywhere', function () {
 test('resolve and undo', function () {
     $this->withHeaders($this->headers)->postJson(route('api.inbox.resolutions.store'), ['scope' => 'message', 'message_id' => $this->comment->id], $this->server)
         ->assertOk()
-        ->assertJsonPath('resolved', 1);
+        ->assertJsonPath('resolved_count', 1);
 
     $this->withHeaders($this->headers)->deleteJson(route('api.inbox.resolutions.destroy', $this->comment), [], $this->server)
         ->assertOk()
@@ -165,7 +165,7 @@ test('resolve and undo', function () {
 test('resolve everything of the workspace', function () {
     $this->withHeaders($this->headers)->postJson(route('api.inbox.resolutions.store'), ['scope' => 'all'], $this->server)
         ->assertOk()
-        ->assertJsonPath('resolved', 1);
+        ->assertJsonPath('resolved_count', 1);
 });
 
 test('invalid resolution ids fail validation instead of erroring', function (array $payload, string $field) {

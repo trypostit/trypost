@@ -71,7 +71,7 @@ class ResolveInboxMessagesTool extends Tool
             InboxTab::tryFrom((string) data_get($validated, 'tab')) ?? InboxTab::DEFAULT,
         );
 
-        return Response::structured(['resolved' => $resolved]);
+        return Response::structured(['resolved_count' => $resolved]);
     }
 
     /**

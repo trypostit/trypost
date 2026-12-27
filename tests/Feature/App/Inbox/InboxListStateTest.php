@@ -54,7 +54,7 @@ test('a DM conversation says whether every message the person wrote is resolved'
     $dm = InboxConversation::query()->where('social_account_id', $account->id)->sole();
     $filters = InboxFilters::fromArray(['tab' => InboxTab::Messages->value, 'status' => 'all']);
 
-    expect(InboxConversationResource::make(ShowInboxConversation::execute($dm->fresh()))->resolve()['resolved'])->toBeFalse();
+    expect(InboxConversationResource::make(ShowInboxConversation::execute($dm->fresh()))->resolve()['is_resolved'])->toBeFalse();
 
     InboxMessage::query()->where('inbox_conversation_id', $dm->id)->update(['resolved_at' => now()]);
 
@@ -63,10 +63,10 @@ test('a DM conversation says whether every message the person wrote is resolved'
     $queries = count(DB::getQueryLog());
     $resolved = InboxConversationResource::collection($listed)->resolve();
 
-    expect(data_get($resolved, '0.resolved'))->toBeTrue()
+    expect(data_get($resolved, '0.is_resolved'))->toBeTrue()
         ->and(count(DB::getQueryLog()))->toBe($queries)
-        ->and(InboxConversationResource::make(ShowInboxConversation::execute($dm->fresh()))->resolve()['resolved'])->toBeTrue()
-        ->and(InboxConversationResource::make($this->conversation)->resolve())->not->toHaveKey('resolved');
+        ->and(InboxConversationResource::make(ShowInboxConversation::execute($dm->fresh()))->resolve()['is_resolved'])->toBeTrue()
+        ->and(InboxConversationResource::make($this->conversation)->resolve())->not->toHaveKey('is_resolved');
 });
 
 test('the inbox page counts follow the date range while the sidebar badge counts everything open', function () {
@@ -93,7 +93,7 @@ test('a DM conversation the person never wrote in is not resolved', function () 
     $dm = InboxConversation::query()->where('social_account_id', $account->id)->sole();
 
     expect($dm->inbound_count)->toBe(0)
-        ->and(InboxConversationResource::make(ShowInboxConversation::execute($dm->fresh()))->resolve()['resolved'])->toBeFalse();
+        ->and(InboxConversationResource::make(ShowInboxConversation::execute($dm->fresh()))->resolve()['is_resolved'])->toBeFalse();
 });
 
 test('a DM conversation is not shown once its network turns messages off', function () {

@@ -116,7 +116,7 @@ test('a member who needs approval cannot reply', function () {
 test('resolve and unresolve a message', function () {
     TryPostServer::actingAs($this->user)->tool(ResolveInboxMessagesTool::class, ['scope' => 'message', 'message_id' => $this->comment->id])
         ->assertOk()
-        ->assertStructuredContent(['resolved' => 1]);
+        ->assertStructuredContent(['resolved_count' => 1]);
 
     expect($this->comment->fresh()->resolved_at)->not->toBeNull();
 
@@ -129,12 +129,12 @@ test('resolve and unresolve a message', function () {
 
 test('resolve by conversation and by channel', function () {
     TryPostServer::actingAs($this->user)->tool(ResolveInboxMessagesTool::class, ['scope' => 'conversation', 'conversation_id' => $this->conversation->id])
-        ->assertStructuredContent(['resolved' => 1]);
+        ->assertStructuredContent(['resolved_count' => 1]);
 
     $other = InboxMessage::factory()->for($this->conversation, 'conversation')->create();
 
     TryPostServer::actingAs($this->user)->tool(ResolveInboxMessagesTool::class, ['scope' => 'all', 'channels' => [$this->account->id]])
-        ->assertStructuredContent(['resolved' => 1]);
+        ->assertStructuredContent(['resolved_count' => 1]);
 
     expect($other->fresh()->resolved_at)->not->toBeNull();
 });

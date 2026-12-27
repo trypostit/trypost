@@ -74,7 +74,7 @@ test('the conversation tool returns a DM with its resolved state, whether a mess
         ->assertOk()
         ->assertStructuredContent(fn (AssertableJson $json) => $json
             ->where('id', $this->dm->id)
-            ->where('resolved', false)
+            ->where('is_resolved', false)
             ->where('can_send_message', true)
             ->where('total', 1)
             ->where('messages.0.id', $this->dm->messages()->sole()->id)
@@ -83,7 +83,7 @@ test('the conversation tool returns a DM with its resolved state, whether a mess
     InboxMessage::query()->update(['resolved_at' => now()]);
 
     TryPostServer::actingAs($this->user)->tool(GetInboxConversationTool::class, ['conversation_id' => $this->dm->id])
-        ->assertStructuredContent(fn (AssertableJson $json) => $json->where('resolved', true)->etc());
+        ->assertStructuredContent(fn (AssertableJson $json) => $json->where('is_resolved', true)->etc());
 });
 test('the tool refuses an x direct message while the channel inbox is off or the wallet cannot pay for it', function (bool $isInboxEnabled, int $balanceMicros, string $error) {
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);

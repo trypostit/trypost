@@ -61,8 +61,8 @@ test('resolving a thread resolves its open replies on web, api and mcp', functio
 
     match ($surface) {
         'web' => $this->actingAs($this->user)->post(route('app.inbox.resolutions.store'), $payload)->assertRedirect(),
-        'api' => $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.resolutions.store'), $payload)->assertOk()->assertJsonPath('resolved', 2),
-        'mcp' => TryPostServer::actingAs($this->user)->tool(ResolveInboxMessagesTool::class, $payload)->assertOk()->assertSee('"resolved":2'),
+        'api' => $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.resolutions.store'), $payload)->assertOk()->assertJsonPath('resolved_count', 2),
+        'mcp' => TryPostServer::actingAs($this->user)->tool(ResolveInboxMessagesTool::class, $payload)->assertOk()->assertSee('"resolved_count":2'),
     };
 
     expect($this->comment->fresh()->resolved_at)->not->toBeNull()
@@ -144,8 +144,8 @@ test('resolving all mentions leaves comments open on web, api and mcp', function
 
     match ($surface) {
         'web' => $this->actingAs($this->user)->post(route('app.inbox.resolutions.store'), $payload)->assertRedirect(),
-        'api' => $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.resolutions.store'), $payload)->assertOk()->assertJsonPath('resolved', 2),
-        'mcp' => TryPostServer::actingAs($this->user)->tool(ResolveInboxMessagesTool::class, $payload)->assertOk()->assertSee('"resolved":2'),
+        'api' => $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.resolutions.store'), $payload)->assertOk()->assertJsonPath('resolved_count', 2),
+        'mcp' => TryPostServer::actingAs($this->user)->tool(ResolveInboxMessagesTool::class, $payload)->assertOk()->assertSee('"resolved_count":2'),
     };
 
     expect($mentions->every(fn (InboxMessage $message): bool => filled($message->fresh()->resolved_at)))->toBeTrue()
