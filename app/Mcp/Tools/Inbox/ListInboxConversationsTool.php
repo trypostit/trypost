@@ -6,7 +6,7 @@ namespace App\Mcp\Tools\Inbox;
 
 use App\Actions\Inbox\ListInboxConversations;
 use App\Dto\Inbox\InboxFilters;
-use App\Enums\Inbox\DateRange;
+use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\PostsFilter;
 use App\Enums\Inbox\Sort;
@@ -49,7 +49,7 @@ class ListInboxConversationsTool extends Tool
             'channel_ids.*' => ['bail', 'string', 'uuid', Rule::exists('social_accounts', 'id')->where('workspace_id', $workspace->id)->whereIn('platform', Platform::inboxNetworkValues())],
             'status' => ['sometimes', Rule::enum(StatusFilter::class)],
             'sort' => ['sometimes', Rule::enum(Sort::class)],
-            'range' => ['sometimes', Rule::enum(DateRange::class)],
+            'range' => ['sometimes', Rule::enum(InboxDateRange::class)],
             'tab' => ['sometimes', Rule::enum(InboxTab::class)],
             'posts' => ['sometimes', Rule::enum(PostsFilter::class)],
             'page' => ['sometimes', 'integer', 'min:1'],
@@ -74,7 +74,7 @@ class ListInboxConversationsTool extends Tool
             'channel_ids' => $schema->array()->items($schema->string())->description('Only conversations of these channels (social account UUIDs of the current workspace, on a network with an inbox; any other id is refused). Leave it out for every channel.'),
             'status' => $schema->string()->enum(collect(StatusFilter::cases())->pluck('value')->all())->description('Which conversations to list.'),
             'sort' => $schema->string()->enum(collect(Sort::cases())->pluck('value')->all())->description('Sort order.'),
-            'range' => $schema->string()->enum(collect(DateRange::cases())->pluck('value')->all())->description('Only conversations with activity in this range.'),
+            'range' => $schema->string()->enum(collect(InboxDateRange::cases())->pluck('value')->all())->description('Only conversations with activity in this range.'),
             'tab' => $schema->string()->enum(collect(InboxTab::cases())->pluck('value')->all())->description('comments (comments and reviews, the default), mentions (posts by other accounts that mention a channel) or messages (direct messages, one conversation per person).'),
             'posts' => $schema->string()->enum(collect(PostsFilter::cases())->pluck('value')->all())->description('Comments tab only: commented (the default) lists the conversations; all lists every published post of the channels with comments, newest first, including posts nobody has commented on yet (those come back with id null, their post_id and zero counts). Honours channel_ids, range and sort; status does not apply.'),
             'page' => $schema->integer()->description('Page number.'),

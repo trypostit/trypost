@@ -6,9 +6,9 @@ namespace App\Exceptions\Inbox;
 
 use RuntimeException;
 
-class XInboxReadSkipped extends RuntimeException
+class XInboxReadSkippedException extends RuntimeException
 {
-    public function __construct(string $message, public readonly bool $forBalance = false)
+    public function __construct(string $message, public readonly bool $isForBalance = false)
     {
         parent::__construct($message);
     }
@@ -20,6 +20,6 @@ class XInboxReadSkipped extends RuntimeException
 
     public static function insufficientBalance(): self
     {
-        return new self('The wallet cannot cover this X inbox read.', forBalance: true);
+        return new self('The wallet cannot cover this X inbox read.', isForBalance: true);
     }
 }

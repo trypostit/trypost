@@ -12,7 +12,7 @@ use App\Exceptions\TokenExpiredException;
 use Illuminate\Http\Client\Response;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
-class XInboxReadFailed extends SocialPublishException
+class XInboxReadFailedException extends SocialPublishException
 {
     private const array RESOURCE_PROBLEMS = [ProblemType::ResourceNotFound, ProblemType::NotAuthorizedForResource];
 

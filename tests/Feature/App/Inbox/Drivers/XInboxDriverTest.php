@@ -7,7 +7,7 @@ use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\Operation;
-use App\Exceptions\Inbox\XInboxReadFailed;
+use App\Exceptions\Inbox\XInboxReadFailedException;
 use App\Exceptions\TokenExpiredException;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\InboxConversation;
@@ -669,8 +669,8 @@ test('a later mentions page that fails keeps the posts already paid for, refunds
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 })->with([
-    'a server error' => [fn (ResponseSequence $pages): ResponseSequence => $pages->push(['title' => 'Service Unavailable'], 503), XInboxReadFailed::class],
-    'a refusal' => [fn (ResponseSequence $pages): ResponseSequence => $pages->push(['title' => 'Bad Request'], 400), XInboxReadFailed::class],
+    'a server error' => [fn (ResponseSequence $pages): ResponseSequence => $pages->push(['title' => 'Service Unavailable'], 503), XInboxReadFailedException::class],
+    'a refusal' => [fn (ResponseSequence $pages): ResponseSequence => $pages->push(['title' => 'Bad Request'], 400), XInboxReadFailedException::class],
     'a lost connection' => [fn (ResponseSequence $pages): ResponseSequence => $pages->pushFailedConnection(), ConnectionException::class],
     'a dead token' => [fn (ResponseSequence $pages): ResponseSequence => $pages->push(['title' => 'Unauthorized'], 401), TokenExpiredException::class],
 ]);

@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Dto\Inbox;
 
-use App\Enums\Inbox\DateRange;
+use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\PostsFilter;
 use App\Enums\Inbox\Sort;
@@ -20,7 +20,7 @@ final readonly class InboxFilters
         public array $channelIds,
         public StatusFilter $status,
         public Sort $sort,
-        public DateRange $range,
+        public InboxDateRange $range,
         public InboxTab $tab = InboxTab::DEFAULT,
         public PostsFilter $posts = PostsFilter::DEFAULT,
         public ?string $scopedChannelId = null,
@@ -50,7 +50,7 @@ final readonly class InboxFilters
             channelIds: collect((array) data_get($validated, 'channels', []))->filter(fn (mixed $id): bool => filled($id))->map(fn (mixed $id): string => (string) $id)->unique()->values()->all(),
             status: StatusFilter::tryFrom((string) data_get($validated, 'status')) ?? StatusFilter::DEFAULT,
             sort: Sort::tryFrom((string) data_get($validated, 'sort')) ?? Sort::DEFAULT,
-            range: DateRange::tryFrom((string) data_get($validated, 'range')) ?? DateRange::DEFAULT,
+            range: InboxDateRange::tryFrom((string) data_get($validated, 'range')) ?? InboxDateRange::DEFAULT,
             tab: InboxTab::tryFrom((string) data_get($validated, 'tab')) ?? InboxTab::DEFAULT,
             posts: PostsFilter::tryFrom((string) data_get($validated, 'posts')) ?? PostsFilter::DEFAULT,
         );

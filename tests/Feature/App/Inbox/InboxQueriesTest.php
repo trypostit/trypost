@@ -10,7 +10,7 @@ use App\Actions\Inbox\RecountInboxConversation;
 use App\Actions\Inbox\ShowInboxConversation;
 use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\ConversationKind;
-use App\Enums\Inbox\DateRange;
+use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\Sort;
 use App\Enums\Inbox\StatusFilter;
 use App\Models\InboxConversation;
@@ -109,7 +109,7 @@ test('the date range excludes older conversations', function () {
     ]);
 
     $all = ListInboxConversations::execute($this->workspace, InboxFilters::fromArray([]))->pluck('id')->all();
-    $week = ListInboxConversations::execute($this->workspace, InboxFilters::fromArray(['range' => DateRange::Last7Days->value]))->pluck('id')->all();
+    $week = ListInboxConversations::execute($this->workspace, InboxFilters::fromArray(['range' => InboxDateRange::Last7Days->value]))->pluck('id')->all();
 
     expect($all)->toContain($old->id)
         ->and($week)->not->toContain($old->id)
@@ -214,7 +214,7 @@ test('the message list status and range filters match the comment or a message u
     $root = InboxMessage::factory()->for($this->open, 'conversation')->create(['platform_created_at' => now()->subDays(20)]);
     InboxMessage::factory()->for($this->open, 'conversation')->create([...$followUp, 'parent_id' => $root->id, 'root_id' => $root->id, 'platform_created_at' => now()->subDay()]);
 
-    $filters = InboxFilters::fromArray(['status' => $status->value, 'range' => DateRange::Last7Days->value]);
+    $filters = InboxFilters::fromArray(['status' => $status->value, 'range' => InboxDateRange::Last7Days->value]);
 
     expect(ListInboxMessages::execute($this->workspace, $filters)->pluck('id')->all())->toContain($root->id);
 })->with([
@@ -228,7 +228,7 @@ test('the message list leaves out a thread with nothing in the range or status',
     $root = InboxMessage::factory()->for($this->open, 'conversation')->answered()->create(['platform_created_at' => now()->subDays(20)]);
     InboxMessage::factory()->for($this->open, 'conversation')->answered()->create(['parent_id' => $root->id, 'root_id' => $root->id, 'platform_created_at' => now()->subDays(19)]);
 
-    $week = ListInboxMessages::execute($this->workspace, InboxFilters::fromArray(['range' => DateRange::Last7Days->value]))->pluck('id')->all();
+    $week = ListInboxMessages::execute($this->workspace, InboxFilters::fromArray(['range' => InboxDateRange::Last7Days->value]))->pluck('id')->all();
     $unanswered = ListInboxMessages::execute($this->workspace, InboxFilters::fromArray(['status' => StatusFilter::Unanswered->value]))->pluck('id')->all();
 
     expect($week)->not->toContain($root->id)

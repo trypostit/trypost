@@ -6,7 +6,7 @@ use App\Actions\Wallet\SettleWalletCharge;
 use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\XBilledResourceType;
-use App\Exceptions\Inbox\XInboxReadSkipped;
+use App\Exceptions\Inbox\XInboxReadSkippedException;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Jobs\Wallet\SettleWalletCharge as SettleWalletChargeJob;
 use App\Models\SocialAccount;
@@ -159,7 +159,7 @@ test('with the switch off nothing is sent or charged', function (): void {
     $this->channel->forceFill(['x_inbox_enabled_at' => null])->save();
 
     expect(fn () => xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 100, $this->mentionsUrl))
-        ->toThrow(XInboxReadSkipped::class);
+        ->toThrow(XInboxReadSkippedException::class);
 
     Http::assertNothingSent();
     expect(walletCharges())->toBeEmpty()
@@ -172,7 +172,7 @@ test('without balance nothing is sent and the read is skipped', function (): voi
     setWalletBalanceThroughLedger($this->wallet, 4_000);
 
     expect(fn () => xInboxReader()->read($this->channel, Operation::XPostRead, XBilledResourceType::Post, 1, $this->mentionsUrl))
-        ->toThrow(XInboxReadSkipped::class);
+        ->toThrow(XInboxReadSkippedException::class);
 
     Http::assertNothingSent();
     expect(walletCharges())->toBeEmpty()

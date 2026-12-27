@@ -6,7 +6,7 @@ namespace App\Mcp\Tools\Inbox;
 
 use App\Actions\Inbox\ListInboxMessages;
 use App\Dto\Inbox\InboxFilters;
-use App\Enums\Inbox\DateRange;
+use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\Sort;
 use App\Enums\Inbox\StatusFilter;
@@ -48,7 +48,7 @@ class ListInboxMessagesTool extends Tool
             'channel_ids.*' => ['bail', 'string', 'uuid', Rule::exists('social_accounts', 'id')->where('workspace_id', $workspace->id)->whereIn('platform', Platform::inboxNetworkValues())],
             'status' => ['sometimes', Rule::enum(StatusFilter::class)],
             'sort' => ['sometimes', Rule::enum(Sort::class)],
-            'range' => ['sometimes', Rule::enum(DateRange::class)],
+            'range' => ['sometimes', Rule::enum(InboxDateRange::class)],
             'tab' => ['sometimes', Rule::enum(InboxTab::class)],
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
@@ -73,7 +73,7 @@ class ListInboxMessagesTool extends Tool
             'channel_ids' => $schema->array()->items($schema->string())->description('Only comments of these channels (social account UUIDs of the current workspace, on a network with an inbox; any other id is refused). Leave it out for every channel.'),
             'status' => $schema->string()->enum(collect(StatusFilter::cases())->pluck('value')->all())->description('Which comments to list.'),
             'sort' => $schema->string()->enum(collect(Sort::cases())->pluck('value')->all())->description('Sort order.'),
-            'range' => $schema->string()->enum(collect(DateRange::cases())->pluck('value')->all())->description('Only comments with activity in this range.'),
+            'range' => $schema->string()->enum(collect(InboxDateRange::cases())->pluck('value')->all())->description('Only comments with activity in this range.'),
             'tab' => $schema->string()->enum(collect(InboxTab::cases())->pluck('value')->all())->description('comments (comments and reviews, the default), mentions (posts by other accounts that mention a channel) or messages (direct messages, one conversation per person).'),
             'page' => $schema->integer()->description('Page number.'),
         ];

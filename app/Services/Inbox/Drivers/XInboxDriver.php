@@ -17,8 +17,8 @@ use App\Enums\X\ProblemType;
 use App\Exceptions\Inbox\DeliveryUnconfirmedException;
 use App\Exceptions\Inbox\DirectMessagesUnavailableException;
 use App\Exceptions\Inbox\ReplyNotAllowedException;
-use App\Exceptions\Inbox\XInboxReadFailed;
-use App\Exceptions\Inbox\XInboxReadSkipped;
+use App\Exceptions\Inbox\XInboxReadFailedException;
+use App\Exceptions\Inbox\XInboxReadSkippedException;
 use App\Exceptions\Social\XPublishException;
 use App\Exceptions\TokenExpiredException;
 use App\Jobs\Inbox\SyncInboxAccount;
@@ -223,15 +223,15 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
      */
     private function stoppedPoll(SocialAccount $account, ConversationKind $kind, ?string $cursor, array $messages, Throwable $stopped, bool $rootsUnfunded = false): InboxSyncRead
     {
-        if ($stopped instanceof XInboxReadSkipped && ! $stopped->forBalance) {
+        if ($stopped instanceof XInboxReadSkippedException && ! $stopped->isForBalance) {
             return new InboxSyncRead($messages, $cursor);
         }
 
-        if ($stopped instanceof XInboxReadSkipped) {
+        if ($stopped instanceof XInboxReadSkippedException) {
             return new InboxSyncRead($messages, $cursor, retryAt: now()->addMinutes(SyncInboxAccount::pollMinutes($account, $kind)), isUnfunded: true);
         }
 
-        if ($stopped instanceof XInboxReadFailed && $stopped->isLimit()) {
+        if ($stopped instanceof XInboxReadFailedException && $stopped->isLimit()) {
             return new InboxSyncRead($messages, $cursor, retryAt: $this->limitLiftsAt($stopped));
         }
 
@@ -286,14 +286,14 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
      *
      * @param  Closure(): InboxSyncRead  $read
      *
-     * @throws XInboxReadFailed
+     * @throws XInboxReadFailedException
      */
     private function firstPageOrStopped(SocialAccount $account, ConversationKind $kind, ?string $cursor, Closure $read): InboxSyncRead
     {
         try {
             return $read();
-        } catch (XInboxReadSkipped|XInboxReadFailed $stopped) {
-            if ($stopped instanceof XInboxReadFailed && ! $stopped->isLimit()) {
+        } catch (XInboxReadSkippedException|XInboxReadFailedException $stopped) {
+            if ($stopped instanceof XInboxReadFailedException && ! $stopped->isLimit()) {
                 throw $stopped;
             }
 
@@ -301,7 +301,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
         }
     }
 
-    private function limitLiftsAt(XInboxReadFailed $exception): CarbonInterface
+    private function limitLiftsAt(XInboxReadFailedException $exception): CarbonInterface
     {
         return $exception->retryAt ?? now()->addMinutes(self::RATE_LIMIT_WINDOW_MINUTES);
     }
@@ -313,8 +313,8 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
      * X bills every event a page returns, new or not, so the first page is
      * small and full pages follow only while every event read is new.
      *
-     * @throws XInboxReadSkipped
-     * @throws XInboxReadFailed
+     * @throws XInboxReadSkippedException
+     * @throws XInboxReadFailedException
      */
     private function readDirectMessages(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
@@ -413,8 +413,8 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
      * X answers 403 to a direct message read the app or the account may not
      * make: a known state the inbox shows, never a failure to report.
      *
-     * @throws XInboxReadSkipped
-     * @throws XInboxReadFailed
+     * @throws XInboxReadSkippedException
+     * @throws XInboxReadFailedException
      */
     private function directMessageEvents(SocialAccount $account, int $maxResults, ?string $paginationToken): Response
     {
@@ -434,7 +434,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
                     'media.fields' => self::MEDIA_FIELDS,
                 ]),
             );
-        } catch (XInboxReadFailed $exception) {
+        } catch (XInboxReadFailedException $exception) {
             if ($exception->isForbidden()) {
                 throw new DirectMessagesUnavailableException('X refuses direct message reads for this channel.', previous: $exception);
             }
@@ -477,8 +477,8 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
      *
      * @param  Collection<int, ConversationKind>  $kinds
      *
-     * @throws XInboxReadSkipped
-     * @throws XInboxReadFailed
+     * @throws XInboxReadSkippedException
+     * @throws XInboxReadFailedException
      */
     private function pollMentions(SocialAccount $account, ConversationKind $kind, Collection $kinds, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
@@ -503,8 +503,8 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
     }
 
     /**
-     * @throws XInboxReadSkipped
-     * @throws XInboxReadFailed
+     * @throws XInboxReadSkippedException
+     * @throws XInboxReadFailedException
      */
     private function mentionsPage(SocialAccount $account, ?string $cursor, CarbonImmutable $stopAt, ?string $paginationToken): Response
     {
@@ -599,15 +599,15 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
                 $roots['failure'] = $expired;
 
                 continue;
-            } catch (XInboxReadSkipped|ConnectionException $unread) {
+            } catch (XInboxReadSkippedException|ConnectionException $unread) {
                 $roots['unread']->push($conversationId);
 
-                if ($unread instanceof XInboxReadSkipped && $unread->forBalance) {
+                if ($unread instanceof XInboxReadSkippedException && $unread->isForBalance) {
                     $roots['unfunded'] = true;
                 }
 
                 continue;
-            } catch (XInboxReadFailed $exception) {
+            } catch (XInboxReadFailedException $exception) {
                 if (! $exception->refusesResource()) {
                     $roots['unread']->push($conversationId);
 
@@ -664,8 +664,8 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
     }
 
     /**
-     * @throws XInboxReadSkipped
-     * @throws XInboxReadFailed
+     * @throws XInboxReadSkippedException
+     * @throws XInboxReadFailedException
      * @throws TokenExpiredException
      */
     private function channelRoot(SocialAccount $account, XMentionMapper $mapper, string $conversationId): ?DiscoveredPublication
@@ -694,7 +694,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
     /**
      * @param  array<string, mixed>  $query
      *
-     * @throws XInboxReadFailed
+     * @throws XInboxReadFailedException
      */
     private function get(SocialAccount $account, string $path, array $query): Response
     {
@@ -703,7 +703,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
             ->get(config('trypost.platforms.x.api').$path, Arr::where($query, fn (mixed $value): bool => filled($value)));
 
         if ($response->failed()) {
-            throw XInboxReadFailed::fromApiResponse($response);
+            throw XInboxReadFailedException::fromApiResponse($response);
         }
 
         return $response;

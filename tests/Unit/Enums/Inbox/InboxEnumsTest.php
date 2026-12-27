@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Enums\Inbox\DateRange;
+use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\ReviewReplyState;
 use App\Enums\Inbox\ScoreLevel;
 
@@ -31,13 +31,13 @@ test('a Google review reply state maps to ours, and an unknown one to none', fun
     [null, null],
 ]);
 
-test('each date range starts that long ago', function (DateRange $range, string $since) {
+test('each date range starts that long ago', function (InboxDateRange $range, string $since) {
     $this->freezeTime();
 
     expect($range->since()->equalTo(now()->modify($since)))->toBeTrue();
 })->with([
-    [DateRange::Last7Days, '-7 days'],
-    [DateRange::Last30Days, '-30 days'],
-    [DateRange::Last6Months, '-6 months'],
-    [DateRange::Last12Months, '-12 months'],
+    [InboxDateRange::Last7Days, '-7 days'],
+    [InboxDateRange::Last30Days, '-30 days'],
+    [InboxDateRange::Last6Months, '-6 months'],
+    [InboxDateRange::Last12Months, '-12 months'],
 ]);

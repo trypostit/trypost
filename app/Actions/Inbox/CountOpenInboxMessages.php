@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Inbox;
 
-use App\Enums\Inbox\DateRange;
+use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\InboxTab;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
@@ -24,7 +24,7 @@ class CountOpenInboxMessages
      * @param  list<string>  $channelIds  only these channels; empty means every channel
      * @return array{total: int, channels: array<string, int>}
      */
-    public static function execute(Workspace $workspace, ?InboxTab $tab = null, array $channelIds = [], ?DateRange $range = null): array
+    public static function execute(Workspace $workspace, ?InboxTab $tab = null, array $channelIds = [], ?InboxDateRange $range = null): array
     {
         $tabs = $tab ? [$tab] : InboxTab::cases();
         $visible = fn (Builder $conversations) => $conversations
@@ -50,7 +50,7 @@ class CountOpenInboxMessages
      * @param  Closure(Builder): mixed  $visible
      * @return Builder<InboxMessage>|Builder<InboxConversation>
      */
-    private static function openTotals(Closure $visible, ?DateRange $range): Builder
+    private static function openTotals(Closure $visible, ?InboxDateRange $range): Builder
     {
         if (filled($range)) {
             return InboxMessage::query()

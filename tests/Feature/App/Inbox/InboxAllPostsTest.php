@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Actions\Inbox\ListInboxConversations;
 use App\Actions\Inbox\RecountInboxConversation;
 use App\Dto\Inbox\InboxFilters;
-use App\Enums\Inbox\DateRange;
+use App\Enums\Inbox\InboxDateRange;
 use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Inbox\ListInboxConversationsTool;
 use App\Models\InboxConversation;
@@ -83,7 +83,7 @@ test('all posts honours the channel and date range filters', function () {
 
     $everything = array_column(allPostsRows(), 'post_id');
     $channel = array_column(allPostsRows(['channels' => [$other->id]]), 'post_id');
-    $week = array_column(allPostsRows(['range' => DateRange::Last7Days->value]), 'post_id');
+    $week = array_column(allPostsRows(['range' => InboxDateRange::Last7Days->value]), 'post_id');
 
     expect($everything)->toContain($elsewhere->id, $old->id)
         ->and($channel)->toBe([$elsewhere->id])
@@ -94,7 +94,7 @@ test('all posts honours the channel and date range filters', function () {
 test('an old post with recent comments stays in the range', function () {
     $this->commented->forceFill(['published_at' => now()->subMonths(2)])->save();
 
-    expect(array_column(allPostsRows(['range' => DateRange::Last7Days->value]), 'post_id'))->toContain($this->commented->id);
+    expect(array_column(allPostsRows(['range' => InboxDateRange::Last7Days->value]), 'post_id'))->toContain($this->commented->id);
 });
 
 test('the status filter keeps to the conversations and still adds the posts without comments', function () {

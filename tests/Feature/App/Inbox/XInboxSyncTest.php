@@ -9,7 +9,7 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\SyncError;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
-use App\Exceptions\Inbox\XInboxReadFailed;
+use App\Exceptions\Inbox\XInboxReadFailedException;
 use App\Jobs\Analytics\QueueXReadsAfterCredit;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Jobs\Wallet\CheckWalletBalance;
@@ -272,7 +272,7 @@ test('a poll whose root read waited for funds and whose later page failed record
         ->and(walletCharges()->pluck('quantity')->all())->toBe([100, 100])
         ->and($this->wallet->fresh()->balance_micros)->toBe(4_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
-    Exceptions::assertReported(XInboxReadFailed::class);
+    Exceptions::assertReported(XInboxReadFailedException::class);
 
     (new QueueXReadsAfterCredit($this->account->workspace->account_id))->handle(app(QueueXReads::class));
 
@@ -405,7 +405,7 @@ test('turning the inbox off and on while a later page of a poll fails keeps the 
         ->and(walletRefundedMicros())->toBe(98 * 5_000 + 100 * 5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
-    Exceptions::assertReported(XInboxReadFailed::class);
+    Exceptions::assertReported(XInboxReadFailedException::class);
 });
 
 test('a try again or a reconnect during the first direct message poll keeps the cursor and the next sync it found', function (Closure $makeDue): void {

@@ -7,7 +7,7 @@ use App\Actions\Inbox\ListInboxConversations;
 use App\Actions\Inbox\ShowInboxConversation;
 use App\Actions\Inbox\UpsertInboxMessage;
 use App\Dto\Inbox\InboxFilters;
-use App\Enums\Inbox\DateRange;
+use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
 use App\Http\Resources\Api\InboxConversationResource;
@@ -75,12 +75,12 @@ test('the inbox page counts follow the date range while the sidebar badge counts
     $this->conversation->update(['open_count' => 2]);
     $workspace = $this->conversation->workspace;
 
-    expect(CountOpenInboxMessages::execute($workspace, InboxTab::Comments, range: DateRange::Last7Days)['total'])->toBe(1)
-        ->and(CountOpenInboxMessages::execute($workspace, InboxTab::Comments, range: DateRange::Last30Days)['total'])->toBe(2)
+    expect(CountOpenInboxMessages::execute($workspace, InboxTab::Comments, range: InboxDateRange::Last7Days)['total'])->toBe(1)
+        ->and(CountOpenInboxMessages::execute($workspace, InboxTab::Comments, range: InboxDateRange::Last30Days)['total'])->toBe(2)
         ->and(CountOpenInboxMessages::execute($workspace)['total'])->toBe(2);
 
     $this->actingAs($this->user)
-        ->get(route('app.inbox.list.index', ['range' => DateRange::Last7Days->value]))
+        ->get(route('app.inbox.list.index', ['range' => InboxDateRange::Last7Days->value]))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('tabCounts.comments', 1)
             ->where('inboxChannels.0.open_count', 1));

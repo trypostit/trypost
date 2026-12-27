@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\App\Inbox;
 
-use App\Enums\Inbox\DateRange;
+use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\PostsFilter;
 use App\Enums\Inbox\Sort;
@@ -34,7 +34,7 @@ class IndexInboxRequest extends FormRequest
             'channels.*' => ['bail', 'uuid', Rule::exists('social_accounts', 'id')->where('workspace_id', $this->user()->current_workspace_id)->whereIn('platform', Platform::inboxNetworkValues())],
             'status' => ['sometimes', Rule::enum(StatusFilter::class)],
             'sort' => ['sometimes', Rule::enum(Sort::class)],
-            'range' => ['sometimes', Rule::enum(DateRange::class)],
+            'range' => ['sometimes', Rule::enum(InboxDateRange::class)],
             'tab' => ['sometimes', Rule::enum(InboxTab::class)],
             'posts' => ['sometimes', Rule::enum(PostsFilter::class)],
             'post' => ['sometimes', 'nullable', 'uuid'],

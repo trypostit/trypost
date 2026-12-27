@@ -6,7 +6,7 @@ namespace App\Actions\Inbox;
 
 use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\ConversationKind;
-use App\Enums\Inbox\DateRange;
+use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\InboxView;
 use App\Enums\Inbox\MessageDirection;
@@ -410,7 +410,7 @@ class BuildInboxPageProps
     /**
      * @return list<array<string, mixed>>
      */
-    private static function channels(Workspace $workspace, InboxTab $tab, DateRange $range, ?string $scopedChannelId = null): array
+    private static function channels(Workspace $workspace, InboxTab $tab, InboxDateRange $range, ?string $scopedChannelId = null): array
     {
         $counts = CountOpenInboxMessages::execute($workspace, $tab, range: $range)['channels'];
         $drivers = app(InboxDrivers::class);

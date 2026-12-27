@@ -6,7 +6,7 @@ namespace App\Enums\Inbox;
 
 use Carbon\CarbonImmutable;
 
-enum DateRange: string
+enum InboxDateRange: string
 {
     case Last7Days = '7d';
     case Last30Days = '30d';
