@@ -51,6 +51,11 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
     use InboxHttpClient;
 
     /** Statuses Mastodon answers for a status that no longer exists; any other failure is retried. */
+    /**
+     * The direct message visibility, kept out of App\Enums\Mastodon\Visibility so a post can never be published with it.
+     */
+    private const string DIRECT_VISIBILITY = 'direct';
+
     private const array GONE_STATUSES = ['404', '410'];
 
     private const array MEDIA_ATTACHMENT_TYPES = ['image', 'video', 'gifv'];
@@ -246,7 +251,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
         $subject = $this->subject($root);
 
         return collect($descendants)
-            ->reject(fn (array $status): bool => data_get($status, 'visibility') === 'direct')
+            ->reject(fn (array $status): bool => self::isDirect($status))
             ->mapWithKeys(fn (array $status): array => [(string) data_get($status, 'id') => $this->commentToMessage($account, $status, $subject, (string) data_get($root, 'id'))])
             ->all();
     }
@@ -620,7 +625,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
         $thread = [...(array) data_get($context, 'ancestors', []), (array) data_get($conversation, 'last_status'), ...(array) data_get($context, 'descendants', [])];
 
         return collect($thread)
-            ->filter(fn (array $status): bool => data_get($status, 'visibility') === 'direct'
+            ->filter(fn (array $status): bool => self::isDirect($status)
                 && self::peopleOf($status) === $people
                 && CarbonImmutable::parse((string) data_get($status, 'created_at'))->gt($stopAt))
             ->mapWithKeys(fn (array $status): array => [(string) data_get($status, 'id') => $this->directStatus($account, (string) data_get($conversation, 'id'), $participant, $status)])
@@ -667,15 +672,21 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
     }
 
     /** @param array<string, mixed> $status */
+    private static function isDirect(array $status): bool
+    {
+        return data_get($status, 'visibility') === self::DIRECT_VISIBILITY;
+    }
+
+    /** @param array<string, mixed> $status */
     private static function isThreadReply(array $status): bool
     {
-        return filled(data_get($status, 'in_reply_to_id')) && data_get($status, 'visibility') !== 'direct';
+        return filled(data_get($status, 'in_reply_to_id')) && ! self::isDirect($status);
     }
 
     /** @param array<string, mixed> $status */
     private static function isMentionOf(SocialAccount $account, array $status): bool
     {
-        return data_get($status, 'visibility') !== 'direct' && (string) data_get($status, 'account.id') !== $account->platform_user_id;
+        return ! self::isDirect($status) && (string) data_get($status, 'account.id') !== $account->platform_user_id;
     }
 
     /**
@@ -741,7 +752,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             ->withHeaders(['Idempotency-Key' => self::idempotencyKey("{$conversation->id}:{$text}")])
             ->post("{$account->mastodon_instance}/api/v1/statuses", Arr::where([
                 'status' => $text,
-                'visibility' => 'direct',
+                'visibility' => self::DIRECT_VISIBILITY,
                 'in_reply_to_id' => $latest?->platform_message_id,
             ], fn (mixed $value): bool => filled($value)));
 

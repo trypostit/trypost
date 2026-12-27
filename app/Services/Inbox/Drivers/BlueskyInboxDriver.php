@@ -45,6 +45,12 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
 {
     use InboxHttpClient;
 
+    private const string REPLY_REASON = 'reply';
+
+    private const string MENTION_REASON = 'mention';
+
+    private const array THREAD_REASONS = [self::REPLY_REASON, self::MENTION_REASON];
+
     private const int PAGE_SIZE = 100;
 
     private const int MAX_PAGES = 20;
@@ -79,7 +85,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
 
         $feeds = BlueskyFeedCursor::from($cursor, $since);
         $service = $account->bluesky_service;
-        $notifications = $this->notifications($account, $service, $feeds->notifications, ['reply', 'mention']);
+        $notifications = $this->notifications($account, $service, $feeds->notifications, self::THREAD_REASONS);
         $records = $this->ownPosts($account, $service, $feeds->records);
         $ownReplies = $records->items
             ->filter(fn (array $record): bool => $this->isOnOwnThread($account, (string) data_get($record, 'value.reply.root.uri'))
@@ -87,7 +93,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             ->values();
 
         $replies = $notifications->items
-            ->filter(fn (array $item): bool => collect(['reply', 'mention'])->containsStrict(data_get($item, 'reason'))
+            ->filter(fn (array $item): bool => collect(self::THREAD_REASONS)->containsStrict(data_get($item, 'reason'))
                 && $this->isOnOwnThread($account, (string) data_get($item, 'record.reply.root.uri')))
             ->unique(fn (array $item): string => (string) data_get($item, 'uri'))
             ->values();
@@ -203,12 +209,12 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
 
         $feeds = BlueskyFeedCursor::from($cursor, $since);
         $service = $account->bluesky_service;
-        $notifications = $this->notifications($account, $service, $feeds->notifications, ['mention', 'reply']);
+        $notifications = $this->notifications($account, $service, $feeds->notifications, self::THREAD_REASONS);
         $ownPosts = $this->ownPosts($account, $service, $feeds->records);
         $records = $ownPosts->items;
 
         $mentions = $notifications->items
-            ->filter(fn (array $item): bool => collect(['mention', 'reply'])->containsStrict(data_get($item, 'reason'))
+            ->filter(fn (array $item): bool => collect(self::THREAD_REASONS)->containsStrict(data_get($item, 'reason'))
                 && data_get($item, 'author.did') !== $account->platform_user_id
                 && ! $this->isOnOwnThread($account, $this->rootUriOf((array) data_get($item, 'record'), (string) data_get($item, 'uri'))))
             ->values();
@@ -292,7 +298,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
                 participantAvatarUrl: data_get($root, 'author.avatar') ?? data_get($item, 'author.avatar'),
             ),
             platformMessageId: $uri,
-            platformParentId: data_get($item, 'reason') === 'reply' ? (string) data_get($item, 'record.reply.parent.uri') : null,
+            platformParentId: data_get($item, 'reason') === self::REPLY_REASON ? (string) data_get($item, 'record.reply.parent.uri') : null,
             direction: MessageDirection::Inbound,
             authorPlatformId: data_get($item, 'author.did'),
             authorName: data_get($item, 'author.displayName') ?: $authorHandle,
