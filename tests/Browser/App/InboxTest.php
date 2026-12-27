@@ -11,8 +11,11 @@ use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\Post;
 use App\Models\SocialAccount;
+use App\Support\Analytics\YouTubeScopes;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Str;
+use Illuminate\Support\Uri;
 
 beforeEach(function () {
     Queue::fake();
@@ -29,8 +32,8 @@ beforeEach(function () {
 test('reply to a comment from the inbox', function () {
     $page = visit(route('app.inbox.index'));
 
-    waitFor($page, "@inbox-post-card-{$this->conversation->id}");
-    $page->assertSee('My launch post')->assertSee('Love it');
+    waitForText($page, "@inbox-post-card-{$this->conversation->id}", 'My launch post');
+    waitForText($page, '@inbox-message-body', 'Love it');
     waitForState($page, '@inbox-reply-input', "element.value === '@fan.bsky.social '");
     $page->assertValue('@inbox-reply-input', '@fan.bsky.social ');
 
@@ -81,9 +84,10 @@ test('switching to the list view shows the comment feed', function () {
     waitFor($page, '@inbox-view-list');
     waitForState($page, '@inbox-view-list', inViewport());
     $page->click('@inbox-view-list');
-    waitForPath($page, parse_url(route('app.inbox.messages.index'), PHP_URL_PATH));
-    waitFor($page, '@inbox-comment-card');
-    $page->assertSee('Love it')->assertSee('My launch post')->assertNoJavaScriptErrors();
+    waitForPath($page, route('app.inbox.messages.index', absolute: false));
+    waitForText($page, '@inbox-comment-card', 'Love it');
+    waitForText($page, '@inbox-comment-card', 'My launch post');
+    $page->assertNoJavaScriptErrors();
 });
 
 test('on mobile the posts panel opens above the conversation and picks a post', function () {
@@ -182,8 +186,8 @@ test('try again sends the same failed reply instead of a new one', function () {
 
     $page = visit(route('app.inbox.index'));
 
-    waitFor($page, '@inbox-message-retry');
-    $page->assertSee(__('inbox.errors.reply_failed', ['network' => 'Bluesky']))->click('@inbox-message-retry');
+    waitForText($page, '@inbox-message-failed-reason', __('inbox.errors.reply_failed', ['network' => 'Bluesky']));
+    $page->click('@inbox-message-retry');
     waitForState($page, '@inbox-outbound-message', "element.dataset.status === 'sending'");
     $page->assertAttribute('@inbox-outbound-message', 'data-status', 'sending')->assertNoJavaScriptErrors();
 
@@ -224,7 +228,7 @@ test('a connected channel without comments shows the listening state inside the 
 
     waitForState($page, '@inbox-view-list', inViewport());
     $page->click('@inbox-view-list');
-    waitForPath($page, parse_url(route('app.inbox.messages.index'), PHP_URL_PATH));
+    waitForPath($page, route('app.inbox.messages.index', absolute: false));
     waitFor($page, '@inbox-listening');
     $page->assertMissing('@inbox-caught-up')->assertNoJavaScriptErrors();
 });
@@ -370,13 +374,13 @@ test('show all posts is left out of the list view and comes back on by post', fu
 
     waitForState($page, '@inbox-view-list', inViewport());
     $page->click('@inbox-view-list');
-    waitForPath($page, parse_url(route('app.inbox.messages.index'), PHP_URL_PATH));
+    waitForPath($page, route('app.inbox.messages.index', absolute: false));
     waitFor($page, '@inbox-comment-card');
     $page->assertMissing('@inbox-all-posts')
         ->assertScript("new URLSearchParams(location.search).has('posts')", false);
 
     $page->click('@inbox-view-post');
-    waitForPath($page, parse_url(route('app.inbox.index'), PHP_URL_PATH));
+    waitForPath($page, route('app.inbox.index', absolute: false));
     waitForState($page, '@inbox-all-posts', "element.getAttribute('aria-pressed') === 'true'");
     $page->assertNoJavaScriptErrors();
 });
@@ -527,8 +531,8 @@ test('the mentions tab opens the mentions feed and resolves a mention', function
     waitForCondition($page, "location.search.includes('tab=mentions')");
     waitForState($page, "@inbox-thread-{$mention->id}", inViewport());
     waitForState($page, '@inbox-tab-mentions', "element.getAttribute('aria-current') === 'page'");
-    $page->assertSee('Shoutout to @me')
-        ->assertDontSee('Love it')
+    waitForText($page, "@inbox-thread-{$mention->id}", 'Shoutout to @me');
+    $page->assertDontSee('Love it')
         ->assertMissing('@inbox-view-post')
         ->assertMissing('@inbox-subject-card')
         ->assertSeeIn('@inbox-open-count', '1');
@@ -547,9 +551,10 @@ test('the comments tab goes back from mentions', function () {
     $page = visit(route('app.inbox.messages.index', ['tab' => 'mentions']));
     waitFor($page, '@inbox-tab-comments');
     $page->click('@inbox-tab-comments');
-    waitForPath($page, parse_url(route('app.inbox.index'), PHP_URL_PATH));
+    waitForPath($page, route('app.inbox.index', absolute: false));
     waitForState($page, "@inbox-post-card-{$this->conversation->id}", inViewport());
-    $page->assertSee('Love it')->assertNoJavaScriptErrors();
+    waitForText($page, '@inbox-message-body', 'Love it');
+    $page->assertNoJavaScriptErrors();
 });
 
 test('resolving all mentions from the menu leaves comments open', function () {
@@ -616,7 +621,7 @@ test('on mentions a channel without mentions is shown but cannot be picked', fun
 });
 
 test('the mentions tab explains which networks have mentions when no channel has them', function () {
-    $this->conversation->socialAccount->update(['platform' => 'youtube', 'scopes' => ['https://www.googleapis.com/auth/youtube.force-ssl']]);
+    $this->conversation->socialAccount->update(['platform' => 'youtube', 'scopes' => YouTubeScopes::COMMENTS]);
 
     $page = visit(route('app.inbox.messages.index', ['tab' => 'mentions']));
     waitForState($page, '@inbox-mentions-availability', inViewport());
@@ -630,12 +635,12 @@ test('the mentions tab explains which networks have mentions when no channel has
 });
 
 test('a network tile on the mentions availability card starts its connection', function () {
-    $this->conversation->socialAccount->update(['platform' => 'youtube', 'scopes' => ['https://www.googleapis.com/auth/youtube.force-ssl']]);
+    $this->conversation->socialAccount->update(['platform' => 'youtube', 'scopes' => YouTubeScopes::COMMENTS]);
 
     $page = visit(route('app.inbox.messages.index', ['tab' => 'mentions']));
     waitForState($page, '@inbox-mentions-connect-bluesky', inViewport());
     $page->click('@inbox-mentions-connect-bluesky');
-    waitForPath($page, parse_url(route('app.social.bluesky.connect'), PHP_URL_PATH));
+    waitForPath($page, route('app.social.bluesky.connect', absolute: false));
     $page->assertNoJavaScriptErrors();
 });
 
@@ -682,7 +687,7 @@ test('a Threads channel without the mentions permission shows the mentions recon
 
     waitForState($page, "@inbox-reconnect-button-{$threads->id}", inViewport());
     $page->click("@inbox-reconnect-button-{$threads->id}");
-    $authorize = parse_url(config('trypost.platforms.threads.oauth_url').'/oauth/authorize', PHP_URL_PATH);
+    $authorize = Str::start(Uri::of(config('trypost.platforms.threads.oauth_url').'/oauth/authorize')->path(), '/');
     waitForPath($page, $authorize);
     $page->assertPathIs($authorize);
 });
@@ -760,8 +765,8 @@ test('picking a channel on the mentions tab shows its mentions', function () {
     $page->click("@inbox-channel-option-{$channelId}");
     waitForCondition($page, "location.search.includes('{$channelId}') && location.search.includes('tab=mentions')");
     waitForState($page, "@inbox-thread-{$mention->id}", inViewport());
+    waitForText($page, "@inbox-thread-{$mention->id}", 'Shoutout to @me');
     $page->assertScript("location.search.includes('{$channelId}')", true)
-        ->assertSee('Shoutout to @me')
         ->assertNoJavaScriptErrors();
 });
 
@@ -793,7 +798,8 @@ test('a busy post loads its next comments as the conversation scrolls', function
     waitFor($page, "@inbox-thread-{$oldest->id}");
     onElement($page, "@inbox-thread-{$oldest->id}", 'element.scrollIntoView()');
     waitForState($page, "@inbox-thread-{$oldest->id}", inViewport());
-    $page->assertSee('Older comment 11')->assertNoJavaScriptErrors();
+    waitForText($page, "@inbox-thread-{$oldest->id}", 'Older comment 11');
+    $page->assertNoJavaScriptErrors();
 });
 
 test('resolving a comment on a later page keeps the page and the reply draft', function () {
@@ -835,9 +841,9 @@ test('the sidebar opens the list view when every inbox channel has reviews only'
     $page = visit(route('app.calendar'));
     waitFor($page, '[data-testid="nav-/inbox"]');
     $page->click('[data-testid="nav-/inbox"]');
-    waitForPath($page, parse_url(route('app.inbox.messages.index'), PHP_URL_PATH));
+    waitForPath($page, route('app.inbox.messages.index', absolute: false));
     waitForState($page, '@inbox-list', inViewport());
-    $page->assertPathIs(parse_url(route('app.inbox.messages.index'), PHP_URL_PATH))->assertNoJavaScriptErrors();
+    $page->assertPathIs(route('app.inbox.messages.index', absolute: false))->assertNoJavaScriptErrors();
 });
 
 test('a comment that arrives while the post is open shows on top after a reload', function () {
@@ -867,15 +873,16 @@ test('a channel opens its own inbox from the sidebar, with its open count, and s
 
     waitForText($page, "@sidebar-channel-{$channel->id}-inbox-count", '1');
     $page->click("@sidebar-channel-{$channel->id}-inbox");
-    waitForPath($page, parse_url(route('app.channels.inbox', $channel), PHP_URL_PATH));
+    waitForPath($page, route('app.channels.inbox', $channel, absolute: false));
     waitFor($page, "@inbox-post-card-{$this->conversation->id}");
     $page->assertMissing("@inbox-post-card-{$other->id}")
         ->assertMissing('@inbox-channel-filter')
         ->assertAttribute("@sidebar-channel-{$channel->id}-inbox", 'data-active', 'true');
 
     $page->click('@inbox-view-list');
-    waitForPath($page, parse_url(route('app.channels.inbox.messages', $channel), PHP_URL_PATH));
-    $page->assertSee('Love it')->assertDontSee('Elsewhere')->assertNoJavaScriptErrors();
+    waitForPath($page, route('app.channels.inbox.messages', $channel, absolute: false));
+    waitForText($page, '@inbox-comment-card', 'Love it');
+    $page->assertDontSee('Elsewhere')->assertNoJavaScriptErrors();
 });
 
 test('the channel deletes its own Threads reply from the inbox after confirming', function () {

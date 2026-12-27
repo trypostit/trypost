@@ -46,7 +46,7 @@ test('view comment opens the comment on its network in a new tab', function (int
         ->assertAttribute('@inbox-comment-view', 'target', '_blank')
         ->assertSeeIn('@inbox-comment-view', __('inbox.comment.view.comment'));
     $page->click('@inbox-comment-view');
-    $page->assertPathIs(parse_url(route('app.inbox.index'), PHP_URL_PATH))
+    $page->assertPathIs(route('app.inbox.index', absolute: false))
         ->assertNoJavaScriptErrors();
 })->with(['desktop' => 1280, 'mobile' => 390]);
 
@@ -83,7 +83,7 @@ test('the sort menu changes the date range and resets every filter', function ()
 });
 
 test('resetting the filters of a channel inbox stays on that channel', function () {
-    $channelInbox = route('app.channels.inbox', ['account' => $this->conversation->social_account_id]);
+    $channelInbox = route('app.channels.inbox', ['account' => $this->conversation->social_account_id], absolute: false);
     $page = visit(route('app.channels.inbox', ['account' => $this->conversation->social_account_id, 'status' => 'resolved', 'sort' => 'oldest']));
 
     waitForState($page, '@inbox-sort-menu', inViewport());
@@ -91,7 +91,7 @@ test('resetting the filters of a channel inbox stays on that channel', function 
     waitForState($page, '@inbox-reset-filters', inViewport());
     $page->click('@inbox-reset-filters');
     waitForCondition($page, "location.search === ''");
-    $page->assertPathIs(parse_url($channelInbox, PHP_URL_PATH))->assertNoJavaScriptErrors();
+    $page->assertPathIs($channelInbox)->assertNoJavaScriptErrors();
 });
 
 test('reorder from the hint reorders the posts and hides the hint for good', function () {
@@ -213,9 +213,9 @@ test('coming back to comments from mentions opens the view the user had', functi
     waitForState($page, '@inbox-tab-comments', inViewport());
     $page->click('@inbox-tab-comments');
     waitForCondition($page, "!location.search.includes('tab=mentions')");
-    waitForPath($page, parse_url(route('app.inbox.index'), PHP_URL_PATH));
+    waitForPath($page, route('app.inbox.index', absolute: false));
     waitFor($page, '@inbox-by-post');
-    $page->assertPathIs(parse_url(route('app.inbox.index'), PHP_URL_PATH))->assertNoJavaScriptErrors();
+    $page->assertPathIs(route('app.inbox.index', absolute: false))->assertNoJavaScriptErrors();
 });
 
 test('the list says all caught up only when nothing is open in the tab', function () {

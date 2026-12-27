@@ -620,11 +620,12 @@ test('instagram publisher sends no alt text on a reel, which takes none', functi
         'meta' => ['alt_text' => 'a cyclist crossing a bridge'],
     ]]]);
 
+    $graph = config('trypost.platforms.instagram.graph_api');
     Http::fake([
-        'https://graph.instagram.com/v26.0/ig_123456789/media' => Http::response(['id' => 'container-123'], 200),
-        'https://graph.instagram.com/v26.0/container-123*' => Http::response(['status_code' => 'FINISHED'], 200),
-        'https://graph.instagram.com/v26.0/ig_123456789/media_publish' => Http::response(['id' => 'reel-123456789'], 200),
-        'https://graph.instagram.com/v26.0/reel-123456789*' => Http::response(['permalink' => 'https://www.instagram.com/reel/ABC123/'], 200),
+        "{$graph}/ig_123456789/media" => Http::response(['id' => 'container-123'], 200),
+        "{$graph}/container-123*" => Http::response(['status_code' => 'FINISHED'], 200),
+        "{$graph}/ig_123456789/media_publish" => Http::response(['id' => 'reel-123456789'], 200),
+        "{$graph}/reel-123456789*" => Http::response(['permalink' => 'https://www.instagram.com/reel/ABC123/'], 200),
     ]);
 
     $this->publisher->publish($this->post);

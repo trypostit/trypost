@@ -7,6 +7,7 @@ use App\Enums\Inbox\InboxTab;
 use App\Enums\SocialAccount\Platform;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\InboxDrivers;
+use App\Support\Analytics\YouTubeScopes;
 use App\Support\ChannelPermissions;
 
 test('every network is off while the inbox is off', function (Platform $platform) {
@@ -130,7 +131,7 @@ test('connect asks for the comment, mention and message scopes together', functi
     'facebook' => [Platform::Facebook, ['pages_read_user_content', 'pages_manage_engagement', 'pages_manage_metadata', 'pages_messaging']],
     'threads' => [Platform::Threads, ['threads_read_replies', 'threads_manage_replies', 'threads_manage_mentions', 'threads_delete']],
     'mastodon' => [Platform::Mastodon, ['read:notifications', 'read:statuses']],
-    'youtube' => [Platform::YouTube, ['https://www.googleapis.com/auth/youtube.force-ssl']],
+    'youtube' => [Platform::YouTube, YouTubeScopes::COMMENTS],
     'google business' => [Platform::GoogleBusiness, ['https://www.googleapis.com/auth/business.manage']],
     'bluesky' => [Platform::Bluesky, []],
 ]);

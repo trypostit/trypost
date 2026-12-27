@@ -201,11 +201,13 @@ test('the comment reply box inserts a saved reply at the caret with the commente
     waitForState($page, "@inbox-reply-saved-replies-insert-{$thanks->id}", "getComputedStyle(element).opacity === '1'");
     $page->click("@inbox-reply-saved-replies-item-{$thanks->id}");
 
-    $expected = '@maria.bsky.social Thanks Maria (Maria Silva, @maria.bsky.social)! See you';
+    $mention = '@maria.bsky.social ';
+    $inserted = 'Thanks Maria (Maria Silva, @maria.bsky.social)!';
+    $expected = "{$mention}{$inserted} See you";
     waitForGone($page, '@inbox-reply-saved-replies-popover');
     waitForState($page, '@inbox-reply-input', 'element.value === '.json_encode($expected));
     $page->assertValue('@inbox-reply-input', $expected);
-    $caret = 19 + mb_strlen('Thanks Maria (Maria Silva, @maria.bsky.social)!');
+    $caret = mb_strlen("{$mention}{$inserted}");
     waitForState($page, '@inbox-reply-input', "document.activeElement === element && element.selectionStart === {$caret}");
     expect(savedRepliesOutboundCount())->toBe(0)
         ->and(WorkspaceSavedReply::query()->find($thanks->id)->content)->toBe('Thanks {first_name} ({name}, @{username})!');
@@ -279,9 +281,9 @@ test('the picker starts empty, creates a saved reply inline and links to setting
     $page->click('@cancel-inbox-reply-saved-replies-form');
     waitForState($page, '@inbox-reply-saved-replies-settings', inViewport());
     $page->click('@inbox-reply-saved-replies-settings');
-    waitForPath($page, parse_url(route('app.saved-replies.index'), PHP_URL_PATH));
+    waitForPath($page, route('app.saved-replies.index', absolute: false));
     waitForState($page, "@saved-reply-row-{$created->id}", inViewport());
-    $page->assertPathIs(parse_url(route('app.saved-replies.index'), PHP_URL_PATH))->assertNoJavaScriptErrors();
+    $page->assertPathIs(route('app.saved-replies.index', absolute: false))->assertNoJavaScriptErrors();
 })->with([
     'desktop' => [1280, 800],
     'mobile' => [390, 844],
@@ -319,7 +321,7 @@ test('a saved reply created in the picker and deleted in settings is gone from t
     $page->click('@inbox-reply-saved-replies');
     waitForState($page, '@inbox-reply-saved-replies-empty', inViewport());
     $page->assertMissing("@inbox-reply-saved-replies-item-{$created->id}")
-        ->assertPathIs(parse_url(route('app.inbox.index'), PHP_URL_PATH))
+        ->assertPathIs(route('app.inbox.index', absolute: false))
         ->assertNoJavaScriptErrors();
 });
 
@@ -355,8 +357,10 @@ test('the direct message composer inserts a saved reply with the participant fil
     waitForState($page, "@inbox-dm-saved-replies-item-{$thanks->id}", inViewport());
     $page->keys("@inbox-dm-saved-replies-item-{$thanks->id}", 'Enter');
 
-    $expected = 'Hi Ana, thanks for writing!See you';
-    waitForState($page, '@inbox-dm-input', 'element.value === '.json_encode($expected).' && document.activeElement === element && element.selectionStart === 27');
+    $inserted = 'Hi Ana, thanks for writing!';
+    $expected = "{$inserted}See you";
+    $caret = mb_strlen($inserted);
+    waitForState($page, '@inbox-dm-input', 'element.value === '.json_encode($expected)." && document.activeElement === element && element.selectionStart === {$caret}");
     $page->assertValue('@inbox-dm-input', $expected);
     $page->assertMissing('@inbox-dm-counter');
 

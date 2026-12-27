@@ -194,7 +194,7 @@ test('graph paginator throws when a later request cannot connect', function () {
 })->throws(IncompleteMetaGraphPaginationException::class);
 
 test('graph paginator keeps the token out of the logged connection error', function () {
-    $graphApi = 'https://graph.facebook.com/v26.0';
+    $graphApi = config('trypost.platforms.facebook.graph_api');
     $url = "{$graphApi}/me/accounts?access_token=secret-token&limit=100";
 
     Log::shouldReceive('error')->once()->withArgs(function (string $message, array $context) {

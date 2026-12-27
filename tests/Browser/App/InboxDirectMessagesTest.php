@@ -272,7 +272,7 @@ test('the conversation link opens it on the network', function () {
     $page->assertAttribute('@inbox-dm-open', 'href', 'https://trypost.test/inbox')
         ->assertAttribute('@inbox-dm-open', 'target', '_blank');
     $page->click('@inbox-dm-open');
-    $page->assertPathIs(parse_url(route('app.inbox.index'), PHP_URL_PATH))->assertNoJavaScriptErrors();
+    $page->assertPathIs(route('app.inbox.index', absolute: false))->assertNoJavaScriptErrors();
 });
 
 test('the Messages tab listens before the first message arrives', function () {

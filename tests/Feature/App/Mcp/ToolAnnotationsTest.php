@@ -119,7 +119,6 @@ function mcpExpectedToolAnnotations(): array
         'list-webhook-logs-tool' => [true, false, false],
         'replay-webhook-log-tool' => [false, true, true],
 
-        // Inbox
         'list-inbox-conversations-tool' => [true, false, false],
         'get-inbox-conversation-tool' => [true, false, false],
         'list-inbox-messages-tool' => [true, false, false],

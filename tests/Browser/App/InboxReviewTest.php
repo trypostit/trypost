@@ -38,7 +38,8 @@ test('a review shows its stars and is answered without a mention', function () {
     $page = visit(route('app.inbox.messages.index'));
 
     waitFor($page, '@inbox-review-stars');
-    $page->assertSee('Great coffee')->assertSee('Ana Souza');
+    waitForText($page, '@inbox-message-body', 'Great coffee');
+    waitForText($page, '@inbox-message-author', 'Ana Souza');
     $page->assertVisible('@inbox-review-stars')
         ->assertAttribute('@inbox-review-stars', 'data-rating', '4')
         ->assertMissing('@inbox-replying-to')
@@ -93,7 +94,7 @@ test('choosing a review channel in by post opens the list view', function () {
     waitForState($page, '[data-slot="popover-content"]', inViewport());
     waitForState($page, "@inbox-channel-option-{$this->location->id}", inViewport());
     $page->click("@inbox-channel-option-{$this->location->id}");
-    waitForPath($page, parse_url(route('app.inbox.messages.index'), PHP_URL_PATH));
+    waitForPath($page, route('app.inbox.messages.index', absolute: false));
     waitFor($page, '@inbox-review-stars');
     $page->assertVisible('@inbox-review-stars')->assertNoJavaScriptErrors();
 });
@@ -140,7 +141,7 @@ test('an anonymous review shows the anonymous reviewer name and avatar', functio
 test('the by post link with a review channel lands on the list view', function () {
     $page = visit(route('app.inbox.index', ['channels' => [$this->location->id]]));
 
-    waitForPath($page, parse_url(route('app.inbox.messages.index'), PHP_URL_PATH));
+    waitForPath($page, route('app.inbox.messages.index', absolute: false));
     waitFor($page, '@inbox-review-stars');
     $page->assertVisible('@inbox-review-stars')->assertNoJavaScriptErrors();
 });
