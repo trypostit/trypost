@@ -12,9 +12,14 @@ use App\Support\ChannelPermissions;
 use Carbon\CarbonImmutable;
 use Exception;
 use Illuminate\Http\Client\Response;
+use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 class AnalyticsCollectionException extends Exception
 {
+    private const array RATE_LIMIT_REASONS = ['quotaExceeded', 'rateLimitExceeded', 'userRateLimitExceeded'];
+
+    private const array GONE_STATUSES = [SymfonyResponse::HTTP_NOT_FOUND, SymfonyResponse::HTTP_GONE];
+
     public function __construct(
         public readonly CollectionError $category,
         string $message,
@@ -80,10 +85,10 @@ class AnalyticsCollectionException extends Exception
     {
         $reason = (string) data_get($response->json(), 'error.errors.0.reason', '');
         $category = match (true) {
-            $response->status() === 429,
-            in_array($reason, ['quotaExceeded', 'rateLimitExceeded', 'userRateLimitExceeded'], true) => CollectionError::RateLimited,
-            $response->status() === 401 => CollectionError::Authentication,
-            $response->status() === 403 => CollectionError::Permission,
+            $response->tooManyRequests(),
+            in_array($reason, self::RATE_LIMIT_REASONS, true) => CollectionError::RateLimited,
+            $response->unauthorized() => CollectionError::Authentication,
+            $response->forbidden() => CollectionError::Permission,
             $response->serverError() => CollectionError::Transient,
             default => CollectionError::Malformed,
         };
@@ -92,7 +97,7 @@ class AnalyticsCollectionException extends Exception
             $category,
             "{$operation} failed with HTTP {$response->status()}",
             RetryAfter::from($response),
-            in_array($response->status(), [404, 410], true),
+            in_array($response->status(), self::GONE_STATUSES, true),
             $missingObject,
         );
     }

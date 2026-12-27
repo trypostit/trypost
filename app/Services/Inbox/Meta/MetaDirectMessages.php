@@ -59,6 +59,8 @@ class MetaDirectMessages
 
     private const int STANDARD_WINDOW_HOURS = 24;
 
+    private const int ONE_TO_ONE_PARTICIPANTS = 2;
+
     /**
      * Reads conversation pages newest first and, inside them, each message on
      * its own. The budget is checked before every conversation and every
@@ -147,7 +149,7 @@ class MetaDirectMessages
             return false;
         }
 
-        return collect((array) data_get($conversation, 'participants.data', []))->count() <= 2;
+        return collect((array) data_get($conversation, 'participants.data', []))->count() <= self::ONE_TO_ONE_PARTICIPANTS;
     }
 
     /**

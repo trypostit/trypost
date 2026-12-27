@@ -65,6 +65,8 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
 
     private const int DIRECT_MESSAGE_LENGTH = 1000;
 
+    private const int ONE_TO_ONE_MEMBERS = 2;
+
     /** @return list<ConversationKind> */
     public function conversationKinds(): array
     {
@@ -491,7 +493,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
             foreach ((array) data_get($response->json(), 'convos', []) as $convo) {
                 $lastAt = NetworkTime::parse(data_get($convo, 'lastMessage.sentAt'));
 
-                if (collect(data_get($convo, 'members', []))->count() !== 2 || ! $lastAt?->gt($stopAt)) {
+                if (collect(data_get($convo, 'members', []))->count() !== self::ONE_TO_ONE_MEMBERS || ! $lastAt?->gt($stopAt)) {
                     continue;
                 }
 
