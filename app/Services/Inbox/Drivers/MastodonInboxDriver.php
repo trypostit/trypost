@@ -331,10 +331,12 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver
             }
         }
 
+        $mentionsRead = collect($messages)->map(fn (IncomingMessage $message): string => $message->platformMessageId)->all();
+
         foreach ($own as $status) {
             $parentId = (string) data_get($status, 'in_reply_to_id');
 
-            if (data_get($stored, $parentId) === ConversationKind::Mention->value) {
+            if (data_get($stored, $parentId) === ConversationKind::Mention->value || in_array($parentId, $mentionsRead, true)) {
                 $messages[] = $this->mentionToMessage($status, $parentId, MessageDirection::Outbound);
             }
         }

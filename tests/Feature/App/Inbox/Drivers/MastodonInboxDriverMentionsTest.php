@@ -130,6 +130,18 @@ test('the channel own reply to a stored mention is outbound, other own statuses 
         ->and($messages[0]->platformParentId)->toBe('100');
 });
 
+test('the channel own reply to a mention read in the same poll is kept', function () {
+    mastodonMentionsFake($this->instance, [mastodonMention('100')], [
+        ['id' => '201', 'in_reply_to_id' => '100', 'created_at' => '2026-10-16T13:00:00.000Z', 'visibility' => 'public', 'spoiler_text' => '', 'content' => '<p>Thanks</p>', 'url' => 'https://mastodon.social/@me/201', 'media_attachments' => [], 'account' => ['id' => '1', 'acct' => 'me']],
+    ]);
+
+    $messages = app(MastodonInboxDriver::class)->poll($this->account, ConversationKind::Mention, null, $this->since)->messages;
+
+    expect(collect($messages)->pluck('platformMessageId')->all())->toBe(['100', '201'])
+        ->and($messages[1]->direction)->toBe(MessageDirection::Outbound)
+        ->and($messages[1]->platformParentId)->toBe('100');
+});
+
 test('the mention poll resumes after the newest notification it read', function () {
     mastodonMentionsFake($this->instance, []);
 
