@@ -174,6 +174,12 @@ class InboxMessage extends Model
     }
 
     /** @param Builder<self> $query */
+    public function scopeVisibleIn(Builder $query, Workspace $workspace): Builder
+    {
+        return $query->whereHas('conversation', fn (Builder $conversations) => $conversations->visibleIn($workspace));
+    }
+
+    /** @param Builder<self> $query */
     public function scopeWithTree(Builder $query): Builder
     {
         return $query->with([

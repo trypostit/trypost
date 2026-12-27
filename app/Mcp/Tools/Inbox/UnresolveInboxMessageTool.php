@@ -40,7 +40,7 @@ class UnresolveInboxMessageTool extends Tool
         $messageId = data_get($request->validate(['message_id' => ['required', 'string', 'uuid']]), 'message_id');
 
         $message = InboxMessage::query()
-            ->whereHas('conversation', fn ($conversations) => $conversations->visibleIn($workspace))
+            ->visibleIn($workspace)
             ->find($messageId);
 
         if (! $message) {

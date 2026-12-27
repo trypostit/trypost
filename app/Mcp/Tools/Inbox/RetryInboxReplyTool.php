@@ -44,7 +44,7 @@ class RetryInboxReplyTool extends Tool
 
         $message = InboxMessage::query()
             ->with('parent')
-            ->whereHas('conversation', fn ($conversations) => $conversations->visibleIn($workspace))
+            ->visibleIn($workspace)
             ->find(data_get($validated, 'message_id'));
 
         if (! $message) {

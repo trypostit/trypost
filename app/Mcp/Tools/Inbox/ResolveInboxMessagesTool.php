@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Mcp\Tools\Inbox;
 
 use App\Actions\Inbox\ResolveInboxMessages;
+use App\Dto\Inbox\ResolveTarget;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\ResolveScope;
 use App\Enums\SocialAccount\Platform;
@@ -51,58 +52,107 @@ class ResolveInboxMessagesTool extends Tool
         ]);
 
         $scope = ResolveScope::from((string) data_get($validated, 'scope'));
-        $message = null;
-        $conversation = null;
-        $channelIds = [];
+        $target = $this->target($request, $workspace, $scope, $validated);
 
-        if ($scope->needsMessage()) {
-            $message = InboxMessage::query()
-                ->whereHas('conversation', fn ($conversations) => $conversations->visibleIn($workspace))
-                ->find(data_get($validated, 'message_id'));
-
-            if (! $message) {
-                return Response::error('Inbox message not found.');
-            }
-
-            if ($denied = $this->denyUnlessCan($request, 'resolve', $message, 'Inbox message not found.')) {
-                return $denied;
-            }
-        } else {
-            if ($scope === ResolveScope::Conversation) {
-                $conversation = InboxConversation::query()->visibleIn($workspace)->find(data_get($validated, 'conversation_id'));
-
-                if (! $conversation) {
-                    return Response::error('Inbox conversation not found.');
-                }
-
-                if ($denied = $this->denyUnlessCan($request, 'view', $conversation, 'Inbox conversation not found.')) {
-                    return $denied;
-                }
-            } elseif (filled(data_get($validated, 'channel_ids'))) {
-                $requested = collect(data_get($validated, 'channel_ids'))->unique()->values();
-                $channelIds = $workspace->socialAccounts()->whereIn('platform', Platform::inboxValues())->whereKey($requested->all())->pluck('id')->all();
-
-                if (count($channelIds) !== $requested->count()) {
-                    return Response::error('Social account not found.');
-                }
-            }
-
-            if ($denied = $this->denyUnlessCan($request, 'publishDirectly', $workspace)) {
-                return $denied;
-            }
+        if (! $target instanceof ResolveTarget) {
+            return $target;
         }
 
         $resolved = ResolveInboxMessages::execute(
             $workspace,
             $request->user(),
             $scope,
-            $message,
-            $conversation,
-            $channelIds,
+            $target->message,
+            $target->conversation,
+            $target->channelIds,
             InboxTab::tryFrom((string) data_get($validated, 'tab')) ?? InboxTab::DEFAULT,
         );
 
         return Response::structured(['resolved' => $resolved]);
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     */
+    private function target(Request $request, Workspace $workspace, ResolveScope $scope, array $validated): ResolveTarget|Response|ResponseFactory
+    {
+        if ($scope->needsMessage()) {
+            return $this->messageTarget($request, $workspace, (string) data_get($validated, 'message_id'));
+        }
+
+        $target = $this->workspaceTarget($request, $workspace, $scope, $validated);
+
+        if (! $target instanceof ResolveTarget) {
+            return $target;
+        }
+
+        if ($denied = $this->denyUnlessCan($request, 'publishDirectly', $workspace)) {
+            return $denied;
+        }
+
+        return $target;
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     */
+    private function workspaceTarget(Request $request, Workspace $workspace, ResolveScope $scope, array $validated): ResolveTarget|Response|ResponseFactory
+    {
+        if ($scope === ResolveScope::Conversation) {
+            return $this->conversationTarget($request, $workspace, (string) data_get($validated, 'conversation_id'));
+        }
+
+        return $this->channelsTarget($workspace, (array) data_get($validated, 'channel_ids', []));
+    }
+
+    private function messageTarget(Request $request, Workspace $workspace, string $messageId): ResolveTarget|Response|ResponseFactory
+    {
+        $message = InboxMessage::query()->visibleIn($workspace)->find($messageId);
+
+        if (blank($message)) {
+            return Response::error('Inbox message not found.');
+        }
+
+        if ($denied = $this->denyUnlessCan($request, 'resolve', $message, 'Inbox message not found.')) {
+            return $denied;
+        }
+
+        return new ResolveTarget(message: $message);
+    }
+
+    private function conversationTarget(Request $request, Workspace $workspace, string $conversationId): ResolveTarget|Response|ResponseFactory
+    {
+        $conversation = InboxConversation::query()->visibleIn($workspace)->find($conversationId);
+
+        if (blank($conversation)) {
+            return Response::error('Inbox conversation not found.');
+        }
+
+        if ($denied = $this->denyUnlessCan($request, 'view', $conversation, 'Inbox conversation not found.')) {
+            return $denied;
+        }
+
+        return new ResolveTarget(conversation: $conversation);
+    }
+
+    /**
+     * @param  array<int, string>  $requestedIds
+     */
+    private function channelsTarget(Workspace $workspace, array $requestedIds): ResolveTarget|Response|ResponseFactory
+    {
+        $requested = collect($requestedIds)->unique()->values();
+
+        if ($requested->isEmpty()) {
+            return new ResolveTarget;
+        }
+
+        $channelIds = $workspace->socialAccounts()->whereIn('platform', Platform::inboxValues())->whereKey($requested->all())->pluck('id');
+
+        if ($channelIds->count() !== $requested->count()) {
+            return Response::error('Social account not found.');
+        }
+
+        return new ResolveTarget(channelIds: $channelIds->all());
     }
 
     public function schema(JsonSchema $schema): array
