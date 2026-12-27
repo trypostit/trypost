@@ -144,19 +144,25 @@ test('poll reads the whole conversation of recent posts', function () {
         && str_contains((string) data_get($request->data(), 'fields'), 'profile_picture_url'));
 });
 
-test('a hidden reply is not a removed one', function () {
+test('a reply the channel hid is hidden, not removed, and one shown again is not', function () {
     Http::fake([
         "{$this->graph}/threads-user-1/threads*" => Http::response(['data' => [[
             'id' => 'root-1', 'media_type' => 'TEXT_POST', 'text' => 'Our post', 'timestamp' => now()->subDays(2)->toIso8601String(),
         ]]]),
         "{$this->graph}/root-1/conversation*" => Http::response(['data' => [
             ['id' => 'reply-1', 'text' => 'Spam', 'username' => 'bot', 'timestamp' => now()->subDay()->toIso8601String(), 'replied_to' => ['id' => 'root-1'], 'hide_status' => 'HIDDEN'],
+            ['id' => 'reply-2', 'text' => 'Back', 'username' => 'fan', 'timestamp' => now()->subDay()->toIso8601String(), 'replied_to' => ['id' => 'root-1'], 'hide_status' => 'UNHUSHED'],
+            ['id' => 'reply-3', 'text' => 'Filtered', 'username' => 'troll', 'timestamp' => now()->subDay()->toIso8601String(), 'replied_to' => ['id' => 'root-1'], 'hide_status' => 'COVERED'],
         ]]),
     ]);
 
-    $messages = $this->driver->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable())->messages;
+    $messages = collect($this->driver->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable())->messages)->keyBy('platformMessageId');
 
-    expect($messages[0]->removed)->toBeFalse();
+    expect($messages['reply-1']->removed)->toBeFalse()
+        ->and($messages['reply-1']->hidden)->toBeTrue()
+        ->and($messages['reply-2']->hidden)->toBeFalse()
+        ->and($messages['reply-3']->hidden)->toBeNull();
+    Http::assertSent(fn (Request $request): bool => str_contains((string) data_get($request->data(), 'fields'), 'hide_status'));
 });
 
 test('reply checks the quota then publishes a reply container', function () {

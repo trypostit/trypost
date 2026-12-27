@@ -42,7 +42,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
 {
     use MetaGraphRequests, ScansRecentPublications;
 
-    private const string REPLY_FIELDS = 'id,text,username,permalink,timestamp,replied_to,root_post,is_reply_owned_by_me,profile_picture_url';
+    private const string REPLY_FIELDS = 'id,text,username,permalink,timestamp,replied_to,root_post,is_reply_owned_by_me,profile_picture_url,hide_status';
 
     private const int MAX_CONVERSATION_PAGES = 10;
 
@@ -364,6 +364,24 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
             media: [],
             platformUrl: data_get($reply, 'permalink'),
             platformCreatedAt: filled($timestamp) ? CarbonImmutable::parse((string) $timestamp) : CarbonImmutable::now(),
+            hidden: self::hidden($reply),
         );
+    }
+
+    /**
+     * Threads hides a reply the channel hid (HIDDEN) and shows it again on
+     * NOT_HUSHED or UNHUSHED; COVERED, BLOCKED and RESTRICTED come from
+     * Threads or the author's standing, not from the channel, so they leave
+     * the stored state alone.
+     *
+     * @param  array<string, mixed>  $reply
+     */
+    private static function hidden(array $reply): ?bool
+    {
+        return match (data_get($reply, 'hide_status')) {
+            'HIDDEN' => true,
+            'NOT_HUSHED', 'UNHUSHED' => false,
+            'COVERED', 'BLOCKED', 'RESTRICTED', null => null,
+        };
     }
 }
