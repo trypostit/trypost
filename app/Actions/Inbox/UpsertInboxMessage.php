@@ -104,7 +104,11 @@ class UpsertInboxMessage
             RecountInboxConversation::execute($conversation);
 
             $message->leftConversationIds = InboxConversation::query()
-                ->whereIn('id', array_values(array_diff(array_filter([$previousConversationId, ...$leftConversationIds]), [$message->inbox_conversation_id])))
+                ->whereIn('id', collect([$previousConversationId, ...$leftConversationIds])
+                    ->filter()
+                    ->reject(fn (string $id): bool => $id === $message->inbox_conversation_id)
+                    ->values()
+                    ->all())
                 ->orderBy('id')
                 ->get()
                 ->each(fn (InboxConversation $previous) => RecountInboxConversation::execute($previous))
@@ -453,7 +457,7 @@ class UpsertInboxMessage
             $frontier = InboxMessage::query()->whereIn('parent_id', $frontier)->whereNotIn('id', $seen)->pluck('id');
         }
 
-        return array_values(array_unique($left));
+        return collect($left)->unique()->values()->all();
     }
 
     private static function markTreeAnswered(InboxMessage $message, InboxConversation $conversation): void

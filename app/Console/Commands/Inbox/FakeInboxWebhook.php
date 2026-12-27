@@ -12,6 +12,7 @@ use App\Models\SocialAccount;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Str;
 use InvalidArgumentException;
 
 /**
@@ -344,7 +345,7 @@ class FakeInboxWebhook extends Command
 
     private static function commentId(string $postId): string
     {
-        $postPart = str_contains($postId, '_') ? substr($postId, (int) strrpos($postId, '_') + 1) : $postId;
+        $postPart = Str::afterLast($postId, '_');
 
         return "{$postPart}_".self::numericId();
     }

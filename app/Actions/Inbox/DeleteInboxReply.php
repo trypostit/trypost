@@ -25,7 +25,7 @@ class DeleteInboxReply
             return false;
         }
 
-        if (! in_array($message->delivery_status, [null, DeliveryStatus::Sent], true)) {
+        if (filled($message->delivery_status) && $message->delivery_status !== DeliveryStatus::Sent) {
             return false;
         }
 

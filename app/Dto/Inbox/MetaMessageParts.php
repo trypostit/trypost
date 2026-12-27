@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Dto\Inbox;
 
+use Illuminate\Support\Arr;
+
 /**
  * What a Meta direct message carries besides its text: media shown in the
  * bubble, other content (`meta.content`) and the reactions it received
@@ -24,12 +26,12 @@ final readonly class MetaMessageParts
 
     public function isEmpty(?string $text): bool
     {
-        return blank($text) && $this->media === [] && $this->content === null;
+        return blank($text) && blank($this->media) && blank($this->content);
     }
 
     /** @return array<string, mixed> */
     public function meta(): array
     {
-        return array_filter(['content' => $this->content, 'reactions' => $this->reactions], fn (mixed $value): bool => filled($value));
+        return Arr::where(['content' => $this->content, 'reactions' => $this->reactions], fn (mixed $value): bool => filled($value));
     }
 }
