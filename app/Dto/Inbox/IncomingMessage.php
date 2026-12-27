@@ -84,7 +84,7 @@ final readonly class IncomingMessage
             authorUsername: data_get($data, 'author_username'),
             authorAvatarUrl: data_get($data, 'author_avatar_url'),
             body: data_get($data, 'body'),
-            media: array_values((array) data_get($data, 'media', [])),
+            media: collect((array) data_get($data, 'media', []))->values()->all(),
             platformUrl: data_get($data, 'platform_url'),
             platformCreatedAt: CarbonImmutable::parse((string) data_get($data, 'platform_created_at')),
             meta: (array) data_get($data, 'meta', []),

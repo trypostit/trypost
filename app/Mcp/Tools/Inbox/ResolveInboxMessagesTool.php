@@ -158,11 +158,11 @@ class ResolveInboxMessagesTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'scope' => $schema->string()->enum(array_column(ResolveScope::cases(), 'value'))->required()->description('What to resolve.'),
+            'scope' => $schema->string()->enum(collect(ResolveScope::cases())->pluck('value')->all())->required()->description('What to resolve.'),
             'message_id' => $schema->string()->description('The inbox message ID. Required when scope is message or thread.'),
             'conversation_id' => $schema->string()->description('The conversation ID. Required when scope is conversation.'),
             'channel_ids' => $schema->array()->items($schema->string())->description('With scope all or older, only the open messages of these channels (social account UUIDs).'),
-            'tab' => $schema->string()->enum(array_column(InboxTab::cases(), 'value'))->description('comments (comments and reviews, the default), mentions (posts by other accounts that mention a channel) or messages (direct messages, one conversation per person).'),
+            'tab' => $schema->string()->enum(collect(InboxTab::cases())->pluck('value')->all())->description('comments (comments and reviews, the default), mentions (posts by other accounts that mention a channel) or messages (direct messages, one conversation per person).'),
         ];
     }
 }

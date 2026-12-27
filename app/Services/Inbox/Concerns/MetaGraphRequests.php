@@ -13,6 +13,7 @@ use App\Services\Social\Meta\GraphError;
 use Closure;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Arr;
 use Symfony\Component\HttpFoundation\Response as SymfonyResponse;
 
 trait MetaGraphRequests
@@ -68,7 +69,7 @@ trait MetaGraphRequests
             ->first(fn (mixed $app): bool => filled($appId) && (string) data_get($app, 'id') === $appId);
 
         return $this->graphPost($account, "{$graph}/{$pageId}/subscribed_apps", [
-            'subscribed_fields' => implode(',', array_values(array_unique([...(array) data_get($current, 'subscribed_fields', []), ...$fields]))),
+            'subscribed_fields' => collect([...(array) data_get($current, 'subscribed_fields', []), ...$fields])->unique()->implode(','),
         ]);
     }
 
@@ -98,7 +99,7 @@ trait MetaGraphRequests
         }
 
         return [
-            ...array_filter($parameters, fn (mixed $value): bool => filled($value)),
+            ...Arr::where($parameters, fn (mixed $value): bool => filled($value)),
             'access_token' => (string) $account->access_token,
         ];
     }
@@ -116,7 +117,7 @@ trait MetaGraphRequests
             throw new TokenExpiredException((string) data_get($response->json(), 'error.message', 'Meta token rejected'), (string) $code);
         }
 
-        if (GraphError::isTransientFailure($response) || in_array($code, GraphError::RATE_LIMIT_CODES, true)) {
+        if (GraphError::isTransientFailure($response) || collect(GraphError::RATE_LIMIT_CODES)->containsStrict($code)) {
             throw new PlatformUnavailableException('Meta Graph API is unavailable', $response->status());
         }
 

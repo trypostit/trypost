@@ -31,6 +31,7 @@ use App\Support\Inbox\GraphPage;
 use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
 
@@ -163,13 +164,13 @@ class MetaDirectMessages
             ->take(self::MESSAGE_DETAILS);
         $budget = app(PollBudget::class);
         $messages = [];
-        $read = array_values(array_intersect($done, $listed->pluck('id')->map(strval(...))->all()));
+        $read = collect($done)->intersect($listed->pluck('id')->map(strval(...)))->values()->all();
 
         foreach ($listed as $message) {
             $messageId = (string) data_get($message, 'id');
             $createdAt = NetworkTime::parse(data_get($message, 'created_time'));
 
-            if (in_array($messageId, $done, true) || ($createdAt && ! $createdAt->gt($stopAt))) {
+            if (collect($done)->containsStrict($messageId) || ($createdAt && ! $createdAt->gt($stopAt))) {
                 continue;
             }
 
@@ -218,8 +219,8 @@ class MetaDirectMessages
         $reaction = MetaMessageContent::reactionFromWebhook($event, (string) data_get($event, 'sender.id'));
 
         return new InboxWebhookEvents(
-            messages: array_filter([$this->parseEvent($account, $event)]),
-            reactions: array_filter([$reaction]),
+            messages: Arr::whereNotNull([$this->parseEvent($account, $event)]),
+            reactions: Arr::whereNotNull([$reaction]),
         );
     }
 
@@ -274,7 +275,7 @@ class MetaDirectMessages
                 url: null,
                 publishedAt: null,
                 remoteId: null,
-                meta: array_filter(['graph_conversation_id' => $conversationId]),
+                meta: Arr::where(['graph_conversation_id' => $conversationId], fn (mixed $value): bool => filled($value)),
                 participantName: $name,
                 participantUsername: $username,
                 participantAvatarUrl: $avatar,
@@ -414,10 +415,10 @@ class MetaDirectMessages
         $participant = collect((array) data_get($conversations, 'data.0.participants.data', []))
             ->first(fn (mixed $person): bool => (string) data_get($person, 'id') === $participantId);
 
-        return array_filter([
+        return Arr::where([
             'name' => data_get($participant, 'name'),
             'username' => data_get($participant, 'username'),
-        ]);
+        ], fn (mixed $value): bool => filled($value));
     }
 
     /**

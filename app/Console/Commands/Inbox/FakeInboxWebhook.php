@@ -11,6 +11,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
 use InvalidArgumentException;
@@ -46,7 +47,7 @@ class FakeInboxWebhook extends Command
         $network = (string) $this->argument('network');
         $event = (string) $this->argument('event');
 
-        if (! in_array($event, data_get(self::EVENTS, $network, []), true)) {
+        if (! collect(data_get(self::EVENTS, $network, []))->containsStrict($event)) {
             $this->components->error("Unknown network or event. Supported: {$this->supported()}");
 
             return self::FAILURE;
@@ -113,7 +114,7 @@ class FakeInboxWebhook extends Command
     private function supported(): string
     {
         return collect(self::EVENTS)
-            ->map(fn (array $events, string $network): string => "{$network} (".implode(', ', $events).')')
+            ->map(fn (array $events, string $network): string => "{$network} (".Arr::join($events, ', ').')')
             ->implode('; ');
     }
 
@@ -175,7 +176,7 @@ class FakeInboxWebhook extends Command
         $pageId = (string) $account->platform_user_id;
         $user = ['id' => self::numericId(), 'name' => 'Inbox Tester'];
 
-        if (in_array($event, ['message', 'echo'], true)) {
+        if (collect(['message', 'echo'])->containsStrict($event)) {
             $person = ['id' => self::numericId()];
             $page = ['id' => $pageId];
 
@@ -186,7 +187,7 @@ class FakeInboxWebhook extends Command
                     'sender' => $event === 'echo' ? $page : $person,
                     'recipient' => $event === 'echo' ? $person : $page,
                     'timestamp' => now()->getTimestampMs(),
-                    'message' => array_filter(['mid' => 'm_'.self::numericId(), 'text' => $text, 'is_echo' => $event === 'echo' ? true : null]),
+                    'message' => Arr::whereNotNull(['mid' => 'm_'.self::numericId(), 'text' => $text, 'is_echo' => $event === 'echo' ? true : null]),
                 ]],
             ]]];
         }

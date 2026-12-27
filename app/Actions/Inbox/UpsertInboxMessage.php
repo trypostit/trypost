@@ -190,7 +190,7 @@ class UpsertInboxMessage
     private static function withoutEquivalentJson(HoldsInboxMedia $model, array $values, array $keys): array
     {
         foreach ($keys as $key) {
-            if (array_key_exists($key, $values) && self::sameJson($model->getAttribute($key), data_get($values, $key))) {
+            if (Arr::exists($values, $key) && self::sameJson($model->getAttribute($key), data_get($values, $key))) {
                 unset($values[$key]);
             }
         }
@@ -209,11 +209,11 @@ class UpsertInboxMessage
             return $value;
         }
 
-        if (! array_is_list($value)) {
+        if (! Arr::isList($value)) {
             ksort($value);
         }
 
-        return array_map(fn (mixed $item): mixed => self::sortedKeys($item), $value);
+        return Arr::map($value, fn (mixed $item): mixed => self::sortedKeys($item));
     }
 
     /**
@@ -348,7 +348,7 @@ class UpsertInboxMessage
             return $conversation;
         }
 
-        $conversation->fill(InboxMediaSlots::keepStored($conversation, InboxMediaSlots::fromNetwork([...array_filter([
+        $conversation->fill(InboxMediaSlots::keepStored($conversation, InboxMediaSlots::fromNetwork([...Arr::where([
             ...self::subjectSnapshot($incoming),
             'post_id' => self::missing($conversation->post_id, fn (): ?string => LinkInboxConversationPost::forSubject($account, $incoming)),
             'rating' => $incoming->rating,

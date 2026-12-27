@@ -27,6 +27,7 @@ use App\Support\Inbox\RedactedError;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
@@ -121,7 +122,7 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsWithSocialTimeout
         $page = null;
 
         for ($i = 0; $i < self::MAX_PAGES; $i++) {
-            $body = $this->json($this->socialHttp()->withToken($account->access_token)->get("{$this->api()}/{$location}/reviews", array_filter([
+            $body = $this->json($this->socialHttp()->withToken($account->access_token)->get("{$this->api()}/{$location}/reviews", Arr::whereNotNull([
                 'pageSize' => self::PAGE_SIZE,
                 'orderBy' => 'updateTime desc',
                 'pageToken' => $page,
@@ -162,7 +163,7 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsWithSocialTimeout
             ->orderBy('updated_at')
             ->limit(self::PENDING_RECHECKS)
             ->get(['id', 'platform_message_id'])
-            ->reject(fn (InboxMessage $reply): bool => in_array($this->reviewName($reply), $read, true));
+            ->reject(fn (InboxMessage $reply): bool => collect($read)->containsStrict($this->reviewName($reply)));
 
         if ($pending->isEmpty()) {
             return collect();
@@ -277,7 +278,7 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsWithSocialTimeout
             media: [],
             platformUrl: $subject->url,
             platformCreatedAt: CarbonImmutable::parse((string) (data_get($review, 'reviewReply.updateTime') ?? data_get($review, 'updateTime'))),
-            meta: array_filter(['policy_violation' => data_get($review, 'reviewReply.policyViolation')]),
+            meta: Arr::where(['policy_violation' => data_get($review, 'reviewReply.policyViolation')], fn (mixed $value): bool => filled($value)),
             reviewReplyState: ReviewReplyState::fromGoogle(data_get($review, 'reviewReply.reviewReplyState')) ?? ReviewReplyState::Approved,
         );
     }

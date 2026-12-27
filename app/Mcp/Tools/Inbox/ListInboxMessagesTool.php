@@ -71,10 +71,10 @@ class ListInboxMessagesTool extends Tool
     {
         return [
             'channel_ids' => $schema->array()->items($schema->string())->description('Only comments of these channels (social account UUIDs of the current workspace, on a network with an inbox; any other id is refused). Leave it out for every channel.'),
-            'status' => $schema->string()->enum(array_column(StatusFilter::cases(), 'value'))->description('Which comments to list.'),
-            'sort' => $schema->string()->enum(array_column(Sort::cases(), 'value'))->description('Sort order.'),
-            'range' => $schema->string()->enum(array_column(DateRange::cases(), 'value'))->description('Only comments with activity in this range.'),
-            'tab' => $schema->string()->enum(array_column(InboxTab::cases(), 'value'))->description('comments (comments and reviews, the default), mentions (posts by other accounts that mention a channel) or messages (direct messages, one conversation per person).'),
+            'status' => $schema->string()->enum(collect(StatusFilter::cases())->pluck('value')->all())->description('Which comments to list.'),
+            'sort' => $schema->string()->enum(collect(Sort::cases())->pluck('value')->all())->description('Sort order.'),
+            'range' => $schema->string()->enum(collect(DateRange::cases())->pluck('value')->all())->description('Only comments with activity in this range.'),
+            'tab' => $schema->string()->enum(collect(InboxTab::cases())->pluck('value')->all())->description('comments (comments and reviews, the default), mentions (posts by other accounts that mention a channel) or messages (direct messages, one conversation per person).'),
             'page' => $schema->integer()->description('Page number.'),
         ];
     }

@@ -44,6 +44,6 @@ enum InboxTab: string
     /** @return list<string> */
     public function kindValues(): array
     {
-        return array_map(fn (ConversationKind $kind): string => $kind->value, $this->kinds());
+        return collect($this->kinds())->map(fn (ConversationKind $kind): string => $kind->value)->all();
     }
 }

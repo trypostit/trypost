@@ -52,7 +52,7 @@ final readonly class IncomingSubject
         return new self(
             platformId: (string) data_get($data, 'platform_id'),
             text: data_get($data, 'text'),
-            media: array_values((array) data_get($data, 'media', [])),
+            media: collect((array) data_get($data, 'media', []))->values()->all(),
             url: data_get($data, 'url'),
             publishedAt: transform(data_get($data, 'published_at'), fn (string $at): CarbonImmutable => CarbonImmutable::parse($at)),
             remoteId: data_get($data, 'remote_id'),

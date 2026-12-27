@@ -7,6 +7,7 @@ namespace App\Support\Inbox;
 use App\Enums\Inbox\DirectMessageContent;
 use App\Enums\Media\Type as MediaType;
 use App\Models\InboxMessage;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
@@ -103,7 +104,7 @@ final class InboxMediaSlots
             return null;
         }
 
-        $files = array_filter([
+        $files = Arr::where([
             'url' => self::url(data_get($content, 'path')),
             'thumbnail_url' => self::url(data_get($content, 'thumbnail_path')),
         ], fn (?string $url): bool => filled($url));
@@ -137,7 +138,7 @@ final class InboxMediaSlots
         };
 
         foreach (['author_avatar', 'participant_avatar'] as $avatar) {
-            if (array_key_exists("{$avatar}_url", $values)) {
+            if (Arr::exists($values, "{$avatar}_url")) {
                 $values["{$avatar}_path"] = $toPath("{$avatar}_path", data_get($values, "{$avatar}_url"));
                 unset($values["{$avatar}_url"]);
             }
@@ -146,7 +147,7 @@ final class InboxMediaSlots
         foreach (['media', 'subject_media'] as $key) {
             if (is_array(data_get($values, $key))) {
                 $values[$key] = collect($values[$key])
-                    ->map(fn (mixed $item, int|string $index): array => array_filter([
+                    ->map(fn (mixed $item, int|string $index): array => Arr::where([
                         'type' => data_get($item, 'type'),
                         'path' => $toPath("{$key}.{$index}.path", data_get($item, 'url')),
                         'thumbnail_path' => $toPath("{$key}.{$index}.thumbnail_path", data_get($item, 'thumbnail_url')),
@@ -159,7 +160,7 @@ final class InboxMediaSlots
 
         if (is_array($content)) {
             $isLink = data_get($content, 'type') === DirectMessageContent::SharedPost->value;
-            $values['meta']['content'] = array_filter([
+            $values['meta']['content'] = Arr::where([
                 ...collect($content)->except(['thumbnail_url', ...($isLink ? [] : ['url'])])->all(),
                 'path' => $isLink ? null : $toPath('meta.content.path', data_get($content, 'url')),
                 'thumbnail_path' => $toPath('meta.content.thumbnail_path', data_get($content, 'thumbnail_url')),
@@ -295,7 +296,7 @@ final class InboxMediaSlots
             }
 
             if (data_get($final, $slot) !== $storedValue) {
-                if (filled(data_get($final, $slot)) || ! array_key_exists($key, $pending)) {
+                if (filled(data_get($final, $slot)) || ! Arr::exists($pending, $key)) {
                     continue;
                 }
 
@@ -307,12 +308,12 @@ final class InboxMediaSlots
         }
 
         $slots = collect($model->inboxMediaSlots($final))->map(fn (string $slot): string => self::markerKey($slot))->all();
-        $pending = array_intersect_key($pending, array_flip($slots));
+        $pending = Arr::only($pending, $slots);
 
         $meta = collect((array) data_get($final, 'meta', []))->except([self::MARKERS, self::PENDING])->all();
-        $final['meta'] = array_filter([...$meta, self::MARKERS => $kept, self::PENDING => $pending], fn (mixed $value): bool => $value !== []);
+        $final['meta'] = Arr::where([...$meta, self::MARKERS => $kept, self::PENDING => $pending], fn (mixed $value): bool => $value !== []);
 
-        return [...$values, ...array_intersect_key($final, array_flip([...$incomingKeys, 'meta']))];
+        return [...$values, ...Arr::only($final, [...$incomingKeys, 'meta'])];
     }
 
     private static function ownPath(string $url): ?string

@@ -67,7 +67,7 @@ class AnalyticsRateLimits
      */
     public static function sharedHostGuard(SocialAccount $account): ?array
     {
-        $limit = in_array($account->platform, [Platform::Bluesky, Platform::Mastodon], true) ? self::shared($account) : null;
+        $limit = collect([Platform::Bluesky, Platform::Mastodon])->containsStrict($account->platform) ? self::shared($account) : null;
 
         if (! $limit) {
             return null;

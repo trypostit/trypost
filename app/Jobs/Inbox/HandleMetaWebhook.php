@@ -325,7 +325,7 @@ class HandleMetaWebhook implements ShouldQueue
 
             foreach ($events as $event) {
                 $result = $event['read']($account);
-                $messages = [...$messages, ...array_map(fn (IncomingMessage $message): IncomingMessage => $message->withObservedAt($event['at']), $result->messages)];
+                $messages = [...$messages, ...collect($result->messages)->map(fn (IncomingMessage $message): IncomingMessage => $message->withObservedAt($event['at']))->all()];
                 $removed = [...$removed, ...$result->removedIds];
                 $reactions = [...$reactions, ...$result->reactions];
                 $hidden = [...$hidden, ...$result->hiddenIds];
@@ -333,9 +333,9 @@ class HandleMetaWebhook implements ShouldQueue
             }
 
             $kinds = app(InboxDrivers::class)->kindsFor($account);
-            $messages = array_values(array_filter($messages, fn (IncomingMessage $message): bool => in_array($message->kind, $kinds, true)));
+            $messages = collect($messages)->filter(fn (IncomingMessage $message): bool => collect($kinds)->containsStrict($message->kind))->values()->all();
 
-            InboxSyncState::recordWebhook($account, array_map(fn (IncomingMessage $message): ConversationKind => $message->kind, $messages));
+            InboxSyncState::recordWebhook($account, collect($messages)->map(fn (IncomingMessage $message): ConversationKind => $message->kind)->all());
             UpsertInboxMessages::execute($account, $messages);
             RemoveInboxMessages::execute($account, $removed);
             ReactToInboxMessages::execute($account, $reactions);
@@ -358,7 +358,7 @@ class HandleMetaWebhook implements ShouldQueue
     private function route(array &$routed, Collection $accounts, Closure $events, CarbonImmutable $observedAt): void
     {
         foreach ($accounts as $account) {
-            if (filled($this->accountIds) && ! in_array($account->id, $this->accountIds, true)) {
+            if (filled($this->accountIds) && ! collect($this->accountIds)->containsStrict($account->id)) {
                 continue;
             }
 

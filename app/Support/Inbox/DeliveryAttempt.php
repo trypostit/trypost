@@ -68,7 +68,7 @@ final class DeliveryAttempt
             return false;
         }
 
-        if ($this->lastWriteStatus === null) {
+        if (blank($this->lastWriteStatus)) {
             return true;
         }
 
@@ -80,7 +80,7 @@ final class DeliveryAttempt
     /** @param array<string, mixed> $options */
     private function send(callable $handler, RequestInterface $request, array $options): mixed
     {
-        if (blank($this->onFirstWrite) || in_array($request->getMethod(), self::READ_METHODS, true)) {
+        if (blank($this->onFirstWrite) || collect(self::READ_METHODS)->containsStrict($request->getMethod())) {
             return $handler($request, $options);
         }
 

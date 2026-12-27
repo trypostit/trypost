@@ -117,10 +117,10 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
                 }
             }
 
-            return array_values(array_map(
-                fn (array $comment): IncomingMessage => $this->toMessage($account, $subject, $comment, data_get($comment, 'parent_id'), CarbonImmutable::parse((string) data_get($comment, 'timestamp'))),
-                $comments,
-            ));
+            return collect($comments)
+                ->map(fn (array $comment): IncomingMessage => $this->toMessage($account, $subject, $comment, data_get($comment, 'parent_id'), CarbonImmutable::parse((string) data_get($comment, 'timestamp'))))
+                ->values()
+                ->all();
         });
     }
 
@@ -223,7 +223,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
     {
         $id = (string) data_get($comment, 'id');
         $known = data_get($comments, $id, []);
-        $merged = [...$known, ...array_filter($comment, fn (mixed $value): bool => filled($value))];
+        $merged = [...$known, ...Arr::where($comment, fn (mixed $value): bool => filled($value))];
 
         if (filled($parentId)) {
             $merged['parent_id'] = (string) $parentId;
@@ -237,7 +237,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
     private function replies(SocialAccount $account, string $base, array $comment): array
     {
         $commentId = (string) data_get($comment, 'id');
-        $replies = array_values((array) data_get($comment, 'replies.data', []));
+        $replies = collect((array) data_get($comment, 'replies.data', []))->values()->all();
         $after = GraphPage::after((array) data_get($comment, 'replies', []));
 
         for ($page = 0; $page < self::MAX_REPLY_PAGES && filled($after); $page++) {
@@ -247,7 +247,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
                 'after' => $after,
             ]);
 
-            $replies = [...$replies, ...array_values((array) data_get($body, 'data', []))];
+            $replies = [...$replies, ...collect((array) data_get($body, 'data', []))->values()->all()];
             $after = GraphPage::after($body);
         }
 
@@ -408,7 +408,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
         } else {
             $graph = config('trypost.platforms.instagram.graph_api');
             $body = $this->graphPost($account, "{$graph}/me/subscribed_apps", [
-                'subscribed_fields' => implode(',', ['comments', 'live_comments', ...$this->directMessageWebhookFields($account, 'messages', 'message_reactions')]),
+                'subscribed_fields' => Arr::join(['comments', 'live_comments', ...$this->directMessageWebhookFields($account, 'messages', 'message_reactions')], ','),
             ]);
         }
 

@@ -212,7 +212,7 @@ class InboxMessage extends Model implements HoldsInboxMedia
     {
         $query->selectRaw('COUNT(*) as comments_count, COUNT(answered_at) as answered_count');
 
-        foreach (array_values($days) as $index => [$start, $end]) {
+        foreach (collect($days)->values() as $index => [$start, $end]) {
             $query->selectRaw(
                 "MAX(CASE WHEN platform_created_at >= ? AND platform_created_at < ? THEN 1 ELSE 0 END) as day_{$index}_comments",
                 [$start->utc(), $end->utc()],

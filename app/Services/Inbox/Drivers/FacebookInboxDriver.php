@@ -450,11 +450,11 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         $parentId = (string) data_get($comment, 'parent.id');
         $topLevelCommentId = self::commentParent($parentId, $postId);
 
-        return $this->toMessage($account, $subject, $comment, $topLevelCommentId, data_get($comment, 'permalink_url'), ConversationKind::Mention, array_filter([
+        return $this->toMessage($account, $subject, $comment, $topLevelCommentId, data_get($comment, 'permalink_url'), ConversationKind::Mention, Arr::where([
             'post_id' => $postId,
             'comment_id' => (string) data_get($comment, 'id'),
             'top_level_comment_id' => $topLevelCommentId,
-        ]));
+        ], fn (mixed $value): bool => filled($value)));
     }
 
     /**

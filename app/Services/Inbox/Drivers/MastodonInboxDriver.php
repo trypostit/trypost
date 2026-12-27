@@ -167,7 +167,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             }
 
             if ($calls >= self::MAX_CONTEXT_CALLS) {
-                return new MastodonRead(array_values($messages), self::backlog($candidates, $index, $handled));
+                return new MastodonRead(collect($messages)->values()->all(), self::backlog($candidates, $index, $handled));
             }
 
             try {
@@ -181,7 +181,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
                 }
 
                 if ($calls >= self::MAX_CONTEXT_CALLS) {
-                    return new MastodonRead(array_values($messages), self::backlog($candidates, $index, $handled));
+                    return new MastodonRead(collect($messages)->values()->all(), self::backlog($candidates, $index, $handled));
                 }
 
                 $calls++;
@@ -193,7 +193,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
                     continue;
                 }
 
-                return new MastodonRead(array_values($messages), self::backlog($candidates, $index, $handled), self::stopsUntil($exception));
+                return new MastodonRead(collect($messages)->values()->all(), self::backlog($candidates, $index, $handled), self::stopsUntil($exception));
             }
 
             $failures->forget($id);
@@ -209,7 +209,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             }
         }
 
-        return new MastodonRead(array_values($messages));
+        return new MastodonRead(collect($messages)->values()->all());
     }
 
     /**
@@ -485,7 +485,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             media: $media,
             platformUrl: $url,
             platformCreatedAt: $createdAt,
-            meta: array_filter([
+            meta: Arr::where([
                 'visibility' => data_get($status, 'visibility'),
                 'spoiler_text' => data_get($status, 'spoiler_text'),
             ], fn (mixed $value): bool => filled($value)),
@@ -494,13 +494,13 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
 
     public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentReply
     {
-        $visibility = in_array(data_get($parent->meta, 'visibility'), self::REPLY_VISIBILITIES, true)
+        $visibility = collect(self::REPLY_VISIBILITIES)->containsStrict(data_get($parent->meta, 'visibility'))
             ? (string) data_get($parent->meta, 'visibility')
             : 'public';
 
         $response = $this->socialHttp()->withToken($account->access_token)
             ->withHeaders(['Idempotency-Key' => self::idempotencyKey("{$parent->id}:{$text}")])
-            ->post("{$account->mastodon_instance}/api/v1/statuses", array_filter([
+            ->post("{$account->mastodon_instance}/api/v1/statuses", Arr::where([
                 'status' => $text,
                 'in_reply_to_id' => $parent->platform_message_id,
                 'visibility' => $visibility,
@@ -584,7 +584,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
                     continue;
                 }
 
-                return new MastodonRead(array_values($messages), retryAt: self::stopsUntil($exception), newest: $newest);
+                return new MastodonRead(collect($messages)->values()->all(), retryAt: self::stopsUntil($exception), newest: $newest);
             }
 
             $failures->forget($conversationId);
@@ -595,7 +595,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             $newest = self::lastStatusAt($conversation);
         }
 
-        return new MastodonRead(array_values($messages), newest: $newest);
+        return new MastodonRead(collect($messages)->values()->all(), newest: $newest);
     }
 
     /**
@@ -732,7 +732,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
 
         $response = $this->socialHttp()->withToken($account->access_token)
             ->withHeaders(['Idempotency-Key' => self::idempotencyKey("{$conversation->id}:{$text}")])
-            ->post("{$account->mastodon_instance}/api/v1/statuses", array_filter([
+            ->post("{$account->mastodon_instance}/api/v1/statuses", Arr::where([
                 'status' => $text,
                 'visibility' => 'direct',
                 'in_reply_to_id' => $latest?->platform_message_id,
@@ -871,7 +871,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
     private function get(SocialAccount $account, string $url, array $query): array
     {
         $response = $this->socialHttp()->withToken($account->access_token)
-            ->get($url, array_filter($query, fn (mixed $value): bool => filled($value)));
+            ->get($url, Arr::where($query, fn (mixed $value): bool => filled($value)));
 
         if ($response->failed()) {
             throw MastodonPublishException::fromApiResponse($response);
@@ -913,7 +913,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             media: $this->media((array) data_get($status, 'media_attachments', [])),
             platformUrl: data_get($status, 'url') ?? data_get($status, 'uri'),
             platformCreatedAt: CarbonImmutable::parse((string) data_get($status, 'created_at')),
-            meta: array_filter([
+            meta: Arr::where([
                 'visibility' => data_get($status, 'visibility'),
                 'spoiler_text' => data_get($status, 'spoiler_text'),
             ], fn (mixed $value): bool => filled($value)),

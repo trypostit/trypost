@@ -8,6 +8,7 @@ use App\Dto\Inbox\InboxReaction;
 use App\Dto\Inbox\MetaMessageParts;
 use App\Dto\Inbox\MetaMessagingEndpoint;
 use App\Enums\Inbox\DirectMessageContent;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
 /**
@@ -81,11 +82,11 @@ class MetaMessageContent
     {
         $attachments = collect((array) data_get($message, 'attachments', []));
         $media = $attachments
-            ->filter(fn (mixed $attachment): bool => array_key_exists((string) data_get($attachment, 'type'), self::WEBHOOK_MEDIA_TYPES) && filled(data_get($attachment, 'payload.url')))
+            ->filter(fn (mixed $attachment): bool => Arr::exists(self::WEBHOOK_MEDIA_TYPES, (string) data_get($attachment, 'type')) && filled(data_get($attachment, 'payload.url')))
             ->map(fn (array $attachment): array => ['type' => self::WEBHOOK_MEDIA_TYPES[data_get($attachment, 'type')], 'url' => (string) data_get($attachment, 'payload.url')])
             ->values();
         $mention = self::ofTypes($attachments, ['story_mention']);
-        $post = self::ofTypes($attachments, array_keys(self::WEBHOOK_POST_TYPES));
+        $post = self::ofTypes($attachments, collect(self::WEBHOOK_POST_TYPES)->keys()->all());
         $link = self::ofTypes($attachments, ['fallback']);
         $file = self::ofTypes($attachments, self::WEBHOOK_FILE_TYPES);
 
@@ -162,6 +163,6 @@ class MetaMessageContent
      */
     private static function ofTypes(Collection $attachments, array $types): mixed
     {
-        return $attachments->first(fn (mixed $attachment): bool => in_array(data_get($attachment, 'type'), $types, true) && filled(data_get($attachment, 'payload.url')));
+        return $attachments->first(fn (mixed $attachment): bool => collect($types)->containsStrict(data_get($attachment, 'type')) && filled(data_get($attachment, 'payload.url')));
     }
 }

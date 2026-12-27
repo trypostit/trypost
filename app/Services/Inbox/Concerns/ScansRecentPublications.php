@@ -17,6 +17,7 @@ use App\Services\Analytics\Collectors\Publications\PublicationHistoryCollectorFa
 use App\Services\Inbox\PollBudget;
 use Carbon\CarbonImmutable;
 use Closure;
+use Illuminate\Support\Collection;
 
 trait ScansRecentPublications
 {
@@ -32,23 +33,36 @@ trait ScansRecentPublications
      */
     protected function scanPublications(SocialAccount $account, ?string $cursor, CarbonImmutable $since, Closure $read): PollResult
     {
-        $publications = $this->recentPublications($account, $since);
-        $resumeAfter = data_get(json_decode((string) $cursor, true), 'resume_after');
-        $position = filled($resumeAfter)
-            ? collect($publications)->search(fn (DiscoveredPublication $publication): bool => $publication->providerPostId === $resumeAfter)
-            : false;
-        $pending = $position === false ? $publications : array_slice($publications, $position + 1);
+        $pending = self::publicationsAfter($this->recentPublications($account, $since), (string) data_get(json_decode((string) $cursor, true), 'resume_after'));
         $messages = [];
 
-        foreach (array_values($pending) as $index => $publication) {
+        foreach ($pending as $index => $publication) {
             $messages = [...$messages, ...$read($publication)];
 
-            if ($index < count($pending) - 1 && app(PollBudget::class)->exhausted()) {
+            if ($index < $pending->count() - 1 && app(PollBudget::class)->exhausted()) {
                 return new PollResult($messages, (string) json_encode(['resume_after' => $publication->providerPostId]), partial: true);
             }
         }
 
         return new PollResult($messages, now()->toIso8601String());
+    }
+
+    /**
+     * The publications after the one a stopped scan read last, or all of
+     * them when that one is no longer listed.
+     *
+     * @param  list<DiscoveredPublication>  $publications
+     * @return Collection<int, DiscoveredPublication>
+     */
+    private static function publicationsAfter(array $publications, string $resumeAfter): Collection
+    {
+        $position = collect($publications)->search(fn (DiscoveredPublication $publication): bool => $publication->providerPostId === $resumeAfter);
+
+        if ($position === false) {
+            return collect($publications)->values();
+        }
+
+        return collect($publications)->slice($position + 1)->values();
     }
 
     /** @return list<DiscoveredPublication> */
@@ -72,11 +86,12 @@ trait ScansRecentPublications
             };
         }
 
-        return array_values(array_slice(array_filter(
-            $found,
-            fn (DiscoveredPublication $publication): bool => $publication->contentType !== PublicationContentType::Story
-                && $publication->publishedAt->gte($since),
-        ), 0, self::MAX_PUBLICATIONS));
+        return collect($found)
+            ->filter(fn (DiscoveredPublication $publication): bool => $publication->contentType !== PublicationContentType::Story
+                && $publication->publishedAt->gte($since))
+            ->take(self::MAX_PUBLICATIONS)
+            ->values()
+            ->all();
     }
 
     protected function subjectFrom(DiscoveredPublication $publication): IncomingSubject

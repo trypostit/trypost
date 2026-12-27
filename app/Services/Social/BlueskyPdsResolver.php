@@ -7,6 +7,7 @@ namespace App\Services\Social;
 use App\Models\SocialAccount;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Str;
 use Throwable;
 
 /**
@@ -42,7 +43,7 @@ class BlueskyPdsResolver
 
         $endpoint = $this->fromDidDocument($account, $http);
 
-        if ($endpoint === null) {
+        if (blank($endpoint)) {
             return $service;
         }
 
@@ -56,7 +57,7 @@ class BlueskyPdsResolver
         $did = (string) $account->platform_user_id;
         $docUrl = $this->documentUrl($did);
 
-        if ($docUrl === null) {
+        if (blank($docUrl)) {
             return null;
         }
 
@@ -101,10 +102,13 @@ class BlueskyPdsResolver
             return null;
         }
 
-        $segments = array_map('rawurldecode', explode(':', substr($did, strlen('did:web:'))));
-        $host = array_shift($segments);
-        $path = $segments === [] ? '/.well-known/did.json' : '/'.implode('/', $segments).'/did.json';
+        $segments = Str::of($did)->after('did:web:')->explode(':')->map(fn (string $segment): string => rawurldecode($segment));
+        $host = $segments->shift();
 
-        return "https://{$host}{$path}";
+        if ($segments->isEmpty()) {
+            return "https://{$host}/.well-known/did.json";
+        }
+
+        return "https://{$host}/{$segments->implode('/')}/did.json";
     }
 }

@@ -30,6 +30,7 @@ use App\Services\Social\ConnectionVerifier;
 use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\PendingRequest;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
 /**
@@ -83,7 +84,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             ->values();
 
         $replies = $notifications->items
-            ->filter(fn (array $item): bool => in_array(data_get($item, 'reason'), ['reply', 'mention'], true)
+            ->filter(fn (array $item): bool => collect(['reply', 'mention'])->containsStrict(data_get($item, 'reason'))
                 && $this->isOnOwnThread($account, (string) data_get($item, 'record.reply.root.uri')))
             ->unique(fn (array $item): string => (string) data_get($item, 'uri'))
             ->values();
@@ -202,7 +203,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
         $records = $ownPosts->items;
 
         $mentions = $notifications->items
-            ->filter(fn (array $item): bool => in_array(data_get($item, 'reason'), ['mention', 'reply'], true)
+            ->filter(fn (array $item): bool => collect(['mention', 'reply'])->containsStrict(data_get($item, 'reason'))
                 && data_get($item, 'author.did') !== $account->platform_user_id
                 && ! $this->isOnOwnThread($account, $this->rootUriOf((array) data_get($item, 'record'), (string) data_get($item, 'uri'))))
             ->values();
@@ -214,7 +215,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
         $ownReplies = $records
             ->filter(fn (array $record): bool => filled(data_get($record, 'value.reply.root.uri'))
                 && ! $this->isOnOwnThread($account, (string) data_get($record, 'value.reply.root.uri'))
-                && in_array((string) data_get($record, 'value.reply.parent.uri'), $knownParents, true))
+                && collect($knownParents)->containsStrict((string) data_get($record, 'value.reply.parent.uri')))
             ->values();
 
         $roots = $mentions->map(fn (array $item): string => $this->rootUriOf((array) data_get($item, 'record'), (string) data_get($item, 'uri')))->unique()->values();
@@ -556,7 +557,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             media: [],
             platformUrl: null,
             platformCreatedAt: CarbonImmutable::parse((string) data_get($message, 'sentAt')),
-            removed: ! array_key_exists('text', $message),
+            removed: ! Arr::exists($message, 'text'),
         );
     }
 

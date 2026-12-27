@@ -189,7 +189,7 @@ class InboxConversation extends Model implements HoldsInboxMedia
 
         return [
             'text' => $this->subject_text,
-            'media' => array_values($this->subject_media ?? []),
+            'media' => collect($this->subject_media)->values()->all(),
             'url' => $this->subject_url,
             'published_at' => $this->subject_published_at,
         ];
@@ -314,7 +314,7 @@ class InboxConversation extends Model implements HoldsInboxMedia
      */
     public function scopeVisibleInTab(Builder $query, Workspace $workspace, InboxTab $tab): Builder
     {
-        $platforms = array_values(array_filter(Platform::inboxValues(), fn (string $value): bool => $tab->enabledOn(Platform::from($value))));
+        $platforms = collect(Platform::inboxValues())->filter(fn (string $value): bool => $tab->enabledOn(Platform::from($value)))->values()->all();
 
         return $query
             ->where('workspace_id', $workspace->id)

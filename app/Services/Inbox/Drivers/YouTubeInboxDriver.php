@@ -24,6 +24,7 @@ use App\Services\Social\ConnectionVerifier;
 use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
 /**
@@ -317,7 +318,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
         $this->quota->spendOnPoll(1, $account);
 
         $response = $this->socialHttp()->withToken($account->access_token)
-            ->get(config('trypost.platforms.youtube.data_api')."/{$resource}", array_filter($query, fn (mixed $value): bool => filled($value)));
+            ->get(config('trypost.platforms.youtube.data_api')."/{$resource}", Arr::where($query, fn (mixed $value): bool => filled($value)));
 
         $this->guard($response);
         $this->lastPageToken = $response->json('nextPageToken');
