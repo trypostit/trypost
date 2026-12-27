@@ -35,7 +35,7 @@ class SavedReplyController extends Controller
         return Inertia::render('app/saved-replies/Index', [
             'savedReplies' => Inertia::scroll(fn () => SavedReplyResource::collection(
                 ListSavedReplies::execute($workspace, $search)->paginate((int) config('app.pagination.default'))
-            )),
+            ))->matchOn('data.id'),
             'hasData' => $workspace->savedReplies()->exists(),
             'filters' => [
                 'search' => $search,

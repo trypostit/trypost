@@ -32,6 +32,14 @@ test('the index lists the workspace saved replies newest first', function () {
             ->where('filters.search', ''));
 });
 
+test('the index merges the next page of saved replies by id', function () {
+    WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
+
+    $page = $this->actingAs($this->user)->get(route('app.saved-replies.index'))->viewData('page');
+
+    expect(data_get($page, 'matchPropsOn'))->toContain('savedReplies.data.id');
+});
+
 test('the first-use state comes from the database, not the search', function () {
     $this->actingAs($this->user)->get(route('app.saved-replies.index'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('hasData', false)->has('savedReplies.data', 0));
