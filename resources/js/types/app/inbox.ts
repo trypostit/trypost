@@ -57,7 +57,7 @@ export interface InboxDirectContent {
 
 export interface InboxConversationChannel {
     id: string | null;
-    platform: string | null;
+    platform: PlatformValue | null;
     username: string | null;
     display_name: string | null;
     avatar_url: string | null;
@@ -167,22 +167,19 @@ export interface InboxChannel {
 
 export type InboxSyncErrorCategory = 'messages_unavailable' | 'permission' | 'failing';
 
-/** How one kind a channel syncs is doing: why it stopped, if it did, and when it last synced. */
 export interface InboxSyncState {
     kind: InboxConversationKind;
     sync_error: InboxSyncErrorCategory | null;
     last_synced_at: string | null;
 }
 
-/** A kind of a channel whose sync stopped. */
 export interface InboxSyncError extends InboxSyncState {
     sync_error: InboxSyncErrorCategory;
 }
 
-/** A workspace channel as the channel filter lists it, inbox or not. */
 export interface InboxFilterChannel {
     id: string;
-    platform: string;
+    platform: PlatformValue;
     username: string;
     display_name: string | null;
     avatar_url: string | null;
@@ -229,7 +226,7 @@ export interface InboxCommentScore {
 }
 
 export interface InboxMentionNetwork {
-    platform: string;
+    platform: PlatformValue;
 }
 
 export interface InboxCounts {

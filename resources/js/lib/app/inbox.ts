@@ -1,6 +1,7 @@
 import { router, usePage } from '@inertiajs/vue3';
 import { toRaw } from 'vue';
 
+import { blank, filled } from '@/lib/helpers';
 import { isVideo } from '@/lib/mediaType';
 import { inbox as channelInboxIndex } from '@/routes/app/channels';
 import {
@@ -23,7 +24,7 @@ import type {
     InboxTab,
     InboxView,
 } from '@/types/app/inbox';
-import { Platform } from '@/types/platform';
+import { Platform, type PlatformValue } from '@/types/platform';
 
 export const INBOX_RELOAD_KEYS = [
     'conversations',
@@ -62,10 +63,8 @@ const INBOX_PAGE_KEYS = [
     'canReply',
 ];
 
-/** The props of the open post or conversation. */
 const OPEN_CONVERSATION_KEYS = ['conversation', 'conversationThreads', 'directMessages'];
 
-/** The counts every view shows, read again after an action without moving any list. */
 export const INBOX_COUNT_KEYS = [
     'inbox',
     'inboxChannels',
@@ -81,14 +80,19 @@ export const INBOX_COUNT_KEYS = [
  * out while one is open (the index route would pick its default one again) and
  * read again by name with `reloadOpenConversation`.
  */
-export const inboxReloadOptions = (conversationId: string | null) => ({
-    only: conversationId
-        ? INBOX_RELOAD_KEYS.filter((key) => !OPEN_CONVERSATION_KEYS.includes(key))
-        : INBOX_RELOAD_KEYS,
-    reset: conversationId
-        ? INBOX_SCROLL_KEYS.filter((key) => !OPEN_CONVERSATION_KEYS.includes(key))
-        : INBOX_SCROLL_KEYS,
-});
+const withoutOpenConversation = (keys: string[]): string[] =>
+    keys.filter((key) => !OPEN_CONVERSATION_KEYS.includes(key));
+
+export const inboxReloadOptions = (conversationId: string | null) => {
+    if (conversationId) {
+        return {
+            only: withoutOpenConversation(INBOX_RELOAD_KEYS),
+            reset: withoutOpenConversation(INBOX_SCROLL_KEYS),
+        };
+    }
+
+    return { only: INBOX_RELOAD_KEYS, reset: INBOX_SCROLL_KEYS };
+};
 
 const cancelTokens: Record<string, { cancel: () => void }> = {};
 
@@ -103,7 +107,6 @@ const latestOnly = (key: string) => ({
 const openConversationId = (): string | null =>
     (usePage().props.conversation as { id: string } | null)?.id ?? null;
 
-/** Reads the counts again on their own, for a write whose response never reached this page. */
 export const reloadInboxCounts = (): void => {
     router.reload({ only: INBOX_COUNT_KEYS, ...latestOnly('counts') });
 };
@@ -199,13 +202,12 @@ export const DEFAULT_INBOX_FILTERS: InboxFilters = {
     posts: 'commented',
 };
 
-/** The query string for a set of filters, leaving out the defaults so the URL stays clean. */
 export const inboxQuery = (
     filters: InboxFilters,
 ): Record<string, string | string[]> => {
     const query: Record<string, string | string[]> = {};
 
-    if (filters.channels.length) {
+    if (filled(filters.channels)) {
         query.channels = filters.channels;
     }
 
@@ -220,12 +222,17 @@ export const inboxQuery = (
     return query;
 };
 
-/** Whether any filter but the tab differs from the defaults. */
-export const isInboxFiltered = (filters: InboxFilters): boolean =>
-    filters.channels.length > 0 ||
-    (['status', 'sort', 'range'] as const).some(
+export const isInboxFiltered = (filters: InboxFilters): boolean => {
+    if (filled(filters.channels)) {
+        return true;
+    }
+
+    return (['status', 'sort', 'range'] as const).some(
         (key) => filters[key] !== DEFAULT_INBOX_FILTERS[key],
     );
+};
+
+const COMMENTS_VIEWS: InboxView[] = ['post', 'list'];
 
 let lastCommentsView: InboxView = 'post';
 
@@ -234,7 +241,7 @@ let lastCommentsView: InboxView = 'post';
  * session so coming back from Mentions or Messages opens it again.
  */
 export const rememberCommentsView = (view: InboxView): void => {
-    if (view === 'post' || view === 'list') {
+    if (COMMENTS_VIEWS.includes(view)) {
         lastCommentsView = view;
     }
 };
@@ -254,38 +261,78 @@ export const rememberPosts = (posts: InboxPostsFilter): void => {
 export const rememberedPosts = (): InboxPostsFilter => lastPosts;
 
 /** Mentions have no By post view, so they always open the list. */
-const showsPostView = (view: InboxView, filters: InboxFilters): boolean =>
-    view === 'post' && filters.tab !== 'mentions';
+const showsPostView = (view: InboxView, filters: InboxFilters): boolean => {
+    if (view !== 'post') {
+        return false;
+    }
 
-const showsAllPosts = (view: InboxView, filters: InboxFilters): boolean =>
-    view === 'post' && filters.tab === 'comments';
+    return filters.tab !== 'mentions';
+};
+
+const showsAllPosts = (view: InboxView, filters: InboxFilters): boolean => {
+    if (view !== 'post') {
+        return false;
+    }
+
+    return filters.tab === 'comments';
+};
+
+const postsForView = (view: InboxView, filters: InboxFilters): InboxPostsFilter => {
+    if (!showsAllPosts(view, filters)) {
+        return 'commented';
+    }
+
+    if (filters.posts === 'all') {
+        return 'all';
+    }
+
+    return lastPosts;
+};
 
 /** "Show all posts" only applies to By post, which brings back the last choice. */
 const filtersForView = (view: InboxView, filters: InboxFilters): InboxFilters => ({
     ...filters,
-    posts: showsAllPosts(view, filters) && (filters.posts === 'all' || lastPosts === 'all') ? 'all' : 'commented',
+    posts: postsForView(view, filters),
 });
 
-/** By post's page, under the channel on a channel's own inbox. */
-const postViewUrl = (filters: InboxFilters, query: Record<string, string | string[]> = {}): string =>
-    filters.channel ? channelInboxIndex.url(filters.channel, { query }) : inboxIndex.url({ query });
+const postViewUrl = (filters: InboxFilters, query: Record<string, string | string[]> = {}): string => {
+    if (filters.channel) {
+        return channelInboxIndex.url(filters.channel, { query });
+    }
 
-/** The List view's page, under the channel on a channel's own inbox. */
-const listViewUrl = (filters: InboxFilters, query: Record<string, string | string[]> = {}): string =>
-    filters.channel ? channelInboxMessages.url(filters.channel, { query }) : inboxMessagesIndex.url({ query });
+    return inboxIndex.url({ query });
+};
 
-export const inboxViewUrl = (view: InboxView, filters: InboxFilters): string =>
-    showsPostView(view, filters)
-        ? postViewUrl(filters, inboxQuery(filtersForView(view, filters)))
-        : listViewUrl(filters, inboxQuery(filtersForView(view, filters)));
+const listViewUrl = (filters: InboxFilters, query: Record<string, string | string[]> = {}): string => {
+    if (filters.channel) {
+        return channelInboxMessages.url(filters.channel, { query });
+    }
+
+    return inboxMessagesIndex.url({ query });
+};
+
+export const inboxViewUrl = (view: InboxView, filters: InboxFilters): string => {
+    const query = inboxQuery(filtersForView(view, filters));
+
+    if (showsPostView(view, filters)) {
+        return postViewUrl(filters, query);
+    }
+
+    return listViewUrl(filters, query);
+};
 
 export const conversationUrl = (
     conversationId: string,
     filters: InboxFilters,
-): string =>
-    filters.channel
-        ? channelInboxConversation.url({ account: filters.channel, conversation: conversationId }, { query: inboxQuery(filters) })
-        : showConversation.url(conversationId, { query: inboxQuery(filters) });
+): string => {
+    const query = inboxQuery(filters);
+
+    if (filters.channel) {
+        return channelInboxConversation.url({ account: filters.channel, conversation: conversationId }, { query });
+    }
+
+    return showConversation.url(conversationId, { query });
+};
 
 /** A post nobody commented on yet has no conversation, so By post opens it by its post. */
 export const inboxPostUrl = (postId: string, filters: InboxFilters): string =>
@@ -304,22 +351,39 @@ export const isSameInboxItem = (
         return item.id === other.id;
     }
 
-    return item.post_id !== null && item.post_id === other.post_id;
+    if (blank(item.post_id)) {
+        return false;
+    }
+
+    return item.post_id === other.post_id;
 };
 
-/** The key of a post card: its conversation, or its post while it has none. */
 export const inboxItemKey = (item: { id: string | null; post_id: string | null }): string =>
     item.id ?? `post-${item.post_id}`;
+
+const appliedFilters = (view: InboxView, filters: InboxFilters): InboxFilters => {
+    if (showsAllPosts(view, filters)) {
+        return filters;
+    }
+
+    return { ...filters, posts: 'commented' };
+};
+
+const viewBaseUrl = (view: InboxView, filters: InboxFilters): string => {
+    if (showsPostView(view, filters)) {
+        return postViewUrl(filters);
+    }
+
+    return listViewUrl(filters);
+};
 
 export const applyInboxFilters = (
     view: InboxView,
     filters: InboxFilters,
 ): void => {
-    const applied = showsAllPosts(view, filters) ? filters : { ...filters, posts: 'commented' as const };
-
     router.get(
-        showsPostView(view, filters) ? postViewUrl(filters) : listViewUrl(filters),
-        inboxQuery(applied),
+        viewBaseUrl(view, filters),
+        inboxQuery(appliedFilters(view, filters)),
         {
             preserveState: true,
             preserveScroll: true,
@@ -391,8 +455,16 @@ export interface InboxThread {
     messages: InboxMessage[];
 }
 
-const byCreatedAt = (a: InboxMessage, b: InboxMessage): number =>
+export const byCreatedAt = (a: { platform_created_at: string | null }, b: { platform_created_at: string | null }): number =>
     (a.platform_created_at ?? '').localeCompare(b.platform_created_at ?? '');
+
+const replyRootId = (reply: InboxMessage, rootIds: Set<string>): string => {
+    if (reply.root_id && rootIds.has(reply.root_id)) {
+        return reply.root_id;
+    }
+
+    return reply.parent_id ?? '';
+};
 
 /** Top-level comments newest first, each with its replies oldest first, as a thread reads. */
 export const buildThreads = (messages: InboxMessage[]): InboxThread[] => {
@@ -406,10 +478,7 @@ export const buildThreads = (messages: InboxMessage[]): InboxThread[] => {
     messages
         .filter((message) => !rootIds.has(message.id))
         .forEach((reply) => {
-            const rootId =
-                reply.root_id && rootIds.has(reply.root_id)
-                    ? reply.root_id
-                    : (reply.parent_id ?? '');
+            const rootId = replyRootId(reply, rootIds);
             repliesByRoot.set(rootId, [
                 ...(repliesByRoot.get(rootId) ?? []),
                 reply,
@@ -422,7 +491,6 @@ export const buildThreads = (messages: InboxMessage[]): InboxThread[] => {
     }));
 };
 
-/** A list-view comment with its whole reply tree, threaded like the By post view. */
 export const threadOf = (message: InboxMessage): InboxThread =>
     buildThreads([message, ...(message.tree ?? [])]).find(
         (thread) => thread.root.id === message.id,
@@ -442,18 +510,39 @@ export const DATE_RANGE_KEYS: Record<InboxDateRange, string> = {
  * How a message Meta cannot show is named: Messenger says it expired,
  * Instagram that it is unavailable, as each app does.
  */
-export const unavailableMessageKeys = (platform: string): { title: string; body: string } =>
-    platform === Platform.Facebook
-        ? { title: 'inbox.direct.content.expired_title', body: 'inbox.direct.content.expired_body' }
-        : { title: 'inbox.direct.content.unavailable_title', body: 'inbox.direct.content.unavailable_body' };
+export const unavailableMessageKeys = (platform: PlatformValue | null): { title: string; body: string } => {
+    if (platform === Platform.Facebook) {
+        return { title: 'inbox.direct.content.expired_title', body: 'inbox.direct.content.expired_body' };
+    }
 
-/** A shared post carries a preview when Meta sent its media or its caption. */
-export const hasSharedPreview = (content: InboxDirectContent): boolean =>
-    content.type === 'shared_post' && Boolean(content.thumbnail_url || content.title);
+    return { title: 'inbox.direct.content.unavailable_title', body: 'inbox.direct.content.unavailable_body' };
+};
 
-/** A shared reel links to `/reel/` or arrives with its video. */
-export const isSharedReel = (content: InboxDirectContent): boolean =>
-    content.type === 'shared_post' && (isVideo({ type: content.thumbnail_type }) || /\/reels?\//.test(content.url ?? ''));
+export const hasSharedPreview = (content: InboxDirectContent): boolean => {
+    if (content.type !== 'shared_post') {
+        return false;
+    }
+
+    if (filled(content.thumbnail_url)) {
+        return true;
+    }
+
+    return filled(content.title);
+};
+
+const REEL_URL = /\/reels?\//;
+
+export const isSharedReel = (content: InboxDirectContent): boolean => {
+    if (content.type !== 'shared_post') {
+        return false;
+    }
+
+    if (isVideo({ type: content.thumbnail_type })) {
+        return true;
+    }
+
+    return REEL_URL.test(content.url ?? '');
+};
 
 /**
  * A DM that shows nothing Meta delivered: unsupported content, a share
@@ -468,17 +557,33 @@ export const isUnavailableMessage = (message: InboxMessage): boolean => {
     const content = message.content;
 
     if (!content) {
-        return !message.body && !message.media?.length;
+        return blank(message.body) && blank(message.media);
     }
 
-    return content.type === 'unsupported' || (content.type === 'shared_post' && !hasSharedPreview(content) && !content.url);
+    if (content.type === 'unsupported') {
+        return true;
+    }
+
+    if (content.type !== 'shared_post') {
+        return false;
+    }
+
+    return !hasSharedPreview(content) && blank(content.url);
 };
 
-/** A message whose whole text is one link, which the conversation list names instead of printing. */
 export const isOnlyLink = (body: string | null | undefined): boolean => /^https?:\/\/\S+$/i.test((body ?? '').trim());
 
-/** The lang key that names a DM without text to show in the conversation list. */
-export const directMessagePreviewKey = (message: InboxMessage, platform: string): string => {
+const STORY_CONTENT_TYPES = ['story_reply', 'story_mention'];
+
+const sharedPostPreviewKey = (content: InboxDirectContent): string => {
+    if (isSharedReel(content)) {
+        return 'inbox.direct.content.shared_reel';
+    }
+
+    return 'inbox.direct.content.shared_post';
+};
+
+export const directMessagePreviewKey = (message: InboxMessage, platform: PlatformValue | null): string => {
     const content = message.content;
 
     if (message.removed_at) {
@@ -490,10 +595,10 @@ export const directMessagePreviewKey = (message: InboxMessage, platform: string)
     }
 
     if (content?.type === 'shared_post') {
-        return isSharedReel(content) ? 'inbox.direct.content.shared_reel' : 'inbox.direct.content.shared_post';
+        return sharedPostPreviewKey(content);
     }
 
-    if (content?.type === 'story_reply' || content?.type === 'story_mention') {
+    if (content && STORY_CONTENT_TYPES.includes(content.type)) {
         return `inbox.direct.content.${content.type}`;
     }
 
@@ -507,13 +612,18 @@ export const directMessagePreviewKey = (message: InboxMessage, platform: string)
 /** Pages and business profiles have a name, not a handle, so they show no @. */
 const NAMED_PLATFORMS: string[] = [Platform.Facebook, Platform.GoogleBusiness];
 
-/** How a banner names a channel: its @handle, or the name of a page or business profile. */
-export const inboxChannelName = (channel: InboxChannel): string =>
-    NAMED_PLATFORMS.includes(channel.platform)
-        ? channel.display_name || channel.username
-        : `@${channel.username}`;
+export const inboxChannelName = (channel: InboxChannel): string => {
+    if (!NAMED_PLATFORMS.includes(channel.platform)) {
+        return `@${channel.username}`;
+    }
 
-/** Whether a channel has anything a tab lists: every channel has comments or reviews, not every one has mentions or messages. */
+    if (filled(channel.display_name)) {
+        return channel.display_name;
+    }
+
+    return channel.username;
+};
+
 export const channelShowsInTab = (channel: InboxChannel, tab: InboxTab): boolean => {
     if (tab === 'mentions') {
         return channel.supports_mentions;
@@ -533,7 +643,6 @@ const KIND_TABS: Record<InboxConversationKind, InboxTab> = {
     direct_message: 'messages',
 };
 
-/** The kind of the channel whose sync stopped for what a tab lists, if one did. */
 export const syncErrorInTab = (channel: InboxChannel, tab: InboxTab): InboxSyncError | null => {
     if (!channelShowsInTab(channel, tab)) {
         return null;

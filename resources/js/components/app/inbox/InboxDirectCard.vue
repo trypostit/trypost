@@ -8,6 +8,7 @@ import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import { directMessagePreviewKey, isOnlyLink } from '@/lib/app/inbox';
+import { blank, filled } from '@/lib/helpers';
 import type { InboxConversation } from '@/types/app/inbox';
 
 const props = defineProps<{
@@ -23,12 +24,19 @@ const { avatarSrc } = useAvatarFallback();
 
 const platform = computed(() => props.conversation.channel.platform ?? '');
 
-const participantName = computed(
-    () =>
-        props.conversation.participant.name ||
-        props.conversation.participant.username ||
-        getPlatformLabel(platform.value),
-);
+const participantName = computed((): string => {
+    const participant = props.conversation.participant;
+
+    if (filled(participant.name)) {
+        return participant.name;
+    }
+
+    if (filled(participant.username)) {
+        return participant.username;
+    }
+
+    return getPlatformLabel(platform.value);
+});
 
 const isAnswered = computed(() => props.conversation.open_count === 0);
 
@@ -40,16 +48,64 @@ const isOwnLastMessage = computed(() => lastMessage.value?.direction === 'outbou
 const previewBody = computed(() => {
     const message = lastMessage.value;
 
-    if (!message?.body || message.removed_at || isOnlyLink(message.body)) {
+    if (!message || blank(message.body) || message.removed_at || isOnlyLink(message.body)) {
         return null;
     }
 
     return message.body;
 });
 
-const previewKey = computed(() =>
-    lastMessage.value ? directMessagePreviewKey(lastMessage.value, platform.value) : 'inbox.direct.attachment',
-);
+const previewKey = computed((): string => {
+    if (lastMessage.value) {
+        return directMessagePreviewKey(lastMessage.value, props.conversation.channel.platform);
+    }
+
+    return 'inbox.direct.attachment';
+});
+
+const cardClass = computed((): string => {
+    if (props.selected) {
+        return 'border-primary-text';
+    }
+
+    return 'border-border hover:border-border-strong';
+});
+
+const ariaCurrent = computed((): 'true' | undefined => {
+    if (props.selected) {
+        return 'true';
+    }
+
+    return undefined;
+});
+
+const textClass = computed((): string => {
+    if (isAnswered.value) {
+        return 'text-muted-foreground';
+    }
+
+    return 'text-foreground';
+});
+
+const countClass = computed((): string => {
+    if (props.selected) {
+        return 'bg-primary-subtle text-primary-text';
+    }
+
+    return 'bg-secondary text-foreground';
+});
+
+type Translate = (key: string, replacements?: Record<string, string>) => string;
+
+const previewText = (translate: Translate): string => {
+    const text = previewBody.value ?? translate(previewKey.value);
+
+    if (isOwnLastMessage.value) {
+        return translate('inbox.direct.you', { text });
+    }
+
+    return text;
+};
 
 const selectCard = (): void => {
     emit('select', props.conversation);
@@ -60,8 +116,8 @@ const selectCard = (): void => {
     <button
         type="button"
         class="flex w-full flex-col gap-2 rounded-lg border bg-card px-3 py-2 text-start transition-control focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-        :class="selected ? 'border-primary-text' : 'border-border hover:border-border-strong'"
-        :aria-current="selected ? 'true' : undefined"
+        :class="cardClass"
+        :aria-current="ariaCurrent"
         :data-testid="`inbox-dm-card-${conversation.id}`"
         @click="selectCard"
     >
@@ -71,11 +127,11 @@ const selectCard = (): void => {
                 :platform="platform"
                 :size="16"
                 class="rounded-md"
-                :class="isAnswered ? 'opacity-60 grayscale' : ''"
+                :class="{ 'opacity-60 grayscale': isAnswered }"
             />
             <span
                 class="truncate text-xs leading-3 font-medium max-md:text-sm max-md:leading-[14px]"
-                :class="isAnswered ? 'text-muted-foreground' : 'text-foreground'"
+                :class="textClass"
                 >{{ conversation.channel.username }}</span
             >
         </span>
@@ -89,13 +145,13 @@ const selectCard = (): void => {
                 :badge="false"
                 :reserve-space="false"
                 ring="card"
-                :class="isAnswered ? 'opacity-60' : ''"
+                :class="{ 'opacity-60': isAnswered }"
             />
             <span class="flex min-w-0 flex-1 flex-col">
                 <span class="flex min-w-0 items-center gap-2">
                     <span
                         class="min-w-0 flex-1 truncate text-sm leading-[21px] font-semibold max-md:text-base max-md:leading-6"
-                        :class="isAnswered ? 'text-muted-foreground' : 'text-foreground'"
+                        :class="textClass"
                         data-testid="inbox-dm-card-name"
                         >{{ participantName }}</span
                     >
@@ -110,11 +166,7 @@ const selectCard = (): void => {
                         class="min-w-0 flex-1 truncate text-sm leading-[21px] text-muted-foreground max-md:text-base max-md:leading-6"
                         data-testid="inbox-dm-card-preview"
                     >
-                        <template v-if="lastMessage">{{
-                            isOwnLastMessage
-                                ? $t('inbox.direct.you', { text: previewBody ?? $t(previewKey) })
-                                : (previewBody ?? $t(previewKey))
-                        }}</template>
+                        <template v-if="lastMessage">{{ previewText($t) }}</template>
                     </span>
                     <IconCheck
                         v-if="isAnswered"
@@ -125,7 +177,7 @@ const selectCard = (): void => {
                     <span
                         v-else
                         class="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full px-1 text-xs font-medium tabular-nums max-md:text-sm"
-                        :class="selected ? 'bg-primary-subtle text-primary-text' : 'bg-secondary text-foreground'"
+                        :class="countClass"
                         :aria-label="
                             $tChoice('inbox.direct.open_count', conversation.open_count, {
                                 count: String(conversation.open_count),

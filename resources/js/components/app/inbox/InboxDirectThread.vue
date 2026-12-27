@@ -22,8 +22,9 @@ import { useInboxResolutions } from '@/composables/app/inbox/useInboxResolutions
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import dayjs from '@/dayjs';
+import { byCreatedAt } from '@/lib/app/inbox';
 import { safeHref } from '@/lib/app/safeHref';
-import { filled } from '@/lib/helpers';
+import { blank, filled } from '@/lib/helpers';
 import type { InboxChannel, InboxConversation, InboxMessage } from '@/types/app/inbox';
 
 const props = defineProps<{
@@ -48,35 +49,58 @@ const platform = computed(() => props.conversation.channel.platform ?? '');
 const networkLabel = computed(() => getPlatformLabel(platform.value));
 const subjectUrl = computed(() => safeHref(props.conversation.subject.url));
 
-const participantName = computed(
-    () => props.conversation.participant.name || props.conversation.participant.username || networkLabel.value,
-);
+const participantName = computed((): string => {
+    const participant = props.conversation.participant;
 
-const ourChannel = computed(() => {
+    if (filled(participant.name)) {
+        return participant.name;
+    }
+
+    if (filled(participant.username)) {
+        return participant.username;
+    }
+
+    return networkLabel.value;
+});
+
+const ourChannel = computed((): string | null => {
     if (!props.channel) {
         return '';
     }
 
-    return props.channel.username ? `@${props.channel.username}` : props.channel.display_name;
+    if (filled(props.channel.username)) {
+        return `@${props.channel.username}`;
+    }
+
+    return props.channel.display_name;
 });
 
-const person = computed(() =>
-    props.conversation.participant.username ? `@${props.conversation.participant.username}` : participantName.value,
-);
+const person = computed((): string => {
+    if (filled(props.conversation.participant.username)) {
+        return `@${props.conversation.participant.username}`;
+    }
+
+    return participantName.value;
+});
 
 /** The server pages newest first; the thread reads oldest first. */
 const ordered = computed(() =>
-    [...props.messages].sort(
-        (a, b) =>
-            (a.platform_created_at ?? '').localeCompare(b.platform_created_at ?? '') || a.id.localeCompare(b.id),
-    ),
+    [...props.messages].sort((a, b) => byCreatedAt(a, b) || a.id.localeCompare(b.id)),
 );
+
+const messageDay = (message: InboxMessage): string => {
+    if (filled(message.platform_created_at)) {
+        return date.formatDate(message.platform_created_at);
+    }
+
+    return '';
+};
 
 const days = computed(() => {
     const groups: { day: string; label: string; messages: InboxMessage[] }[] = [];
 
     ordered.value.forEach((message) => {
-        const day = message.platform_created_at ? date.formatDate(message.platform_created_at) : '';
+        const day = messageDay(message);
         const last = groups[groups.length - 1];
 
         if (last && last.day === day) {
@@ -102,9 +126,39 @@ const resolvedInbound = computed<InboxMessage | undefined>(() => {
     return undefined;
 });
 
-const isResolved = computed(() => props.conversation.open_count === 0 && Boolean(resolvedInbound.value));
+const isResolved = computed((): boolean => {
+    if (props.conversation.open_count !== 0) {
+        return false;
+    }
 
-const resolveKey = computed(() => (resolvedInbound.value ? resolvedInbound.value.id : 'bulk-conversation'));
+    return filled(resolvedInbound.value);
+});
+
+const resolveKey = computed((): string => {
+    if (resolvedInbound.value) {
+        return resolvedInbound.value.id;
+    }
+
+    return 'bulk-conversation';
+});
+
+const resolveLabelKey = computed((): string => {
+    if (isResolved.value) {
+        return 'inbox.direct.unresolve';
+    }
+
+    return 'inbox.direct.resolve';
+});
+
+const resolveButtonKey = computed((): string => {
+    if (isResolved.value) {
+        return 'inbox.comment.resolved';
+    }
+
+    return 'inbox.comment.resolve';
+});
+
+const resolvedAttribute = computed((): string => String(isResolved.value));
 
 const toggleResolve = (): void => {
     if (isResolved.value && resolvedInbound.value) {
@@ -119,19 +173,51 @@ const toggleResolve = (): void => {
 /** Closed means the network's time to answer ran out (or the person never wrote); unavailable means the channel cannot send messages at all. */
 const windowState = computed<'none' | 'open' | 'closed' | 'unavailable'>(() => {
     if (props.conversation.can_send_message) {
-        return props.conversation.reply_window_ends_at ? 'open' : 'none';
+        return openWindowState.value;
     }
 
-    return props.channel?.is_connected && props.channel.supports_direct_messages && props.channel.has_direct_message_access
-        ? 'closed'
-        : 'unavailable';
+    if (channelCanSendMessages.value) {
+        return 'closed';
+    }
+
+    return 'unavailable';
 });
 
-const windowHours = computed(() =>
-    props.conversation.last_inbound_at && props.conversation.reply_window_ends_at
-        ? Math.round(dayjs(props.conversation.reply_window_ends_at).diff(dayjs(props.conversation.last_inbound_at), 'hour'))
-        : 24,
-);
+const openWindowState = computed((): 'open' | 'none' => {
+    if (filled(props.conversation.reply_window_ends_at)) {
+        return 'open';
+    }
+
+    return 'none';
+});
+
+const channelCanSendMessages = computed((): boolean => {
+    if (!props.channel?.is_connected) {
+        return false;
+    }
+
+    if (!props.channel.supports_direct_messages) {
+        return false;
+    }
+
+    return props.channel.has_direct_message_access;
+});
+
+const isWindowClosed = computed(() => windowState.value === 'closed');
+const isWindowOpen = computed(() => windowState.value === 'open');
+const showsComposer = computed(() => windowState.value !== 'unavailable');
+
+const DEFAULT_WINDOW_HOURS = 24;
+
+const windowHours = computed((): number => {
+    const { last_inbound_at: lastInboundAt, reply_window_ends_at: endsAt } = props.conversation;
+
+    if (blank(lastInboundAt) || blank(endsAt)) {
+        return DEFAULT_WINDOW_HOURS;
+    }
+
+    return Math.round(dayjs(endsAt).diff(dayjs(lastInboundAt), 'hour'));
+});
 
 const canRetryMessage = (message: InboxMessage): boolean => {
     if (!props.canReply) {
@@ -153,10 +239,16 @@ const goBack = (): void => {
     emit('back');
 };
 
+const NEAR_BOTTOM_PX = 80;
+
 const isNearBottom = (): boolean => {
     const element = scroller.value;
 
-    return !element || element.scrollHeight - element.scrollTop - element.clientHeight < 80;
+    if (!element) {
+        return true;
+    }
+
+    return element.scrollHeight - element.scrollTop - element.clientHeight < NEAR_BOTTOM_PX;
 };
 
 /**
@@ -230,23 +322,21 @@ onMounted(scrollToBottom);
             <div class="flex shrink-0 items-center gap-1">
                 <InboxTooltip
                     v-if="canReply"
-                    :label="isResolved ? $t('inbox.direct.unresolve') : $t('inbox.direct.resolve')"
+                    :label="$t(resolveLabelKey)"
                 >
                     <Button
                         variant="outline"
                         class="max-md:size-9 max-md:px-0"
-                        :class="isResolved ? 'text-success-text' : ''"
+                        :class="{ 'text-success-text': isResolved }"
                         :loading="isPending(resolveKey)"
-                        :aria-label="isResolved ? $t('inbox.direct.unresolve') : $t('inbox.direct.resolve')"
-                        :data-resolved="isResolved ? 'true' : 'false'"
+                        :aria-label="$t(resolveLabelKey)"
+                        :data-resolved="resolvedAttribute"
                         data-testid="inbox-dm-resolve"
                         @click="toggleResolve"
                     >
                         <IconCircleCheckFilled v-if="isResolved" class="size-4" />
                         <IconCircleCheck v-else class="size-4 text-muted-foreground" />
-                        <span class="max-md:sr-only">{{
-                            isResolved ? $t('inbox.comment.resolved') : $t('inbox.comment.resolve')
-                        }}</span>
+                        <span class="max-md:sr-only">{{ $t(resolveButtonKey) }}</span>
                     </Button>
                 </InboxTooltip>
                 <InboxTooltip v-if="subjectUrl" :label="$t('inbox.comment.open_on', { network: networkLabel })">
@@ -289,7 +379,7 @@ onMounted(scrollToBottom);
                             v-for="message in group.messages"
                             :key="message.id"
                             :message="message"
-                            :platform="platform"
+                            :platform="conversation.channel.platform"
                             :participant-name="participantName"
                             :can-retry="canRetryMessage(message)"
                             :retrying="isSending(message.id)"
@@ -310,7 +400,7 @@ onMounted(scrollToBottom);
             data-testid="inbox-dm-composer-bar"
         >
             <div
-                v-if="windowState === 'closed'"
+                v-if="isWindowClosed"
                 class="flex flex-col gap-1"
                 data-testid="inbox-dm-window"
                 data-state="closed"
@@ -327,9 +417,9 @@ onMounted(scrollToBottom);
                     }}
                 </p>
             </div>
-            <template v-else-if="windowState !== 'unavailable'">
+            <template v-else-if="showsComposer">
                 <InboxTooltip
-                    v-if="windowState === 'open'"
+                    v-if="isWindowOpen"
                     :label="
                         $t('inbox.direct.window_tooltip', {
                             network: networkLabel,

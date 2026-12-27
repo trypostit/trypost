@@ -10,12 +10,14 @@ import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import { hasSharedPreview, isSharedReel, isUnavailableMessage, unavailableMessageKeys } from '@/lib/app/inbox';
 import { safeHref } from '@/lib/app/safeHref';
+import { blank, filled } from '@/lib/helpers';
 import { isImage, isVideo } from '@/lib/mediaType';
-import type { InboxMessage } from '@/types/app/inbox';
+import type { InboxDirectContent, InboxMediaItem, InboxMessage } from '@/types/app/inbox';
+import type { PlatformValue } from '@/types/platform';
 
 const props = defineProps<{
     message: InboxMessage;
-    platform: string;
+    platform: PlatformValue | null;
     participantName: string;
     canRetry: boolean;
     retrying: boolean;
@@ -28,6 +30,7 @@ const emit = defineEmits<{
 
 const { avatarSrc } = useAvatarFallback();
 
+const platformName = computed((): string => props.platform ?? '');
 const isOutbound = computed(() => props.message.direction === 'outbound');
 const isSending = computed(() => props.message.delivery_status === 'sending');
 const isFailed = computed(() => props.message.delivery_status === 'failed');
@@ -35,27 +38,82 @@ const isRemoved = computed(() => Boolean(props.message.removed_at));
 const media = computed(() => props.message.media ?? []);
 const content = computed(() => props.message.content ?? null);
 const unavailableKeys = computed(() => unavailableMessageKeys(props.platform));
-const sharedPost = computed(() =>
-    content.value?.type === 'shared_post' && (hasSharedPreview(content.value) || content.value.url) ? content.value : null,
-);
+const STORY_CONTENT_TYPES = ['story_reply', 'story_mention'];
+
+const sharedPost = computed((): InboxDirectContent | null => {
+    if (content.value?.type !== 'shared_post') {
+        return null;
+    }
+
+    if (hasSharedPreview(content.value)) {
+        return content.value;
+    }
+
+    if (filled(content.value.url)) {
+        return content.value;
+    }
+
+    return null;
+});
 const sharedPostUrl = computed(() => safeHref(sharedPost.value?.url));
-const isReel = computed(() => (sharedPost.value ? isSharedReel(sharedPost.value) : false));
+const isReel = computed((): boolean => {
+    if (!sharedPost.value) {
+        return false;
+    }
+
+    return isSharedReel(sharedPost.value);
+});
 const isVideoThumbnail = computed(() => isVideo({ type: sharedPost.value?.thumbnail_type }));
-const story = computed(() =>
-    content.value?.type === 'story_reply' || content.value?.type === 'story_mention' ? content.value : null,
-);
+const story = computed((): InboxDirectContent | null => {
+    if (content.value && STORY_CONTENT_TYPES.includes(content.value.type)) {
+        return content.value;
+    }
+
+    return null;
+});
 const storyUrl = computed(() => safeHref(story.value?.url));
-const attachment = computed(() => (content.value?.type === 'attachment' ? content.value : null));
+const attachment = computed((): InboxDirectContent | null => {
+    if (content.value?.type === 'attachment') {
+        return content.value;
+    }
+
+    return null;
+});
 const attachmentUrl = computed(() => safeHref(attachment.value?.url));
 const visuals = computed(() => media.value.filter((item) => isImage(item) || isVideo(item)));
 const hasThumbnailFailed = ref(false);
-const sharedVisual = computed(() =>
-    sharedPost.value?.thumbnail_url && !hasThumbnailFailed.value
-        ? { type: isVideoThumbnail.value ? ('video' as const) : ('image' as const), url: sharedPost.value.thumbnail_url, thumbnail_url: null }
-        : null,
-);
-const hasSharedPostText = computed(() => Boolean(sharedPost.value?.title || sharedPostUrl.value || !sharedVisual.value));
-const lightboxItems = computed(() => (sharedVisual.value ? [...visuals.value, sharedVisual.value] : visuals.value));
+const sharedVisualType = computed((): 'video' | 'image' => {
+    if (isVideoThumbnail.value) {
+        return 'video';
+    }
+
+    return 'image';
+});
+const sharedVisual = computed(() => {
+    if (!sharedPost.value?.thumbnail_url || hasThumbnailFailed.value) {
+        return null;
+    }
+
+    return { type: sharedVisualType.value, url: sharedPost.value.thumbnail_url, thumbnail_url: null };
+});
+const hasSharedPostText = computed((): boolean => {
+    if (filled(sharedPost.value?.title)) {
+        return true;
+    }
+
+    if (filled(sharedPostUrl.value)) {
+        return true;
+    }
+
+    return !sharedVisual.value;
+});
+const lightboxItems = computed(() => {
+    if (sharedVisual.value) {
+        return [...visuals.value, sharedVisual.value];
+    }
+
+    return visuals.value;
+});
 const isLightboxOpen = ref(false);
 const lightboxIndex = ref(0);
 
@@ -68,7 +126,104 @@ const openSharedVisual = (): void => {
     openLightbox(visuals.value.length);
 };
 const isUnavailable = computed(() => isUnavailableMessage(props.message));
-const isCardOnly = computed(() => Boolean(sharedPost.value) && !props.message.body && media.value.length === 0);
+const hasBody = computed(() => filled(props.message.body));
+const isCardOnly = computed((): boolean => {
+    if (!sharedPost.value || hasBody.value) {
+        return false;
+    }
+
+    return blank(media.value);
+});
+const hasVisuals = computed(() => filled(visuals.value));
+const showsMediaPending = computed((): boolean => {
+    if (!props.message.media_pending) {
+        return false;
+    }
+
+    return !hasVisuals.value;
+});
+const sharedPostKind = computed((): string => {
+    if (isReel.value) {
+        return 'reel';
+    }
+
+    return 'post';
+});
+const sharedPostLabelKey = computed((): string => {
+    if (isReel.value) {
+        return 'inbox.direct.content.shared_reel';
+    }
+
+    return 'inbox.direct.content.shared_post';
+});
+const storyTestId = computed((): string => `inbox-dm-${story.value?.type.replace('_', '-')}`);
+const attachmentTag = computed((): string => {
+    if (attachmentUrl.value) {
+        return 'a';
+    }
+
+    return 'span';
+});
+const attachmentTarget = computed((): string | undefined => {
+    if (attachmentUrl.value) {
+        return '_blank';
+    }
+
+    return undefined;
+});
+const attachmentRel = computed((): string | undefined => {
+    if (attachmentUrl.value) {
+        return 'noopener noreferrer';
+    }
+
+    return undefined;
+});
+const sentByName = computed((): string | null => {
+    if (!isOutbound.value) {
+        return null;
+    }
+
+    return props.message.sent_by?.name ?? null;
+});
+const rowClass = computed(() => ({ 'flex-row-reverse': isOutbound.value, 'opacity-60': isSending.value }));
+const columnClass = computed((): string => {
+    if (isOutbound.value) {
+        return 'items-end';
+    }
+
+    return 'items-start';
+});
+const reactionsClass = computed((): string => {
+    if (isOutbound.value) {
+        return 'me-2';
+    }
+
+    return 'ms-2';
+});
+const hasReactions = computed(() => filled(reactions.value));
+const hasLightbox = computed(() => filled(lightboxItems.value));
+
+type Translate = (key: string, replacements?: Record<string, string>) => string;
+
+const attachmentLabel = (translate: Translate): string => {
+    if (filled(attachment.value?.title)) {
+        return attachment.value.title;
+    }
+
+    return translate('inbox.direct.content.open_attachment');
+};
+
+const failedReason = (translate: Translate): string => {
+    if (filled(props.retryError)) {
+        return props.retryError;
+    }
+
+    if (filled(props.message.delivery_error)) {
+        return props.message.delivery_error;
+    }
+
+    return translate('inbox.direct.failed', { network: getPlatformLabel(platformName.value) });
+};
 const reactions = computed(() =>
     Object.entries(
         (props.message.reactions ?? []).reduce<Record<string, number>>(
@@ -87,8 +242,30 @@ const bubbleClass = computed(() => {
         return 'bg-secondary px-3 py-2 text-foreground';
     }
 
-    return isOutbound.value ? 'bg-primary-subtle px-3 py-2 text-foreground' : 'bg-secondary px-3 py-2 text-foreground';
+    if (isOutbound.value) {
+        return 'bg-primary-subtle px-3 py-2 text-foreground';
+    }
+
+    return 'bg-secondary px-3 py-2 text-foreground';
 });
+
+const showsVisualImage = (item: InboxMediaItem): boolean => {
+    if (isImage(item)) {
+        return true;
+    }
+
+    return filled(item.thumbnail_url);
+};
+
+const visualSource = (item: InboxMediaItem): string => {
+    if (filled(item.thumbnail_url)) {
+        return item.thumbnail_url;
+    }
+
+    return item.url;
+};
+
+const showsReactionCount = (reaction: { count: number }): boolean => reaction.count > 1;
 
 const hideThumbnail = (): void => {
     hasThumbnailFailed.value = true;
@@ -102,7 +279,7 @@ const retryMessage = (): void => {
 <template>
     <div
         class="flex min-w-0 gap-2"
-        :class="[isOutbound ? 'flex-row-reverse' : '', isSending ? 'opacity-60' : '']"
+        :class="rowClass"
         data-testid="inbox-dm-message"
         :data-direction="message.direction ?? undefined"
         :data-status="message.delivery_status ?? undefined"
@@ -110,7 +287,7 @@ const retryMessage = (): void => {
     >
         <ChannelAvatar
             v-if="!isOutbound"
-            :platform="platform"
+            :platform="platformName"
             :name="participantName"
             :src="avatarSrc(message.author.avatar_url)"
             :size="32"
@@ -119,7 +296,7 @@ const retryMessage = (): void => {
             ring="card"
             class="shrink-0 self-end"
         />
-        <div class="flex max-w-[70%] min-w-0 flex-col gap-1 max-md:max-w-[80%]" :class="isOutbound ? 'items-end' : 'items-start'">
+        <div class="flex max-w-[70%] min-w-0 flex-col gap-1 max-md:max-w-[80%]" :class="columnClass">
             <div
                 class="min-w-0 rounded-lg text-sm leading-[21px] break-words whitespace-pre-line max-md:text-base max-md:leading-6"
                 :class="bubbleClass"
@@ -135,9 +312,9 @@ const retryMessage = (): void => {
                     <span
                         v-if="sharedPost"
                         class="flex w-60 max-w-full flex-col overflow-hidden rounded-lg border border-border bg-card whitespace-normal"
-                        :class="[isCardOnly ? '' : 'mb-1', hasSharedPostText ? 'pb-2' : '']"
+                        :class="{ 'mb-1': !isCardOnly, 'pb-2': hasSharedPostText }"
                         data-testid="inbox-dm-shared-post"
-                        :data-share-kind="isReel ? 'reel' : 'post'"
+                        :data-share-kind="sharedPostKind"
                     >
                         <button
                             v-if="sharedVisual"
@@ -177,7 +354,7 @@ const retryMessage = (): void => {
                             sharedPost.title
                         }}</span>
                         <span v-else-if="!sharedVisual" class="px-3 pt-2 text-sm leading-[21px] text-muted-foreground">{{
-                            $t(isReel ? 'inbox.direct.content.shared_reel' : 'inbox.direct.content.shared_post')
+                            $t(sharedPostLabelKey)
                         }}</span>
                         <a
                             v-if="sharedPostUrl"
@@ -188,14 +365,14 @@ const retryMessage = (): void => {
                             data-testid="inbox-dm-shared-post-link"
                         >
                             <IconExternalLink class="size-3.5 shrink-0" />
-                            {{ $t('inbox.comment.open_on', { network: getPlatformLabel(platform) }) }}
+                            {{ $t('inbox.comment.open_on', { network: getPlatformLabel(platformName) }) }}
                         </a>
                     </span>
                     <span
                         v-if="story"
                         class="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs leading-[18px] text-muted-foreground"
-                        :class="message.body ? 'mb-1' : ''"
-                        :data-testid="`inbox-dm-${story.type.replace('_', '-')}`"
+                        :class="{ 'mb-1': hasBody }"
+                        :data-testid="storyTestId"
                     >
                         <span class="flex items-center gap-1">
                             <IconHistory v-if="story.type === 'story_reply'" class="size-3.5 shrink-0" />
@@ -212,27 +389,27 @@ const retryMessage = (): void => {
                         >
                     </span>
                     <component
-                        :is="attachmentUrl ? 'a' : 'span'"
+                        :is="attachmentTag"
                         v-if="attachment"
                         :href="attachmentUrl"
-                        :target="attachmentUrl ? '_blank' : undefined"
-                        :rel="attachmentUrl ? 'noopener noreferrer' : undefined"
+                        :target="attachmentTarget"
+                        :rel="attachmentRel"
                         class="flex items-center gap-1.5 text-primary-text hover:underline"
                         data-testid="inbox-dm-attachment"
                     >
                         <IconPaperclip class="size-4 shrink-0" />
-                        {{ attachment.title || $t('inbox.direct.content.open_attachment') }}
+                        {{ attachmentLabel($t) }}
                     </component>
-                    <span v-if="message.body" :class="story ? 'block' : ''">{{ message.body }}</span>
+                    <span v-if="hasBody" :class="{ block: story }">{{ message.body }}</span>
                     <span
-                        v-if="message.media_pending && !visuals.length"
+                        v-if="showsMediaPending"
                         class="mt-1 block size-40 animate-pulse rounded-lg bg-muted"
-                        :class="message.body ? 'pt-1' : ''"
+                        :class="{ 'pt-1': hasBody }"
                         role="status"
                         :aria-label="$t('common.loading')"
                         data-testid="inbox-dm-media-pending"
                     />
-                    <span v-if="visuals.length" class="mt-1 flex flex-wrap gap-2" :class="message.body ? 'pt-1' : ''">
+                    <span v-if="hasVisuals" class="mt-1 flex flex-wrap gap-2" :class="{ 'pt-1': hasBody }">
                         <button
                             v-for="(item, index) in visuals"
                             :key="`${index}-${item.url}`"
@@ -243,8 +420,8 @@ const retryMessage = (): void => {
                             @click="openLightbox(index)"
                         >
                             <img
-                                v-if="isImage(item) || item.thumbnail_url"
-                                :src="item.thumbnail_url ?? item.url"
+                                v-if="showsVisualImage(item)"
+                                :src="visualSource(item)"
                                 alt=""
                                 class="size-full object-cover"
                                 data-testid="inbox-dm-media-image"
@@ -256,14 +433,14 @@ const retryMessage = (): void => {
                 </template>
             </div>
             <span
-                v-if="reactions.length"
+                v-if="hasReactions"
                 class="-mt-2 flex items-center gap-1 rounded-full border border-border bg-card px-1.5 text-sm leading-6"
-                :class="isOutbound ? 'me-2' : 'ms-2'"
+                :class="reactionsClass"
                 data-testid="inbox-dm-reactions"
             >
                 <span v-for="reaction in reactions" :key="reaction.emoji" class="flex items-center gap-0.5">
                     {{ reaction.emoji }}
-                    <span v-if="reaction.count > 1" class="text-xs text-muted-foreground tabular-nums">{{
+                    <span v-if="showsReactionCount(reaction)" class="text-xs text-muted-foreground tabular-nums">{{
                         reaction.count
                     }}</span>
                 </span>
@@ -278,18 +455,14 @@ const retryMessage = (): void => {
                 <time v-if="message.platform_created_at" :datetime="message.platform_created_at" data-testid="inbox-dm-time">{{
                     date.formatTime(message.platform_created_at)
                 }}</time>
-                <span v-if="isOutbound && message.sent_by">· {{ $t('inbox.direct.sent_by', { name: message.sent_by.name }) }}</span>
+                <span v-if="sentByName">· {{ $t('inbox.direct.sent_by', { name: sentByName }) }}</span>
             </span>
             <div
                 v-if="isFailed"
                 class="flex flex-wrap items-center gap-2 text-xs leading-[18px] text-destructive-text"
                 data-testid="inbox-dm-failed"
             >
-                <span data-testid="inbox-dm-failed-reason">{{
-                    retryError ||
-                    message.delivery_error ||
-                    $t('inbox.direct.failed', { network: getPlatformLabel(platform) })
-                }}</span>
+                <span data-testid="inbox-dm-failed-reason">{{ failedReason($t) }}</span>
                 <Button
                     v-if="canRetry"
                     variant="outline"
@@ -303,7 +476,7 @@ const retryMessage = (): void => {
             </div>
         </div>
         <MediaLightbox
-            v-if="lightboxItems.length"
+            v-if="hasLightbox"
             v-model:open="isLightboxOpen"
             :items="lightboxItems"
             :start-index="lightboxIndex"
