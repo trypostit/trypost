@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Inbox\UpsertInboxMessage;
 use App\Mcp\Servers\TryPostServer;
+use App\Mcp\Tools\Inbox\GetInboxConversationTool;
 use App\Mcp\Tools\Inbox\ListInboxConversationsTool;
 use App\Mcp\Tools\Inbox\SendInboxDirectMessageTool;
 use App\Models\InboxConversation;
@@ -65,4 +66,21 @@ test('the list tool reads the Messages tab', function () {
                 ->where('last_message.body', 'Hi there')
                 ->etc())
             ->etc());
+});
+
+test('the conversation tool returns a DM with its resolved state, whether a message can be sent and its messages', function () {
+    TryPostServer::actingAs($this->user)->tool(GetInboxConversationTool::class, ['conversation_id' => $this->dm->id])
+        ->assertOk()
+        ->assertStructuredContent(fn (AssertableJson $json) => $json
+            ->where('id', $this->dm->id)
+            ->where('resolved', false)
+            ->where('can_send_message', true)
+            ->where('total', 1)
+            ->where('messages.0.id', $this->dm->messages()->sole()->id)
+            ->etc());
+
+    InboxMessage::query()->update(['resolved_at' => now()]);
+
+    TryPostServer::actingAs($this->user)->tool(GetInboxConversationTool::class, ['conversation_id' => $this->dm->id])
+        ->assertStructuredContent(fn (AssertableJson $json) => $json->where('resolved', true)->etc());
 });
