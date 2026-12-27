@@ -11,7 +11,7 @@ use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\MessageLimit;
 use App\Dto\Inbox\PollResult;
 use App\Dto\Inbox\ResumableCursor;
-use App\Dto\Inbox\SentReply;
+use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
@@ -351,7 +351,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             ->implode('&');
     }
 
-    public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentReply
+    public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage
     {
         $this->refreshSession($account);
 
@@ -363,7 +363,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             ['uri' => $conversation->platform_conversation_id, 'cid' => (string) data_get($conversation->meta, 'cid')],
         );
 
-        return new SentReply(
+        return new SentMessage(
             platformMessageId: $sent['uri'],
             platformUrl: $sent['url'],
             platformCreatedAt: CarbonImmutable::now(),
@@ -386,7 +386,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
         return true;
     }
 
-    public function sendDirectMessage(SocialAccount $account, InboxConversation $conversation, string $text): SentReply
+    public function sendDirectMessage(SocialAccount $account, InboxConversation $conversation, string $text): SentMessage
     {
         $this->refreshSession($account);
 
@@ -400,7 +400,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             throw BlueskyPublishException::fromApiResponse($response);
         }
 
-        return new SentReply(
+        return new SentMessage(
             platformMessageId: "chat:{$conversation->platform_conversation_id}:".data_get($response->json(), 'id'),
             platformUrl: null,
             platformCreatedAt: CarbonImmutable::parse((string) data_get($response->json(), 'sentAt', now()->toIso8601String())),

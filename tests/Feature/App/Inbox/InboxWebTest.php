@@ -12,7 +12,7 @@ use App\Enums\Inbox\InboxView;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
-use App\Jobs\Inbox\SendInboxReply;
+use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
@@ -55,7 +55,7 @@ test('the list view renders the messages', function () {
 });
 
 test('every inbox route is a 404 when the module is off', function (string $method, string $name, string $binding, array $payload) {
-    Queue::fake([SendInboxReply::class]);
+    Queue::fake([SendOutboundInboxMessage::class]);
     switchInbox(false);
     $parameters = match ($binding) {
         'conversation' => [$this->conversation],
@@ -72,7 +72,7 @@ test('every inbox route is a 404 when the module is off', function (string $meth
     'conversation' => ['GET', 'app.inbox.conversations.show', 'conversation', []],
     'direct message' => ['POST', 'app.inbox.conversations.messages.store', 'conversation', ['text' => 'hi']],
     'reply' => ['POST', 'app.inbox.replies.store', 'message', ['text' => 'hi']],
-    'retry' => ['POST', 'app.inbox.replies.retry', 'message', []],
+    'retry' => ['POST', 'app.inbox.messages.retry', 'message', []],
     'resolve' => ['POST', 'app.inbox.resolutions.store', '', ['scope' => 'all']],
     'unresolve' => ['DELETE', 'app.inbox.resolutions.destroy', 'message', []],
     'reorder hint' => ['POST', 'app.inbox.reorder-hint.store', '', []],
@@ -95,14 +95,14 @@ test('the inbox badge is not shared with a user who has no workspace yet', funct
 });
 
 test('replying queues the reply and goes back', function () {
-    Queue::fake([SendInboxReply::class]);
+    Queue::fake([SendOutboundInboxMessage::class]);
 
     $this->actingAs($this->user)
         ->from(route('app.inbox.conversations.show', $this->conversation))
         ->post(route('app.inbox.replies.store', $this->comment), ['text' => 'thanks!'])
         ->assertRedirect(route('app.inbox.conversations.show', $this->conversation));
 
-    Queue::assertPushed(SendInboxReply::class);
+    Queue::assertPushed(SendOutboundInboxMessage::class);
 });
 
 test('a reply over the channel limit is refused', function () {
@@ -228,26 +228,26 @@ test('the post view leaves out the replied count', function () {
 });
 
 test('retrying a failed reply on the web sends the same row and goes back', function () {
-    Queue::fake([SendInboxReply::class]);
+    Queue::fake([SendOutboundInboxMessage::class]);
     $failed = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create(['parent_id' => $this->comment->id, 'delivery_status' => DeliveryStatus::Failed]);
 
     $this->actingAs($this->user)
         ->from(route('app.inbox.index'))
-        ->post(route('app.inbox.replies.retry', $failed))
+        ->post(route('app.inbox.messages.retry', $failed))
         ->assertRedirect(route('app.inbox.index'));
 
     expect($failed->fresh()->delivery_status)->toBe(DeliveryStatus::Sending);
-    Queue::assertPushed(SendInboxReply::class);
+    Queue::assertPushed(SendOutboundInboxMessage::class);
 });
 
 test('retrying a reply of another workspace is a 404 on the web', function () {
     $foreign = InboxMessage::factory()->outbound()->create(['delivery_status' => DeliveryStatus::Failed]);
 
-    $this->actingAs($this->user)->post(route('app.inbox.replies.retry', $foreign))->assertNotFound();
+    $this->actingAs($this->user)->post(route('app.inbox.messages.retry', $foreign))->assertNotFound();
 });
 
 test('a reply that did not fail is refused on the web', function () {
-    $this->actingAs($this->user)->post(route('app.inbox.replies.retry', $this->comment))->assertSessionHasErrors('message');
+    $this->actingAs($this->user)->post(route('app.inbox.messages.retry', $this->comment))->assertSessionHasErrors('message');
 });
 
 test('a workspace without an inbox channel gets the first-use state', function () {
@@ -351,7 +351,7 @@ test('a thread resolve without a message is a validation error', function () {
 });
 
 test('replying to our own reply is refused on the web', function () {
-    Queue::fake([SendInboxReply::class]);
+    Queue::fake([SendOutboundInboxMessage::class]);
     $ours = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create(['parent_id' => $this->comment->id]);
 
     $this->actingAs($this->user)
@@ -616,8 +616,8 @@ test('sending from the inbox shares one named limit on the web and the api', fun
     expect(Route::getRoutes()->getByName($route)->gatherMiddleware())->toContain('throttle:inbox-send')
         ->and(RateLimiter::limiter('inbox-send'))->not->toBeNull();
 })->with([
-    'app.inbox.replies.store', 'app.inbox.replies.retry', 'app.inbox.conversations.messages.store',
-    'api.inbox.replies.store', 'api.inbox.replies.retry', 'api.inbox.conversations.messages.store',
+    'app.inbox.replies.store', 'app.inbox.messages.retry', 'app.inbox.conversations.messages.store',
+    'api.inbox.replies.store', 'api.inbox.messages.retry', 'api.inbox.conversations.messages.store',
 ]);
 
 test('filtering by two channels keeps only their conversations, messages and counts', function () {

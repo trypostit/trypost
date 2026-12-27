@@ -7,7 +7,7 @@ namespace App\Actions\Inbox;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Post\Origin;
-use App\Jobs\Inbox\SendInboxReply;
+use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\User;
@@ -35,7 +35,7 @@ class QueueOutboundInboxMessage
             'platform_created_at' => now(),
         ]));
 
-        SendInboxReply::dispatch($message->id)->afterCommit();
+        SendOutboundInboxMessage::dispatch($message->id)->afterCommit();
 
         return $message;
     }

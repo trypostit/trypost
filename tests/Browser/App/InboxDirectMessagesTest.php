@@ -8,7 +8,7 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\SocialAccount\Status;
-use App\Jobs\Inbox\SendInboxReply;
+use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
@@ -51,7 +51,7 @@ test('the Messages tab opens from the tab row and answers a DM', function () {
     waitForState($page, '@inbox-dm-message[data-direction="outbound"]', "element.dataset.status === 'sending'");
     waitForState($page, '@inbox-dm-input', "element.value === ''");
     expect(InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->value('body'))->toBe('Thanks for writing!');
-    Queue::assertPushed(SendInboxReply::class);
+    Queue::assertPushed(SendOutboundInboxMessage::class);
     $page->assertNoJavaScriptErrors();
 });
 
@@ -261,7 +261,7 @@ test('a failed message without a stored reason says it could not be sent and tri
     waitForState($page, "[data-message-id=\"{$failed->id}\"]", "element.dataset.status === 'sending'");
     $page->assertNoJavaScriptErrors();
 
-    Queue::assertPushed(SendInboxReply::class, fn (SendInboxReply $job): bool => $job->messageId === $failed->id);
+    Queue::assertPushed(SendOutboundInboxMessage::class, fn (SendOutboundInboxMessage $job): bool => $job->messageId === $failed->id);
 });
 
 test('the conversation link opens it on the network', function () {

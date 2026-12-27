@@ -7,7 +7,7 @@ namespace App\Dto\Inbox;
 use App\Enums\Inbox\ReviewReplyState;
 use Carbon\CarbonImmutable;
 
-final readonly class SentReply
+final readonly class SentMessage
 {
     /**
      * @param  array<string, mixed>  $meta

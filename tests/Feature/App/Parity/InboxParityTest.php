@@ -7,14 +7,14 @@ use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\SocialAccount\Status;
 use App\Http\Resources\Api\InboxMessageResource;
-use App\Jobs\Inbox\SendInboxReply;
+use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Inbox\GetInboxConversationTool;
 use App\Mcp\Tools\Inbox\ListInboxConversationsTool;
 use App\Mcp\Tools\Inbox\ListInboxMessagesTool;
 use App\Mcp\Tools\Inbox\ReplyToInboxMessageTool;
 use App\Mcp\Tools\Inbox\ResolveInboxMessagesTool;
-use App\Mcp\Tools\Inbox\RetryInboxReplyTool;
+use App\Mcp\Tools\Inbox\RetryInboxMessageTool;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
@@ -26,7 +26,7 @@ beforeEach(function () {
     $account = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id]);
     $this->conversation = InboxConversation::factory()->create(['social_account_id' => $account->id]);
     $this->comment = InboxMessage::factory()->for($this->conversation, 'conversation')->create();
-    Queue::fake([SendInboxReply::class]);
+    Queue::fake([SendOutboundInboxMessage::class]);
 });
 
 test('the reply rules refuse the same text on web, api and mcp', function (string $text) {
@@ -233,15 +233,15 @@ test('retrying a failed reply on a channel whose connection expired is refused o
         'parent_id' => $this->comment->id,
         'root_id' => $this->comment->id,
         'delivery_status' => DeliveryStatus::Failed,
-        'delivery_error' => DeliveryError::ReplyFailed,
+        'delivery_error' => DeliveryError::Failed,
     ]);
     $this->comment->socialAccount->update(['status' => $status]);
     $refusal = __('inbox.errors.channel_disconnected', ['network' => 'Bluesky']);
 
-    $this->actingAs($this->user)->postJson(route('app.inbox.replies.retry', $failed))->assertUnprocessable()->assertJsonValidationErrors(['message' => $refusal]);
+    $this->actingAs($this->user)->postJson(route('app.inbox.messages.retry', $failed))->assertUnprocessable()->assertJsonValidationErrors(['message' => $refusal]);
     auth()->forgetGuards();
-    $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.replies.retry', $failed))->assertUnprocessable()->assertJsonValidationErrors(['message' => $refusal]);
-    TryPostServer::actingAs($this->user)->tool(RetryInboxReplyTool::class, ['message_id' => $failed->id])->assertHasErrors([$refusal]);
+    $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.messages.retry', $failed))->assertUnprocessable()->assertJsonValidationErrors(['message' => $refusal]);
+    TryPostServer::actingAs($this->user)->tool(RetryInboxMessageTool::class, ['message_id' => $failed->id])->assertHasErrors([$refusal]);
 
     expect($failed->fresh()->delivery_status)->toBe(DeliveryStatus::Failed);
     Queue::assertNothingPushed();
@@ -252,11 +252,11 @@ test('a member retrying a reply on a channel whose connection expired is told wh
         'parent_id' => $this->comment->id,
         'root_id' => $this->comment->id,
         'delivery_status' => DeliveryStatus::Failed,
-        'delivery_error' => DeliveryError::ReplyFailed,
+        'delivery_error' => DeliveryError::Failed,
     ]);
     $this->comment->socialAccount->update(['status' => Status::TokenExpired]);
 
-    $this->actingAs(workspaceMember($this->workspace))->postJson(route('app.inbox.replies.retry', $failed))
+    $this->actingAs(workspaceMember($this->workspace))->postJson(route('app.inbox.messages.retry', $failed))
         ->assertUnprocessable()
         ->assertJsonValidationErrors(['message' => __('inbox.errors.channel_disconnected_member', ['network' => 'Bluesky'])]);
 

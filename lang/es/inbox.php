@@ -170,7 +170,7 @@ return [
         'tag_reply_unsupported' => 'Instagram no permite responder a una publicación en la que te etiquetaron. Para responder, ábrela en Instagram.',
         'reply_too_long' => 'Tu respuesta es demasiado larga. Mantenla por debajo de :max caracteres.',
         'reply_too_long_bytes' => 'Tu respuesta es demasiado larga. Mantenla por debajo de :max bytes.',
-        'reply_failed' => 'No se pudo responder en :network. Inténtalo de nuevo.',
+        'delivery_failed' => 'No se pudo responder en :network. Inténtalo de nuevo.',
         'not_retryable' => 'Solo se puede volver a enviar una respuesta que falló.',
         'not_deletable' => 'Solo puedes eliminar respuestas que envió este canal.',
         'delete_failed' => 'No se pudo eliminar esta respuesta en :network. Inténtalo de nuevo.',

@@ -7,7 +7,7 @@ use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Post\Origin;
 use App\Exceptions\Social\MastodonPublishException;
-use App\Jobs\Inbox\SendInboxReply;
+use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
@@ -215,7 +215,7 @@ test('a direct message and a reply are keyed by the message sent, so two identic
     $messages = [$sending(null), $sending(null)];
 
     foreach ($messages as $message) {
-        (new SendInboxReply($message->id))->handle();
+        (new SendOutboundInboxMessage($message->id))->handle();
     }
 
     foreach ($messages as $message) {

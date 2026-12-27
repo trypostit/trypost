@@ -170,7 +170,7 @@ return [
         'tag_reply_unsupported' => 'Instagram nie pozwala odpowiadać na post, w którym oznaczono to konto. Aby odpowiedzieć, otwórz go na Instagramie.',
         'reply_too_long' => 'Odpowiedź jest za długa. Skróć ją do maksymalnie :max znaków.',
         'reply_too_long_bytes' => 'Odpowiedź jest za długa. Skróć ją do maksymalnie :max bajtów.',
-        'reply_failed' => 'Nie udało się odpowiedzieć w :network. Spróbuj ponownie.',
+        'delivery_failed' => 'Nie udało się odpowiedzieć w :network. Spróbuj ponownie.',
         'not_retryable' => 'Ponownie można wysłać tylko odpowiedź, której nie udało się wysłać.',
         'not_deletable' => 'Możesz usuwać tylko odpowiedzi wysłane przez ten kanał.',
         'delete_failed' => 'Nie udało się usunąć tej odpowiedzi w :network. Spróbuj ponownie.',

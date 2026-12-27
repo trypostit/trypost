@@ -10,7 +10,7 @@ use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\MessageLimit;
 use App\Dto\Inbox\PollResult;
-use App\Dto\Inbox\SentReply;
+use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
@@ -1993,9 +1993,9 @@ function fakeDirectMessageDriver(?int $windowHours = 24, int $max = 1000, ReplyL
             return new PollResult([], $cursor);
         }
 
-        public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentReply
+        public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage
         {
-            return new SentReply('reply-'.Str::random(6), null, CarbonImmutable::now());
+            return new SentMessage('reply-'.Str::random(6), null, CarbonImmutable::now());
         }
 
         public function replyLength(SocialAccount $account): int
@@ -2013,11 +2013,11 @@ function fakeDirectMessageDriver(?int $windowHours = 24, int $max = 1000, ReplyL
             return false;
         }
 
-        public function sendDirectMessage(SocialAccount $account, InboxConversation $conversation, string $text): SentReply
+        public function sendDirectMessage(SocialAccount $account, InboxConversation $conversation, string $text): SentMessage
         {
             $this->sent[] = ['conversation' => $conversation->id, 'text' => $text];
 
-            return new SentReply('mid-'.count($this->sent), null, CarbonImmutable::now());
+            return new SentMessage('mid-'.count($this->sent), null, CarbonImmutable::now());
         }
 
         public function directMessageText(InboxConversation $conversation, string $text): string

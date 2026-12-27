@@ -170,7 +170,7 @@ return [
         'tag_reply_unsupported' => 'Instagram doesn\'t let you reply to a post you were tagged in. To answer, open it on Instagram.',
         'reply_too_long' => 'Your reply is too long. Keep it under :max characters.',
         'reply_too_long_bytes' => 'Your reply is too long. Keep it under :max bytes.',
-        'reply_failed' => "Couldn't reply on :network. Try again.",
+        'delivery_failed' => "Couldn't reply on :network. Try again.",
         'not_retryable' => 'Only a reply that failed can be sent again.',
         'not_deletable' => 'You can only delete replies this channel sent.',
         'delete_failed' => 'Couldn\'t delete this reply on :network. Try again.',

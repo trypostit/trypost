@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Inbox\Concerns;
 
 use App\Dto\Inbox\MessageLimit;
-use App\Dto\Inbox\SentReply;
+use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Models\InboxConversation;
 use App\Models\SocialAccount;
@@ -17,7 +17,7 @@ use Carbon\CarbonImmutable;
  */
 trait SendsMetaDirectMessages
 {
-    public function sendDirectMessage(SocialAccount $account, InboxConversation $conversation, string $text): SentReply
+    public function sendDirectMessage(SocialAccount $account, InboxConversation $conversation, string $text): SentMessage
     {
         return app(MetaDirectMessages::class)->forSending()->send($account, $conversation, $text);
     }

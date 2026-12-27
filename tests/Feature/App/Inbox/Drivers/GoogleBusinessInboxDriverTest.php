@@ -12,7 +12,7 @@ use App\Enums\Inbox\ReviewReplyState;
 use App\Enums\SocialAccount\Status;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\GoogleBusinessPublishException;
-use App\Jobs\Inbox\SendInboxReply;
+use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
@@ -362,10 +362,10 @@ test('a reply Google refuses fails and can be sent again', function (int $status
     Exceptions::fake();
     $reply = ReplyToInboxMessage::execute($review, $account->workspace->owner, 'Thanks!');
 
-    (new SendInboxReply($reply->id))->handle();
+    (new SendOutboundInboxMessage($reply->id))->handle();
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
-        ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::ReplyFailed)
+        ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::Failed)
         ->and($reply->fresh()->canRetry())->toBeTrue();
 })->with([
     'review gone' => [404, 'NOT_FOUND'],

@@ -9,7 +9,7 @@ use App\Dto\Inbox\InboxWebhookEvents;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\PollResult;
-use App\Dto\Inbox\SentReply;
+use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
@@ -278,7 +278,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
         );
     }
 
-    public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentReply
+    public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage
     {
         $graph = config('trypost.platforms.threads.graph_api');
         $limit = $this->graphGet($account, "{$graph}/{$account->platform_user_id}/threads_publishing_limit", [
@@ -293,7 +293,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
 
         $published = app(ThreadsPublisher::class)->replyTo($account, $parent->platform_message_id, $text);
 
-        return new SentReply(
+        return new SentMessage(
             platformMessageId: (string) data_get($published, 'id'),
             platformUrl: data_get($published, 'url'),
             platformCreatedAt: CarbonImmutable::now(),

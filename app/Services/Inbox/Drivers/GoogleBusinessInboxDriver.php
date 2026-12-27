@@ -7,7 +7,7 @@ namespace App\Services\Inbox\Drivers;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\PollResult;
-use App\Dto\Inbox\SentReply;
+use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
@@ -79,7 +79,7 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsWithSocialTimeout
         );
     }
 
-    public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentReply
+    public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage
     {
         $review = filled($parent->root_id) ? InboxMessage::query()->findOrFail($parent->root_id) : $parent;
         $name = (string) $review->platform_message_id;
@@ -90,7 +90,7 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsWithSocialTimeout
 
         $updatedAt = data_get($reply, 'updateTime');
 
-        return new SentReply(
+        return new SentMessage(
             platformMessageId: "{$name}/reply",
             platformUrl: $review->platform_url,
             platformCreatedAt: NetworkTime::parseOrNow($updatedAt),

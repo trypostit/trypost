@@ -7,7 +7,7 @@ namespace App\Services\Inbox\Drivers;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\PollResult;
-use App\Dto\Inbox\SentReply;
+use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
@@ -90,7 +90,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
         return new PollResult($messages, $newest ?? $cursor ?? now()->toIso8601String());
     }
 
-    public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentReply
+    public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage
     {
         $this->refreshSession($account);
 
@@ -109,7 +109,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
         $id = (string) $response->json('id');
         $publishedAt = $response->json('snippet.publishedAt');
 
-        return new SentReply(
+        return new SentMessage(
             platformMessageId: $id,
             platformUrl: $this->commentUrl($videoId, $id),
             platformCreatedAt: NetworkTime::parseOrNow($publishedAt),

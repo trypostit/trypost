@@ -29,6 +29,7 @@ use App\Http\Controllers\App\InboxChannelSyncController;
 use App\Http\Controllers\App\InboxConversationController;
 use App\Http\Controllers\App\InboxConversationMessageController;
 use App\Http\Controllers\App\InboxListController;
+use App\Http\Controllers\App\InboxMessageController;
 use App\Http\Controllers\App\InboxReorderHintController;
 use App\Http\Controllers\App\InboxReplyController;
 use App\Http\Controllers\App\InboxResolutionController;
@@ -227,10 +228,10 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
             ->whereUuid('message')
             ->middleware('throttle:inbox-send')
             ->name('app.inbox.replies.store');
-        Route::post('inbox/messages/{message}/retry', [InboxReplyController::class, 'retry'])
+        Route::post('inbox/messages/{message}/retry', [InboxMessageController::class, 'retry'])
             ->whereUuid('message')
             ->middleware('throttle:inbox-send')
-            ->name('app.inbox.replies.retry');
+            ->name('app.inbox.messages.retry');
         Route::delete('inbox/replies/{message}', [InboxReplyController::class, 'destroy'])
             ->whereUuid('message')
             ->middleware('throttle:inbox-send')

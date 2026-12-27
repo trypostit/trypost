@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Mcp\Tools\Inbox;
 
-use App\Actions\Inbox\RetryInboxReply;
+use App\Actions\Inbox\RetryOutboundInboxMessage;
 use App\Http\Resources\Api\InboxMessageResource;
 use App\Mcp\Concerns\AuthorizesMcpTool;
 use App\Mcp\Concerns\RegistersWithInbox;
@@ -24,8 +24,8 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(false)]
 #[IsDestructive(true)]
 #[IsOpenWorld(true)]
-#[Description('Send a failed inbox reply again. Only a reply whose delivery_status is failed can be retried; it goes back to sending and is published on the channel\'s network again. Needs a member who publishes directly.')]
-class RetryInboxReplyTool extends Tool
+#[Description('Send a failed inbox reply or direct message again. Only a message whose delivery_status is failed can be retried; it goes back to sending and is published on the channel\'s network again. Needs a member who publishes directly.')]
+class RetryInboxMessageTool extends Tool
 {
     use AuthorizesMcpTool;
     use RegistersWithInbox;
@@ -56,7 +56,7 @@ class RetryInboxReplyTool extends Tool
         }
 
         try {
-            $retried = RetryInboxReply::execute($message, $request->user());
+            $retried = RetryOutboundInboxMessage::execute($message, $request->user());
         } catch (ValidationException $exception) {
             return Response::error((string) collect($exception->errors())->flatten()->first());
         }

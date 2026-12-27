@@ -6,7 +6,7 @@ use App\Actions\Inbox\RemoveInboxMessages;
 use App\Actions\Inbox\UpsertInboxMessage;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
-use App\Dto\Inbox\SentReply;
+use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
@@ -15,7 +15,7 @@ use App\Enums\Inbox\ReviewReplyState;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\YouTubePublishException;
 use App\Http\Resources\Api\InboxMessageResource;
-use App\Jobs\Inbox\SendInboxReply;
+use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
@@ -128,7 +128,7 @@ test('replacing a review reply keeps one row with the new text', function () {
     ]);
 
     $driver = Mockery::mock(InboxDriver::class);
-    $driver->shouldReceive('reply')->once()->andReturn(new SentReply(
+    $driver->shouldReceive('reply')->once()->andReturn(new SentMessage(
         platformMessageId: 'accounts/1/locations/2/reviews/r1/reply',
         platformUrl: null,
         platformCreatedAt: inboxTime('09:00'),
@@ -138,7 +138,7 @@ test('replacing a review reply keeps one row with the new text', function () {
     $drivers->shouldReceive('for')->andReturn($driver);
     app()->instance(InboxDrivers::class, $drivers);
 
-    (new SendInboxReply($pending->id))->handle();
+    (new SendOutboundInboxMessage($pending->id))->handle();
 
     $outbound = InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->sole();
     expect($outbound->body)->toBe('New reply')
@@ -318,7 +318,7 @@ test('a reply sent again after the old one was removed is visible and answers th
     ]);
 
     $driver = Mockery::mock(InboxDriver::class);
-    $driver->shouldReceive('reply')->once()->andReturn(new SentReply(
+    $driver->shouldReceive('reply')->once()->andReturn(new SentMessage(
         platformMessageId: 'accounts/1/locations/2/reviews/r1/reply',
         platformUrl: null,
         platformCreatedAt: inboxTime('09:00'),
@@ -328,7 +328,7 @@ test('a reply sent again after the old one was removed is visible and answers th
     $drivers->shouldReceive('for')->andReturn($driver);
     app()->instance(InboxDrivers::class, $drivers);
 
-    (new SendInboxReply($pending->id))->handle();
+    (new SendOutboundInboxMessage($pending->id))->handle();
 
     $outbound = InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->sole();
     expect($outbound->removed_at)->toBeNull()

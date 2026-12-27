@@ -170,7 +170,7 @@ return [
         'tag_reply_unsupported' => 'Instagram, etiketlendiğiniz bir gönderiye yanıt vermenize izin vermiyor. Yanıtlamak için gönderiyi Instagram\'da açın.',
         'reply_too_long' => 'Yanıtın çok uzun. :max karakterin altında tut.',
         'reply_too_long_bytes' => 'Yanıtın çok uzun. :max baytın altında tut.',
-        'reply_failed' => ':network üzerinde yanıt verilemedi. Tekrar dene.',
+        'delivery_failed' => ':network üzerinde yanıt verilemedi. Tekrar dene.',
         'not_retryable' => 'Yalnızca gönderilemeyen bir yanıt yeniden gönderilebilir.',
         'not_deletable' => 'Yalnızca bu kanalın gönderdiği yanıtları silebilirsin.',
         'delete_failed' => 'Bu yanıt :network üzerinde silinemedi. Tekrar dene.',

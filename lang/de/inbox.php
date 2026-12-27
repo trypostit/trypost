@@ -170,7 +170,7 @@ return [
         'tag_reply_unsupported' => 'Instagram erlaubt keine Antwort auf einen Beitrag, in dem du markiert wurdest. Öffne ihn auf Instagram, um zu antworten.',
         'reply_too_long' => 'Deine Antwort ist zu lang. Halte sie unter :max Zeichen.',
         'reply_too_long_bytes' => 'Deine Antwort ist zu lang. Halte sie unter :max Bytes.',
-        'reply_failed' => 'Antwort auf :network fehlgeschlagen. Versuche es erneut.',
+        'delivery_failed' => 'Antwort auf :network fehlgeschlagen. Versuche es erneut.',
         'not_retryable' => 'Nur eine fehlgeschlagene Antwort kann erneut gesendet werden.',
         'not_deletable' => 'Du kannst nur Antworten löschen, die dieser Kanal gesendet hat.',
         'delete_failed' => 'Die Antwort konnte auf :network nicht gelöscht werden. Versuche es erneut.',

@@ -8,7 +8,7 @@ use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\MessageLimit;
 use App\Dto\Inbox\PollResult;
-use App\Dto\Inbox\SentReply;
+use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\Wallet\Operation;
@@ -125,7 +125,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
      * @throws ReplyNotAllowedException
      * @throws DeliveryUnconfirmedException
      */
-    public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentReply
+    public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage
     {
         $hash = sha1($text);
 
@@ -146,7 +146,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
             throw $exception;
         }
 
-        return new SentReply(
+        return new SentMessage(
             platformMessageId: $id,
             platformUrl: XMentionMapper::statusUrl((string) $account->username, $id),
             platformCreatedAt: now(),
@@ -171,7 +171,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
     /**
      * @throws DeliveryUnconfirmedException
      */
-    public function sendDirectMessage(SocialAccount $account, InboxConversation $conversation, string $text): SentReply
+    public function sendDirectMessage(SocialAccount $account, InboxConversation $conversation, string $text): SentMessage
     {
         $participantId = $this->participantId($account, $conversation);
         $hash = sha1($text);
@@ -185,7 +185,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
             fn (Response $response): ?string => XResponseIds::at($response, 'data.dm_event_id'),
         );
 
-        return new SentReply(
+        return new SentMessage(
             platformMessageId: $id,
             platformUrl: null,
             platformCreatedAt: now(),

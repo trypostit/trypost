@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Inbox\DeliveryStatus;
-use App\Jobs\Inbox\SendInboxReply;
+use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Inbox\GetInboxConversationTool;
 use App\Mcp\Tools\Inbox\GetInboxScoreTool;
@@ -11,7 +11,7 @@ use App\Mcp\Tools\Inbox\ListInboxConversationsTool;
 use App\Mcp\Tools\Inbox\ListInboxMessagesTool;
 use App\Mcp\Tools\Inbox\ReplyToInboxMessageTool;
 use App\Mcp\Tools\Inbox\ResolveInboxMessagesTool;
-use App\Mcp\Tools\Inbox\RetryInboxReplyTool;
+use App\Mcp\Tools\Inbox\RetryInboxMessageTool;
 use App\Mcp\Tools\Inbox\SendInboxDirectMessageTool;
 use App\Mcp\Tools\Inbox\UnresolveInboxMessageTool;
 use App\Models\InboxConversation;
@@ -31,7 +31,7 @@ beforeEach(function () {
     $this->account = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id]);
     $this->conversation = InboxConversation::factory()->create(['social_account_id' => $this->account->id]);
     $this->comment = InboxMessage::factory()->for($this->conversation, 'conversation')->create();
-    Queue::fake([SendInboxReply::class]);
+    Queue::fake([SendOutboundInboxMessage::class]);
 });
 
 test('list conversations returns the page with the resource shape', function () {
@@ -100,7 +100,7 @@ test('reply queues the job and returns the outbound message', function () {
             $json->where('delivery_status', 'sending')->where('direction', 'outbound')->where('body', 'Thanks!')->etc();
         });
 
-    Queue::assertPushed(SendInboxReply::class);
+    Queue::assertPushed(SendOutboundInboxMessage::class);
 });
 
 test('a member who needs approval cannot reply', function () {
@@ -157,27 +157,27 @@ test('no tool registers while the module is off', function (string $tool) {
     'reply' => [ReplyToInboxMessageTool::class],
     'resolve' => [ResolveInboxMessagesTool::class],
     'unresolve' => [UnresolveInboxMessageTool::class],
-    'retry' => [RetryInboxReplyTool::class],
+    'retry' => [RetryInboxMessageTool::class],
     'direct message' => [SendInboxDirectMessageTool::class],
 ]);
 
 test('retry sends a failed reply again', function () {
     $failed = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create(['parent_id' => $this->comment->id, 'delivery_status' => DeliveryStatus::Failed]);
 
-    TryPostServer::actingAs($this->user)->tool(RetryInboxReplyTool::class, ['message_id' => $failed->id])
+    TryPostServer::actingAs($this->user)->tool(RetryInboxMessageTool::class, ['message_id' => $failed->id])
         ->assertOk()
         ->assertStructuredContent(function (AssertableJson $json) use ($failed) {
             $json->where('id', $failed->id)->where('delivery_status', 'sending')->etc();
         });
 
-    Queue::assertPushed(SendInboxReply::class);
+    Queue::assertPushed(SendOutboundInboxMessage::class);
 });
 
 test('retry refuses a reply that did not fail and another workspace', function () {
     $foreign = InboxMessage::factory()->outbound()->create(['delivery_status' => DeliveryStatus::Failed]);
 
-    TryPostServer::actingAs($this->user)->tool(RetryInboxReplyTool::class, ['message_id' => $this->comment->id])->assertHasErrors();
-    TryPostServer::actingAs($this->user)->tool(RetryInboxReplyTool::class, ['message_id' => $foreign->id])->assertHasErrors(['Inbox message not found.']);
-    TryPostServer::actingAs($this->user)->tool(RetryInboxReplyTool::class, ['message_id' => 'nope'])->assertHasErrors();
+    TryPostServer::actingAs($this->user)->tool(RetryInboxMessageTool::class, ['message_id' => $this->comment->id])->assertHasErrors();
+    TryPostServer::actingAs($this->user)->tool(RetryInboxMessageTool::class, ['message_id' => $foreign->id])->assertHasErrors(['Inbox message not found.']);
+    TryPostServer::actingAs($this->user)->tool(RetryInboxMessageTool::class, ['message_id' => 'nope'])->assertHasErrors();
     Queue::assertNothingPushed();
 });

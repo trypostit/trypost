@@ -170,7 +170,7 @@ return [
         'tag_reply_unsupported' => 'Instagramでは、タグ付けされた投稿に返信できません。返信するにはInstagramで開いてください。',
         'reply_too_long' => '返信が長すぎます。:max文字以内にしてください。',
         'reply_too_long_bytes' => '返信が長すぎます。:maxバイト以内にしてください。',
-        'reply_failed' => ':networkで返信できませんでした。もう一度お試しください。',
+        'delivery_failed' => ':networkで返信できませんでした。もう一度お試しください。',
         'not_retryable' => '再送できるのは送信に失敗した返信だけです。',
         'not_deletable' => '削除できるのは、このチャンネルが送信した返信だけです。',
         'delete_failed' => ':networkでこの返信を削除できませんでした。もう一度お試しください。',

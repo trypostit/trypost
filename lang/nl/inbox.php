@@ -170,7 +170,7 @@ return [
         'tag_reply_unsupported' => 'Instagram laat je niet reageren op een bericht waarin je bent getagd. Open het op Instagram om te reageren.',
         'reply_too_long' => 'Je antwoord is te lang. Houd het onder de :max tekens.',
         'reply_too_long_bytes' => 'Je antwoord is te lang. Houd het onder de :max bytes.',
-        'reply_failed' => 'Antwoorden op :network is mislukt. Probeer het opnieuw.',
+        'delivery_failed' => 'Antwoorden op :network is mislukt. Probeer het opnieuw.',
         'not_retryable' => 'Alleen een mislukt antwoord kan opnieuw worden verstuurd.',
         'not_deletable' => 'Je kunt alleen reacties verwijderen die dit kanaal heeft verstuurd.',
         'delete_failed' => 'Deze reactie verwijderen op :network is mislukt. Probeer het opnieuw.',

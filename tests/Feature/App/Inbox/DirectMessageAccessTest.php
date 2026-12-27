@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Console\Commands\Inbox\DispatchInboxSync;
 use App\Dto\Inbox\PollResult;
-use App\Dto\Inbox\SentReply;
+use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Jobs\Inbox\SyncInboxAccount;
@@ -33,9 +33,9 @@ beforeEach(function () {
             return new PollResult([], $cursor);
         }
 
-        public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentReply
+        public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage
         {
-            return new SentReply('id', null, CarbonImmutable::now());
+            return new SentMessage('id', null, CarbonImmutable::now());
         }
 
         public function replyLength(SocialAccount $account): int

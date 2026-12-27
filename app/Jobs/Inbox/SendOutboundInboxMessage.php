@@ -8,7 +8,7 @@ use App\Actions\Inbox\MarkInboxThreadAnswered;
 use App\Actions\Inbox\RecountInboxConversation;
 use App\Actions\Inbox\SendInboxDirectMessage;
 use App\Actions\Media\DeleteOwnedMedia;
-use App\Dto\Inbox\SentReply;
+use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
@@ -40,7 +40,7 @@ use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Facades\DB;
 use Throwable;
 
-class SendInboxReply implements ShouldQueue
+class SendOutboundInboxMessage implements ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable;
 
@@ -50,7 +50,7 @@ class SendInboxReply implements ShouldQueue
 
     public function __construct(public string $messageId)
     {
-        $this->onQueue('inbox-replies');
+        $this->onQueue('inbox-outbound');
     }
 
     public function handle(): void
@@ -79,9 +79,9 @@ class SendInboxReply implements ShouldQueue
                 throw new PlatformUnavailableException('The inbox is not available for this account.');
             }
 
-            $sent = $this->send($driver, $message, $attempt);
+            $sent = $this->sendWatchingDelivery($driver, $message, $attempt);
         } catch (Throwable $exception) {
-            $this->markUnsent($message, $exception, $attempt);
+            $this->markSendFailed($message, $exception, $attempt);
 
             return;
         }
@@ -93,9 +93,9 @@ class SendInboxReply implements ShouldQueue
         }
 
         try {
-            $outbound = $this->store($message, $sent);
+            $outbound = $this->storeSentMessage($message, $sent);
         } catch (Throwable $exception) {
-            $this->markFailed($message, $exception, $this->failureAfterSending($message));
+            $this->markFailed($message, $exception, $this->deliveryErrorAfterFailure($message));
 
             return;
         }
@@ -114,24 +114,24 @@ class SendInboxReply implements ShouldQueue
      * X reports its own writes (PaysPerRequest); every other network's
      * writes are followed over HTTP by DeliveryAttempt.
      */
-    private function send(InboxDriver $driver, InboxMessage $message, DeliveryAttempt $attempt): SentReply
+    private function sendWatchingDelivery(InboxDriver $driver, InboxMessage $message, DeliveryAttempt $attempt): SentMessage
     {
         $markAttempted = fn () => $message->forceFill(['delivery_attempted_at' => now()])->save();
 
         if ($driver instanceof PaysPerRequest) {
-            return $this->deliver($driver->beforeSending($markAttempted), $message);
+            return $this->sendByConversationKind($driver->beforeSending($markAttempted), $message);
         }
 
         $attempt->watch($markAttempted, $message->id);
 
         try {
-            return $this->deliver($driver, $message);
+            return $this->sendByConversationKind($driver, $message);
         } finally {
             $attempt->stop();
         }
     }
 
-    private function deliver(InboxDriver $driver, InboxMessage $message): SentReply
+    private function sendByConversationKind(InboxDriver $driver, InboxMessage $message): SentMessage
     {
         if ($message->conversation?->isFlat()) {
             return $this->sendDirectMessage($driver, $message);
@@ -144,13 +144,13 @@ class SendInboxReply implements ShouldQueue
      * A send that may have gone out is never offered again, so a failure
      * after it (storing it, or the worker dying) leaves it unconfirmed.
      */
-    private function failureAfterSending(InboxMessage $message): DeliveryError
+    private function deliveryErrorAfterFailure(InboxMessage $message): DeliveryError
     {
         if (filled($message->delivery_attempted_at)) {
             return DeliveryError::Unconfirmed;
         }
 
-        return DeliveryError::ReplyFailed;
+        return DeliveryError::Failed;
     }
 
     /**
@@ -158,7 +158,7 @@ class SendInboxReply implements ShouldQueue
      * published can be sent again; a failure once a write may have reached
      * the network leaves the send unconfirmed.
      */
-    private function markUnsent(InboxMessage $message, Throwable $exception, DeliveryAttempt $attempt): void
+    private function markSendFailed(InboxMessage $message, Throwable $exception, DeliveryAttempt $attempt): void
     {
         $knownError = self::knownDeliveryError($exception);
 
@@ -212,7 +212,7 @@ class SendInboxReply implements ShouldQueue
         return null;
     }
 
-    private function sendDirectMessage(InboxDriver $driver, InboxMessage $message): SentReply
+    private function sendDirectMessage(InboxDriver $driver, InboxMessage $message): SentMessage
     {
         $account = $message->socialAccount;
 
@@ -227,7 +227,7 @@ class SendInboxReply implements ShouldQueue
         return $driver->sendDirectMessage($message->socialAccount, $message->conversation, $driver->directMessageText($message->conversation, $message->body));
     }
 
-    private function sendReply(InboxDriver $driver, InboxMessage $message): SentReply
+    private function sendReply(InboxDriver $driver, InboxMessage $message): SentMessage
     {
         if (! $message->parent) {
             throw new PlatformUnavailableException('The message this reply answers is gone.');
@@ -236,7 +236,7 @@ class SendInboxReply implements ShouldQueue
         return $driver->reply($message->socialAccount, $message->parent, $message->body);
     }
 
-    private function store(InboxMessage $message, SentReply $sent): InboxMessage
+    private function storeSentMessage(InboxMessage $message, SentMessage $sent): InboxMessage
     {
         $hash = InboxConversation::hashOf($sent->platformMessageId);
 
@@ -270,7 +270,7 @@ class SendInboxReply implements ShouldQueue
                 'delivery_status' => DeliveryStatus::Sent,
                 'delivery_error' => null,
                 'removed_at' => null,
-                ...$this->replacedReviewReply($sent),
+                ...$this->replacedReviewReplyAttributes($sent),
             ])->save();
             DeleteOwnedMedia::forInboxMessages([$message->id]);
             $message->delete();
@@ -285,7 +285,7 @@ class SendInboxReply implements ShouldQueue
      *
      * @return array<string, mixed>
      */
-    private function replacedReviewReply(SentReply $sent): array
+    private function replacedReviewReplyAttributes(SentMessage $sent): array
     {
         return filled($sent->reviewReplyState)
             ? ['platform_created_at' => $sent->platformCreatedAt, 'meta' => $sent->meta]
@@ -311,13 +311,13 @@ class SendInboxReply implements ShouldQueue
 
         $message->forceFill([
             'delivery_status' => DeliveryStatus::Failed,
-            'delivery_error' => $this->failureAfterSending($message),
+            'delivery_error' => $this->deliveryErrorAfterFailure($message),
         ])->save();
 
         self::broadcastChange($message);
     }
 
-    private function markFailed(InboxMessage $message, ?Throwable $exception, DeliveryError $error = DeliveryError::ReplyFailed): void
+    private function markFailed(InboxMessage $message, ?Throwable $exception, DeliveryError $error = DeliveryError::Failed): void
     {
         $account = $message->socialAccount;
 

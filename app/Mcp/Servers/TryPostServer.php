@@ -32,7 +32,7 @@ use App\Mcp\Tools\Inbox\ListInboxConversationsTool;
 use App\Mcp\Tools\Inbox\ListInboxMessagesTool;
 use App\Mcp\Tools\Inbox\ReplyToInboxMessageTool;
 use App\Mcp\Tools\Inbox\ResolveInboxMessagesTool;
-use App\Mcp\Tools\Inbox\RetryInboxReplyTool;
+use App\Mcp\Tools\Inbox\RetryInboxMessageTool;
 use App\Mcp\Tools\Inbox\SendInboxDirectMessageTool;
 use App\Mcp\Tools\Inbox\UnresolveInboxMessageTool;
 use App\Mcp\Tools\Label\CreateLabelTool;
@@ -219,7 +219,7 @@ class TryPostServer extends Server
         ListInboxMessagesTool::class,
         GetInboxScoreTool::class,
         ReplyToInboxMessageTool::class,
-        RetryInboxReplyTool::class,
+        RetryInboxMessageTool::class,
         SendInboxDirectMessageTool::class,
         ResolveInboxMessagesTool::class,
         UnresolveInboxMessageTool::class,

@@ -36,7 +36,7 @@ use App\Mcp\Tools\Inbox\ListInboxConversationsTool;
 use App\Mcp\Tools\Inbox\ListInboxMessagesTool;
 use App\Mcp\Tools\Inbox\ReplyToInboxMessageTool;
 use App\Mcp\Tools\Inbox\ResolveInboxMessagesTool;
-use App\Mcp\Tools\Inbox\RetryInboxReplyTool;
+use App\Mcp\Tools\Inbox\RetryInboxMessageTool;
 use App\Mcp\Tools\Inbox\SendInboxDirectMessageTool;
 use App\Mcp\Tools\Inbox\UnresolveInboxMessageTool;
 use App\Mcp\Tools\Label\CreateLabelTool;
@@ -369,7 +369,7 @@ function mcpAuthParityTools(): array
         'get-inbox-score-tool' => [GetInboxScoreTool::class, $everyMember, fn (TestCase $t, array $f) => $t->get(route('app.inbox.list.index')), fn (array $f) => []],
         'get-inbox-conversation-tool' => [GetInboxConversationTool::class, $everyMember, fn (TestCase $t, array $f) => $t->get(route('app.inbox.conversations.show', $f['inboxConversation'])), fn (array $f) => ['conversation_id' => $f['inboxConversation']->id]],
         'reply-to-inbox-message-tool' => [ReplyToInboxMessageTool::class, $publishers, fn (TestCase $t, array $f) => $t->postJson(route('app.inbox.replies.store', $f['inboxMessage']), ['text' => 'Thanks']), fn (array $f) => ['message_id' => $f['inboxMessage']->id, 'text' => 'Thanks']],
-        'retry-inbox-reply-tool' => [RetryInboxReplyTool::class, $publishers, fn (TestCase $t, array $f) => $t->postJson(route('app.inbox.replies.retry', $f['inboxFailedReply'])), fn (array $f) => ['message_id' => $f['inboxFailedReply']->id]],
+        'retry-inbox-message-tool' => [RetryInboxMessageTool::class, $publishers, fn (TestCase $t, array $f) => $t->postJson(route('app.inbox.messages.retry', $f['inboxFailedReply'])), fn (array $f) => ['message_id' => $f['inboxFailedReply']->id]],
         'resolve-inbox-messages-tool' => [ResolveInboxMessagesTool::class, $publishers, fn (TestCase $t, array $f) => $t->post(route('app.inbox.resolutions.store'), ['scope' => 'message', 'message_id' => $f['inboxMessage']->id]), fn (array $f) => ['scope' => 'message', 'message_id' => $f['inboxMessage']->id]],
         'send-inbox-direct-message-tool' => [SendInboxDirectMessageTool::class, $publishers, fn (TestCase $t, array $f) => $t->postJson(route('app.inbox.conversations.messages.store', $f['inboxDirectConversation']), ['text' => 'Thanks']), fn (array $f) => ['conversation_id' => $f['inboxDirectConversation']->id, 'text' => 'Thanks']],
         'list-saved-replies-tool' => [ListSavedRepliesTool::class, $publishers, fn (TestCase $t, array $f) => $t->get(route('app.saved-replies.index')), fn (array $f) => []],

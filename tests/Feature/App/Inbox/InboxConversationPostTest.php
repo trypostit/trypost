@@ -12,7 +12,7 @@ use App\Enums\Inbox\MessageDirection;
 use App\Enums\Post\Origin;
 use App\Http\Resources\Api\InboxConversationResource;
 use App\Http\Resources\Api\InboxMessageResource;
-use App\Jobs\Inbox\SendInboxReply;
+use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\Post;
@@ -134,7 +134,7 @@ test('a direct message conversation is never linked to a post', function () {
 });
 
 test('a reply sent from the inbox is a TryPost message and an imported reply is a network one', function () {
-    Queue::fake([SendInboxReply::class]);
+    Queue::fake([SendOutboundInboxMessage::class]);
     $comment = UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
     $imported = UpsertInboxMessage::execute($this->account, inboxIncoming('r1', 'c1', MessageDirection::Outbound));
 
@@ -161,7 +161,7 @@ test('an imported echo of a reply sent from the inbox keeps the TryPost origin',
 });
 
 test('a direct message sent from the inbox is a TryPost message', function () {
-    Queue::fake([SendInboxReply::class]);
+    Queue::fake([SendOutboundInboxMessage::class]);
     fakeDirectMessageDriver();
     $account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
     UpsertInboxMessage::execute($account, inboxDirectIncoming('d1', at: now()->subHour()));

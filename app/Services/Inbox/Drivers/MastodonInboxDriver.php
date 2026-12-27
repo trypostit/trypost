@@ -11,7 +11,7 @@ use App\Dto\Inbox\MastodonFeeds;
 use App\Dto\Inbox\MastodonRead;
 use App\Dto\Inbox\MessageLimit;
 use App\Dto\Inbox\PollResult;
-use App\Dto\Inbox\SentReply;
+use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
@@ -492,7 +492,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
         );
     }
 
-    public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentReply
+    public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage
     {
         $visibility = collect(self::REPLY_VISIBILITIES)->containsStrict(data_get($parent->meta, 'visibility'))
             ? (string) data_get($parent->meta, 'visibility')
@@ -511,7 +511,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             throw MastodonPublishException::fromApiResponse($response);
         }
 
-        return new SentReply(
+        return new SentMessage(
             platformMessageId: (string) $response->json('id'),
             platformUrl: $response->json('url'),
             platformCreatedAt: CarbonImmutable::parse((string) $response->json('created_at')),
@@ -726,7 +726,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
     /**
      * A private mention answering the conversation's latest status.
      */
-    public function sendDirectMessage(SocialAccount $account, InboxConversation $conversation, string $text): SentReply
+    public function sendDirectMessage(SocialAccount $account, InboxConversation $conversation, string $text): SentMessage
     {
         $latest = $conversation->messages()->whereNotNull('platform_message_id')->whereNull('removed_at')->orderByDesc('platform_created_at')->first();
 
@@ -742,7 +742,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             throw MastodonPublishException::fromApiResponse($response);
         }
 
-        return new SentReply(
+        return new SentMessage(
             platformMessageId: (string) $response->json('id'),
             platformUrl: $response->json('url'),
             platformCreatedAt: CarbonImmutable::parse((string) ($response->json('created_at') ?? now()->toIso8601String())),

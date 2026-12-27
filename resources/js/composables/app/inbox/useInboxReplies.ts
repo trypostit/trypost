@@ -3,10 +3,8 @@ import { reactive } from 'vue';
 
 import { inboxWriteOptions } from '@/lib/app/inbox';
 import { filled } from '@/lib/helpers';
-import {
-    retry as retryReply,
-    store as storeReply,
-} from '@/routes/app/inbox/replies';
+import { retry as retryMessage } from '@/routes/app/inbox/messages';
+import { store as storeReply } from '@/routes/app/inbox/replies';
 
 const drafts = reactive<Record<string, string>>({});
 const sending = reactive<Record<string, boolean>>({});
@@ -86,7 +84,7 @@ export const useInboxReplies = () => {
         errors[failedId] = undefined;
 
         router.post(
-            retryReply.url(failedId),
+            retryMessage.url(failedId),
             {},
             inboxWriteOptions(failedId, {
                 onError: (validation) => {

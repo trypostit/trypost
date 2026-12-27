@@ -170,7 +170,7 @@ return [
         'tag_reply_unsupported' => 'Instagram låter dig inte svara på ett inlägg där du har taggats. Öppna det på Instagram för att svara.',
         'reply_too_long' => 'Svaret är för långt. Håll det under :max tecken.',
         'reply_too_long_bytes' => 'Svaret är för långt. Håll det under :max byte.',
-        'reply_failed' => 'Det gick inte att svara på :network. Försök igen.',
+        'delivery_failed' => 'Det gick inte att svara på :network. Försök igen.',
         'not_retryable' => 'Bara ett svar som misslyckades kan skickas igen.',
         'not_deletable' => 'Du kan bara ta bort svar som den här kanalen har skickat.',
         'delete_failed' => 'Det gick inte att ta bort svaret på :network. Försök igen.',

@@ -6,7 +6,7 @@ use App\Actions\Inbox\RecountInboxConversation;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\SocialAccount\Status;
-use App\Jobs\Inbox\SendInboxReply;
+use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\Post;
@@ -42,7 +42,7 @@ test('reply to a comment from the inbox', function () {
 
     waitForState($page, '@inbox-outbound-message', "element.dataset.status === 'sending'");
     expect(InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->value('body'))->toBe('@fan.bsky.social thanks!');
-    Queue::assertPushed(SendInboxReply::class);
+    Queue::assertPushed(SendOutboundInboxMessage::class);
     $page->assertNoJavaScriptErrors();
 });
 
@@ -56,7 +56,7 @@ test('a reply refused for its comment says why under the reply box', function ()
 
     waitForText($page, '@inbox-reply-error', __('inbox.errors.not_replyable'));
     $page->assertNoJavaScriptErrors();
-    Queue::assertNotPushed(SendInboxReply::class);
+    Queue::assertNotPushed(SendOutboundInboxMessage::class);
 });
 
 test('resolve and undo update the open count', function () {
@@ -182,19 +182,19 @@ test('try again sends the same failed reply instead of a new one', function () {
         'parent_id' => $this->comment->id,
         'root_id' => $this->comment->id,
         'delivery_status' => DeliveryStatus::Failed,
-        'delivery_error' => 'reply_failed',
+        'delivery_error' => 'delivery_failed',
     ]);
 
     $page = visit(route('app.inbox.index'));
 
-    waitForText($page, '@inbox-message-failed-reason', __('inbox.errors.reply_failed', ['network' => 'Bluesky']));
+    waitForText($page, '@inbox-message-failed-reason', __('inbox.errors.delivery_failed', ['network' => 'Bluesky']));
     $page->click('@inbox-message-retry');
     waitForState($page, '@inbox-outbound-message', "element.dataset.status === 'sending'");
     $page->assertAttribute('@inbox-outbound-message', 'data-status', 'sending')->assertNoJavaScriptErrors();
 
     expect($failed->fresh()->delivery_status)->toBe(DeliveryStatus::Sending)
         ->and(InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->count())->toBe(1);
-    Queue::assertPushed(SendInboxReply::class);
+    Queue::assertPushed(SendOutboundInboxMessage::class);
 });
 
 test('the first use shows only the empty state when no inbox channel is connected', function () {

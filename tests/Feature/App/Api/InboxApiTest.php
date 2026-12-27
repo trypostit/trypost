@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
-use App\Jobs\Inbox\SendInboxReply;
+use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
@@ -38,7 +38,7 @@ test('list messages', function () {
 });
 
 test('every inbox endpoint is a 404 when the module is off', function (string $method, string $name, string $binding, array $payload) {
-    Queue::fake([SendInboxReply::class]);
+    Queue::fake([SendOutboundInboxMessage::class]);
     switchInbox(false);
     $parameters = match ($binding) {
         'conversation' => [$this->conversation],
@@ -54,7 +54,7 @@ test('every inbox endpoint is a 404 when the module is off', function (string $m
     'show' => ['GET', 'api.inbox.conversations.show', 'conversation', []],
     'direct message' => ['POST', 'api.inbox.conversations.messages.store', 'conversation', ['text' => 'hi']],
     'reply' => ['POST', 'api.inbox.replies.store', 'message', ['text' => 'hi']],
-    'retry' => ['POST', 'api.inbox.replies.retry', 'message', []],
+    'retry' => ['POST', 'api.inbox.messages.retry', 'message', []],
     'resolve' => ['POST', 'api.inbox.resolutions.store', '', ['scope' => 'all']],
     'unresolve' => ['DELETE', 'api.inbox.resolutions.destroy', 'message', []],
 ]);
@@ -101,7 +101,7 @@ test('show pages the conversation comments with the app page size', function () 
 });
 
 test('reply returns the sending message', function () {
-    Queue::fake([SendInboxReply::class]);
+    Queue::fake([SendOutboundInboxMessage::class]);
 
     $this->withHeaders($this->headers)->postJson(route('api.inbox.replies.store', $this->comment), ['text' => 'thanks!'], $this->server)
         ->assertCreated()
@@ -116,7 +116,7 @@ test('reply validates the text', function () {
 });
 
 test('reply refuses a text over the network byte limit and names bytes', function () {
-    Queue::fake([SendInboxReply::class]);
+    Queue::fake([SendOutboundInboxMessage::class]);
     $location = SocialAccount::factory()->googleBusiness()->withInboxScopes()->create(['workspace_id' => $this->api['workspace']->id]);
     $review = InboxMessage::factory()->for(InboxConversation::factory()->create(['social_account_id' => $location->id, 'kind' => ConversationKind::Review]), 'conversation')->create();
     $overLimit = str_repeat('😀', intdiv(GoogleBusinessInboxDriver::REPLY_MAX_BYTES, 4) + 1);
@@ -181,25 +181,25 @@ test('invalid resolution ids fail validation instead of erroring', function (arr
 ]);
 
 test('retry sends a failed reply again', function () {
-    Queue::fake([SendInboxReply::class]);
-    $failed = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create(['parent_id' => $this->comment->id, 'delivery_status' => DeliveryStatus::Failed, 'delivery_error' => DeliveryError::ReplyFailed]);
+    Queue::fake([SendOutboundInboxMessage::class]);
+    $failed = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create(['parent_id' => $this->comment->id, 'delivery_status' => DeliveryStatus::Failed, 'delivery_error' => DeliveryError::Failed]);
 
-    $this->withHeaders($this->headers)->postJson(route('api.inbox.replies.retry', $failed), [], $this->server)
+    $this->withHeaders($this->headers)->postJson(route('api.inbox.messages.retry', $failed), [], $this->server)
         ->assertOk()
         ->assertJsonPath('id', $failed->id)
         ->assertJsonPath('delivery_status', 'sending')
         ->assertJsonPath('delivery_error', null);
 
-    Queue::assertPushed(SendInboxReply::class);
+    Queue::assertPushed(SendOutboundInboxMessage::class);
 });
 
 test('retry refuses a reply that did not fail and another workspace', function () {
     $foreign = InboxMessage::factory()->outbound()->create(['delivery_status' => DeliveryStatus::Failed]);
 
-    $this->withHeaders($this->headers)->postJson(route('api.inbox.replies.retry', $this->comment), [], $this->server)
+    $this->withHeaders($this->headers)->postJson(route('api.inbox.messages.retry', $this->comment), [], $this->server)
         ->assertUnprocessable()
         ->assertJsonValidationErrors('message');
-    $this->withHeaders($this->headers)->postJson(route('api.inbox.replies.retry', $foreign), [], $this->server)->assertNotFound();
+    $this->withHeaders($this->headers)->postJson(route('api.inbox.messages.retry', $foreign), [], $this->server)->assertNotFound();
 });
 
 test('the lists filter by several channels', function () {
@@ -251,14 +251,14 @@ test('a member who needs approval cannot retry a reply, refused by the API befor
     $token = passportToken($user, $this->api['workspace']);
     $headers = ['Authorization' => "Bearer {$token}", 'Accept' => 'application/json'];
 
-    $this->withHeaders($headers)->postJson(route('api.inbox.replies.retry', $failed), [], $this->server)
+    $this->withHeaders($headers)->postJson(route('api.inbox.messages.retry', $failed), [], $this->server)
         ->assertForbidden()
         ->assertJsonPath('message', 'Insufficient workspace permissions.');
     expect($failed->fresh()->delivery_status)->toBe(DeliveryStatus::Failed);
 });
 
 test('an x reply is refused before it is queued while the channel inbox is off or the wallet cannot pay for it', function (bool $inboxOn, int $balanceMicros, string $error) {
-    Queue::fake([SendInboxReply::class]);
+    Queue::fake([SendOutboundInboxMessage::class]);
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
     $channel = SocialAccount::factory()->x()->create(['workspace_id' => $this->api['workspace']->id, 'x_inbox_enabled_at' => $inboxOn ? now()->subHour() : null]);
     subscribeAccount($channel->workspace->account);

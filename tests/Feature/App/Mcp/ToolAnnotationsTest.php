@@ -124,7 +124,7 @@ function mcpExpectedToolAnnotations(): array
         'list-inbox-messages-tool' => [true, false, false],
         'get-inbox-score-tool' => [true, false, false],
         'reply-to-inbox-message-tool' => [false, true, true],
-        'retry-inbox-reply-tool' => [false, true, true],
+        'retry-inbox-message-tool' => [false, true, true],
         'send-inbox-direct-message-tool' => [false, true, true],
         'resolve-inbox-messages-tool' => [false, true, false],
         'unresolve-inbox-message-tool' => [false, true, false],

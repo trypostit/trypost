@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Actions\Inbox\RecountInboxConversation;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
-use App\Jobs\Inbox\SendInboxReply;
+use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\Post;
@@ -76,7 +76,7 @@ test('the reply pill sends on Enter, grows with the text and shows the counter o
 
     waitForState($page, '@inbox-outbound-message', "element.dataset.status === 'sending'");
     expect(InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->value('body'))->toBe('@fan.bsky.social thanks!');
-    Queue::assertPushed(SendInboxReply::class);
+    Queue::assertPushed(SendOutboundInboxMessage::class);
     $page->assertNoJavaScriptErrors();
 })->with(['desktop' => 1280, 'mobile' => 390]);
 
@@ -94,7 +94,7 @@ test('try again in the card menu sends the failed reply again', function () {
         'parent_id' => $this->comment->id,
         'root_id' => $this->comment->id,
         'delivery_status' => DeliveryStatus::Failed,
-        'delivery_error' => 'reply_failed',
+        'delivery_error' => 'delivery_failed',
     ]);
 
     $page = visit(route('app.inbox.index'));
@@ -334,7 +334,7 @@ test('enter sends nothing while the reply is only the mention or too long, and s
     letPageRun($page, 500);
     $page->assertMissing('@inbox-outbound-message')->assertNoJavaScriptErrors();
     expect(InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->exists())->toBeFalse();
-    Queue::assertNotPushed(SendInboxReply::class);
+    Queue::assertNotPushed(SendOutboundInboxMessage::class);
 });
 
 test('the arrow keys at the ends of the reply move it between the open comments', function () {

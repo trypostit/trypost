@@ -8,7 +8,7 @@ use App\Enums\SocialAccount\Platform;
 
 enum DeliveryError: string
 {
-    case ReplyFailed = 'reply_failed';
+    case Failed = 'delivery_failed';
     case WindowClosed = 'delivery_window_closed';
     case MessagesUnavailable = 'delivery_messages_unavailable';
     case Unconfirmed = 'delivery_unconfirmed';

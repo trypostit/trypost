@@ -10,7 +10,7 @@ use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\PollResult;
 use App\Dto\Inbox\ResumableCursor;
-use App\Dto\Inbox\SentReply;
+use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
@@ -304,14 +304,14 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
      * A reply in a mention is a comment on the mentioning post, or on the
      * top-level comment when the mention is a comment.
      */
-    public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentReply
+    public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage
     {
         $root = filled($parent->root_id) ? InboxMessage::query()->findOrFail($parent->root_id) : $parent;
         $target = data_get($root->meta, 'top_level_comment_id') ?: $root->platform_message_id;
         $graph = config('trypost.platforms.facebook.graph_api');
         $body = $this->graphPost($account, "{$graph}/{$target}/comments", ['message' => $text]);
 
-        return new SentReply(
+        return new SentMessage(
             platformMessageId: (string) data_get($body, 'id'),
             platformUrl: null,
             platformCreatedAt: CarbonImmutable::now(),

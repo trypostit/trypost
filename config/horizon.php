@@ -321,7 +321,7 @@ return [
 
         'inbox' => [
             'connection' => 'redis',
-            'queue' => ['inbox-replies', 'inbox'],
+            'queue' => ['inbox-outbound', 'inbox'],
             'balance' => 'auto',
             'autoScalingStrategy' => 'time',
             'minProcesses' => 1,

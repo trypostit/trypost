@@ -170,7 +170,7 @@ return [
         'tag_reply_unsupported' => 'Instagram에서는 태그된 게시물에 답글을 달 수 없습니다. 답하려면 Instagram에서 여세요.',
         'reply_too_long' => '답글이 너무 깁니다. :max자 이내로 줄여 주세요.',
         'reply_too_long_bytes' => '답글이 너무 깁니다. :max바이트 이내로 줄여 주세요.',
-        'reply_failed' => ':network에서 답글을 보내지 못했습니다. 다시 시도하세요.',
+        'delivery_failed' => ':network에서 답글을 보내지 못했습니다. 다시 시도하세요.',
         'not_retryable' => '보내지 못한 답글만 다시 보낼 수 있습니다.',
         'not_deletable' => '이 채널이 보낸 답글만 삭제할 수 있습니다.',
         'delete_failed' => ':network에서 이 답글을 삭제하지 못했습니다. 다시 시도하세요.',

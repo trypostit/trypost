@@ -7,7 +7,7 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
-use App\Jobs\Inbox\SendInboxReply;
+use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\InboxConversation;
 use App\Models\SocialAccount;
@@ -255,7 +255,7 @@ test('a convo whose last message has no time is not read', function () {
 });
 
 test('a message Bluesky refuses fails retryable and nothing is stored as sent', function () {
-    Queue::fake([SendInboxReply::class, SyncInboxAccount::class]);
+    Queue::fake([SendOutboundInboxMessage::class, SyncInboxAccount::class]);
     Http::fake(["{$this->service}/xrpc/chat.bsky.convo.sendMessage" => Http::response(['error' => 'InvalidConvo', 'message' => 'Convo not found'], 400)]);
     $conversation = InboxConversation::factory()->for($this->account, 'socialAccount')->create([
         'workspace_id' => $this->account->workspace_id,
@@ -265,10 +265,10 @@ test('a message Bluesky refuses fails retryable and nothing is stored as sent', 
     ]);
     $message = SendInboxDirectMessage::execute($conversation, $this->account->workspace->owner, 'Hello');
 
-    (new SendInboxReply($message->id))->handle();
+    (new SendOutboundInboxMessage($message->id))->handle();
 
     expect($message->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
-        ->and($message->fresh()->delivery_error)->toBe(DeliveryError::ReplyFailed)
+        ->and($message->fresh()->delivery_error)->toBe(DeliveryError::Failed)
         ->and($message->fresh()->canRetry())->toBeTrue()
         ->and($message->fresh()->platform_message_id)->toBeNull();
 });

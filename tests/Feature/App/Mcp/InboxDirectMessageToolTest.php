@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Inbox\UpsertInboxMessage;
-use App\Jobs\Inbox\SendInboxReply;
+use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Inbox\GetInboxConversationTool;
 use App\Mcp\Tools\Inbox\ListInboxConversationsTool;
@@ -99,7 +99,7 @@ test('the tool refuses an x direct message while the channel inbox is off or the
         'text' => 'Thanks!',
     ])->assertHasErrors([__($error)]);
 
-    Queue::assertNotPushed(SendInboxReply::class);
+    Queue::assertNotPushed(SendOutboundInboxMessage::class);
     expect(InboxMessage::query()->where('inbox_conversation_id', $conversation->id)->count())->toBe(1)
         ->and($wallet->fresh()->balance_micros)->toBe($balanceMicros)
         ->and(walletCharges())->toBeEmpty()

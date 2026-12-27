@@ -12,7 +12,7 @@ use App\Dto\Inbox\MetaMessageParts;
 use App\Dto\Inbox\MetaMessagingEndpoint;
 use App\Dto\Inbox\PollResult;
 use App\Dto\Inbox\ResumableCursor;
-use App\Dto\Inbox\SentReply;
+use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
@@ -297,7 +297,7 @@ class MetaDirectMessages
         );
     }
 
-    public function send(SocialAccount $account, InboxConversation $conversation, string $text): SentReply
+    public function send(SocialAccount $account, InboxConversation $conversation, string $text): SentMessage
     {
         $this->platform = $account->platform;
         $endpoint = MetaMessagingEndpoint::for($account);
@@ -308,7 +308,7 @@ class MetaDirectMessages
             ...$this->messagingType($endpoint),
         ]);
 
-        return new SentReply(
+        return new SentMessage(
             platformMessageId: (string) data_get($body, 'message_id'),
             platformUrl: null,
             platformCreatedAt: CarbonImmutable::now(),

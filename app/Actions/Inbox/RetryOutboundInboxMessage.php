@@ -6,13 +6,13 @@ namespace App\Actions\Inbox;
 
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
-use App\Jobs\Inbox\SendInboxReply;
+use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Models\InboxMessage;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
-class RetryInboxReply
+class RetryOutboundInboxMessage
 {
     public static function execute(InboxMessage $failed, User $user): InboxMessage
     {
@@ -40,7 +40,7 @@ class RetryInboxReply
             return $message;
         });
 
-        SendInboxReply::dispatch($retried->id)->afterCommit();
+        SendOutboundInboxMessage::dispatch($retried->id)->afterCommit();
 
         return $retried;
     }

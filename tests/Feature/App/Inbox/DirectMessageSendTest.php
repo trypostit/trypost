@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Inbox\ReplyToInboxMessage;
-use App\Actions\Inbox\RetryInboxReply;
+use App\Actions\Inbox\RetryOutboundInboxMessage;
 use App\Actions\Inbox\SendInboxDirectMessage;
 use App\Actions\Inbox\UpsertInboxMessage;
 use App\Enums\Inbox\DeliveryError;
@@ -11,7 +11,7 @@ use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Exceptions\Inbox\ReplyWindowClosedException;
-use App\Jobs\Inbox\SendInboxReply;
+use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
@@ -41,7 +41,7 @@ test('sending stores a sending row and queues it', function () {
         ->and($message->parent_id)->toBeNull()
         ->and($message->root_id)->toBeNull()
         ->and($message->sent_by_user_id)->toBe($this->user->id);
-    Queue::assertPushed(SendInboxReply::class, fn (SendInboxReply $job) => $job->messageId === $message->id);
+    Queue::assertPushed(SendOutboundInboxMessage::class, fn (SendOutboundInboxMessage $job) => $job->messageId === $message->id);
 });
 
 test('the job delivers the DM and answers the conversation', function () {
@@ -112,7 +112,7 @@ test('the job does not send once the window has closed', function () {
     $message = SendInboxDirectMessage::execute($this->conversation, $this->user, 'Thanks!');
     $this->travelTo(inboxTime('10:00:01', 1));
 
-    (new SendInboxReply($message->id))->handle();
+    (new SendOutboundInboxMessage($message->id))->handle();
 
     expect($this->driver->sent)->toBe([])
         ->and($message->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
@@ -122,10 +122,10 @@ test('the job does not send once the window has closed', function () {
 test('a failed DM cannot be retried after the window', function () {
     Queue::fake();
     $message = SendInboxDirectMessage::execute($this->conversation, $this->user, 'Thanks!');
-    $message->forceFill(['delivery_status' => DeliveryStatus::Failed, 'delivery_error' => DeliveryError::ReplyFailed])->save();
+    $message->forceFill(['delivery_status' => DeliveryStatus::Failed, 'delivery_error' => DeliveryError::Failed])->save();
     $this->travelTo(inboxTime('10:00:01', 1));
 
-    expect(fn () => RetryInboxReply::execute($message, $this->user))->toThrow(ValidationException::class);
+    expect(fn () => RetryOutboundInboxMessage::execute($message, $this->user))->toThrow(ValidationException::class);
 });
 
 test('an echo that lands first is merged', function () {
@@ -133,7 +133,7 @@ test('an echo that lands first is merged', function () {
     $message = SendInboxDirectMessage::execute($this->conversation, $this->user, 'Thanks!');
     UpsertInboxMessage::execute($this->account, inboxDirectIncoming('mid-1', MessageDirection::Outbound, inboxTime('12:00')));
 
-    (new SendInboxReply($message->id))->handle();
+    (new SendOutboundInboxMessage($message->id))->handle();
 
     $outbound = InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->sole();
 
@@ -164,7 +164,7 @@ test('a conversation the person never wrote in cannot be messaged on a network w
         'platform_created_at' => now(),
     ]);
 
-    (new SendInboxReply($queued->id))->handle();
+    (new SendOutboundInboxMessage($queued->id))->handle();
 
     expect($this->driver->sent)->toBe([])
         ->and($queued->fresh()->delivery_error)->toBe(DeliveryError::WindowClosed);
@@ -176,7 +176,7 @@ test('the job does not send once the inbox is turned off, and says so', function
     switchInbox(false);
     Http::fake();
 
-    (new SendInboxReply($message->id))->handle();
+    (new SendOutboundInboxMessage($message->id))->handle();
 
     Http::assertNothingSent();
     expect($this->driver->sent)->toBe([])
@@ -202,7 +202,7 @@ test('the job does not send once the channel loses its message scopes, and says 
     $this->account->forceFill(['scopes' => SocialAccount::factory()->instagram()->withInboxScopes()->make()->scopes])->save();
     Http::fake();
 
-    (new SendInboxReply($message->id))->handle();
+    (new SendOutboundInboxMessage($message->id))->handle();
 
     Http::assertNothingSent();
     expect($this->driver->sent)->toBe([])

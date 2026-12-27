@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Actions\Inbox\RecountInboxConversation;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\ReviewReplyState;
-use App\Jobs\Inbox\SendInboxReply;
+use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
@@ -60,7 +60,7 @@ test('a review shows its stars and is answered without a mention', function () {
     $page->fill('@inbox-reply-input', 'Thank you, Ana!')->click('@inbox-reply-send');
 
     waitForState($page, '@inbox-outbound-message', "element.dataset.status === 'sending'");
-    Queue::assertPushed(SendInboxReply::class);
+    Queue::assertPushed(SendOutboundInboxMessage::class);
     $page->assertNoJavaScriptErrors();
 });
 

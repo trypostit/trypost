@@ -10,7 +10,7 @@ use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\PollResult;
 use App\Dto\Inbox\ResumableCursor;
-use App\Dto\Inbox\SentReply;
+use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
@@ -349,7 +349,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
      * @see https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/mentions
      * @see https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-instagram-login/mentions.md
      */
-    public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentReply
+    public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage
     {
         $root = filled($parent->root_id) ? InboxMessage::query()->findOrFail($parent->root_id) : $parent;
 
@@ -360,7 +360,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
                 'message' => $text,
             ]);
 
-            return new SentReply(
+            return new SentMessage(
                 platformMessageId: (string) data_get($body, 'id'),
                 platformUrl: null,
                 platformCreatedAt: CarbonImmutable::now(),
@@ -369,7 +369,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
 
         $body = $this->graphPost($account, "{$account->platform->graphApiUrl()}/{$root->platform_message_id}/replies", ['message' => $text]);
 
-        return new SentReply(
+        return new SentMessage(
             platformMessageId: (string) data_get($body, 'id'),
             platformUrl: null,
             platformCreatedAt: CarbonImmutable::now(),

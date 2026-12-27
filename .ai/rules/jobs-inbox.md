@@ -5,8 +5,8 @@ paths:
 
 # Jobs Inbox
 
-## Replies have their own queue; YouTube shares its quota per channel
-SendInboxReply (comment replies and DMs) runs on `inbox-replies`, listed before `inbox` in the Horizon inbox supervisor, so a reply never waits behind long polls. YouTube polls every 30 min by default (INBOX_YOUTUBE_POLL_MINUTES) and each connected YouTube channel gets an equal share of the daily poll units (YouTubeQuota::channelShare); a channel past its share still reads one page per poll, without extra reply pages.
+## Outbound messages have their own queue; YouTube shares its quota per channel
+SendOutboundInboxMessage (comment replies and DMs) runs on `inbox-outbound`, listed before `inbox` in the Horizon inbox supervisor, so an outbound message never waits behind long polls. YouTube polls every 30 min by default (INBOX_YOUTUBE_POLL_MINUTES) and each connected YouTube channel gets an equal share of the daily poll units (YouTubeQuota::channelShare); a channel past its share still reads one page per poll, without extra reply pages.
 
 ## Inbox sync errors: category stored, failing derived
 SyncInboxAccount stores inbox_sync_states.error_category (App\Enums\Inbox\SyncError): messages_unavailable (DirectMessagesUnavailableException, Meta 200/2534041) and permission (Meta accounts only: GraphError::isPermissionDenied, codes 10 and 200-299, or an AnalyticsCollectionException with category permission). It is read by code only, never by message text. failing is derived (consecutive_failures >= SyncError::FAILING_AFTER) by InboxSyncState::syncError(). A successful poll clears error_category. BuildInboxPageProps sends inboxChannels.*.sync_states [{kind, sync_error, last_synced_at}] for every kind in InboxDrivers::kindsFor.
