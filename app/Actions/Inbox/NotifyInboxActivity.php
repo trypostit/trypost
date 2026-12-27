@@ -8,7 +8,9 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\Notification\Type;
 use App\Enums\SocialAccount\Platform;
 use App\Jobs\SendNotification;
-use App\Mail\InboxActivity;
+use App\Mail\InboxActivityEmail;
+use App\Mail\InboxCommentsActivity;
+use App\Mail\InboxReviewActivity;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\User;
@@ -65,7 +67,7 @@ class NotifyInboxActivity
                         SendNotification::dispatch(
                             user: $recipient,
                             type: Type::InboxActivity,
-                            mailable: new InboxActivity($conversation->id, $people, $recipient),
+                            mailable: self::email($conversation, $people, $recipient),
                         );
                     }
 
@@ -74,6 +76,14 @@ class NotifyInboxActivity
             });
 
         return $notified;
+    }
+
+    private static function email(InboxConversation $conversation, int $people, User $recipient): InboxActivityEmail
+    {
+        return match ($conversation->kind) {
+            ConversationKind::Comment => new InboxCommentsActivity($conversation->withoutRelations(), $people, $recipient),
+            ConversationKind::Review => new InboxReviewActivity($conversation->withoutRelations(), $recipient),
+        };
     }
 
     /**

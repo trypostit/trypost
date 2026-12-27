@@ -9,13 +9,16 @@ use App\Enums\Notification\Type;
 use App\Enums\SocialAccount\Platform;
 use App\Jobs\Inbox\SendInboxActivityEmails;
 use App\Jobs\SendNotification;
-use App\Mail\InboxActivity;
+use App\Mail\InboxCommentsActivity;
+use App\Mail\InboxReviewActivity;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\NotificationPreference;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
+use Illuminate\Mail\SendQueuedMailable;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Queue;
 
@@ -54,8 +57,8 @@ test('new comments on a recent post email the people who publish directly, once'
 
     Queue::assertPushed(SendNotification::class, fn (SendNotification $job): bool => $job->user->is($this->owner)
         && $job->type === Type::InboxActivity
-        && $job->mailable instanceof InboxActivity
-        && $job->mailable->conversationId === $this->conversation->id
+        && $job->mailable instanceof InboxCommentsActivity
+        && $job->mailable->conversation->is($this->conversation)
         && $job->mailable->peopleCount === 2
         && $job->mailable->recipient->is($this->owner));
     Queue::assertPushed(SendNotification::class, fn (SendNotification $job): bool => $job->user->is($directMember));
@@ -75,7 +78,7 @@ test('a comment synced after the email triggers the next one, even when it was w
 
     expect(NotifyInboxActivity::execute())->toBe(1);
     Queue::assertPushed(SendNotification::class, fn (SendNotification $job): bool => $job->mailable->peopleCount === 1
-        && $job->mailable->conversationId === $this->conversation->id);
+        && $job->mailable->conversation->is($this->conversation));
     Queue::assertPushed(SendNotification::class, 2);
 });
 
@@ -104,7 +107,7 @@ test('a new review is emailed whatever the age of the post', function () {
     inboxActivityComment($review);
 
     expect(NotifyInboxActivity::execute())->toBe(1);
-    Queue::assertPushed(SendNotification::class, fn (SendNotification $job): bool => $job->mailable->conversationId === $review->id);
+    Queue::assertPushed(SendNotification::class, fn (SendNotification $job): bool => $job->mailable instanceof InboxReviewActivity && $job->mailable->conversation->is($review));
 });
 
 test('backfilled activity older than a day sends nothing', function () {
@@ -180,7 +183,7 @@ test('an activity email is dropped once its conversation has nothing open', func
     $comment->update(['resolved_at' => now()]);
     RecountInboxConversation::execute($this->conversation);
 
-    (new SendNotification($this->owner, Type::InboxActivity, new InboxActivity($this->conversation->id, 1, $this->owner)))->handle();
+    (new SendNotification($this->owner, Type::InboxActivity, new InboxCommentsActivity($this->conversation, 1, $this->owner)))->handle();
 
     Mail::assertNothingQueued();
 });
@@ -189,13 +192,13 @@ test('an activity email is sent while something is open, unless the user turned 
     Mail::fake();
     inboxActivityComment($this->conversation);
 
-    (new SendNotification($this->owner, Type::InboxActivity, new InboxActivity($this->conversation->id, 1, $this->owner)))->handle();
-    Mail::assertQueued(InboxActivity::class, fn (InboxActivity $mail): bool => $mail->hasTo($this->owner->email));
+    (new SendNotification($this->owner, Type::InboxActivity, new InboxCommentsActivity($this->conversation, 1, $this->owner)))->handle();
+    Mail::assertQueued(InboxCommentsActivity::class, fn (InboxCommentsActivity $mail): bool => $mail->hasTo($this->owner->email));
 
     NotificationPreference::factory()->create(['user_id' => $this->owner->id, 'inbox_activity' => false]);
     Mail::fake();
 
-    (new SendNotification($this->owner->fresh(), Type::InboxActivity, new InboxActivity($this->conversation->id, 1, $this->owner)))->handle();
+    (new SendNotification($this->owner->fresh(), Type::InboxActivity, new InboxCommentsActivity($this->conversation, 1, $this->owner)))->handle();
     Mail::assertNothingQueued();
 });
 
@@ -220,7 +223,7 @@ test('an activity email is dropped once the inbox is turned off', function () {
     inboxActivityComment($this->conversation);
     switchInbox(false);
 
-    (new SendNotification($this->owner, Type::InboxActivity, new InboxActivity($this->conversation->id, 1, $this->owner)))->handle();
+    (new SendNotification($this->owner, Type::InboxActivity, new InboxCommentsActivity($this->conversation, 1, $this->owner)))->handle();
 
     Mail::assertNothingQueued();
 });
@@ -230,27 +233,26 @@ test('an activity email is dropped once its account loses the inbox', function (
     inboxActivityComment($this->conversation);
     defineInboxFlag(false);
 
-    (new SendNotification($this->owner, Type::InboxActivity, new InboxActivity($this->conversation->id, 1, $this->owner)))->handle();
+    (new SendNotification($this->owner, Type::InboxActivity, new InboxCommentsActivity($this->conversation, 1, $this->owner)))->handle();
 
     Mail::assertNothingQueued();
 });
 
 test('a queued activity email whose conversation was deleted is dropped without an error', function () {
-    config()->set('mail.default', 'array');
-    $mailable = new InboxActivity($this->conversation->id, 1, $this->owner);
+    $job = new SendQueuedMailable(new InboxCommentsActivity($this->conversation, 1, $this->owner));
+    $payload = serialize($job);
     $this->conversation->messages()->delete();
     $this->conversation->delete();
 
-    expect($mailable->send(app('mailer')))->toBeNull()
-        ->and(app('mailer')->getSymfonyTransport()->messages())->toHaveCount(0)
-        ->and($mailable->render())->toContain(e(__('mail.inbox_activity.title')));
+    expect($job->deleteWhenMissingModels)->toBeTrue()
+        ->and(fn () => unserialize($payload))->toThrow(ModelNotFoundException::class);
 });
 
 test('a queued activity email is dropped once its recipient no longer publishes directly', function () {
     Mail::fake();
     inboxActivityComment($this->conversation);
     $member = workspaceMember($this->workspace, 'member');
-    $job = new SendNotification($member, Type::InboxActivity, new InboxActivity($this->conversation->id, 1, $member));
+    $job = new SendNotification($member, Type::InboxActivity, new InboxCommentsActivity($this->conversation, 1, $member));
     $this->workspace->members()->updateExistingPivot($member->id, membershipPivot('approval'));
 
     $job->handle();
@@ -273,7 +275,7 @@ test('a queued activity email is dropped once its recipient left the workspace',
     Mail::fake();
     inboxActivityComment($this->conversation);
     $member = workspaceMember($this->workspace, 'member');
-    $job = new SendNotification($member, Type::InboxActivity, new InboxActivity($this->conversation->id, 1, $member));
+    $job = new SendNotification($member, Type::InboxActivity, new InboxCommentsActivity($this->conversation, 1, $member));
     $this->workspace->members()->detach($member->id);
 
     $job->handle();
@@ -286,7 +288,7 @@ test('a queued activity email is dropped once its channel is no longer an inbox 
     inboxActivityComment($this->conversation);
     $this->conversation->socialAccount->forceFill(['platform' => Platform::Pinterest])->save();
 
-    (new SendNotification($this->owner, Type::InboxActivity, new InboxActivity($this->conversation->id, 1, $this->owner)))->handle();
+    (new SendNotification($this->owner, Type::InboxActivity, new InboxCommentsActivity($this->conversation, 1, $this->owner)))->handle();
 
     Mail::assertNothingQueued();
 });

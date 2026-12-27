@@ -34,23 +34,25 @@ return [
         'ignore' => 'Se non hai creato un account, puoi ignorare questa email.',
     ],
 
-    'inbox_activity' => [
+    'inbox_comments' => [
         'subject' => '{1} :count persona ha commentato il tuo post su :network|[0,*] :count persone hanno commentato il tuo post su :network',
         'title' => 'Nuovi commenti al tuo post',
         'heading' => '{1} :count persona ha commentato il tuo post|[0,*] :count persone hanno commentato il tuo post',
         'subtitle' => 'Rispondi finché è fresco per mantenere viva la conversazione.',
         'published_at' => 'Pubblicato il :time (:timezone)',
-        'post_without_text' => 'Post senza testo',
         'button' => 'Vedi i commenti',
-        'review_subject_rated' => 'Nuova recensione :stars su :channel',
-        'review_subject' => 'Nuova recensione su :channel',
-        'review_title' => 'Nuova recensione',
-        'review_heading_rated' => 'Nuova recensione :stars',
-        'review_heading' => 'Nuova recensione',
-        'review_subtitle' => 'Ringrazia o rispondi finché la recensione è recente.',
+    ],
+
+    'inbox_review' => [
+        'subject_rated' => 'Nuova recensione :stars su :channel',
+        'subject' => 'Nuova recensione su :channel',
+        'title' => 'Nuova recensione',
+        'heading_rated' => 'Nuova recensione :stars',
+        'heading' => 'Nuova recensione',
+        'subtitle' => 'Ringrazia o rispondi finché la recensione è recente.',
         'reviewed_at' => 'Recensione del :time (:timezone)',
-        'review_without_text' => 'Valutazione senza testo',
-        'review_button' => 'Vedi la recensione',
+        'without_text' => 'Valutazione senza testo',
+        'button' => 'Vedi la recensione',
     ],
 
     'password_reset' => [

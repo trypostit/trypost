@@ -7,7 +7,7 @@ namespace App\Jobs;
 use App\Enums\Notification\Channel;
 use App\Enums\Notification\Type;
 use App\Enums\SocialAccount\Platform;
-use App\Mail\InboxActivity;
+use App\Mail\InboxActivityEmail;
 use App\Mail\PostApprovalRequested;
 use App\Mail\PostApproved;
 use App\Mail\PostRejected;
@@ -82,7 +82,7 @@ class SendNotification implements ShouldQueue
         return match (true) {
             $this->mailable instanceof PostApprovalRequested => Post::query()->whereKey($this->mailable->postId)->pendingApproval()->exists(),
             $this->mailable instanceof PostApproved, $this->mailable instanceof PostRejected => Post::query()->whereKey($this->mailable->postId)->exists(),
-            $this->mailable instanceof InboxActivity => $this->inboxActivityStillDue($this->mailable->conversationId),
+            $this->mailable instanceof InboxActivityEmail => $this->inboxActivityStillDue($this->mailable->conversation->getKey()),
             default => true,
         };
     }

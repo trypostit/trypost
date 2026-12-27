@@ -8,7 +8,8 @@ use App\Enums\Post\Status as PostStatus;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\User\Locale;
 use App\Enums\User\TimeFormat;
-use App\Mail\InboxActivity;
+use App\Mail\InboxCommentsActivity;
+use App\Mail\InboxReviewActivity;
 use App\Mail\PostApprovalRequested;
 use App\Mail\PostApproved;
 use App\Mail\PostNoteAdded;
@@ -536,16 +537,16 @@ test('the comments email renders the count, the post card, the time and the link
     $time = RecipientTime::dateTime(inboxTime('15:00', -9), $recipient);
     app()->setLocale($previousLocale);
 
-    $mailable = (new InboxActivity($conversation->id, 3, $recipient))->locale($locale->value);
+    $mailable = (new InboxCommentsActivity($conversation, 3, $recipient))->locale($locale->value);
 
-    $mailable->assertHasSubject(trans_choice('mail.inbox_activity.subject', 3, ['count' => 3, 'network' => 'Bluesky'], $locale->value));
-    $mailable->assertSeeInHtml(e(trans_choice('mail.inbox_activity.heading', 3, ['count' => 3], $locale->value)), false);
-    $mailable->assertSeeInHtml(e(__('mail.inbox_activity.subtitle', [], $locale->value)), false);
+    $mailable->assertHasSubject(trans_choice('mail.inbox_comments.subject', 3, ['count' => 3, 'network' => 'Bluesky'], $locale->value));
+    $mailable->assertSeeInHtml(e(trans_choice('mail.inbox_comments.heading', 3, ['count' => 3], $locale->value)), false);
+    $mailable->assertSeeInHtml(e(__('mail.inbox_comments.subtitle', [], $locale->value)), false);
     $mailable->assertSeeInHtml('Launch day is here');
     $mailable->assertSeeInHtml('Acme Studio');
     $mailable->assertSeeInHtml(asset('images/accounts/bluesky.png'));
-    $mailable->assertSeeInHtml(e(__('mail.inbox_activity.published_at', ['time' => $time, 'timezone' => 'America/Sao_Paulo'], $locale->value)), false);
-    $mailable->assertSeeInHtml(e(__('mail.inbox_activity.button', [], $locale->value)), false);
+    $mailable->assertSeeInHtml(e(__('mail.inbox_comments.published_at', ['time' => $time, 'timezone' => 'America/Sao_Paulo'], $locale->value)), false);
+    $mailable->assertSeeInHtml(e(__('mail.inbox_comments.button', [], $locale->value)), false);
     $mailable->assertSeeInHtml(route('app.inbox.conversations.show', $conversation), false);
     $mailable->assertSeeInHtml(route('app.notifications.preferences'), false);
 })->with([Locale::English, Locale::PortugueseBrazil, Locale::Arabic]);
@@ -555,15 +556,15 @@ test('the comments email shows the time on the recipient clock', function () {
 
     $day = inboxDay(-9)->format('F j, Y');
 
-    expect((new InboxActivity(inboxActivityConversation()->id, 1, $recipient))->render())
+    expect((new InboxCommentsActivity(inboxActivityConversation(), 1, $recipient))->render())
         ->toContain("{$day} 12:00 PM (America/Sao_Paulo)");
 });
 
 test('the comments email falls back when the post has no text', function () {
     $recipient = User::factory()->create();
 
-    (new InboxActivity(inboxActivityConversation(['subject_text' => null])->id, 1, $recipient))
-        ->assertSeeInHtml(__('mail.inbox_activity.post_without_text'));
+    (new InboxCommentsActivity(inboxActivityConversation(['subject_text' => null]), 1, $recipient))
+        ->assertSeeInHtml(__('mail.post_preview.no_text'));
 });
 
 test('the review email shows the stars, the reviewer and the review', function () {
@@ -578,14 +579,14 @@ test('the review email shows the stars, the reviewer and the review', function (
         'platform_created_at' => inboxTime('15:00', -9),
     ]);
 
-    $mailable = new InboxActivity($conversation->id, 1, $recipient);
+    $mailable = new InboxReviewActivity($conversation, $recipient);
 
-    $mailable->assertHasSubject(__('mail.inbox_activity.review_subject_rated', ['stars' => '★★★★☆', 'channel' => 'Acme Bakery']));
-    $mailable->assertSeeInHtml(__('mail.inbox_activity.review_heading_rated', ['stars' => '★★★★☆']));
+    $mailable->assertHasSubject(__('mail.inbox_review.subject_rated', ['stars' => '★★★★☆', 'channel' => 'Acme Bakery']));
+    $mailable->assertSeeInHtml(__('mail.inbox_review.heading_rated', ['stars' => '★★★★☆']));
     $mailable->assertSeeInHtml('Maria Souza');
     $mailable->assertSeeInHtml('Best croissants in town');
     $mailable->assertSeeInHtml(asset('images/accounts/google_business.png'));
-    $mailable->assertSeeInHtml(__('mail.inbox_activity.review_button'));
+    $mailable->assertSeeInHtml(__('mail.inbox_review.button'));
     $day = inboxDay(-9)->format('F j, Y');
     $mailable->assertSeeInHtml("{$day} 15:00 (UTC)");
 });
@@ -594,8 +595,8 @@ test('a review without a rating has no stars', function () {
     $recipient = User::factory()->create();
     $conversation = inboxActivityConversation(['kind' => ConversationKind::Review, 'rating' => null], ['display_name' => 'Acme Bakery']);
 
-    (new InboxActivity($conversation->id, 1, $recipient))
-        ->assertHasSubject(__('mail.inbox_activity.review_subject', ['channel' => 'Acme Bakery']))
+    (new InboxReviewActivity($conversation, $recipient))
+        ->assertHasSubject(__('mail.inbox_review.subject', ['channel' => 'Acme Bakery']))
         ->assertDontSeeInHtml('★');
 });
 
@@ -607,10 +608,10 @@ test('a review without a rating, text or reviewer says so and names no one', fun
     );
     InboxMessage::factory()->for($conversation, 'conversation')->create(['author_name' => null, 'body' => null]);
 
-    (new InboxActivity($conversation->id, 1, $recipient))
-        ->assertSeeInHtml(__('mail.inbox_activity.review_heading'))
-        ->assertSeeInHtml(__('mail.inbox_activity.review_without_text'))
-        ->assertDontSeeInHtml(__('mail.inbox_activity.post_without_text'))
+    (new InboxReviewActivity($conversation, $recipient))
+        ->assertSeeInHtml(__('mail.inbox_review.heading'))
+        ->assertSeeInHtml(__('mail.inbox_review.without_text'))
+        ->assertDontSeeInHtml(__('mail.post_preview.no_text'))
         ->assertDontSeeInHtml('margin: 20px 0 0;', false);
 });
 
@@ -618,13 +619,13 @@ test('a channel named like its network shows the network once', function () {
     $recipient = User::factory()->create();
     $conversation = inboxActivityConversation(account: ['display_name' => null, 'username' => null]);
 
-    expect(substr_count((new InboxActivity($conversation->id, 1, $recipient))->render(), '>Bluesky</p>'))->toBe(1);
+    expect(substr_count((new InboxCommentsActivity($conversation, 1, $recipient))->render(), '>Bluesky</p>'))->toBe(1);
 });
 
-test('stars are clamped to one to five', function (?int $rating, string $stars) {
-    expect(InboxActivity::stars($rating))->toBe($stars);
+test('stars are clamped to one to five', function (?int $rating, ?string $stars) {
+    expect(InboxReviewActivity::stars($rating))->toBe($stars);
 })->with([
-    'none' => [null, ''],
+    'none' => [null, null],
     'one' => [1, '★☆☆☆☆'],
     'four' => [4, '★★★★☆'],
     'above five' => [9, '★★★★★'],
@@ -632,24 +633,24 @@ test('stars are clamped to one to five', function (?int $rating, string $stars) 
 
 test('the comments email escapes the channel name and the post text', function () {
     $recipient = User::factory()->create();
-    $html = (new InboxActivity(inboxActivityConversation(['subject_text' => 'Use <b>bold</b>'], ['display_name' => 'Studio <Team>'])->id, 2, $recipient))->render();
+    $html = (new InboxCommentsActivity(inboxActivityConversation(['subject_text' => 'Use <b>bold</b>'], ['display_name' => 'Studio <Team>']), 2, $recipient))->render();
 
     expect($html)->toContain('Studio &lt;Team&gt;')->not->toContain('Studio <Team>');
 });
 
 test('the activity heading pluralises in every locale', function (Locale $locale) {
     foreach ([0, 1, 2, 5, 21] as $count) {
-        $heading = trans_choice('mail.inbox_activity.heading', $count, ['count' => $count], $locale->value);
-        $subject = trans_choice('mail.inbox_activity.subject', $count, ['count' => $count, 'network' => 'Bluesky'], $locale->value);
+        $heading = trans_choice('mail.inbox_comments.heading', $count, ['count' => $count], $locale->value);
+        $subject = trans_choice('mail.inbox_comments.subject', $count, ['count' => $count, 'network' => 'Bluesky'], $locale->value);
 
-        expect($heading)->not->toStartWith(' ')->not->toContain('mail.inbox_activity')->not->toContain('|')
+        expect($heading)->not->toStartWith(' ')->not->toContain('mail.inbox_comments')->not->toContain('|')
             ->and($subject)->not->toStartWith(' ')->toContain('Bluesky')->not->toContain('|');
     }
 })->with(Locale::cases());
 
 test('the arabic activity heading uses the singular accusative from eleven people', function () {
     foreach (['heading' => [], 'subject' => ['network' => 'Bluesky']] as $key => $replace) {
-        $line = fn (int $count): string => trans_choice("mail.inbox_activity.{$key}", $count, ['count' => $count, ...$replace], 'ar');
+        $line = fn (int $count): string => trans_choice("mail.inbox_comments.{$key}", $count, ['count' => $count, ...$replace], 'ar');
 
         expect($line(1))->toContain('شخص واحد')
             ->and($line(3))->toContain('3 أشخاص')
@@ -695,8 +696,8 @@ test('the review email names the channel by its handle, else by its network', fu
     $recipient = User::factory()->create();
     $conversation = inboxActivityConversation(['kind' => ConversationKind::Review, 'rating' => null], ['platform' => Platform::GoogleBusiness, ...$account]);
 
-    (new InboxActivity($conversation->id, 1, $recipient))
-        ->assertHasSubject(__('mail.inbox_activity.review_subject', ['channel' => $channel]));
+    (new InboxReviewActivity($conversation, $recipient))
+        ->assertHasSubject(__('mail.inbox_review.subject', ['channel' => $channel]));
 })->with([
     'handle' => [['display_name' => null, 'username' => 'acmebakery'], 'acmebakery'],
     'network' => [['display_name' => null, 'username' => null], 'Google Business'],
@@ -709,9 +710,9 @@ test('a review whose message is gone still renders with the reviewer and no time
         ['platform' => Platform::GoogleBusiness, 'display_name' => 'Acme Bakery'],
     );
 
-    $html = (new InboxActivity($conversation->id, 1, $recipient))->render();
+    $html = (new InboxReviewActivity($conversation, $recipient))->render();
 
     expect($html)->toContain('Maria Souza')
-        ->toContain(e(__('mail.inbox_activity.review_heading_rated', ['stars' => '★★★★★'])))
-        ->not->toContain('mail.inbox_activity');
+        ->toContain(e(__('mail.inbox_review.heading_rated', ['stars' => '★★★★★'])))
+        ->not->toContain('mail.inbox_review');
 });
