@@ -6,6 +6,7 @@ namespace App\Actions\Inbox;
 
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
+use App\Enums\Inbox\OutboundMessageKind;
 use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Models\InboxMessage;
 use App\Models\User;
@@ -27,7 +28,7 @@ class RetryOutboundInboxMessage
 
             AssertXInboxWrite::execute($message->socialAccount, $message->conversation, $message->body, 'message');
 
-            if ($message->conversation?->isDirectMessage()) {
+            if ($message->conversation->isDirectMessage()) {
                 SendInboxDirectMessage::assertWindowOpen($message->conversation);
             }
 
@@ -40,7 +41,7 @@ class RetryOutboundInboxMessage
             return $message;
         });
 
-        SendOutboundInboxMessage::dispatch($retried->id)->afterCommit();
+        SendOutboundInboxMessage::dispatch($retried->id, OutboundMessageKind::in($retried->conversation))->afterCommit();
 
         return $retried;
     }

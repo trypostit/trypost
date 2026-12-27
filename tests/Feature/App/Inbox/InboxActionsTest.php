@@ -19,6 +19,7 @@ use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
+use App\Enums\Inbox\OutboundMessageKind;
 use App\Enums\Inbox\ResolveScope;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status as SocialAccountStatus;
@@ -130,7 +131,7 @@ test('a sent reply gets its id and answers the comment', function () {
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldReceive('reply')->once()
         ->andReturn(new SentMessage('at://me/r1', 'https://bsky.app/r1', CarbonImmutable::now(), ['cid' => 'c']));
 
-    (new SendOutboundInboxMessage($reply->id))->handle();
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Sent)
         ->and($reply->fresh()->platform_message_id)->toBe('at://me/r1')
@@ -147,7 +148,7 @@ test('an echo that lands first is merged into one message', function () {
     ]);
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldReceive('reply')->andReturn(new SentMessage('at://me/r1', null, CarbonImmutable::now()));
 
-    (new SendOutboundInboxMessage($reply->id))->handle();
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
     expect(InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->count())->toBe(1)
         ->and($echo->fresh()->sent_by_user_id)->toBe($this->user->id);
@@ -174,7 +175,7 @@ test('an echo inserted while the reply is being saved is merged', function () {
         ]);
     });
 
-    (new SendOutboundInboxMessage($reply->id))->handle();
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
     $outbound = InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->get();
 
@@ -190,7 +191,7 @@ test('a failed reply is marked failed with a readable error', function () {
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldReceive('reply')->andThrow(new RuntimeException('boom'));
 
-    (new SendOutboundInboxMessage($reply->id))->handle();
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::Failed)
@@ -288,7 +289,7 @@ test('a reply job that dies while sending marks the reply failed', function () {
         'delivery_status' => DeliveryStatus::Sending,
     ]);
 
-    (new SendOutboundInboxMessage($reply->id))->failed(new RuntimeException('timed out'));
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->failed(new RuntimeException('timed out'));
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::Failed);
@@ -298,15 +299,15 @@ test('a reply job that dies while sending marks the reply failed', function () {
 test('a reply job that fails after sending leaves the sent reply alone', function () {
     $reply = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create(['parent_id' => $this->comment->id]);
 
-    (new SendOutboundInboxMessage($reply->id))->failed(new RuntimeException('late'));
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->failed(new RuntimeException('late'));
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Sent)
         ->and($reply->fresh()->delivery_error)->toBeNull();
 });
 
 test('the reply job outlives the network budget', function () {
-    expect((new SendOutboundInboxMessage('id'))->timeout)->toBeGreaterThanOrEqual(150)
-        ->and(config('horizon.defaults.inbox.timeout'))->toBeGreaterThan((new SendOutboundInboxMessage('id'))->timeout);
+    expect((new SendOutboundInboxMessage('id', OutboundMessageKind::Reply))->timeout)->toBeGreaterThanOrEqual(150)
+        ->and(config('horizon.defaults.inbox.timeout'))->toBeGreaterThan((new SendOutboundInboxMessage('id', OutboundMessageKind::Reply))->timeout);
 });
 
 test('a failed reply error is shown in the viewer locale', function () {
@@ -427,7 +428,7 @@ test('a reply from the inbox is sent through the network driver', function (stri
     $fakeReply();
 
     $reply = ReplyToInboxMessage::execute($comment, $this->user, 'Thanks!');
-    (new SendOutboundInboxMessage($reply->id))->handle();
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
     $reply->refresh();
 
@@ -491,7 +492,7 @@ test('a reply from the inbox is sent through the network driver', function (stri
 ]);
 
 test('replies and direct messages go out on their own queue, read before the polls', function () {
-    expect((new SendOutboundInboxMessage('message-id'))->queue)->toBe('inbox-outbound')
+    expect((new SendOutboundInboxMessage('message-id', OutboundMessageKind::Reply))->queue)->toBe('inbox-outbound')
         ->and(config('horizon.defaults.inbox.queue'))->toBe(['inbox-outbound', 'inbox']);
 });
 
@@ -501,7 +502,7 @@ test('a failed reply is reported with its access token redacted', function () {
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldReceive('reply')->andThrow(new RuntimeException('GET https://x.test/?access_token=secret-token failed'));
 
-    (new SendOutboundInboxMessage($reply->id))->handle();
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
     Exceptions::assertReported(fn (RuntimeException $exception): bool => ! str_contains($exception->getMessage(), 'secret-token')
         && str_contains($exception->getMessage(), '[REDACTED]'));
@@ -595,7 +596,7 @@ test('a reply the network may have received is unconfirmed and never offered aga
     $reply = instagramInboxReply($this);
     Http::fake([config('trypost.platforms.instagram.graph_api').'/c1/replies' => $answer]);
 
-    (new SendOutboundInboxMessage($reply->id))->handle();
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
     $reply->refresh();
 
@@ -614,7 +615,7 @@ test('a reply the network refused or never received can be tried again', functio
     $reply = instagramInboxReply($this);
     Http::fake([config('trypost.platforms.instagram.graph_api').'/c1/replies' => $answer]);
 
-    (new SendOutboundInboxMessage($reply->id))->handle();
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
     $reply->refresh();
 
@@ -638,7 +639,7 @@ test('a reply the network took but TryPost could not store is unconfirmed', func
         }
     });
 
-    (new SendOutboundInboxMessage($reply->id))->handle();
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
     expect($reply->fresh()->delivery_error)->toBe(DeliveryError::Unconfirmed)
         ->and($reply->fresh()->canRetry())->toBeFalse();
@@ -658,7 +659,7 @@ test('a Threads reply whose publish gets no answer is unconfirmed', function () 
     $comment = InboxMessage::factory()->for(InboxConversation::factory()->create(['social_account_id' => $account->id, 'workspace_id' => $account->workspace_id]), 'conversation')->create(['platform_message_id' => 'reply-1']);
     $reply = ReplyToInboxMessage::execute($comment, $this->user, 'Thanks!');
 
-    (new SendOutboundInboxMessage($reply->id))->handle();
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
     expect($reply->fresh()->delivery_error)->toBe(DeliveryError::Unconfirmed)
         ->and($reply->fresh()->canRetry())->toBeFalse();
@@ -670,7 +671,7 @@ test('a queued reply is not sent once its account loses the inbox', function () 
     defineInboxFlag(false);
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldNotReceive('reply');
 
-    (new SendOutboundInboxMessage($reply->id))->handle();
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::Failed);
@@ -682,7 +683,7 @@ test('a reply the network cannot take for now fails without being reported', fun
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldReceive('reply')->andThrow($exception());
 
-    (new SendOutboundInboxMessage($reply->id))->handle();
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::Failed)
@@ -699,7 +700,7 @@ test('a reply refused for an expired token marks the channel and is not reported
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldReceive('reply')->andThrow(new TokenExpiredException('Session expired.'));
 
-    (new SendOutboundInboxMessage($reply->id))->handle();
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::Failed)
@@ -716,8 +717,8 @@ test('a reply job for a message no longer sending does nothing', function (strin
     ]);
     $this->mock(BlueskyInboxDriver::class)->shouldNotReceive('reply');
 
-    (new SendOutboundInboxMessage($reply->id))->handle();
-    (new SendOutboundInboxMessage((string) Str::uuid()))->handle();
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
+    (new SendOutboundInboxMessage((string) Str::uuid(), OutboundMessageKind::Reply))->handle();
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::from($state));
     Event::assertNotDispatched(InboxUpdated::class);
@@ -733,7 +734,7 @@ test('a reply whose channel or comment is gone fails quietly', function (string 
         'comment' => $this->comment->delete(),
     };
 
-    (new SendOutboundInboxMessage($reply->id))->handle();
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::Failed);
@@ -751,7 +752,7 @@ test('a duplicate id with no echo to merge leaves the reply failed', function ()
         }
     });
 
-    (new SendOutboundInboxMessage($reply->id))->handle();
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::Failed)
@@ -773,7 +774,7 @@ test('a Threads reply that may have gone out is unconfirmed whatever stopped it'
     $comment = InboxMessage::factory()->for(InboxConversation::factory()->create(['social_account_id' => $account->id, 'workspace_id' => $account->workspace_id]), 'conversation')->create(['platform_message_id' => 'reply-1']);
     $reply = ReplyToInboxMessage::execute($comment, $this->user, 'Thanks!');
 
-    (new SendOutboundInboxMessage($reply->id))->handle();
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
     expect($reply->fresh()->delivery_error)->toBe(DeliveryError::Unconfirmed)
         ->and($reply->fresh()->canRetry())->toBeFalse();
@@ -797,7 +798,7 @@ test('a Threads reply the network refuses can be sent again', function () {
     $comment = InboxMessage::factory()->for(InboxConversation::factory()->create(['social_account_id' => $account->id, 'workspace_id' => $account->workspace_id]), 'conversation')->create(['platform_message_id' => 'reply-1']);
     $reply = ReplyToInboxMessage::execute($comment, $this->user, 'Thanks!');
 
-    (new SendOutboundInboxMessage($reply->id))->handle();
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
     expect($reply->fresh()->delivery_error)->toBe(DeliveryError::Failed)
         ->and($reply->fresh()->canRetry())->toBeTrue();
@@ -817,7 +818,7 @@ test('a Threads reply whose container fails before it is published can be sent a
     $comment = InboxMessage::factory()->for(InboxConversation::factory()->create(['social_account_id' => $account->id, 'workspace_id' => $account->workspace_id]), 'conversation')->create(['platform_message_id' => 'reply-1']);
     $reply = ReplyToInboxMessage::execute($comment, $this->user, 'Thanks!');
 
-    (new SendOutboundInboxMessage($reply->id))->handle();
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
     expect($reply->fresh()->delivery_error)->toBe(DeliveryError::Failed)
         ->and($reply->fresh()->canRetry())->toBeTrue();
@@ -835,7 +836,7 @@ test('a Bluesky reply ends unconfirmed when its record may exist and retryable w
     Http::fake(["{$account->bluesky_service}/xrpc/".BlueskyLexicon::CREATE_RECORD => $createRecord]);
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
 
-    (new SendOutboundInboxMessage($reply->id))->handle();
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($reply->fresh()->delivery_error)->toBe($error)

@@ -7,6 +7,7 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
+use App\Enums\Inbox\OutboundMessageKind;
 use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\InboxConversation;
@@ -240,7 +241,7 @@ test('a message Bluesky refuses fails retryable and nothing is stored as sent', 
     ]);
     $message = SendInboxDirectMessage::execute($conversation, $this->account->workspace->owner, 'Hello');
 
-    (new SendOutboundInboxMessage($message->id))->handle();
+    (new SendOutboundInboxMessage($message->id, OutboundMessageKind::DirectMessage))->handle();
 
     expect($message->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($message->fresh()->delivery_error)->toBe(DeliveryError::Failed)

@@ -8,6 +8,7 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
+use App\Enums\Inbox\OutboundMessageKind;
 use App\Enums\Inbox\ReviewReplyState;
 use App\Enums\SocialAccount\Status;
 use App\Exceptions\PlatformUnavailableException;
@@ -363,7 +364,7 @@ test('a reply Google refuses fails and can be sent again', function (int $status
     Exceptions::fake();
     $reply = ReplyToInboxMessage::execute($review, $account->workspace->owner, 'Thanks!');
 
-    (new SendOutboundInboxMessage($reply->id))->handle();
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::Failed)

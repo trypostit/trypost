@@ -12,6 +12,7 @@ use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
+use App\Enums\Inbox\OutboundMessageKind;
 use App\Enums\Post\Origin;
 use App\Events\InboxUpdated;
 use App\Exceptions\Inbox\DeliveryUnconfirmedException;
@@ -50,7 +51,7 @@ class SendOutboundInboxMessage implements ShouldQueue
 
     public int $timeout = 300;
 
-    public function __construct(public string $messageId)
+    public function __construct(public string $messageId, public OutboundMessageKind $kind)
     {
         $this->onQueue('inbox-outbound');
     }
@@ -121,25 +122,24 @@ class SendOutboundInboxMessage implements ShouldQueue
         $markAttempted = fn () => $message->forceFill(['delivery_attempted_at' => now()])->save();
 
         if ($driver instanceof PaysPerRequest) {
-            return $this->sendByConversationKind($driver->beforeSending($markAttempted), $message);
+            return $this->send($driver->beforeSending($markAttempted), $message);
         }
 
         $attempt->watch($markAttempted, $message->id);
 
         try {
-            return $this->sendByConversationKind($driver, $message);
+            return $this->send($driver, $message);
         } finally {
             $attempt->stop();
         }
     }
 
-    private function sendByConversationKind(InboxDriver $driver, InboxMessage $message): SentMessage
+    private function send(InboxDriver $driver, InboxMessage $message): SentMessage
     {
-        if ($message->conversation?->isDirectMessage()) {
-            return $this->sendDirectMessage($driver, $message);
-        }
-
-        return $this->sendReply($driver, $message);
+        return match ($this->kind) {
+            OutboundMessageKind::Reply => $this->sendReply($driver, $message),
+            OutboundMessageKind::DirectMessage => $this->sendDirectMessage($driver, $message),
+        };
     }
 
     /**

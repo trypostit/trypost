@@ -6,6 +6,7 @@ namespace App\Actions\Inbox;
 
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
+use App\Enums\Inbox\OutboundMessageKind;
 use App\Enums\Post\Origin;
 use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Models\InboxConversation;
@@ -17,7 +18,7 @@ class QueueOutboundInboxMessage
 {
     public static function reply(InboxMessage $parent, User $user, string $text): InboxMessage
     {
-        return self::queue($parent->conversation, $user, $text, [
+        return self::queue($parent->conversation, $user, $text, OutboundMessageKind::Reply, [
             'parent_id' => $parent->id,
             'root_id' => $parent->threadRootId(),
         ]);
@@ -25,13 +26,13 @@ class QueueOutboundInboxMessage
 
     public static function directMessage(InboxConversation $conversation, User $user, string $text): InboxMessage
     {
-        return self::queue($conversation, $user, $text, []);
+        return self::queue($conversation, $user, $text, OutboundMessageKind::DirectMessage, []);
     }
 
     /**
      * @param  array{parent_id?: string, root_id?: string}  $thread
      */
-    private static function queue(InboxConversation $conversation, User $user, string $text, array $thread): InboxMessage
+    private static function queue(InboxConversation $conversation, User $user, string $text, OutboundMessageKind $kind, array $thread): InboxMessage
     {
         $account = $conversation->socialAccount;
 
@@ -50,7 +51,7 @@ class QueueOutboundInboxMessage
             'platform_created_at' => now(),
         ]));
 
-        SendOutboundInboxMessage::dispatch($message->id)->afterCommit();
+        SendOutboundInboxMessage::dispatch($message->id, $kind)->afterCommit();
 
         return $message;
     }

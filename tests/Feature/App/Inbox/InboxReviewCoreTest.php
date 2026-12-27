@@ -10,6 +10,7 @@ use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
+use App\Enums\Inbox\OutboundMessageKind;
 use App\Enums\Inbox\ReviewRejectionReason;
 use App\Enums\Inbox\ReviewReplyState;
 use App\Exceptions\Social\ErrorCategory;
@@ -138,7 +139,7 @@ test('replacing a review reply keeps one row with the new text', function () {
     $drivers->shouldReceive('forPlatform')->andReturn($driver);
     app()->instance(InboxDrivers::class, $drivers);
 
-    (new SendOutboundInboxMessage($pending->id))->handle();
+    (new SendOutboundInboxMessage($pending->id, OutboundMessageKind::Reply))->handle();
 
     $outbound = InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->sole();
     expect($outbound->body)->toBe('New reply')
@@ -328,7 +329,7 @@ test('a reply sent again after the old one was removed is visible and answers th
     $drivers->shouldReceive('forPlatform')->andReturn($driver);
     app()->instance(InboxDrivers::class, $drivers);
 
-    (new SendOutboundInboxMessage($pending->id))->handle();
+    (new SendOutboundInboxMessage($pending->id, OutboundMessageKind::Reply))->handle();
 
     $outbound = InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->sole();
     expect($outbound->removed_at)->toBeNull()

@@ -8,6 +8,7 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
+use App\Enums\Inbox\OutboundMessageKind;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Exceptions\Inbox\DirectMessagesUnavailableException;
 use App\Exceptions\Social\FacebookPublishException;
@@ -385,7 +386,7 @@ test('a Messenger send Meta refuses or loses ends as its outcome and is never se
     $message = SendInboxDirectMessage::execute(InboxConversation::query()->sole(), $page->workspace->owner, 'Thanks!');
     Http::fake(["{$this->fbGraph}/page-9/messages*" => Http::response(filled($error) ? ['error' => $error] : [], $status)]);
 
-    (new SendOutboundInboxMessage($message->id))->handle();
+    (new SendOutboundInboxMessage($message->id, OutboundMessageKind::DirectMessage))->handle();
 
     $message->refresh();
     expect($message->delivery_status)->toBe(DeliveryStatus::Failed)

@@ -6,6 +6,7 @@ use App\Actions\Inbox\ReplyToInboxMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
+use App\Enums\Inbox\OutboundMessageKind;
 use App\Exceptions\Social\YouTubePublishException;
 use App\Exceptions\TokenExpiredException;
 use App\Jobs\Inbox\SendOutboundInboxMessage;
@@ -346,7 +347,7 @@ test('a reply YouTube refuses fails and can be sent again', function (int $statu
     Exceptions::fake();
     $reply = ReplyToInboxMessage::execute($root, $this->account->workspace->owner, 'Thanks');
 
-    (new SendOutboundInboxMessage($reply->id))->handle();
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($reply->fresh()->canRetry())->toBeTrue();

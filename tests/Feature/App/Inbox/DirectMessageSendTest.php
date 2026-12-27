@@ -9,6 +9,7 @@ use App\Actions\Inbox\UpsertInboxMessage;
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
+use App\Enums\Inbox\OutboundMessageKind;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Exceptions\Inbox\ReplyWindowClosedException;
 use App\Jobs\Inbox\SendOutboundInboxMessage;
@@ -113,7 +114,7 @@ test('the job does not send once the window has closed', function () {
     $message = SendInboxDirectMessage::execute($this->conversation, $this->user, 'Thanks!');
     $this->travelTo(inboxTime('10:00:01', 1));
 
-    (new SendOutboundInboxMessage($message->id))->handle();
+    (new SendOutboundInboxMessage($message->id, OutboundMessageKind::DirectMessage))->handle();
 
     expect($this->driver->sent)->toBe([])
         ->and($message->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
@@ -134,7 +135,7 @@ test('an echo that lands first is merged', function () {
     $message = SendInboxDirectMessage::execute($this->conversation, $this->user, 'Thanks!');
     UpsertInboxMessage::execute($this->account, inboxDirectIncoming('mid-1', MessageDirection::Outbound, inboxTime('12:00')));
 
-    (new SendOutboundInboxMessage($message->id))->handle();
+    (new SendOutboundInboxMessage($message->id, OutboundMessageKind::DirectMessage))->handle();
 
     $outbound = InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->sole();
 
@@ -165,7 +166,7 @@ test('a conversation the person never wrote in cannot be messaged on a network w
         'platform_created_at' => now(),
     ]);
 
-    (new SendOutboundInboxMessage($queued->id))->handle();
+    (new SendOutboundInboxMessage($queued->id, OutboundMessageKind::DirectMessage))->handle();
 
     expect($this->driver->sent)->toBe([])
         ->and($queued->fresh()->delivery_error)->toBe(DeliveryError::WindowClosed);
@@ -177,7 +178,7 @@ test('the job does not send once the inbox is turned off, and says so', function
     switchInbox(false);
     Http::fake();
 
-    (new SendOutboundInboxMessage($message->id))->handle();
+    (new SendOutboundInboxMessage($message->id, OutboundMessageKind::DirectMessage))->handle();
 
     Http::assertNothingSent();
     expect($this->driver->sent)->toBe([])
@@ -203,7 +204,7 @@ test('the job does not send once the channel loses its message scopes, and says 
     $this->account->forceFill(['scopes' => SocialAccount::factory()->instagram()->withInboxCommentScopes()->make()->scopes])->save();
     Http::fake();
 
-    (new SendOutboundInboxMessage($message->id))->handle();
+    (new SendOutboundInboxMessage($message->id, OutboundMessageKind::DirectMessage))->handle();
 
     Http::assertNothingSent();
     expect($this->driver->sent)->toBe([])
