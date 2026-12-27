@@ -617,6 +617,30 @@ class SocialAccount extends Model
     }
 
     /**
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeFacebookPage(Builder $query, string $pageId): Builder
+    {
+        return $query->where('platform', SocialPlatform::Facebook)->where('platform_user_id', $pageId);
+    }
+
+    /**
+     * One Instagram account under either connection method: through a
+     * Facebook Page its id is the channel's, through Instagram Login it is
+     * kept in the meta.
+     *
+     * @param  Builder<self>  $query
+     * @return Builder<self>
+     */
+    public function scopeInstagramIdentity(Builder $query, string $instagramId): Builder
+    {
+        return $query->where(fn (Builder $identity) => $identity
+            ->where(fn (Builder $viaFacebook) => $viaFacebook->where('platform', SocialPlatform::InstagramFacebook)->where('platform_user_id', $instagramId))
+            ->orWhere(fn (Builder $direct) => $direct->where('platform', SocialPlatform::Instagram)->where('meta->ig_user_id', $instagramId)));
+    }
+
+    /**
      * Whether the inbox reads this channel now: connected, its network's
      * inbox on, its grant enough and its account allowed the Inbox.
      */

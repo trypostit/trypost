@@ -53,6 +53,12 @@ class HandleMetaWebhook implements ShouldQueue
 
     public int $tries = 3;
 
+    private const array CHANGE_FIELDS = ['comments', 'live_comments', 'mentions', 'mention'];
+
+    private const array INSTAGRAM_COMMENT_FIELDS = ['comments', 'live_comments'];
+
+    private const array THREADS_FIELDS = ['replies', 'mentions', 'delete'];
+
     /** @var list<int> */
     public array $backoff = [30, 120];
 
@@ -68,17 +74,31 @@ class HandleMetaWebhook implements ShouldQueue
     /** @param array<string, mixed> $payload */
     public static function isRelevant(array $payload): bool
     {
-        $changes = collect((array) data_get($payload, 'entry', []))
-            ->flatMap(fn (mixed $entry): array => (array) data_get($entry, 'changes', []));
+        $entries = collect((array) data_get($payload, 'entry', []));
 
-        $messaging = collect((array) data_get($payload, 'entry', []))
-            ->flatMap(fn (mixed $entry): array => (array) data_get($entry, 'messaging', []));
+        if ($entries->flatMap(fn (mixed $entry): array => (array) data_get($entry, 'messaging', []))->isNotEmpty()) {
+            return true;
+        }
 
-        return $messaging->isNotEmpty() || $changes->contains(fn (mixed $change): bool => (data_get($change, 'field') === 'feed' && data_get($change, 'value.item') === 'comment')
-            || in_array(data_get($change, 'field'), ['comments', 'live_comments', 'mentions', 'mention'], true))
-            || collect(self::threadsValues($payload))->isNotEmpty()
-            || collect(self::threadsValues($payload, 'mentions'))->isNotEmpty()
-            || collect(self::threadsValues($payload, 'delete'))->isNotEmpty();
+        $changes = $entries->flatMap(fn (mixed $entry): array => (array) data_get($entry, 'changes', []));
+
+        if ($changes->contains(fn (mixed $change): bool => self::isRelevantChange((array) $change))) {
+            return true;
+        }
+
+        return collect(self::THREADS_FIELDS)->contains(fn (string $field): bool => filled(self::threadsValues($payload, $field)));
+    }
+
+    /** @param array<string, mixed> $change */
+    private static function isRelevantChange(array $change): bool
+    {
+        $field = data_get($change, 'field');
+
+        if ($field === 'feed') {
+            return data_get($change, 'value.item') === 'comment';
+        }
+
+        return collect(self::CHANGE_FIELDS)->containsStrict($field);
     }
 
     public function handle(): void
@@ -87,98 +107,166 @@ class HandleMetaWebhook implements ShouldQueue
         $routed = [];
 
         foreach ((array) data_get($this->payload, 'entry', []) as $entry) {
-            $entryId = (string) data_get($entry, 'id');
-            $time = (int) data_get($entry, 'time', now()->getTimestamp());
-
-            $events = (array) data_get($entry, 'messaging', []);
-            $messagingAccounts = $events === [] ? new Collection : $this->messagingAccounts((string) data_get($this->payload, 'object'), $entryId);
-
-            foreach ($events as $event) {
-                $this->route($routed, $messagingAccounts,
-                    fn (SocialAccount $account): InboxWebhookEvents => in_array(ConversationKind::DirectMessage, app(InboxDrivers::class)->kindsFor($account), true)
-                        ? app(MetaDirectMessages::class)->webhookEvents($account, (array) $event)
-                        : new InboxWebhookEvents,
-                    filled(data_get($event, 'timestamp')) ? CarbonImmutable::createFromTimestampMs((int) data_get($event, 'timestamp')) : CarbonImmutable::createFromTimestamp($time));
-            }
-
-            foreach ((array) data_get($entry, 'changes', []) as $change) {
-                $value = (array) data_get($change, 'value', []);
-                $field = data_get($change, 'field');
-                $observedAt = CarbonImmutable::createFromTimestamp($time);
-
-                if (data_get($this->payload, 'object') === 'page' && $field === 'feed' && data_get($value, 'item') === 'comment') {
-                    $this->route($routed, $this->accounts(fn (Builder $query) => $query
-                        ->where('platform', Platform::Facebook)
-                        ->where('platform_user_id', $entryId)),
-                        fn (SocialAccount $account): InboxWebhookEvents => app(FacebookInboxDriver::class)->webhookEvents($account, $value), $observedAt);
-                }
-
-                if (data_get($this->payload, 'object') === 'page' && $field === 'mention') {
-                    $this->route($routed, $this->accounts(fn (Builder $query) => $query
-                        ->where('platform', Platform::Facebook)
-                        ->where('platform_user_id', $entryId)),
-                        fn (SocialAccount $account): InboxWebhookEvents => app(FacebookInboxDriver::class)->mentionWebhookEvents($account, $value), $observedAt);
-                }
-
-                if (data_get($this->payload, 'object') === 'instagram' && in_array($field, ['comments', 'live_comments'], true)) {
-                    $this->route($routed, $this->accounts(fn (Builder $query) => $query
-                        ->where(fn (Builder $identity) => $identity
-                            ->where(fn (Builder $viaFacebook) => $viaFacebook->where('platform', Platform::InstagramFacebook)->where('platform_user_id', $entryId))
-                            ->orWhere(fn (Builder $direct) => $direct->where('platform', Platform::Instagram)->where('meta->ig_user_id', $entryId)))),
-                        fn (SocialAccount $account): InboxWebhookEvents => app(InstagramInboxDriver::class)->webhookEvents($account, $value, $time), $observedAt);
-                }
-
-                if (data_get($this->payload, 'object') === 'instagram' && $field === 'mentions') {
-                    $this->route($routed, $this->accounts(fn (Builder $query) => $query
-                        ->where('platform', Platform::InstagramFacebook)
-                        ->where('platform_user_id', $entryId)),
-                        fn (SocialAccount $account): InboxWebhookEvents => app(InstagramInboxDriver::class)->mentionWebhookEvents($account, $value), $observedAt);
-                }
-            }
+            $this->routeMessaging($routed, (array) $entry);
+            $this->routeChanges($routed, (array) $entry);
         }
 
+        $this->routeThreadsReplies($routed);
+        $this->routeThreadsMentions($routed);
+        $this->routeThreadsDeletes($routed);
+
+        $this->storeRouted($routed);
+    }
+
+    /**
+     * @param  array<string, array{account: SocialAccount, events: list<array{read: Closure(SocialAccount): InboxWebhookEvents, at: CarbonImmutable}>}>  $routed
+     * @param  array<string, mixed>  $entry
+     */
+    private function routeMessaging(array &$routed, array $entry): void
+    {
+        $events = (array) data_get($entry, 'messaging', []);
+
+        if (blank($events)) {
+            return;
+        }
+
+        $accounts = $this->messagingAccounts((string) data_get($this->payload, 'object'), (string) data_get($entry, 'id'));
+        $time = (int) data_get($entry, 'time', now()->getTimestamp());
+
+        foreach ($events as $event) {
+            $this->route($routed, $accounts,
+                fn (SocialAccount $account): InboxWebhookEvents => self::directMessageEvents($account, (array) $event),
+                self::messagingEventTime((array) $event, $time));
+        }
+    }
+
+    /** @param array<string, mixed> $event */
+    private static function directMessageEvents(SocialAccount $account, array $event): InboxWebhookEvents
+    {
+        if (! collect(app(InboxDrivers::class)->kindsFor($account))->containsStrict(ConversationKind::DirectMessage)) {
+            return new InboxWebhookEvents;
+        }
+
+        return app(MetaDirectMessages::class)->webhookEvents($account, $event);
+    }
+
+    /** @param array<string, mixed> $event */
+    private static function messagingEventTime(array $event, int $entryTime): CarbonImmutable
+    {
+        if (blank(data_get($event, 'timestamp'))) {
+            return CarbonImmutable::createFromTimestamp($entryTime);
+        }
+
+        return CarbonImmutable::createFromTimestampMs((int) data_get($event, 'timestamp'));
+    }
+
+    /**
+     * @param  array<string, array{account: SocialAccount, events: list<array{read: Closure(SocialAccount): InboxWebhookEvents, at: CarbonImmutable}>}>  $routed
+     * @param  array<string, mixed>  $entry
+     */
+    private function routeChanges(array &$routed, array $entry): void
+    {
+        $entryId = (string) data_get($entry, 'id');
+        $time = (int) data_get($entry, 'time', now()->getTimestamp());
+        $observedAt = CarbonImmutable::createFromTimestamp($time);
+        $object = data_get($this->payload, 'object');
+
+        foreach ((array) data_get($entry, 'changes', []) as $change) {
+            $value = (array) data_get($change, 'value', []);
+            $field = data_get($change, 'field');
+
+            if ($object === 'page' && $field === 'feed' && data_get($value, 'item') === 'comment') {
+                $this->route($routed, $this->accounts(fn (Builder $query) => $query->facebookPage($entryId)),
+                    fn (SocialAccount $account): InboxWebhookEvents => app(FacebookInboxDriver::class)->webhookEvents($account, $value), $observedAt);
+            }
+
+            if ($object === 'page' && $field === 'mention') {
+                $this->route($routed, $this->accounts(fn (Builder $query) => $query->facebookPage($entryId)),
+                    fn (SocialAccount $account): InboxWebhookEvents => app(FacebookInboxDriver::class)->mentionWebhookEvents($account, $value), $observedAt);
+            }
+
+            if ($object === 'instagram' && collect(self::INSTAGRAM_COMMENT_FIELDS)->containsStrict($field)) {
+                $this->route($routed, $this->accounts(fn (Builder $query) => $query->instagramIdentity($entryId)),
+                    fn (SocialAccount $account): InboxWebhookEvents => app(InstagramInboxDriver::class)->webhookEvents($account, $value, $time), $observedAt);
+            }
+
+            if ($object === 'instagram' && $field === 'mentions') {
+                $this->route($routed, $this->accounts(fn (Builder $query) => $query
+                    ->where('platform', Platform::InstagramFacebook)
+                    ->where('platform_user_id', $entryId)),
+                    fn (SocialAccount $account): InboxWebhookEvents => app(InstagramInboxDriver::class)->mentionWebhookEvents($account, $value), $observedAt);
+            }
+        }
+    }
+
+    /**
+     * @param  array<string, array{account: SocialAccount, events: list<array{read: Closure(SocialAccount): InboxWebhookEvents, at: CarbonImmutable}>}>  $routed
+     */
+    private function routeThreadsReplies(array &$routed): void
+    {
         foreach (self::threadsValues($this->payload) as $value) {
             $ownerId = (string) data_get($value, 'root_post.owner_id');
 
-            if ($ownerId === '') {
+            if (blank($ownerId)) {
                 continue;
             }
 
-            $accounts = $this->accounts(fn (Builder $query) => $query
-                ->where('platform', Platform::Threads)
-                ->where('platform_user_id', $ownerId));
-
-            if ($accounts->isEmpty() && filled(data_get($value, 'replied_to.id'))) {
-                $accounts = $this->accounts(fn (Builder $query) => $query
-                    ->where('platform', Platform::Threads)
-                    ->whereIn('id', InboxMessage::query()
-                        ->where('platform_message_hash', InboxConversation::hashOf((string) data_get($value, 'replied_to.id')))
-                        ->select('social_account_id')));
-            }
-
-            $this->route($routed, $accounts,
+            $this->route($routed, $this->threadsReplyAccounts($ownerId, $value),
                 fn (SocialAccount $account): InboxWebhookEvents => app(ThreadsInboxDriver::class)->webhookEvents($account, $value),
                 $this->threadsObservedAt());
         }
+    }
+
+    /**
+     * @param  array<string, mixed>  $value
+     * @return Collection<int, SocialAccount>
+     */
+    private function threadsReplyAccounts(string $ownerId, array $value): Collection
+    {
+        $accounts = $this->accounts(fn (Builder $query) => $query
+            ->where('platform', Platform::Threads)
+            ->where('platform_user_id', $ownerId));
+
+        if ($accounts->isNotEmpty() || blank(data_get($value, 'replied_to.id'))) {
+            return $accounts;
+        }
+
+        return $this->accounts(fn (Builder $query) => $query
+            ->where('platform', Platform::Threads)
+            ->whereIn('id', InboxMessage::query()
+                ->where('platform_message_hash', InboxConversation::hashOf((string) data_get($value, 'replied_to.id')))
+                ->select('social_account_id')));
+    }
+
+    /**
+     * @param  array<string, array{account: SocialAccount, events: list<array{read: Closure(SocialAccount): InboxWebhookEvents, at: CarbonImmutable}>}>  $routed
+     */
+    private function routeThreadsMentions(array &$routed): void
+    {
+        $targetId = (string) data_get($this->payload, 'target_id');
+
+        if (blank($targetId)) {
+            return;
+        }
 
         foreach (self::threadsValues($this->payload, 'mentions') as $value) {
-            $targetId = (string) data_get($this->payload, 'target_id');
-
-            if ($targetId === '') {
-                continue;
-            }
-
             $this->route($routed, $this->accounts(fn (Builder $query) => $query
                 ->where('platform', Platform::Threads)
                 ->where('platform_user_id', $targetId)),
                 fn (SocialAccount $account): InboxWebhookEvents => app(ThreadsInboxDriver::class)->mentionWebhookEvents($account, $value),
                 $this->threadsObservedAt());
         }
+    }
 
+    /**
+     * @param  array<string, array{account: SocialAccount, events: list<array{read: Closure(SocialAccount): InboxWebhookEvents, at: CarbonImmutable}>}>  $routed
+     */
+    private function routeThreadsDeletes(array &$routed): void
+    {
         foreach (self::threadsValues($this->payload, 'delete') as $value) {
             $mediaId = (string) data_get($value, 'id');
 
-            if ($mediaId === '') {
+            if (blank($mediaId)) {
                 continue;
             }
 
@@ -186,7 +274,13 @@ class HandleMetaWebhook implements ShouldQueue
                 fn (): InboxWebhookEvents => new InboxWebhookEvents(removedIds: [$mediaId]),
                 $this->threadsObservedAt());
         }
+    }
 
+    /**
+     * @param  array<string, array{account: SocialAccount, events: list<array{read: Closure(SocialAccount): InboxWebhookEvents, at: CarbonImmutable}>}>  $routed
+     */
+    private function storeRouted(array $routed): void
+    {
         $stored = 0;
         $outage = null;
         $unavailable = [];
@@ -289,10 +383,8 @@ class HandleMetaWebhook implements ShouldQueue
     private function messagingAccounts(string $object, string $entryId): Collection
     {
         return match ($object) {
-            'page' => $this->accounts(fn (Builder $query) => $query->where('platform', Platform::Facebook)->where('platform_user_id', $entryId)),
-            'instagram' => $this->accounts(fn (Builder $query) => $query->where(fn (Builder $identity) => $identity
-                ->where(fn (Builder $viaFacebook) => $viaFacebook->where('platform', Platform::InstagramFacebook)->where('platform_user_id', $entryId))
-                ->orWhere(fn (Builder $direct) => $direct->where('platform', Platform::Instagram)->where('meta->ig_user_id', $entryId)))),
+            'page' => $this->accounts(fn (Builder $query) => $query->facebookPage($entryId)),
+            'instagram' => $this->accounts(fn (Builder $query) => $query->instagramIdentity($entryId)),
             default => new Collection,
         };
     }
@@ -342,11 +434,10 @@ class HandleMetaWebhook implements ShouldQueue
             return [];
         }
 
-        $values = array_is_list($values) ? $values : [$values];
-
-        return array_values(array_map(
-            fn (array $item): array => (array) data_get($item, 'value', []),
-            array_filter($values, fn (mixed $item): bool => is_array($item) && data_get($item, 'field') === $field),
-        ));
+        return collect(Arr::isList($values) ? $values : [$values])
+            ->filter(fn (mixed $item): bool => is_array($item) && data_get($item, 'field') === $field)
+            ->map(fn (array $item): array => (array) data_get($item, 'value', []))
+            ->values()
+            ->all();
     }
 }

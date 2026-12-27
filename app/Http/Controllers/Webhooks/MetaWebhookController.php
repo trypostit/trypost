@@ -22,27 +22,34 @@ class MetaWebhookController extends Controller
      */
     public function verify(Request $request): Response
     {
-        $token = (string) config('trypost.inbox.webhooks.meta_verify_token');
-        $sentToken = $request->query('hub_verify_token');
         $challenge = $request->query('hub_challenge');
 
-        abort_if(
-            $token === ''
-                || $request->query('hub_mode') !== 'subscribe'
-                || ! is_string($sentToken)
-                || ! is_string($challenge)
-                || ! hash_equals($token, $sentToken),
-            SymfonyResponse::HTTP_FORBIDDEN,
-        );
+        abort_unless($this->acceptsVerification($request) && is_string($challenge), SymfonyResponse::HTTP_FORBIDDEN);
 
         return response($challenge, SymfonyResponse::HTTP_OK)->header('Content-Type', 'text/plain');
+    }
+
+    private function acceptsVerification(Request $request): bool
+    {
+        $token = (string) config('trypost.inbox.webhooks.meta_verify_token');
+        $sentToken = $request->query('hub_verify_token');
+
+        if (blank($token) || $request->query('hub_mode') !== 'subscribe') {
+            return false;
+        }
+
+        if (! is_string($sentToken)) {
+            return false;
+        }
+
+        return hash_equals($token, $sentToken);
     }
 
     public function store(Request $request): Response
     {
         if (! WebhookSignature::meta($request)) {
             if (Cache::add('inbox:meta-webhook-signature-logged', true, now()->addHour())) {
-                Log::error('Meta webhook signature rejected', ['headers' => array_keys($request->headers->all())]);
+                Log::error('Meta webhook signature rejected', ['headers' => collect($request->headers->all())->keys()->all()]);
             }
 
             abort(SymfonyResponse::HTTP_UNAUTHORIZED);
