@@ -49,11 +49,11 @@ class RemoveInboxMessages
             $changed = InboxMessage::query()
                 ->where('social_account_id', $account->id)
                 ->whereNull('removed_at')
-                ->where(fn (Builder $tree) => $tree->whereIn('id', $targets->pluck('id'))->orWhereIn('root_id', $roots))
+                ->where(fn (Builder $thread) => $thread->whereIn('id', $targets->pluck('id'))->orWhereIn('root_id', $roots))
                 ->update(['removed_at' => now()]);
 
             if ($changed > 0) {
-                self::reopenUnansweredTrees($targets);
+                self::reopenUnansweredThreads($targets);
 
                 InboxConversation::query()
                     ->whereIn('id', $conversationIds)
@@ -86,14 +86,14 @@ class RemoveInboxMessages
     }
 
     /**
-     * A removed reply no longer answers anything: in its tree (the whole
+     * A removed reply no longer answers anything: in its thread (the whole
      * conversation when it is flat, a DM) the inbound messages written after
      * the newest reply still standing reopen. A reply still sending, one that
      * failed or a rejected review reply never answered anything.
      *
      * @param  Collection<int, InboxMessage>  $targets
      */
-    private static function reopenUnansweredTrees(Collection $targets): void
+    private static function reopenUnansweredThreads(Collection $targets): void
     {
         $outbound = $targets->where('direction', MessageDirection::Outbound);
         $flat = InboxConversation::query()
@@ -111,7 +111,7 @@ class RemoveInboxMessages
             ->pluck('root_id')
             ->filter()
             ->unique()
-            ->each(fn (string $rootId) => self::reopenUnanswered(fn (Builder $query) => $query->where(fn (Builder $tree) => $tree->where('id', $rootId)->orWhere('root_id', $rootId))));
+            ->each(fn (string $rootId) => self::reopenUnanswered(fn (Builder $query) => $query->where(fn (Builder $thread) => $thread->where('id', $rootId)->orWhere('root_id', $rootId))));
     }
 
     /**

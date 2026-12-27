@@ -37,11 +37,11 @@ class PruneInbox extends Command
                 ->inThreadsOlderThan($cutoff)
                 ->limit(self::MESSAGE_BATCH)
                 ->get(['id', 'root_id', 'inbox_conversation_id']);
-            $roots = $messages->map(fn (InboxMessage $message): string => $message->treeRootId())->unique()->values();
+            $roots = $messages->map(fn (InboxMessage $message): string => $message->threadRootId())->unique()->values();
 
             DB::transaction(function () use ($roots): void {
                 DeleteOwnedMedia::forInboxMessages(InboxMessage::query()
-                    ->where(fn (Builder $tree) => $tree->whereIn('root_id', $roots)->orWhereIn('id', $roots))
+                    ->where(fn (Builder $thread) => $thread->whereIn('root_id', $roots)->orWhereIn('id', $roots))
                     ->pluck('id')
                     ->all());
 

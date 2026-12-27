@@ -25,7 +25,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(true)]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
-#[Description('Get one inbox conversation with a page of its top-level comments, newest first, each with the replies under it in tree. A direct message conversation has no tree: each message is its own row. Paginated with the app page size: pass page; the response carries total, per_page, current_page and last_page.')]
+#[Description('Get one inbox conversation with a page of its top-level comments, newest first, each with the replies under it in its thread. A direct message conversation has no threads: each message is its own row. Paginated with the app page size: pass page; the response carries total, per_page, current_page and last_page.')]
 class GetInboxConversationTool extends Tool
 {
     use AuthorizesMcpTool;

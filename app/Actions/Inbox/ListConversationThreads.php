@@ -15,7 +15,7 @@ class ListConversationThreads
 
     /**
      * The conversation's top-level messages, newest first, each with its whole
-     * reply tree, leaving out what the network removed, so a post with thousands of comments loads page by page.
+     * reply thread, leaving out what the network removed, so a post with thousands of comments loads page by page.
      *
      * @return Builder<InboxMessage>
      */
@@ -25,7 +25,7 @@ class ListConversationThreads
             ->where('inbox_conversation_id', $conversation->id)
             ->whereNull('parent_id')
             ->notRemoved()
-            ->withTree()
+            ->withThread()
             ->with('sentBy')
             ->orderByDesc('platform_created_at')
             ->orderByDesc('id');

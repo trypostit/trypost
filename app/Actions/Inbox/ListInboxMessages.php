@@ -39,7 +39,7 @@ class ListInboxMessages
             ->whereNull('parent_id')
             ->notRemoved()
             ->where('direction', MessageDirection::Inbound->value)
-            ->where(fn (Builder $thread) => $thread->where($matches)->orWhereHas('treeMessages', $matches))
+            ->where(fn (Builder $thread) => $thread->where($matches)->orWhereHas('threadMessages', $matches))
             ->whereHas('conversation', function (Builder $conversations) use ($workspace, $filters) {
                 $conversations->visibleInTab($workspace, $filters->tab);
 
@@ -47,7 +47,7 @@ class ListInboxMessages
                     $conversations->whereIn('social_account_id', $filters->channelIds);
                 }
             })
-            ->withTree()
+            ->withThread()
             ->with(['conversation.socialAccount', 'sentBy', ...InboxConversation::postWithAuthor('conversation.')]);
 
         match ($filters->sort) {

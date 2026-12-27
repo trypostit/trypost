@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs\Inbox;
 
-use App\Actions\Inbox\MarkInboxTreeAnswered;
+use App\Actions\Inbox\MarkInboxThreadAnswered;
 use App\Actions\Inbox\RecountInboxConversation;
 use App\Actions\Inbox\SendInboxDirectMessage;
 use App\Actions\Media\DeleteOwnedMedia;
@@ -100,7 +100,7 @@ class SendInboxReply implements ShouldQueue
             return;
         }
 
-        MarkInboxTreeAnswered::execute($outbound);
+        MarkInboxThreadAnswered::execute($outbound);
 
         $conversation = InboxConversation::query()->find($outbound->inbox_conversation_id);
 

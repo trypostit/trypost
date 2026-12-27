@@ -146,9 +146,9 @@ test('the message list returns only top-level inbound messages', function () {
     expect($messages->pluck('id'))->not->toContain($reply->id)->not->toContain($nested->id)
         ->and($messages)->toHaveCount(2)
         ->and($messages->first()->id)->toBe($top->id)
-        ->and($messages->first()->relationLoaded('treeMessages'))->toBeTrue()
-        ->and($messages->first()->treeMessages->pluck('id')->all())->toBe([$reply->id, $nested->id])
-        ->and($messages->first()->treeMessages->first()->relationLoaded('sentBy'))->toBeTrue();
+        ->and($messages->first()->relationLoaded('threadMessages'))->toBeTrue()
+        ->and($messages->first()->threadMessages->pluck('id')->all())->toBe([$reply->id, $nested->id])
+        ->and($messages->first()->threadMessages->first()->relationLoaded('sentBy'))->toBeTrue();
 });
 
 test('showing a conversation loads its channel and replied count, not its messages', function () {
@@ -171,7 +171,7 @@ test('a conversation pages its top-level comments newest first with their reply 
     expect($first->total())->toBe(3)
         ->and(collect($first->items())->first()->id)->toBe($newest->id)
         ->and(collect($second->items())->pluck('id')->all())->toBe([$older->id])
-        ->and(collect($second->items())->first()->treeMessages->pluck('id')->all())->toBe([$reply->id]);
+        ->and(collect($second->items())->first()->threadMessages->pluck('id')->all())->toBe([$reply->id]);
 });
 
 test('a message the network removed is never listed, in a conversation or the message list', function () {
@@ -183,9 +183,9 @@ test('a message the network removed is never listed, in a conversation or the me
     $list = ListInboxMessages::execute($this->workspace, InboxFilters::fromArray([]))->get();
 
     expect($threads->pluck('id'))->not->toContain($removed->id)
-        ->and($threads->firstWhere('id', $standing->id)->treeMessages->pluck('id'))->not->toContain($reply->id)
+        ->and($threads->firstWhere('id', $standing->id)->threadMessages->pluck('id'))->not->toContain($reply->id)
         ->and($list->pluck('id'))->not->toContain($removed->id)
-        ->and($list->firstWhere('id', $standing->id)->treeMessages->pluck('id'))->not->toContain($reply->id)
+        ->and($list->firstWhere('id', $standing->id)->threadMessages->pluck('id'))->not->toContain($reply->id)
         ->and(ListConversationThreads::pageOf($this->open, $standing->id, 1))->toBe(1);
 });
 

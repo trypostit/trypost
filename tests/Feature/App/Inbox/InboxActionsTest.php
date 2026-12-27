@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Actions\Inbox\MarkInboxTreeAnswered;
+use App\Actions\Inbox\MarkInboxThreadAnswered;
 use App\Actions\Inbox\RecountInboxConversation;
 use App\Actions\Inbox\ReplyToInboxMessage;
 use App\Actions\Inbox\ResolveInboxMessages;
@@ -541,7 +541,7 @@ test('a reply removed on the network answers nothing', function () {
         'removed_at' => now(),
     ]);
 
-    MarkInboxTreeAnswered::execute($removed);
+    MarkInboxThreadAnswered::execute($removed);
 
     expect($this->comment->fresh()->answered_at)->toBeNull();
 });

@@ -128,7 +128,7 @@ class InboxMessageResource extends JsonResource
                 fn (): bool => $this->platform_message_hash === $this->conversation->platform_conversation_hash,
             ),
             'replies' => self::collection($this->whenLoaded('replies')),
-            'tree' => self::collection($this->whenLoaded('treeMessages')),
+            'thread' => self::collection($this->whenLoaded('threadMessages')),
             'conversation' => InboxConversationResource::make($this->whenLoaded('conversation')),
         ];
     }

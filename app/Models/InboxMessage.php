@@ -27,7 +27,7 @@ class InboxMessage extends Model implements HoldsInboxMedia
     use HasFactory, HasUuids;
 
     /**
-     * The conversations this message's tree left on its last upsert, so they
+     * The conversations this message's thread left on its last upsert, so they
      * can be refreshed live. Never stored.
      *
      * @var list<string>
@@ -90,7 +90,7 @@ class InboxMessage extends Model implements HoldsInboxMedia
         return $this->hasMany(self::class, 'parent_id');
     }
 
-    public function treeMessages(): HasMany
+    public function threadMessages(): HasMany
     {
         return $this->hasMany(self::class, 'root_id');
     }
@@ -155,7 +155,7 @@ class InboxMessage extends Model implements HoldsInboxMedia
         return $query->whereNull('removed_at');
     }
 
-    public function treeRootId(): string
+    public function threadRootId(): string
     {
         return $this->root_id ?? $this->id;
     }
@@ -182,11 +182,11 @@ class InboxMessage extends Model implements HoldsInboxMedia
     }
 
     /** @param Builder<self> $query */
-    public function scopeWithTree(Builder $query): Builder
+    public function scopeWithThread(Builder $query): Builder
     {
         return $query->with([
-            'treeMessages' => fn (HasMany $tree) => $tree->notRemoved()->orderBy('platform_created_at')->orderBy('id'),
-            'treeMessages.sentBy',
+            'threadMessages' => fn (HasMany $thread) => $thread->notRemoved()->orderBy('platform_created_at')->orderBy('id'),
+            'threadMessages.sentBy',
         ]);
     }
 

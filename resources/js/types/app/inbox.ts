@@ -94,7 +94,7 @@ export interface InboxMessage {
     media_pending?: boolean;
     is_open: boolean;
     is_subject?: boolean;
-    tree?: InboxMessage[];
+    thread?: InboxMessage[];
     conversation?: InboxConversation;
 }
 

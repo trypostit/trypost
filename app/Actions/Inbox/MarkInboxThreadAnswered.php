@@ -8,7 +8,7 @@ use App\Enums\Inbox\MessageDirection;
 use App\Models\InboxMessage;
 use Illuminate\Database\Eloquent\Builder;
 
-class MarkInboxTreeAnswered
+class MarkInboxThreadAnswered
 {
     public static function execute(InboxMessage $outbound): void
     {
@@ -23,7 +23,7 @@ class MarkInboxTreeAnswered
             ->where('inbox_conversation_id', $outbound->inbox_conversation_id)
             ->where('direction', MessageDirection::Inbound->value)
             ->whereNull('answered_at')
-            ->when(! $isFlat, fn (Builder $query) => $query->where(fn (Builder $tree) => $tree->where('id', $rootId)->orWhere('root_id', $rootId)))
+            ->when(! $isFlat, fn (Builder $query) => $query->where(fn (Builder $thread) => $thread->where('id', $rootId)->orWhere('root_id', $rootId)))
             ->where('platform_created_at', '<=', $outbound->platform_created_at)
             ->update(['answered_at' => $outbound->platform_created_at]);
     }

@@ -63,7 +63,7 @@ const RELOAD_DELAY_MS = 1000;
 const inboundIds = (threads: InboxMessage[]): Set<string> =>
     new Set(
         threads
-            .flatMap((root) => [root, ...(root.tree ?? [])])
+            .flatMap((root) => [root, ...(root.thread ?? [])])
             .filter((message) => message.direction === 'inbound')
             .map((message) => message.id),
     );

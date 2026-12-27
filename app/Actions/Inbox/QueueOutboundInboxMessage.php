@@ -23,7 +23,7 @@ class QueueOutboundInboxMessage
             'inbox_conversation_id' => $conversation->id,
             'social_account_id' => $account->id,
             'parent_id' => $parent?->id,
-            'root_id' => $parent?->treeRootId(),
+            'root_id' => $parent?->threadRootId(),
             'direction' => MessageDirection::Outbound,
             'sent_by_user_id' => $user->id,
             'origin' => Origin::TryPost,

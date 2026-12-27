@@ -67,7 +67,7 @@ class UpsertInboxMessage
                 'platform_parent_id' => $incoming->platformParentId,
                 'platform_parent_hash' => transform($incoming->platformParentId, InboxConversation::hashOf(...)),
                 'parent_id' => $parent?->id,
-                'root_id' => $parent?->treeRootId(),
+                'root_id' => $parent?->threadRootId(),
                 'direction' => $incoming->direction,
                 'author_platform_id' => $incoming->authorPlatformId,
                 'author_name' => $incoming->authorName,
@@ -103,7 +103,7 @@ class UpsertInboxMessage
 
             $leftConversationIds = self::adoptOrphans($message);
 
-            self::markTreeAnswered($message, $conversation);
+            self::syncThreadAnswered($message, $conversation);
 
             RecountInboxConversation::execute($conversation);
 
@@ -451,14 +451,14 @@ class UpsertInboxMessage
 
     /**
      * Hangs the replies that arrived before this message under it and moves
-     * its whole tree into its conversation.
+     * its whole thread into its conversation.
      *
-     * @return list<string> the conversations the tree left
+     * @return list<string> the conversations the thread left
      */
     private static function adoptOrphans(InboxMessage $message): array
     {
         $left = [];
-        $rootId = $message->treeRootId();
+        $rootId = $message->threadRootId();
 
         $frontier = InboxMessage::query()
             ->where('social_account_id', $message->social_account_id)
@@ -482,20 +482,20 @@ class UpsertInboxMessage
         return collect($left)->unique()->values()->all();
     }
 
-    private static function markTreeAnswered(InboxMessage $message, InboxConversation $conversation): void
+    private static function syncThreadAnswered(InboxMessage $message, InboxConversation $conversation): void
     {
-        $rootId = $message->treeRootId();
-        $tree = fn (Builder $query) => $query->when(! $conversation->isFlat(), fn (Builder $inTree) => $inTree->where('id', $rootId)->orWhere('root_id', $rootId));
+        $rootId = $message->threadRootId();
+        $thread = fn (Builder $query) => $query->when(! $conversation->isFlat(), fn (Builder $inThread) => $inThread->where('id', $rootId)->orWhere('root_id', $rootId));
 
         $latestOutbound = InboxMessage::query()
             ->where('inbox_conversation_id', $message->inbox_conversation_id)
             ->answering()
-            ->where($tree)
+            ->where($thread)
             ->orderByDesc('platform_created_at')
             ->first();
 
         if ($latestOutbound) {
-            MarkInboxTreeAnswered::execute($latestOutbound);
+            MarkInboxThreadAnswered::execute($latestOutbound);
 
             return;
         }
@@ -504,7 +504,7 @@ class UpsertInboxMessage
             InboxMessage::query()
                 ->where('inbox_conversation_id', $message->inbox_conversation_id)
                 ->where('direction', MessageDirection::Inbound->value)
-                ->where($tree)
+                ->where($thread)
                 ->update(['answered_at' => null]);
         }
     }

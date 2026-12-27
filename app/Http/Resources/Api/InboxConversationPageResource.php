@@ -11,7 +11,7 @@ use Illuminate\Pagination\LengthAwarePaginator;
 
 /**
  * A conversation with one page of its top-level messages, each carrying its
- * reply tree, and the page's position.
+ * reply thread, and the page's position.
  */
 class InboxConversationPageResource extends JsonResource
 {

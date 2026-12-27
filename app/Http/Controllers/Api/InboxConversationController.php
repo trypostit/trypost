@@ -29,7 +29,7 @@ class InboxConversationController extends Controller
 
     /**
      * The conversation with one page of its top-level messages (newest first),
-     * each carrying its reply tree, paged with the app page size.
+     * each carrying its reply thread, paged with the app page size.
      */
     public function show(ShowInboxConversationRequest $request, InboxConversation $conversation): InboxConversationPageResource
     {

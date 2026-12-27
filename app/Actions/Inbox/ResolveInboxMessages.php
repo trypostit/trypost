@@ -40,11 +40,11 @@ class ResolveInboxMessages
             ->whereHas('conversation', fn (Builder $conversations) => $conversations->where('workspace_id', $workspace->id))
             ->whereHas('socialAccount', fn (Builder $accounts) => $accounts->whereIn('platform', Platform::inboxValues()));
 
-        $rootId = $message?->treeRootId();
+        $rootId = $message?->threadRootId();
 
         match ($scope) {
             ResolveScope::Message => $query->where('id', $message?->id),
-            ResolveScope::Thread => $query->where(fn (Builder $tree) => $tree->where('id', $rootId)->orWhere('root_id', $rootId)),
+            ResolveScope::Thread => $query->where(fn (Builder $thread) => $thread->where('id', $rootId)->orWhere('root_id', $rootId)),
             ResolveScope::Conversation => $query->where('inbox_conversation_id', $conversation?->id),
             ResolveScope::All => $query->open(),
             ResolveScope::Older => $query->open()->where('platform_created_at', '<', now()->subMonth()),

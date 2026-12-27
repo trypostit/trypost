@@ -495,7 +495,7 @@ export const buildThreads = (messages: InboxMessage[]): InboxThread[] => {
 };
 
 export const threadOf = (message: InboxMessage): InboxThread =>
-    buildThreads([message, ...(message.tree ?? [])]).find(
+    buildThreads([message, ...(message.thread ?? [])]).find(
         (thread) => thread.root.id === message.id,
     ) ?? { root: message, messages: [message] };
 
