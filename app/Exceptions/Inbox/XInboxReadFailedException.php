@@ -17,8 +17,6 @@ class XInboxReadFailedException extends SocialPublishException
 {
     private const array RESOURCE_PROBLEMS = [ProblemType::ResourceNotFound, ProblemType::NotAuthorizedForResource];
 
-    private bool $refusesResource = false;
-
     /**
      * SocialPublishException declares the response as mixed; X reads always hand an HTTP client response.
      *
@@ -32,26 +30,18 @@ class XInboxReadFailedException extends SocialPublishException
             throw new TokenExpiredException('The X token was revoked or has expired.', platformErrorCode: (string) $response->status());
         }
 
-        $exception = (new static(
-            userMessage: "X refused the inbox read ({$response->status()}).",
-            category: self::categoryOf($response),
-            platformErrorCode: (string) $response->status(),
-            rawResponse: $response->body(),
-        ))->withNetworkReset($response);
+        $arguments = [
+            'userMessage' => "X refused the inbox read ({$response->status()}).",
+            'category' => self::categoryOf($response),
+            'platformErrorCode' => (string) $response->status(),
+            'rawResponse' => $response->body(),
+        ];
 
-        $exception->refusesResource = self::namesRefusedResource($response);
+        if (self::namesRefusedResource($response)) {
+            return (new XInboxResourceRefusedException(...$arguments))->withNetworkReset($response);
+        }
 
-        return $exception;
-    }
-
-    /**
-     * X refused the one resource asked for (gone or not visible to the
-     * channel), not the channel itself: a 402 or 403 without such a
-     * problem type is about the account or the app and may pass.
-     */
-    public function refusesResource(): bool
-    {
-        return $this->refusesResource;
+        return (new static(...$arguments))->withNetworkReset($response);
     }
 
     public function isForbidden(): bool

@@ -23,6 +23,7 @@ use App\Exceptions\Inbox\ReplyNotAllowedException;
 use App\Exceptions\Inbox\XInboxReadFailedException;
 use App\Exceptions\Inbox\XInboxReadSkippedException;
 use App\Exceptions\Inbox\XInboxReadUnfundedException;
+use App\Exceptions\Inbox\XInboxResourceRefusedException;
 use App\Exceptions\Inbox\XInboxSwitchedOffException;
 use App\Exceptions\Social\XPublishException;
 use App\Exceptions\TokenExpiredException;
@@ -635,14 +636,12 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
                 $unread->push($conversationId);
 
                 continue;
-            } catch (XInboxReadFailedException $exception) {
-                if (! $exception->refusesResource()) {
-                    $unread->push($conversationId);
-
-                    continue;
-                }
-
+            } catch (XInboxResourceRefusedException) {
                 $publication = null;
+            } catch (XInboxReadFailedException) {
+                $unread->push($conversationId);
+
+                continue;
             }
 
             $known[$conversationId] = filled($publication);
