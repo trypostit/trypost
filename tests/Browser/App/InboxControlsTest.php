@@ -82,6 +82,18 @@ test('the sort menu changes the date range and resets every filter', function ()
     $page->assertNoJavaScriptErrors();
 });
 
+test('resetting the filters of a channel inbox stays on that channel', function () {
+    $channelInbox = route('app.channels.inbox', ['account' => $this->conversation->social_account_id]);
+    $page = visit(route('app.channels.inbox', ['account' => $this->conversation->social_account_id, 'status' => 'resolved', 'sort' => 'oldest']));
+
+    waitForState($page, '@inbox-sort-menu', inViewport());
+    $page->click('@inbox-sort-menu');
+    waitForState($page, '@inbox-reset-filters', inViewport());
+    $page->click('@inbox-reset-filters');
+    waitForCondition($page, "location.search === ''");
+    $page->assertPathIs(parse_url($channelInbox, PHP_URL_PATH))->assertNoJavaScriptErrors();
+});
+
 test('reorder from the hint reorders the posts and hides the hint for good', function () {
     $second = InboxConversation::factory()->create(['social_account_id' => $this->conversation->social_account_id, 'workspace_id' => $this->conversation->workspace_id]);
     InboxMessage::factory()->for($second, 'conversation')->create();

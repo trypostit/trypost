@@ -181,7 +181,7 @@ const selectRange = (range: InboxDateRange): void => {
 };
 
 const resetFilters = (): void => {
-    emit('change', { ...DEFAULT_INBOX_FILTERS, tab: props.filters.tab });
+    emit('change', { ...DEFAULT_INBOX_FILTERS, tab: props.filters.tab, channel: props.filters.channel });
 };
 
 const selectTab = (tab: InboxTab): void => {
