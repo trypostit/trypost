@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Exceptions\Social;
 
+use App\Enums\SocialAccount\Platform;
 use App\Services\Social\TokenRedactor;
 use App\Support\Social\NetworkLimitReset;
 use Carbon\CarbonInterface;
@@ -36,7 +37,7 @@ abstract class SocialPublishException extends RuntimeException
     public function context(): array
     {
         return [
-            'platform' => $this->platform(),
+            'platform' => $this->platform()->value,
             'category' => $this->category->value,
             'platform_error_code' => $this->platformErrorCode,
             'user_message' => $this->userMessage,
@@ -142,5 +143,5 @@ abstract class SocialPublishException extends RuntimeException
 
     abstract public static function fromApiResponse(mixed $response): static;
 
-    abstract public function platform(): string;
+    abstract public function platform(): Platform;
 }

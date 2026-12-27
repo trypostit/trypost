@@ -88,9 +88,9 @@ class MastodonPublishException extends SocialPublishException
         );
     }
 
-    public function platform(): string
+    public function platform(): Platform
     {
-        return 'mastodon';
+        return Platform::Mastodon;
     }
 
     /**

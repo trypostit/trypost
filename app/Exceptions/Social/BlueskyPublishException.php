@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Exceptions\Social;
 
+use App\Enums\SocialAccount\Platform;
 use App\Exceptions\TokenExpiredException;
 use Illuminate\Http\Client\Response;
 
@@ -79,9 +80,9 @@ class BlueskyPublishException extends SocialPublishException
         );
     }
 
-    public function platform(): string
+    public function platform(): Platform
     {
-        return 'bluesky';
+        return Platform::Bluesky;
     }
 
     public static function isEmailUnconfirmed(Response $response): bool

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\ThreadsPublishException;
 use App\Exceptions\TokenExpiredException;
@@ -134,7 +135,7 @@ test('platform returns threads', function () {
 
     $exception = ThreadsPublishException::fromApiResponse($fakeResponse);
 
-    expect($exception->platform())->toBe('threads');
+    expect($exception->platform())->toBe(Platform::Threads);
 });
 
 test('only an account rate limit from Threads is marked as a network rejection', function (int $status, ?int $code, bool $marked) {

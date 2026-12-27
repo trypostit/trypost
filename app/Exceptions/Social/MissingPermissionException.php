@@ -30,8 +30,8 @@ final class MissingPermissionException extends SocialPublishException
         throw new LogicException('A missing permission is found before any request is sent.');
     }
 
-    public function platform(): string
+    public function platform(): Platform
     {
-        return $this->target->value;
+        return $this->target;
     }
 }

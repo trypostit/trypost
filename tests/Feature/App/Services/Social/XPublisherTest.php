@@ -1593,7 +1593,7 @@ test('x publisher rejects a post whose written link makes it too long', function
     expect(fn () => $this->publisher->publish($this->post))
         ->toThrow(fn (ContentLimitException $exception) => expect($exception->category)->toBe(ErrorCategory::ContentPolicy)
             ->and($exception->userMessage)->toBe(__('posts.errors.content_too_long', ['platform' => 'X', 'max' => 280, 'provided' => 292]))
-            ->and($exception->platform())->toBe('x'));
+            ->and($exception->platform())->toBe(Platform::X));
 
     Http::assertNothingSent();
 });

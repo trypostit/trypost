@@ -158,8 +158,8 @@ class FacebookPublishException extends SocialPublishException
         return $this->platformErrorCode === self::INVALID_PARAMETER_CODE;
     }
 
-    public function platform(): string
+    public function platform(): Platform
     {
-        return 'facebook';
+        return Platform::Facebook;
     }
 }

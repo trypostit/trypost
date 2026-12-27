@@ -88,9 +88,9 @@ class XPublishException extends SocialPublishException
         ))->withNetworkReset($response)->asNetworkRejectionIf(in_array($problem, self::USER_REJECTION_TYPES, true));
     }
 
-    public function platform(): string
+    public function platform(): Platform
     {
-        return 'x';
+        return Platform::X;
     }
 
     /**

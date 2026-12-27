@@ -108,7 +108,7 @@ test('platform returns youtube', function () {
 
     $exception = YouTubePublishException::fromGoogleException($e);
 
-    expect($exception->platform())->toBe('youtube');
+    expect($exception->platform())->toBe(Platform::YouTube);
 });
 
 // fromApiResponse tests

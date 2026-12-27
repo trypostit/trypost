@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\MastodonPublishException;
 use App\Exceptions\TokenExpiredException;
@@ -87,7 +88,7 @@ test('platform returns mastodon', function () {
 
     $exception = MastodonPublishException::fromApiResponse($fakeResponse);
 
-    expect($exception->platform())->toBe('mastodon');
+    expect($exception->platform())->toBe(Platform::Mastodon);
 });
 
 test('no Mastodon failure is marked as a network rejection', function (int $status) {

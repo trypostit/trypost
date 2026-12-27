@@ -191,8 +191,8 @@ class InstagramPublishException extends SocialPublishException
         return ctype_digit($digits) ? (int) $digits : null;
     }
 
-    public function platform(): string
+    public function platform(): Platform
     {
-        return Platform::Instagram->value;
+        return Platform::Instagram;
     }
 }

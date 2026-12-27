@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Exceptions\Inbox;
 
+use App\Enums\SocialAccount\Platform;
 use App\Enums\X\ProblemType;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\SocialPublishException;
@@ -58,9 +59,9 @@ class XInboxReadFailedException extends SocialPublishException
         return $this->platformErrorCode === (string) SymfonyResponse::HTTP_FORBIDDEN;
     }
 
-    public function platform(): string
+    public function platform(): Platform
     {
-        return 'x';
+        return Platform::X;
     }
 
     private static function namesRefusedResource(Response $response): bool
