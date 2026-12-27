@@ -30,7 +30,7 @@ class StorePendingInboxMessages
             $values = [
                 'platform_post_id' => $platformPostId,
                 'platform_post_hash' => InboxConversation::hashPlatformId($platformPostId),
-                'payload' => $message->toArray(),
+                'incoming_message' => $message->toArray(),
                 'observed_at' => $observedAt,
             ];
 

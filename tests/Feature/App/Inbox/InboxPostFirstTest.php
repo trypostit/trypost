@@ -180,7 +180,7 @@ test('a comment stays waiting when storing it under its imported post fails', fu
         'platform_post_id' => '18000000000000001',
         'platform_post_hash' => InboxConversation::hashPlatformId('18000000000000001'),
         'platform_message_hash' => InboxConversation::hashPlatformId('c1'),
-        'payload' => postFirstComment('c1')->toArray(),
+        'incoming_message' => postFirstComment('c1')->toArray(),
     ]);
     InboxMessage::creating(fn (): never => throw new RuntimeException('Storing failed.'));
 
@@ -493,7 +493,7 @@ test('a comment that starts waiting while its post is imported is stored in the 
         'platform_post_id' => '18000000000000001',
         'platform_post_hash' => InboxConversation::hashPlatformId('18000000000000001'),
         'platform_message_hash' => InboxConversation::hashPlatformId($id),
-        'payload' => postFirstComment($id)->toArray(),
+        'incoming_message' => postFirstComment($id)->toArray(),
     ]);
     $pending('c1');
     Http::fake(["{$this->ig}/18000000000000001*" => function () use ($pending) {
@@ -548,7 +548,7 @@ function postFirstPending(SocialAccount $account, string $postId, string $commen
         'platform_post_id' => $postId,
         'platform_post_hash' => InboxConversation::hashPlatformId($postId),
         'platform_message_hash' => InboxConversation::hashPlatformId($commentId),
-        'payload' => postFirstComment($commentId, $postId)->toArray(),
+        'incoming_message' => postFirstComment($commentId, $postId)->toArray(),
     ]);
 }
 

@@ -16,7 +16,7 @@ return new class extends Migration
             $table->string('platform_post_id', 512);
             $table->char('platform_post_hash', 64);
             $table->char('platform_message_hash', 64);
-            $table->json('payload');
+            $table->json('incoming_message');
             $table->timestamp('observed_at')->nullable();
             $table->timestamps();
 

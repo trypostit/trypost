@@ -28,13 +28,13 @@ class InboxPendingMessage extends Model
     public const int KEEP_DAYS = 2;
 
     protected $fillable = [
-        'social_account_id', 'platform_post_id', 'platform_post_hash', 'platform_message_hash', 'payload', 'observed_at',
+        'social_account_id', 'platform_post_id', 'platform_post_hash', 'platform_message_hash', 'incoming_message', 'observed_at',
     ];
 
     protected function casts(): array
     {
         return [
-            'payload' => 'array',
+            'incoming_message' => 'array',
             'observed_at' => 'datetime',
         ];
     }
@@ -46,7 +46,7 @@ class InboxPendingMessage extends Model
 
     public function incomingMessage(): IncomingMessage
     {
-        return IncomingMessage::fromArray((array) $this->payload);
+        return IncomingMessage::fromArray((array) $this->incoming_message);
     }
 
     /** @param Builder<self> $query */
