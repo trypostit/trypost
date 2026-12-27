@@ -68,7 +68,7 @@ function fullPostRouter(): Closure
             str_starts_with($url, "{$instagramFacebook}/igf_user/media") => Http::response(['id' => "ig-container-{$counter}"], 200),
             str_starts_with($url, "{$instagramFacebook}/ig-") => Http::response(['status_code' => 'FINISHED', 'status' => 'Finished', 'permalink' => 'https://www.instagram.com/reel/1/'], 200),
             str_contains($url, $rupload) => Http::response(['success' => true], 200),
-            str_starts_with($url, $facebook) && data_get($data, 'upload_phase') === 'start' => Http::response(['video_id' => "fb-video-{$counter}", 'upload_url' => "https://{$rupload}/video-upload/v26.0/fb-video-{$counter}"], 200),
+            str_starts_with($url, $facebook) && data_get($data, 'upload_phase') === 'start' => Http::response(['video_id' => "fb-video-{$counter}", 'upload_url' => "https://{$rupload}/video-upload/v27.0/fb-video-{$counter}"], 200),
             str_starts_with($url, $facebook) && data_get($data, 'upload_phase') === 'finish' => Http::response(['success' => true, 'id' => "fb-reel-{$counter}", 'post_id' => "fb-story-{$counter}"], 200),
             str_starts_with($url, $facebook) && str_contains($url, 'fields=status') => Http::response(['status' => ['video_status' => 'ready', 'uploading_phase' => ['status' => 'complete']]], 200),
             str_starts_with($url, $facebook) && str_ends_with(parse_url($url, PHP_URL_PATH), '/photos') => Http::response(['id' => "fb-photo-{$counter}", 'post_id' => "page_1_fb-photo-post-{$counter}"], 200),
@@ -873,7 +873,7 @@ function fullPostExpected(string $name): array
             ],
             [
                 'POST',
-                'https://rupload.facebook.com/video-upload/v26.0/fb-video-#',
+                'https://rupload.facebook.com/video-upload/v27.0/fb-video-#',
                 '',
             ],
             [

@@ -750,7 +750,7 @@ return [
                 'inbox_comments' => ['scopes' => ['instagram_business_manage_comments']],
                 'inbox_messages' => ['scopes' => ['instagram_business_manage_messages']],
             ],
-            'graph_api' => ConfigEnvironment::baseUrl('INSTAGRAM_GRAPH_API', 'https://graph.instagram.com/v26.0'),
+            'graph_api' => ConfigEnvironment::baseUrl('INSTAGRAM_GRAPH_API', 'https://graph.instagram.com/v27.0'),
             // graph.instagram.com (no version) is the auth/refresh host.
             'auth_api' => ConfigEnvironment::baseUrl('INSTAGRAM_AUTH_API', 'https://graph.instagram.com'),
             'oauth_url' => ConfigEnvironment::baseUrl('INSTAGRAM_OAUTH_URL', 'https://www.instagram.com'),
@@ -776,7 +776,7 @@ return [
                 'inbox_comments' => ['scopes' => ['instagram_manage_comments', 'pages_manage_metadata', 'pages_read_engagement']],
                 'inbox_messages' => ['scopes' => ['instagram_manage_messages', 'pages_manage_metadata']],
             ],
-            'graph_api' => ConfigEnvironment::baseUrl('INSTAGRAM_FACEBOOK_GRAPH_API', 'https://graph.facebook.com/v26.0'),
+            'graph_api' => ConfigEnvironment::baseUrl('INSTAGRAM_FACEBOOK_GRAPH_API', 'https://graph.facebook.com/v27.0'),
             'replies' => [
                 'max' => 1,
                 'standalone_types' => [
