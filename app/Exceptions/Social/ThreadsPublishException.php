@@ -62,6 +62,16 @@ class ThreadsPublishException extends SocialPublishException
         );
     }
 
+    public static function linkNotLoaded(Response $response): static
+    {
+        return new static(
+            userMessage: 'Threads could not load the link in this post. Check that the page is public, then try again.',
+            category: ErrorCategory::Refused,
+            platformErrorCode: (string) $response->json('error.code'),
+            rawResponse: $response->body(),
+        );
+    }
+
     public function platform(): string
     {
         return 'threads';
