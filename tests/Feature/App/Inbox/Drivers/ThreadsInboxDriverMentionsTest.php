@@ -111,6 +111,30 @@ test('a backfill starts at the since date and never before the edge minimum', fu
     expect($result->cursor)->toBeNull();
 });
 
+test('a poll that stops at its page limit resumes the older mentions before moving the watermark', function () {
+    $pages = collect(range(1, 11))->map(fn (int $page): array => [
+        'data' => [threadsMention("m{$page}")],
+        'paging' => ['cursors' => ['after' => "a{$page}"], 'next' => "{$this->graph}/next"],
+    ])->all();
+    $pages[10]['paging'] = ['cursors' => ['after' => 'a11']];
+    Http::fake(["{$this->graph}/78901/mentions*" => Http::sequence($pages)]);
+    $driver = app(ThreadsInboxDriver::class);
+
+    $first = $driver->poll($this->account, ConversationKind::Mention, '1760000000', CarbonImmutable::parse('2026-09-16'));
+    $this->travel(5)->minutes();
+    $second = $driver->poll($this->account, ConversationKind::Mention, $first->cursor, CarbonImmutable::parse('2026-09-16'));
+
+    expect($first->messages)->toHaveCount(10)
+        ->and($first->partial)->toBeTrue()
+        ->and($second->messages)->toHaveCount(1)
+        ->and($second->messages[0]->platformMessageId)->toBe('m11')
+        ->and($second->partial)->toBeFalse()
+        ->and($second->cursor)->toBe((string) CarbonImmutable::parse('2026-10-16T10:33:16+0000')->getTimestamp());
+    Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'after') === 'a10'
+        && (int) $request['since'] === 1760000000
+        && (int) $request['until'] === now()->subMinutes(5)->getTimestamp());
+});
+
 test('a polled mention in a reply under the channel own post is left to comments', function () {
     InboxConversation::factory()->create([
         'social_account_id' => $this->account->id,

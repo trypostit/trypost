@@ -25,6 +25,7 @@ use App\Services\Inbox\Concerns\ScansRecentPublications;
 use App\Services\Inbox\Contracts\DeletesOwnReplies;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\ReceivesInboxWebhooks;
+use App\Services\Inbox\PollBudget;
 use App\Services\Social\ThreadsPublisher;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
@@ -162,21 +163,30 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
     }
 
     /**
+     * Reads newest first between the watermark and now. A poll that stops
+     * before the last page (its page limit or its budget) keeps that window
+     * and the page it reached, so the next poll reads the older mentions
+     * before it moves the watermark.
+     *
      * @see https://developers.facebook.com/documentation/threads/threads-mentions.md
      */
     private function pollMentions(SocialAccount $account, ?string $cursor, CarbonImmutable $since): PollResult
     {
         $graph = config('trypost.platforms.threads.graph_api');
-        $from = max(self::MENTIONS_SINCE_MINIMUM, filled($cursor) ? (int) $cursor : $since->getTimestamp());
-        $newest = filled($cursor) ? (int) $cursor : null;
+        $resumed = json_decode((string) $cursor, true);
+        $place = is_array($resumed) ? $resumed : [];
+        $watermark = filled($cursor) && blank($place) ? (int) $cursor : null;
+        $from = (int) data_get($place, 'since', max(self::MENTIONS_SINCE_MINIMUM, $watermark ?? $since->getTimestamp()));
+        $until = (int) data_get($place, 'until', now()->getTimestamp());
+        $newest = transform(data_get($place, 'newest', $watermark), fn (mixed $time): int => (int) $time);
+        $after = data_get($place, 'after');
         $messages = [];
-        $after = null;
 
         for ($page = 0; $page < self::MAX_MENTION_PAGES; $page++) {
             $body = $this->graphGet($account, "{$graph}/{$account->platform_user_id}/mentions", [
                 'fields' => self::MENTION_FIELDS,
                 'since' => $from,
-                'until' => now()->getTimestamp(),
+                'until' => $until,
                 'after' => $after,
             ]);
             $items = (array) data_get($body, 'data', []);
@@ -192,12 +202,16 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
 
             $after = $items !== [] && filled(data_get($body, 'paging.next')) ? data_get($body, 'paging.cursors.after') : null;
 
-            if (blank($after)) {
+            if (blank($after) || app(PollBudget::class)->exhausted()) {
                 break;
             }
         }
 
-        return new PollResult($messages, filled($newest) ? (string) $newest : $cursor);
+        if (filled($after)) {
+            return new PollResult($messages, (string) json_encode(['since' => $from, 'until' => $until, 'after' => $after, 'newest' => $newest]), partial: true);
+        }
+
+        return new PollResult($messages, transform($newest, fn (int $time): string => (string) $time));
     }
 
     /** @param array<string, mixed> $media */
