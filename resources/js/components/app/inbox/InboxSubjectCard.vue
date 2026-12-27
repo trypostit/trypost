@@ -228,7 +228,7 @@ const setLoadingDetails = (isLoading: boolean): void => {
                 </InboxTooltip>
             </div>
             <p
-                class="mt-1.5 line-clamp-2 text-sm leading-5 break-words text-foreground"
+                class="mt-1.5 line-clamp-2 text-sm leading-5 wrap-anywhere text-foreground"
             >
                 {{ conversation.subject.text }}
             </p>
@@ -284,7 +284,7 @@ const setLoadingDetails = (isLoading: boolean): void => {
                     </div>
                 </div>
                 <p
-                    class="mt-3 line-clamp-3 text-sm leading-[21px] break-words whitespace-pre-line text-foreground max-md:text-base max-md:leading-6"
+                    class="mt-3 line-clamp-3 text-sm leading-[21px] wrap-anywhere whitespace-pre-line text-foreground max-md:text-base max-md:leading-6"
                     data-testid="inbox-subject-text"
                 >
                     {{ conversation.subject.text }}

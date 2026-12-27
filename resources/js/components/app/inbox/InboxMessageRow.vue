@@ -4,6 +4,7 @@ import { useResizeObserver } from '@vueuse/core';
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
+import InboxLinkedText from '@/components/app/inbox/InboxLinkedText.vue';
 import InboxReviewReplyState from '@/components/app/inbox/InboxReviewReplyState.vue';
 import InboxReviewStars from '@/components/app/inbox/InboxReviewStars.vue';
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
@@ -345,10 +346,10 @@ const deleteReply = (): void => {
                 v-if="message.body"
                 ref="bodyEl"
                 data-testid="inbox-message-body"
-                class="text-sm leading-[21px] break-words whitespace-pre-line text-foreground max-md:text-base max-md:leading-6"
+                class="text-sm leading-[21px] wrap-anywhere whitespace-pre-line text-foreground max-md:text-base max-md:leading-6"
                 :class="bodyClass"
             >
-                {{ message.body }}
+                <InboxLinkedText :text="message.body" />
             </p>
             <button
                 v-if="showsSeeMore"

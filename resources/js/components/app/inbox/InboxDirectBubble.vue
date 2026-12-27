@@ -3,6 +3,7 @@ import { IconAt, IconExternalLink, IconHistory, IconLoader, IconMovie, IconPaper
 import { computed, ref } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
+import InboxLinkedText from '@/components/app/inbox/InboxLinkedText.vue';
 import MediaLightbox from '@/components/app/media/MediaLightbox.vue';
 import { Button } from '@/components/ui/button';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
@@ -130,6 +131,8 @@ const openSharedVisual = (): void => {
 };
 const isUnavailable = computed(() => isUnavailableMessage(props.message));
 const hasBody = computed(() => filled(props.message.body));
+
+const bodyText = computed((): string => props.message.body ?? '');
 const isCardOnly = computed((): boolean => {
     if (!sharedPost.value || hasBody.value) {
         return false;
@@ -301,7 +304,7 @@ const retryMessage = (): void => {
         />
         <div class="flex max-w-[70%] min-w-0 flex-col gap-1 max-md:max-w-[80%]" :class="columnClass">
             <div
-                class="min-w-0 rounded-lg text-sm leading-[21px] break-words whitespace-pre-line max-md:text-base max-md:leading-6"
+                class="min-w-0 rounded-lg text-sm leading-[21px] wrap-anywhere whitespace-pre-line max-md:text-base max-md:leading-6"
                 :class="bubbleClass"
             >
                 <span v-if="isRemoved" class="text-muted-foreground italic" data-testid="inbox-dm-removed">{{
@@ -403,7 +406,7 @@ const retryMessage = (): void => {
                         <IconPaperclip class="size-4 shrink-0" />
                         {{ attachmentLabel($t) }}
                     </component>
-                    <span v-if="hasBody" :class="{ block: story }">{{ message.body }}</span>
+                    <InboxLinkedText v-if="hasBody" :text="bodyText" :class="{ block: story }" />
                     <span
                         v-if="showsMediaPending"
                         class="mt-1 block size-40 animate-pulse rounded-lg bg-muted"

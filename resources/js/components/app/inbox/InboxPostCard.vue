@@ -157,7 +157,7 @@ const selectCard = (): void => {
                     >
                 </span>
                 <span
-                    class="line-clamp-2 h-[42px] min-w-0 text-sm leading-[21px] break-words max-md:h-12 max-md:text-base max-md:leading-6"
+                    class="line-clamp-2 h-[42px] min-w-0 text-sm leading-[21px] wrap-anywhere max-md:h-12 max-md:text-base max-md:leading-6"
                     :class="textClass"
                     >{{ conversation.subject.text }}</span
                 >
