@@ -287,6 +287,30 @@ test('turning the inbox off during a poll stops the next page and does not wait 
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
+test('turning the inbox off before a root read holds the reply back without buying the root or waiting for funds', function (): void {
+    InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Comment, 'cursor' => '900']);
+    Http::fake([
+        "{$this->api}/users/1/mentions*" => function () {
+            SocialAccount::query()->findOrFail($this->account->id)->forceFill(['x_inbox_enabled_at' => null])->save();
+
+            return Http::response(xSyncMentionsPage([xSyncReplyMention('1002', '850'), xSyncMention('1001')]));
+        },
+        "{$this->api}/tweets/850*" => Http::response(['data' => ['id' => '850', 'author_id' => '1', 'text' => 'Root', 'created_at' => now()->subHour()->toIso8601ZuluString()]]),
+    ]);
+
+    SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::Comment);
+
+    $state = xSyncState($this->account, ConversationKind::Comment);
+    expect(recordedRequests('/tweets/850'))->toHaveCount(0)
+        ->and(InboxMessage::query()->where('social_account_id', $this->account->id)->pluck('platform_message_id')->all())->toBe(['1001'])
+        ->and($state->cursor)->toBe('900')
+        ->and($state->last_error)->toBeNull()
+        ->and($state->consecutive_failures)->toBe(0)
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([100])
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
 test('turning the inbox off and on during a poll keeps the cursor it cleared, so the next poll starts when it was turned on', function (): void {
     InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Comment, 'cursor' => '900']);
     $owner = $this->account->workspace->account->owner;
