@@ -57,6 +57,23 @@ test('the api queues the same sync', function () {
     Queue::assertPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job): bool => $job->socialAccountId === $account->id);
 });
 
+test('the api refuses a channel of another workspace and a kind the channel does not sync', function () {
+    $api = createApiTestToken();
+    $account = SocialAccount::factory()->bluesky()->create(['workspace_id' => $api['workspace']->id]);
+    $foreign = SocialAccount::factory()->bluesky()->create();
+    Cache::flush();
+    Queue::fake([SyncInboxAccount::class]);
+    $headers = ['Authorization' => "Bearer {$api['plain_token']}", 'Accept' => 'application/json'];
+    $server = ['HTTP_HOST' => 'api.trypost.test'];
+
+    $this->withHeaders($headers)->postJson(route('api.inbox.channel-sync.store', $foreign), ['kind' => 'comment'], $server)->assertNotFound();
+    $this->withHeaders($headers)->postJson(route('api.inbox.channel-sync.store', $account), ['kind' => 'review'], $server)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors('kind');
+
+    Queue::assertNotPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job): bool => ! $job->backfill);
+});
+
 test('a kind the channel does not sync is refused', function () {
     $this->actingAs($this->user)
         ->post(route('app.inbox.channel-sync.store', $this->account), ['kind' => 'review'])

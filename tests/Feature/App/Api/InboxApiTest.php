@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Jobs\Inbox\SendInboxReply;
@@ -9,6 +10,7 @@ use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Services\Inbox\Drivers\GoogleBusinessInboxDriver;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
@@ -93,6 +95,19 @@ test('reply validates the text', function () {
     $this->withHeaders($this->headers)->postJson(route('api.inbox.replies.store', $this->comment), ['text' => '   '], $this->server)
         ->assertUnprocessable()
         ->assertJsonValidationErrors('text');
+});
+
+test('reply refuses a text over the network byte limit and names bytes', function () {
+    Queue::fake([SendInboxReply::class]);
+    $location = SocialAccount::factory()->googleBusiness()->withInboxScopes()->create(['workspace_id' => $this->api['workspace']->id]);
+    $review = InboxMessage::factory()->for(InboxConversation::factory()->create(['social_account_id' => $location->id, 'kind' => ConversationKind::Review]), 'conversation')->create();
+    $overLimit = str_repeat('😀', intdiv(GoogleBusinessInboxDriver::REPLY_MAX_BYTES, 4) + 1);
+
+    $this->withHeaders($this->headers)->postJson(route('api.inbox.replies.store', $review), ['text' => $overLimit], $this->server)
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['text' => 'bytes']);
+
+    Queue::assertNothingPushed();
 });
 
 test('a member who needs approval cannot reply or resolve', function () {
