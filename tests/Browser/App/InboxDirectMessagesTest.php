@@ -566,7 +566,7 @@ test('a message that is only a link reads as a shared link in the conversation l
 test('a photo still being copied shows as loading, never as an expired message', function () {
     $photo = storeDirectMessage($this->account, 'm-photo-pending', 5, null,
         media: [['type' => 'image']],
-        attributes: [InboxMediaSlots::STORAGE => [InboxMediaSlots::PENDING => ['media:0:path' => 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=1']]]);
+        attributes: [InboxMediaSlots::STORAGE => [InboxMediaSlots::PENDING_KEY => ['media:0:path' => 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=1']]]);
     $bubble = "[data-message-id=\"{$photo->id}\"]";
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));

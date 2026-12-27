@@ -91,7 +91,7 @@ test('files already in our storage keep their path, inline data is dropped and n
     expect($message->media)->toEqual([['type' => 'image', 'path' => 'medias/photo.jpg'], ['type' => 'image']])
         ->and($message->author_avatar_path)->toBeNull()
         ->and($message->conversation->participant_avatar_path)->toBe('avatars/ana.jpg')
-        ->and(data_get($message->media_storage, InboxMediaSlots::PENDING))->toBeNull();
+        ->and(data_get($message->media_storage, InboxMediaSlots::PENDING_KEY))->toBeNull();
 });
 
 test('the job copies the media and the shared content of a direct message and stores their paths', function () {
@@ -109,10 +109,10 @@ test('the job copies the media and the shared content of a direct message and st
         ->and($rows->every(fn (Media $media): bool => $media->collection === Media::COLLECTION_MEDIA && $media->mediable_type === $message->getMorphClass() && $media->upload_token === null && $media->workspace_id === $this->account->workspace_id))->toBeTrue()
         ->and($rows->pluck('path')->all())->toEqualCanonicalizing([data_get($message->media, '0.path'), data_get($message->content, 'thumbnail_path')])
         ->and($message->author_avatar_path)->toBeNull()
-        ->and(data_get($message->media_storage, InboxMediaSlots::PENDING))->toBeNull()
+        ->and(data_get($message->media_storage, InboxMediaSlots::PENDING_KEY))->toBeNull()
         ->and(data_get($message->content, 'url'))->toBe('https://www.instagram.com/p/abc')
         ->and($message->body)->toBe('Look')
-        ->and(InboxMediaSlots::pending($message))->toBe([]);
+        ->and(InboxMediaSlots::pendingLinks($message))->toBe([]);
     $rows->each(fn (Media $media) => Storage::assertExists($media->path));
     Event::assertDispatchedTimes(InboxUpdated::class, 1);
 });
@@ -144,7 +144,7 @@ test('a read that changes the item empties the slot until the new file is copied
     UpsertInboxMessage::execute($this->account, incomingDirectMessageWithMedia('m1', [['type' => 'video', 'url' => 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=222']], null));
 
     expect($message->fresh()->media)->toEqual([['type' => 'video']])
-        ->and(InboxMediaSlots::pending($message->fresh()))->toBe(['media.0.path' => 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=222']);
+        ->and(InboxMediaSlots::pendingLinks($message->fresh()))->toBe(['media.0.path' => 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=222']);
     Queue::assertPushed(StoreInboxMediaJob::class);
 });
 
@@ -154,11 +154,11 @@ test('an expired link is retried, then left empty and never queued again', funct
     $message = UpsertInboxMessage::execute($this->account, incomingDirectMessageWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], null));
 
     expect(storeInboxMediaNow($message, lastAttempt: false))->toBeTrue()
-        ->and(InboxMediaSlots::pending($message->fresh()))->not->toBe([]);
+        ->and(InboxMediaSlots::pendingLinks($message->fresh()))->not->toBe([]);
 
     expect(storeInboxMediaNow($message))->toBeFalse()
         ->and($message->fresh()->media)->toEqual([['type' => 'image']])
-        ->and(InboxMediaSlots::pending($message->fresh()))->toBe([])
+        ->and(InboxMediaSlots::pendingLinks($message->fresh()))->toBe([])
         ->and(Media::query()->count())->toBe(0);
 
     Queue::fake([StoreInboxMediaJob::class]);
@@ -173,7 +173,7 @@ test('a missing file is given up on its last attempt', function () {
 
     storeInboxMediaNow($message);
 
-    expect(InboxMediaSlots::markerOf(InboxMediaSlots::source($message->fresh()), 'media.0.path'))->toBe(InboxMediaSlots::UNSTORED);
+    expect(InboxMediaSlots::markerOf(InboxMediaSlots::source($message->fresh()), 'media.0.path'))->toBe(InboxMediaSlots::MARKER_UNSTORED);
 });
 
 test('a file over the size limit is given up at once', function () {
@@ -184,7 +184,7 @@ test('a file over the size limit is given up at once', function () {
 
     expect(storeInboxMediaNow($message, lastAttempt: false))->toBeFalse()
         ->and($message->fresh()->media)->toEqual([['type' => 'image']])
-        ->and(InboxMediaSlots::pending($message->fresh()))->toBe([])
+        ->and(InboxMediaSlots::pendingLinks($message->fresh()))->toBe([])
         ->and(Media::query()->count())->toBe(0);
 });
 
@@ -214,7 +214,7 @@ test('a copy made while a newer read changed the link is discarded and the slot 
 
     expect(Media::query()->count())->toBe(0)
         ->and(Storage::allFiles())->toBe([])
-        ->and(InboxMediaSlots::pending($message->fresh()))->toBe(['media.0.path' => $newer]);
+        ->and(InboxMediaSlots::pendingLinks($message->fresh()))->toBe(['media.0.path' => $newer]);
 });
 
 test('a copy made for a message deleted during the download is deleted', function () {
@@ -253,9 +253,9 @@ test('a media job that dies marks every pending file unstored and they are never
     (new StoreInboxMediaJob($message->fresh()))->failed(new RuntimeException('Timed out.'));
 
     $source = InboxMediaSlots::source($message->fresh());
-    expect(InboxMediaSlots::markerOf($source, 'media.0.path'))->toBe(InboxMediaSlots::UNSTORED)
-        ->and(InboxMediaSlots::markerOf($source, 'media.1.path'))->toBe(InboxMediaSlots::UNSTORED)
-        ->and(InboxMediaSlots::pending($message->fresh()))->toBe([]);
+    expect(InboxMediaSlots::markerOf($source, 'media.0.path'))->toBe(InboxMediaSlots::MARKER_UNSTORED)
+        ->and(InboxMediaSlots::markerOf($source, 'media.1.path'))->toBe(InboxMediaSlots::MARKER_UNSTORED)
+        ->and(InboxMediaSlots::pendingLinks($message->fresh()))->toBe([]);
 
     Queue::fake([StoreInboxMediaJob::class]);
     UpsertInboxMessage::execute($this->account, incomingDirectMessageWithMedia('m1', [['type' => 'image', 'url' => str_replace('first', 'second', $this->photo)], ['type' => 'image', 'url' => $second]], null));
@@ -269,7 +269,7 @@ test('a link to a private address is never fetched and ends unstored', function 
 
     storeInboxMediaNow($message);
 
-    expect(InboxMediaSlots::markerOf(InboxMediaSlots::source($message->fresh()), 'media.0.path'))->toBe(InboxMediaSlots::UNSTORED)
+    expect(InboxMediaSlots::markerOf(InboxMediaSlots::source($message->fresh()), 'media.0.path'))->toBe(InboxMediaSlots::MARKER_UNSTORED)
         ->and(Media::query()->count())->toBe(0);
     Http::assertNothingSent();
 });
@@ -398,12 +398,12 @@ test('the job waits a minute, then five, then gives the file up on its last atte
     $attempt(1)->assertReleased(delay: 60);
     $attempt(2)->assertReleased(delay: 300);
 
-    expect(InboxMediaSlots::pending($message->fresh()))->not->toBe([]);
+    expect(InboxMediaSlots::pendingLinks($message->fresh()))->not->toBe([]);
 
     $attempt(3)->assertNotReleased();
 
-    expect(InboxMediaSlots::pending($message->fresh()))->toBe([])
-        ->and(InboxMediaSlots::markerOf(InboxMediaSlots::source($message->fresh()), 'media.0.path'))->toBe(InboxMediaSlots::UNSTORED);
+    expect(InboxMediaSlots::pendingLinks($message->fresh()))->toBe([])
+        ->and(InboxMediaSlots::markerOf(InboxMediaSlots::source($message->fresh()), 'media.0.path'))->toBe(InboxMediaSlots::MARKER_UNSTORED);
 });
 
 test('a job that times out leaves its files unstored, and one whose row is gone does nothing', function () {
@@ -413,8 +413,8 @@ test('a job that times out leaves its files unstored, and one whose row is gone 
 
     (new StoreInboxMediaJob($message->fresh()))->failed(new TimeoutExceededException);
 
-    expect(InboxMediaSlots::pending($message->fresh()))->toBe([])
-        ->and(InboxMediaSlots::markerOf(InboxMediaSlots::source($message->fresh()), 'media.0.path'))->toBe(InboxMediaSlots::UNSTORED);
+    expect(InboxMediaSlots::pendingLinks($message->fresh()))->toBe([])
+        ->and(InboxMediaSlots::markerOf(InboxMediaSlots::source($message->fresh()), 'media.0.path'))->toBe(InboxMediaSlots::MARKER_UNSTORED);
 
     $gone = UpsertInboxMessage::execute($this->account, incomingDirectMessageWithMedia('m2', [['type' => 'image', 'url' => $this->photo]], null));
     $job = new StoreInboxMediaJob($gone);
@@ -443,7 +443,7 @@ test('a read with fewer media keeps the copies of the items still there and drop
     expect($message->fresh()->media)->toEqual([data_get($stored->media, '0')])
         ->and(InboxMediaSlots::markerOf($source, 'media.0.path'))->not->toBeNull()
         ->and(InboxMediaSlots::markerOf($source, 'media.1.path'))->toBeNull()
-        ->and(InboxMediaSlots::pending($message->fresh()))->toBe([]);
+        ->and(InboxMediaSlots::pendingLinks($message->fresh()))->toBe([]);
     Queue::assertNotPushed(StoreInboxMediaJob::class);
 });
 
@@ -495,7 +495,7 @@ test('a re-read never deletes a copy another row owns', function () {
     storeInboxMediaNow($message);
     $other = Media::factory()->ownedByInboxMessage(InboxMessage::factory()->create())->create();
     $message->refresh();
-    $message->forceFill(['media_storage' => [...(array) $message->media_storage, InboxMediaSlots::MARKERS => ['media:0:path' => $other->id]]])->save();
+    $message->forceFill(['media_storage' => [...(array) $message->media_storage, InboxMediaSlots::MARKERS_KEY => ['media:0:path' => $other->id]]])->save();
 
     UpsertInboxMessage::execute($this->account, incomingDirectMessageWithMedia('m1', [['type' => 'video', 'url' => 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=222']], null));
 

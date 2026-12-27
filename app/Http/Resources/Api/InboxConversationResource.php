@@ -98,7 +98,7 @@ class InboxConversationResource extends JsonResource
             'participant' => [
                 'name' => $this->participant_name,
                 'username' => $this->participant_username,
-                'avatar_url' => InboxMediaSlots::url($this->participant_avatar_path),
+                'avatar_url' => InboxMediaSlots::publicUrl($this->participant_avatar_path),
             ],
             'rating' => $this->rating,
             'open_count' => $this->open_count,

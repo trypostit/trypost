@@ -182,7 +182,7 @@ test('every network file an inbox row links is stored on our disk, the row keeps
     $message = UpsertInboxMessage::execute($account, incomingMessageWithNetworkFiles($shape));
     $conversation = $message->conversation;
 
-    expect(InboxMediaSlots::pending($message) + InboxMediaSlots::pending($conversation))->toHaveCount($files);
+    expect(InboxMediaSlots::pendingLinks($message) + InboxMediaSlots::pendingLinks($conversation))->toHaveCount($files);
 
     runQueuedInboxMediaJobs();
 
@@ -196,10 +196,10 @@ test('every network file an inbox row links is stored on our disk, the row keeps
         ->and($paths)->toHaveCount($files)
         ->and($rows->pluck('path')->all())->toEqualCanonicalizing($paths)
         ->and($urls)->toEqualCanonicalizing(array_map(fn (string $path): string => "https://cdn.trypost.test/{$path}", $paths))
-        ->and(data_get($message->media_storage, InboxMediaSlots::PENDING))->toBeNull()
-        ->and(data_get($conversation->media_storage, InboxMediaSlots::PENDING))->toBeNull()
-        ->and(InboxMediaSlots::pending($message))->toBe([])
-        ->and(InboxMediaSlots::pending($conversation))->toBe([]);
+        ->and(data_get($message->media_storage, InboxMediaSlots::PENDING_KEY))->toBeNull()
+        ->and(data_get($conversation->media_storage, InboxMediaSlots::PENDING_KEY))->toBeNull()
+        ->and(InboxMediaSlots::pendingLinks($message))->toBe([])
+        ->and(InboxMediaSlots::pendingLinks($conversation))->toBe([]);
     $rows->each(fn (Media $media) => Storage::assertExists($media->path));
 })->with('network inbox media');
 
@@ -284,7 +284,7 @@ test('a message the channel wrote shows the channel\'s current picture and store
     $message = UpsertInboxMessage::execute($account, new IncomingMessage(...[...get_object_vars(incomingMessageWithNetworkFiles($shape)), 'direction' => MessageDirection::Outbound]));
 
     expect($message->fresh()->author_avatar_path)->toBeNull()
-        ->and(InboxMediaSlots::pending($message->fresh()))->toBe([])
+        ->and(InboxMediaSlots::pendingLinks($message->fresh()))->toBe([])
         ->and(inboxResourceFileUrls($message)[0])->toBe('https://cdn.trypost.test/avatars/channel.jpg');
     Queue::assertNotPushed(StoreInboxMediaJob::class, fn (StoreInboxMediaJob $job): bool => $job->target instanceof InboxMessage);
 });

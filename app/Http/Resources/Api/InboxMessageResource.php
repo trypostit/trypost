@@ -68,10 +68,10 @@ class InboxMessageResource extends JsonResource
         $conversation = $this->conversationOf($request);
 
         if ($conversation?->kind === ConversationKind::DirectMessage) {
-            return InboxMediaSlots::url($conversation->participant_avatar_path);
+            return InboxMediaSlots::publicUrl($conversation->participant_avatar_path);
         }
 
-        return InboxMediaSlots::url($this->author_avatar_path);
+        return InboxMediaSlots::publicUrl($this->author_avatar_path);
     }
 
     private function isInConversationOfKind(Request $request, ConversationKind $kind): bool

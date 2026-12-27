@@ -77,7 +77,7 @@ test('a post mention fetches the mentioning post', function () {
         ->and($message->body)->toBe('Loving @Acme today')
         ->and($message->author_name)->toBe('Ana Fan')
         ->and($message->author_platform_id)->toBe('user-9')
-        ->and(collect(data_get($message->media_storage, InboxMediaSlots::PENDING))->values()->all())->toContain('https://lookaside.example/ana.jpg')
+        ->and(collect(data_get($message->media_storage, InboxMediaSlots::PENDING_KEY))->values()->all())->toContain('https://lookaside.example/ana.jpg')
         ->and($message->direction)->toBe(MessageDirection::Inbound)
         ->and($message->platform_url)->toBe('https://www.facebook.com/user-9/posts/7')
         ->and($message->reply_target)->toEqual(new FacebookReplyTarget('user-9_post-7'));

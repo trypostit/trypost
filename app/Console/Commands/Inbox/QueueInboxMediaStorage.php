@@ -39,7 +39,7 @@ class QueueInboxMediaStorage extends Command
 
     private static function queue(HoldsInboxMedia&Model $row): int
     {
-        if (blank(InboxMediaSlots::pending($row))) {
+        if (blank(InboxMediaSlots::pendingLinks($row))) {
             return 0;
         }
 

@@ -29,13 +29,13 @@ class StoreInboxMedia
 {
     public static function dispatchFor(InboxMessage $message): void
     {
-        if (InboxMediaSlots::pending($message) !== []) {
+        if (InboxMediaSlots::pendingLinks($message) !== []) {
             StoreInboxMediaJob::dispatch($message)->afterCommit();
         }
 
         $conversation = $message->loadMissing('conversation')->conversation;
 
-        if ($conversation && InboxMediaSlots::pending($conversation) !== []) {
+        if ($conversation && InboxMediaSlots::pendingLinks($conversation) !== []) {
             StoreInboxMediaJob::dispatch($conversation)->afterCommit();
         }
     }
@@ -49,7 +49,7 @@ class StoreInboxMedia
      */
     public static function execute(HoldsInboxMedia $target, bool $lastAttempt, int $timeoutSeconds): bool
     {
-        $pending = InboxMediaSlots::pending($target);
+        $pending = InboxMediaSlots::pendingLinks($target);
 
         if (blank($pending)) {
             return false;
@@ -75,7 +75,7 @@ class StoreInboxMedia
                 continue;
             }
 
-            $results[] = ['slot' => $slot, 'url' => $url, 'stored' => $imported->media ?? InboxMediaSlots::UNSTORED];
+            $results[] = ['slot' => $slot, 'url' => $url, 'stored' => $imported->media ?? InboxMediaSlots::MARKER_UNSTORED];
         }
 
         self::write($target, $results);
@@ -88,8 +88,8 @@ class StoreInboxMedia
      */
     public static function giveUp(HoldsInboxMedia $target): void
     {
-        self::write($target, collect(InboxMediaSlots::pending($target))
-            ->map(fn (string $url, string $slot): array => ['slot' => $slot, 'url' => $url, 'stored' => InboxMediaSlots::UNSTORED])
+        self::write($target, collect(InboxMediaSlots::pendingLinks($target))
+            ->map(fn (string $url, string $slot): array => ['slot' => $slot, 'url' => $url, 'stored' => InboxMediaSlots::MARKER_UNSTORED])
             ->values()
             ->all());
     }
