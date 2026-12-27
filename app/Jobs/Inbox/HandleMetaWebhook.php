@@ -64,18 +64,43 @@ class HandleMetaWebhook implements ShouldQueue
 
     private const string FEED_COMMENT_ITEM = 'comment';
 
-    private const array THREADS_FIELDS = ['replies', 'mentions', 'delete'];
+    private const array CHANGE_FIELDS = [
+        MetaWebhookField::Feed,
+        MetaWebhookField::Mention,
+        MetaWebhookField::Mentions,
+        MetaWebhookField::Comments,
+        MetaWebhookField::LiveComments,
+    ];
+
+    private const array THREADS_FIELDS = [MetaWebhookField::Replies, MetaWebhookField::Mentions, MetaWebhookField::Delete];
 
     /** @var list<int> */
     public array $backoff = [30, 120];
 
     /**
+     * The channels a retry stores the delivery for; null stores it for every
+     * channel it is about.
+     *
+     * @var list<string>|null
+     */
+    public ?array $retriedAccountIds = null;
+
+    /** @param array<string, mixed> $payload */
+    public function __construct(public array $payload)
+    {
+        $this->onQueue('inbox');
+    }
+
+    /**
      * @param  array<string, mixed>  $payload
      * @param  list<string>  $accountIds
      */
-    public function __construct(public array $payload, public array $accountIds = [])
+    public static function retryFor(array $payload, array $accountIds): self
     {
-        $this->onQueue('inbox');
+        $job = new self($payload);
+        $job->retriedAccountIds = $accountIds;
+
+        return $job;
     }
 
     /** @param array<string, mixed> $payload */
@@ -93,7 +118,7 @@ class HandleMetaWebhook implements ShouldQueue
             return true;
         }
 
-        return collect(self::THREADS_FIELDS)->contains(fn (string $field): bool => filled(self::threadsValues($payload, $field)));
+        return collect(self::THREADS_FIELDS)->contains(fn (MetaWebhookField $field): bool => filled(self::threadsValues($payload, $field)));
     }
 
     /** @param array<string, mixed> $change */
@@ -105,7 +130,7 @@ class HandleMetaWebhook implements ShouldQueue
             return data_get($change, 'value.item') === self::FEED_COMMENT_ITEM;
         }
 
-        return filled($field);
+        return collect(self::CHANGE_FIELDS)->containsStrict($field);
     }
 
     public function handle(): void
@@ -257,7 +282,7 @@ class HandleMetaWebhook implements ShouldQueue
      */
     private function routeThreadsReplies(array &$routed): void
     {
-        foreach (self::threadsValues($this->payload) as $value) {
+        foreach (self::threadsValues($this->payload, MetaWebhookField::Replies) as $value) {
             $ownerId = (string) data_get($value, 'root_post.owner_id');
 
             if (blank($ownerId)) {
@@ -302,7 +327,7 @@ class HandleMetaWebhook implements ShouldQueue
             return;
         }
 
-        foreach (self::threadsValues($this->payload, 'mentions') as $value) {
+        foreach (self::threadsValues($this->payload, MetaWebhookField::Mentions) as $value) {
             $this->route($routed, $this->accounts(fn (Builder $query) => $query
                 ->where('platform', Platform::Threads)
                 ->where('platform_user_id', $targetId)),
@@ -316,7 +341,7 @@ class HandleMetaWebhook implements ShouldQueue
      */
     private function routeThreadsDeletes(array &$routed): void
     {
-        foreach (self::threadsValues($this->payload, 'delete') as $value) {
+        foreach (self::threadsValues($this->payload, MetaWebhookField::Delete) as $value) {
             $mediaId = (string) data_get($value, 'id');
 
             if (blank($mediaId)) {
@@ -356,7 +381,7 @@ class HandleMetaWebhook implements ShouldQueue
             throw $outage;
         }
 
-        self::dispatch($this->payload, $unavailable)->delay(now()->addSeconds(Arr::first($this->backoff)));
+        dispatch(self::retryFor($this->payload, $unavailable))->delay(now()->addSeconds(Arr::first($this->backoff)));
     }
 
     /**
@@ -414,7 +439,7 @@ class HandleMetaWebhook implements ShouldQueue
     private function route(array &$routed, Collection $accounts, Closure $events, CarbonImmutable $observedAt): void
     {
         foreach ($accounts as $account) {
-            if (filled($this->accountIds) && ! collect($this->accountIds)->containsStrict($account->id)) {
+            if (filled($this->retriedAccountIds) && ! collect($this->retriedAccountIds)->containsStrict($account->id)) {
                 continue;
             }
 
@@ -481,7 +506,7 @@ class HandleMetaWebhook implements ShouldQueue
      * @param  array<string, mixed>  $payload
      * @return list<array<string, mixed>>
      */
-    private static function threadsValues(array $payload, string $field = 'replies'): array
+    private static function threadsValues(array $payload, MetaWebhookField $field): array
     {
         $values = data_get($payload, 'values');
 
@@ -489,8 +514,12 @@ class HandleMetaWebhook implements ShouldQueue
             return [];
         }
 
-        return collect(Arr::isList($values) ? $values : [$values])
-            ->filter(fn (mixed $item): bool => is_array($item) && data_get($item, 'field') === $field)
+        if (! Arr::isList($values)) {
+            $values = [$values];
+        }
+
+        return collect($values)
+            ->filter(fn (mixed $item): bool => is_array($item) && data_get($item, 'field') === $field->value)
             ->map(fn (array $item): array => (array) data_get($item, 'value', []))
             ->values()
             ->all();

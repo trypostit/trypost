@@ -5,7 +5,8 @@ declare(strict_types=1);
 namespace App\Enums\Inbox;
 
 /**
- * The `changes` fields the inbox reads from a Page or Instagram webhook.
+ * The fields the inbox reads from a Page or Instagram webhook's `changes` and
+ * from a Threads webhook's `values`.
  */
 enum MetaWebhookField: string
 {
@@ -14,4 +15,6 @@ enum MetaWebhookField: string
     case Mentions = 'mentions';
     case Comments = 'comments';
     case LiveComments = 'live_comments';
+    case Replies = 'replies';
+    case Delete = 'delete';
 }

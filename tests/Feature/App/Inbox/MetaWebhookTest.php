@@ -430,7 +430,7 @@ test('an outage on one channel retries the delivery for that channel only', func
     (new HandleMetaWebhook(metaPayload('facebook-feed-comment')))->handle();
 
     expect(InboxMessage::query()->sole()->social_account_id)->toBe($working->id);
-    Queue::assertPushed(HandleMetaWebhook::class, fn (HandleMetaWebhook $job): bool => $job->accountIds === [$failing->id] && $job->payload === metaPayload('facebook-feed-comment'));
+    Queue::assertPushed(HandleMetaWebhook::class, fn (HandleMetaWebhook $job): bool => $job->retriedAccountIds === [$failing->id] && $job->payload === metaPayload('facebook-feed-comment'));
 });
 
 test('a delivery retried for one channel stores it for that channel only', function () {
@@ -438,7 +438,7 @@ test('a delivery retried for one channel stores it for that channel only', funct
     facebookInboxPage();
     fakeFacebookPost($this->graph);
 
-    HandleMetaWebhook::dispatchSync(metaPayload('facebook-feed-comment'), [$retried->id]);
+    HandleMetaWebhook::retryFor(metaPayload('facebook-feed-comment'), [$retried->id])->handle();
 
     expect(InboxMessage::query()->sole()->social_account_id)->toBe($retried->id);
 });
