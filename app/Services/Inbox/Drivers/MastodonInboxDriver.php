@@ -7,7 +7,8 @@ namespace App\Services\Inbox\Drivers;
 use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
-use App\Dto\Inbox\MastodonCursor;
+use App\Dto\Inbox\MastodonConversationsCursor;
+use App\Dto\Inbox\MastodonFeedCursor;
 use App\Dto\Inbox\MastodonFeeds;
 use App\Dto\Inbox\MastodonRead;
 use App\Dto\Inbox\MessageLimit;
@@ -92,26 +93,24 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
 
     public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
-        $place = MastodonCursor::from($cursor);
-
         return match ($kind) {
-            ConversationKind::Comment => $this->pollComments($account, $place, $since),
-            ConversationKind::Mention => $this->pollMentions($account, $place, $since),
-            ConversationKind::DirectMessage => $this->pollDirectMessages($account, $place, $since),
+            ConversationKind::Comment => $this->pollComments($account, MastodonFeedCursor::from($cursor), $since),
+            ConversationKind::Mention => $this->pollMentions($account, MastodonFeedCursor::from($cursor), $since),
+            ConversationKind::DirectMessage => $this->pollDirectMessages($account, MastodonConversationsCursor::from($cursor, $since)),
             ConversationKind::Review => new InboxSyncRead([], $cursor),
         };
     }
 
-    private function pollComments(SocialAccount $account, MastodonCursor $place, CarbonImmutable $since): InboxSyncRead
+    private function pollComments(SocialAccount $account, MastodonFeedCursor $place, CarbonImmutable $since): InboxSyncRead
     {
         $feeds = $this->readFeeds($account, $place, $since);
         $failures = new FailedReads(self::MAX_ATTEMPTS, $place->attempts);
         $read = $this->readCommentThreads($account, $this->commentCandidates($place, $feeds), $failures);
 
-        return new InboxSyncRead($read->messages, $place->nextFeed($feeds, $read->backlog, $failures), $read->retryAt);
+        return new InboxSyncRead($read->messages, $place->afterRead($feeds, $read->backlog, $failures)->toString(), $read->retryAt);
     }
 
-    private function readFeeds(SocialAccount $account, MastodonCursor $place, CarbonImmutable $since): MastodonFeeds
+    private function readFeeds(SocialAccount $account, MastodonFeedCursor $place, CarbonImmutable $since): MastodonFeeds
     {
         $instance = $account->mastodon_instance;
 
@@ -138,7 +137,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
      *
      * @return Collection<int, string>
      */
-    private function commentCandidates(MastodonCursor $place, MastodonFeeds $feeds): Collection
+    private function commentCandidates(MastodonFeedCursor $place, MastodonFeeds $feeds): Collection
     {
         $replies = self::notifiedStatuses($feeds)
             ->concat($feeds->statuses)
@@ -260,7 +259,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
      * @see https://docs.joinmastodon.org/methods/notifications/
      * @see https://docs.joinmastodon.org/entities/Status/#visibility
      */
-    private function pollMentions(SocialAccount $account, MastodonCursor $place, CarbonImmutable $since): InboxSyncRead
+    private function pollMentions(SocialAccount $account, MastodonFeedCursor $place, CarbonImmutable $since): InboxSyncRead
     {
         $feeds = $this->readFeeds($account, $place, $since);
         $mentions = $this->notifiedMentions($account, $feeds);
@@ -270,7 +269,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
         $read = $this->readMentions($account, $place, $mentions, $stored, $failures);
         $answers = $this->mentionAnswers($ownReplies, $stored, $read->messages);
 
-        return new InboxSyncRead([...$read->messages, ...$answers], $place->nextFeed($feeds, $read->backlog, $failures), $read->retryAt);
+        return new InboxSyncRead([...$read->messages, ...$answers], $place->afterRead($feeds, $read->backlog, $failures)->toString(), $read->retryAt);
     }
 
     /**
@@ -293,7 +292,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
      * @param  Collection<int, array<string, mixed>>  $mentions
      * @param  array<string, string>  $stored
      */
-    private function readMentions(SocialAccount $account, MastodonCursor $place, Collection $mentions, array $stored, FailedReads $failures): MastodonRead
+    private function readMentions(SocialAccount $account, MastodonFeedCursor $place, Collection $mentions, array $stored, FailedReads $failures): MastodonRead
     {
         $mentionIds = $mentions->map(fn (array $status): string => (string) data_get($status, 'id'));
         $fetched = $mentions->keyBy(fn (array $status): string => (string) data_get($status, 'id'));
@@ -525,14 +524,13 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
      * resumes where it stopped. A conversation with several people is never
      * read.
      */
-    private function pollDirectMessages(SocialAccount $account, MastodonCursor $place, CarbonImmutable $since): InboxSyncRead
+    private function pollDirectMessages(SocialAccount $account, MastodonConversationsCursor $place): InboxSyncRead
     {
-        $stopAt = NetworkTime::parse($place->watermark) ?? $since;
+        $stopAt = $place->watermark;
         $failures = new FailedReads(self::MAX_ATTEMPTS, $place->attempts);
         $read = $this->readConversations($account, $this->freshConversations($account, $stopAt), $stopAt, $failures);
-        $watermark = $read->newest?->toIso8601String() ?? $place->watermark;
 
-        return new InboxSyncRead($read->messages, $place->nextDirectMessages($watermark, $failures), $read->retryAt);
+        return new InboxSyncRead($read->messages, MastodonConversationsCursor::at($read->newest ?? $stopAt, $failures)->toString(), $read->retryAt);
     }
 
     /**
