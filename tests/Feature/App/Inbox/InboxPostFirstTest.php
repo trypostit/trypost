@@ -199,7 +199,7 @@ test('a newer delivery of a waiting comment the import takes meanwhile still wai
 
     UpsertInboxMessages::execute($this->account, [postFirstComment('c1', observedAt: CarbonImmutable::now(), body: 'Edited')]);
 
-    expect(InboxPendingMessage::query()->sole()->message()->body)->toBe('Edited');
+    expect(InboxPendingMessage::query()->sole()->incomingMessage()->body)->toBe('Edited');
 });
 
 test('a post read that fails for any other reason is tried again with backoff, then dropped and reported', function () {
@@ -470,7 +470,7 @@ test('an older delivery of a waiting comment never overwrites the newer one, and
     UpsertInboxMessages::execute($this->account, [postFirstComment('c1', publication: $publication, observedAt: inboxTime('12:00', -1), body: 'Edited twice')]);
     UpsertInboxMessages::execute($this->account, [postFirstComment('c1', publication: $publication, observedAt: inboxTime('11:00', -1), body: 'Edited once')]);
 
-    expect(InboxPendingMessage::query()->sole()->message()->body)->toBe('Edited twice');
+    expect(InboxPendingMessage::query()->sole()->incomingMessage()->body)->toBe('Edited twice');
 
     (new ImportInboxPost($this->account->id, '18000000000000001'))->handle();
 

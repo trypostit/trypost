@@ -23,7 +23,7 @@ use Illuminate\Support\Arr;
 use Throwable;
 
 /**
- * Imports the post waiting comments are under, then stores them under it.
+ * Imports the post pending comments are under, then stores them under it.
  * A post the network does not return yet is tried again with backoff; after
  * MAX_ATTEMPTS its comments are dropped and the failure reported once.
  */
@@ -64,16 +64,16 @@ class ImportInboxPost implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $pending = $this->pending();
+        $pending = $this->pendingMessages();
 
         if ($pending->isEmpty()) {
             return;
         }
 
         try {
-            ImportInboxConversationPost::execute($account, self::subjectOf($pending));
+            ImportInboxConversationPost::execute($account, self::mostInformativeSubject($pending));
         } catch (InboxPostUnavailableException $exception) {
-            $this->retryOrGiveUp($pending, $exception, $exception->dismissed);
+            $this->retryOrGiveUp($pending, $exception, $exception->isFinal);
 
             return;
         } catch (Throwable $exception) {
@@ -83,14 +83,14 @@ class ImportInboxPost implements ShouldBeUnique, ShouldQueue
         }
 
         for ($round = 0; $round < self::MAX_ROUNDS && $pending->isNotEmpty(); $round++) {
-            UpsertInboxMessages::execute($account, $pending->map(fn (InboxPendingMessage $row): IncomingMessage => $row->message())->values()->all());
+            UpsertInboxMessages::execute($account, $pending->map(fn (InboxPendingMessage $row): IncomingMessage => $row->incomingMessage())->values()->all());
             $pending->each(fn (InboxPendingMessage $row) => InboxPendingMessage::query()->whereKey($row->getKey())->where('observed_at', $row->observed_at)->delete());
-            $pending = $this->pending();
+            $pending = $this->pendingMessages();
         }
     }
 
     /** @return Collection<int, InboxPendingMessage> */
-    private function pending(): Collection
+    private function pendingMessages(): Collection
     {
         return InboxPendingMessage::query()
             ->forPost($this->socialAccountId, $this->platformPostId)
@@ -105,9 +105,9 @@ class ImportInboxPost implements ShouldBeUnique, ShouldQueue
      *
      * @param  Collection<int, InboxPendingMessage>  $pending
      */
-    private static function subjectOf(Collection $pending): IncomingSubject
+    private static function mostInformativeSubject(Collection $pending): IncomingSubject
     {
-        $subjects = $pending->map(fn (InboxPendingMessage $row): IncomingSubject => $row->message()->subject);
+        $subjects = $pending->map(fn (InboxPendingMessage $row): IncomingSubject => $row->incomingMessage()->subject);
 
         return $subjects->first(fn (IncomingSubject $subject): bool => filled($subject->publication))
             ?? $subjects->first(fn (IncomingSubject $subject): bool => filled($subject->publishedAt))
@@ -115,10 +115,10 @@ class ImportInboxPost implements ShouldBeUnique, ShouldQueue
     }
 
     /** @param Collection<int, InboxPendingMessage> $pending */
-    private function retryOrGiveUp(Collection $pending, Throwable $exception, bool $dismissed): void
+    private function retryOrGiveUp(Collection $pending, Throwable $exception, bool $isFinal): void
     {
-        if ($dismissed || $this->attempts() >= self::MAX_ATTEMPTS) {
-            $this->giveUp($pending, $exception, $dismissed);
+        if ($isFinal || $this->attempts() >= self::MAX_ATTEMPTS) {
+            $this->giveUp($pending, $exception, $isFinal);
 
             return;
         }
@@ -127,11 +127,11 @@ class ImportInboxPost implements ShouldBeUnique, ShouldQueue
     }
 
     /** @param Collection<int, InboxPendingMessage> $pending */
-    private function giveUp(Collection $pending, Throwable $exception, bool $dismissed): void
+    private function giveUp(Collection $pending, Throwable $exception, bool $isFinal): void
     {
         InboxPendingMessage::query()->forPost($this->socialAccountId, $this->platformPostId)->delete();
 
-        if (! $dismissed) {
+        if (! $isFinal) {
             RedactedError::report(new InboxPostUnavailableException(
                 "Dropped {$pending->count()} inbox comments: their post {$this->platformPostId} could not be imported after {$this->attempts()} attempts. {$exception->getMessage()}",
                 previous: $exception,

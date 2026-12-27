@@ -16,8 +16,8 @@ use Illuminate\Support\Collection;
 
 /**
  * The one way network reads (polls and webhooks) reach the inbox. A comment
- * always belongs to a post in TryPost: one whose post is not there yet waits
- * (ParkInboxMessages) until its post is imported. Mentions, reviews and
+ * always belongs to a post in TryPost: one whose post is not there yet is pending
+ * (StorePendingInboxMessages) until its post is imported. Mentions, reviews and
  * direct messages have no post and are stored at once.
  */
 class UpsertInboxMessages
@@ -29,39 +29,39 @@ class UpsertInboxMessages
      * @param  list<IncomingMessage>  $messages
      * @return Collection<int, string>
      */
-    public static function execute(SocialAccount $account, array $messages, bool $broadcast = true): Collection
+    public static function execute(SocialAccount $account, array $messages, bool $shouldBroadcast = true): Collection
     {
-        $storedPosts = [];
+        $isPostStoredBySubject = [];
 
-        [$waiting, $ready] = collect($messages)
+        [$pending, $ready] = collect($messages)
             ->filter(fn (IncomingMessage $message): bool => filled($message->platformMessageId) && filled($message->subject->platformId))
-            ->partition(function (IncomingMessage $message) use ($account, &$storedPosts): bool {
-                return self::waitsForItsPost($account, $message, $storedPosts);
+            ->partition(function (IncomingMessage $message) use ($account, &$isPostStoredBySubject): bool {
+                return self::isPendingItsPost($account, $message, $isPostStoredBySubject);
             });
 
-        if ($waiting->isNotEmpty()) {
-            ParkInboxMessages::execute($account, $waiting->values()->all());
+        if ($pending->isNotEmpty()) {
+            StorePendingInboxMessages::execute($account, $pending->values()->all());
         }
 
-        $touched = $ready
+        $changedConversationIds = $ready
             ->sortBy(fn (IncomingMessage $message): int => $message->platformCreatedAt->getTimestamp())
-            ->map(fn (IncomingMessage $message): InboxMessage => UpsertInboxMessage::execute($account, $message, broadcast: false))
+            ->map(fn (IncomingMessage $message): InboxMessage => UpsertInboxMessage::execute($account, $message, shouldBroadcast: false))
             ->filter(fn (InboxMessage $message): bool => $message->wasRecentlyCreated || $message->wasChanged() || $message->leftConversationIds !== [])
             ->flatMap(fn (InboxMessage $message): array => [$message->inbox_conversation_id, ...$message->leftConversationIds])
             ->unique()
             ->values();
 
-        if ($broadcast) {
-            $touched->each(fn (string $conversationId) => InboxUpdated::dispatch($account->workspace_id, $conversationId));
+        if ($shouldBroadcast) {
+            $changedConversationIds->each(fn (string $conversationId) => InboxUpdated::dispatch($account->workspace_id, $conversationId));
         }
 
-        return $touched;
+        return $changedConversationIds;
     }
 
     /**
-     * @param  array<string, bool>  $storedPosts  whether each subject's post is stored, read once per subject
+     * @param  array<string, bool>  $isPostStoredBySubject  whether each subject's post is stored, read once per subject
      */
-    private static function waitsForItsPost(SocialAccount $account, IncomingMessage $message, array &$storedPosts): bool
+    private static function isPendingItsPost(SocialAccount $account, IncomingMessage $message, array &$isPostStoredBySubject): bool
     {
         if ($message->kind !== ConversationKind::Comment) {
             return false;
@@ -69,11 +69,11 @@ class UpsertInboxMessages
 
         $subjectId = $message->subject->platformId;
 
-        if (! Arr::exists($storedPosts, $subjectId)) {
-            $storedPosts[$subjectId] = self::postIsStored($account, $message);
+        if (! Arr::exists($isPostStoredBySubject, $subjectId)) {
+            $isPostStoredBySubject[$subjectId] = self::postIsStored($account, $message);
         }
 
-        if ($storedPosts[$subjectId]) {
+        if ($isPostStoredBySubject[$subjectId]) {
             return false;
         }
 

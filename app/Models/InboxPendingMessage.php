@@ -44,7 +44,7 @@ class InboxPendingMessage extends Model
         return $this->belongsTo(SocialAccount::class);
     }
 
-    public function message(): IncomingMessage
+    public function incomingMessage(): IncomingMessage
     {
         return IncomingMessage::fromArray((array) $this->payload);
     }

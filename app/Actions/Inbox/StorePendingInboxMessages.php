@@ -16,41 +16,41 @@ use Carbon\CarbonImmutable;
  * (a webhook, a poll and Meta's retries of the same comment share it, the
  * latest state wins), and queues the import of each post they are under.
  */
-class ParkInboxMessages
+class StorePendingInboxMessages
 {
     /** @param list<IncomingMessage> $messages */
     public static function execute(SocialAccount $account, array $messages): void
     {
-        $postIds = collect();
+        $platformPostIds = collect();
 
         foreach ($messages as $message) {
-            $postId = LinkInboxConversationPost::remoteIdOf($account, $message->subject);
+            $platformPostId = LinkInboxConversationPost::remoteIdOf($account, $message->subject);
             $observedAt = $message->observedAt ?? CarbonImmutable::now();
             $identity = ['social_account_id' => $account->id, 'platform_message_hash' => InboxConversation::hashOf($message->platformMessageId)];
             $values = [
-                'platform_post_id' => $postId,
-                'platform_post_hash' => InboxConversation::hashOf($postId),
+                'platform_post_id' => $platformPostId,
+                'platform_post_hash' => InboxConversation::hashOf($platformPostId),
                 'payload' => $message->toArray(),
                 'observed_at' => $observedAt,
             ];
 
-            self::park($identity, $values, $observedAt);
+            self::storePending($identity, $values, $observedAt);
 
-            $postIds->push($postId);
+            $platformPostIds->push($platformPostId);
         }
 
-        $postIds->unique()->each(fn (string $postId) => ImportInboxPost::dispatch($account->id, $postId));
+        $platformPostIds->unique()->each(fn (string $platformPostId) => ImportInboxPost::dispatch($account->id, $platformPostId));
     }
 
     /**
      * ImportInboxPost may store and delete the row between reading it here
-     * and updating it, so an update that finds no row parks the newer
+     * and updating it, so an update that finds no row stores the newer
      * delivery again.
      *
      * @param  array<string, mixed>  $identity
      * @param  array<string, mixed>  $values
      */
-    private static function park(array $identity, array $values, CarbonImmutable $observedAt): void
+    private static function storePending(array $identity, array $values, CarbonImmutable $observedAt): void
     {
         $pending = InboxPendingMessage::query()->createOrFirst($identity, $values);
 

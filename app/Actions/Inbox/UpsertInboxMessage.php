@@ -30,7 +30,7 @@ class UpsertInboxMessage
      * MySQL the losing transaction cannot see the winner's row from its
      * snapshot, so the whole upsert runs again once, in a new transaction.
      */
-    public static function execute(SocialAccount $account, IncomingMessage $incoming, bool $broadcast = true): InboxMessage
+    public static function execute(SocialAccount $account, IncomingMessage $incoming, bool $shouldBroadcast = true): InboxMessage
     {
         try {
             $message = self::store($account, $incoming);
@@ -40,7 +40,7 @@ class UpsertInboxMessage
 
         StoreInboxMedia::dispatchFor($message);
 
-        if ($broadcast) {
+        if ($shouldBroadcast) {
             collect([$message->inbox_conversation_id, ...$message->leftConversationIds])
                 ->each(fn (string $conversationId) => InboxUpdated::dispatch($account->workspace_id, $conversationId));
         }

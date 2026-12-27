@@ -99,7 +99,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         $this->spendHostRequests($account);
 
         try {
-            $touched = UpsertInboxMessages::execute($account, $result->messages, broadcast: false);
+            $touched = UpsertInboxMessages::execute($account, $result->messages, shouldBroadcast: false);
         } catch (Throwable $exception) {
             $this->recordFailure($state, $exception);
             RedactedError::report($exception);

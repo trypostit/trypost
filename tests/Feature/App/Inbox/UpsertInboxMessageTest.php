@@ -193,7 +193,7 @@ test('a mention without the post snapshot keeps the stored one', function () {
 });
 
 test('an upsert without broadcast stays quiet', function () {
-    UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c1'), broadcast: false);
+    UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c1'), shouldBroadcast: false);
 
     Event::assertNotDispatched(InboxUpdated::class);
 });
