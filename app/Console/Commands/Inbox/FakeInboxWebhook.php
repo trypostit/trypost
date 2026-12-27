@@ -155,7 +155,8 @@ class FakeInboxWebhook extends Command
         return (string) match ($account->platform) {
             Platform::Instagram => config('services.instagram.client_secret'),
             Platform::Threads => config('services.threads.client_secret'),
-            default => config('services.facebook.client_secret'),
+            Platform::Facebook, Platform::InstagramFacebook => config('services.facebook.client_secret'),
+            default => throw new InvalidArgumentException("{$account->platform->value} sends no Meta webhooks."),
         };
     }
 
@@ -255,6 +256,7 @@ class FakeInboxWebhook extends Command
     {
         $id = self::numericId();
         $timestamp = now()->format('Y-m-d\TH:i:sO');
+        $webApp = config('trypost.platforms.threads.oauth_url');
 
         $value = match ($event) {
             'comment', 'reply' => [
@@ -262,7 +264,7 @@ class FakeInboxWebhook extends Command
                 'username' => 'inbox.tester',
                 'text' => $text,
                 'media_type' => 'TEXT_POST',
-                'permalink' => "https://www.threads.net/@inbox.tester/post/{$id}",
+                'permalink' => "{$webApp}/@inbox.tester/post/{$id}",
                 'replied_to' => ['id' => $event === 'reply' ? self::target($account, $options) : self::require($options, 'post')],
                 'root_post' => ['id' => self::require($options, 'post'), 'owner_id' => (string) $account->platform_user_id, 'username' => (string) $account->username],
                 'shortcode' => $id,
@@ -274,7 +276,7 @@ class FakeInboxWebhook extends Command
                 'text' => "@{$account->username} {$text}",
                 'media_type' => 'TEXT_POST',
                 'media_product_type' => 'THREADS',
-                'permalink' => "https://www.threads.net/@inbox.tester/post/{$id}",
+                'permalink' => "{$webApp}/@inbox.tester/post/{$id}",
                 'shortcode' => $id,
                 'timestamp' => $timestamp,
                 'has_replies' => false,
@@ -301,7 +303,7 @@ class FakeInboxWebhook extends Command
             'values' => ['value' => $value, 'field' => match ($event) {
                 'mention' => 'mentions',
                 'delete' => 'delete',
-                default => 'replies',
+                'comment', 'reply' => 'replies',
             }],
         ];
     }

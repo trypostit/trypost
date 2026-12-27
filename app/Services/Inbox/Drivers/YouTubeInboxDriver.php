@@ -65,11 +65,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
         $this->refreshSession($account);
 
         $withinShare = $this->quota->withinShare($account);
-        $threads = $this->threads($account, $since, match (true) {
-            ! $withinShare => 1,
-            blank($cursor) => self::BACKFILL_PAGES,
-            default => self::POLL_PAGES,
-        });
+        $threads = $this->threads($account, $since, self::pagesToRead($withinShare, $cursor));
         $known = $this->knownRoots($account, $threads);
         $changed = $threads->filter(fn (array $thread): bool => $this->hasChanged($thread, $known))->values();
         $videos = $this->videos($account, $changed->map(fn (array $thread): string => (string) data_get($thread, 'snippet.videoId'))->filter()->unique()->values());
@@ -347,5 +343,22 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
         if ($account->needsProactiveTokenRefresh()) {
             app(ConnectionVerifier::class)->refreshToken($account);
         }
+    }
+
+    /**
+     * Past its share of the daily quota a channel reads one page; a first
+     * read goes further back than a regular poll.
+     */
+    private static function pagesToRead(bool $withinShare, ?string $cursor): int
+    {
+        if (! $withinShare) {
+            return 1;
+        }
+
+        if (blank($cursor)) {
+            return self::BACKFILL_PAGES;
+        }
+
+        return self::POLL_PAGES;
     }
 }
