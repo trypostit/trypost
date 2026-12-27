@@ -192,6 +192,8 @@ return [
         'inbox_off' => '소유자가 이 X 채널의 받은 편지함을 꺼서 여기서 보낼 수 없습니다.',
         'not_direct_message' => '새 메시지는 메시지 대화에서만 보낼 수 있습니다.',
         'reply_in_conversation' => '메시지는 개별 메시지에 대한 답장이 아니라 대화에서 보내세요.',
+        'channel_disconnected' => '이 채널과 :network의 연결이 만료되었습니다. 여기에서 보내려면 채널을 다시 연결하세요.',
+        'channel_disconnected_member' => '이 채널과 :network의 연결이 만료되었습니다. 여기에서 보내려면 워크스페이스 관리자가 채널을 다시 연결해야 합니다.',
     ],
     'listening' => [
         'title' => '새 댓글을 기다리고 있어요',

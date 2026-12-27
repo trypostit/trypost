@@ -192,6 +192,8 @@ return [
         'inbox_off' => 'Sahip bu X kanalının Gelen kutusunu kapattı, bu yüzden buradan gönderemezsiniz.',
         'not_direct_message' => 'Yalnızca mesaj konuşmaları yeni mesaj kabul eder.',
         'reply_in_conversation' => 'Mesajları tek bir mesaja yanıt olarak değil, konuşmadan gönder.',
+        'channel_disconnected' => 'Bu kanalın :network bağlantısının süresi doldu. Buradan göndermek için kanalı yeniden bağla.',
+        'channel_disconnected_member' => 'Bu kanalın :network bağlantısının süresi doldu. Buradan göndermek için bir çalışma alanı yöneticisinin kanalı yeniden bağlaması gerekiyor.',
     ],
     'listening' => [
         'title' => 'Yeni yorumları takip ediyoruz',

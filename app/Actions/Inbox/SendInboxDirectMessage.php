@@ -28,6 +28,8 @@ class SendInboxDirectMessage
             throw ValidationException::withMessages(['conversation' => __('inbox.errors.not_direct_message')]);
         }
 
+        AssertInboxChannelConnected::execute($account, $user);
+
         self::assertWindowOpen($conversation);
 
         if (blank($text)) {

@@ -192,6 +192,8 @@ return [
         'inbox_off' => 'The owner turned off the Inbox for this X channel, so you can\'t send from here.',
         'not_direct_message' => 'Only message conversations accept new messages.',
         'reply_in_conversation' => 'Send messages from the conversation, not as a reply to one message.',
+        'channel_disconnected' => 'This channel\'s connection to :network expired. To send from here, reconnect it.',
+        'channel_disconnected_member' => 'This channel\'s connection to :network expired. To send from here, a workspace admin needs to reconnect it.',
     ],
     'listening' => [
         'title' => "We're listening for new comments",

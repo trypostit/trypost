@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Actions\Inbox\UpsertInboxMessage;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
+use App\Enums\SocialAccount\Status;
+use App\Jobs\Inbox\SendInboxReply;
 use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Inbox\ListInboxConversationsTool;
 use App\Mcp\Tools\Inbox\SendInboxDirectMessageTool;
@@ -92,3 +94,17 @@ test('the three surfaces refuse a message on a channel that lost its direct mess
 
     expect(InboxMessage::query()->where('direction', 'outbound')->exists())->toBeFalse();
 });
+
+test('the three surfaces refuse a message on a channel whose connection expired, and the message says to reconnect', function (Status $status) {
+    $this->dm->socialAccount->update(['status' => $status]);
+    $refusal = __('inbox.errors.channel_disconnected', ['network' => 'Instagram']);
+
+    $this->actingAs($this->user)->post(route('app.inbox.conversations.messages.store', $this->dm), ['text' => 'Hi'])->assertSessionHasErrors(['text' => $refusal]);
+    auth()->forgetGuards();
+    $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.conversations.messages.store', $this->dm), ['text' => 'Hi'])->assertUnprocessable()->assertJsonValidationErrors(['text' => $refusal]);
+    auth()->forgetGuards();
+    TryPostServer::actingAs($this->user)->tool(SendInboxDirectMessageTool::class, ['conversation_id' => $this->dm->id, 'text' => 'Hi'])->assertHasErrors([$refusal]);
+
+    expect(InboxMessage::query()->where('direction', 'outbound')->exists())->toBeFalse();
+    Queue::assertNotPushed(SendInboxReply::class);
+})->with([Status::TokenExpired, Status::Disconnected]);

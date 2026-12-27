@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\SocialAccount\Status;
 use App\Http\Resources\Api\InboxMessageResource;
 use App\Jobs\Inbox\SendInboxReply;
 use App\Mcp\Servers\TryPostServer;
@@ -199,3 +200,27 @@ test('a bulk resolve naming a channel of another workspace or without an inbox r
 
     expect($this->comment->fresh()->resolved_at)->toBeNull();
 })->with(['another workspace', 'no inbox'])->with(['all', 'older']);
+
+test('a reply on a channel whose connection expired is refused on web, api and mcp, and the message says to reconnect', function (Status $status) {
+    $this->comment->socialAccount->update(['status' => $status]);
+    $refusal = __('inbox.errors.channel_disconnected', ['network' => 'Bluesky']);
+
+    $this->actingAs($this->user)->postJson(route('app.inbox.replies.store', $this->comment), ['text' => 'hi'])->assertUnprocessable()->assertJsonValidationErrors(['text' => $refusal]);
+    auth()->forgetGuards();
+    $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.replies.store', $this->comment), ['text' => 'hi'])->assertUnprocessable()->assertJsonValidationErrors(['text' => $refusal]);
+    TryPostServer::actingAs($this->user)->tool(ReplyToInboxMessageTool::class, ['message_id' => $this->comment->id, 'text' => 'hi'])->assertHasErrors([$refusal]);
+
+    expect(InboxMessage::query()->where('direction', 'outbound')->exists())->toBeFalse();
+    Queue::assertNothingPushed();
+})->with([Status::TokenExpired, Status::Disconnected]);
+
+test('a member who cannot reconnect the channel is told who can', function () {
+    $this->comment->socialAccount->update(['status' => Status::TokenExpired]);
+    $member = workspaceMember($this->workspace);
+
+    $this->actingAs($member)->postJson(route('app.inbox.replies.store', $this->comment), ['text' => 'hi'])
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['text' => __('inbox.errors.channel_disconnected_member', ['network' => 'Bluesky'])]);
+
+    Queue::assertNothingPushed();
+});

@@ -192,6 +192,8 @@ return [
         'inbox_off' => 'O dono desligou a Caixa de entrada deste canal do X, então não dá para enviar daqui.',
         'not_direct_message' => 'Só conversas de mensagens aceitam novas mensagens.',
         'reply_in_conversation' => 'Envie mensagens pela conversa, não como resposta a uma mensagem.',
+        'channel_disconnected' => 'A conexão deste canal com o :network expirou. Para enviar daqui, reconecte o canal.',
+        'channel_disconnected_member' => 'A conexão deste canal com o :network expirou. Para enviar daqui, um admin do workspace precisa reconectá-lo.',
     ],
     'listening' => [
         'title' => 'Estamos de olho em novos comentários',

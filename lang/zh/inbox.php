@@ -192,6 +192,8 @@ return [
         'inbox_off' => '所有者已关闭此 X 频道的收件箱，因此无法从这里发送。',
         'not_direct_message' => '只有私信对话可以发送新消息。',
         'reply_in_conversation' => '请在对话中发送消息，而不是回复某一条消息。',
+        'channel_disconnected' => '此频道与 :network 的连接已过期。要从这里发送，请重新连接此频道。',
+        'channel_disconnected_member' => '此频道与 :network 的连接已过期。要从这里发送，需要工作区管理员重新连接此频道。',
     ],
     'listening' => [
         'title' => '我们正在关注新评论',

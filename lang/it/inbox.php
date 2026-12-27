@@ -192,6 +192,8 @@ return [
         'inbox_off' => 'Il proprietario ha disattivato la Posta in arrivo di questo canale X, quindi non puoi inviare da qui.',
         'not_direct_message' => 'Solo le conversazioni di messaggi accettano nuovi messaggi.',
         'reply_in_conversation' => 'Invia i messaggi dalla conversazione, non come risposta a un singolo messaggio.',
+        'channel_disconnected' => 'La connessione di questo canale a :network è scaduta. Per inviare da qui, ricollegalo.',
+        'channel_disconnected_member' => 'La connessione di questo canale a :network è scaduta. Per inviare da qui, un admin del workspace deve ricollegarlo.',
     ],
     'listening' => [
         'title' => 'Siamo in ascolto di nuovi commenti',

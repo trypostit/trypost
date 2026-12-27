@@ -192,6 +192,8 @@ return [
         'inbox_off' => 'Pemilik mematikan Inbox untuk channel X ini, jadi kamu tidak bisa mengirim dari sini.',
         'not_direct_message' => 'Hanya percakapan pesan yang bisa menerima pesan baru.',
         'reply_in_conversation' => 'Kirim pesan dari percakapannya, bukan sebagai balasan ke satu pesan.',
+        'channel_disconnected' => 'Koneksi channel ini ke :network sudah kedaluwarsa. Untuk mengirim dari sini, hubungkan ulang channel ini.',
+        'channel_disconnected_member' => 'Koneksi channel ini ke :network sudah kedaluwarsa. Untuk mengirim dari sini, admin workspace perlu menghubungkannya ulang.',
     ],
     'listening' => [
         'title' => 'Kami memantau komentar baru',

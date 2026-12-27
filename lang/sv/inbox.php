@@ -192,6 +192,8 @@ return [
         'inbox_off' => 'Ägaren har stängt av Inkorgen för den här X-kanalen, så du kan inte skicka härifrån.',
         'not_direct_message' => 'Bara meddelandekonversationer tar emot nya meddelanden.',
         'reply_in_conversation' => 'Skicka meddelanden från konversationen, inte som svar på ett enskilt meddelande.',
+        'channel_disconnected' => 'Den här kanalens anslutning till :network har gått ut. Återanslut den för att skicka härifrån.',
+        'channel_disconnected_member' => 'Den här kanalens anslutning till :network har gått ut. För att skicka härifrån behöver en administratör för arbetsytan återansluta den.',
     ],
     'listening' => [
         'title' => 'Vi håller utkik efter nya kommentarer',

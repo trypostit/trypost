@@ -192,6 +192,8 @@ return [
         'inbox_off' => 'Le propriétaire a désactivé la Boîte de réception de cette chaîne X, vous ne pouvez donc pas envoyer d\'ici.',
         'not_direct_message' => 'Seules les conversations de messages acceptent de nouveaux messages.',
         'reply_in_conversation' => 'Envoie les messages depuis la conversation, pas en réponse à un message.',
+        'channel_disconnected' => 'La connexion de ce canal à :network a expiré. Pour envoyer depuis ici, reconnecte-le.',
+        'channel_disconnected_member' => 'La connexion de ce canal à :network a expiré. Pour envoyer depuis ici, un admin du workspace doit le reconnecter.',
     ],
     'listening' => [
         'title' => 'On guette les nouveaux commentaires',

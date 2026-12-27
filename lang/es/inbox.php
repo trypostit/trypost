@@ -192,6 +192,8 @@ return [
         'inbox_off' => 'El propietario desactivó la Bandeja de entrada de este canal de X, así que no puedes enviar desde aquí.',
         'not_direct_message' => 'Solo las conversaciones de mensajes aceptan mensajes nuevos.',
         'reply_in_conversation' => 'Envía mensajes desde la conversación, no como respuesta a un mensaje.',
+        'channel_disconnected' => 'La conexión de este canal con :network caducó. Para enviar desde aquí, vuelve a conectarlo.',
+        'channel_disconnected_member' => 'La conexión de este canal con :network caducó. Para enviar desde aquí, un admin del workspace tiene que reconectarlo.',
     ],
     'listening' => [
         'title' => 'Estamos atentos a los comentarios nuevos',

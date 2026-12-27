@@ -192,6 +192,8 @@ return [
         'inbox_off' => 'De eigenaar heeft de Inbox voor dit X-kanaal uitgezet, dus je kunt hier niet versturen.',
         'not_direct_message' => 'Alleen berichtgesprekken accepteren nieuwe berichten.',
         'reply_in_conversation' => 'Stuur berichten vanuit het gesprek, niet als antwoord op één bericht.',
+        'channel_disconnected' => 'De koppeling van dit kanaal met :network is verlopen. Koppel het opnieuw om vanaf hier te versturen.',
+        'channel_disconnected_member' => 'De koppeling van dit kanaal met :network is verlopen. Om vanaf hier te versturen, moet een workspace-admin het kanaal opnieuw koppelen.',
     ],
     'listening' => [
         'title' => 'We letten op nieuwe opmerkingen',

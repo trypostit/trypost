@@ -192,6 +192,8 @@ return [
         'inbox_off' => 'Der Inhaber hat den Posteingang für diesen X-Kanal ausgeschaltet, deshalb kannst du hier nicht senden.',
         'not_direct_message' => 'Nur Nachrichten-Unterhaltungen nehmen neue Nachrichten an.',
         'reply_in_conversation' => 'Sende Nachrichten in der Unterhaltung, nicht als Antwort auf eine einzelne Nachricht.',
+        'channel_disconnected' => 'Die Verbindung dieses Kanals zu :network ist abgelaufen. Um von hier zu senden, verbinde ihn neu.',
+        'channel_disconnected_member' => 'Die Verbindung dieses Kanals zu :network ist abgelaufen. Um von hier zu senden, muss ein Workspace-Admin ihn neu verbinden.',
     ],
     'listening' => [
         'title' => 'Wir warten auf neue Kommentare',

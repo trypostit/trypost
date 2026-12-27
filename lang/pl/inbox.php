@@ -192,6 +192,8 @@ return [
         'inbox_off' => 'Właściciel wyłączył Skrzynkę dla tego kanału X, więc nie można stąd wysyłać.',
         'not_direct_message' => 'Nowe wiadomości przyjmują tylko rozmowy w wiadomościach.',
         'reply_in_conversation' => 'Wysyłaj wiadomości z poziomu rozmowy, a nie jako odpowiedź na jedną wiadomość.',
+        'channel_disconnected' => 'Połączenie tego kanału z :network wygasło. Aby wysyłać stąd, połącz go ponownie.',
+        'channel_disconnected_member' => 'Połączenie tego kanału z :network wygasło. Aby wysyłać stąd, admin workspace\'u musi połączyć go ponownie.',
     ],
     'listening' => [
         'title' => 'Czekamy na nowe komentarze',

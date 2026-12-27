@@ -31,6 +31,8 @@ class ReplyToInboxMessage
             throw ValidationException::withMessages(['message' => __('inbox.errors.tag_reply_unsupported')]);
         }
 
+        AssertInboxChannelConnected::execute($account, $user);
+
         if (blank($text)) {
             throw ValidationException::withMessages(['text' => __('inbox.errors.empty_reply')]);
         }
