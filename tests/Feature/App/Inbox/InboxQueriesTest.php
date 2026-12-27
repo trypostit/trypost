@@ -11,6 +11,7 @@ use App\Actions\Inbox\ShowInboxConversation;
 use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DateRange;
+use App\Enums\Inbox\Sort;
 use App\Enums\Inbox\StatusFilter;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
@@ -39,6 +40,67 @@ test('the status filter narrows the list', function (StatusFilter $status, strin
 
     expect($ids)->toBe([$this->{$expected}->id]);
 })->with([[StatusFilter::Unanswered, 'open'], [StatusFilter::Replied, 'answered']]);
+
+test('unanswered first puts more open messages first and breaks a tie by the newest', function () {
+    $busier = InboxConversation::factory()->create(['social_account_id' => $this->open->social_account_id, 'last_message_at' => now()->subHours(3)]);
+    InboxMessage::factory()->count(2)->for($busier, 'conversation')->create();
+    $olderOpen = InboxConversation::factory()->create(['social_account_id' => $this->open->social_account_id, 'last_message_at' => now()->subHours(2)]);
+    InboxMessage::factory()->for($olderOpen, 'conversation')->create();
+    RecountInboxConversation::execute($busier);
+    RecountInboxConversation::execute($olderOpen);
+    $busier->update(['last_message_at' => now()->subHours(3)]);
+    $olderOpen->update(['last_message_at' => now()->subHours(2)]);
+
+    $ids = ListInboxConversations::execute($this->workspace, InboxFilters::fromArray(['sort' => Sort::UnansweredFirst->value]))->pluck('id')->all();
+
+    expect($ids)->toBe([$busier->id, $this->open->id, $olderOpen->id, $this->answered->id]);
+});
+
+test('newest and oldest order the conversations by their last message', function (Sort $sort, array $expected) {
+    $this->open->update(['last_message_at' => now()->subHour()]);
+    $this->answered->update(['last_message_at' => now()]);
+
+    $ids = ListInboxConversations::execute($this->workspace, InboxFilters::fromArray(['sort' => $sort->value]))->pluck('id')->all();
+
+    expect($ids)->toBe(array_map(fn (string $name): string => $this->{$name}->id, $expected));
+})->with([
+    'newest' => [Sort::Newest, ['answered', 'open']],
+    'oldest' => [Sort::Oldest, ['open', 'answered']],
+]);
+
+test('the resolved filter lists only conversations with a resolved comment', function () {
+    $resolved = InboxConversation::factory()->create(['social_account_id' => $this->open->social_account_id, 'last_message_at' => now()]);
+    InboxMessage::factory()->for($resolved, 'conversation')->resolved()->create();
+
+    $ids = ListInboxConversations::execute($this->workspace, InboxFilters::fromArray(['status' => StatusFilter::Resolved->value]))->pluck('id')->all();
+
+    expect($ids)->toBe([$resolved->id]);
+});
+
+test('the message list puts comments of open conversations first, or orders them by time', function (Sort $sort, array $expected) {
+    $openComment = InboxMessage::query()->where('inbox_conversation_id', $this->open->id)->sole();
+    $answeredComment = InboxMessage::query()->where('inbox_conversation_id', $this->answered->id)->sole();
+    $openComment->update(['platform_created_at' => now()->subHours(2)]);
+    $answeredComment->update(['platform_created_at' => now()->subHour()]);
+    $comments = ['open' => $openComment->id, 'answered' => $answeredComment->id];
+
+    $ids = ListInboxMessages::execute($this->workspace, InboxFilters::fromArray(['sort' => $sort->value]))->pluck('inbox_messages.id')->all();
+
+    expect($ids)->toBe(array_map(fn (string $name): string => $comments[$name], $expected));
+})->with([
+    'unanswered first' => [Sort::UnansweredFirst, ['open', 'answered']],
+    'newest' => [Sort::Newest, ['answered', 'open']],
+    'oldest' => [Sort::Oldest, ['open', 'answered']],
+]);
+
+test('the page of a comment the filtered list does not show is none', function () {
+    $answeredComment = InboxMessage::query()->where('inbox_conversation_id', $this->answered->id)->sole();
+    $openComment = InboxMessage::query()->where('inbox_conversation_id', $this->open->id)->sole();
+    $unanswered = InboxFilters::fromArray(['status' => StatusFilter::Unanswered->value]);
+
+    expect(ListInboxMessages::pageOf($this->workspace, $unanswered, $answeredComment->id, 20))->toBeNull()
+        ->and(ListInboxMessages::pageOf($this->workspace, $unanswered, $openComment->id, 20))->toBe(1);
+});
 
 test('the date range excludes older conversations', function () {
     $old = InboxConversation::factory()->create([
