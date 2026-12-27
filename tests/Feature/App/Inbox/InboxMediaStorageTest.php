@@ -426,3 +426,58 @@ test('a read with fewer media keeps the copies of the items still there and drop
         ->and(InboxMediaSlots::pending($message->fresh()))->toBe([]);
     Queue::assertNotPushed(StoreInboxMediaJob::class);
 });
+
+test('a read with fewer media deletes the copy of the item gone and keeps the copy still shown', function () {
+    Http::fake(['https://lookaside.fbsbx.com/*' => fn () => Http::response($this->png)]);
+    Queue::fake([StoreInboxMediaJob::class]);
+    $second = 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=222';
+    $message = UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'image', 'url' => $this->photo], ['type' => 'image', 'url' => $second]], null));
+    storeInboxMediaNow($message);
+    $kept = InboxMediaSlots::markerOf(InboxMediaSlots::source($message->fresh()), 'media.0.path');
+
+    UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'image', 'url' => str_replace('first', 'second', $this->photo)]], null));
+
+    expect(Media::query()->pluck('id')->all())->toBe([$kept])
+        ->and(Storage::allFiles())->toBe([data_get($message->fresh()->media, '0.path')]);
+});
+
+test('a read that changes an item deletes the copy it replaced', function () {
+    Http::fake(['https://lookaside.fbsbx.com/*' => Http::response($this->png)]);
+    Queue::fake([StoreInboxMediaJob::class]);
+    $message = UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], null));
+    storeInboxMediaNow($message);
+
+    UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'video', 'url' => 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=222']], null));
+
+    expect(Media::query()->count())->toBe(0)
+        ->and(Storage::allFiles())->toBe([]);
+});
+
+test('an older delivery with fewer media deletes no copy', function () {
+    Http::fake(['https://lookaside.fbsbx.com/*' => fn () => Http::response($this->png)]);
+    Queue::fake([StoreInboxMediaJob::class]);
+    $second = 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=222';
+    $message = UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'image', 'url' => $this->photo], ['type' => 'image', 'url' => $second]], null)->withObservedAt(inboxTime('12:00')));
+    storeInboxMediaNow($message);
+    $stored = $message->fresh();
+
+    UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'video', 'url' => $second]], null)->withObservedAt(inboxTime('11:00')));
+
+    expect($message->fresh()->media)->toEqual($stored->media)
+        ->and(Media::query()->where('inbox_message_id', $message->id)->count())->toBe(2)
+        ->and(Storage::allFiles())->toHaveCount(2);
+});
+
+test('a re-read never deletes a copy another row owns', function () {
+    Http::fake(['https://lookaside.fbsbx.com/*' => Http::response($this->png)]);
+    Queue::fake([StoreInboxMediaJob::class]);
+    $message = UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], null));
+    storeInboxMediaNow($message);
+    $other = Media::factory()->ownedByInboxMessage(InboxMessage::factory()->create())->create();
+    $message->refresh();
+    $message->forceFill(['meta' => [...$message->meta, InboxMediaSlots::MARKERS => ['media:0:path' => $other->id]]])->save();
+
+    UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'video', 'url' => 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=222']], null));
+
+    expect(Media::query()->whereKey($other->id)->exists())->toBeTrue();
+});

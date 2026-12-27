@@ -316,6 +316,26 @@ final class InboxMediaSlots
         return [...$values, ...Arr::only($final, [...$incomingKeys, 'meta'])];
     }
 
+    /**
+     * The copies a row holds that the values written over it no longer keep.
+     *
+     * @param  array<string, mixed>  $values  from keepStored()
+     * @return list<string>
+     */
+    public static function releasedCopies(HoldsInboxMedia $model, array $values): array
+    {
+        if (! Arr::exists($values, 'meta')) {
+            return [];
+        }
+
+        $kept = collect((array) data_get($values, 'meta.'.self::MARKERS, []));
+
+        return collect((array) data_get(self::source($model), 'meta.'.self::MARKERS, []))
+            ->filter(fn (mixed $marker): bool => is_string($marker) && $marker !== self::UNSTORED && ! $kept->containsStrict($marker))
+            ->values()
+            ->all();
+    }
+
     private static function ownPath(string $url): ?string
     {
         $storageUrl = rtrim(Storage::url(''), '/');

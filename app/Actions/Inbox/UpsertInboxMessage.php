@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Inbox;
 
+use App\Actions\Media\DeleteOwnedMedia;
 use App\Dto\Inbox\IncomingMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -54,7 +55,7 @@ class UpsertInboxMessage
                 'social_account_id' => $account->id,
                 'platform_message_hash' => InboxConversation::hashOf($incoming->platformMessageId),
             ];
-            $existing = InboxMessage::query()->where($identity)->first();
+            $existing = self::lockedExisting($identity);
             $parent = self::parent($account, $incoming) ?? self::storedParent($existing);
             $conversation = $parent?->conversation ?? self::conversation($account, $incoming);
             $previousConversationId = $existing?->inbox_conversation_id;
@@ -84,7 +85,10 @@ class UpsertInboxMessage
             $message = $existing ?? InboxMessage::query()->createOrFirst($identity, $values);
 
             if (! $message->wasRecentlyCreated) {
-                $message->fill(self::keepingKnownValues($message, $incoming, $values))->save();
+                $known = self::keepingKnownValues($message, $incoming, $values);
+                $released = InboxMediaSlots::releasedCopies($message, $known);
+                $message->fill($known)->save();
+                DeleteOwnedMedia::forRows($released, fn (Builder $query) => $query->where('inbox_message_id', $message->id));
             }
 
             if ($removed && blank($message->removed_at)) {
@@ -117,6 +121,24 @@ class UpsertInboxMessage
 
             return $message->setRelation('conversation', $conversation);
         });
+    }
+
+    /**
+     * Locked by its key once found, so two reads of one message never both
+     * write from the same copies, without the gap lock a locked lookup of a
+     * missing row takes on MySQL (two first inserts would deadlock).
+     *
+     * @param  array{social_account_id: string, platform_message_hash: string}  $identity
+     */
+    private static function lockedExisting(array $identity): ?InboxMessage
+    {
+        $id = InboxMessage::query()->where($identity)->value('id');
+
+        if (blank($id)) {
+            return null;
+        }
+
+        return InboxMessage::query()->whereKey($id)->lockForUpdate()->first();
     }
 
     /**
