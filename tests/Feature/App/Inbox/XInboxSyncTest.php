@@ -238,6 +238,19 @@ test('a first page that fails is refunded in full, keeps the cursor and records 
     'direct messages, a server error' => [ConversationKind::DirectMessage, '/dm_events', '{"newest_id":"500"}', 1, 10_000, fn (ResponseSequence $pages): ResponseSequence => $pages->push(['title' => 'Service Unavailable'], 503)],
 ]);
 
+test('a first page that fails leaves the sync as it was, never synced and on its own cursor', function (): void {
+    InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Comment, 'cursor' => '900']);
+    InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Mention, 'cursor' => '950']);
+    Http::fake(["{$this->api}/users/1/mentions*" => Http::response(['title' => 'Service Unavailable'], 503)]);
+
+    SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::Comment);
+
+    $state = xSyncState($this->account, ConversationKind::Comment);
+    expect($state->cursor)->toBe('900')
+        ->and($state->last_synced_at)->toBeNull()
+        ->and($state->consecutive_failures)->toBe(1);
+});
+
 test('a poll whose root read waited for funds and whose later page failed records the failure and is brought forward by a credit', function (): void {
     InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::Comment, 'cursor' => '900']);
     Http::fake(["{$this->api}/users/1/mentions*" => Http::sequence()
