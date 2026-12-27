@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\Inbox\CountOpenInboxMessages;
 use App\Actions\Inbox\ListInboxConversations;
+use App\Actions\Inbox\RecountInboxConversation;
 use App\Actions\Inbox\ShowInboxConversation;
 use App\Actions\Inbox\UpsertInboxMessage;
 use App\Dto\Inbox\ChannelSelection;
@@ -109,4 +110,41 @@ test('a DM conversation is not shown once its network turns messages off', funct
     config()->set('trypost.inbox.networks.instagram.messages', false);
 
     $this->actingAs($owner)->get(route('app.inbox.conversations.show', $dm))->assertNotFound();
+});
+
+test('live_conversation reads the row of a conversation the list keeps', function () {
+    InboxMessage::factory()->for($this->conversation, 'conversation')->create(['platform_created_at' => now()]);
+    RecountInboxConversation::execute($this->conversation);
+
+    $this->actingAs($this->user)
+        ->get(route('app.inbox.index', ['status' => 'all', 'live_conversation' => $this->conversation->id]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->missing('liveConversation')
+            ->reloadOnly('liveConversation', fn (AssertableInertia $reload) => $reload
+                ->where('liveConversation.id', $this->conversation->id)
+                ->where('liveConversation.open_count', 1)));
+});
+
+test('live_conversation reads nothing for a conversation the filters no longer keep', function () {
+    InboxMessage::factory()->for($this->conversation, 'conversation')->create(['platform_created_at' => now(), 'resolved_at' => now()]);
+    RecountInboxConversation::execute($this->conversation);
+
+    $this->actingAs($this->user)
+        ->get(route('app.inbox.index', ['status' => 'unanswered', 'live_conversation' => $this->conversation->id]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->reloadOnly('liveConversation', fn (AssertableInertia $reload) => $reload->where('liveConversation', null)));
+});
+
+test('live_conversation reads the List view cards of the conversation only', function () {
+    $comment = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['platform_created_at' => now()]);
+    $other = InboxConversation::factory()->create(['social_account_id' => $this->conversation->social_account_id, 'workspace_id' => $this->conversation->workspace_id]);
+    InboxMessage::factory()->for($other, 'conversation')->create(['platform_created_at' => now()]);
+
+    $this->actingAs($this->user)
+        ->get(route('app.inbox.list.index', ['status' => 'all', 'live_conversation' => $this->conversation->id]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->missing('liveMessages')
+            ->reloadOnly('liveMessages', fn (AssertableInertia $reload) => $reload
+                ->has('liveMessages', 1)
+                ->where('liveMessages.0.id', $comment->id)));
 });

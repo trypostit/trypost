@@ -1,49 +1,18 @@
 <script setup lang="ts">
 import { InfiniteScroll } from '@inertiajs/vue3';
-import { computed, useTemplateRef, watch } from 'vue';
 
 import InboxDirectCard from '@/components/app/inbox/InboxDirectCard.vue';
-import InboxNewActivityPill from '@/components/app/inbox/InboxNewActivityPill.vue';
 import { TableLoadMore } from '@/components/ui/table';
 import type { InboxConversation } from '@/types/app/inbox';
 
-const props = withDefaults(
-    defineProps<{
-        conversations: InboxConversation[];
-        selectedId: string | null;
-        hasNew?: boolean;
-        reordering?: boolean;
-    }>(),
-    { hasNew: false, reordering: false },
-);
+defineProps<{
+    conversations: InboxConversation[];
+    selectedId: string | null;
+}>();
 
 const emit = defineEmits<{
     select: [conversation: InboxConversation];
-    showNew: [];
 }>();
-
-const scroller = useTemplateRef<HTMLElement>('scroller');
-
-const showsPill = computed((): boolean => {
-    if (props.hasNew) {
-        return true;
-    }
-
-    return props.reordering;
-});
-
-const showNew = (): void => {
-    emit('showNew');
-};
-
-watch(
-    () => props.reordering,
-    (reordering, wasReordering) => {
-        if (wasReordering && !reordering) {
-            scroller.value?.scrollTo({ top: 0 });
-        }
-    },
-);
 
 const selectConversation = (conversation: InboxConversation): void => {
     emit('select', conversation);
@@ -58,15 +27,7 @@ const selectConversation = (conversation: InboxConversation): void => {
             </h2>
         </div>
 
-        <div ref="scroller" class="relative -me-4 min-h-0 flex-1 overflow-y-auto pe-4 pb-4">
-            <InboxNewActivityPill
-                v-if="showsPill"
-                class="mb-2"
-                :label="$t('inbox.new_activity.messages')"
-                :loading="reordering"
-                test-id="inbox-dm-new-pill"
-                @show="showNew"
-            />
+        <div class="relative -me-4 min-h-0 flex-1 overflow-y-auto pe-4 pb-4">
             <InfiniteScroll data="conversations" items-element="#inbox-dm-items" preserve-url>
                 <ul id="inbox-dm-items" class="flex flex-col gap-2">
                     <li v-for="conversation in conversations" :key="conversation.id" data-testid="inbox-dm-item">

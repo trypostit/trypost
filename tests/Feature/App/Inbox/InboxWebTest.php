@@ -23,6 +23,7 @@ use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Facades\Route;
 use Inertia\OnceProp;
+use Inertia\OptionalProp;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
@@ -74,7 +75,6 @@ test('every inbox route is refused while no network has the inbox', function (st
     'retry' => ['POST', 'app.inbox.messages.retry', 'message', []],
     'resolve' => ['POST', 'app.inbox.resolutions.store', '', ['scope' => 'all']],
     'unresolve' => ['DELETE', 'app.inbox.resolutions.destroy', 'message', []],
-    'reorder hint' => ['POST', 'app.inbox.reorder-hint.store', '', []],
 ]);
 
 test('the inbox badge is not shared while no network has the inbox', function (bool $enabled) {
@@ -305,20 +305,6 @@ test('opening a conversation by its link tells the page it is open', function ()
         ->assertInertia(fn ($page) => $page->where('isConversationOpened', true)->where('conversation.id', $this->conversation->id));
 });
 
-test('the reorder hint shows until the user dismisses it', function () {
-    $this->actingAs($this->user)->get(route('app.inbox.index'))
-        ->assertInertia(fn ($page) => $page->where('showsReorderHint', true));
-
-    $this->actingAs($this->user)->from(route('app.inbox.index'))
-        ->post(route('app.inbox.reorder-hint.store'))
-        ->assertRedirect(route('app.inbox.index'));
-
-    expect($this->user->fresh()->inbox_reorder_hint_seen_at)->not->toBeNull();
-
-    $this->actingAs($this->user)->get(route('app.inbox.index'))
-        ->assertInertia(fn ($page) => $page->where('showsReorderHint', false));
-});
-
 test('the reply limit comes from the inbox driver', function () {
     $this->mock(BlueskyInboxDriver::class)
         ->shouldReceive('maxReplyLength')->andReturn(10)
@@ -486,15 +472,15 @@ test('an unknown tab is refused', function () {
     $this->actingAs($this->user)->getJson(route('app.inbox.index', ['tab' => 'dms']))->assertUnprocessable()->assertJsonValidationErrors('tab');
 });
 
-test('the inbox filter visit asks for every prop of the page except the once props it keeps', function () {
+test('the inbox filter visit asks for every prop of the page except the once props it keeps and the optional ones', function () {
     $source = (string) file_get_contents(resource_path('js/lib/app/inbox/reload.ts'));
     $listed = fn (string $name): array => preg_match("/const {$name}: \\w+\\[\\] = \\[(.*?)\\];/s", $source, $match) === 1
         ? (preg_match_all("/'([A-Za-z]+)'/", $match[1], $keys) ? $keys[1] : [])
         : [];
     $pageKeys = [...$listed('INBOX_RELOAD_KEYS'), ...$listed('INBOX_PAGE_KEYS')];
     $props = array_keys(array_filter(
-        BuildInboxPageProps::forList($this->user, $this->conversation->workspace, inboxFilters(), null),
-        fn (mixed $prop): bool => ! $prop instanceof OnceProp,
+        BuildInboxPageProps::forList($this->user, $this->conversation->workspace, inboxFilters(), null, null),
+        fn (mixed $prop): bool => ! $prop instanceof OnceProp && ! $prop instanceof OptionalProp,
     ));
 
     expect($listed('INBOX_PAGE_KEYS'))->not->toBe([])
@@ -681,12 +667,4 @@ test('a channel without an inbox cannot be picked', function () {
     $this->actingAs($this->user)->getJson(route('app.inbox.index', ['channels' => [$pinterest->id]]))
         ->assertUnprocessable()
         ->assertJsonValidationErrors('channels.0');
-});
-
-test('dismissing the reorder hint again keeps the first time it was seen', function () {
-    $this->user->forceFill(['inbox_reorder_hint_seen_at' => inboxTime('09:00', -15)])->save();
-
-    $this->actingAs($this->user)->post(route('app.inbox.reorder-hint.store'))->assertRedirect();
-
-    expect($this->user->fresh()->inbox_reorder_hint_seen_at->toDateTimeString())->toBe(inboxTime('09:00', -15)->toDateTimeString());
 });

@@ -25,10 +25,10 @@ import { useInboxRealtime } from '@/composables/app/inbox/useInboxRealtime';
 import { useInboxSyncErrors } from '@/composables/app/inbox/useInboxSyncErrors';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { channelShowsInTab, syncErrorInTab } from '@/lib/app/inbox/channels';
-import { applyInboxFilters, commentsView, conversationUrl, inboxItemKey, inboxPostUrl, inboxViewUrl, isInboxFiltered, isSameInboxItem, rememberCommentsView, rememberedPosts, rememberPosts } from '@/lib/app/inbox/filters';
+import { commentsView, conversationUrl, inboxItemKey, inboxPostUrl, inboxViewUrl, isInboxFiltered, isSameInboxItem, rememberCommentsView, rememberedPosts, rememberPosts } from '@/lib/app/inbox/filters';
+import { applyInboxFilters } from '@/lib/app/inbox/reload';
 import { byCreatedAt } from '@/lib/app/inbox/threads';
 import { blank, filled } from '@/lib/helpers';
-import { store as dismissReorderHint } from '@/routes/app/inbox/reorder-hint';
 import type {
     InboxChannel,
     InboxConversation as InboxConversationData,
@@ -186,7 +186,7 @@ const newestDirectMessage = computed(() =>
 
 /**
  * The open post or conversation is read again after every action, so its card
- * takes those numbers; the rest of the list stays as loaded until a reorder.
+ * takes those numbers at once, before its own row is read again.
  */
 const openLastMessage = (item: InboxPostConversation): InboxMessage | null | undefined => {
     if (isMessagesView.value && newestDirectMessage.value) {
@@ -233,19 +233,10 @@ const directConversation = computed((): InboxConversationData | null => {
 const messageList = computed(() => props.messages?.data ?? []);
 const conversationThreadList = computed(() => props.conversationMessages?.data ?? []);
 
-const {
-    hasNewElsewhere,
-    hasNewComments,
-    isReordering,
-    newMessageIds,
-    reorder,
-    acknowledgeNewComments,
-    forgetNewComments,
-} = useInboxRealtime({
+const { newMessageIds, forgetNewComments } = useInboxRealtime({
     view: () => props.view,
     conversation: () => props.conversation,
     messages: () => conversationThreadList.value,
-    listMessages: () => messageList.value,
     filters: () => props.filters,
 });
 
@@ -493,23 +484,6 @@ const selectSibling = (direction: -1 | 1): void => {
     }
 };
 
-const hideReorderHint = (): void => {
-    if (!props.showsReorderHint) {
-        return;
-    }
-
-    router.post(
-        dismissReorderHint.url(),
-        {},
-        { async: true, preserveScroll: true, preserveState: true, preserveUrl: true, only: ['showsReorderHint'] },
-    );
-};
-
-const reorderPosts = (): void => {
-    hideReorderHint();
-    reorder();
-};
-
 const isAllPosts = computed(() => props.filters.posts === 'all');
 
 const toggleAllPosts = (): void => {
@@ -523,14 +497,6 @@ const otherPostsFilter = (): InboxPostsFilter => {
 
     return 'all';
 };
-
-const showsReorderHintNow = computed((): boolean => {
-    if (!props.showsReorderHint) {
-        return false;
-    }
-
-    return isDesktop.value || isPostsPanelOpen.value;
-});
 
 const hasNoDirectConversations = computed(() => blank(conversationList.value));
 
@@ -711,10 +677,7 @@ const selectNextConversation = (): void => {
                         :class="{ 'max-md:hidden': showsThreadOnMobile }"
                         :conversations="directConversations"
                         :selected-id="selectedConversationId"
-                        :has-new="hasNewElsewhere"
-                        :reordering="isReordering"
                         @select="selectConversation"
-                        @show-new="reorder"
                     />
                     <div
                         ref="conversationColumn"
@@ -746,14 +709,9 @@ const selectNextConversation = (): void => {
                     :class="{ 'max-md:hidden': !isPostsPanelOpen }"
                     :conversations="conversationList"
                     :selected="conversation"
-                    :has-new-elsewhere="hasNewElsewhere"
-                    :reordering="isReordering"
                     :all-posts="isAllPosts"
-                    :shows-hint="showsReorderHintNow"
                     @select="selectConversation"
-                    @reorder="reorderPosts"
                     @toggle-all-posts="toggleAllPosts"
-                    @dismiss-hint="hideReorderHint"
                     @collapse="togglePostsPanel"
                 />
                 <div
@@ -780,9 +738,7 @@ const selectNextConversation = (): void => {
                             :channel="conversationChannel"
                             :can-reply="canReply"
                             :new-message-ids="newMessageIds"
-                            :has-new-comments="hasNewComments"
                             :hides-status-line-on-mobile="!isPostsPanelOpen"
-                            @show-new="acknowledgeNewComments"
                         />
                     </template>
                     <InboxListeningState
@@ -820,9 +776,6 @@ const selectNextConversation = (): void => {
                     :mode="feedMode"
                     :reviews-only="isReviewOnlyScope"
                     :platform="selectedPlatform"
-                    :has-new="hasNewElsewhere"
-                    :reordering="isReordering"
-                    @show-new="reorder"
                 />
             </div>
         </div>

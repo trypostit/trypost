@@ -1,11 +1,10 @@
 <script setup lang="ts">
 import { InfiniteScroll } from '@inertiajs/vue3';
 import { IconChartBar, IconCircleCheck } from '@tabler/icons-vue';
-import { computed, useTemplateRef, watch } from 'vue';
+import { computed } from 'vue';
 
 import EmptyState from '@/components/app/EmptyState.vue';
 import InboxCommentCard from '@/components/app/inbox/InboxCommentCard.vue';
-import InboxNewActivityPill from '@/components/app/inbox/InboxNewActivityPill.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { TableLoadMore } from '@/components/ui/table';
 import { useInboxReplyTarget } from '@/composables/app/inbox/useInboxReplyTarget';
@@ -28,29 +27,8 @@ const props = withDefaults(
         mode?: 'comments' | 'mentions';
         reviewsOnly?: boolean;
         platform?: string | null;
-        hasNew?: boolean;
-        reordering?: boolean;
     }>(),
-    { mode: 'comments', reviewsOnly: false, platform: null, hasNew: false, reordering: false },
-);
-
-const emit = defineEmits<{
-    showNew: [];
-}>();
-
-const feedEl = useTemplateRef<HTMLElement>('feedEl');
-
-const showNew = (): void => {
-    emit('showNew');
-};
-
-watch(
-    () => props.reordering,
-    (reordering, wasReordering) => {
-        if (wasReordering && !reordering) {
-            feedEl.value?.scrollIntoView({ block: 'start' });
-        }
-    },
+    { mode: 'comments', reviewsOnly: false, platform: null },
 );
 
 const isMentions = computed(() => props.mode === 'mentions');
@@ -87,28 +65,12 @@ const subjectFor = (index: number): InboxConversation | null => {
 /** Caught up means nothing open in the tab, not only on the loaded page. */
 const isCaughtUp = computed(() => props.openCount === 0);
 
-const showsPill = computed((): boolean => {
-    if (props.hasNew) {
-        return true;
-    }
-
-    return props.reordering;
-});
-
 const showsRepliedRecently = computed((): boolean => {
     if (!isCaughtUp.value) {
         return false;
     }
 
     return !isMentions.value;
-});
-
-const pillLabelKey = computed((): string => {
-    if (isMentions.value) {
-        return 'inbox.new_activity.mentions';
-    }
-
-    return 'inbox.conversation.new_available';
 });
 
 const caughtUpDescriptionKey = computed((): string => {
@@ -138,17 +100,9 @@ const ratingOf = (message: InboxMessage): number | null => message.conversation?
 
 <template>
     <div
-        ref="feedEl"
         class="mx-auto flex w-full max-w-[757px] flex-col gap-3 px-4 pt-4 pb-10"
         data-testid="inbox-feed"
     >
-        <InboxNewActivityPill
-            v-if="showsPill"
-            :label="$t(pillLabelKey)"
-            :loading="reordering"
-            test-id="inbox-feed-new-pill"
-            @show="showNew"
-        />
         <EmptyState
             v-if="isCaughtUp"
             :icon="IconCircleCheck"

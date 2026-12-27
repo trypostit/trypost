@@ -40,9 +40,9 @@ class BuildInboxPageProps
     /**
      * @return array<string, mixed>
      */
-    public static function forList(User $user, Workspace $workspace, InboxFilters $filters, ?string $listAround): array
+    public static function forList(User $user, Workspace $workspace, InboxFilters $filters, ?string $listAround, ?string $liveConversation): array
     {
-        return self::build($user, $workspace, $filters, InboxView::List, null, null, $listAround);
+        return self::build($user, $workspace, $filters, InboxView::List, null, null, $listAround, $liveConversation);
     }
 
     /**
@@ -51,15 +51,15 @@ class BuildInboxPageProps
      *
      * @return array<string, mixed>
      */
-    public static function forPosts(User $user, Workspace $workspace, InboxFilters $filters, ?InboxConversation $selected, ?string $conversationAround): array
+    public static function forPosts(User $user, Workspace $workspace, InboxFilters $filters, ?InboxConversation $selected, ?string $conversationAround, ?string $liveConversation): array
     {
-        return self::build($user, $workspace, $filters, InboxView::Post, $selected, $conversationAround, null);
+        return self::build($user, $workspace, $filters, InboxView::Post, $selected, $conversationAround, null, $liveConversation);
     }
 
     /**
      * @return array<string, mixed>
      */
-    private static function build(User $user, Workspace $workspace, InboxFilters $filters, InboxView $requestedView, ?InboxConversation $selected, ?string $conversationAround, ?string $listAround): array
+    private static function build(User $user, Workspace $workspace, InboxFilters $filters, InboxView $requestedView, ?InboxConversation $selected, ?string $conversationAround, ?string $listAround, ?string $liveConversation): array
     {
         $view = InboxView::forTab($filters->tab, $requestedView);
         $listsAllPosts = $view === InboxView::Post && $filters->listsAllPosts();
@@ -83,6 +83,8 @@ class BuildInboxPageProps
             'directMessages' => self::directMessagesProp($view, $opened, $perPage),
             'isConversationOpened' => $isOpened,
             'messages' => self::messagesProp($workspace, $filters, $view, $perPage, $listAround),
+            'liveConversation' => Inertia::optional(fn (): ?array => self::liveConversationProp($workspace, $filters, $view, $liveConversation)),
+            'liveMessages' => Inertia::optional(fn (): array => self::liveMessagesProp($workspace, $filters, $view, $liveConversation)),
             'answeredRecentlyCount' => self::answeredRecentlyCountProp($workspace, $filters, $view),
             'tabCounts' => fn (): array => self::tabCounts($workspace, $filters),
             'inboxScore' => Inertia::defer(fn (): array => InboxScoreResource::make(CalculateInboxScore::cached($workspace, $user, $filters->channels))->resolve()),
@@ -94,7 +96,6 @@ class BuildInboxPageProps
                 ->visibleInTab($workspace, $filters->tab)
                 ->when($filters->channels->ownPageChannelId, fn (Builder $query, string $channelId) => $query->where('social_account_id', $channelId))
                 ->exists(),
-            'showsReorderHint' => blank($user->inbox_reorder_hint_seen_at),
             'backfillDays' => (int) config('trypost.inbox.backfill_days'),
             'canReply' => $canReply,
             'savedReplies' => $canReply ? InboxSavedRepliesResource::once($workspace) : [],
@@ -174,6 +175,44 @@ class BuildInboxPageProps
         }
 
         return InboxConversationResource::make(ShowInboxConversation::execute($conversation))->resolve();
+    }
+
+    /**
+     * The row of a conversation that just changed, as the list on screen would
+     * show it, or null when the filters no longer keep it.
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function liveConversationProp(Workspace $workspace, InboxFilters $filters, InboxView $view, ?string $conversationId): ?array
+    {
+        if (blank($conversationId) || ! $view->listsConversations()) {
+            return null;
+        }
+
+        $conversation = ListInboxConversations::execute($workspace, $filters, self::conversationKinds($view))->whereKey($conversationId)->first();
+
+        if (blank($conversation)) {
+            return null;
+        }
+
+        return InboxConversationResource::make($conversation)->resolve();
+    }
+
+    /**
+     * The List view cards of a conversation that just changed, as the list
+     * would show them.
+     *
+     * @return list<array<string, mixed>>
+     */
+    private static function liveMessagesProp(Workspace $workspace, InboxFilters $filters, InboxView $view, ?string $conversationId): array
+    {
+        if (blank($conversationId) || $view->listsConversations()) {
+            return [];
+        }
+
+        return InboxMessageResource::collection(
+            ListInboxMessages::execute($workspace, $filters)->where('inbox_messages.inbox_conversation_id', $conversationId)->get()
+        )->resolve();
     }
 
     /**

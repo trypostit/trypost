@@ -502,24 +502,34 @@ test('the conversation header names the person, the channel it came in on and la
     $page->assertMissing('@inbox-dm-counter')->assertNoJavaScriptErrors();
 });
 
-test('the new messages pill sits above the first conversation and restarts the list at the top', function () {
+test('a new conversation joins the top of the messages list on its own and the open one stays open', function () {
     UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m-second', at: now()->subHours(2), participant: 'igsid-2'));
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
     waitForState($page, "@inbox-dm-card-{$this->dm->id}", inViewport());
+    waitForState($page, "@inbox-dm-card-{$this->dm->id}", "element.getAttribute('aria-current') === 'true'");
 
     UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m-fresh', at: now(), participant: 'igsid-3'));
     $fresh = InboxConversation::query()->where('platform_conversation_id', 'igsid-3')->sole();
-    broadcastToPage($page, "workspace.{$this->account->workspace_id}", 'inbox.updated', ['conversation_id' => $fresh->id]);
+    broadcastToPage($page, "workspace.{$this->account->workspace_id}", 'inbox.updated', ['conversation_id' => $fresh->id, 'kind' => 'direct_message', 'channel_id' => $this->account->id]);
 
-    waitForState($page, '@inbox-dm-new-pill', inViewport());
-    waitForLayout($page, '@inbox-dm-new-pill', '@inbox-dm-item', 'a.bottom <= b.top');
-    $page->assertSeeIn('@inbox-dm-new-pill', __('inbox.new_activity.messages'));
+    waitFor($page, "@inbox-dm-item:first-child @inbox-dm-card-{$fresh->id}");
+    $page->assertCount('@inbox-dm-item', 3)
+        ->assertAttribute("@inbox-dm-card-{$this->dm->id}", 'aria-current', 'true')
+        ->assertNoJavaScriptErrors();
+});
 
-    $page->click('@inbox-dm-new-pill');
-    waitForGone($page, '@inbox-dm-new-pill');
-    waitFor($page, "@inbox-dm-card-{$fresh->id}");
-    $page->assertMissing('@inbox-dm-new-pill')->assertNoJavaScriptErrors();
+test('a message that arrives in the open conversation shows in the thread on its own', function () {
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']));
+    waitForState($page, "@inbox-dm-card-{$this->dm->id}", "element.getAttribute('aria-current') === 'true'");
+
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m-arrived', at: now()->addMinute()));
+    InboxMessage::query()->where('platform_message_id', 'm-arrived')->update(['body' => 'Are you there?']);
+    broadcastToPage($page, "workspace.{$this->account->workspace_id}", 'inbox.updated', ['conversation_id' => $this->dm->id, 'kind' => 'direct_message', 'channel_id' => $this->account->id]);
+
+    waitForText($page, '@inbox-dm-pane', 'Are you there?');
+    waitForText($page, "@inbox-dm-card-{$this->dm->id}", 'Are you there?');
+    $page->assertNoJavaScriptErrors();
 });
 
 test('every message the person wrote shows their picture, never initials on some', function () {

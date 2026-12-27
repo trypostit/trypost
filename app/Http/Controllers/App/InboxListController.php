@@ -43,6 +43,7 @@ class InboxListController extends Controller
             $workspace,
             $filters,
             $request->validated('list_around'),
+            $request->liveConversationId(),
         ));
     }
 }

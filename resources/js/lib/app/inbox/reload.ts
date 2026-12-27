@@ -1,7 +1,17 @@
 import { router, usePage } from '@inertiajs/vue3';
 import { toRaw } from 'vue';
 
-import type { InboxFilters, InboxMessage, InboxPageProp, InboxScrollProp } from '@/types/app/inbox';
+import { filterVisitQuery, filterVisitUrl, isSameInboxItem } from '@/lib/app/inbox/filters';
+import { blank, filled } from '@/lib/helpers';
+import type {
+    InboxFilters,
+    InboxMessage,
+    InboxPageProp,
+    InboxPostConversation,
+    InboxScrollProp,
+    InboxSort,
+    InboxView,
+} from '@/types/app/inbox';
 
 /** A prop of the inbox page, or the shared sidebar counts it reloads with them. */
 export type InboxReloadProp = InboxPageProp | 'inboxCounts';
@@ -38,7 +48,6 @@ export const INBOX_PAGE_KEYS: InboxReloadProp[] = [
     'mentionNetworks',
     'filterChannels',
     'hasInboxChannels',
-    'showsReorderHint',
     'backfillDays',
     'canReply',
 ];
@@ -227,5 +236,183 @@ export const reloadInbox = (conversationId: string | null): void => {
                 reloadOpenConversation(conversationId);
             }
         },
+    });
+};
+
+const hasMorePages = (prop: InboxPageProp): boolean => filled(usePage().scrollProps?.[prop]?.nextPage);
+
+const isNewer = (row: InboxPostConversation, before: InboxPostConversation | null): boolean => {
+    if (!before) {
+        return true;
+    }
+
+    return (row.last_message_at ?? '') > (before.last_message_at ?? '');
+};
+
+/** A row the sort shows newest first goes to the top once it has news. */
+const goesToTop = (row: InboxPostConversation, before: InboxPostConversation | null, sort: InboxSort): boolean => {
+    if (!isNewer(row, before)) {
+        return false;
+    }
+
+    if (sort === 'newest') {
+        return true;
+    }
+
+    if (sort === 'unanswered_first') {
+        return row.open_count > 0;
+    }
+
+    return false;
+};
+
+const withoutRow = (rows: InboxPostConversation[], row: InboxPostConversation): InboxPostConversation[] =>
+    rows.filter((candidate) => !isSameInboxItem(candidate, row));
+
+/**
+ * Puts the row of a conversation that changed where the list shows it: in its
+ * place, or at the top when the sort shows it newest first. A conversation
+ * not loaded yet joins at the top, or at the end of an oldest-first list once
+ * every page is loaded. Under a status filter, a row the filters no longer
+ * keep leaves the list.
+ */
+export const placeConversationRow = (
+    rows: InboxPostConversation[],
+    before: InboxPostConversation | null,
+    row: InboxPostConversation | null,
+    filters: Pick<InboxFilters, 'sort' | 'status'>,
+    hasMore: boolean,
+): InboxPostConversation[] => {
+    if (!row) {
+        if (before && filters.status !== 'all') {
+            return withoutRow(rows, before);
+        }
+
+        return rows;
+    }
+
+    if (goesToTop(row, before, filters.sort)) {
+        return [row, ...withoutRow(rows, row)];
+    }
+
+    if (before) {
+        return rows.map((candidate) => {
+            if (isSameInboxItem(candidate, row)) {
+                return row;
+            }
+
+            return candidate;
+        });
+    }
+
+    if (!hasMore) {
+        return [...rows, row];
+    }
+
+    return rows;
+};
+
+const conversationRow = (conversationId: string, postId: string | null): InboxPostConversation | null => {
+    const rows = (usePage().props.conversations as InboxScrollProp<InboxPostConversation> | null)?.data ?? [];
+
+    return toRaw(rows.find((row) => isSameInboxItem(row, { id: conversationId, post_id: postId })) ?? null);
+};
+
+/**
+ * Reads the row of a conversation that changed and puts it in the list
+ * without starting the list over (By post and Messages).
+ */
+export const reloadConversationRow = (conversationId: string, postId: string | null): void => {
+    router.reload({
+        only: ['liveConversation'],
+        data: { live_conversation: conversationId },
+        preserveUrl: true,
+        ...latestOnly(`row-${conversationId}`),
+        onSuccess: (page) => {
+            const filters = page.props.filters as InboxFilters;
+            const row = (page.props.liveConversation as InboxPostConversation | null) ?? null;
+            const before = conversationRow(conversationId, postId);
+            const hasMore = hasMorePages('conversations');
+
+            router.replaceProp('conversations.data', (rows: InboxPostConversation[]) =>
+                placeConversationRow(rows, before, row, filters, hasMore),
+            );
+        },
+    });
+};
+
+const isCardOf = (message: InboxMessage, conversationId: string): boolean => message.conversation?.id === conversationId;
+
+/**
+ * Puts the List view cards of a conversation that changed in the list: a
+ * loaded card in its place, a new one at the top (at the end of an
+ * oldest-first list once every page is loaded). Under a status filter, a card
+ * the filters no longer keep leaves the list.
+ */
+export const placeListCards = (
+    messages: InboxMessage[],
+    conversationId: string,
+    cards: InboxMessage[],
+    filters: Pick<InboxFilters, 'sort' | 'status'>,
+    hasMore: boolean,
+): InboxMessage[] => {
+    const returned = new Map(cards.map((card) => [card.id, card]));
+    const loaded = new Set(messages.map((message) => message.id));
+    const fresh = cards.filter((card) => !loaded.has(card.id));
+
+    const kept = messages.flatMap((message) => {
+        const card = returned.get(message.id);
+
+        if (card) {
+            return [card];
+        }
+
+        if (isCardOf(message, conversationId) && filters.status !== 'all') {
+            return [];
+        }
+
+        return [message];
+    });
+
+    if (blank(fresh)) {
+        return kept;
+    }
+
+    if (filters.sort !== 'oldest') {
+        return [...fresh, ...kept];
+    }
+
+    if (!hasMore) {
+        return [...kept, ...fresh];
+    }
+
+    return kept;
+};
+
+/** Reads the List view cards of a conversation that changed and puts them in the list. */
+export const reloadListConversation = (conversationId: string): void => {
+    router.reload({
+        only: ['liveMessages'],
+        data: { live_conversation: conversationId },
+        preserveUrl: true,
+        ...latestOnly(`cards-${conversationId}`),
+        onSuccess: (page) => {
+            const filters = page.props.filters as InboxFilters;
+            const cards = (page.props.liveMessages as InboxMessage[] | undefined) ?? [];
+            const hasMore = hasMorePages('messages');
+
+            router.replaceProp('messages.data', (messages: InboxMessage[]) =>
+                placeListCards(messages, conversationId, cards, filters, hasMore),
+            );
+        },
+    });
+};
+
+export const applyInboxFilters = (view: InboxView, filters: InboxFilters): void => {
+    router.get(filterVisitUrl(view, filters), filterVisitQuery(view, filters), {
+        preserveState: true,
+        preserveScroll: true,
+        only: INBOX_PAGE_KEYS,
+        reset: INBOX_NAVIGATION_SCROLL_KEYS,
     });
 };

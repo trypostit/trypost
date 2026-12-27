@@ -94,21 +94,6 @@ test('resetting the filters of a channel inbox stays on that channel', function 
     $page->assertPathIs($channelInbox)->assertNoJavaScriptErrors();
 });
 
-test('reorder from the hint reorders the posts and hides the hint for good', function () {
-    $second = InboxConversation::factory()->create(['social_account_id' => $this->conversation->social_account_id, 'workspace_id' => $this->conversation->workspace_id]);
-    InboxMessage::factory()->for($second, 'conversation')->create();
-    RecountInboxConversation::execute($second);
-
-    $page = visit(route('app.inbox.index'));
-
-    waitForState($page, '@inbox-reorder-hint-reorder', inViewport());
-    $page->click('@inbox-reorder-hint-reorder');
-    waitForGone($page, '@inbox-reorder-hint');
-    $page->assertNoJavaScriptErrors();
-
-    expect($this->user->fresh()->inbox_reorder_hint_seen_at)->not->toBeNull();
-});
-
 test('connect more channels in the listening state opens the connect dialog', function () {
     InboxMessage::query()->delete();
     InboxConversation::query()->delete();
@@ -134,7 +119,7 @@ test('connect a channel in the first-use state opens the connect dialog', functi
     $page->assertNoJavaScriptErrors();
 });
 
-test('a comment that arrives on the open post shows the new comments pill and divider', function () {
+test('a comment that arrives on the open post shows in place under the new comments divider', function () {
     $older = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Older comment', 'platform_created_at' => now()->subHours(3)]);
     RecountInboxConversation::execute($this->conversation);
 
@@ -145,12 +130,9 @@ test('a comment that arrives on the open post shows the new comments pill and di
     RecountInboxConversation::execute($this->conversation);
     broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $this->conversation->id]);
 
-    waitForState($page, '@inbox-new-comments-pill', inViewport());
-    waitForLayout($page, '@inbox-new-comments-pill', '@inbox-subject-card', 'a.bottom <= b.top');
+    waitForText($page, '@inbox-conversation-items', 'Brand new comment');
     waitFor($page, '@inbox-new-comments-divider');
-    $page->assertSeeIn('@inbox-new-comments-pill', __('inbox.conversation.new_available'));
-    $page->click('@inbox-new-comments-pill');
-    waitForGone($page, '@inbox-new-comments-pill');
+    waitForLayout($page, '@inbox-new-comments-divider', "@inbox-thread-{$older->id}", 'a.bottom <= b.top');
     $page->assertNoJavaScriptErrors();
 });
 

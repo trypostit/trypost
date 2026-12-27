@@ -66,7 +66,6 @@ return [
         'empty_description' => '投稿にコメントが付くと、ここに表示されます。',
         'empty_all_title' => '公開済みの投稿はまだありません',
         'empty_all_description' => 'チャンネルで公開した投稿がここに表示されます。',
-        'reorder' => '未返信の新しいコメントがある投稿を上に表示します。',
         'show_all' => 'コメントのない投稿も含めてすべて表示',
         'show_commented' => 'コメントのある投稿だけを表示',
         'no_comments' => 'コメントはまだありません',
@@ -80,7 +79,6 @@ return [
         'all_answered' => '{1} この投稿のコメントに返信しました|[0,*] この投稿のコメント:count件すべてに返信しました',
         'includes_replies' => ':networkでの返信を含みます',
         'open_post' => ':networkで投稿を開く',
-        'new_available' => '新しいコメントがあります',
         'new_divider' => '新しいコメント',
         'post_failed' => 'この投稿を開けませんでした。もう一度お試しください。',
         'no_comments_title' => 'この投稿にはまだコメントがありません',
@@ -158,10 +156,6 @@ return [
         'try_again' => '再試行',
         'not_now' => '今はしない',
     ],
-    'new_activity' => [
-        'mentions' => '新しいメンションがあります',
-        'messages' => '新しいメッセージがあります',
-    ],
     'counter' => [
         'bytes' => ':length/:max バイト',
     ],
@@ -208,12 +202,6 @@ return [
         'reviews_title' => '新しいレビューを待っています',
         'reviews_description' => 'Google でビジネスにレビューが投稿されたらお知らせします。',
         'reviews_how_description' => 'ビジネス プロフィールを接続すると、過去:days日分のレビューを取り込みます。その後は新しいレビューが届きしだい表示されます。',
-    ],
-    'hint' => [
-        'title' => '投稿を並べ替える',
-        'description' => '作業中は新しいコメントが届いても一覧は動きません。並べ替えると、未返信の新しいコメントがある投稿が上に来ます。',
-        'dismiss' => 'OK',
-        'reorder' => '並べ替える',
     ],
     'review' => [
         'rating' => '5 つ星中 :rating',

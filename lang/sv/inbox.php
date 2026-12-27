@@ -66,7 +66,6 @@ return [
         'empty_description' => 'När någon kommenterar dina inlägg visas inläggen här.',
         'empty_all_title' => 'Inga publicerade inlägg än',
         'empty_all_description' => 'Inlägg som du publicerar i dina kanaler visas här.',
-        'reorder' => 'Flytta inlägg med de senaste obesvarade kommentarerna överst.',
         'show_all' => 'Visa alla inlägg, även de utan kommentarer',
         'show_commented' => 'Visa bara inlägg med kommentarer',
         'no_comments' => 'Inga kommentarer än',
@@ -80,7 +79,6 @@ return [
         'all_answered' => '{1} Du har svarat på kommentaren på det här inlägget|[0,*] Du har svarat på alla :count kommentarer på det här inlägget',
         'includes_replies' => 'Inkluderar svar via :network',
         'open_post' => 'Öppna inlägget på :network',
-        'new_available' => 'Nya kommentarer finns',
         'new_divider' => 'Nya kommentarer',
         'post_failed' => 'Det gick inte att öppna inlägget. Försök igen.',
         'no_comments_title' => 'Inga kommentarer på inlägget än',
@@ -158,10 +156,6 @@ return [
         'try_again' => 'Försök igen',
         'not_now' => 'Inte nu',
     ],
-    'new_activity' => [
-        'mentions' => 'Nya omnämnanden finns',
-        'messages' => 'Nya meddelanden finns',
-    ],
     'counter' => [
         'bytes' => ':length/:max byte',
     ],
@@ -208,12 +202,6 @@ return [
         'reviews_title' => 'Vi håller utkik efter nya recensioner',
         'reviews_description' => 'Vi säger till när någon recenserar ditt företag på Google.',
         'reviews_how_description' => 'När du ansluter en företagsprofil hämtar vi recensionerna från de senaste :days dagarna. Därefter visas nya recensioner allt eftersom de skrivs.',
-    ],
-    'hint' => [
-        'title' => 'Sortera om dina inlägg',
-        'description' => 'Nya kommentarer flyttar inte listan medan du arbetar. Sortera om den för att få inlägg med de senaste obesvarade kommentarerna överst.',
-        'dismiss' => 'Uppfattat',
-        'reorder' => 'Sortera om',
     ],
     'review' => [
         'rating' => 'Betyg :rating av 5',

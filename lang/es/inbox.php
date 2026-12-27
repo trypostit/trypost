@@ -66,7 +66,6 @@ return [
         'empty_description' => 'Cuando alguien comente tus posts, aparecerán aquí.',
         'empty_all_title' => 'Aún no hay posts publicados',
         'empty_all_description' => 'Los posts que publiques en tus canales aparecen aquí.',
-        'reorder' => 'Sube los posts con los comentarios sin responder más recientes.',
         'show_all' => 'Mostrar todos los posts, incluidos los que no tienen comentarios',
         'show_commented' => 'Mostrar solo los posts con comentarios',
         'no_comments' => 'Aún sin comentarios',
@@ -80,7 +79,6 @@ return [
         'all_answered' => '{1} Respondiste el comentario de esta publicación|[0,*] Respondiste los :count comentarios de esta publicación',
         'includes_replies' => 'Incluye respuestas desde :network',
         'open_post' => 'Abrir publicación en :network',
-        'new_available' => 'Hay comentarios nuevos',
         'new_divider' => 'Comentarios nuevos',
         'post_failed' => 'No se pudo abrir esta publicación. Inténtalo de nuevo.',
         'no_comments_title' => 'Este post aún no tiene comentarios',
@@ -158,10 +156,6 @@ return [
         'try_again' => 'Reintentar',
         'not_now' => 'Ahora no',
     ],
-    'new_activity' => [
-        'mentions' => 'Hay menciones nuevas',
-        'messages' => 'Hay mensajes nuevos',
-    ],
     'counter' => [
         'bytes' => ':length/:max bytes',
     ],
@@ -208,12 +202,6 @@ return [
         'reviews_title' => 'Estamos atentos a las reseñas nuevas',
         'reviews_description' => 'Te avisamos cuando alguien deje una reseña de tu negocio en Google.',
         'reviews_how_description' => 'Al conectar un Perfil de Empresa, traemos las reseñas de sus últimos :days días. Después, las nuevas aparecen a medida que llegan.',
-    ],
-    'hint' => [
-        'title' => 'Reordena tus posts',
-        'description' => 'Los comentarios nuevos no mueven la lista mientras trabajas. Reordénala para subir los posts con los comentarios sin responder más recientes.',
-        'dismiss' => 'Entendido',
-        'reorder' => 'Reordenar',
     ],
     'review' => [
         'rating' => ':rating de 5 estrellas',

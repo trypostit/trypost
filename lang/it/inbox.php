@@ -66,7 +66,6 @@ return [
         'empty_description' => 'Quando qualcuno commenta i tuoi post, li trovi qui.',
         'empty_all_title' => 'Ancora nessun post pubblicato',
         'empty_all_description' => 'I post che pubblichi sui tuoi canali compaiono qui.',
-        'reorder' => 'Porta in cima i post con i commenti senza risposta più recenti.',
         'show_all' => 'Mostra tutti i post, anche quelli senza commenti',
         'show_commented' => 'Mostra solo i post con commenti',
         'no_comments' => 'Ancora nessun commento',
@@ -80,7 +79,6 @@ return [
         'all_answered' => '{1} Hai risposto al commento di questo post|[0,*] Hai risposto a tutti i :count commenti di questo post',
         'includes_replies' => 'Include le risposte da :network',
         'open_post' => 'Apri il post su :network',
-        'new_available' => 'Nuovi commenti',
         'new_divider' => 'Nuovi commenti',
         'post_failed' => 'Impossibile aprire questo post. Riprova.',
         'no_comments_title' => 'Questo post non ha ancora commenti',
@@ -158,10 +156,6 @@ return [
         'try_again' => 'Riprova',
         'not_now' => 'Non ora',
     ],
-    'new_activity' => [
-        'mentions' => 'Nuove menzioni',
-        'messages' => 'Nuovi messaggi',
-    ],
     'counter' => [
         'bytes' => ':length/:max byte',
     ],
@@ -208,12 +202,6 @@ return [
         'reviews_title' => 'Siamo in ascolto di nuove recensioni',
         'reviews_description' => 'Ti avvisiamo quando qualcuno recensisce la tua attività su Google.',
         'reviews_how_description' => 'Quando colleghi un Profilo dell\'attività, importiamo le recensioni degli ultimi :days giorni. Poi le nuove arrivano man mano che vengono scritte.',
-    ],
-    'hint' => [
-        'title' => 'Riordina i tuoi post',
-        'description' => 'I nuovi commenti non spostano la lista mentre lavori. Riordinala per portare in cima i post con i commenti senza risposta più recenti.',
-        'dismiss' => 'Ho capito',
-        'reorder' => 'Riordina',
     ],
     'review' => [
         'rating' => ':rating su 5 stelle',

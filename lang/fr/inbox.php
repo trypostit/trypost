@@ -66,7 +66,6 @@ return [
         'empty_description' => "Dès qu'on commente tes posts, ils s'affichent ici.",
         'empty_all_title' => 'Aucun post publié pour l’instant',
         'empty_all_description' => 'Les posts que tu publies sur tes canaux s’affichent ici.',
-        'reorder' => 'Remonter les posts avec les commentaires sans réponse les plus récents.',
         'show_all' => 'Afficher tous les posts, y compris ceux sans commentaire',
         'show_commented' => 'Afficher seulement les posts commentés',
         'no_comments' => 'Aucun commentaire',
@@ -80,7 +79,6 @@ return [
         'all_answered' => '{1} Tu as répondu au commentaire de ce post|[0,*] Tu as répondu aux :count commentaires de ce post',
         'includes_replies' => 'Inclut les réponses via :network',
         'open_post' => 'Ouvrir le post sur :network',
-        'new_available' => 'Nouveaux commentaires',
         'new_divider' => 'Nouveaux commentaires',
         'post_failed' => 'Impossible d’ouvrir cette publication. Réessayez.',
         'no_comments_title' => 'Ce post n’a pas encore de commentaire',
@@ -158,10 +156,6 @@ return [
         'try_again' => 'Réessayer',
         'not_now' => 'Plus tard',
     ],
-    'new_activity' => [
-        'mentions' => 'Nouvelles mentions',
-        'messages' => 'Nouveaux messages',
-    ],
     'counter' => [
         'bytes' => ':length/:max octets',
     ],
@@ -208,12 +202,6 @@ return [
         'reviews_title' => 'On guette les nouveaux avis',
         'reviews_description' => 'On vous prévient dès que quelqu\'un laisse un avis sur votre établissement dans Google.',
         'reviews_how_description' => 'À la connexion d\'une fiche d\'établissement, on récupère les avis des :days derniers jours. Ensuite, les nouveaux arrivent au fil de l\'eau.',
-    ],
-    'hint' => [
-        'title' => 'Réordonne tes posts',
-        'description' => 'Les nouveaux commentaires ne déplacent pas la liste pendant que tu travailles. Réordonne-la pour remonter les posts avec les commentaires sans réponse les plus récents.',
-        'dismiss' => 'Compris',
-        'reorder' => 'Réordonner',
     ],
     'review' => [
         'rating' => 'Note de :rating sur 5',

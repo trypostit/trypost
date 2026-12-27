@@ -42,6 +42,7 @@ class IndexInboxRequest extends FormRequest
             'post' => ['sometimes', 'nullable', 'uuid'],
             'open_conversation' => ['sometimes', 'nullable', 'uuid'],
             'conversation_around' => ['sometimes', 'nullable', 'uuid'],
+            'live_conversation' => ['sometimes', 'nullable', 'uuid'],
             'list_around' => ['sometimes', 'nullable', 'bail', 'uuid', Rule::exists('inbox_messages', 'id')->where(fn (QueryBuilder $messages) => $messages->whereIn(
                 'inbox_conversation_id',
                 InboxConversation::query()->visibleInTab($this->user()->currentWorkspace, InboxTab::tryFrom((string) $this->input('tab')) ?? InboxTab::DEFAULT)->select('id'),
@@ -64,6 +65,11 @@ class IndexInboxRequest extends FormRequest
     public function openConversationId(): ?string
     {
         return $this->validated('open_conversation');
+    }
+
+    public function liveConversationId(): ?string
+    {
+        return $this->validated('live_conversation');
     }
 
     public function postId(): ?string

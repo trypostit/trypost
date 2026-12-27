@@ -66,7 +66,6 @@ return [
         'empty_description' => 'Quando alguém comentar seus posts, eles aparecem aqui.',
         'empty_all_title' => 'Ainda não há posts publicados',
         'empty_all_description' => 'Os posts que você publicar nos seus canais aparecem aqui.',
-        'reorder' => 'Trazer ao topo os posts com os comentários sem resposta mais recentes.',
         'show_all' => 'Mostrar todos os posts, inclusive os sem comentários',
         'show_commented' => 'Mostrar só os posts com comentários',
         'no_comments' => 'Sem comentários ainda',
@@ -80,7 +79,6 @@ return [
         'all_answered' => '{1} Você respondeu ao comentário deste post|[0,*] Você respondeu a todos os :count comentários deste post',
         'includes_replies' => 'Inclui respostas pelo :network',
         'open_post' => 'Abrir post no :network',
-        'new_available' => 'Novos comentários',
         'new_divider' => 'Novos comentários',
         'post_failed' => 'Não foi possível abrir este post. Tente de novo.',
         'no_comments_title' => 'Este post ainda não tem comentários',
@@ -158,10 +156,6 @@ return [
         'try_again' => 'Tentar de novo',
         'not_now' => 'Agora não',
     ],
-    'new_activity' => [
-        'mentions' => 'Novas menções',
-        'messages' => 'Novas mensagens',
-    ],
     'counter' => [
         'bytes' => ':length/:max bytes',
     ],
@@ -208,12 +202,6 @@ return [
         'reviews_title' => 'Estamos de olho em novas avaliações',
         'reviews_description' => 'Avisamos quando alguém avaliar sua empresa no Google.',
         'reviews_how_description' => 'Ao conectar um Perfil da Empresa, trazemos as avaliações dos últimos :days dias. Depois, as novas aparecem conforme chegam.',
-    ],
-    'hint' => [
-        'title' => 'Reordene seus posts',
-        'description' => 'Novos comentários não mexem na lista enquanto você trabalha. Reordene para trazer ao topo os posts com os comentários sem resposta mais recentes.',
-        'dismiss' => 'Entendi',
-        'reorder' => 'Reordenar',
     ],
     'review' => [
         'rating' => 'Nota :rating de 5',

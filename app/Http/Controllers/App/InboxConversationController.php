@@ -77,6 +77,7 @@ class InboxConversationController extends Controller
             $this->scrolledConversation($workspace, $filters, $request->openConversationId())
                 ?? $this->pickedPost($workspace, $filters, $request->postId()),
             $request->validated('conversation_around'),
+            $request->liveConversationId(),
         ));
     }
 
@@ -118,6 +119,7 @@ class InboxConversationController extends Controller
             $conversationFilters,
             $conversation,
             $request->validated('conversation_around'),
+            $request->liveConversationId(),
         ));
     }
 

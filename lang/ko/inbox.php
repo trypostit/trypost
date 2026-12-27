@@ -66,7 +66,6 @@ return [
         'empty_description' => '누군가 게시물에 댓글을 달면 여기에 표시돼요.',
         'empty_all_title' => '아직 게시된 게시물이 없어요',
         'empty_all_description' => '채널에 게시한 게시물이 여기에 표시돼요.',
-        'reorder' => '답하지 않은 새 댓글이 있는 게시물을 맨 위로 가져와요.',
         'show_all' => '댓글이 없는 게시물까지 모두 보기',
         'show_commented' => '댓글이 있는 게시물만 보기',
         'no_comments' => '아직 댓글 없음',
@@ -80,7 +79,6 @@ return [
         'all_answered' => '{1} 이 게시물의 댓글에 답변했습니다|[0,*] 이 게시물의 댓글 :count개에 모두 답변했습니다',
         'includes_replies' => ':network에서 단 답글 포함',
         'open_post' => ':network에서 게시물 열기',
-        'new_available' => '새 댓글이 있어요',
         'new_divider' => '새 댓글',
         'post_failed' => '이 게시물을 열 수 없습니다. 다시 시도하세요.',
         'no_comments_title' => '이 게시물에는 아직 댓글이 없어요',
@@ -158,10 +156,6 @@ return [
         'try_again' => '다시 시도',
         'not_now' => '나중에',
     ],
-    'new_activity' => [
-        'mentions' => '새 멘션이 있어요',
-        'messages' => '새 메시지가 있어요',
-    ],
     'counter' => [
         'bytes' => ':length/:max 바이트',
     ],
@@ -208,12 +202,6 @@ return [
         'reviews_title' => '새 리뷰를 기다리고 있어요',
         'reviews_description' => '누군가 Google에서 비즈니스에 리뷰를 남기면 알려 드려요.',
         'reviews_how_description' => '비즈니스 프로필을 연결하면 최근 :days일 동안의 리뷰를 가져와요. 그다음부터는 새 리뷰가 달리는 대로 표시돼요.',
-    ],
-    'hint' => [
-        'title' => '게시물 순서 바꾸기',
-        'description' => '작업 중에는 새 댓글이 와도 목록이 움직이지 않아요. 순서를 바꾸면 답하지 않은 새 댓글이 있는 게시물이 맨 위로 와요.',
-        'dismiss' => '확인',
-        'reorder' => '순서 바꾸기',
     ],
     'review' => [
         'rating' => '5점 만점에 :rating점',

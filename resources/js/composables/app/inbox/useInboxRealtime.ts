@@ -3,7 +3,13 @@ import { onBeforeUnmount, ref } from 'vue';
 
 import { useWorkspaceEcho } from '@/composables/app/echo/useWorkspaceEcho';
 import debounce from '@/debounce';
-import { INBOX_COUNT_KEYS, reloadInbox, reloadInboxCounts, reloadListMessage, reloadOpenConversation } from '@/lib/app/inbox/reload';
+import {
+    reloadConversationRow,
+    reloadInbox,
+    reloadInboxCounts,
+    reloadListConversation,
+    reloadOpenConversation,
+} from '@/lib/app/inbox/reload';
 import { isInbound } from '@/lib/app/inbox/threads';
 import { blank, filled } from '@/lib/helpers';
 import type {
@@ -63,45 +69,40 @@ const inboundIds = (threads: InboxMessage[]): Set<string> =>
             .map((message) => message.id),
     );
 
-/** The list each view starts over when the user asks for what arrived. */
-const REORDER_KEYS: Record<InboxView, string> = {
-    post: 'conversations',
-    messages: 'conversations',
-    list: 'messages',
-};
-
 /**
- * Real-time inbox updates: what changed on the open post or
- * conversation, or on a List card already loaded, is read again in place; what
- * arrived anywhere else only refreshes the counts and flags the reorder button
- * or the "new" pill, so no list moves under the user or drops the pages they
- * scrolled to. Bursts are merged into one reload.
+ * Real-time inbox updates: the screen follows what arrived without a click.
+ * A conversation that changed has its row read again and placed in the list
+ * (on top when the sort shows the newest first, joining it when it was not
+ * loaded), the open post or conversation gets its new messages, and the counts
+ * on the tabs and the sidebar are read again. No list starts over, so the
+ * pages the user scrolled to stay. Bursts are merged into one reload.
  */
 export const useInboxRealtime = (options: {
     view: () => InboxView;
     conversation: () => InboxPostConversation | null;
     messages: () => InboxMessage[];
-    listMessages: () => InboxMessage[];
     filters: () => InboxFilters;
 }) => {
-    const hasNewElsewhere = ref(false);
-    const hasNewComments = ref(false);
-    const isReordering = ref(false);
     const newMessageIds = ref<string[]>([]);
 
     let pendingSelected = false;
     let pendingFull = false;
-    const pendingListConversations = new Set<string>();
+    const pendingRows = new Map<string, string | null>();
 
-    const loadedListMessage = (conversationId: string): InboxMessage | null =>
-        options.listMessages().find((message) => message.conversation?.id === conversationId) ?? null;
+    const selectedThreadQuery = (openId: string | null): Record<string, string> => {
+        if (openId) {
+            return { open_conversation: openId };
+        }
+
+        return {};
+    };
 
     /** A post nobody had commented on has no conversation yet: the page's own ?post= reads it again. */
-    const reloadSelected = (openId: string | null): void => {
+    const reloadSelectedPost = (openId: string | null): void => {
         const known = inboundIds(options.messages());
 
         router.reload({
-            only: ['conversation', 'conversationMessages', ...INBOX_COUNT_KEYS],
+            only: ['conversation', 'conversationMessages'],
             data: selectedThreadQuery(openId),
             preserveUrl: true,
             onSuccess: (page) => {
@@ -118,24 +119,13 @@ export const useInboxRealtime = (options: {
                     return;
                 }
 
-                const arrived = [...inboundIds(options.messages())].filter(
-                    (id) => !known.has(id),
-                );
+                const arrived = [...inboundIds(options.messages())].filter((id) => !known.has(id));
 
                 if (filled(arrived)) {
                     newMessageIds.value = [...newMessageIds.value, ...arrived];
-                    hasNewComments.value = true;
                 }
             },
         });
-    };
-
-    const selectedThreadQuery = (openId: string | null): Record<string, string> => {
-        if (openId) {
-            return { open_conversation: openId };
-        }
-
-        return {};
     };
 
     const isSelected = (payload: InboxUpdatedPayload): boolean => {
@@ -156,65 +146,60 @@ export const useInboxRealtime = (options: {
         return payload.post_id === selected.post_id;
     };
 
+    const reloadSelected = (view: InboxView, openId: string | null): void => {
+        if (view === 'post') {
+            reloadSelectedPost(openId);
+
+            return;
+        }
+
+        if (view === 'messages' && openId) {
+            reloadOpenConversation(openId);
+        }
+    };
+
+    const reloadRow = (view: InboxView, conversationId: string, postId: string | null): void => {
+        if (view === 'list') {
+            reloadListConversation(conversationId);
+
+            return;
+        }
+
+        reloadConversationRow(conversationId, postId);
+    };
+
     const flush = debounce(() => {
         const view = options.view();
         const full = pendingFull;
         const selected = pendingSelected;
-        const listConversations = [...pendingListConversations];
+        const rows = [...pendingRows];
         pendingFull = false;
         pendingSelected = false;
-        pendingListConversations.clear();
+        pendingRows.clear();
 
         const openId = options.conversation()?.id ?? null;
 
-        if (view === 'post') {
-            if (full) {
-                reloadInbox(openId);
-
-                return;
-            }
-
-            if (selected) {
-                reloadSelected(openId);
-
-                return;
-            }
-
-            reloadInboxCounts();
+        if (full) {
+            reloadInbox(openId);
 
             return;
         }
 
         reloadInboxCounts();
 
-        if (view === 'messages' && selected && openId) {
-            reloadOpenConversation(openId);
+        if (selected) {
+            reloadSelected(view, openId);
         }
 
-        listConversations
-            .map(loadedListMessage)
-            .forEach((message) => {
-                if (message) {
-                    reloadListMessage(message.id);
-                }
-            });
+        rows.forEach(([conversationId, postId]) => reloadRow(view, conversationId, postId));
     }, RELOAD_DELAY_MS);
 
     useWorkspaceEcho<InboxUpdatedPayload>('.inbox.updated', (payload) => {
-        const view = options.view();
-
         if (!payload.conversation_id) {
             pendingFull = true;
-
-            if (view !== 'post') {
-                hasNewElsewhere.value = true;
-            }
-        } else if (isSelected(payload)) {
-            pendingSelected = true;
-        } else if (view === 'list' && loadedListMessage(payload.conversation_id)) {
-            pendingListConversations.add(payload.conversation_id);
         } else if (isOnScreen(payload, options.filters())) {
-            hasNewElsewhere.value = true;
+            pendingSelected ||= isSelected(payload);
+            pendingRows.set(payload.conversation_id, payload.post_id ?? null);
         }
 
         flush();
@@ -222,36 +207,12 @@ export const useInboxRealtime = (options: {
 
     onBeforeUnmount(() => flush.cancel());
 
-    const reorder = (): void => {
-        const list = REORDER_KEYS[options.view()];
-
-        hasNewElsewhere.value = false;
-        isReordering.value = true;
-        router.reload({
-            only: [list, ...INBOX_COUNT_KEYS],
-            reset: [list],
-            onFinish: () => {
-                isReordering.value = false;
-            },
-        });
-    };
-
-    const acknowledgeNewComments = (): void => {
-        hasNewComments.value = false;
-    };
-
     const forgetNewComments = (): void => {
-        hasNewComments.value = false;
         newMessageIds.value = [];
     };
 
     return {
-        hasNewElsewhere,
-        hasNewComments,
-        isReordering,
         newMessageIds,
-        reorder,
-        acknowledgeNewComments,
         forgetNewComments,
     };
 };

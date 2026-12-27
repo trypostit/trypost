@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { InfiniteScroll } from '@inertiajs/vue3';
 import { IconArrowUp } from '@tabler/icons-vue';
-import { computed, useTemplateRef } from 'vue';
+import { computed } from 'vue';
 
 import InboxCommentCard from '@/components/app/inbox/InboxCommentCard.vue';
-import InboxNewActivityPill from '@/components/app/inbox/InboxNewActivityPill.vue';
 import InboxStatusLine from '@/components/app/inbox/InboxStatusLine.vue';
 import InboxSubjectCard from '@/components/app/inbox/InboxSubjectCard.vue';
 import { TableLoadMore } from '@/components/ui/table';
@@ -20,17 +19,10 @@ const props = withDefaults(
         channel: InboxChannel | null;
         canReply: boolean;
         newMessageIds?: string[];
-        hasNewComments?: boolean;
         hidesStatusLineOnMobile?: boolean;
     }>(),
-    { newMessageIds: () => [], hasNewComments: false, hidesStatusLineOnMobile: false },
+    { newMessageIds: () => [], hidesStatusLineOnMobile: false },
 );
-
-const emit = defineEmits<{
-    showNew: [];
-}>();
-
-const topEl = useTemplateRef<HTMLElement>('topEl');
 
 /** Newest thread first, as the server pages them; a reload merges new threads in by id, so the order is kept here. */
 const threads = computed(() =>
@@ -69,26 +61,13 @@ const dividerAfterIndex = computed(() => {
 });
 
 const isDividerAfter = (index: number): boolean => index === dividerAfterIndex.value;
-
-const showNewComments = (): void => {
-    topEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    emit('showNew');
-};
 </script>
 
 <template>
     <div
-        ref="topEl"
         class="relative mx-auto flex w-full max-w-[725px] flex-col gap-4 pb-10"
         data-testid="inbox-conversation"
     >
-        <InboxNewActivityPill
-            v-if="hasNewComments"
-            :label="$t('inbox.conversation.new_available')"
-            test-id="inbox-new-comments-pill"
-            @show="showNewComments"
-        />
-
         <InboxSubjectCard :conversation="conversation" />
 
         <div

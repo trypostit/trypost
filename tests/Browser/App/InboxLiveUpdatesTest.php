@@ -100,7 +100,7 @@ test('resolving a card in the List view keeps every page loaded and updates the 
     expect($this->comment->fresh()->resolved_at)->not->toBeNull();
 });
 
-test('news about a conversation that is not loaded flags the List view instead of starting it over', function () {
+test('a conversation that was not loaded joins the top of the List view without starting it over', function () {
     config()->set('app.pagination.default', 2);
     inboxSecondConversation($this->conversation, 'Second post')->update(['last_message_at' => now()->subHour()]);
     inboxSecondConversation($this->conversation, 'Third post')->update(['last_message_at' => now()->subHours(2)]);
@@ -116,17 +116,10 @@ test('news about a conversation that is not loaded flags the List view instead o
     InboxMessage::query()->where('inbox_conversation_id', $fresh->id)->update(['platform_created_at' => now()->addMinute()]);
     broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $fresh->id]);
 
-    waitForState($page, '@inbox-feed-new-pill', inViewport());
-    waitForLayout($page, '@inbox-feed-new-pill', '@inbox-comment-card', 'a.bottom <= b.top');
+    waitForText($page, '@inbox-comment-card:first-child', 'Fresh post');
     waitForState($page, '@inbox-open-count', "element.textContent.trim() === '4'");
-    $page->assertSeeIn('@inbox-open-count', '4')->assertSeeIn('@inbox-feed-new-pill', __('inbox.conversation.new_available'))
-        ->assertCount('@inbox-comment-card', 3);
+    $page->assertCount('@inbox-comment-card', 4)->assertNoJavaScriptErrors();
     expect(watchedMatches($page, 'cards')['fewest'])->toBe(3);
-
-    $page->click('@inbox-feed-new-pill');
-    waitForGone($page, '@inbox-feed-new-pill');
-    waitForText($page, '@inbox-feed', 'Fresh post');
-    $page->assertSeeIn('@inbox-feed', 'Fresh post')->assertMissing('@inbox-feed-new-pill')->assertNoJavaScriptErrors();
 });
 
 test('sending a message keeps every loaded conversation in the Messages list', function () {
@@ -212,18 +205,19 @@ test('an instagram-only filter keeps full post cards that show their text', func
     $page->assertSeeIn("@inbox-post-card-{$post->id}", 'Sunset reel')->assertNoJavaScriptErrors();
 });
 
-test('news from another tab only refreshes the counts, never the new pill', function () {
+test('news from another tab only refreshes the counts and leaves the list as it is', function () {
     $page = visit(route('app.inbox.list.index'));
 
-    waitFor($page, '@inbox-comment-card');
+    waitForCount($page, '@inbox-comment-card', 1);
     $other = inboxSecondConversation($this->conversation, 'Elsewhere');
     broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $other->id, 'kind' => 'mention', 'channel_id' => $other->social_account_id]);
-    letPageRun($page, 1500);
-    $page->assertMissing('@inbox-feed-new-pill');
+    waitForState($page, '@inbox-open-count', "element.textContent.trim() === '2'");
+    letPageRun($page, 500);
+    $page->assertCount('@inbox-comment-card', 1)->assertDontSeeIn('@inbox-feed', 'Elsewhere');
 
     broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $other->id, 'kind' => 'comment', 'channel_id' => $other->social_account_id]);
-    waitFor($page, '@inbox-feed-new-pill');
-    $page->assertVisible('@inbox-feed-new-pill')->assertNoJavaScriptErrors();
+    waitForText($page, '@inbox-feed', 'Elsewhere');
+    $page->assertCount('@inbox-comment-card', 2)->assertNoJavaScriptErrors();
 });
 
 test('the first comment on an open post that had none shows in place', function () {
@@ -273,6 +267,6 @@ test('news about a card already loaded in the List view updates that card in pla
     broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $this->conversation->id, 'kind' => 'comment', 'channel_id' => $this->conversation->social_account_id]);
 
     waitForText($page, "@inbox-thread-{$this->comment->id}", 'Answered from the app');
-    $page->assertMissing('@inbox-feed-new-pill')->assertCount('@inbox-comment-card', 1)->assertNoJavaScriptErrors();
+    $page->assertCount('@inbox-comment-card', 1)->assertNoJavaScriptErrors();
     expect(watchedMatches($page, 'cards')['fewest'])->toBe(1);
 });

@@ -66,7 +66,6 @@ return [
         'empty_description' => '有人评论你的帖子后，帖子会显示在这里。',
         'empty_all_title' => '还没有已发布的帖子',
         'empty_all_description' => '你在频道上发布的帖子会显示在这里。',
-        'reorder' => '把有最新未回复评论的帖子移到顶部。',
         'show_all' => '显示所有帖子，包括没有评论的帖子',
         'show_commented' => '只显示有评论的帖子',
         'no_comments' => '暂无评论',
@@ -80,7 +79,6 @@ return [
         'all_answered' => '{1} 你已回复此帖子的评论|[0,*] 你已回复此帖子的全部 :count 条评论',
         'includes_replies' => '包含通过 :network 发出的回复',
         'open_post' => '在 :network 上打开帖子',
-        'new_available' => '有新评论',
         'new_divider' => '新评论',
         'post_failed' => '无法打开此帖子，请重试。',
         'no_comments_title' => '这条帖子还没有评论',
@@ -158,10 +156,6 @@ return [
         'try_again' => '重试',
         'not_now' => '以后再说',
     ],
-    'new_activity' => [
-        'mentions' => '有新提及',
-        'messages' => '有新私信',
-    ],
     'counter' => [
         'bytes' => ':length/:max 字节',
     ],
@@ -208,12 +202,6 @@ return [
         'reviews_title' => '我们正在关注新评价',
         'reviews_description' => '有人在 Google 上评价你的商家时，我们会通知你。',
         'reviews_how_description' => '连接商家资料时，我们会导入最近 :days 天的评价。之后，新评价一发布就会显示。',
-    ],
-    'hint' => [
-        'title' => '重新排列帖子',
-        'description' => '你处理时，新评论不会打乱列表。重新排列即可把有最新未回复评论的帖子移到顶部。',
-        'dismiss' => '知道了',
-        'reorder' => '重新排列',
     ],
     'review' => [
         'rating' => '评分 :rating/5',

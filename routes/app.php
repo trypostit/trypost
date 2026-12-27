@@ -30,7 +30,6 @@ use App\Http\Controllers\App\InboxConversationController;
 use App\Http\Controllers\App\InboxConversationMessageController;
 use App\Http\Controllers\App\InboxListController;
 use App\Http\Controllers\App\InboxMessageController;
-use App\Http\Controllers\App\InboxReorderHintController;
 use App\Http\Controllers\App\InboxReplyController;
 use App\Http\Controllers\App\InboxResolutionController;
 use App\Http\Controllers\App\InsightsController;
@@ -239,7 +238,6 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
         Route::delete('inbox/messages/{message}/resolution', [InboxResolutionController::class, 'destroy'])
             ->whereUuid('message')
             ->name('app.inbox.resolutions.destroy');
-        Route::post('inbox/reorder-hint', [InboxReorderHintController::class, 'store'])->name('app.inbox.reorder-hint.store');
         Route::post('inbox/channels/{socialAccount}/sync', [InboxChannelSyncController::class, 'store'])
             ->whereUuid('socialAccount')
             ->middleware('throttle:inbox-sync')

@@ -66,7 +66,6 @@ return [
         'empty_description' => 'Sobald jemand deine Posts kommentiert, erscheinen sie hier.',
         'empty_all_title' => 'Noch keine veröffentlichten Posts',
         'empty_all_description' => 'Posts, die du auf deinen Kanälen veröffentlichst, erscheinen hier.',
-        'reorder' => 'Posts mit den neuesten unbeantworteten Kommentaren nach oben holen.',
         'show_all' => 'Alle Posts anzeigen, auch ohne Kommentare',
         'show_commented' => 'Nur Posts mit Kommentaren anzeigen',
         'no_comments' => 'Noch keine Kommentare',
@@ -80,7 +79,6 @@ return [
         'all_answered' => '{1} Du hast den Kommentar zu diesem Post beantwortet|[0,*] Du hast alle :count Kommentare zu diesem Post beantwortet',
         'includes_replies' => 'Inklusive Antworten über :network',
         'open_post' => 'Post auf :network öffnen',
-        'new_available' => 'Neue Kommentare da',
         'new_divider' => 'Neue Kommentare',
         'post_failed' => 'Dieser Beitrag konnte nicht geöffnet werden. Versuche es erneut.',
         'no_comments_title' => 'Dieser Post hat noch keine Kommentare',
@@ -158,10 +156,6 @@ return [
         'try_again' => 'Erneut versuchen',
         'not_now' => 'Nicht jetzt',
     ],
-    'new_activity' => [
-        'mentions' => 'Neue Erwähnungen da',
-        'messages' => 'Neue Nachrichten da',
-    ],
     'counter' => [
         'bytes' => ':length/:max Bytes',
     ],
@@ -208,12 +202,6 @@ return [
         'reviews_title' => 'Wir warten auf neue Bewertungen',
         'reviews_description' => 'Wir sagen dir Bescheid, sobald jemand dein Unternehmen bei Google bewertet.',
         'reviews_how_description' => 'Beim Verbinden eines Unternehmensprofils holen wir die Bewertungen der letzten :days Tage. Danach erscheinen neue, sobald sie geschrieben werden.',
-    ],
-    'hint' => [
-        'title' => 'Posts neu sortieren',
-        'description' => 'Neue Kommentare verschieben die Liste nicht, während du arbeitest. Sortiere sie neu, um Posts mit den neuesten unbeantworteten Kommentaren nach oben zu holen.',
-        'dismiss' => 'Verstanden',
-        'reorder' => 'Neu sortieren',
     ],
     'review' => [
         'rating' => ':rating von 5 Sternen',

@@ -268,7 +268,8 @@ export interface InboxPageProps {
     filterChannels: InboxFilterChannel[];
     hasInboxChannels: boolean;
     hasConversations: boolean;
-    showsReorderHint: boolean;
+    liveConversation?: InboxPostConversation | null;
+    liveMessages?: InboxMessage[];
     backfillDays: number;
     canReply: boolean;
 }

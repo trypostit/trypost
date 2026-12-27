@@ -66,7 +66,6 @@ return [
         'empty_description' => 'Biri gönderilerine yorum yaptığında gönderiler burada görünür.',
         'empty_all_title' => 'Henüz yayınlanan gönderi yok',
         'empty_all_description' => 'Kanallarında yayınladığın gönderiler burada görünür.',
-        'reorder' => 'En yeni yanıtsız yorumları olan gönderileri en üste al.',
         'show_all' => 'Yorumu olmayanlar dahil tüm gönderileri göster',
         'show_commented' => 'Yalnızca yorumlu gönderileri göster',
         'no_comments' => 'Henüz yorum yok',
@@ -80,7 +79,6 @@ return [
         'all_answered' => '{1} Bu gönderideki yorumu yanıtladın|[0,*] Bu gönderideki :count yorumun hepsini yanıtladın',
         'includes_replies' => ':network üzerinden yanıtlar dahil',
         'open_post' => ':network üzerinde gönderiyi aç',
-        'new_available' => 'Yeni yorumlar var',
         'new_divider' => 'Yeni yorumlar',
         'post_failed' => 'Bu gönderi açılamadı. Tekrar deneyin.',
         'no_comments_title' => 'Bu gönderide henüz yorum yok',
@@ -158,10 +156,6 @@ return [
         'try_again' => 'Tekrar dene',
         'not_now' => 'Şimdi değil',
     ],
-    'new_activity' => [
-        'mentions' => 'Yeni bahsetmeler var',
-        'messages' => 'Yeni mesajlar var',
-    ],
     'counter' => [
         'bytes' => ':length/:max bayt',
     ],
@@ -208,12 +202,6 @@ return [
         'reviews_title' => 'Yeni değerlendirmeleri takip ediyoruz',
         'reviews_description' => 'Biri Google\'da işletmeni değerlendirdiğinde sana haber veririz.',
         'reviews_how_description' => 'Bir İşletme Profili bağladığında son :days günün değerlendirmelerini getiririz. Sonrasında yenileri yazıldıkça görünür.',
-    ],
-    'hint' => [
-        'title' => 'Gönderilerini yeniden sırala',
-        'description' => 'Yeni yorumlar sen çalışırken listeyi kaydırmaz. En yeni yanıtsız yorumları olan gönderileri en üste almak için listeyi yeniden sırala.',
-        'dismiss' => 'Anladım',
-        'reorder' => 'Yeniden sırala',
     ],
     'review' => [
         'rating' => '5 üzerinden :rating',

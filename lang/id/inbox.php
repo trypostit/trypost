@@ -66,7 +66,6 @@ return [
         'empty_description' => 'Saat ada yang mengomentari postinganmu, postingan itu muncul di sini.',
         'empty_all_title' => 'Belum ada postingan yang terbit',
         'empty_all_description' => 'Postingan yang kamu terbitkan di channel-mu muncul di sini.',
-        'reorder' => 'Naikkan postingan dengan komentar terbaru yang belum dibalas ke paling atas.',
         'show_all' => 'Tampilkan semua postingan, termasuk yang belum ada komentar',
         'show_commented' => 'Tampilkan hanya postingan yang dikomentari',
         'no_comments' => 'Belum ada komentar',
@@ -80,7 +79,6 @@ return [
         'all_answered' => '{1} Kamu sudah membalas komentar di postingan ini|[0,*] Kamu sudah membalas semua :count komentar di postingan ini',
         'includes_replies' => 'Termasuk balasan lewat :network',
         'open_post' => 'Buka postingan di :network',
-        'new_available' => 'Ada komentar baru',
         'new_divider' => 'Komentar baru',
         'post_failed' => 'Postingan ini gagal dibuka. Coba lagi.',
         'no_comments_title' => 'Belum ada komentar di postingan ini',
@@ -158,10 +156,6 @@ return [
         'try_again' => 'Coba lagi',
         'not_now' => 'Nanti saja',
     ],
-    'new_activity' => [
-        'mentions' => 'Ada sebutan baru',
-        'messages' => 'Ada pesan baru',
-    ],
     'counter' => [
         'bytes' => ':length/:max byte',
     ],
@@ -208,12 +202,6 @@ return [
         'reviews_title' => 'Kami memantau ulasan baru',
         'reviews_description' => 'Kami akan memberi tahu kamu saat ada yang mengulas bisnismu di Google.',
         'reviews_how_description' => 'Saat kamu menghubungkan Profil Bisnis, kami mengambil ulasan dari :days hari terakhir. Setelah itu, ulasan baru muncul begitu diposting.',
-    ],
-    'hint' => [
-        'title' => 'Urutkan ulang postinganmu',
-        'description' => 'Komentar baru tidak menggeser daftar saat kamu bekerja. Urutkan ulang untuk menaikkan postingan dengan komentar terbaru yang belum dibalas.',
-        'dismiss' => 'Mengerti',
-        'reorder' => 'Urutkan ulang',
     ],
     'review' => [
         'rating' => 'Rating :rating dari 5',

@@ -66,7 +66,6 @@ return [
         'empty_description' => 'Zodra iemand op je posts reageert, verschijnen ze hier.',
         'empty_all_title' => 'Nog geen gepubliceerde posts',
         'empty_all_description' => 'Posts die je op je kanalen publiceert, verschijnen hier.',
-        'reorder' => 'Zet posts met de nieuwste onbeantwoorde opmerkingen bovenaan.',
         'show_all' => 'Alle posts tonen, ook zonder opmerkingen',
         'show_commented' => 'Alleen posts met opmerkingen tonen',
         'no_comments' => 'Nog geen opmerkingen',
@@ -80,7 +79,6 @@ return [
         'all_answered' => '{1} Je hebt de reactie op deze post beantwoord|[0,*] Je hebt alle :count reacties op deze post beantwoord',
         'includes_replies' => 'Inclusief antwoorden via :network',
         'open_post' => 'Post openen op :network',
-        'new_available' => 'Nieuwe opmerkingen',
         'new_divider' => 'Nieuwe opmerkingen',
         'post_failed' => 'Dit bericht kon niet worden geopend. Probeer het opnieuw.',
         'no_comments_title' => 'Deze post heeft nog geen opmerkingen',
@@ -158,10 +156,6 @@ return [
         'try_again' => 'Opnieuw proberen',
         'not_now' => 'Niet nu',
     ],
-    'new_activity' => [
-        'mentions' => 'Nieuwe vermeldingen',
-        'messages' => 'Nieuwe berichten',
-    ],
     'counter' => [
         'bytes' => ':length/:max bytes',
     ],
@@ -208,12 +202,6 @@ return [
         'reviews_title' => 'We letten op nieuwe reviews',
         'reviews_description' => 'We laten het je weten als iemand je bedrijf op Google beoordeelt.',
         'reviews_how_description' => 'Bij het koppelen van een bedrijfsprofiel halen we de reviews van de laatste :days dagen op. Daarna verschijnen nieuwe zodra ze geplaatst worden.',
-    ],
-    'hint' => [
-        'title' => 'Je posts herschikken',
-        'description' => 'Nieuwe opmerkingen verschuiven de lijst niet terwijl je werkt. Herschik hem om posts met de nieuwste onbeantwoorde opmerkingen bovenaan te zetten.',
-        'dismiss' => 'Begrepen',
-        'reorder' => 'Herschikken',
     ],
     'review' => [
         'rating' => ':rating van de 5 sterren',

@@ -66,7 +66,6 @@ return [
         'empty_description' => 'When people comment on your posts, the posts show up here.',
         'empty_all_title' => 'No published posts yet',
         'empty_all_description' => 'Posts you publish on your channels show up here.',
-        'reorder' => 'Bring posts with the newest unanswered comments to the top.',
         'show_all' => 'Show all posts, including those with no comments',
         'show_commented' => 'Show only posts with comments',
         'no_comments' => 'No comments yet',
@@ -80,7 +79,6 @@ return [
         'all_answered' => "{1} You've replied to the comment on this post|[0,*] You've replied to all :count comments for this post",
         'includes_replies' => 'Includes replies via :network',
         'open_post' => 'Open post on :network',
-        'new_available' => 'New comments available',
         'new_divider' => 'New comments',
         'post_failed' => 'Couldn\'t open this post. Try again.',
         'no_comments_title' => 'No comments on this post yet',
@@ -158,10 +156,6 @@ return [
         'try_again' => 'Try again',
         'not_now' => 'Not now',
     ],
-    'new_activity' => [
-        'mentions' => 'New mentions available',
-        'messages' => 'New messages available',
-    ],
     'counter' => [
         'bytes' => ':length/:max bytes',
     ],
@@ -208,12 +202,6 @@ return [
         'reviews_title' => 'We\'re listening for new reviews',
         'reviews_description' => 'We\'ll let you know when someone reviews your business on Google.',
         'reviews_how_description' => 'When you connect a Business Profile, we bring in the reviews from its last :days days. After that, new reviews show up as people post them.',
-    ],
-    'hint' => [
-        'title' => 'Reorder your posts',
-        'description' => "New comments don't move the list while you work. Reorder it to bring posts with the newest unanswered comments to the top.",
-        'dismiss' => 'Got it',
-        'reorder' => 'Reorder list',
     ],
     'review' => [
         'rating' => 'Rated :rating out of 5',

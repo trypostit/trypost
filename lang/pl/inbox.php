@@ -66,7 +66,6 @@ return [
         'empty_description' => 'Gdy ktoś skomentuje Twoje posty, pojawią się tutaj.',
         'empty_all_title' => 'Brak opublikowanych postów',
         'empty_all_description' => 'Tu pojawią się posty opublikowane na Twoich kanałach.',
-        'reorder' => 'Przenieś na górę posty z najnowszymi komentarzami bez odpowiedzi.',
         'show_all' => 'Pokaż wszystkie posty, także bez komentarzy',
         'show_commented' => 'Pokaż tylko posty z komentarzami',
         'no_comments' => 'Brak komentarzy',
@@ -80,7 +79,6 @@ return [
         'all_answered' => '{1} Komentarz pod tym postem ma już odpowiedź|[0,*] Wszystkie komentarze pod tym postem (:count) mają już odpowiedź',
         'includes_replies' => 'Z odpowiedziami przez :network',
         'open_post' => 'Otwórz post w :network',
-        'new_available' => 'Nowe komentarze',
         'new_divider' => 'Nowe komentarze',
         'post_failed' => 'Nie udało się otworzyć tego posta. Spróbuj ponownie.',
         'no_comments_title' => 'Ten post nie ma jeszcze komentarzy',
@@ -158,10 +156,6 @@ return [
         'try_again' => 'Spróbuj ponownie',
         'not_now' => 'Nie teraz',
     ],
-    'new_activity' => [
-        'mentions' => 'Nowe wzmianki',
-        'messages' => 'Nowe wiadomości',
-    ],
     'counter' => [
         'bytes' => ':length/:max bajtów',
     ],
@@ -208,12 +202,6 @@ return [
         'reviews_title' => 'Czekamy na nowe opinie',
         'reviews_description' => 'Damy znać, gdy ktoś wystawi opinię Twojej firmie w Google.',
         'reviews_how_description' => 'Po połączeniu Profilu Firmy pobieramy opinie z ostatnich :days dni. Potem nowe pojawiają się na bieżąco.',
-    ],
-    'hint' => [
-        'title' => 'Zmień kolejność postów',
-        'description' => 'Nowe komentarze nie przesuwają listy podczas pracy. Zmień kolejność, aby przenieść na górę posty z najnowszymi komentarzami bez odpowiedzi.',
-        'dismiss' => 'Rozumiem',
-        'reorder' => 'Zmień kolejność',
     ],
     'review' => [
         'rating' => 'Ocena :rating na 5',

@@ -235,25 +235,7 @@ test('a connected channel without comments shows the listening state inside the 
     $page->assertMissing('@inbox-caught-up')->assertNoJavaScriptErrors();
 });
 
-test('the reorder hint shows once and Got it hides it for good', function () {
-    $second = InboxConversation::factory()->create(['social_account_id' => $this->conversation->social_account_id, 'workspace_id' => $this->conversation->workspace_id]);
-    InboxMessage::factory()->for($second, 'conversation')->create();
-    RecountInboxConversation::execute($second);
-
-    $page = visit(route('app.inbox.index'));
-
-    waitFor($page, '@inbox-reorder-hint');
-    $page->click('@inbox-reorder-hint-dismiss');
-    waitForGone($page, '@inbox-reorder-hint');
-    expect($this->user->fresh()->inbox_reorder_hint_seen_at)->not->toBeNull();
-
-    $page = visit(route('app.inbox.index'));
-    waitFor($page, "@inbox-post-card-{$second->id}");
-    $page->assertMissing('@inbox-reorder-hint')->assertNoJavaScriptErrors();
-});
-
-test('the reorder button reads the posts again and brings new comments to the top', function () {
-    $this->user->forceFill(['inbox_reorder_hint_seen_at' => now()])->save();
+test('a new comment brings its post to the top of a newest-first list on its own, keeping the pages scrolled to', function () {
     $this->conversation->update(['last_message_at' => now()->subHour()]);
     $second = InboxConversation::factory()->create(['social_account_id' => $this->conversation->social_account_id, 'workspace_id' => $this->conversation->workspace_id]);
     InboxMessage::factory()->for($second, 'conversation')->create(['platform_created_at' => now()->subDays(2)]);
@@ -262,28 +244,21 @@ test('the reorder button reads the posts again and brings new comments to the to
         InboxConversation::factory()->create(['social_account_id' => $this->conversation->social_account_id, 'workspace_id' => $this->conversation->workspace_id, 'last_message_at' => now()->subDays(3)]);
     }
 
-    $page = visit(route('app.inbox.index'));
+    $page = visit(route('app.inbox.index', ['sort' => 'newest']));
 
     waitFor($page, "@inbox-post-item:first-child @inbox-post-card-{$this->conversation->id}");
-    $page->assertMissing('@inbox-reorder-menu');
+    watchMatches($page, '@inbox-post-item', 'posts');
+    $loaded = elementsMap($page, '@inbox-post-item', 'element.dataset.testid');
 
     InboxMessage::factory()->for($second, 'conversation')->create(['platform_created_at' => now()]);
     RecountInboxConversation::execute($second);
+    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $second->id, 'kind' => 'comment', 'channel_id' => $second->social_account_id]);
 
-    onElement($page, '@inbox-post-items-scroller', 'element.scrollTop = element.scrollHeight');
-    watchMatches($page, '@inbox-reorder-loading', 'reorderSpinner');
-    waitForState($page, '@inbox-post-items-scroller', 'element.scrollTop > 0');
-
-    waitForState($page, '@inbox-reorder', inViewport());
-    $page->click('@inbox-reorder');
-
-    waitForWatched($page, 'reorderSpinner', 'seen.most > 0');
     waitFor($page, "@inbox-post-item:first-child @inbox-post-card-{$second->id}");
-    waitForState($page, '@inbox-reorder', '!element.disabled');
-    waitForState($page, '@inbox-post-items-scroller', 'element.scrollTop === 0');
-    $page->assertMissing('@inbox-reorder-menu')
-        ->assertScript("new URLSearchParams(location.search).has('sort')", false)
+    $page->assertCount('@inbox-post-item', count($loaded))
+        ->assertScript("new URLSearchParams(location.search).has('live_conversation')", false)
         ->assertNoJavaScriptErrors();
+    expect(watchedMatches($page, 'posts')['fewest'])->toBe(count($loaded));
 });
 
 test('the posts column buttons explain themselves above them, inside the viewport', function (int $width) {
@@ -296,7 +271,7 @@ test('the posts column buttons explain themselves above them, inside the viewpor
         $page->click('@inbox-posts-toggle');
     }
 
-    foreach (['@inbox-reorder' => __('inbox.posts.reorder'), '@inbox-all-posts' => __('inbox.posts.show_all')] as $button => $label) {
+    foreach (['@inbox-all-posts' => __('inbox.posts.show_all')] as $button => $label) {
         waitForState($page, $button, inViewport());
         $page->hover($button);
         waitForText($page, '@inbox-tooltip:not([data-state="closed"])', $label);

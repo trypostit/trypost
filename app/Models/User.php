@@ -156,7 +156,6 @@ class User extends Authenticatable implements HasLocalePreference, MustVerifyEma
             'blocked_at' => 'datetime',
             'password' => 'hashed',
             'two_factor_confirmed_at' => 'datetime',
-            'inbox_reorder_hint_seen_at' => 'datetime',
             'persona' => Persona::class,
             'goals' => 'array',
             'previous_software' => PreviousSoftware::class,

@@ -2113,8 +2113,7 @@ function waitForLayout(mixed $page, string $first, string $second, string $expre
 }
 
 /**
- * A second post with one open comment in the same workspace, with the
- * reorder hint already seen so it does not cover the post list.
+ * A second post with one open comment in the same workspace.
  */
 function inboxSecondConversation(InboxConversation $conversation, string $subject = 'Second post'): InboxConversation
 {
@@ -2125,8 +2124,6 @@ function inboxSecondConversation(InboxConversation $conversation, string $subjec
     ]);
     InboxMessage::factory()->for($second, 'conversation')->create(['body' => 'Nice one']);
     RecountInboxConversation::execute($second);
-    test()->user->forceFill(['inbox_reorder_hint_seen_at' => now()])->saveQuietly();
-    test()->actingAs(test()->user->fresh());
 
     return $second;
 }

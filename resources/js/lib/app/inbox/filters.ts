@@ -1,6 +1,3 @@
-import { router } from '@inertiajs/vue3';
-
-import { INBOX_NAVIGATION_SCROLL_KEYS, INBOX_PAGE_KEYS } from '@/lib/app/inbox/reload';
 import { blank, filled } from '@/lib/helpers';
 import { inbox as channelInboxIndex } from '@/routes/app/channels';
 import { list as channelInboxList } from '@/routes/app/channels/inbox';
@@ -186,7 +183,7 @@ const appliedFilters = (view: InboxView, filters: InboxFilters): InboxFilters =>
     return { ...filters, posts: 'commented' };
 };
 
-const viewBaseUrl = (view: InboxView, filters: InboxFilters): string => {
+export const filterVisitUrl = (view: InboxView, filters: InboxFilters): string => {
     if (showsPostView(view, filters)) {
         return postViewUrl(filters);
     }
@@ -194,18 +191,5 @@ const viewBaseUrl = (view: InboxView, filters: InboxFilters): string => {
     return listViewUrl(filters);
 };
 
-export const applyInboxFilters = (
-    view: InboxView,
-    filters: InboxFilters,
-): void => {
-    router.get(
-        viewBaseUrl(view, filters),
-        inboxQuery(appliedFilters(view, filters)),
-        {
-            preserveState: true,
-            preserveScroll: true,
-            only: INBOX_PAGE_KEYS,
-            reset: INBOX_NAVIGATION_SCROLL_KEYS,
-        },
-    );
-};
+export const filterVisitQuery = (view: InboxView, filters: InboxFilters): Record<string, string | string[]> =>
+    inboxQuery(appliedFilters(view, filters));
