@@ -125,7 +125,7 @@ test('a failed DM cannot be retried after the window', function () {
     $message->forceFill(['delivery_status' => DeliveryStatus::Failed, 'delivery_error' => DeliveryError::ReplyFailed])->save();
     $this->travelTo(inboxTime('10:00:01', 1));
 
-    expect(fn () => RetryInboxReply::execute($message))->toThrow(ValidationException::class);
+    expect(fn () => RetryInboxReply::execute($message, $this->user))->toThrow(ValidationException::class);
 });
 
 test('an echo that lands first is merged', function () {

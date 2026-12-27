@@ -56,7 +56,7 @@ class RetryInboxReplyTool extends Tool
         }
 
         try {
-            $retried = RetryInboxReply::execute($message);
+            $retried = RetryInboxReply::execute($message, $request->user());
         } catch (ValidationException $exception) {
             return Response::error((string) collect($exception->errors())->flatten()->first());
         }

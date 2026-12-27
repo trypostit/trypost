@@ -24,7 +24,7 @@ class InboxReplyController extends Controller
 
     public function retry(RetryInboxReplyRequest $request, InboxMessage $message): RedirectResponse
     {
-        RetryInboxReply::execute($message);
+        RetryInboxReply::execute($message, $request->user());
 
         return back();
     }

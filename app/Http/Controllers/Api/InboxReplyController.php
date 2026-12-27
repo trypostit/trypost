@@ -26,6 +26,6 @@ class InboxReplyController extends Controller
 
     public function retry(RetryInboxReplyRequest $request, InboxMessage $message): InboxMessageResource
     {
-        return new InboxMessageResource(RetryInboxReply::execute($message));
+        return new InboxMessageResource(RetryInboxReply::execute($message, $request->user()));
     }
 }

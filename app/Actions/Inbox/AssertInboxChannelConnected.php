@@ -14,13 +14,13 @@ class AssertInboxChannelConnected
     /**
      * @throws ValidationException
      */
-    public static function execute(SocialAccount $account, User $user): void
+    public static function execute(SocialAccount $account, User $user, string $field = 'text'): void
     {
         if ($account->status === Status::Connected) {
             return;
         }
 
-        throw ValidationException::withMessages(['text' => self::refusal($account, $user)]);
+        throw ValidationException::withMessages([$field => self::refusal($account, $user)]);
     }
 
     private static function refusal(SocialAccount $account, User $user): string

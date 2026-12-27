@@ -227,7 +227,7 @@ test('a reply that never reached X is refunded and can be retried', function (in
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 
     $reachesX = true;
-    RetryInboxReply::execute($reply);
+    RetryInboxReply::execute($reply, $this->user);
 
     $charges = walletCharges();
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Sent)
@@ -254,7 +254,7 @@ test('an unanswered reply keeps its charge and cannot be retried for free', func
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
         ->and(InboxMessageResource::make($reply)->resolve(HttpRequest::create('/'))['can_retry'])->toBeFalse()
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
-    expect(fn () => RetryInboxReply::execute($reply))
+    expect(fn () => RetryInboxReply::execute($reply, $this->user))
         ->toThrow(ValidationException::class, __('inbox.errors.unconfirmed_retry', ['network' => 'X']));
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed);
 })->with([
@@ -340,7 +340,7 @@ test('a direct message that times out keeps its charge and cannot be retried for
         ->and(walletRefunds())->toBeEmpty()
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
-    expect(fn () => RetryInboxReply::execute($message))
+    expect(fn () => RetryInboxReply::execute($message, $this->user))
         ->toThrow(ValidationException::class, __('inbox.errors.unconfirmed_retry', ['network' => 'X']));
 });
 
@@ -456,12 +456,12 @@ test('a reply failed for balance is retried only once the balance covers it', fu
     setWalletBalanceThroughLedger($this->wallet, 0);
     (new SendInboxReply($reply->id))->handle();
 
-    expect(fn () => RetryInboxReply::execute($reply->fresh()))
+    expect(fn () => RetryInboxReply::execute($reply->fresh(), $this->user))
         ->toThrow(ValidationException::class, __('inbox.errors.insufficient_balance'));
     expect($reply->fresh()->delivery_error)->toBe(DeliveryError::InsufficientBalance);
 
     fundWalletThroughLedger($this->wallet, 15_000);
-    RetryInboxReply::execute($reply->fresh());
+    RetryInboxReply::execute($reply->fresh(), $this->user);
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Sent)
         ->and(walletCharges()->sole()->amount_micros)->toBe(-15_000)
@@ -517,7 +517,7 @@ test('a direct message that never reached X is refunded and its retry pays a sec
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000);
 
     $reachesX = true;
-    RetryInboxReply::execute($message);
+    RetryInboxReply::execute($message, $this->user);
 
     $charges = walletCharges();
     expect($message->fresh()->delivery_status)->toBe(DeliveryStatus::Sent)
@@ -570,7 +570,7 @@ test('a write x limits is refunded and sending it later pays a new attempt', fun
         ->and(walletRefunds()->sole()->amount_micros)->toBe(15_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000);
 
-    RetryInboxReply::execute($reply);
+    RetryInboxReply::execute($reply, $this->user);
 
     $charges = walletCharges();
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Sent)
@@ -585,7 +585,7 @@ test('a failed reply is not retried once the inbox is off', function (): void {
     $reply = ReplyToInboxMessage::execute($this->parent, $this->user, 'Thanks!')->fresh();
     $this->account->forceFill(['x_inbox_enabled_at' => null])->save();
 
-    expect(fn () => RetryInboxReply::execute($reply))
+    expect(fn () => RetryInboxReply::execute($reply, $this->user))
         ->toThrow(ValidationException::class, __('inbox.errors.inbox_off'));
 
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
@@ -601,7 +601,7 @@ test('a failed direct message with a link is retried at the direct message price
     $message = SendInboxDirectMessage::execute($this->directMessages, $this->user, 'See https://trypost.it')->fresh();
     setWalletBalanceThroughLedger($this->wallet, 15_000);
 
-    RetryInboxReply::execute($message);
+    RetryInboxReply::execute($message, $this->user);
 
     expect($message->fresh()->delivery_status)->toBe(DeliveryStatus::Sent)
         ->and(walletCharges()->pluck('operation')->unique()->all())->toBe([Operation::XDmCreate])
@@ -732,7 +732,7 @@ test('a send whose worker died after it went out is unconfirmed and cannot be re
     expect($message->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($message->delivery_error)->toBe(DeliveryError::Unconfirmed)
         ->and($message->canRetry())->toBeFalse()
-        ->and(fn () => RetryInboxReply::execute($message))->toThrow(ValidationException::class)
+        ->and(fn () => RetryInboxReply::execute($message, $this->user))->toThrow(ValidationException::class)
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 })->with([
@@ -749,7 +749,7 @@ test('a retry clears the attempt of the send before it, so a worker dying before
         ->and($message->fresh()->delivery_attempted_at)->not->toBeNull();
 
     Queue::fake([SendInboxReply::class, CheckWalletBalance::class]);
-    RetryInboxReply::execute($message->fresh());
+    RetryInboxReply::execute($message->fresh(), $this->user);
 
     expect($message->fresh()->delivery_attempted_at)->toBeNull();
 

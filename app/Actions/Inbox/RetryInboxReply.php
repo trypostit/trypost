@@ -8,19 +8,22 @@ use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Jobs\Inbox\SendInboxReply;
 use App\Models\InboxMessage;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 class RetryInboxReply
 {
-    public static function execute(InboxMessage $failed): InboxMessage
+    public static function execute(InboxMessage $failed, User $user): InboxMessage
     {
-        $retried = DB::transaction(function () use ($failed): InboxMessage {
+        $retried = DB::transaction(function () use ($failed, $user): InboxMessage {
             $message = InboxMessage::query()->lockForUpdate()->findOrFail($failed->id);
 
             if (! $message->canRetry()) {
                 throw ValidationException::withMessages(['message' => self::refusal($message)]);
             }
+
+            AssertInboxChannelConnected::execute($message->socialAccount, $user, 'message');
 
             AssertXInboxWrite::execute($message->socialAccount, $message->conversation, $message->body, 'message');
 

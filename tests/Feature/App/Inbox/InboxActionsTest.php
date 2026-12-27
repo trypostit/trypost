@@ -254,7 +254,7 @@ test('retrying a failed reply sends the same row again', function () {
         'delivery_error' => DeliveryError::ReplyFailed,
     ]);
 
-    $retried = RetryInboxReply::execute($failed);
+    $retried = RetryInboxReply::execute($failed, $this->user);
 
     expect($retried->id)->toBe($failed->id)
         ->and($failed->fresh()->delivery_status)->toBe(DeliveryStatus::Sending)
@@ -271,7 +271,7 @@ test('only a failed reply can be retried', function (string $state) {
         'sent' => InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create(['parent_id' => $this->comment->id]),
     };
 
-    expect(fn () => RetryInboxReply::execute($message))->toThrow(ValidationException::class);
+    expect(fn () => RetryInboxReply::execute($message, $this->user))->toThrow(ValidationException::class);
     Queue::assertNothingPushed();
 })->with(['inbound', 'sending', 'sent']);
 
