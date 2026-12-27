@@ -8,7 +8,7 @@ use App\Mcp\Tools\SavedReply\CreateSavedReplyTool;
 use App\Mcp\Tools\SavedReply\DeleteSavedReplyTool;
 use App\Mcp\Tools\SavedReply\ListSavedRepliesTool;
 use App\Mcp\Tools\SavedReply\UpdateSavedReplyTool;
-use App\Models\WorkspaceSavedReply;
+use App\Models\SavedReply;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
@@ -24,7 +24,7 @@ test('a saved reply created on the web, the api and mcp is stored the same way',
     $this->withHeaders(parityApi($this->token))->postJson(route('api.saved-replies.store'), $payload)->assertCreated();
     TryPostServer::actingAs($this->user)->tool(CreateSavedReplyTool::class, $payload)->assertOk();
 
-    expect(WorkspaceSavedReply::query()->get()->map->only(['name', 'content'])->all())->toBe([$payload, $payload, $payload]);
+    expect(SavedReply::query()->get()->map->only(['name', 'content'])->all())->toBe([$payload, $payload, $payload]);
 });
 
 test('the web, api and mcp refuse the same payloads with the same message', function (array $payload, string $field) {
@@ -33,7 +33,7 @@ test('the web, api and mcp refuse the same payloads with the same message', func
     $api = $this->withHeaders(parityApi($this->token))->postJson(route('api.saved-replies.store'), $payload)->assertUnprocessable()->json("errors.{$field}.0");
     TryPostServer::actingAs($this->user)->tool(CreateSavedReplyTool::class, $payload)->assertHasErrors([$web]);
 
-    expect($api)->toBe($web)->and(WorkspaceSavedReply::query()->count())->toBe(0);
+    expect($api)->toBe($web)->and(SavedReply::query()->count())->toBe(0);
 })->with([
     'missing name' => [['name' => '', 'content' => 'x'], 'name'],
     'name over 100' => [['name' => str_repeat('a', 101), 'content' => 'x'], 'name'],
@@ -42,7 +42,7 @@ test('the web, api and mcp refuse the same payloads with the same message', func
 ]);
 
 test('updating and deleting through the web, api and mcp give the same result', function () {
-    [$web, $api, $mcp] = WorkspaceSavedReply::factory()->count(3)->create(['workspace_id' => $this->workspace->id])->all();
+    [$web, $api, $mcp] = SavedReply::factory()->count(3)->create(['workspace_id' => $this->workspace->id])->all();
     $payload = ['name' => 'Renamed', 'content' => 'New text'];
 
     $this->actingAs($this->user)->put(route('app.saved-replies.update', $web), $payload)->assertRedirect();
@@ -57,13 +57,13 @@ test('updating and deleting through the web, api and mcp give the same result', 
     $this->withHeaders(parityApi($this->token))->deleteJson(route('api.saved-replies.destroy', $api))->assertNoContent();
     TryPostServer::actingAs($this->user)->tool(DeleteSavedReplyTool::class, ['saved_reply_id' => $mcp->id])->assertOk();
 
-    expect(WorkspaceSavedReply::query()->count())->toBe(0);
+    expect(SavedReply::query()->count())->toBe(0);
 });
 
 test('the web, api and mcp lists share one query, order, search and page size', function () {
     config()->set('app.pagination.default', 2);
-    WorkspaceSavedReply::factory()->count(3)->create(['workspace_id' => $this->workspace->id, 'name' => 'Shipping', 'created_at' => now()->startOfSecond()]);
-    WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Other', 'content' => 'Nothing']);
+    SavedReply::factory()->count(3)->create(['workspace_id' => $this->workspace->id, 'name' => 'Shipping', 'created_at' => now()->startOfSecond()]);
+    SavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Other', 'content' => 'Nothing']);
     $expected = ListSavedReplies::execute($this->workspace, 'shipping')->limit(2)->pluck('id')->all();
 
     $web = $this->actingAs($this->user)->get(route('app.saved-replies.index', ['search' => 'shipping']));
@@ -88,7 +88,7 @@ test('a search longer than 255 characters is refused on the web, api and mcp', f
 });
 
 test('a saved reply of another workspace is not found on the web, api and mcp', function () {
-    $foreign = WorkspaceSavedReply::factory()->create();
+    $foreign = SavedReply::factory()->create();
 
     $this->actingAs($this->user)->putJson(route('app.saved-replies.update', $foreign), ['name' => 'X', 'content' => 'Y'])->assertNotFound();
     auth()->forgetGuards();

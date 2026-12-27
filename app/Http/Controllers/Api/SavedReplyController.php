@@ -13,7 +13,7 @@ use App\Http\Requests\Api\SavedReply\ListSavedRepliesRequest;
 use App\Http\Requests\Api\SavedReply\StoreSavedReplyRequest;
 use App\Http\Requests\Api\SavedReply\UpdateSavedReplyRequest;
 use App\Http\Resources\Api\SavedReplyResource;
-use App\Models\WorkspaceSavedReply;
+use App\Models\SavedReply;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 use Illuminate\Http\Response as HttpResponse;
@@ -40,12 +40,12 @@ class SavedReplyController extends Controller
             ->setStatusCode(Response::HTTP_CREATED);
     }
 
-    public function update(UpdateSavedReplyRequest $request, WorkspaceSavedReply $savedReply): SavedReplyResource
+    public function update(UpdateSavedReplyRequest $request, SavedReply $savedReply): SavedReplyResource
     {
         return new SavedReplyResource(UpdateSavedReply::execute($savedReply, $request->validated()));
     }
 
-    public function destroy(DestroySavedReplyRequest $request, WorkspaceSavedReply $savedReply): HttpResponse
+    public function destroy(DestroySavedReplyRequest $request, SavedReply $savedReply): HttpResponse
     {
         DeleteSavedReply::execute($savedReply);
 

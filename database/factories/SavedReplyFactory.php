@@ -4,14 +4,14 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Models\SavedReply;
 use App\Models\Workspace;
-use App\Models\WorkspaceSavedReply;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
- * @extends Factory<WorkspaceSavedReply>
+ * @extends Factory<SavedReply>
  */
-class WorkspaceSavedReplyFactory extends Factory
+class SavedReplyFactory extends Factory
 {
     /**
      * Define the model's default state.

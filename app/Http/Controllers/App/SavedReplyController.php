@@ -13,7 +13,7 @@ use App\Http\Requests\App\SavedReply\ListSavedRepliesRequest;
 use App\Http\Requests\App\SavedReply\StoreSavedReplyRequest;
 use App\Http\Requests\App\SavedReply\UpdateSavedReplyRequest;
 use App\Http\Resources\Api\SavedReplyResource;
-use App\Models\WorkspaceSavedReply;
+use App\Models\SavedReply;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Inertia\Inertia;
@@ -51,7 +51,7 @@ class SavedReplyController extends Controller
         return back();
     }
 
-    public function update(UpdateSavedReplyRequest $request, WorkspaceSavedReply $savedReply): RedirectResponse|JsonResponse
+    public function update(UpdateSavedReplyRequest $request, SavedReply $savedReply): RedirectResponse|JsonResponse
     {
         $savedReply = UpdateSavedReply::execute($savedReply, $request->validated());
 
@@ -62,7 +62,7 @@ class SavedReplyController extends Controller
         return back();
     }
 
-    public function destroy(DestroySavedReplyRequest $request, WorkspaceSavedReply $savedReply): RedirectResponse
+    public function destroy(DestroySavedReplyRequest $request, SavedReply $savedReply): RedirectResponse
     {
         DeleteSavedReply::execute($savedReply);
 

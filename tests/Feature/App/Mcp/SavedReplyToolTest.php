@@ -7,9 +7,9 @@ use App\Mcp\Tools\SavedReply\CreateSavedReplyTool;
 use App\Mcp\Tools\SavedReply\DeleteSavedReplyTool;
 use App\Mcp\Tools\SavedReply\ListSavedRepliesTool;
 use App\Mcp\Tools\SavedReply\UpdateSavedReplyTool;
+use App\Models\SavedReply;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Models\WorkspaceSavedReply;
 use Illuminate\Testing\Fluent\AssertableJson;
 
 beforeEach(function () {
@@ -23,8 +23,8 @@ beforeEach(function () {
 
 test('list saved replies with search and pagination', function () {
     config()->set('app.pagination.default', 1);
-    WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Refunds', 'content' => 'A week.']);
-    $match = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thank you!']);
+    SavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Refunds', 'content' => 'A week.']);
+    $match = SavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thank you!']);
 
     TryPostServer::actingAs($this->user)->tool(ListSavedRepliesTool::class, ['search' => 'thank'])
         ->assertOk()
@@ -42,7 +42,7 @@ test('list saved replies with search and pagination', function () {
 test('create, update and delete a saved reply', function () {
     TryPostServer::actingAs($this->user)->tool(CreateSavedReplyTool::class, ['name' => 'Thanks', 'content' => 'Thanks, {first_name}!'])->assertOk();
 
-    $savedReply = WorkspaceSavedReply::query()->sole();
+    $savedReply = SavedReply::query()->sole();
     expect($savedReply->only(['name', 'content']))->toBe(['name' => 'Thanks', 'content' => 'Thanks, {first_name}!']);
 
     TryPostServer::actingAs($this->user)->tool(UpdateSavedReplyTool::class, ['saved_reply_id' => $savedReply->id, 'name' => 'Renamed', 'content' => 'New'])->assertOk();
@@ -56,11 +56,11 @@ test('create refuses a name over 100 and a content over 1000 characters', functi
     TryPostServer::actingAs($this->user)->tool(CreateSavedReplyTool::class, ['name' => str_repeat('a', 101), 'content' => 'x'])->assertHasErrors();
     TryPostServer::actingAs($this->user)->tool(CreateSavedReplyTool::class, ['name' => 'Ok', 'content' => str_repeat('a', 1001)])->assertHasErrors();
 
-    expect(WorkspaceSavedReply::query()->count())->toBe(0);
+    expect(SavedReply::query()->count())->toBe(0);
 });
 
 test('a saved reply of another workspace is not found', function () {
-    $foreign = WorkspaceSavedReply::factory()->create();
+    $foreign = SavedReply::factory()->create();
 
     TryPostServer::actingAs($this->user)->tool(UpdateSavedReplyTool::class, ['saved_reply_id' => $foreign->id, 'name' => 'X', 'content' => 'Y'])->assertHasErrors(['Saved reply not found.']);
     TryPostServer::actingAs($this->user)->tool(DeleteSavedReplyTool::class, ['saved_reply_id' => $foreign->id])->assertHasErrors(['Saved reply not found.']);
@@ -74,7 +74,7 @@ test('a member who needs approval is refused', function () {
     TryPostServer::actingAs($member)->tool(ListSavedRepliesTool::class)->assertHasErrors();
     TryPostServer::actingAs($member)->tool(CreateSavedReplyTool::class, ['name' => 'X', 'content' => 'Y'])->assertHasErrors();
 
-    expect(WorkspaceSavedReply::query()->count())->toBe(0);
+    expect(SavedReply::query()->count())->toBe(0);
 });
 
 test('no tool registers while the inbox is off', function () {

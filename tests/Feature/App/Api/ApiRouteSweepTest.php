@@ -15,12 +15,12 @@ use App\Models\Media;
 use App\Models\Post;
 use App\Models\PostNote;
 use App\Models\Repurpose;
+use App\Models\SavedReply;
 use App\Models\SocialAccount;
 use App\Models\Webhook;
 use App\Models\WebhookLog;
 use App\Models\Workspace;
 use App\Models\WorkspaceLabel;
-use App\Models\WorkspaceSavedReply;
 use App\Models\WorkspaceSignature;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Routing\Route as RoutingRoute;
@@ -99,7 +99,7 @@ function apiSweepRecords(Workspace $workspace): array
         'pinterest' => $pinterest,
         'freeSlot' => $slots[1]->toIso8601ZuluString(),
         'signature' => WorkspaceSignature::factory()->create(['workspace_id' => $workspace->id]),
-        'savedReply' => WorkspaceSavedReply::factory()->create(['workspace_id' => $workspace->id]),
+        'savedReply' => SavedReply::factory()->create(['workspace_id' => $workspace->id]),
         'label' => WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id]),
         'ideaStage' => IdeaStage::factory()->create(['workspace_id' => $workspace->id]),
         'idea' => Idea::factory()->create(['workspace_id' => $workspace->id]),

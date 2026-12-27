@@ -119,13 +119,13 @@ use App\Models\Media;
 use App\Models\Post;
 use App\Models\PostNote;
 use App\Models\Repurpose;
+use App\Models\SavedReply;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Webhook;
 use App\Models\WebhookLog;
 use App\Models\Workspace;
 use App\Models\WorkspaceLabel;
-use App\Models\WorkspaceSavedReply;
 use App\Models\WorkspaceSignature;
 use App\Services\Http\SafeHttpFetcher;
 use App\Services\WebhookService;
@@ -232,7 +232,7 @@ function mcpAuthParityFixture(Workspace $workspace, User $owner, ?User $actor = 
         'ideaStageIds' => $workspace->ideaStages()->pluck('id')->all(),
         'label' => WorkspaceLabel::factory()->create(['workspace_id' => $workspace->id]),
         'signature' => WorkspaceSignature::factory()->create(['workspace_id' => $workspace->id]),
-        'savedReply' => WorkspaceSavedReply::factory()->create(['workspace_id' => $workspace->id]),
+        'savedReply' => SavedReply::factory()->create(['workspace_id' => $workspace->id]),
         'discord' => SocialAccount::factory()->discord()->create(['workspace_id' => $workspace->id, 'platform_user_id' => (string) Str::uuid()]),
         'pinterest' => SocialAccount::factory()->pinterest()->create(['workspace_id' => $workspace->id, 'platform_user_id' => (string) Str::uuid()]),
         'instagramFacebook' => SocialAccount::factory()->instagram()->create(['workspace_id' => $workspace->id, 'platform' => Platform::InstagramFacebook, 'platform_user_id' => (string) Str::uuid()]),
@@ -483,7 +483,7 @@ function mcpAuthParitySnapshot(array $fixture): array
         ->put('posts', Post::query()->where('workspace_id', $fixture['linkedin']->workspace_id)->count())
         ->put('media', Media::query()->where('workspace_id', $fixture['linkedin']->workspace_id)->count())
         ->put('inbox_messages', InboxMessage::query()->whereHas('conversation', fn (Builder $conversations) => $conversations->where('workspace_id', $fixture['linkedin']->workspace_id))->count())
-        ->put('saved_replies', WorkspaceSavedReply::query()->where('workspace_id', $fixture['linkedin']->workspace_id)->count())
+        ->put('saved_replies', SavedReply::query()->where('workspace_id', $fixture['linkedin']->workspace_id)->count())
         ->all();
 }
 

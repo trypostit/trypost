@@ -7,8 +7,8 @@ namespace App\Mcp\Tools\SavedReply;
 use App\Actions\SavedReply\DeleteSavedReply;
 use App\Mcp\Concerns\AuthorizesMcpTool;
 use App\Mcp\Concerns\RegistersWithInbox;
+use App\Models\SavedReply;
 use App\Models\Workspace;
-use App\Models\WorkspaceSavedReply;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -38,7 +38,7 @@ class DeleteSavedReplyTool extends Tool
 
         $validated = $request->validate(['saved_reply_id' => ['required', 'string', 'uuid']]);
 
-        $savedReply = WorkspaceSavedReply::query()
+        $savedReply = SavedReply::query()
             ->where('workspace_id', $workspace->id)
             ->find(data_get($validated, 'saved_reply_id'));
 

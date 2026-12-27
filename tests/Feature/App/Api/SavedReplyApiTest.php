@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Models\WorkspaceSavedReply;
+use App\Models\SavedReply;
 
 beforeEach(function () {
     switchInbox(true);
@@ -11,9 +11,9 @@ beforeEach(function () {
 });
 
 test('list saved replies newest first', function () {
-    $older = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id, 'created_at' => now()->subDay()]);
-    $newer = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id]);
-    WorkspaceSavedReply::factory()->create();
+    $older = SavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id, 'created_at' => now()->subDay()]);
+    $newer = SavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id]);
+    SavedReply::factory()->create();
 
     $this->withHeaders($this->headers)->getJson(route('api.saved-replies.index'))
         ->assertOk()
@@ -24,8 +24,8 @@ test('list saved replies newest first', function () {
 });
 
 test('search saved replies by name or content', function () {
-    WorkspaceSavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id, 'name' => 'Refunds', 'content' => 'We refund in a week.']);
-    $match = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id, 'name' => 'Thanks', 'content' => 'Thank you for the kind words!']);
+    SavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id, 'name' => 'Refunds', 'content' => 'We refund in a week.']);
+    $match = SavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id, 'name' => 'Thanks', 'content' => 'Thank you for the kind words!']);
 
     $this->withHeaders($this->headers)->getJson(route('api.saved-replies.index', ['search' => 'kind words']))
         ->assertOk()
@@ -49,7 +49,7 @@ test('create rejects a name over 100 and a content over 1000 characters', functi
 });
 
 test('update a saved reply', function () {
-    $savedReply = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id]);
+    $savedReply = SavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id]);
 
     $this->withHeaders($this->headers)->putJson(route('api.saved-replies.update', $savedReply), ['name' => 'Renamed', 'content' => 'New'])
         ->assertOk()
@@ -57,7 +57,7 @@ test('update a saved reply', function () {
 });
 
 test('delete a saved reply', function () {
-    $savedReply = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id]);
+    $savedReply = SavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id]);
 
     $this->withHeaders($this->headers)->deleteJson(route('api.saved-replies.destroy', $savedReply))->assertNoContent();
 
@@ -65,7 +65,7 @@ test('delete a saved reply', function () {
 });
 
 test('a saved reply of another workspace is not found', function () {
-    $foreign = WorkspaceSavedReply::factory()->create();
+    $foreign = SavedReply::factory()->create();
 
     $this->withHeaders($this->headers)->putJson(route('api.saved-replies.update', $foreign), ['name' => 'X', 'content' => 'Y'])->assertNotFound();
     $this->withHeaders($this->headers)->deleteJson(route('api.saved-replies.destroy', $foreign))->assertNotFound();
@@ -75,12 +75,12 @@ test('a saved reply of another workspace is not found', function () {
 
 test('the saved replies api does not exist while the inbox is off', function () {
     switchInbox(false);
-    $savedReply = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id]);
+    $savedReply = SavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id]);
 
     $this->withHeaders($this->headers)->getJson(route('api.saved-replies.index'))->assertNotFound();
     $this->withHeaders($this->headers)->postJson(route('api.saved-replies.store'), ['name' => 'X', 'content' => 'Y'])->assertNotFound();
     $this->withHeaders($this->headers)->putJson(route('api.saved-replies.update', $savedReply), ['name' => 'X', 'content' => 'Y'])->assertNotFound();
     $this->withHeaders($this->headers)->deleteJson(route('api.saved-replies.destroy', $savedReply))->assertNotFound();
 
-    expect(WorkspaceSavedReply::query()->count())->toBe(1);
+    expect(SavedReply::query()->count())->toBe(1);
 });

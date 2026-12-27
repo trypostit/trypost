@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Observers;
 
 use App\Http\Resources\App\InboxSavedRepliesResource;
-use App\Models\WorkspaceSavedReply;
+use App\Models\SavedReply;
 
 /**
  * Bumps the workspace's saved replies version whenever one is saved or
@@ -14,12 +14,12 @@ use App\Models\WorkspaceSavedReply;
  */
 class SavedReplyVersionObserver
 {
-    public function saved(WorkspaceSavedReply $savedReply): void
+    public function saved(SavedReply $savedReply): void
     {
         InboxSavedRepliesResource::bumpVersion($savedReply->workspace_id);
     }
 
-    public function deleted(WorkspaceSavedReply $savedReply): void
+    public function deleted(SavedReply $savedReply): void
     {
         InboxSavedRepliesResource::bumpVersion($savedReply->workspace_id);
     }

@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Resources\App;
 
 use App\Actions\SavedReply\ListSavedReplies;
+use App\Models\SavedReply;
 use App\Models\Workspace;
-use App\Models\WorkspaceSavedReply;
 use App\Support\Inertia\LazilyKeyedOnceProp;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Cache;
@@ -32,7 +32,7 @@ class InboxSavedRepliesResource
     {
         return ListSavedReplies::execute($workspace)
             ->get(['id', 'name', 'content', 'created_at'])
-            ->map(fn (WorkspaceSavedReply $savedReply): array => $savedReply->only(['id', 'name', 'content']))
+            ->map(fn (SavedReply $savedReply): array => $savedReply->only(['id', 'name', 'content']))
             ->values()
             ->all();
     }

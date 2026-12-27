@@ -94,7 +94,7 @@ class Workspace extends Model
 
     public function savedReplies(): HasMany
     {
-        return $this->hasMany(WorkspaceSavedReply::class);
+        return $this->hasMany(SavedReply::class);
     }
 
     public function labels(): HasMany

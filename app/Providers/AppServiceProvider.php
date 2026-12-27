@@ -36,6 +36,7 @@ use App\Models\RepurposeItem;
 use App\Models\RssFeed;
 use App\Models\RssFeedCollection;
 use App\Models\RssFeedItem;
+use App\Models\SavedReply;
 use App\Models\SocialAccount;
 use App\Models\Subscription;
 use App\Models\SubscriptionItem;
@@ -46,7 +47,6 @@ use App\Models\Webhook;
 use App\Models\WebhookLog;
 use App\Models\Workspace;
 use App\Models\WorkspaceLabel;
-use App\Models\WorkspaceSavedReply;
 use App\Models\WorkspaceSignature;
 use App\Models\XBilledResource;
 use App\Services\Inbox\InboxSyncBudget;
@@ -203,7 +203,7 @@ class AppServiceProvider extends ServiceProvider
             'webhookLog' => WebhookLog::class,
             'workspace' => Workspace::class,
             'workspaceLabel' => WorkspaceLabel::class,
-            'workspaceSavedReply' => WorkspaceSavedReply::class,
+            'savedReply' => SavedReply::class,
             'workspaceSignature' => WorkspaceSignature::class,
             'xBilledResource' => XBilledResource::class,
         ]);

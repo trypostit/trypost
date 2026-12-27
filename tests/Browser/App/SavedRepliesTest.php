@@ -7,10 +7,10 @@ use App\Actions\Inbox\UpsertInboxMessage;
 use App\Enums\Inbox\MessageDirection;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
+use App\Models\SavedReply;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Models\WorkspaceSavedReply;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function () {
@@ -93,12 +93,12 @@ test('the settings page starts empty and creates, searches, edits and deletes sa
     waitForGone($page, '@saved-reply-dialog');
     $page->assertMissing('@saved-reply-dialog');
 
-    $thanks = WorkspaceSavedReply::query()->sole();
+    $thanks = SavedReply::query()->sole();
     expect($thanks->content)->toBe('Thanks, {first_name}');
     waitForState($page, "@saved-reply-row-{$thanks->id}", inViewport());
     $page->assertSeeIn("@saved-reply-row-{$thanks->id}", 'Thanks, {first_name}');
 
-    $refunds = WorkspaceSavedReply::factory()->create(['workspace_id' => $thanks->workspace_id, 'name' => 'Refunds', 'content' => 'Refunds take a week.']);
+    $refunds = SavedReply::factory()->create(['workspace_id' => $thanks->workspace_id, 'name' => 'Refunds', 'content' => 'Refunds take a week.']);
     $page->navigate(route('app.saved-replies.index'));
     waitForState($page, "@saved-reply-row-{$refunds->id}", inViewport());
 
@@ -168,8 +168,8 @@ test('the settings sidebar lists saved replies only for members who can reply in
 
 test('the comment reply box inserts a saved reply at the caret with the commenter filled in', function (int $width, int $height) {
     [$user, $conversation] = savedRepliesCommentInbox();
-    $thanks = WorkspaceSavedReply::factory()->create(['workspace_id' => $conversation->workspace_id, 'name' => 'Thanks', 'content' => 'Thanks {first_name} ({name}, @{username})!', 'created_at' => now()]);
-    $refunds = WorkspaceSavedReply::factory()->create(['workspace_id' => $conversation->workspace_id, 'name' => 'Refunds', 'content' => 'Refunds take a week.', 'created_at' => now()->subMinute()]);
+    $thanks = SavedReply::factory()->create(['workspace_id' => $conversation->workspace_id, 'name' => 'Thanks', 'content' => 'Thanks {first_name} ({name}, @{username})!', 'created_at' => now()]);
+    $refunds = SavedReply::factory()->create(['workspace_id' => $conversation->workspace_id, 'name' => 'Refunds', 'content' => 'Refunds take a week.', 'created_at' => now()->subMinute()]);
     connectAiTo($user);
     $this->actingAs($user);
 
@@ -208,7 +208,7 @@ test('the comment reply box inserts a saved reply at the caret with the commente
     $caret = mb_strlen("{$mention}{$inserted}");
     waitForState($page, '@inbox-reply-input', "document.activeElement === element && element.selectionStart === {$caret}");
     expect(savedRepliesOutboundCount())->toBe(0)
-        ->and(WorkspaceSavedReply::query()->find($thanks->id)->content)->toBe('Thanks {first_name} ({name}, @{username})!');
+        ->and(SavedReply::query()->find($thanks->id)->content)->toBe('Thanks {first_name} ({name}, @{username})!');
     $page->assertNoJavaScriptErrors();
 })->with([
     'desktop' => [1280, 800],
@@ -217,7 +217,7 @@ test('the comment reply box inserts a saved reply at the caret with the commente
 
 test('Enter on a saved reply inserts it without sending, and Escape closes the picker', function () {
     [$user, $conversation] = savedRepliesCommentInbox();
-    $thanks = WorkspaceSavedReply::factory()->create(['workspace_id' => $conversation->workspace_id, 'name' => 'Thanks', 'content' => 'Thanks {first_name}!']);
+    $thanks = SavedReply::factory()->create(['workspace_id' => $conversation->workspace_id, 'name' => 'Thanks', 'content' => 'Thanks {first_name}!']);
     connectAiTo($user);
     $this->actingAs($user);
 
@@ -264,7 +264,7 @@ test('the picker starts empty, creates a saved reply inline and links to setting
     $page->click('@submit-inbox-reply-saved-replies-form');
 
     waitForState($page, '[data-testid^="inbox-reply-saved-replies-item-"]', inViewport());
-    $created = WorkspaceSavedReply::query()->sole();
+    $created = SavedReply::query()->sole();
     expect($created->only(['name', 'content']))->toBe(['name' => 'Welcome', 'content' => 'Welcome, {first_name}!']);
 
     waitForState($page, "@inbox-reply-saved-replies-item-{$created->id}", inViewport());
@@ -304,7 +304,7 @@ test('a saved reply created in the picker and deleted in settings is gone from t
     waitForState($page, '@submit-inbox-reply-saved-replies-form', '!element.disabled && '.inViewport());
     $page->click('@submit-inbox-reply-saved-replies-form');
     waitForState($page, '[data-testid^="inbox-reply-saved-replies-item-"]', inViewport());
-    $created = WorkspaceSavedReply::query()->sole();
+    $created = SavedReply::query()->sole();
 
     waitForState($page, '@inbox-reply-saved-replies-settings', inViewport());
     $page->click('@inbox-reply-saved-replies-settings');
@@ -330,7 +330,7 @@ test('the direct message composer inserts a saved reply with the participant fil
         'scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_insights', 'instagram_business_manage_comments', 'instagram_business_manage_messages'],
     ]);
     UpsertInboxMessage::execute($account, inboxDirectIncoming('m1', at: now()->subHour()));
-    $thanks = WorkspaceSavedReply::factory()->create(['workspace_id' => $account->workspace_id, 'name' => 'Thanks', 'content' => 'Hi {first_name}, thanks for writing!']);
+    $thanks = SavedReply::factory()->create(['workspace_id' => $account->workspace_id, 'name' => 'Thanks', 'content' => 'Hi {first_name}, thanks for writing!']);
     $user = $account->workspace->owner;
     $user->update(['current_workspace_id' => $account->workspace_id]);
     connectAiTo($user->fresh());
@@ -412,5 +412,5 @@ test('a saved reply the picker could not save says so and stays on the form', fu
     waitForState($page, '@inbox-reply-saved-replies-form-name', "element.value === 'Welcome'");
     waitForState($page, '@submit-inbox-reply-saved-replies-form', '!element.disabled');
     $page->assertMissing('[data-testid^="inbox-reply-saved-replies-item-"]')->assertNoJavaScriptErrors();
-    expect(WorkspaceSavedReply::query()->exists())->toBeFalse();
+    expect(SavedReply::query()->exists())->toBeFalse();
 });

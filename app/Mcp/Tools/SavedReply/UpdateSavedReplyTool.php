@@ -8,8 +8,8 @@ use App\Actions\SavedReply\UpdateSavedReply;
 use App\Http\Resources\Api\SavedReplyResource;
 use App\Mcp\Concerns\AuthorizesMcpTool;
 use App\Mcp\Concerns\RegistersWithInbox;
+use App\Models\SavedReply;
 use App\Models\Workspace;
-use App\Models\WorkspaceSavedReply;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
@@ -37,7 +37,7 @@ class UpdateSavedReplyTool extends Tool
             return $workspace;
         }
 
-        $savedReply = WorkspaceSavedReply::query()
+        $savedReply = SavedReply::query()
             ->where('workspace_id', $workspace->id)
             ->find(data_get($request->validate(['saved_reply_id' => ['required', 'string', 'uuid']]), 'saved_reply_id'));
 

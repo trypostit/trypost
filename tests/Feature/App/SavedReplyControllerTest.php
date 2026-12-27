@@ -3,9 +3,9 @@
 declare(strict_types=1);
 
 use App\Http\Resources\App\InboxSavedRepliesResource;
+use App\Models\SavedReply;
 use App\Models\User;
 use App\Models\Workspace;
-use App\Models\WorkspaceSavedReply;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
@@ -17,9 +17,9 @@ beforeEach(function () {
 });
 
 test('the index lists the workspace saved replies newest first', function () {
-    $older = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'created_at' => now()->subDay()]);
-    $newer = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
-    WorkspaceSavedReply::factory()->create();
+    $older = SavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'created_at' => now()->subDay()]);
+    $newer = SavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
+    SavedReply::factory()->create();
 
     $this->actingAs($this->user)->get(route('app.saved-replies.index'))
         ->assertOk()
@@ -33,7 +33,7 @@ test('the index lists the workspace saved replies newest first', function () {
 });
 
 test('the index merges the next page of saved replies by id', function () {
-    WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
+    SavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $page = $this->actingAs($this->user)->get(route('app.saved-replies.index'))->viewData('page');
 
@@ -44,16 +44,16 @@ test('the first-use state comes from the database, not the search', function () 
     $this->actingAs($this->user)->get(route('app.saved-replies.index'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('hasData', false)->has('savedReplies.data', 0));
 
-    WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thank you!']);
+    SavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thank you!']);
 
     $this->actingAs($this->user)->get(route('app.saved-replies.index', ['search' => 'nothing matches']))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('hasData', true)->has('savedReplies.data', 0)->where('filters.search', 'nothing matches'));
 });
 
 test('the search matches the name or the content', function () {
-    $byName = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Shipping times', 'content' => 'We ship in 2 days.']);
-    $byContent = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Refunds', 'content' => 'Refunds take a week, shipping excluded.']);
-    WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thank you!']);
+    $byName = SavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Shipping times', 'content' => 'We ship in 2 days.']);
+    $byContent = SavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Refunds', 'content' => 'Refunds take a week, shipping excluded.']);
+    SavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thank you!']);
 
     $this->actingAs($this->user)->get(route('app.saved-replies.index', ['search' => 'SHIPPING']))
         ->assertInertia(fn (AssertableInertia $page) => $page
@@ -63,7 +63,7 @@ test('the search matches the name or the content', function () {
 
 test('the index paginates with the app page size', function () {
     config()->set('app.pagination.default', 2);
-    WorkspaceSavedReply::factory()->count(3)->create(['workspace_id' => $this->workspace->id]);
+    SavedReply::factory()->count(3)->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)->get(route('app.saved-replies.index'))
         ->assertInertia(fn (AssertableInertia $page) => $page->has('savedReplies.data', 2));
@@ -76,7 +76,7 @@ test('a saved reply is created and the page is reloaded without a flash', functi
         ->assertRedirect(route('app.saved-replies.index'))
         ->assertSessionMissing('flash.banner');
 
-    $this->assertDatabaseHas('workspace_saved_replies', ['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thanks, {first_name}!']);
+    $this->assertDatabaseHas('saved_replies', ['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thanks, {first_name}!']);
 });
 
 test('the inbox picker creates a saved reply over JSON', function () {
@@ -89,7 +89,7 @@ test('the inbox picker creates a saved reply over JSON', function () {
 });
 
 test('a saved reply is updated', function () {
-    $savedReply = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
+    $savedReply = SavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)
         ->put(route('app.saved-replies.update', $savedReply), ['name' => 'Renamed', 'content' => 'New text'])
@@ -99,7 +99,7 @@ test('a saved reply is updated', function () {
 });
 
 test('a saved reply is deleted', function () {
-    $savedReply = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
+    $savedReply = SavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)->delete(route('app.saved-replies.destroy', $savedReply))->assertRedirect();
 
@@ -112,7 +112,7 @@ test('the name and content are required and limited to 100 and 1000 characters',
         ->assertUnprocessable()
         ->assertJsonValidationErrors($field);
 
-    expect(WorkspaceSavedReply::query()->count())->toBe(0);
+    expect(SavedReply::query()->count())->toBe(0);
 })->with([
     'missing name' => [['name' => ''], 'name'],
     'long name' => [['name' => str_repeat('a', 101)], 'name'],
@@ -127,7 +127,7 @@ test('the limits count characters, so 100 and 1000 emoji still fit', function ()
 });
 
 test('a saved reply of another workspace is not found', function () {
-    $foreign = WorkspaceSavedReply::factory()->create();
+    $foreign = SavedReply::factory()->create();
 
     $this->actingAs($this->user)->putJson(route('app.saved-replies.update', $foreign), ['name' => 'X', 'content' => 'Y'])->assertNotFound();
     $this->actingAs($this->user)->delete(route('app.saved-replies.destroy', $foreign))->assertNotFound();
@@ -137,14 +137,14 @@ test('a saved reply of another workspace is not found', function () {
 
 test('a member who needs approval cannot see or manage saved replies', function () {
     $member = workspaceMember($this->workspace, 'approval');
-    $savedReply = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
+    $savedReply = SavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($member)->get(route('app.saved-replies.index'))->assertForbidden();
     $this->actingAs($member)->postJson(route('app.saved-replies.store'), ['name' => 'X', 'content' => 'Y'])->assertForbidden();
     $this->actingAs($member)->putJson(route('app.saved-replies.update', $savedReply), ['name' => 'X', 'content' => 'Y'])->assertForbidden();
     $this->actingAs($member)->delete(route('app.saved-replies.destroy', $savedReply))->assertForbidden();
 
-    expect(WorkspaceSavedReply::query()->count())->toBe(1);
+    expect(SavedReply::query()->count())->toBe(1);
 });
 
 test('a member who publishes directly manages saved replies', function () {
@@ -156,19 +156,19 @@ test('a member who publishes directly manages saved replies', function () {
 
 test('saved replies do not exist while the inbox is off', function () {
     switchInbox(false);
-    $savedReply = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
+    $savedReply = SavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->user)->get(route('app.saved-replies.index'))->assertNotFound();
     $this->actingAs($this->user)->postJson(route('app.saved-replies.store'), ['name' => 'X', 'content' => 'Y'])->assertNotFound();
     $this->actingAs($this->user)->putJson(route('app.saved-replies.update', $savedReply), ['name' => 'X', 'content' => 'Y'])->assertNotFound();
     $this->actingAs($this->user)->delete(route('app.saved-replies.destroy', $savedReply))->assertNotFound();
 
-    expect(WorkspaceSavedReply::query()->count())->toBe(1);
+    expect(SavedReply::query()->count())->toBe(1);
 });
 
 test('the inbox page carries the saved replies as a once prop for members who can reply', function () {
-    $savedReply = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thanks, {first_name}!']);
-    WorkspaceSavedReply::factory()->create();
+    $savedReply = SavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thanks, {first_name}!']);
+    SavedReply::factory()->create();
 
     $this->actingAs($this->user->fresh())->get(route('app.inbox.list.index'))
         ->assertOk()
@@ -184,7 +184,7 @@ test('the inbox page carries the saved replies as a once prop for members who ca
 test('the saved replies once prop key changes on every create, update and delete', function () {
     $keys = [InboxSavedRepliesResource::key($this->workspace)];
 
-    $savedReply = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
+    $savedReply = SavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
     $keys[] = InboxSavedRepliesResource::key($this->workspace);
 
     $savedReply->update(['name' => 'Renamed']);
@@ -198,7 +198,7 @@ test('the saved replies once prop key changes on every create, update and delete
 
 test('two edits of a saved reply within one second each change its workspace key and no other', function () {
     $this->freezeSecond();
-    $savedReply = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
+    $savedReply = SavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
     $other = Workspace::factory()->create();
     $otherKey = InboxSavedRepliesResource::key($other);
     $keys = [InboxSavedRepliesResource::key($this->workspace)];
