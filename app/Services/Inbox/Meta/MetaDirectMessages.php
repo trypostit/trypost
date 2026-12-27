@@ -15,7 +15,6 @@ use App\Dto\Inbox\MetaMessagingEndpoint;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
-use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Inbox\DirectMessagesUnavailableException;
 use App\Exceptions\Inbox\ReplyWindowClosedException;
@@ -58,12 +57,6 @@ class MetaDirectMessages
 
     private const int STANDARD_WINDOW_HOURS = 24;
 
-    private const int INSTAGRAM_TEXT_BYTES = 1000;
-
-    private const int MESSENGER_TEXT_CHARACTERS = 2000;
-
-    private Platform $platform = Platform::Instagram;
-
     /**
      * Reads conversation pages newest first and, inside them, each message on
      * its own. The budget is checked before every conversation and every
@@ -73,7 +66,6 @@ class MetaDirectMessages
      */
     public function poll(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
-        $this->platform = $account->platform;
         $endpoint = MetaMessagingEndpoint::for($account);
         $place = MetaDirectMessagesCursor::from($cursor, $since);
         $stopAt = $place->watermark;
@@ -87,7 +79,7 @@ class MetaDirectMessages
 
         for ($page = 0; $page < self::CONVERSATION_PAGES; $page++) {
             $body = $this->graphGet($account, "{$endpoint->graphApi}/{$endpoint->node}/conversations", [
-                'platform' => $endpoint->platform,
+                'platform' => $endpoint->platform->value,
                 'fields' => 'id,updated_time,participants',
                 'after' => $after,
             ]);
@@ -252,7 +244,6 @@ class MetaDirectMessages
     /** @param  array<string, mixed>  $event */
     public function parseEvent(SocialAccount $account, array $event): ?IncomingMessage
     {
-        $this->platform = $account->platform;
         $message = data_get($event, 'message');
 
         if (! is_array($message) || blank(data_get($message, 'mid'))) {
@@ -323,7 +314,6 @@ class MetaDirectMessages
 
     public function send(SocialAccount $account, InboxConversation $conversation, string $text): SentMessage
     {
-        $this->platform = $account->platform;
         $endpoint = MetaMessagingEndpoint::for($account);
 
         $body = $this->graphPost($account, "{$endpoint->graphApi}/{$endpoint->node}/messages", [
@@ -352,9 +342,7 @@ class MetaDirectMessages
 
     public function limit(SocialAccount $account): MessageLimit
     {
-        return MetaMessagingEndpoint::for($account)->platform === 'instagram'
-            ? new MessageLimit(self::INSTAGRAM_TEXT_BYTES, ReplyLengthUnit::Bytes)
-            : new MessageLimit(self::MESSENGER_TEXT_CHARACTERS, ReplyLengthUnit::Characters);
+        return MetaMessagingEndpoint::for($account)->platform->textLimit();
     }
 
     public function windowEndsAt(?CarbonImmutable $lastInboundAt): ?CarbonImmutable
@@ -393,7 +381,7 @@ class MetaDirectMessages
 
         try {
             $profile = $this->graphGet($account, "{$endpoint->graphApi}/{$participantId}", [
-                'fields' => $endpoint->platform === 'instagram' ? 'name,username,profile_pic' : 'name,profile_pic',
+                'fields' => $endpoint->platform->profileFields(),
             ]);
         } catch (TokenExpiredException $exception) {
             throw $exception;
@@ -427,7 +415,7 @@ class MetaDirectMessages
     {
         try {
             $conversations = $this->graphGet($account, "{$endpoint->graphApi}/{$endpoint->node}/conversations", [
-                'platform' => $endpoint->platform,
+                'platform' => $endpoint->platform->value,
                 'user_id' => $participantId,
                 'fields' => 'participants',
             ]);
@@ -452,7 +440,7 @@ class MetaDirectMessages
      *
      * @see https://developers.facebook.com/docs/messenger-platform/error-codes
      */
-    protected function graphException(Response $response): SocialPublishException
+    protected function graphException(SocialAccount $account, Response $response): SocialPublishException
     {
         if (GraphError::isMessagesAccessDisabled($response)) {
             throw new DirectMessagesUnavailableException((string) data_get($response->json(), 'error.message'));
@@ -462,8 +450,10 @@ class MetaDirectMessages
             throw ReplyWindowClosedException::withMessages(['text' => (string) data_get($response->json(), 'error.message')]);
         }
 
-        return $this->platform === Platform::Facebook
-            ? FacebookPublishException::fromApiResponse($response)
-            : InstagramPublishException::fromApiResponse($response);
+        if ($account->platform === Platform::Facebook) {
+            return FacebookPublishException::fromApiResponse($response);
+        }
+
+        return InstagramPublishException::fromApiResponse($response);
     }
 }

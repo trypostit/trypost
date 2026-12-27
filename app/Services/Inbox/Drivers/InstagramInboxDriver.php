@@ -421,7 +421,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
         return true;
     }
 
-    protected function graphException(Response $response): SocialPublishException
+    protected function graphException(SocialAccount $account, Response $response): SocialPublishException
     {
         return InstagramPublishException::fromApiResponse($response);
     }

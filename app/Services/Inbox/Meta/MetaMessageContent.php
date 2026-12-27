@@ -32,14 +32,9 @@ class MetaMessageContent
 
     private const array WEBHOOK_FILE_TYPES = ['audio', 'file'];
 
-    /**
-     * Graph refuses the whole Messenger message read (#230, asking for
-     * instagram_manage_messages) when it asks for `reactions`, which only an
-     * Instagram message has; Messenger reactions arrive by webhook.
-     */
     public static function nodeFields(MetaMessagingEndpoint $endpoint): string
     {
-        if ($endpoint->platform === 'messenger') {
+        if (! $endpoint->platform->readsReactions()) {
             return self::NODE_FIELDS;
         }
 

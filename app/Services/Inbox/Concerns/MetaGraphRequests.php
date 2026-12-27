@@ -20,7 +20,7 @@ trait MetaGraphRequests
 {
     use InboxHttpClient;
 
-    abstract protected function graphException(Response $response): SocialPublishException;
+    abstract protected function graphException(SocialAccount $account, Response $response): SocialPublishException;
 
     /**
      * @param  array<string, mixed>  $query
@@ -30,7 +30,7 @@ trait MetaGraphRequests
     {
         $parameters = $this->withToken($account, $query);
 
-        return $this->graphResult($this->reach(fn (): Response => $this->socialHttp()->get($url, $parameters)));
+        return $this->graphResult($account, $this->reach(fn (): Response => $this->socialHttp()->get($url, $parameters)));
     }
 
     /**
@@ -41,7 +41,7 @@ trait MetaGraphRequests
     {
         $parameters = $this->withToken($account, $form);
 
-        return $this->graphResult($this->reach(fn (): Response => $this->socialHttp()->asForm()->post($url, $parameters)));
+        return $this->graphResult($account, $this->reach(fn (): Response => $this->socialHttp()->asForm()->post($url, $parameters)));
     }
 
     /** @return array<string, mixed> */
@@ -49,7 +49,7 @@ trait MetaGraphRequests
     {
         $parameters = $this->withToken($account, []);
 
-        return $this->graphResult($this->reach(fn (): Response => $this->socialHttp()->withQueryParameters($parameters)->delete($url)));
+        return $this->graphResult($account, $this->reach(fn (): Response => $this->socialHttp()->withQueryParameters($parameters)->delete($url)));
     }
 
     /**
@@ -127,7 +127,7 @@ trait MetaGraphRequests
     }
 
     /** @return array<string, mixed> */
-    private function graphResult(Response $response): array
+    private function graphResult(SocialAccount $account, Response $response): array
     {
         if ($response->successful()) {
             return (array) $response->json();
@@ -143,6 +143,6 @@ trait MetaGraphRequests
             throw new PlatformUnavailableException('Meta Graph API is unavailable', $response->status());
         }
 
-        throw $this->graphException($response);
+        throw $this->graphException($account, $response);
     }
 }

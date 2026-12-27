@@ -332,7 +332,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
         return true;
     }
 
-    protected function graphException(Response $response): SocialPublishException
+    protected function graphException(SocialAccount $account, Response $response): SocialPublishException
     {
         return ThreadsPublishException::fromApiResponse($response);
     }

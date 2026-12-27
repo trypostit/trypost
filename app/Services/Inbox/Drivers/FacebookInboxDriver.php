@@ -349,7 +349,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         return true;
     }
 
-    protected function graphException(Response $response): SocialPublishException
+    protected function graphException(SocialAccount $account, Response $response): SocialPublishException
     {
         return FacebookPublishException::fromApiResponse($response);
     }
