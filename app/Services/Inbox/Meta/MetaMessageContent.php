@@ -6,6 +6,7 @@ namespace App\Services\Inbox\Meta;
 
 use App\Dto\Inbox\InboxReaction;
 use App\Dto\Inbox\MetaMessageParts;
+use App\Dto\Inbox\MetaMessagingEndpoint;
 use App\Enums\Inbox\DirectMessageContent;
 use Illuminate\Support\Collection;
 
@@ -22,13 +23,27 @@ use Illuminate\Support\Collection;
  */
 class MetaMessageContent
 {
-    public const string NODE_FIELDS = 'id,created_time,from,to,message,attachments,shares{link,name,description},story,reactions,is_unsupported';
+    private const string NODE_FIELDS = 'id,created_time,from,to,message,attachments,shares{link,name,description},story,is_unsupported';
 
     private const array WEBHOOK_MEDIA_TYPES = ['image' => 'image', 'sticker' => 'image', 'video' => 'video'];
 
     private const array WEBHOOK_POST_TYPES = ['ig_post' => 'image', 'post' => 'image', 'share' => 'image', 'ig_reel' => 'video', 'reel' => 'video'];
 
     private const array WEBHOOK_FILE_TYPES = ['audio', 'file'];
+
+    /**
+     * Graph refuses the whole Messenger message read (#230, asking for
+     * instagram_manage_messages) when it asks for `reactions`, which only an
+     * Instagram message has; Messenger reactions arrive by webhook.
+     */
+    public static function nodeFields(MetaMessagingEndpoint $endpoint): string
+    {
+        if ($endpoint->platform === 'messenger') {
+            return self::NODE_FIELDS;
+        }
+
+        return self::NODE_FIELDS.',reactions';
+    }
 
     /**
      * A message read from the Message node of the Conversations API.
@@ -127,8 +142,6 @@ class MetaMessageContent
     }
 
     /**
-     * Instagram names the emoji `emoji`, Messenger `reaction`.
-     *
      * @param  array<string, mixed>  $detail
      * @return list<array{emoji: string, user_id: string}>
      */
@@ -136,7 +149,7 @@ class MetaMessageContent
     {
         return collect((array) data_get($detail, 'reactions.data', []))
             ->flatMap(fn (mixed $reaction): array => collect((array) data_get($reaction, 'users', []))
-                ->map(fn (mixed $user): array => ['emoji' => (string) (data_get($reaction, 'emoji') ?? data_get($reaction, 'reaction')), 'user_id' => (string) data_get($user, 'id')])
+                ->map(fn (mixed $user): array => ['emoji' => (string) data_get($reaction, 'emoji'), 'user_id' => (string) data_get($user, 'id')])
                 ->all())
             ->filter(fn (array $reaction): bool => filled($reaction['emoji']))
             ->values()

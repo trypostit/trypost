@@ -49,7 +49,7 @@ test('the poll asks each message for what it carries', function () {
     ($this->pollWith)(['message' => 'Hi']);
 
     Http::assertSent(fn (Request $request) => str_contains($request->url(), '/mid-1')
-        && $request['fields'] === 'id,created_time,from,to,message,attachments,shares{link,name,description},story,reactions,is_unsupported');
+        && $request['fields'] === 'id,created_time,from,to,message,attachments,shares{link,name,description},story,is_unsupported,reactions');
 });
 
 test('the poll maps what a message carries', function (array $detail, array $media, ?array $content) {
@@ -116,14 +116,11 @@ test('the poll maps what a message carries', function (array $detail, array $med
     ],
 ]);
 
-test('the poll keeps the reactions a message received, from Instagram and Messenger', function (array $reaction) {
-    $messages = ($this->pollWith)(['message' => 'Hi', 'reactions' => ['data' => [$reaction]]]);
+test('the poll keeps the reactions an Instagram message received', function () {
+    $messages = ($this->pollWith)(['message' => 'Hi', 'reactions' => ['data' => [['users' => [['username' => 'ana.fan', 'id' => '17841400000000001']], 'emoji' => '❤']]]]);
 
     expect(data_get($messages[0]->meta, 'reactions'))->toEqual([['emoji' => '❤', 'user_id' => '17841400000000001']]);
-})->with([
-    'instagram' => [['users' => [['username' => 'ana.fan', 'id' => '17841400000000001']], 'emoji' => '❤']],
-    'messenger' => [['reaction' => '❤', 'users' => [['username' => 'ana.fan', 'id' => '17841400000000001']]]],
-]);
+});
 
 test('the poll skips a message that carries nothing to show', function (array $detail) {
     expect(($this->pollWith)($detail))->toBe([]);

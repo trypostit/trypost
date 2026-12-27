@@ -155,7 +155,7 @@ class MetaDirectMessages
                 return ['messages' => $messages, 'read' => $read, 'complete' => false];
             }
 
-            $detail = $this->graphGet($account, "{$endpoint->graphApi}/{$messageId}", ['fields' => MetaMessageContent::NODE_FIELDS]);
+            $detail = $this->graphGet($account, "{$endpoint->graphApi}/{$messageId}", ['fields' => MetaMessageContent::nodeFields($endpoint)]);
             $read[] = $messageId;
             $hasRead = true;
             $parts = MetaMessageContent::fromNode($detail);

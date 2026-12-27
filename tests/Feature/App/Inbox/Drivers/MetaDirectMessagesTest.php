@@ -176,6 +176,23 @@ test('an Instagram account connected through Facebook talks to its Page', functi
     Http::assertSent(fn (Request $request) => str_contains($request->url(), "{$graph}/page-7/conversations") && $request['platform'] === 'instagram');
 });
 
+test('a Messenger poll reads its messages without the reactions Meta keeps for Instagram', function () {
+    Http::fake(function (Request $request) {
+        return match (true) {
+            str_contains($request->url(), '/page-1/conversations') => Http::response(['data' => [['id' => 't_1', 'updated_time' => '2026-10-16T11:00:00+0000']]]),
+            str_contains($request->url(), '/t_1') => Http::response(['messages' => ['data' => [['id' => 'm_1', 'created_time' => '2026-10-16T11:00:00+0000']]]]),
+            str_contains($request->url(), '/m_1') && str_contains((string) $request['fields'], 'reactions') => Http::response(['error' => ['code' => 230, 'message' => 'Requires instagram_manage_messages permission to manage the object']], 403),
+            str_contains($request->url(), '/m_1') => Http::response(['id' => 'm_1', 'created_time' => '2026-10-16T11:00:00+0000', 'from' => ['id' => 'psid-1', 'name' => 'Ana Fan'], 'to' => ['data' => [['id' => 'page-1']]], 'message' => 'Do you have a free plan?']),
+            default => Http::response(['name' => 'Ana Fan']),
+        };
+    });
+
+    $result = $this->service->poll($this->facebook, null, CarbonImmutable::parse('2026-09-16'));
+
+    expect($result->messages)->toHaveCount(1)
+        ->and($result->messages[0]->body)->toBe('Do you have a free plan?');
+});
+
 test('a profile Meta did not share is asked again next time', function () {
     Http::fake([
         "{$this->igGraph}/me/conversations*" => Http::response(['data' => []]),
