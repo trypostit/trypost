@@ -105,7 +105,7 @@ class ImportInboxConversationPost
 
         if ($collector instanceof FindsPublication) {
             try {
-                return $collector->find($account, $remoteId);
+                return $collector->find($account, $remoteId) ?? throw InboxPostUnavailableException::notTheChannels($remoteId);
             } catch (AnalyticsCollectionException $exception) {
                 throw new InboxPostUnavailableException("The network did not return the post {$remoteId} ({$exception->category}).", previous: $exception);
             }

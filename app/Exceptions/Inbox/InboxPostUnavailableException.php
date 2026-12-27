@@ -25,4 +25,9 @@ class InboxPostUnavailableException extends RuntimeException
     {
         return new self("The post {$remoteId} was removed from TryPost.", dismissed: true);
     }
+
+    public static function notTheChannels(string $remoteId): self
+    {
+        return new self("The post {$remoteId} is not one of the channel's.", dismissed: true);
+    }
 }

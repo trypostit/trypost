@@ -9,8 +9,10 @@ use App\Jobs\Inbox\HandleMetaWebhook;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Jobs\Post\ImportExternalPostMedia;
+use App\Models\AnalyticsPublication;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
+use App\Models\InboxPendingMessage;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\FacebookInboxDriver;
@@ -334,13 +336,26 @@ test('one failing channel does not stop the others', function () {
 test('a comment on a post not imported yet reads that post once with the channel token', function () {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class, ImportExternalPostMedia::class]);
     $account = facebookInboxPage(withPost: false);
-    Http::fake(["{$this->graph}/page-1_post-1*" => Http::response(['id' => 'page-1_post-1', 'message' => 'Our news', 'created_time' => '2026-10-15T10:00:00+0000', 'permalink_url' => 'https://www.facebook.com/page-1/posts/1'])]);
+    Http::fake(["{$this->graph}/page-1_post-1*" => Http::response(['id' => 'page-1_post-1', 'message' => 'Our news', 'created_time' => '2026-10-15T10:00:00+0000', 'permalink_url' => 'https://www.facebook.com/page-1/posts/1', 'from' => ['id' => 'page-1']])]);
 
     HandleMetaWebhook::dispatchSync(metaPayload('facebook-feed-comment'));
 
     expect(InboxMessage::query()->sole()->conversation->post->platform_post_id)->toBe('page-1_post-1');
     Http::assertSentCount(1);
     Http::assertSent(fn (Request $request): bool => $request->hasHeader('Authorization', "Bearer {$account->access_token}"));
+});
+
+test('a comment on a visitor post in the Page feed is dropped without importing that post', function () {
+    Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class, ImportExternalPostMedia::class]);
+    $account = facebookInboxPage(withPost: false);
+    Http::fake(["{$this->graph}/page-1_post-1*" => Http::response(['id' => 'page-1_post-1', 'message' => 'Hi page!', 'created_time' => '2026-10-15T10:00:00+0000', 'from' => ['id' => 'visitor-9']])]);
+
+    HandleMetaWebhook::dispatchSync(metaPayload('facebook-feed-comment'));
+
+    expect(InboxMessage::query()->count())->toBe(0)
+        ->and(AnalyticsPublication::query()->where('social_account_id', $account->id)->count())->toBe(0)
+        ->and(InboxPendingMessage::query()->count())->toBe(0);
+    Http::assertSent(fn (Request $request): bool => str_contains((string) data_get($request->data(), 'fields'), 'from{id}'));
 });
 
 test('an outage on every channel is left to the job retries', function () {

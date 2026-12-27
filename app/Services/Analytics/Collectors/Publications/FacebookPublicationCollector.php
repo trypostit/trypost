@@ -67,9 +67,13 @@ class FacebookPublicationCollector extends AbstractMetaPublicationCollector impl
         $row = (array) $this->get(
             $account,
             config('trypost.platforms.facebook.graph_api')."/{$remoteId}",
-            ['fields' => self::FIELDS],
+            ['fields' => self::FIELDS.',from{id}'],
         )->json();
         $publishedAt = $this->publishedAt(data_get($row, 'created_time'));
+
+        if ((string) data_get($row, 'from.id') !== (string) $account->platform_user_id) {
+            return null;
+        }
 
         return $publishedAt && filled(data_get($row, 'id')) ? $this->publication($account, $row, $publishedAt) : null;
     }

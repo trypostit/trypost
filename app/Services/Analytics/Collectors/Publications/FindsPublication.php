@@ -15,6 +15,10 @@ use App\Models\SocialAccount;
 interface FindsPublication
 {
     /**
+     * Null when the read answered but the id names no publication of the
+     * channel (a visitor's post on a Facebook Page, a row without its time),
+     * which another read would not change.
+     *
      * @throws AnalyticsCollectionException
      */
     public function find(SocialAccount $account, string $remoteId): ?DiscoveredPublication;
