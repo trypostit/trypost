@@ -73,8 +73,9 @@ class SendNotification implements ShouldQueue
     /**
      * An approval request is not sent once its post was approved, rejected or
      * deleted, a decision is not sent once its post was deleted, and an inbox
-     * activity email is not sent once its conversation has nothing open or
-     * its recipient no longer publishes directly in the workspace.
+     * activity email is not sent once its conversation has nothing open, its
+     * account lost the inbox or its recipient no longer publishes directly in
+     * the workspace.
      */
     private function stillAboutItsPost(): bool
     {
@@ -96,10 +97,14 @@ class SendNotification implements ShouldQueue
             ->whereKey($conversationId)
             ->where('open_count', '>', 0)
             ->whereHas('socialAccount', fn (Builder $accounts) => $accounts->whereIn('platform', Platform::inboxValues()))
-            ->with('workspace')
+            ->with('workspace.account')
             ->first();
 
-        return filled($conversation?->workspace) && $this->user->canPublishDirectlyIn($conversation->workspace);
+        if (blank($conversation?->workspace) || ! $conversation->workspace->account->canUseInbox()) {
+            return false;
+        }
+
+        return $this->user->canPublishDirectlyIn($conversation->workspace);
     }
 
     public function failed(Throwable $exception): void

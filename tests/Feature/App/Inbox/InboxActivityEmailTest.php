@@ -224,6 +224,16 @@ test('an activity email is dropped once the inbox is turned off', function () {
     Mail::assertNothingQueued();
 });
 
+test('an activity email is dropped once its account loses the inbox', function () {
+    Mail::fake();
+    inboxActivityComment($this->conversation);
+    defineInboxFlag(false);
+
+    (new SendNotification($this->owner, Type::InboxActivity, new InboxActivity($this->conversation->id, 1, $this->owner)))->handle();
+
+    Mail::assertNothingQueued();
+});
+
 test('a queued activity email whose conversation was deleted is dropped without an error', function () {
     config()->set('mail.default', 'array');
     $mailable = new InboxActivity($this->conversation->id, 1, $this->owner);
