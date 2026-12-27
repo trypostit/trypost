@@ -1051,3 +1051,23 @@ test('the status line counts one comment in the singular', function () {
     waitForText($page, '@inbox-status-line', '0 of 1 comment replied');
     $page->assertNoJavaScriptErrors();
 });
+
+test('switching tab dims the panes until the new tab arrives', function () {
+    $page = visit(route('app.inbox.index'))->resize(1440, 900);
+    waitForText($page, '@inbox-message-body', 'Love it');
+
+    $page->script(<<<'JS'
+        window.__panesWentBusy = false;
+        const panes = document.querySelector('[data-testid="inbox-panes"]');
+        new MutationObserver(() => {
+            if (panes.getAttribute('aria-busy') === 'true') {
+                window.__panesWentBusy = true;
+            }
+        }).observe(panes, { attributes: true });
+    JS);
+    $page->click('@inbox-tab-mentions');
+
+    waitForCondition($page, 'window.__panesWentBusy === true');
+    waitForState($page, '@inbox-panes', "element.getAttribute('aria-busy') === 'false'");
+    $page->assertNoJavaScriptErrors();
+});

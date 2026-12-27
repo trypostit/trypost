@@ -408,11 +408,12 @@ export const reloadListConversation = (conversationId: string): void => {
     });
 };
 
-export const applyInboxFilters = (view: InboxView, filters: InboxFilters): void => {
+export const applyInboxFilters = (view: InboxView, filters: InboxFilters, callbacks: Pick<InboxWriteCallbacks, 'onStart' | 'onFinish'>): void => {
     router.get(filterVisitUrl(view, filters), filterVisitQuery(view, filters), {
         preserveState: true,
         preserveScroll: true,
         only: INBOX_PAGE_KEYS,
         reset: INBOX_NAVIGATION_SCROLL_KEYS,
+        ...callbacks,
     });
 };
