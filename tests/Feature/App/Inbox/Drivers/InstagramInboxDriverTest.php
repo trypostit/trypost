@@ -18,6 +18,7 @@ use App\Services\Inbox\InboxDrivers;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Sleep;
 
 beforeEach(function () {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
@@ -389,4 +390,54 @@ test('poll never reads the comments of a story or of a post older than the windo
     expect(collect($messages)->pluck('platformMessageId')->all())->toBe(['c1'])
         ->and($messages[0]->subject->media)->toBe([['type' => 'image', 'url' => 'https://cdn.example/reel.jpg']]);
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/old/comments') || str_contains($request->url(), '/story/comments'));
+});
+
+test('poll reads at most ten more pages of one comment replies', function () {
+    $page = 0;
+    Http::fake([
+        "{$this->ig}/app-scoped-1/media*" => Http::response(instagramMediaPage()),
+        "{$this->ig}/app-scoped-1/stories*" => Http::response(['data' => []]),
+        "{$this->ig}/18000000000000001/comments*" => Http::response(['data' => [[
+            'id' => 'c1', 'text' => 'Nice', 'timestamp' => now()->subDay()->toIso8601String(), 'from' => ['id' => '9', 'username' => 'fan'],
+            'replies' => ['data' => [], 'paging' => ['cursors' => ['after' => 'replies-0'], 'next' => 'https://graph/replies-next']],
+        ]]]),
+        "{$this->ig}/c1/replies*" => function () use (&$page) {
+            $page++;
+
+            return Http::response([
+                'data' => [['id' => "r{$page}", 'text' => 'Reply', 'timestamp' => now()->subHours(20)->toIso8601String(), 'from' => ['id' => '8', 'username' => 'other']]],
+                'paging' => ['cursors' => ['after' => "replies-{$page}"], 'next' => 'https://graph/replies-next'],
+            ]);
+        },
+    ]);
+
+    $messages = $this->driver->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable())->messages;
+
+    expect($messages)->toHaveCount(11);
+    Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'after') === 'replies-9');
+    Http::assertNotSent(fn (Request $request): bool => data_get($request->data(), 'after') === 'replies-10');
+});
+
+test('a webhook comment without its id or its media is ignored', function (array $overrides) {
+    Http::preventStrayRequests();
+
+    expect($this->driver->webhookEvents($this->account, array_replace(instagramWebhookValue(), $overrides), 1760600000)->messages)->toBe([]);
+})->with([
+    'no comment id' => [['id' => null]],
+    'no media' => [['media' => null]],
+]);
+
+test('a commenter picture Instagram cannot answer for now is asked again next time', function () {
+    $account = SocialAccount::factory()->instagramFacebook()->withInboxScopes()->create(['platform_user_id' => '17841400000000002', 'username' => 'brand', 'token_expires_at' => null, 'meta' => ['page_id' => 'page-1']]);
+    instagramKnownSubject($account);
+    Sleep::fake();
+    Http::fake(["{$this->fb}/17841400000000002*" => Http::sequence()
+        ->push(['error' => ['code' => 2, 'message' => 'Service temporarily unavailable']], 503)
+        ->push(['business_discovery' => ['profile_picture_url' => 'https://cdn.example/fan.jpg', 'id' => '1']])]);
+
+    $first = $this->driver->webhookEvents($account, instagramWebhookValue(), 1760600000)->messages[0];
+    $second = $this->driver->webhookEvents($account, instagramWebhookValue(['id' => '17900000000000002']), 1760600000)->messages[0];
+
+    expect($first->authorAvatarUrl)->toBeNull()
+        ->and($second->authorAvatarUrl)->toBe('https://cdn.example/fan.jpg');
 });
