@@ -90,10 +90,11 @@ test('a channel of another workspace is not found', function () {
     Queue::assertNotPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job): bool => ! $job->backfill);
 });
 
-test('the route is not found while the inbox is off', function () {
+test('the route is refused while no network has the inbox', function () {
+    useInboxFeatureClass();
     switchInbox(false);
 
-    $this->actingAs($this->user)->post(route('app.inbox.channel-sync.store', $this->account), ['kind' => 'comment'])->assertNotFound();
+    $this->actingAs($this->user)->post(route('app.inbox.channel-sync.store', $this->account), ['kind' => 'comment'])->assertForbidden();
 });
 
 test('a member whose posts need approval cannot try again', function () {

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\DB;
 use Laravel\Pennant\Feature;
 
 beforeEach(function () {
+    switchInbox(true);
     Feature::define(Inbox::class);
     config()->set('trypost.self_hosted', false);
     $this->account = Account::factory()->create();
@@ -39,6 +40,15 @@ test('the inbox is on for every account on self-hosted, without storing anything
     config()->set('trypost.self_hosted', true);
 
     expect($this->account->features()->active(Inbox::class))->toBeTrue()
+        ->and(DB::table('feature_flags')->count())->toBe(0);
+});
+
+test('the inbox is off for every account while no network has it, without storing anything', function () {
+    config()->set('trypost.self_hosted', true);
+    switchInbox(false);
+
+    expect($this->account->features()->active(Inbox::class))->toBeFalse()
+        ->and(Feature::active(Inbox::class))->toBeFalse()
         ->and(DB::table('feature_flags')->count())->toBe(0);
 });
 

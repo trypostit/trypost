@@ -244,7 +244,8 @@ test('the api returns the score and refuses a channel of another workspace', fun
         ->assertUnprocessable()
         ->assertJsonValidationErrors('channels.0');
 
+    useInboxFeatureClass();
     switchInbox(false);
 
-    $this->withHeaders(parityApi($token))->getJson(route('api.inbox.score.show'))->assertNotFound();
+    $this->withHeaders(parityApi($token))->getJson(route('api.inbox.score.show'))->assertForbidden();
 });

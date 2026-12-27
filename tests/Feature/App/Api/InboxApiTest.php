@@ -37,8 +37,9 @@ test('list messages', function () {
         ->assertJsonPath('data.0.id', $this->comment->id);
 });
 
-test('every inbox endpoint is a 404 when the module is off', function (string $method, string $name, string $binding, array $payload) {
+test('every inbox endpoint is refused while no network has the inbox', function (string $method, string $name, string $binding, array $payload) {
     Queue::fake([SendOutboundInboxMessage::class]);
+    useInboxFeatureClass();
     switchInbox(false);
     $parameters = match ($binding) {
         'conversation' => [$this->conversation],
@@ -46,7 +47,7 @@ test('every inbox endpoint is a 404 when the module is off', function (string $m
         default => [],
     };
 
-    $this->withHeaders($this->headers)->json($method, route($name, $parameters), $payload, $this->server)->assertNotFound();
+    $this->withHeaders($this->headers)->json($method, route($name, $parameters), $payload, $this->server)->assertForbidden();
     Queue::assertNothingPushed();
 })->with([
     'list conversations' => ['GET', 'api.inbox.conversations.index', '', []],

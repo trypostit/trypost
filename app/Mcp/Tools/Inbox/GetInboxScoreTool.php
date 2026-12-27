@@ -7,9 +7,11 @@ namespace App\Mcp\Tools\Inbox;
 use App\Actions\Inbox\CalculateInboxScore;
 use App\Dto\Inbox\InboxFilters;
 use App\Enums\SocialAccount\Platform;
+use App\Features\Inbox;
 use App\Http\Resources\Api\InboxScoreResource;
+use App\Mcp\Attributes\RequiresFeature;
 use App\Mcp\Concerns\AuthorizesMcpTool;
-use App\Mcp\Concerns\RegistersWithInbox;
+use App\Mcp\Concerns\RegistersWithRequiredFeature;
 use App\Models\Workspace;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\Rule;
@@ -22,6 +24,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
+#[RequiresFeature(Inbox::class)]
 #[IsReadOnly(true)]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
@@ -29,7 +32,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 class GetInboxScoreTool extends Tool
 {
     use AuthorizesMcpTool;
-    use RegistersWithInbox;
+    use RegistersWithRequiredFeature;
 
     public function handle(Request $request): Response|ResponseFactory
     {

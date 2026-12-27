@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\App\Settings;
 
-use App\Features\Inbox;
 use App\Http\Controllers\App\Controller;
 use App\Http\Requests\App\Settings\UpdateNotificationPreferencesRequest;
 use App\Models\NotificationPreference;
@@ -31,7 +30,6 @@ class NotificationPreferenceController extends Controller
 
         return Inertia::render('app/settings/profile/Notifications', [
             'preferences' => $preferences,
-            'showsInboxActivity' => $this->showsInboxActivity(),
         ]);
     }
 
@@ -43,10 +41,5 @@ class NotificationPreferenceController extends Controller
         );
 
         return response()->noContent();
-    }
-
-    private function showsInboxActivity(): bool
-    {
-        return Inbox::isEnabled();
     }
 }

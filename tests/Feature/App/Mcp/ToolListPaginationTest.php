@@ -80,6 +80,7 @@ test('tools/list leaves out the inbox and saved reply tools for an account witho
 });
 
 test('tools/list leaves out the inbox and saved reply tools while no network has the inbox on', function () {
+    useInboxFeatureClass();
     switchInbox(false);
 
     expect(collect(listMcpTools($this)->json('result.tools'))->pluck('name'))

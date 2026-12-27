@@ -8,6 +8,7 @@ import NotificationPreferenceController from '@/actions/App/Http/Controllers/App
 import SettingsSection from '@/components/settings/SettingsSection.vue';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
+import { useFeatureFlag } from '@/composables/app/useFeatureFlag';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 
 type PreferenceField =
@@ -22,8 +23,9 @@ type Preferences = Record<PreferenceField, boolean>;
 
 const props = defineProps<{
     preferences: Preferences;
-    showsInboxActivity: boolean;
 }>();
+
+const inboxEnabled = useFeatureFlag('inbox');
 
 const allFields: PreferenceField[] = [
     'post_published',
@@ -36,7 +38,7 @@ const allFields: PreferenceField[] = [
 
 const isShownField = (field: PreferenceField): boolean => {
     if (field === 'inbox_activity') {
-        return props.showsInboxActivity;
+        return inboxEnabled.value;
     }
 
     return true;

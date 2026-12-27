@@ -73,14 +73,15 @@ test('a saved reply of another workspace is not found', function () {
     expect($foreign->fresh()->trashed())->toBeFalse();
 });
 
-test('the saved replies api does not exist while the inbox is off', function () {
+test('the saved replies api is refused while no network has the inbox', function () {
+    useInboxFeatureClass();
     switchInbox(false);
     $savedReply = SavedReply::factory()->create(['workspace_id' => $this->api['workspace']->id]);
 
-    $this->withHeaders($this->headers)->getJson(route('api.saved-replies.index'))->assertNotFound();
-    $this->withHeaders($this->headers)->postJson(route('api.saved-replies.store'), ['name' => 'X', 'content' => 'Y'])->assertNotFound();
-    $this->withHeaders($this->headers)->putJson(route('api.saved-replies.update', $savedReply), ['name' => 'X', 'content' => 'Y'])->assertNotFound();
-    $this->withHeaders($this->headers)->deleteJson(route('api.saved-replies.destroy', $savedReply))->assertNotFound();
+    $this->withHeaders($this->headers)->getJson(route('api.saved-replies.index'))->assertForbidden();
+    $this->withHeaders($this->headers)->postJson(route('api.saved-replies.store'), ['name' => 'X', 'content' => 'Y'])->assertForbidden();
+    $this->withHeaders($this->headers)->putJson(route('api.saved-replies.update', $savedReply), ['name' => 'X', 'content' => 'Y'])->assertForbidden();
+    $this->withHeaders($this->headers)->deleteJson(route('api.saved-replies.destroy', $savedReply))->assertForbidden();
 
     expect(SavedReply::query()->count())->toBe(1);
 });

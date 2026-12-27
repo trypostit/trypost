@@ -33,6 +33,7 @@ import {
     TooltipTrigger,
 } from '@/components/ui/tooltip';
 import { useActiveChannel } from '@/composables/app/useActiveChannel';
+import { useFeatureFlag } from '@/composables/app/useFeatureFlag';
 import { openPostComposer } from '@/composables/app/useGlobalPostComposer';
 import { useInboxCounts } from '@/composables/app/useInboxCounts';
 import { usePublishView } from '@/composables/app/usePublishView';
@@ -77,6 +78,15 @@ const hoverCardOpen = computed((): false | undefined => {
 const isCurrent = computed(() => isActiveChannel(props.channel.id));
 const hasScheduledPosts = computed(() => props.channel.scheduled_posts_count > 0);
 const { openCountOf } = useInboxCounts();
+const inboxEnabled = useFeatureFlag('inbox');
+
+const showsInbox = computed((): boolean => {
+    if (!inboxEnabled.value) {
+        return false;
+    }
+
+    return props.channel.has_inbox;
+});
 const openInboxCount = computed((): number => openCountOf(props.channel.id));
 const hasOpenInbox = computed(() => openInboxCount.value > 0);
 const lostConnection = computed(() => isConnectionLost(props.channel.status));
@@ -206,7 +216,7 @@ const composePost = (): void => {
                     {{ $t('channels.publish') }}
                 </Link>
                 <Link
-                    v-if="channel.has_inbox"
+                    v-if="showsInbox"
                     :href="inbox.url(channel.id)"
                     :class="channelCardItemClass"
                     :data-testid="`sidebar-channel-${channel.id}-card-inbox`"
@@ -307,7 +317,7 @@ const composePost = (): void => {
                             </Link>
                         </SidebarMenuSubButton>
                     </SidebarMenuSubItem>
-                    <SidebarMenuSubItem v-if="channel.has_inbox">
+                    <SidebarMenuSubItem v-if="showsInbox">
                         <SidebarMenuSubButton
                             as-child
                             :is-active="urlIsActive(inbox.url(channel.id))"

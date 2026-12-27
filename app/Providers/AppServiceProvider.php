@@ -155,6 +155,7 @@ class AppServiceProvider extends ServiceProvider
     protected function configureFeatureFlags(): void
     {
         Feature::useMorphMap();
+        Feature::discover();
         Feature::resolveScopeUsing(fn (): ?Account => Auth::user()?->currentWorkspace?->account);
         EnsureFeaturesAreActive::whenInactive(fn (): never => abort(Response::HTTP_FORBIDDEN, __('common.feature_unavailable')));
     }

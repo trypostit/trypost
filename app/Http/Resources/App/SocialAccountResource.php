@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Resources\App;
 
-use App\Features\Inbox;
 use App\Support\ChannelPermissions;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -37,7 +36,7 @@ class SocialAccountResource extends JsonResource
             'can_toggle_x_analytics' => $request->user()->can('toggleXAnalytics', $this->resource),
             'x_inbox_enabled' => $this->isInboxEnabled(),
             'can_toggle_x_inbox' => $request->user()->can('toggleXInbox', $this->resource),
-            'x_inbox_available' => $this->billsXReads() && $this->platform->isInboxEnabled() && Inbox::isEnabled(),
+            'x_inbox_available' => $this->billsXReads() && $this->platform->isInboxEnabled(),
             'last_used_at' => $this->last_used_at,
             'created_at' => $this->created_at,
         ];

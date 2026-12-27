@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Mcp\Tools\SavedReply;
 
 use App\Actions\SavedReply\CreateSavedReply;
+use App\Features\Inbox;
 use App\Http\Resources\Api\SavedReplyResource;
+use App\Mcp\Attributes\RequiresFeature;
 use App\Mcp\Concerns\AuthorizesMcpTool;
-use App\Mcp\Concerns\RegistersWithInbox;
+use App\Mcp\Concerns\RegistersWithRequiredFeature;
 use App\Models\Workspace;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Laravel\Mcp\Request;
@@ -19,6 +21,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
+#[RequiresFeature(Inbox::class)]
 #[IsReadOnly(false)]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
@@ -26,7 +29,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 class CreateSavedReplyTool extends Tool
 {
     use AuthorizesMcpTool;
-    use RegistersWithInbox;
+    use RegistersWithRequiredFeature;
 
     public function handle(Request $request): Response|ResponseFactory
     {

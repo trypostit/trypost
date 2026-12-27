@@ -100,7 +100,6 @@ use App\Http\Controllers\Auth\XController;
 use App\Http\Controllers\Auth\YouTubeController;
 use App\Http\Middleware\App\EnsureAccountReady;
 use App\Http\Middleware\App\EnsureHasWorkspace;
-use App\Http\Middleware\EnsureInboxEnabled;
 use App\Http\Middleware\EnsureWalletEnabled;
 use App\Support\TemplateLibrary;
 use Illuminate\Support\Facades\Route;
@@ -214,7 +213,7 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
         ->middleware('throttle:60,1')
         ->name('app.discord.mentions');
 
-    Route::middleware([EnsureInboxEnabled::class, EnsureFeaturesAreActive::using(Inbox::class)])->group(function (): void {
+    Route::middleware(EnsureFeaturesAreActive::using(Inbox::class))->group(function (): void {
         Route::get('inbox', [InboxConversationController::class, 'index'])->name('app.inbox.index');
         Route::get('inbox/list', [InboxListController::class, 'index'])->name('app.inbox.list.index');
         Route::get('inbox/conversations/{conversation}', [InboxConversationController::class, 'show'])
@@ -284,7 +283,7 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
         ->whereIn('format', ExportFormat::values())
         ->name('app.channels.insights.download');
     Route::get('channels/{account}/settings', [ChannelController::class, 'settings'])->name('app.channels.settings');
-    Route::middleware([EnsureInboxEnabled::class, EnsureFeaturesAreActive::using(Inbox::class)])->group(function (): void {
+    Route::middleware(EnsureFeaturesAreActive::using(Inbox::class))->group(function (): void {
         Route::get('channels/{account}/inbox', [InboxConversationController::class, 'index'])->name('app.channels.inbox');
         Route::get('channels/{account}/inbox/list', [InboxListController::class, 'index'])->name('app.channels.inbox.list');
         Route::get('channels/{account}/inbox/conversations/{conversation}', [InboxConversationController::class, 'showInChannel'])
@@ -363,7 +362,7 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::put('settings/workspace/signatures/{signature}', [WorkspaceSignatureController::class, 'update'])->name('app.signatures.update');
     Route::delete('settings/workspace/signatures/{signature}', [WorkspaceSignatureController::class, 'destroy'])->name('app.signatures.destroy');
 
-    Route::middleware([EnsureInboxEnabled::class, EnsureFeaturesAreActive::using(Inbox::class)])->group(function (): void {
+    Route::middleware(EnsureFeaturesAreActive::using(Inbox::class))->group(function (): void {
         Route::get('settings/workspace/saved-replies', [SavedReplyController::class, 'index'])->name('app.saved-replies.index');
         Route::post('settings/workspace/saved-replies', [SavedReplyController::class, 'store'])->name('app.saved-replies.store');
         Route::put('settings/workspace/saved-replies/{savedReply}', [SavedReplyController::class, 'update'])->whereUuid('savedReply')->name('app.saved-replies.update');

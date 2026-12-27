@@ -25,6 +25,7 @@ use App\Enums\User\Persona;
 use App\Enums\User\PreviousSoftware;
 use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\TransactionType;
+use App\Features\Inbox;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
 use App\Jobs\Inbox\StoreInboxMediaJob;
@@ -1026,6 +1027,16 @@ function switchInbox(bool $on): void
 function defineInboxFlag(bool $active): void
 {
     Feature::define('inbox', $active);
+    Feature::purge('inbox');
+}
+
+/**
+ * Tests define the flag as always active, which skips the feature class; this
+ * puts the class back, so its install rule (no inbox network, no Inbox) applies.
+ */
+function useInboxFeatureClass(): void
+{
+    Feature::define(Inbox::class);
     Feature::purge('inbox');
 }
 

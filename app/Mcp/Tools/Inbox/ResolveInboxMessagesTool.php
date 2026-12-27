@@ -9,8 +9,10 @@ use App\Dto\Inbox\ResolveTarget;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\ResolveScope;
 use App\Enums\SocialAccount\Platform;
+use App\Features\Inbox;
+use App\Mcp\Attributes\RequiresFeature;
 use App\Mcp\Concerns\AuthorizesMcpTool;
-use App\Mcp\Concerns\RegistersWithInbox;
+use App\Mcp\Concerns\RegistersWithRequiredFeature;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\Workspace;
@@ -25,6 +27,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
+#[RequiresFeature(Inbox::class)]
 #[IsReadOnly(false)]
 #[IsDestructive(true)]
 #[IsOpenWorld(false)]
@@ -32,7 +35,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 class ResolveInboxMessagesTool extends Tool
 {
     use AuthorizesMcpTool;
-    use RegistersWithInbox;
+    use RegistersWithRequiredFeature;
 
     public function handle(Request $request): Response|ResponseFactory
     {

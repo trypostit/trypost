@@ -37,7 +37,6 @@ use App\Http\Controllers\Api\TikTokCreatorInfoController;
 use App\Http\Controllers\Api\UploadController;
 use App\Http\Controllers\Api\WebhookController;
 use App\Http\Controllers\Api\WorkspaceController;
-use App\Http\Middleware\EnsureInboxEnabled;
 use App\Http\Middleware\EnsureWalletEnabled;
 use Illuminate\Support\Facades\Route;
 use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
@@ -109,7 +108,7 @@ Route::middleware(['auth:api', 'workspace.token', 'throttle:api'])->group(functi
     Route::put('/labels/{label}', [LabelController::class, 'update'])->name('api.labels.update');
     Route::delete('/labels/{label}', [LabelController::class, 'destroy'])->name('api.labels.destroy');
 
-    Route::middleware([EnsureInboxEnabled::class, EnsureFeaturesAreActive::using(Inbox::class)])->group(function (): void {
+    Route::middleware(EnsureFeaturesAreActive::using(Inbox::class))->group(function (): void {
         Route::get('/saved-replies', [SavedReplyController::class, 'index'])->name('api.saved-replies.index');
         Route::post('/saved-replies', [SavedReplyController::class, 'store'])->name('api.saved-replies.store');
         Route::put('/saved-replies/{savedReply}', [SavedReplyController::class, 'update'])->whereUuid('savedReply')->name('api.saved-replies.update');

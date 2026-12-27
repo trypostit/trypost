@@ -11,6 +11,7 @@ use App\Models\Post;
 use App\Models\User;
 use App\Models\Workspace;
 use Illuminate\Support\Facades\Mail;
+use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     $this->user = User::factory()->create([]);
@@ -213,14 +214,17 @@ test('the comments and reviews email is on by default and follows its preference
         ->and($this->user->fresh()->wantsEmailFor(Type::InboxActivity))->toBeFalse();
 });
 
-test('the comments and reviews switch is offered only while the inbox is on', function () {
+test('the comments and reviews switch follows the shared inbox flag of the install', function () {
+    useInboxFeatureClass();
+
     $this->actingAs($this->user)->get(route('app.notifications.preferences'))
-        ->assertInertia(fn ($page) => $page->where('showsInboxActivity', false));
+        ->assertInertia(fn ($page) => $page->where('featureFlags.inbox', false));
 
     switchInbox(true);
+    Feature::flushCache();
 
     $this->actingAs($this->user)->get(route('app.notifications.preferences'))
-        ->assertInertia(fn ($page) => $page->where('showsInboxActivity', true)->where('preferences.inbox_activity', true));
+        ->assertInertia(fn ($page) => $page->where('featureFlags.inbox', true)->where('preferences.inbox_activity', true));
 });
 
 test('the comments and reviews preference must be a boolean', function () {
@@ -236,7 +240,7 @@ test('the comments and reviews switch is offered on cloud only to an account wit
     defineInboxFlag($active);
 
     $this->actingAs($this->user)->get(route('app.notifications.preferences'))
-        ->assertInertia(fn ($page) => $page->where('showsInboxActivity', $active));
+        ->assertInertia(fn ($page) => $page->where('featureFlags.inbox', $active));
 })->with([
     'with the flag' => [true],
     'without the flag' => [false],

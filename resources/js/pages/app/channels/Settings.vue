@@ -14,6 +14,7 @@ import PostingScheduleGrid from '@/components/app/channels/PostingScheduleGrid.v
 import XAnalyticsToggle from '@/components/app/channels/XAnalyticsToggle.vue';
 import XInboxToggle from '@/components/app/channels/XInboxToggle.vue';
 import { Button } from '@/components/ui/button';
+import { useFeatureFlag } from '@/composables/app/useFeatureFlag';
 import AppLayout from '@/layouts/AppLayout.vue';
 import {
     cleared,
@@ -44,6 +45,16 @@ const props = defineProps<{
     xReadsUnfunded: boolean;
     xInboxReadsUnfunded: boolean;
 }>();
+
+const inboxEnabled = useFeatureFlag('inbox');
+
+const showsXInboxToggle = computed((): boolean => {
+    if (!inboxEnabled.value) {
+        return false;
+    }
+
+    return props.channel.x_inbox_available;
+});
 
 const state = ref<ChannelScheduleState>({ ...props.schedule });
 const http = useHttp<Record<string, any>, ChannelScheduleState>({});
@@ -227,7 +238,7 @@ const clearAll = (): void => {
                         />
                     </template>
 
-                    <template v-if="channel.x_inbox_available">
+                    <template v-if="showsXInboxToggle">
                         <hr class="border-border" />
 
                         <XInboxToggle

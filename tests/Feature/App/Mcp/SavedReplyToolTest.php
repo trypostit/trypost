@@ -77,7 +77,8 @@ test('a member who needs approval is refused', function () {
     expect(SavedReply::query()->count())->toBe(0);
 });
 
-test('no tool registers while the inbox is off', function () {
+test('no tool registers while no network has the inbox', function () {
+    useInboxFeatureClass();
     switchInbox(false);
 
     expect(app(ListSavedRepliesTool::class)->shouldRegister())->toBeFalse()

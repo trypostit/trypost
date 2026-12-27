@@ -175,12 +175,19 @@ test('irrelevant deliveries are acknowledged without a job', function () {
     Queue::assertNothingPushed();
 });
 
-test('the module off answers 404', function () {
+test('an install with no inbox network still answers the verification and stores no event', function () {
+    facebookInboxPage();
+    fakeFacebookPost($this->graph);
+    useInboxFeatureClass();
     switchInbox(false);
-    Queue::fake();
 
-    $this->get(route('webhooks.meta.verify').'?hub.mode=subscribe&hub.verify_token=verify-me&hub.challenge=1')->assertNotFound();
-    postMetaWebhook($this, metaFixture('facebook-feed-comment'), 'fb-secret')->assertNotFound();
+    $this->get(route('webhooks.meta.verify').'?hub.mode=subscribe&hub.verify_token=verify-me&hub.challenge=1158201444')
+        ->assertOk()
+        ->assertContent('1158201444');
+    postMetaWebhook($this, metaFixture('facebook-feed-comment'), 'fb-secret')->assertOk();
+    HandleMetaWebhook::dispatchSync(metaPayload('facebook-feed-comment'));
+
+    expect(InboxMessage::query()->count())->toBe(0);
 });
 
 test('a facebook comment lands in the page inbox', function () {

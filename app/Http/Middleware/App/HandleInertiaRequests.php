@@ -38,6 +38,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Middleware;
+use Laravel\Pennant\Feature;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -86,6 +87,7 @@ class HandleInertiaRequests extends Middleware
             'tracking' => Inertia::always(! $impersonating && ! $request->routeIs('admin.*')),
             'usage' => fn (): ?array => $account && ! $isSelfHosted ? $account->usage() : null,
             'features' => fn (): ?array => $account && ! $isSelfHosted ? $account->featureLimits() : null,
+            'featureFlags' => fn (): ?array => $this->featureFlags($user),
             ...$this->inboxProps($user),
             'walletStatus' => fn (): ?array => ShowWalletStatus::forPage($user),
             ...($user ? BuildChangelogProps::execute($user) : []),
@@ -199,13 +201,27 @@ class HandleInertiaRequests extends Middleware
         return ['inbox' => fn (): array => CountOpenInboxMessages::execute($user->currentWorkspace)];
     }
 
+    /**
+     * @return array<string, mixed>|null
+     */
+    private function featureFlags(?User $user): ?array
+    {
+        $workspaceAccount = $user?->currentWorkspace?->account;
+
+        if (blank($workspaceAccount)) {
+            return null;
+        }
+
+        return Feature::for($workspaceAccount)->all();
+    }
+
     private function sharesInbox(?User $user): bool
     {
         if (blank($user?->currentWorkspace)) {
             return false;
         }
 
-        return Inbox::isEnabled();
+        return Feature::active(Inbox::class);
     }
 
     /**

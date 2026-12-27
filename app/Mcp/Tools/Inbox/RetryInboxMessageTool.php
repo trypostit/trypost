@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Mcp\Tools\Inbox;
 
 use App\Actions\Inbox\RetryOutboundInboxMessage;
+use App\Features\Inbox;
 use App\Http\Resources\Api\InboxMessageResource;
+use App\Mcp\Attributes\RequiresFeature;
 use App\Mcp\Concerns\AuthorizesMcpTool;
-use App\Mcp\Concerns\RegistersWithInbox;
+use App\Mcp\Concerns\RegistersWithRequiredFeature;
 use App\Models\InboxMessage;
 use App\Models\Workspace;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
@@ -21,6 +23,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 use Laravel\Mcp\Server\Tools\Annotations\IsOpenWorld;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
+#[RequiresFeature(Inbox::class)]
 #[IsReadOnly(false)]
 #[IsDestructive(true)]
 #[IsOpenWorld(true)]
@@ -28,7 +31,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 class RetryInboxMessageTool extends Tool
 {
     use AuthorizesMcpTool;
-    use RegistersWithInbox;
+    use RegistersWithRequiredFeature;
 
     public function handle(Request $request): Response|ResponseFactory
     {

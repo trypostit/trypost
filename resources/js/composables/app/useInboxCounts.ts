@@ -9,8 +9,6 @@ export const useInboxCounts = () => {
 
     const inboxCounts = computed((): InboxCounts | null => page.props.inbox ?? null);
 
-    const hasInbox = computed((): boolean => Boolean(inboxCounts.value));
-
     const openCountOf = (channelId: string): number => {
         const counts = inboxCounts.value;
 
@@ -21,5 +19,5 @@ export const useInboxCounts = () => {
         return counts.channels[channelId] ?? 0;
     };
 
-    return { inboxCounts, hasInbox, openCountOf };
+    return { inboxCounts, openCountOf };
 };

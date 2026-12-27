@@ -54,8 +54,9 @@ test('the list view renders the messages', function () {
             ->has('messages.data', 1));
 });
 
-test('every inbox route is a 404 when the module is off', function (string $method, string $name, string $binding, array $payload) {
+test('every inbox route is refused while no network has the inbox', function (string $method, string $name, string $binding, array $payload) {
     Queue::fake([SendOutboundInboxMessage::class]);
+    useInboxFeatureClass();
     switchInbox(false);
     $parameters = match ($binding) {
         'conversation' => [$this->conversation],
@@ -63,7 +64,7 @@ test('every inbox route is a 404 when the module is off', function (string $meth
         default => [],
     };
 
-    $this->actingAs($this->user)->call($method, route($name, $parameters), $payload)->assertNotFound();
+    $this->actingAs($this->user)->call($method, route($name, $parameters), $payload)->assertForbidden();
     Queue::assertNothingPushed();
 })->with([
     'by post' => ['GET', 'app.inbox.index', '', []],
@@ -78,7 +79,8 @@ test('every inbox route is a 404 when the module is off', function (string $meth
     'reorder hint' => ['POST', 'app.inbox.reorder-hint.store', '', []],
 ]);
 
-test('the inbox badge is not shared when the module is off', function (bool $enabled) {
+test('the inbox badge is not shared while no network has the inbox', function (bool $enabled) {
+    useInboxFeatureClass();
     switchInbox($enabled);
 
     $this->actingAs($this->user)->get(route('app.settings.preferences'))

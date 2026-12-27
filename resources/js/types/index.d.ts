@@ -9,6 +9,7 @@ import type {
     WeekStart,
 } from '@/preferences';
 import type { CropPresetValue } from '@/types/app/crop-preset';
+import type { FeatureFlags } from '@/types/app/feature-flags';
 import type { InboxCounts } from '@/types/app/inbox';
 import type { AuthPlan, Features, PlanOption } from '@/types/app/plan';
 import type { PostingStreak } from '@/types/app/posting-streak';
@@ -115,6 +116,7 @@ export interface SharedData {
     contentTypeMediaRules?: Record<string, ContentTypeMediaRule>;
     defaultCropPresets?: CropPresetValue[];
     features?: Features | null;
+    featureFlags?: FeatureFlags | null;
     usage?: Usage | null;
     plans?: PlanOption[];
     mediaSources?: { menu: MediaSourceOption[] } | null;

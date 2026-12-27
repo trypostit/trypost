@@ -145,7 +145,8 @@ test('resolve validates its input before looking anything up', function () {
     TryPostServer::actingAs($this->user)->tool(ResolveInboxMessagesTool::class, ['scope' => 'all', 'channels' => [SocialAccount::factory()->bluesky()->create()->id]])->assertHasErrors(['Social account not found.']);
 });
 
-test('no tool registers while the module is off', function (string $tool) {
+test('no tool registers while no network has the inbox', function (string $tool) {
+    useInboxFeatureClass();
     switchInbox(false);
 
     expect(app($tool)->shouldRegister())->toBeFalse();

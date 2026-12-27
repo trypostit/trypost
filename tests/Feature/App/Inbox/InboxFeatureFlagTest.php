@@ -7,7 +7,6 @@ use App\Actions\Inbox\RecountInboxConversation;
 use App\Console\Commands\Inbox\DispatchInboxSync;
 use App\Enums\Inbox\ConversationKind;
 use App\Features\Inbox;
-use App\Http\Middleware\EnsureInboxEnabled;
 use App\Jobs\Inbox\HandleMetaWebhook;
 use App\Jobs\Inbox\ImportInboxPost;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
@@ -107,24 +106,22 @@ test('every inbox, saved reply and x inbox route asks for the flag', function ()
         ->and($ungated->values()->all())->toBe([]);
 });
 
-test('every inbox, saved reply and meta webhook route answers 404 while no network has the inbox on', function () {
-    $routes = collect(Route::getRoutes()->getRoutes())->filter(
-        fn (RoutingRoute $route): bool => Str::is([
-            'app.inbox.*',
-            'app.channels.inbox*',
-            'app.saved-replies.*',
-            'api.inbox.*',
-            'api.saved-replies.*',
-            'webhooks.meta*',
-        ], $route->getName()),
-    );
+test('an install with no inbox network refuses the inbox routes and shares the flag off', function () {
+    $token = createApiTestToken(['workspace' => $this->workspace])['plain_token'];
+    useInboxFeatureClass();
+    switchInbox(false);
 
-    $ungated = $routes
-        ->reject(fn (RoutingRoute $route): bool => in_array(EnsureInboxEnabled::class, $route->gatherMiddleware(), true))
-        ->map(fn (RoutingRoute $route): string => $route->getName());
+    $this->actingAs($this->user)->get(route('app.inbox.index'))->assertForbidden();
+    $this->actingAs($this->user)->get(route('app.saved-replies.index'))->assertForbidden();
+    $this->withHeaders(parityApi($token))->getJson(route('api.inbox.conversations.index'))->assertForbidden();
+    $this->actingAs($this->user)->get(route('app.workspace.channels'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('featureFlags.inbox', false)->missing('inbox'));
+});
 
-    expect($routes)->not->toBeEmpty()
-        ->and($ungated->values()->all())->toBe([]);
+test('an install with an inbox network opens the inbox through the feature class', function () {
+    useInboxFeatureClass();
+
+    $this->actingAs($this->user)->get(route('app.inbox.index'))->assertOk();
 });
 
 test('an account without the inbox flag sees no inbox in the menu or on its channels', function () {
@@ -133,17 +130,18 @@ test('an account without the inbox flag sees no inbox in the menu or on its chan
     $this->actingAs($this->user)->get(route('app.workspace.channels'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->missing('inbox')
-            ->where('channels.0.has_inbox', false));
+            ->where('featureFlags.inbox', false));
 });
 
 test('an account with the inbox flag sees the inbox in the menu and on its channels', function () {
     $this->actingAs($this->user)->get(route('app.workspace.channels'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->has('inbox')
+            ->where('featureFlags.inbox', true)
             ->where('channels.0.has_inbox', true));
 });
 
-test('an x channel offers the inbox switch only with the inbox flag', function (bool $active) {
+test('an x channel offers the inbox switch next to the shared inbox flag', function (bool $active) {
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
     subscribeAccount($this->workspace->account);
     $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
@@ -151,7 +149,8 @@ test('an x channel offers the inbox switch only with the inbox flag', function (
 
     $this->actingAs($this->user)->get(route('app.channels.settings', $x))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('channel.x_inbox_available', $active));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('channel.x_inbox_available', true)
+            ->where('featureFlags.inbox', $active));
 })->with([
     'with the flag' => [true],
     'without the flag' => [false],
