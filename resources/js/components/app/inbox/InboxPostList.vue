@@ -14,6 +14,7 @@ import { Button } from '@/components/ui/button';
 import { Popover, PopoverAnchor, PopoverContent } from '@/components/ui/popover';
 import { TableLoadMore } from '@/components/ui/table';
 import { inboxItemKey, isSameInboxItem } from '@/lib/app/inbox';
+import { blank } from '@/lib/helpers';
 import type { InboxPostConversation } from '@/types/app/inbox';
 
 const props = defineProps<{
@@ -33,7 +34,59 @@ const emit = defineEmits<{
     collapse: [];
 }>();
 
-const isHintOpen = computed(() => props.showsHint && props.conversations.length > 1);
+const isHintOpen = computed((): boolean => {
+    if (!props.showsHint) {
+        return false;
+    }
+
+    return props.conversations.length > 1;
+});
+
+const isEmpty = computed(() => blank(props.conversations));
+
+const allPostsTooltipKey = computed((): string => {
+    if (props.allPosts) {
+        return 'inbox.posts.show_commented';
+    }
+
+    return 'inbox.posts.show_all';
+});
+
+const allPostsClass = computed((): string => {
+    if (props.allPosts) {
+        return 'bg-primary-selected text-primary-text hover:bg-primary-selected';
+    }
+
+    return 'text-muted-foreground';
+});
+
+const allPostsPressed = computed((): string => String(props.allPosts));
+
+const reorderClass = computed((): string => {
+    if (props.hasNewElsewhere) {
+        return 'text-primary-text';
+    }
+
+    return 'text-muted-foreground';
+});
+
+const newAttribute = computed((): string => String(props.hasNewElsewhere));
+
+const emptyTitleKey = computed((): string => {
+    if (props.allPosts) {
+        return 'inbox.posts.empty_all_title';
+    }
+
+    return 'inbox.posts.empty_title';
+});
+
+const emptyDescriptionKey = computed((): string => {
+    if (props.allPosts) {
+        return 'inbox.posts.empty_all_description';
+    }
+
+    return 'inbox.posts.empty_description';
+});
 
 const selectConversation = (conversation: InboxPostConversation): void => {
     emit('select', conversation);
@@ -89,14 +142,14 @@ defineExpose({ loadMore });
                 {{ $t('inbox.posts.title') }}
             </h2>
             <div class="flex items-center gap-1">
-            <InboxTooltip :label="$t(allPosts ? 'inbox.posts.show_commented' : 'inbox.posts.show_all')">
+            <InboxTooltip :label="$t(allPostsTooltipKey)">
                 <Button
                     variant="ghost"
                     size="icon"
                     class="size-6 rounded-full"
-                    :class="allPosts ? 'bg-primary-selected text-primary-text hover:bg-primary-selected' : 'text-muted-foreground'"
+                    :class="allPostsClass"
                     :aria-label="$t('inbox.posts.show_all')"
-                    :aria-pressed="allPosts ? 'true' : 'false'"
+                    :aria-pressed="allPostsPressed"
                     data-testid="inbox-all-posts"
                     @click="toggleAllPosts"
                 >
@@ -111,9 +164,9 @@ defineExpose({ loadMore });
                                 variant="ghost"
                                 size="icon"
                                 class="relative size-6 rounded-full"
-                                :class="hasNewElsewhere ? 'text-primary-text' : 'text-muted-foreground'"
+                                :class="reorderClass"
                                 :aria-label="$t('inbox.posts.reorder')"
-                                :data-new="hasNewElsewhere ? 'true' : 'false'"
+                                :data-new="newAttribute"
                                 :disabled="reordering"
                                 :aria-busy="reordering"
                                 data-testid="inbox-reorder"
@@ -180,15 +233,15 @@ defineExpose({ loadMore });
         </div>
 
         <div
-            v-if="conversations.length === 0"
+            v-if="isEmpty"
             class="flex flex-col items-center gap-2 px-2 pt-8 pb-6 text-center"
             data-testid="inbox-posts-empty"
         >
             <p class="text-base leading-6 font-medium text-foreground">
-                {{ $t(allPosts ? 'inbox.posts.empty_all_title' : 'inbox.posts.empty_title') }}
+                {{ $t(emptyTitleKey) }}
             </p>
             <p class="text-xs leading-[18px] text-muted-foreground">
-                {{ $t(allPosts ? 'inbox.posts.empty_all_description' : 'inbox.posts.empty_description') }}
+                {{ $t(emptyDescriptionKey) }}
             </p>
         </div>
 

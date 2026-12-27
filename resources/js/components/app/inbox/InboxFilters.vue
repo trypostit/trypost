@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/dropdown-menu';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { DATE_RANGE_KEYS, DEFAULT_INBOX_FILTERS } from '@/lib/app/inbox';
+import { blank, filled } from '@/lib/helpers';
 import type {
     InboxChannel,
     InboxDateRange,
@@ -49,15 +50,24 @@ const STATUSES: InboxStatusFilter[] = ['all', 'unanswered', 'replied', 'resolved
 const SORTS: InboxSort[] = ['unanswered_first', 'newest', 'oldest'];
 const RANGES: InboxDateRange[] = ['7d', '30d', '6m', '12m'];
 
-const tabs = computed<{ tab: InboxTab; count: number }[]>(() => [
-    { tab: 'comments', count: props.counts.comments },
-    ...(props.counts.mentions === null
-        ? []
-        : [{ tab: 'mentions' as const, count: props.counts.mentions }]),
-    ...(props.counts.messages === null || props.counts.messages === undefined
-        ? []
-        : [{ tab: 'messages' as const, count: props.counts.messages }]),
-]);
+interface TabItem {
+    tab: InboxTab;
+    count: number;
+}
+
+const tabs = computed((): TabItem[] => {
+    const items: TabItem[] = [{ tab: 'comments', count: props.counts.comments }];
+
+    if (filled(props.counts.mentions)) {
+        items.push({ tab: 'mentions', count: props.counts.mentions });
+    }
+
+    if (filled(props.counts.messages)) {
+        items.push({ tab: 'messages', count: props.counts.messages });
+    }
+
+    return items;
+});
 
 const STATUS_LABEL_KEYS: Record<InboxTab, string> = {
     comments: 'inbox.filters.status_label',
@@ -93,7 +103,11 @@ const reasonFor = (tab: InboxTab, channel: InboxChannel): UnavailableReason | nu
             return { key: 'inbox.mentions.unsupported_channel', params: network };
         }
 
-        return channel.has_mention_access ? null : { key: 'inbox.mentions.reconnect_channel' };
+        if (channel.has_mention_access) {
+            return null;
+        }
+
+        return { key: 'inbox.mentions.reconnect_channel' };
     }
 
     if (tab === 'messages') {
@@ -101,7 +115,11 @@ const reasonFor = (tab: InboxTab, channel: InboxChannel): UnavailableReason | nu
             return { key: 'inbox.direct.unsupported_channel', params: network };
         }
 
-        return channel.has_direct_message_access ? null : { key: 'inbox.direct.reconnect_channel' };
+        if (channel.has_direct_message_access) {
+            return null;
+        }
+
+        return { key: 'inbox.direct.reconnect_channel' };
     }
 
     return null;
@@ -110,21 +128,39 @@ const reasonFor = (tab: InboxTab, channel: InboxChannel): UnavailableReason | nu
 const NO_INBOX_REASON: UnavailableReason = { key: 'inbox.filters.unavailable.network' };
 
 /** Why a channel cannot be picked here: its network has no inbox, or the current tab does not cover it. */
-const disabledReasonFor = (channel: InboxFilterChannel): string | null => {
+const unavailableReasonFor = (channel: InboxFilterChannel): UnavailableReason | null => {
     const inboxChannel = props.channels.find((item) => item.id === channel.id);
-    const reason =
-        channel.has_inbox && inboxChannel
-            ? reasonFor(props.filters.tab, inboxChannel)
-            : NO_INBOX_REASON;
 
-    return reason ? wTrans(reason.key, reason.params).value : null;
+    if (!channel.has_inbox || !inboxChannel) {
+        return NO_INBOX_REASON;
+    }
+
+    return reasonFor(props.filters.tab, inboxChannel);
+};
+
+const disabledReasonFor = (channel: InboxFilterChannel): string | null => {
+    const reason = unavailableReasonFor(channel);
+
+    if (!reason) {
+        return null;
+    }
+
+    return wTrans(reason.key, reason.params).value;
+};
+
+const channelLabel = (channel: InboxFilterChannel): string => {
+    if (filled(channel.display_name)) {
+        return channel.display_name;
+    }
+
+    return channel.username;
 };
 
 const channelOptions = computed(() =>
     props.filterChannels.map((channel) => ({
         id: channel.id,
         platform: channel.platform,
-        display_label: channel.display_name || channel.username,
+        display_label: channelLabel(channel),
         username: channel.username,
         avatar_url: channel.avatar_url,
         status: channel.status,
@@ -136,8 +172,13 @@ const change = (patch: Partial<InboxFilters>): void => {
     emit('change', { ...props.filters, ...patch });
 };
 
-const sameIds = (left: string[], right: string[]): boolean =>
-    left.length === right.length && left.every((id) => right.includes(id));
+const sameIds = (left: string[], right: string[]): boolean => {
+    if (left.length !== right.length) {
+        return false;
+    }
+
+    return left.every((id) => right.includes(id));
+};
 
 const selectedChannelIds = ref<string[]>([...props.filters.channels]);
 
@@ -165,7 +206,11 @@ const channelsUsableOn = (tab: InboxTab): string[] =>
     props.filters.channels.filter((id) => {
         const channel = props.channels.find((item) => item.id === id);
 
-        return channel !== undefined && !reasonFor(tab, channel);
+        if (!channel) {
+            return false;
+        }
+
+        return blank(reasonFor(tab, channel));
     });
 
 const selectStatus = (status: InboxStatusFilter): void => {
@@ -199,6 +244,59 @@ const isTabSheetOpen = ref<boolean>(false);
 const openTabSheet = (): void => {
     isTabSheetOpen.value = true;
 };
+
+const isActiveTab = (item: TabItem): boolean => item.tab === activeTab.value.tab;
+
+const tabAriaCurrent = (item: TabItem): 'page' | undefined => {
+    if (isActiveTab(item)) {
+        return 'page';
+    }
+
+    return undefined;
+};
+
+const tabClass = (item: TabItem): string => {
+    if (isActiveTab(item)) {
+        return 'text-foreground after:absolute after:inset-x-0.5 after:-bottom-px after:h-px after:bg-primary-text';
+    }
+
+    return 'text-muted-foreground hover:text-foreground';
+};
+
+const sheetTabClass = (item: TabItem): string => {
+    if (isActiveTab(item)) {
+        return 'bg-accent';
+    }
+
+    return 'hover:bg-accent';
+};
+
+const countClass = (count: number): string => {
+    if (count > 0) {
+        return 'bg-primary-subtle text-primary-text';
+    }
+
+    return 'bg-secondary text-foreground';
+};
+
+const tabCountTestId = (item: TabItem): string => {
+    if (item.tab === 'comments') {
+        return 'inbox-open-count';
+    }
+
+    return `inbox-${item.tab}-count`;
+};
+
+const isStatus = (status: InboxStatusFilter): boolean => props.filters.status === status;
+
+const isSort = (sort: InboxSort): boolean => props.filters.sort === sort;
+
+const isRange = (range: InboxDateRange): boolean => props.filters.range === range;
+
+type Translate = (key: string, replacements?: Record<string, string>) => string;
+
+const statusFilterLabel = (translate: Translate): string =>
+    `${translate(STATUS_LABEL_KEYS[props.filters.tab])}: ${translate(`inbox.filters.status.${props.filters.status}`)}`;
 </script>
 
 <template>
@@ -211,26 +309,18 @@ const openTabSheet = (): void => {
                 v-for="item in tabs"
                 :key="item.tab"
                 type="button"
-                :aria-current="item.tab === activeTab.tab ? 'page' : undefined"
+                :aria-current="tabAriaCurrent(item)"
                 class="relative inline-flex h-[45px] shrink-0 items-center gap-2 px-2 py-3 text-sm leading-[21px] font-medium transition-control focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
-                :class="
-                    item.tab === activeTab.tab
-                        ? 'text-foreground after:absolute after:inset-x-0.5 after:-bottom-px after:h-px after:bg-primary-text'
-                        : 'text-muted-foreground hover:text-foreground'
-                "
+                :class="tabClass(item)"
                 :data-testid="`inbox-tab-${item.tab}`"
                 @click="selectTab(item.tab)"
             >
                 {{ $t(`inbox.tabs.${item.tab}`) }}
                 <span
                     class="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1 text-xs font-medium tabular-nums"
-                    :class="
-                        item.count > 0
-                            ? 'bg-primary-subtle text-primary-text'
-                            : 'bg-secondary text-foreground'
-                    "
+                    :class="countClass(item.count)"
                     :aria-label="$tChoice(TAB_COUNT_KEYS[item.tab], item.count, { count: String(item.count) })"
-                    :data-testid="item.tab === 'comments' ? 'inbox-open-count' : `inbox-${item.tab}-count`"
+                    :data-testid="tabCountTestId(item)"
                     >{{ item.count }}</span
                 >
             </button>
@@ -247,11 +337,7 @@ const openTabSheet = (): void => {
             <span class="truncate">{{ $t(`inbox.tabs.${activeTab.tab}`) }}</span>
             <span
                 class="inline-flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full px-1 text-sm font-medium tabular-nums"
-                :class="
-                    activeTab.count > 0
-                        ? 'bg-primary-subtle text-primary-text'
-                        : 'bg-secondary text-foreground'
-                "
+                :class="countClass(activeTab.count)"
                 data-testid="inbox-tab-menu-count"
                 >{{ activeTab.count }}</span
             >
@@ -274,23 +360,19 @@ const openTabSheet = (): void => {
                     v-for="item in tabs"
                     :key="item.tab"
                     type="button"
-                    :aria-current="item.tab === activeTab.tab ? 'page' : undefined"
+                    :aria-current="tabAriaCurrent(item)"
                     class="flex h-[42px] items-center gap-2 rounded-md px-3 text-start text-base leading-4 font-medium text-foreground transition-control"
-                    :class="item.tab === activeTab.tab ? 'bg-accent' : 'hover:bg-accent'"
+                    :class="sheetTabClass(item)"
                     :data-testid="`inbox-tab-sheet-${item.tab}`"
                     @click="selectTab(item.tab)"
                 >
                     {{ $t(`inbox.tabs.${item.tab}`) }}
                     <span
                         class="inline-flex h-4.5 min-w-4.5 items-center justify-center rounded-full px-1 text-sm font-medium tabular-nums"
-                        :class="
-                            item.count > 0
-                                ? 'bg-primary-subtle text-primary-text'
-                                : 'bg-secondary text-foreground'
-                        "
+                        :class="countClass(item.count)"
                         >{{ item.count }}</span
                     >
-                    <IconCheck v-if="item.tab === activeTab.tab" class="ms-auto size-4" />
+                    <IconCheck v-if="isActiveTab(item)" class="ms-auto size-4" />
                 </button>
             </nav>
         </BottomSheet>
@@ -314,7 +396,7 @@ const openTabSheet = (): void => {
                     <Button
                         variant="ghost"
                         class="shrink-0 data-[state=open]:bg-accent"
-                        :aria-label="`${$t(STATUS_LABEL_KEYS[filters.tab])}: ${$t(`inbox.filters.status.${filters.status}`)}`"
+                        :aria-label="statusFilterLabel($t)"
                         data-testid="inbox-status-filter"
                     >
                         <IconMessages class="size-4 text-muted-foreground" />
@@ -333,7 +415,7 @@ const openTabSheet = (): void => {
                     >
                         <IconCheck
                             class="size-4"
-                            :class="filters.status === status ? '' : 'invisible'"
+                            :class="{ invisible: !isStatus(status) }"
                         />
                         {{ $t(`inbox.filters.status.${status}`) }}
                     </DropdownMenuItem>
@@ -372,7 +454,7 @@ const openTabSheet = (): void => {
                         >
                             {{ $t(`inbox.filters.status.${status}`) }}
                             <IconCheck
-                                v-if="filters.status === status"
+                                v-if="isStatus(status)"
                                 class="ms-auto size-4"
                             />
                         </DropdownMenuItem>
@@ -391,7 +473,7 @@ const openTabSheet = (): void => {
                     >
                         {{ $t(`inbox.filters.sort.${sort}`) }}
                         <IconCheck
-                            v-if="filters.sort === sort"
+                            v-if="isSort(sort)"
                             class="ms-auto size-4"
                         />
                     </DropdownMenuItem>
@@ -409,7 +491,7 @@ const openTabSheet = (): void => {
                     >
                         {{ $t(`inbox.filters.range.${DATE_RANGE_KEYS[range]}`) }}
                         <IconCheck
-                            v-if="filters.range === range"
+                            v-if="isRange(range)"
                             class="ms-auto size-4"
                         />
                     </DropdownMenuItem>
