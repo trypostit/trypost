@@ -502,6 +502,28 @@ test('an expired channel keeps its conversations and shows the reconnect banner'
         ->assertNoJavaScriptErrors();
 });
 
+test('the notices scroll with the list and line up with its cards', function () {
+    $this->conversation->socialAccount->forceFill(['status' => Status::TokenExpired])->saveQuietly();
+
+    $page = visit(route('app.inbox.list.index', ['status' => 'all']))->resize(1440, 900);
+
+    waitFor($page, '@inbox-list @inbox-notices');
+    waitForLayout($page, '@inbox-notices', '@inbox-feed', 'Math.abs(a.left - b.left) <= 1 && Math.abs(a.right - b.right) <= 1');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('a channel that must be reconnected offers to reconnect instead of a reply box', function () {
+    $this->conversation->socialAccount->forceFill(['status' => Status::TokenExpired])->saveQuietly();
+
+    $page = visit(route('app.inbox.index'));
+
+    waitForState($page, '@inbox-reply-reconnect', inViewport());
+    $page->assertSeeIn('@inbox-reply-reconnect', __('inbox.reconnect.reply', ['name' => '@'.$this->conversation->socialAccount->username]))
+        ->assertVisible('@inbox-reply-reconnect-button')
+        ->assertMissing('@inbox-reply-input')
+        ->assertNoJavaScriptErrors();
+});
+
 test('the mentions tab opens the mentions feed and resolves a mention', function () {
     $mention = inboxMentionThread($this->conversation);
 

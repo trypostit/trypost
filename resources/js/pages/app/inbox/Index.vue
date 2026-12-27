@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { Deferred, Head, router, usePage } from '@inertiajs/vue3';
 import { IconMessages } from '@tabler/icons-vue';
-import { useMediaQuery } from '@vueuse/core';
+import { createReusableTemplate, useMediaQuery } from '@vueuse/core';
 import { computed, onMounted, ref, useTemplateRef, watch } from 'vue';
 
 import InboxBulkResolveMenu from '@/components/app/inbox/InboxBulkResolveMenu.vue';
@@ -14,11 +14,10 @@ import InboxFilters from '@/components/app/inbox/InboxFilters.vue';
 import InboxHeader from '@/components/app/inbox/InboxHeader.vue';
 import InboxListeningState from '@/components/app/inbox/InboxListeningState.vue';
 import InboxMentionsAvailability from '@/components/app/inbox/InboxMentionsAvailability.vue';
+import InboxNotices from '@/components/app/inbox/InboxNotices.vue';
 import InboxPostList from '@/components/app/inbox/InboxPostList.vue';
 import InboxPostNavigator from '@/components/app/inbox/InboxPostNavigator.vue';
-import InboxReconnectBanner from '@/components/app/inbox/InboxReconnectBanner.vue';
 import InboxScoreBadge from '@/components/app/inbox/InboxScoreBadge.vue';
-import InboxSyncErrorBanner from '@/components/app/inbox/InboxSyncErrorBanner.vue';
 import HeaderTitle from '@/components/HeaderTitle.vue';
 import { Skeleton } from '@/components/ui/skeleton';
 import { useInboxRealtime } from '@/composables/app/inbox/useInboxRealtime';
@@ -43,6 +42,8 @@ import type {
 const props = defineProps<InboxPageProps>();
 
 const conversationColumn = useTemplateRef<HTMLElement>('conversationColumn');
+
+const [DefineNotices, ReuseNotices] = createReusableTemplate();
 
 const isPostView = computed(() => props.view === 'post');
 
@@ -499,6 +500,27 @@ const otherPostsFilter = (): InboxPostsFilter => {
 
 const hasNoDirectConversations = computed(() => blank(conversationList.value));
 
+/** Without a list of conversations the notices sit above the empty state; with one they open the list. */
+const showsMessageNoticesAbove = computed((): boolean => {
+    if (!hasBanners.value) {
+        return false;
+    }
+
+    if (!props.hasConversations) {
+        return true;
+    }
+
+    return hasNoDirectConversations.value;
+});
+
+const messagesLayoutClass = computed((): string => {
+    if (showsMessageNoticesAbove.value) {
+        return '';
+    }
+
+    return 'md:flex-row';
+});
+
 const showsFilteredListEmpty = computed((): boolean => {
     if (filled(messageList.value)) {
         return false;
@@ -606,51 +628,36 @@ const selectNextConversation = (): void => {
                 </template>
             </InboxFilters>
 
-            <div
-                v-if="hasBanners"
-                class="flex flex-col gap-2 px-4 pt-4 md:px-8"
-            >
-                <InboxReconnectBanner
-                    v-for="channel in channelsWithoutAccess"
-                    :key="channel.id"
-                    :channel="channel"
+            <DefineNotices>
+                <InboxNotices
                     :tab="filters.tab"
-                />
-                <InboxReconnectBanner
-                    v-for="channel in channelsWithoutMentionAccess"
-                    :key="`mentions-${channel.id}`"
-                    :channel="channel"
-                    mentions
-                />
-                <InboxReconnectBanner
-                    v-for="channel in channelsWithoutMessageAccess"
-                    :key="`messages-${channel.id}`"
-                    :channel="channel"
-                    messages
-                />
-                <InboxSyncErrorBanner
-                    v-for="{ channel, error } in channelsWithSyncError"
-                    :key="`sync-${channel.id}-${error.kind}`"
-                    :channel="channel"
-                    :error="error"
-                    :tab="filters.tab"
+                    :without-access="channelsWithoutAccess"
+                    :without-mention-access="channelsWithoutMentionAccess"
+                    :without-message-access="channelsWithoutMessageAccess"
+                    :sync-errors="channelsWithSyncError"
                     @dismiss="syncErrors.dismiss"
                 />
-            </div>
+            </DefineNotices>
 
             <div
                 v-if="showsMentionsAvailability"
                 class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-4 md:px-8"
                 data-testid="inbox-list"
             >
+                <ReuseNotices v-if="hasBanners" class="pt-4" />
                 <InboxMentionsAvailability :networks="mentionNetworks" />
             </div>
 
             <div
                 v-else-if="isMessagesView"
-                class="flex min-h-0 flex-1 flex-col md:flex-row"
+                class="flex min-h-0 flex-1 flex-col"
+                :class="messagesLayoutClass"
                 data-testid="inbox-messages"
             >
+                <ReuseNotices
+                    v-if="showsMessageNoticesAbove"
+                    class="px-4 pt-4 md:px-8"
+                />
                 <InboxListeningState
                     v-if="!hasConversations"
                     class="flex-1 px-4 md:px-8"
@@ -671,7 +678,11 @@ const selectNextConversation = (): void => {
                         :conversations="directConversations"
                         :selected-id="selectedConversationId"
                         @select="selectConversation"
-                    />
+                    >
+                        <template v-if="hasBanners" #notices>
+                            <ReuseNotices class="mb-4" />
+                        </template>
+                    </InboxDirectList>
                     <div
                         ref="conversationColumn"
                         class="flex min-h-0 min-w-0 flex-1 flex-col"
@@ -713,6 +724,10 @@ const selectNextConversation = (): void => {
                     class="flex min-h-0 min-w-0 flex-1 flex-col gap-4 overflow-y-auto overscroll-contain px-4 pt-4 md:block md:px-8"
                     :class="{ 'max-md:hidden': isPostsPanelOpen }"
                 >
+                    <ReuseNotices
+                        v-if="hasBanners"
+                        class="mx-auto w-full max-w-[725px] md:mb-4"
+                    />
                     <template v-if="conversation">
                         <InboxPostNavigator
                             v-if="!isPostsPanelOpen"
@@ -748,6 +763,10 @@ const selectNextConversation = (): void => {
                 class="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain"
                 data-testid="inbox-list"
             >
+                <ReuseNotices
+                    v-if="hasBanners"
+                    class="mx-auto w-full max-w-[757px] px-4 pt-6 md:px-0"
+                />
                 <InboxListeningState
                     v-if="!hasConversations"
                     :channels="inboxChannels"

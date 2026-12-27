@@ -2,9 +2,8 @@
 import { router, usePage } from '@inertiajs/vue3';
 import { computed, ref } from 'vue';
 
-import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
+import InboxNotice from '@/components/app/inbox/InboxNotice.vue';
 import { Button } from '@/components/ui/button';
-import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { useNetworkConnect } from '@/composables/app/useNetworkConnect';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
@@ -31,19 +30,11 @@ const INSTAGRAM_PLATFORMS: string[] = [Platform.Instagram, Platform.InstagramFac
 
 const page = usePage();
 const { canManageAccounts, canPublishDirectly } = useWorkspaceAbilities();
-const { avatarSrc } = useAvatarFallback();
 const { startConnect } = useNetworkConnect(
     () => (page.props.connectablePlatforms as AvailablePlatform[]) ?? [],
 );
 
 const name = computed(() => inboxChannelName(props.channel));
-const avatarName = computed((): string => {
-    if (filled(props.channel.display_name)) {
-        return props.channel.display_name;
-    }
-
-    return props.channel.username;
-});
 const network = computed(() => getPlatformLabel(props.channel.platform));
 const isMessagesUnavailable = computed(() => props.error.sync_error === 'messages_unavailable');
 
@@ -108,6 +99,25 @@ const canReconnect = computed((): boolean => {
     return !isMessagesUnavailable.value;
 });
 
+const isPermissionMissing = computed(() => props.error.sync_error === 'permission_missing');
+
+/** A missing permission is fixed only by reconnecting, so trying again is not offered and Reconnect leads. */
+const canRetry = computed((): boolean => {
+    if (!canPublishDirectly.value) {
+        return false;
+    }
+
+    return !isPermissionMissing.value;
+});
+
+const reconnectVariant = computed((): 'default' | 'outline' => {
+    if (isPermissionMissing.value) {
+        return 'default';
+    }
+
+    return 'outline';
+});
+
 const lastSynced = computed(() => date.formatMonthDayTime(props.error.last_synced_at));
 
 const reconnectChannel = (): void => {
@@ -137,29 +147,19 @@ const dismissBanner = (): void => {
 </script>
 
 <template>
-    <div
-        class="flex min-w-0 flex-wrap items-center gap-3 rounded-lg border border-border bg-warning/10 px-4 py-3"
-        :data-testid="`inbox-sync-error-${channel.id}`"
+    <InboxNotice
+        :channel="channel"
+        :test-id="`inbox-sync-error-${channel.id}`"
         :data-category="error.sync_error"
         :data-kind="error.kind"
-        role="status"
     >
-        <ChannelAvatar
-            :platform="channel.platform"
-            :name="avatarName"
-            :src="avatarSrc(channel.avatar_url)"
-            :size="28"
-            ring="card"
-        />
-        <div class="min-w-0 flex-1">
-            <p class="text-sm font-medium text-foreground" :data-testid="`inbox-sync-error-title-${channel.id}`">
-                {{ $t(titleKey, { name }) }}
-            </p>
-            <p class="text-sm text-muted-foreground" :data-testid="`inbox-sync-error-description-${channel.id}`">
-                {{ $t(descriptionKey, { name, network, time: lastSynced }) }}
-            </p>
-        </div>
-        <div class="flex shrink-0 items-center justify-end gap-2 max-sm:w-full">
+        <p class="font-medium text-foreground" :data-testid="`inbox-sync-error-title-${channel.id}`">
+            {{ $t(titleKey, { name }) }}
+        </p>
+        <p class="text-muted-foreground" :data-testid="`inbox-sync-error-description-${channel.id}`">
+            {{ $t(descriptionKey, { name, network, time: lastSynced }) }}
+        </p>
+        <template #actions>
             <Button
                 variant="ghost"
                 :data-testid="`inbox-sync-error-dismiss-${channel.id}`"
@@ -169,20 +169,20 @@ const dismissBanner = (): void => {
             </Button>
             <Button
                 v-if="canReconnect"
-                variant="outline"
+                :variant="reconnectVariant"
                 :data-testid="`inbox-sync-error-reconnect-${channel.id}`"
                 @click="reconnectChannel"
             >
                 {{ $t('inbox.reconnect.button') }}
             </Button>
             <Button
-                v-if="canPublishDirectly"
+                v-if="canRetry"
                 :loading="isRetrying"
                 :data-testid="`inbox-sync-error-retry-${channel.id}`"
                 @click="retrySync"
             >
                 {{ $t('inbox.sync_error.try_again') }}
             </Button>
-        </div>
-    </div>
+        </template>
+    </InboxNotice>
 </template>

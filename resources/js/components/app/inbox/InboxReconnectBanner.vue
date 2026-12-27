@@ -2,13 +2,11 @@
 import { usePage } from '@inertiajs/vue3';
 import { computed } from 'vue';
 
-import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
+import InboxNotice from '@/components/app/inbox/InboxNotice.vue';
 import { Button } from '@/components/ui/button';
-import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { useNetworkConnect } from '@/composables/app/useNetworkConnect';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { inboxChannelName } from '@/lib/app/inbox/channels';
-import { filled } from '@/lib/helpers';
 import type { InboxChannel, InboxTab } from '@/types/app/inbox';
 import type { AvailablePlatform } from '@/types/app/social-account';
 import { Platform } from '@/types/platform';
@@ -24,14 +22,6 @@ const props = withDefaults(
 );
 
 const channelName = computed(() => inboxChannelName(props.channel));
-
-const avatarName = computed((): string => {
-    if (filled(props.channel.display_name)) {
-        return props.channel.display_name;
-    }
-
-    return props.channel.username;
-});
 
 const isMentionsTab = computed((): boolean => {
     if (props.mentions) {
@@ -76,7 +66,6 @@ const descriptionKey = computed(() => {
 });
 
 const page = usePage();
-const { avatarSrc } = useAvatarFallback();
 const { canManageAccounts } = useWorkspaceAbilities();
 const { startConnect } = useNetworkConnect(
     () => (page.props.connectablePlatforms as AvailablePlatform[]) ?? [],
@@ -88,51 +77,37 @@ const reconnectChannel = (): void => {
 </script>
 
 <template>
-    <div
-        class="flex min-w-0 flex-wrap items-center gap-3 rounded-lg border border-border bg-warning/10 px-4 py-3"
-        :data-testid="`inbox-reconnect-${channel.id}`"
-    >
-        <ChannelAvatar
-            :platform="channel.platform"
-            :name="avatarName"
-            :src="avatarSrc(channel.avatar_url)"
-            :size="28"
-            ring="card"
-        />
-        <div class="min-w-0 flex-1">
-            <p class="text-sm font-medium text-foreground" :data-testid="`inbox-reconnect-title-${channel.id}`">
-                {{ $t(titleKey, { name: channelName }) }}
+    <InboxNotice :channel="channel" :test-id="`inbox-reconnect-${channel.id}`">
+        <p class="font-medium text-foreground" :data-testid="`inbox-reconnect-title-${channel.id}`">
+            {{ $t(titleKey, { name: channelName }) }}
+        </p>
+        <template v-if="canManageAccounts">
+            <p
+                v-if="messages"
+                class="text-muted-foreground"
+                :data-testid="`inbox-reconnect-messages-${channel.id}`"
+            >
+                {{ $t(messagesDescriptionKey) }}
             </p>
-            <template v-if="canManageAccounts">
-                <p
-                    v-if="messages"
-                    class="text-sm text-muted-foreground"
-                    :data-testid="`inbox-reconnect-messages-${channel.id}`"
-                >
-                    {{ $t(messagesDescriptionKey) }}
-                </p>
-                <p
-                    v-else
-                    class="text-sm text-muted-foreground"
-                    :data-testid="`inbox-reconnect-description-${channel.id}`"
-                >
-                    {{ $t(descriptionKey) }}
-                </p>
-            </template>
             <p
                 v-else
-                class="text-sm text-muted-foreground"
+                class="text-muted-foreground"
+                :data-testid="`inbox-reconnect-description-${channel.id}`"
             >
-                {{ $t('inbox.reconnect.member_description') }}
+                {{ $t(descriptionKey) }}
             </p>
-        </div>
-        <Button
-            v-if="canManageAccounts"
-            variant="outline"
-            :data-testid="`inbox-reconnect-button-${channel.id}`"
-            @click="reconnectChannel"
-        >
-            {{ $t('inbox.reconnect.button') }}
-        </Button>
-    </div>
+        </template>
+        <p v-else class="text-muted-foreground">
+            {{ $t('inbox.reconnect.member_description') }}
+        </p>
+        <template v-if="canManageAccounts" #actions>
+            <Button
+                variant="outline"
+                :data-testid="`inbox-reconnect-button-${channel.id}`"
+                @click="reconnectChannel"
+            >
+                {{ $t('inbox.reconnect.button') }}
+            </Button>
+        </template>
+    </InboxNotice>
 </template>
