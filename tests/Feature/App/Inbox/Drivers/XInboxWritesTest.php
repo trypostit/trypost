@@ -310,6 +310,22 @@ test('an unanswered direct message keeps its charge', function (): void {
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
+test('a direct message X answers with a server error or a timeout status keeps its charge and cannot be retried', function (int $status): void {
+    Http::fake([$this->dmUrl => Http::response(['title' => 'Service Unavailable'], $status)]);
+
+    $message = SendInboxDirectMessage::execute($this->directMessages, $this->user, 'Hello there')->fresh();
+
+    $charge = walletCharges()->sole();
+    expect($message->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($message->delivery_error)->toBe(DeliveryError::Unconfirmed)
+        ->and($message->canRetry())->toBeFalse()
+        ->and($charge->operation)->toBe(Operation::XDmCreate)
+        ->and($charge->unconfirmed_at)->not->toBeNull()
+        ->and(walletRefunds())->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+})->with([503, 408]);
+
 test('a direct message that times out keeps its charge and cannot be retried for free', function (): void {
     Http::fake([$this->dmUrl => fn () => throw xInboxNeverSent(CURLE_OPERATION_TIMEDOUT)]);
 
