@@ -18,6 +18,7 @@ use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\BlueskyInboxDriver;
 use App\Services\Inbox\Drivers\FacebookInboxDriver;
 use App\Support\Inbox\InboxMediaSlots;
+use App\Support\Inbox\RedactedError;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -174,4 +175,28 @@ test('a reply sent from the inbox stays outbound when its echo looks inbound', f
     UpsertInboxMessage::execute($account, hardeningIncoming('reply-9', ['direction' => MessageDirection::Inbound]));
 
     expect($message->fresh()->direction)->toBe(MessageDirection::Outbound);
+});
+
+test('a failure message is stored redacted and cut to the column, and its report carries the redacted text and class', function () {
+    Exceptions::fake();
+    $exception = new LogicException('Graph refused https://graph.example/me?access_token=secret-token '.str_repeat('x', 400));
+
+    $message = RedactedError::message($exception);
+    RedactedError::report($exception);
+
+    expect(mb_strlen($message))->toBe(255)
+        ->and($message)->not->toContain('secret-token');
+    Exceptions::assertReported(fn (RuntimeException $reported): bool => str_starts_with($reported->getMessage(), 'LogicException: ')
+        && ! str_contains($reported->getMessage(), 'secret-token'));
+    Exceptions::assertNotReported(LogicException::class);
+});
+
+test('a failure with nothing to redact is reported as it was thrown', function () {
+    Exceptions::fake();
+    $exception = new LogicException('Graph answered 500.');
+
+    RedactedError::report($exception);
+
+    expect(RedactedError::message($exception))->toBe('Graph answered 500.');
+    Exceptions::assertReported(fn (LogicException $reported): bool => $reported === $exception);
 });
