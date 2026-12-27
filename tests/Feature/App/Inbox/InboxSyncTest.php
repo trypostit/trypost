@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Inbox\RecountInboxConversation;
 use App\Console\Commands\Inbox\DispatchInboxSync;
 use App\Dto\Inbox\PollResult;
 use App\Enums\Inbox\ConversationKind;
@@ -17,8 +18,12 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\BlueskyInboxDriver;
 use App\Services\Inbox\Drivers\MastodonInboxDriver;
+use App\Services\Inbox\InboxDrivers;
 use App\Support\Analytics\AnalyticsRateLimits;
+use Illuminate\Console\Scheduling\Event as ScheduledEvent;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
@@ -43,6 +48,26 @@ test('the inbox off queues nothing', function () {
 
     Queue::assertNotPushed(SyncInboxAccount::class);
 });
+
+test('a backfill that fails is reported and never stops the channel from being saved', function () {
+    Exceptions::fake();
+    Queue::fake([SyncInboxAccount::class]);
+    $this->partialMock(InboxDrivers::class)->shouldReceive('kindsFor')->andThrow(new RuntimeException('Drivers failed.'));
+
+    $account = SocialAccount::factory()->bluesky()->create();
+
+    expect(SocialAccount::query()->whereKey($account->id)->exists())->toBeTrue();
+    Exceptions::assertReported(fn (RuntimeException $exception): bool => $exception->getMessage() === 'Drivers failed.');
+    Queue::assertNotPushed(SyncInboxAccount::class);
+});
+
+test('a channel that is not connected queues no backfill', function (Status $status) {
+    Queue::fake([SyncInboxAccount::class]);
+
+    SocialAccount::factory()->bluesky()->create(['status' => $status]);
+
+    Queue::assertNotPushed(SyncInboxAccount::class);
+})->with([Status::TokenExpired, Status::Disconnected]);
 
 test('a sync stores the messages and the cursor', function () {
     Queue::fake([SyncInboxAccount::class]);
@@ -206,6 +231,47 @@ test('pruning deletes a whole old thread, grandchildren included', function () {
 
     expect(InboxMessage::query()->count())->toBe(0);
 });
+
+test('pruning part of a conversation recounts what is left', function () {
+    $old = InboxMessage::factory()->create(['platform_created_at' => now()->subMonths(13)]);
+    $conversation = $old->conversation;
+    $recent = InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_created_at' => now()->subDay()]);
+    RecountInboxConversation::execute($conversation);
+
+    expect($conversation->fresh()->open_count)->toBe(2);
+
+    $this->artisan('inbox:prune')->assertSuccessful();
+
+    $conversation->refresh();
+
+    expect($conversation->open_count)->toBe(1)
+        ->and($conversation->message_count)->toBe(1)
+        ->and($conversation->last_message_at->equalTo($recent->platform_created_at))->toBeTrue();
+});
+
+test('pruning goes through every batch of old threads', function () {
+    $conversation = InboxConversation::factory()->create();
+    InboxMessage::factory()->count(501)->for($conversation, 'conversation')->create(['platform_created_at' => now()->subMonths(13)]);
+
+    $this->artisan('inbox:prune')->assertSuccessful();
+
+    expect(InboxMessage::query()->count())->toBe(0)
+        ->and(InboxConversation::query()->count())->toBe(0);
+});
+
+test('the inbox sync runs every minute and the prune daily, each on one server', function (string $command, string $expression, string $timezone) {
+    $event = collect(app(Schedule::class)->events())
+        ->first(fn (ScheduledEvent $event): bool => str_contains($event->command ?? '', $command));
+
+    expect($event)->not->toBeNull()
+        ->and($event->expression)->toBe($expression)
+        ->and($event->timezone)->toBe($timezone)
+        ->and($event->withoutOverlapping)->toBeTrue()
+        ->and($event->onOneServer)->toBeTrue();
+})->with([
+    'sync' => ['inbox:dispatch-sync', '* * * * *', 'UTC'],
+    'prune' => ['inbox:prune', '30 3 * * *', 'UTC'],
+]);
 
 test('a sync broadcasts once per touched conversation after the batch', function () {
     Queue::fake([SyncInboxAccount::class]);
