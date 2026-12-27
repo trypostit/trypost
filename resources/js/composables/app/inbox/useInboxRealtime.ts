@@ -106,7 +106,7 @@ export const useInboxRealtime = (options: {
         const known = inboundIds(options.messages());
 
         router.reload({
-            only: ['conversation', 'conversationThreads', ...INBOX_COUNT_KEYS],
+            only: ['conversation', 'conversationMessages', ...INBOX_COUNT_KEYS],
             data: selectedThreadQuery(openId),
             preserveUrl: true,
             onSuccess: (page) => {
@@ -114,9 +114,9 @@ export const useInboxRealtime = (options: {
 
                 if (returned && returned !== openId) {
                     router.reload({
-                        only: ['conversationThreads', 'directMessages'],
-                        reset: ['conversationThreads', 'directMessages'],
-                        data: { thread_conversation: returned },
+                        only: ['conversationMessages', 'directMessages'],
+                        reset: ['conversationMessages', 'directMessages'],
+                        data: { open_conversation: returned },
                         preserveUrl: true,
                     });
 
@@ -137,7 +137,7 @@ export const useInboxRealtime = (options: {
 
     const selectedThreadQuery = (openId: string | null): Record<string, string> => {
         if (openId) {
-            return { thread_conversation: openId };
+            return { open_conversation: openId };
         }
 
         return {};

@@ -33,7 +33,7 @@ class InboxMessageController extends Controller
             $workspace,
             $this->scopedFilters($request, InboxFilters::fromArray($request->validated()), $account),
             InboxView::List,
-            messagesAround: $request->validated('messages_around'),
+            listAround: $request->validated('list_around'),
         ));
     }
 }

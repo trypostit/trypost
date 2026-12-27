@@ -32,7 +32,7 @@ import { Platform, type PlatformValue } from '@/types/platform';
 export const INBOX_RELOAD_KEYS = [
     'conversations',
     'conversation',
-    'conversationThreads',
+    'conversationMessages',
     'directMessages',
     'messages',
     'inbox',
@@ -46,7 +46,7 @@ export const INBOX_RELOAD_KEYS = [
 export const INBOX_SCROLL_KEYS = ['conversations', 'messages', 'directMessages'];
 
 /** Leaving the open post (another post, tab or filters) also starts its comments over. */
-export const INBOX_NAVIGATION_SCROLL_KEYS = [...INBOX_SCROLL_KEYS, 'conversationThreads'];
+export const INBOX_NAVIGATION_SCROLL_KEYS = [...INBOX_SCROLL_KEYS, 'conversationMessages'];
 
 /**
  * Every prop of the inbox page. Inertia sends `reset` keys as partial data, so a
@@ -66,7 +66,7 @@ const INBOX_PAGE_KEYS = [
     'canReply',
 ];
 
-const OPEN_CONVERSATION_KEYS = ['conversation', 'conversationThreads', 'directMessages'];
+const OPEN_CONVERSATION_KEYS = ['conversation', 'conversationMessages', 'directMessages'];
 
 export const INBOX_COUNT_KEYS = [
     'inbox',
@@ -128,7 +128,7 @@ export const reloadListMessage = (messageId: string): void => {
 
     router.reload({
         only: ['messages'],
-        data: { messages_around: messageId },
+        data: { list_around: messageId },
         preserveUrl: true,
         ...latestOnly('messages'),
         onSuccess: (page) => {
@@ -397,7 +397,7 @@ export const applyInboxFilters = (
 };
 
 /**
- * Reads the open post or conversation again, named by `thread_conversation` so
+ * Reads the open post or conversation again, named by `open_conversation` so
  * the index route keeps it instead of picking its default one: its first page
  * (new comments land on top), then, for an action on a comment, the page
  * holding `aroundMessageId` so its card updates in place wherever the user
@@ -410,8 +410,8 @@ export const reloadOpenConversation = (
     aroundMessageId: string | null = null,
 ): void => {
     router.reload({
-        only: ['conversation', 'conversationThreads', 'directMessages'],
-        data: { thread_conversation: conversationId },
+        only: ['conversation', 'conversationMessages', 'directMessages'],
+        data: { open_conversation: conversationId },
         preserveUrl: true,
         ...latestOnly('conversation'),
         onSuccess: (page) => {
@@ -419,9 +419,9 @@ export const reloadOpenConversation = (
 
             if (returned && returned !== conversationId) {
                 router.reload({
-                    only: ['conversationThreads', 'directMessages'],
-                    reset: ['conversationThreads', 'directMessages'],
-                    data: { thread_conversation: returned },
+                    only: ['conversationMessages', 'directMessages'],
+                    reset: ['conversationMessages', 'directMessages'],
+                    data: { open_conversation: returned },
                     preserveUrl: true,
                     ...latestOnly('conversation'),
                 });
@@ -429,10 +429,10 @@ export const reloadOpenConversation = (
                 return;
             }
 
-            if (aroundMessageId && page.props.conversationThreads) {
+            if (aroundMessageId && page.props.conversationMessages) {
                 router.reload({
-                    only: ['conversationThreads'],
-                    data: { thread_conversation: conversationId, thread_around: aroundMessageId },
+                    only: ['conversationMessages'],
+                    data: { open_conversation: conversationId, conversation_around: aroundMessageId },
                     preserveUrl: true,
                     ...latestOnly('conversation'),
                 });

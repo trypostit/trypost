@@ -519,7 +519,7 @@ test('by post sends the open conversation threads as a scroll prop', function ()
 
     $this->actingAs($this->user)->get(route('app.inbox.conversations.show', $this->conversation))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('conversationThreads.data', 1)
+            ->has('conversationMessages.data', 1)
             ->missing('conversation.messages')
             ->where('conversation.replied_count', 0));
 });
@@ -531,10 +531,10 @@ test('the next page of a post comments keeps to the post it was opened on', func
     $second = InboxMessage::factory()->for($opened, 'conversation')->create(['platform_created_at' => now()->subHour()]);
 
     $this->actingAs($this->user)
-        ->get(route('app.inbox.index', ['thread_conversation' => $opened->id, 'thread_page' => 2]))
+        ->get(route('app.inbox.index', ['open_conversation' => $opened->id, 'conversation_page' => 2]))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('conversationThreads.data', 1)
-            ->where('conversationThreads.data.0.id', $second->id));
+            ->has('conversationMessages.data', 1)
+            ->where('conversationMessages.data.0.id', $second->id));
 });
 
 test('the next page of comments never opens a conversation of another workspace or of another tab', function (string $which) {
@@ -545,18 +545,18 @@ test('the next page of comments never opens a conversation of another workspace 
     $foreign = InboxMessage::factory()->for($named, 'conversation')->create();
 
     $this->actingAs($this->user)
-        ->get(route('app.inbox.index', ['thread_conversation' => $named->id]))
+        ->get(route('app.inbox.index', ['open_conversation' => $named->id]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('conversation.id', $this->conversation->id)
-            ->where('conversationThreads.data', fn ($threads): bool => ! collect($threads)->pluck('id')->contains($foreign->id)));
+            ->where('conversationMessages.data', fn ($threads): bool => ! collect($threads)->pluck('id')->contains($foreign->id)));
 })->with(['another workspace', 'a direct message']);
 
 test('the Messages tab without a channel that reads direct messages goes back to the comments', function () {
     switchInboxOnlyOn(Platform::Bluesky, InboxTab::Comments, InboxTab::Mentions);
 
     $this->actingAs($this->user)
-        ->get(route('app.inbox.index', ['tab' => 'messages', 'thread_conversation' => $this->conversation->id, 'dm_page' => 2, 'status' => 'all']))
+        ->get(route('app.inbox.index', ['tab' => 'messages', 'open_conversation' => $this->conversation->id, 'dm_page' => 2, 'status' => 'all']))
         ->assertRedirect(route('app.inbox.index', ['status' => 'all']));
 });
 
@@ -577,10 +577,10 @@ test('reading the post comments again around a comment returns the page that hol
     $reply = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['parent_id' => $this->comment->id, 'root_id' => $this->comment->id, 'platform_created_at' => now()]);
 
     $this->actingAs($this->user)
-        ->get(route('app.inbox.conversations.show', [$this->conversation, 'thread_around' => $reply->id]))
+        ->get(route('app.inbox.conversations.show', [$this->conversation, 'conversation_around' => $reply->id]))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->has('conversationThreads.data', 1)
-            ->where('conversationThreads.data.0.id', $this->comment->id));
+            ->has('conversationMessages.data', 1)
+            ->where('conversationMessages.data.0.id', $this->comment->id));
 });
 
 test('a workspace whose inbox channels all have reviews only opens the list view', function () {
@@ -590,7 +590,7 @@ test('a workspace whose inbox channels all have reviews only opens the list view
     $user->update(['current_workspace_id' => $account->workspace_id]);
 
     $this->actingAs($user)
-        ->get(route('app.inbox.index', ['status' => 'all', 'thread_around' => (string) str()->uuid()]))
+        ->get(route('app.inbox.index', ['status' => 'all', 'conversation_around' => (string) str()->uuid()]))
         ->assertRedirect(route('app.inbox.messages.index', ['status' => 'all']));
 });
 

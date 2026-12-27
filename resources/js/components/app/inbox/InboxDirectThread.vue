@@ -367,7 +367,7 @@ onMounted(scrollToBottom);
             <InfiniteScroll
                 data="directMessages"
                 items-element="#inbox-dm-message-items"
-                :params="{ data: { thread_conversation: conversation.id } }"
+                :params="{ data: { open_conversation: conversation.id } }"
                 reverse
                 preserve-url
             >

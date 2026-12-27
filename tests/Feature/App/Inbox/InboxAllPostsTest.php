@@ -151,14 +151,14 @@ test('the by post page lists every post and opens one without comments', functio
             ->where('conversation.post.id', $this->quiet->id)
             ->where('conversation.subject.text', 'Quiet launch')
             ->where('conversation.inbound_count', 0)
-            ->where('conversationThreads.data', [])
+            ->where('conversationMessages.data', [])
             ->where('isConversationOpened', true));
 });
 
 test('picking a post that has comments opens its conversation', function () {
     $this->actingAs($this->user)->get(route('app.inbox.index', ['posts' => 'all', 'post' => $this->commented->id]))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('conversation.id', $this->conversation->id)
-            ->has('conversationThreads.data', 1));
+            ->has('conversationMessages.data', 1));
 });
 
 test('a post of another workspace is never opened', function () {

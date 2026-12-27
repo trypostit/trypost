@@ -38,11 +38,11 @@ class InboxConversationController extends Controller
         $filters = $this->scopedFilters($request, InboxFilters::fromArray($request->validated()), $account);
 
         if ($filters->tab === InboxTab::Messages && ! BuildInboxPageProps::directMessagesOn($workspace, $filters)) {
-            return $this->inboxRedirect('app.inbox.index', Arr::except($request->query(), ['tab', 'thread_conversation', BuildInboxPageProps::DIRECT_MESSAGES_PAGE_NAME]), $account);
+            return $this->inboxRedirect('app.inbox.index', Arr::except($request->query(), ['tab', 'open_conversation', BuildInboxPageProps::DIRECT_MESSAGES_PAGE_NAME]), $account);
         }
 
         if ($filters->tab === InboxTab::Mentions || ($filters->tab === InboxTab::Comments && $this->isReviewOnly($workspace, $filters->channelIds))) {
-            return $this->inboxRedirect('app.inbox.messages.index', Arr::except($request->query(), ['thread_conversation', 'thread_around', ListConversationThreads::PAGE_NAME]), $account);
+            return $this->inboxRedirect('app.inbox.messages.index', Arr::except($request->query(), ['open_conversation', 'conversation_around', ListConversationThreads::PAGE_NAME]), $account);
         }
 
         return Inertia::render('app/inbox/Index', BuildInboxPageProps::execute(
@@ -50,9 +50,9 @@ class InboxConversationController extends Controller
             $workspace,
             $filters,
             InboxView::Post,
-            $this->onChannel($this->scrolledConversation($workspace, $filters, $request->threadConversationId()), $account)
+            $this->onChannel($this->scrolledConversation($workspace, $filters, $request->openConversationId()), $account)
                 ?? $this->onChannel($this->pickedPost($workspace, $filters, $request->postId()), $account),
-            $request->validated('thread_around'),
+            $request->validated('conversation_around'),
         ));
     }
 
@@ -104,7 +104,7 @@ class InboxConversationController extends Controller
             $filters,
             InboxView::Post,
             $conversation,
-            $request->validated('thread_around'),
+            $request->validated('conversation_around'),
         ));
     }
 

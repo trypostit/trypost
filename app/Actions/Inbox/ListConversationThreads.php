@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class ListConversationThreads
 {
-    public const string PAGE_NAME = 'thread_page';
+    public const string PAGE_NAME = 'conversation_page';
 
     /**
      * The conversation's top-level messages, newest first, each with its whole

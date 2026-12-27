@@ -24,26 +24,26 @@ beforeEach(function () {
     $this->user->update(['current_workspace_id' => $this->conversation->workspace_id]);
 });
 
-test('messages_around reloads the list on the page holding that message thread', function () {
+test('list_around reloads the list on the page holding that message thread', function () {
     config()->set('app.pagination.default', 2);
     $comments = collect(range(1, 5))->map(fn (int $hoursAgo): InboxMessage => InboxMessage::factory()->for($this->conversation, 'conversation')->create(['platform_created_at' => now()->subHours($hoursAgo)]));
     $oldest = $comments->last();
     $reply = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['parent_id' => $oldest->id, 'root_id' => $oldest->id, 'platform_created_at' => now()->subMinutes(5)]);
 
     $this->actingAs($this->user)
-        ->get(route('app.inbox.messages.index', ['status' => 'all', 'sort' => 'newest', 'messages_around' => $reply->id]))
+        ->get(route('app.inbox.messages.index', ['status' => 'all', 'sort' => 'newest', 'list_around' => $reply->id]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('messages.data', 1)
             ->where('messages.data.0.id', $oldest->id));
 });
 
-test('messages_around must be a message of the workspace', function () {
+test('list_around must be a message of the workspace', function () {
     $foreign = InboxMessage::factory()->create();
 
     $this->actingAs($this->user)
-        ->get(route('app.inbox.messages.index', ['messages_around' => $foreign->id]))
-        ->assertSessionHasErrors('messages_around');
+        ->get(route('app.inbox.messages.index', ['list_around' => $foreign->id]))
+        ->assertSessionHasErrors('list_around');
 });
 
 test('a DM conversation says whether every message the person wrote is resolved', function () {

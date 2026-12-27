@@ -39,7 +39,7 @@ class BuildInboxPageProps
     /**
      * @return array<string, mixed>
      */
-    public static function execute(User $user, Workspace $workspace, InboxFilters $filters, InboxView $requestedView, ?InboxConversation $selected = null, ?string $threadAround = null, ?string $messagesAround = null): array
+    public static function execute(User $user, Workspace $workspace, InboxFilters $filters, InboxView $requestedView, ?InboxConversation $selected = null, ?string $conversationAround = null, ?string $listAround = null): array
     {
         $view = InboxView::forTab($filters->tab, $requestedView);
         $listsAllPosts = $view === InboxView::Post && $filters->listsAllPosts();
@@ -59,10 +59,10 @@ class BuildInboxPageProps
             'filters' => self::filtersProp($filters, $listsAllPosts),
             'conversations' => self::conversationsProp($workspace, $filters, $view, $listsAllPosts),
             'conversation' => fn (): ?array => self::conversationProp($opened()),
-            'conversationThreads' => self::conversationThreadsProp($view, $opened, $perPage, $threadAround),
+            'conversationMessages' => self::conversationMessagesProp($view, $opened, $perPage, $conversationAround),
             'directMessages' => self::directMessagesProp($view, $opened, $perPage),
             'isConversationOpened' => $isOpened,
-            'messages' => self::messagesProp($workspace, $filters, $view, $perPage, $messagesAround),
+            'messages' => self::messagesProp($workspace, $filters, $view, $perPage, $listAround),
             'repliedRecentlyCount' => self::repliedRecentlyCountProp($workspace, $filters, $view),
             'tabCounts' => fn (): array => self::tabCounts($workspace, $filters),
             'commentScore' => Inertia::defer(fn (): array => InboxScoreResource::make(CalculateInboxScore::cached($workspace, $user, $filters->channelIds))->resolve()),
@@ -159,21 +159,21 @@ class BuildInboxPageProps
     /**
      * @param  Closure(): ?InboxConversation  $opened
      */
-    private static function conversationThreadsProp(InboxView $view, Closure $opened, int $perPage, ?string $threadAround): ?ScrollProp
+    private static function conversationMessagesProp(InboxView $view, Closure $opened, int $perPage, ?string $conversationAround): ?ScrollProp
     {
         if ($view !== InboxView::Post) {
             return null;
         }
 
         return Inertia::scroll(fn () => InboxMessageResource::collection(
-            self::conversationThreads($opened(), $perPage, $threadAround)
+            self::conversationMessages($opened(), $perPage, $conversationAround)
         ))->matchOn('data.id');
     }
 
     /**
      * @return LengthAwarePaginator<int, InboxMessage>
      */
-    private static function conversationThreads(?InboxConversation $conversation, int $perPage, ?string $threadAround): LengthAwarePaginator
+    private static function conversationMessages(?InboxConversation $conversation, int $perPage, ?string $conversationAround): LengthAwarePaginator
     {
         if (blank($conversation) || ! $conversation->exists) {
             return InboxMessage::query()->whereKey([])->paginate($perPage, pageName: ListConversationThreads::PAGE_NAME);
@@ -181,8 +181,8 @@ class BuildInboxPageProps
 
         $page = null;
 
-        if (filled($threadAround)) {
-            $page = ListConversationThreads::pageOf($conversation, $threadAround, $perPage);
+        if (filled($conversationAround)) {
+            $page = ListConversationThreads::pageOf($conversation, $conversationAround, $perPage);
         }
 
         return ListConversationThreads::execute($conversation)->paginate($perPage, pageName: ListConversationThreads::PAGE_NAME, page: $page);
@@ -206,24 +206,24 @@ class BuildInboxPageProps
         ))->matchOn('data.id');
     }
 
-    private static function messagesProp(Workspace $workspace, InboxFilters $filters, InboxView $view, int $perPage, ?string $messagesAround): ?ScrollProp
+    private static function messagesProp(Workspace $workspace, InboxFilters $filters, InboxView $view, int $perPage, ?string $listAround): ?ScrollProp
     {
         if ($view->listsConversations()) {
             return null;
         }
 
         return Inertia::scroll(fn () => InboxMessageResource::collection(
-            ListInboxMessages::execute($workspace, $filters)->paginate($perPage, page: self::messagesPage($workspace, $filters, $perPage, $messagesAround))
+            ListInboxMessages::execute($workspace, $filters)->paginate($perPage, page: self::messagesPage($workspace, $filters, $perPage, $listAround))
         ))->matchOn('data.id');
     }
 
-    private static function messagesPage(Workspace $workspace, InboxFilters $filters, int $perPage, ?string $messagesAround): ?int
+    private static function messagesPage(Workspace $workspace, InboxFilters $filters, int $perPage, ?string $listAround): ?int
     {
-        if (blank($messagesAround)) {
+        if (blank($listAround)) {
             return null;
         }
 
-        return ListInboxMessages::pageOf($workspace, $filters, $messagesAround, $perPage);
+        return ListInboxMessages::pageOf($workspace, $filters, $listAround, $perPage);
     }
 
     private static function repliedRecentlyCountProp(Workspace $workspace, InboxFilters $filters, InboxView $view): ?Closure

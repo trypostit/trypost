@@ -62,7 +62,7 @@ const props = defineProps<{
     filters: InboxFiltersData;
     conversations: InboxScrollProp<InboxPostConversation> | null;
     conversation: InboxPostConversation | null;
-    conversationThreads: InboxScrollProp<InboxMessage> | null;
+    conversationMessages: InboxScrollProp<InboxMessage> | null;
     directMessages: InboxScrollProp<InboxMessage> | null;
     isConversationOpened: boolean;
     messages: InboxScrollProp<InboxMessage> | null;
@@ -268,7 +268,7 @@ const directConversation = computed((): InboxConversationData | null => {
 });
 
 const messageList = computed(() => props.messages?.data ?? []);
-const conversationThreadList = computed(() => props.conversationThreads?.data ?? []);
+const conversationThreadList = computed(() => props.conversationMessages?.data ?? []);
 
 const {
     hasNewElsewhere,
@@ -414,12 +414,12 @@ const changeFilters = (changed: InboxFiltersData): void => {
     applyFilters(props.view, changed);
 };
 
-const threadPropOfView = (): 'directMessages' | 'conversationThreads' => {
+const threadPropOfView = (): 'directMessages' | 'conversationMessages' => {
     if (isMessagesView.value) {
         return 'directMessages';
     }
 
-    return 'conversationThreads';
+    return 'conversationMessages';
 };
 
 const inboxItemUrl = (conversation: InboxPostConversation): string => {

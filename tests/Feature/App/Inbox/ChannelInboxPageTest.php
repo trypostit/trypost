@@ -119,12 +119,12 @@ test('an x channel whose inbox switch is off opens its inbox page with nothing s
 test('a channel inbox never opens a conversation or post of another channel', function (string $query) {
     $otherPost = Post::factory()->forAccount($this->other->socialAccount)->published()->create(['published_at' => now()->subHour()]);
     $this->other->update(['post_id' => $otherPost->id]);
-    $parameters = ['thread_conversation' => ['thread_conversation' => $this->other->id], 'post' => ['post' => $otherPost->id]][$query];
+    $parameters = ['open_conversation' => ['open_conversation' => $this->other->id], 'post' => ['post' => $otherPost->id]][$query];
 
     $this->actingAs($this->user)->get(route('app.channels.inbox', [$this->channel, ...$parameters]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->where('conversation.id', $this->conversation->id));
-})->with(['thread_conversation', 'post']);
+})->with(['open_conversation', 'post']);
 
 test('a mention or review opened on its channel inbox goes to that channel list view', function (string $network, ConversationKind $kind, array $query) {
     $channel = match ($network) {

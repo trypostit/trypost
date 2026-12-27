@@ -38,18 +38,18 @@ class IndexInboxRequest extends FormRequest
             'tab' => ['sometimes', Rule::enum(InboxTab::class)],
             'posts' => ['sometimes', Rule::enum(PostsFilter::class)],
             'post' => ['sometimes', 'nullable', 'uuid'],
-            'thread_conversation' => ['sometimes', 'nullable', 'uuid'],
-            'thread_around' => ['sometimes', 'nullable', 'uuid'],
-            'messages_around' => ['sometimes', 'nullable', 'bail', 'uuid', Rule::exists('inbox_messages', 'id')->where(fn (QueryBuilder $messages) => $messages->whereIn(
+            'open_conversation' => ['sometimes', 'nullable', 'uuid'],
+            'conversation_around' => ['sometimes', 'nullable', 'uuid'],
+            'list_around' => ['sometimes', 'nullable', 'bail', 'uuid', Rule::exists('inbox_messages', 'id')->where(fn (QueryBuilder $messages) => $messages->whereIn(
                 'inbox_conversation_id',
                 InboxConversation::query()->visibleInTab($this->user()->currentWorkspace, InboxTab::tryFrom((string) $this->input('tab')) ?? InboxTab::DEFAULT)->select('id'),
             ))],
         ];
     }
 
-    public function threadConversationId(): ?string
+    public function openConversationId(): ?string
     {
-        return $this->validated('thread_conversation');
+        return $this->validated('open_conversation');
     }
 
     public function postId(): ?string

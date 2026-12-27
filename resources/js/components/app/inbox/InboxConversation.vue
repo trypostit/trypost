@@ -113,9 +113,9 @@ const showNewComments = (): void => {
 
         <InfiniteScroll
             v-if="!hasNoComments"
-            data="conversationThreads"
+            data="conversationMessages"
             items-element="#inbox-conversation-items"
-            :params="{ data: { thread_conversation: conversation.id } }"
+            :params="{ data: { open_conversation: conversation.id } }"
             preserve-url
         >
             <div id="inbox-conversation-items" class="flex flex-col gap-3" data-testid="inbox-conversation-items">
