@@ -23,6 +23,7 @@ import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import dayjs from '@/dayjs';
 import { safeHref } from '@/lib/app/safeHref';
+import { filled } from '@/lib/helpers';
 import type { InboxChannel, InboxConversation, InboxMessage } from '@/types/app/inbox';
 
 const props = defineProps<{
@@ -88,9 +89,18 @@ const days = computed(() => {
     return groups;
 });
 
-const resolvedInbound = computed(() =>
-    props.messages.find((message) => message.direction === 'inbound' && message.resolved_at),
+const latestInbound = computed<InboxMessage | undefined>(() =>
+    ordered.value.filter((message) => message.direction === 'inbound').at(-1),
 );
+
+/** The conversation reads as resolved only when its newest inbound message was, so Undo reopens the one the reader sees last. */
+const resolvedInbound = computed<InboxMessage | undefined>(() => {
+    if (filled(latestInbound.value?.resolved_at)) {
+        return latestInbound.value;
+    }
+
+    return undefined;
+});
 
 const isResolved = computed(() => props.conversation.open_count === 0 && Boolean(resolvedInbound.value));
 

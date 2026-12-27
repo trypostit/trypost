@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Inbox\RecountInboxConversation;
 use App\Actions\Inbox\UpsertInboxMessage;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
@@ -81,6 +82,19 @@ test('a closed window hides the composer', function () {
     waitForState($page, '@inbox-dm-window', "element.dataset.state === 'closed'");
     waitForState($page, '@inbox-dm-window', inViewport());
     $page->assertMissing('@inbox-dm-input')->assertNoJavaScriptErrors();
+});
+
+test('a conversation whose newest message was answered does not read as resolved by an older one', function () {
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m2', at: now()->subMinutes(10)->toDateTimeString()));
+    InboxMessage::query()->where('platform_message_id', 'm1')->sole()->forceFill(['resolved_at' => now()->subMinutes(30)])->save();
+    InboxMessage::query()->where('platform_message_id', 'm2')->sole()->forceFill(['answered_at' => now()->subMinutes(5)])->save();
+    RecountInboxConversation::execute($this->dm);
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']));
+
+    waitForState($page, '@inbox-dm-resolve', inViewport());
+    waitForState($page, '@inbox-dm-resolve', "element.dataset.resolved !== 'true'");
+    $page->assertNoJavaScriptErrors();
 });
 
 test('resolve and reopen follow the Messages tab count', function () {
