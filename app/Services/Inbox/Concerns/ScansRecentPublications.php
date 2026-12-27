@@ -8,6 +8,7 @@ use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\RecentPublicationsCursor;
+use App\Enums\Analytics\CollectionError;
 use App\Enums\Analytics\PublicationContentType;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Exceptions\PlatformUnavailableException;
@@ -105,9 +106,9 @@ trait ScansRecentPublications
             } while (filled($cursor) && ! $page->providerExhausted && count($found) < self::MAX_PUBLICATIONS);
         } catch (AnalyticsCollectionException $exception) {
             throw match ($exception->category) {
-                'authentication' => new TokenExpiredException($exception->getMessage()),
-                'rate_limited', 'transient', 'delayed' => new PlatformUnavailableException($exception->getMessage()),
-                default => $exception,
+                CollectionError::Authentication => new TokenExpiredException($exception->getMessage()),
+                CollectionError::RateLimited, CollectionError::Transient, CollectionError::Delayed => new PlatformUnavailableException($exception->getMessage()),
+                CollectionError::Unsupported, CollectionError::Malformed, CollectionError::Skipped, CollectionError::Permission, CollectionError::InvalidCursor => $exception,
             };
         }
 

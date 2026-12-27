@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Analytics\Collectors\Metrics;
 
 use App\Dto\Analytics\PublicationMetricObservation;
+use App\Enums\Analytics\CollectionError;
 use App\Enums\Analytics\FacebookMediaKey;
 use App\Enums\Analytics\MetricKey;
 use App\Enums\Analytics\PublicationContentType;
@@ -41,11 +42,11 @@ class FacebookPublicationMetricsCollector extends AbstractMetaPublicationMetrics
             return parent::mayBeDeleted($exception, $publication);
         }
 
-        if ($exception->category === 'malformed') {
+        if ($exception->category === CollectionError::Malformed) {
             return true;
         }
 
-        return $exception->category === 'permission' && filled($this->refusals);
+        return $exception->category === CollectionError::Permission && filled($this->refusals);
     }
 
     /**
@@ -91,7 +92,7 @@ class FacebookPublicationMetricsCollector extends AbstractMetaPublicationMetrics
                 'period' => 'lifetime',
             ]));
         } else {
-            $this->refusals[] = 'permission';
+            $this->refusals[] = CollectionError::Permission;
         }
 
         if (! $isStory && ! $this->isReadByVideoId($publication)) {
@@ -132,8 +133,8 @@ class FacebookPublicationMetricsCollector extends AbstractMetaPublicationMetrics
             $this->count(MetricKey::TotalInteractions, $values, $isStory ? 'story_interaction' : 'post_video_social_actions'),
         ]));
 
-        if ($metrics === [] && in_array('permission', $this->refusals, true)) {
-            throw new AnalyticsCollectionException('permission', 'Facebook refused every publication metrics read.');
+        if ($metrics === [] && in_array(CollectionError::Permission, $this->refusals, true)) {
+            throw new AnalyticsCollectionException(CollectionError::Permission, 'Facebook refused every publication metrics read.');
         }
 
         return $this->observation($date, $metrics);

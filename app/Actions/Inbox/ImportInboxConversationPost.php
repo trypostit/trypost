@@ -108,7 +108,7 @@ class ImportInboxConversationPost
             try {
                 return $collector->find($account, $remoteId) ?? throw InboxPostUnavailableException::notOwnedByChannel($remoteId);
             } catch (AnalyticsCollectionException $exception) {
-                throw new InboxPostUnavailableException("The network did not return the post {$remoteId} ({$exception->category}).", previous: $exception);
+                throw new InboxPostUnavailableException("The network did not return the post {$remoteId} ({$exception->category->value}).", previous: $exception);
             }
         }
 

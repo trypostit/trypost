@@ -7,6 +7,7 @@ use App\Actions\Analytics\ResolveAnalyticsAccountKey;
 use App\Actions\Analytics\UpsertAnalyticsPublication;
 use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Analytics\PublicationPage;
+use App\Enums\Analytics\CollectionError;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\Analytics\SyncCollector;
 use App\Enums\Analytics\SyncStatus;
@@ -1313,7 +1314,7 @@ test('a transient failure dispatches a delayed retry and preserves the cursor', 
         ->and($state->fresh()->status)->toBe(SyncStatus::Running)
         ->and($state->fresh()->last_error_category)->toBe('transient');
 })->with([
-    'provider 5xx' => fn () => new AnalyticsCollectionException('transient', 'publication history collection failed with HTTP 503'),
+    'provider 5xx' => fn () => new AnalyticsCollectionException(CollectionError::Transient, 'publication history collection failed with HTTP 503'),
     'connection reset' => fn () => new ConnectionException('cURL error 56: Recv failure: Connection reset by peer'),
 ]);
 
@@ -1325,7 +1326,7 @@ test('a rate limited failure waits for the provider retry time when it is later 
         'social_account_id' => $account->id,
         'checkpoint' => ['cursor' => 'resume-here', 'revision' => 0],
     ]);
-    bindFailingPublicationPage($account, new AnalyticsCollectionException('rate_limited', 'slow down', CarbonImmutable::now()->addMinutes(20)));
+    bindFailingPublicationPage($account, new AnalyticsCollectionException(CollectionError::RateLimited, 'slow down', CarbonImmutable::now()->addMinutes(20)));
 
     Log::spy();
 
@@ -1346,7 +1347,7 @@ test('a provider retry time beyond the end of the day is capped at the end of th
         'social_account_id' => $account->id,
         'checkpoint' => ['cursor' => 'resume-here', 'revision' => 0],
     ]);
-    bindFailingPublicationPage($account, new AnalyticsCollectionException('rate_limited', 'slow down', CarbonImmutable::now('UTC')->addDays(30)));
+    bindFailingPublicationPage($account, new AnalyticsCollectionException(CollectionError::RateLimited, 'slow down', CarbonImmutable::now('UTC')->addDays(30)));
 
     app()->call([new BackfillAccountPublications($account->id, $state->id), 'handle']);
 
@@ -1361,7 +1362,7 @@ test('a provider retry time later than the backoff but within the day is honoure
         'social_account_id' => $account->id,
         'checkpoint' => ['cursor' => 'resume-here', 'revision' => 0],
     ]);
-    bindFailingPublicationPage($account, new AnalyticsCollectionException('rate_limited', 'slow down', CarbonImmutable::now('UTC')->addHours(6)));
+    bindFailingPublicationPage($account, new AnalyticsCollectionException(CollectionError::RateLimited, 'slow down', CarbonImmutable::now('UTC')->addHours(6)));
 
     app()->call([new BackfillAccountPublications($account->id, $state->id), 'handle']);
 
@@ -1375,7 +1376,7 @@ test('a job queued before the retry counter existed still retries a transient fa
         'social_account_id' => $account->id,
         'checkpoint' => ['cursor' => 'resume-here', 'revision' => 0],
     ]);
-    bindFailingPublicationPage($account, new AnalyticsCollectionException('transient', 'temporary'));
+    bindFailingPublicationPage($account, new AnalyticsCollectionException(CollectionError::Transient, 'temporary'));
 
     $queuedBeforeDeploy = (new ReflectionClass(BackfillAccountPublications::class))->newInstanceWithoutConstructor();
     $queuedBeforeDeploy->socialAccountId = $account->id;
@@ -1393,7 +1394,7 @@ test('the transient backoff follows our own retry counter', function () {
         'social_account_id' => $account->id,
         'checkpoint' => ['cursor' => 'resume-here', 'revision' => 0],
     ]);
-    bindFailingPublicationPage($account, new AnalyticsCollectionException('transient', 'temporary'));
+    bindFailingPublicationPage($account, new AnalyticsCollectionException(CollectionError::Transient, 'temporary'));
 
     app()->call([new BackfillAccountPublications($account->id, $state->id, transientRetries: 2), 'handle']);
 
@@ -1408,7 +1409,7 @@ test('middleware releases do not consume the transient retry cap', function () {
         'social_account_id' => $account->id,
         'checkpoint' => ['cursor' => 'resume-here', 'revision' => 0],
     ]);
-    bindFailingPublicationPage($account, new AnalyticsCollectionException('transient', 'temporary'));
+    bindFailingPublicationPage($account, new AnalyticsCollectionException(CollectionError::Transient, 'temporary'));
 
     $job = (new BackfillAccountPublications($account->id, $state->id))->withFakeQueueInteractions();
     $job->job->attempts = 9;
@@ -1431,7 +1432,7 @@ test('the last transient retry below the cap is still dispatched', function () {
         'social_account_id' => $account->id,
         'checkpoint' => ['cursor' => 'resume-here', 'revision' => 0],
     ]);
-    bindFailingPublicationPage($account, new AnalyticsCollectionException('transient', 'temporary'));
+    bindFailingPublicationPage($account, new AnalyticsCollectionException(CollectionError::Transient, 'temporary'));
 
     app()->call([new BackfillAccountPublications($account->id, $state->id, transientRetries: maxTransientAnalyticsRetries() - 1), 'handle']);
 
@@ -1447,7 +1448,7 @@ test('a transient failure at the retry cap fails the sync so the scheduler resta
         'social_account_id' => $account->id,
         'checkpoint' => ['cursor' => 'resume-here', 'revision' => 0],
     ]);
-    bindFailingPublicationPage($account, new AnalyticsCollectionException('transient', 'temporary'));
+    bindFailingPublicationPage($account, new AnalyticsCollectionException(CollectionError::Transient, 'temporary'));
 
     $job = (new BackfillAccountPublications($account->id, $state->id, transientRetries: maxTransientAnalyticsRetries()))->withFakeQueueInteractions();
     app()->call([$job, 'handle']);

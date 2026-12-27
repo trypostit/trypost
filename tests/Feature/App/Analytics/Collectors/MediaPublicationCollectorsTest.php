@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Analytics\CollectionError;
 use App\Enums\Analytics\MetricTimeBasis;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\SocialAccount\Platform;
@@ -226,7 +227,7 @@ test('x classifies an invalid pagination token without confusing other bad reque
         $account,
         'expired-token',
         CarbonImmutable::parse('2026-01-01', 'UTC'),
-    ))->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === 'invalid_cursor');
+    ))->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === CollectionError::InvalidCursor);
 });
 
 test('a cursor-like provider error cannot restart a first-page request', function () {
@@ -237,7 +238,7 @@ test('a cursor-like provider error cannot restart a first-page request', functio
         $account,
         null,
         CarbonImmutable::parse('2026-01-01', 'UTC'),
-    ))->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === 'malformed');
+    ))->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === CollectionError::Malformed);
 });
 
 test('tiktok classifies an invalid saved cursor from its successful HTTP envelope', function () {
@@ -253,7 +254,7 @@ test('tiktok classifies an invalid saved cursor from its successful HTTP envelop
         $account,
         '123456789',
         CarbonImmutable::parse('2026-01-01', 'UTC'),
-    ))->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === 'invalid_cursor');
+    ))->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === CollectionError::InvalidCursor);
 });
 
 test('tiktok classifies an invalid saved cursor from HTTP 400', function () {
@@ -269,7 +270,7 @@ test('tiktok classifies an invalid saved cursor from HTTP 400', function () {
         $account,
         '123456789',
         CarbonImmutable::parse('2026-01-01', 'UTC'),
-    ))->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === 'invalid_cursor');
+    ))->toThrow(fn (AnalyticsCollectionException $exception): bool => $exception->category === CollectionError::InvalidCursor);
 });
 
 test('tiktok reads at most twenty videos and marks expiring covers', function () {

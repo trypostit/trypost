@@ -6,6 +6,7 @@ namespace App\Jobs\Inbox;
 
 use App\Actions\Inbox\UpsertInboxMessages;
 use App\Dto\Inbox\InboxSyncRead;
+use App\Enums\Analytics\CollectionError;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\SyncError;
@@ -363,7 +364,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
     private static function isGraphPermissionError(Throwable $exception): bool
     {
         if ($exception instanceof AnalyticsCollectionException) {
-            return $exception->category === 'permission';
+            return $exception->category === CollectionError::Permission;
         }
 
         if (! $exception instanceof SocialPublishException) {

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Analytics\CollectionError;
 use App\Enums\Analytics\MetricKey;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\SocialAccount\GatedFeature;
@@ -144,7 +145,7 @@ test('a publication metrics read the grant does not cover makes no request and i
     $publication = scopeGuardPublication(scopeGuardAccount($platform, null));
 
     expect(fn () => app(PublicationMetricsCollectorFactory::class)->for($platform)->collect($publication, CarbonImmutable::now('UTC')))
-        ->toThrow(fn (AnalyticsCollectionException $exception) => expect($exception->category)->toBe('permission')
+        ->toThrow(fn (AnalyticsCollectionException $exception) => expect($exception->category)->toBe(CollectionError::Permission)
             ->and($exception->getMessage())->toContain('scope'));
     Http::assertNothingSent();
 })->with('collector scope guard platforms');
@@ -154,7 +155,7 @@ test('a follower read the grant does not cover makes no request and is refused a
     $account = scopeGuardAccount($platform, null);
 
     expect(fn () => app(FollowerCollectorFactory::class)->for($platform)->collect($account, CarbonImmutable::now('UTC')))
-        ->toThrow(fn (AnalyticsCollectionException $exception) => expect($exception->category)->toBe('permission'));
+        ->toThrow(fn (AnalyticsCollectionException $exception) => expect($exception->category)->toBe(CollectionError::Permission));
     Http::assertNothingSent();
 })->with('collector scope guard platforms');
 
@@ -343,7 +344,7 @@ test('a publication metrics read is refused on the post history scopes alone', f
     $publication = scopeGuardPublication(scopeGuardAccount($platform, $scopes));
 
     expect(fn () => app(PublicationMetricsCollectorFactory::class)->for($platform)->collect($publication, CarbonImmutable::now('UTC')))
-        ->toThrow(fn (AnalyticsCollectionException $exception) => expect($exception->category)->toBe('permission'));
+        ->toThrow(fn (AnalyticsCollectionException $exception) => expect($exception->category)->toBe(CollectionError::Permission));
     Http::assertNothingSent();
 })->with('networks whose history scopes are a subset of their insights scopes');
 
@@ -352,7 +353,7 @@ test('a follower read is refused on the post history scopes alone', function (Pl
     $account = scopeGuardAccount($platform, $scopes);
 
     expect(fn () => app(FollowerCollectorFactory::class)->for($platform)->collect($account, CarbonImmutable::now('UTC')))
-        ->toThrow(fn (AnalyticsCollectionException $exception) => expect($exception->category)->toBe('permission'));
+        ->toThrow(fn (AnalyticsCollectionException $exception) => expect($exception->category)->toBe(CollectionError::Permission));
     Http::assertNothingSent();
 })->with([
     'instagram via facebook' => [Platform::InstagramFacebook, ['instagram_basic']],
@@ -365,7 +366,7 @@ test('an insights read is skipped without a request when the connect does not as
     $publication = scopeGuardPublication(scopeGuardAccount(Platform::Threads, scopeGuardGrant(Platform::Threads)));
 
     expect(fn () => app(PublicationMetricsCollectorFactory::class)->for(Platform::Threads)->collect($publication, CarbonImmutable::now('UTC')))
-        ->toThrow(fn (AnalyticsCollectionException $exception) => expect($exception->category)->toBe('permission'));
+        ->toThrow(fn (AnalyticsCollectionException $exception) => expect($exception->category)->toBe(CollectionError::Permission));
     Http::assertNothingSent();
 });
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Exceptions\Analytics;
 
+use App\Enums\Analytics\CollectionError;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Models\SocialAccount;
 use App\Support\Analytics\RetryAfter;
@@ -15,7 +16,7 @@ use Illuminate\Http\Client\Response;
 class AnalyticsCollectionException extends Exception
 {
     public function __construct(
-        public readonly string $category,
+        public readonly CollectionError $category,
         string $message,
         public readonly ?CarbonImmutable $retryAt = null,
         public readonly bool $gone = false,
@@ -28,18 +29,18 @@ class AnalyticsCollectionException extends Exception
 
     public static function unsupported(string $message): self
     {
-        return new self('unsupported', $message);
+        return new self(CollectionError::Unsupported, $message);
     }
 
     public static function malformed(string $message): self
     {
-        return new self('malformed', $message);
+        return new self(CollectionError::Malformed, $message);
     }
 
     /** A paid read TryPost did not make: the job ends without a retry, a failure or a log. */
     public static function skipped(string $message): self
     {
-        return new self('skipped', $message, skipped: true);
+        return new self(CollectionError::Skipped, $message, skipped: true);
     }
 
     /**
@@ -48,7 +49,7 @@ class AnalyticsCollectionException extends Exception
      */
     public static function deletedOnNetwork(string $message): self
     {
-        return new self('malformed', $message, gone: true, deletedOnNetwork: true);
+        return new self(CollectionError::Malformed, $message, gone: true, deletedOnNetwork: true);
     }
 
     /**
@@ -61,13 +62,13 @@ class AnalyticsCollectionException extends Exception
     public static function unlessPermitted(SocialAccount $account, GatedFeature $feature): void
     {
         if (! ChannelPermissions::enabled($account->platform, $feature)) {
-            throw new self('permission', "TryPost does not ask for the scopes {$feature->value} needs");
+            throw new self(CollectionError::Permission, "TryPost does not ask for the scopes {$feature->value} needs");
         }
 
         $missing = ChannelPermissions::missingScope($account, $feature);
 
         if (filled($missing)) {
-            throw new self('permission', "account grant lacks the {$missing} scope");
+            throw new self(CollectionError::Permission, "account grant lacks the {$missing} scope");
         }
     }
 
@@ -80,11 +81,11 @@ class AnalyticsCollectionException extends Exception
         $reason = (string) data_get($response->json(), 'error.errors.0.reason', '');
         $category = match (true) {
             $response->status() === 429,
-            in_array($reason, ['quotaExceeded', 'rateLimitExceeded', 'userRateLimitExceeded'], true) => 'rate_limited',
-            $response->status() === 401 => 'authentication',
-            $response->status() === 403 => 'permission',
-            $response->serverError() => 'transient',
-            default => 'malformed',
+            in_array($reason, ['quotaExceeded', 'rateLimitExceeded', 'userRateLimitExceeded'], true) => CollectionError::RateLimited,
+            $response->status() === 401 => CollectionError::Authentication,
+            $response->status() === 403 => CollectionError::Permission,
+            $response->serverError() => CollectionError::Transient,
+            default => CollectionError::Malformed,
         };
 
         return new self(

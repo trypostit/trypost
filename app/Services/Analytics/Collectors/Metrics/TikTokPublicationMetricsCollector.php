@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Analytics\Collectors\Metrics;
 
 use App\Dto\Analytics\PublicationMetricObservation;
+use App\Enums\Analytics\CollectionError;
 use App\Enums\Analytics\MetricKey;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
@@ -28,10 +29,10 @@ class TikTokPublicationMetricsCollector extends AbstractPublicationMetricsCollec
         if (is_string($errorCode) && ! in_array($errorCode, ['', 'ok'], true)) {
             throw new AnalyticsCollectionException(
                 match ($errorCode) {
-                    'rate_limit_exceeded' => 'rate_limited',
-                    'access_token_invalid' => 'authentication',
-                    'internal_error' => 'transient',
-                    default => 'permission',
+                    'rate_limit_exceeded' => CollectionError::RateLimited,
+                    'access_token_invalid' => CollectionError::Authentication,
+                    'internal_error' => CollectionError::Transient,
+                    default => CollectionError::Permission,
                 },
                 'TikTok video metrics query rejected the request.',
             );
@@ -64,7 +65,7 @@ class TikTokPublicationMetricsCollector extends AbstractPublicationMetricsCollec
             $videoId = (string) $status->json('data.publicaly_available_post_id.0', '');
 
             if (! ctype_digit($videoId)) {
-                throw new AnalyticsCollectionException('delayed', 'TikTok publication has no public video id yet.');
+                throw new AnalyticsCollectionException(CollectionError::Delayed, 'TikTok publication has no public video id yet.');
             }
         }
 

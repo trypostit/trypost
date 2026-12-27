@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Support\Analytics;
 
+use App\Enums\Analytics\CollectionError;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\TokenExpiredException;
@@ -22,9 +23,9 @@ class AnalyticsAccessToken
             try {
                 app(ConnectionVerifier::class)->refreshToken($account);
             } catch (TokenExpiredException $exception) {
-                throw new AnalyticsCollectionException('authentication', $exception->getMessage());
+                throw new AnalyticsCollectionException(CollectionError::Authentication, $exception->getMessage());
             } catch (PlatformUnavailableException $exception) {
-                throw new AnalyticsCollectionException('transient', $exception->getMessage());
+                throw new AnalyticsCollectionException(CollectionError::Transient, $exception->getMessage());
             }
         }
 

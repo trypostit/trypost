@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Analytics\Collectors\Metrics;
 
 use App\Dto\Analytics\PublicationMetricObservation;
+use App\Enums\Analytics\CollectionError;
 use App\Enums\Analytics\PublicationContentType;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Models\AnalyticsPublication;
@@ -17,7 +18,7 @@ use Illuminate\Support\Uri;
 
 abstract class AbstractMetaPublicationMetricsCollector extends AbstractPublicationMetricsCollector
 {
-    /** @var list<string> */
+    /** @var list<CollectionError> */
     protected array $refusals = [];
 
     /** Whether an optional read was refused with Graph's "object does not exist" answer. */
@@ -51,9 +52,9 @@ abstract class AbstractMetaPublicationMetricsCollector extends AbstractPublicati
     protected function mayBeDeleted(AnalyticsCollectionException $exception, AnalyticsPublication $publication): bool
     {
         return match ($exception->category) {
-            'malformed' => $exception->missingObject || $this->refusedMissingObject,
-            'permission' => $this->refusedMissingObject,
-            default => false,
+            CollectionError::Malformed => $exception->missingObject || $this->refusedMissingObject,
+            CollectionError::Permission => $this->refusedMissingObject,
+            CollectionError::Unsupported, CollectionError::Skipped, CollectionError::Authentication, CollectionError::RateLimited, CollectionError::Transient, CollectionError::Delayed, CollectionError::InvalidCursor => false,
         };
     }
 
@@ -98,7 +99,7 @@ abstract class AbstractMetaPublicationMetricsCollector extends AbstractPublicati
         $this->refusals[] = $exception->category;
         $this->refusedMissingObject = $this->refusedMissingObject || $exception->missingObject;
 
-        Log::info($event, [...$context, 'category' => $exception->category, 'reason' => $exception->getMessage()]);
+        Log::info($event, [...$context, 'category' => $exception->category->value, 'reason' => $exception->getMessage()]);
     }
 
     /**
@@ -107,7 +108,7 @@ abstract class AbstractMetaPublicationMetricsCollector extends AbstractPublicati
      */
     private function rethrowUnlessRefused(AnalyticsCollectionException $exception): void
     {
-        if (! collect(['permission', 'malformed'])->containsStrict($exception->category)) {
+        if (! in_array($exception->category, [CollectionError::Permission, CollectionError::Malformed], true)) {
             throw $exception;
         }
     }

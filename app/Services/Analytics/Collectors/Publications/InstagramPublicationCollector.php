@@ -6,6 +6,7 @@ namespace App\Services\Analytics\Collectors\Publications;
 
 use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Analytics\PublicationPage;
+use App\Enums\Analytics\CollectionError;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
@@ -99,7 +100,7 @@ class InstagramPublicationCollector extends AbstractMetaPublicationCollector imp
                 ['fields' => $this->fields($account), 'limit' => self::STORIES_LIMIT],
             );
         } catch (AnalyticsCollectionException $exception) {
-            if (! in_array($exception->category, ['permission', 'malformed'], true)) {
+            if (! in_array($exception->category, [CollectionError::Permission, CollectionError::Malformed], true)) {
                 throw $exception;
             }
 

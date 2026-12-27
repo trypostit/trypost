@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Dto\Analytics\AccountDailyObservation;
 use App\Dto\Analytics\PublicationMetricObservation;
+use App\Enums\Analytics\CollectionError;
 use App\Enums\Analytics\MetricPrecision;
 use App\Enums\Analytics\ObservationProvenance;
 use App\Enums\SocialAccount\Platform;
@@ -170,7 +171,7 @@ test('a failed youtube read does not move the date', function () {
     $expiresAt = CarbonImmutable::now()->addDay()->startOfSecond();
     $channel = youtubeChannelExpiringAt($expiresAt);
     $collector = Mockery::mock(AbstractFollowerCollector::class);
-    $collector->shouldReceive('collect')->andThrow(new AnalyticsCollectionException('authentication', 'revoked'));
+    $collector->shouldReceive('collect')->andThrow(new AnalyticsCollectionException(CollectionError::Authentication, 'revoked'));
     $factory = Mockery::mock(FollowerCollectorFactory::class);
     $factory->shouldReceive('supports')->andReturnTrue();
     $factory->shouldReceive('for')->andReturn($collector);

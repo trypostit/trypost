@@ -169,7 +169,7 @@ abstract class AbstractPublicationMetricsCollector extends AbstractApiPublicatio
      */
     protected function rethrowWhenTemporary(AnalyticsCollectionException $exception): void
     {
-        if (in_array($exception->category, ['rate_limited', 'transient'], true)) {
+        if ($exception->category->isTransient()) {
             throw $exception;
         }
     }

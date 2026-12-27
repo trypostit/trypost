@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Services\Analytics\Collectors\Metrics;
 
 use App\Dto\Analytics\PublicationMetricObservation;
+use App\Enums\Analytics\CollectionError;
 use App\Enums\Analytics\MetricKey;
 use App\Enums\Analytics\MetricUnit;
 use App\Enums\SocialAccount\GatedFeature;
@@ -146,7 +147,7 @@ class YouTubePublicationMetricsCollector extends AbstractPublicationMetricsColle
                 ],
             );
         } catch (AnalyticsCollectionException $exception) {
-            if (! in_array($exception->category, ['permission', 'malformed'], true)) {
+            if (! in_array($exception->category, [CollectionError::Permission, CollectionError::Malformed], true)) {
                 throw $exception;
             }
 

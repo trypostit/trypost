@@ -6,6 +6,7 @@ namespace App\Services\Analytics\Collectors\Publications;
 
 use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Analytics\PublicationPage;
+use App\Enums\Analytics\CollectionError;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
@@ -42,14 +43,14 @@ class TikTokPublicationCollector extends AbstractPublicationHistoryCollector
 
         if (is_string($errorCode) && ! in_array($errorCode, ['', 'ok'], true)) {
             if ($cursor !== null && $errorCode === 'invalid_params' && InvalidPublicationCursor::matches($response)) {
-                throw new AnalyticsCollectionException('invalid_cursor', 'TikTok publication history cursor expired');
+                throw new AnalyticsCollectionException(CollectionError::InvalidCursor, 'TikTok publication history cursor expired');
             }
 
             $category = match ($errorCode) {
-                'rate_limit_exceeded' => 'rate_limited',
-                'access_token_invalid' => 'authentication',
-                'internal_error' => 'transient',
-                default => 'permission',
+                'rate_limit_exceeded' => CollectionError::RateLimited,
+                'access_token_invalid' => CollectionError::Authentication,
+                'internal_error' => CollectionError::Transient,
+                default => CollectionError::Permission,
             };
 
             throw new AnalyticsCollectionException(
