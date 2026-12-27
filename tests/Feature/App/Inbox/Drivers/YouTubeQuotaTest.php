@@ -18,6 +18,7 @@ beforeEach(function () {
     config()->set('trypost.inbox.youtube.reply_reserve_units', 50);
     $this->travelTo(inboxTime('18:00'));
     $this->quota = app(YouTubeQuota::class);
+    $this->channel = SocialAccount::factory()->youtube()->make();
 });
 
 function pacificMidnightAfterInboxDay(): CarbonImmutable
@@ -26,9 +27,9 @@ function pacificMidnightAfterInboxDay(): CarbonImmutable
 }
 
 test('polls stop at the poll ceiling and replies keep the reserve', function () {
-    $this->quota->spendOnPoll(50);
+    $this->quota->spendOnPoll(50, $this->channel);
 
-    expect(fn () => $this->quota->spendOnPoll(1))->toThrow(YouTubePublishException::class);
+    expect(fn () => $this->quota->spendOnPoll(1, $this->channel))->toThrow(YouTubePublishException::class);
 
     $this->quota->spendOnReply(50);
     expect($this->quota->used())->toBe(100)
@@ -39,7 +40,7 @@ test('the refusal is a rate limit that lifts at midnight pacific', function () {
     $this->quota->exhaust();
 
     try {
-        $this->quota->spendOnPoll(1);
+        $this->quota->spendOnPoll(1, $this->channel);
     } catch (YouTubePublishException $exception) {
         expect($exception->isLimit())->toBeTrue()
             ->and($exception->platformErrorCode)->toBe('quotaExceeded')
@@ -53,7 +54,7 @@ test('the count starts again on the next pacific day', function () {
     $this->quota->exhaust();
     $this->travelTo(pacificMidnightAfterInboxDay()->addSecond());
 
-    $this->quota->spendOnPoll(1);
+    $this->quota->spendOnPoll(1, $this->channel);
 
     expect($this->quota->used())->toBe(1);
 });

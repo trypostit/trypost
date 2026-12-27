@@ -34,12 +34,8 @@ class InboxDrivers
         };
     }
 
-    public function forAccount(?SocialAccount $account): ?InboxDriver
+    public function forAccount(SocialAccount $account): ?InboxDriver
     {
-        if (blank($account)) {
-            return null;
-        }
-
         return $this->forPlatform($account->platform);
     }
 

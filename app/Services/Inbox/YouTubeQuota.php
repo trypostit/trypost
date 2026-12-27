@@ -24,14 +24,11 @@ class YouTubeQuota
 {
     private const string TIMEZONE = 'America/Los_Angeles';
 
-    public function spendOnPoll(int $units, ?SocialAccount $account = null): void
+    public function spendOnPoll(int $units, SocialAccount $account): void
     {
         $this->spend($units, $this->pollUnits());
-
-        if ($account) {
-            Cache::add($this->channelKey($account), 0, $this->resetsAt());
-            Cache::increment($this->channelKey($account), $units);
-        }
+        Cache::add($this->channelKey($account), 0, $this->resetsAt());
+        Cache::increment($this->channelKey($account), $units);
     }
 
     public function withinShare(SocialAccount $account): bool
