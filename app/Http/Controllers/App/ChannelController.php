@@ -303,7 +303,7 @@ class ChannelController extends Controller
             'channel' => SocialAccountResource::make($account)->resolve(),
             'xAnalyticsEstimate' => fn (): ?array => $this->xAnalyticsEstimate($account, $hasPendingXHistory),
             'xReadsUnfunded' => fn (): bool => $this->xReadsUnfunded($account, $hasPendingXHistory),
-            'xInboxReadsUnfunded' => fn (): bool => $this->xInboxReadsUnfunded($account),
+            'xInboxUnfunded' => fn (): bool => $this->xInboxUnfunded($account),
             'schedule' => ChannelPostingScheduleResource::make($account)->resolve(),
             'timezones' => Timezone::options(),
             'otherChannels' => $workspace->socialAccounts()
@@ -350,7 +350,7 @@ class ChannelController extends Controller
         return ! $wallet->covers(Operation::XUserRead);
     }
 
-    private function xInboxReadsUnfunded(SocialAccount $account): bool
+    private function xInboxUnfunded(SocialAccount $account): bool
     {
         if (! $account->billsXReads()) {
             return false;

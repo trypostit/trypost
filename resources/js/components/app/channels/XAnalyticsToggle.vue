@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import XReadsSetting from '@/components/app/channels/XReadsSetting.vue';
+import XChannelSwitch from '@/components/app/channels/XChannelSwitch.vue';
 import { useXAnalytics } from '@/composables/app/channels/useXAnalytics';
 import { xAnalyticsDescription } from '@/lib/app/xAnalyticsEstimate';
 import type { XAnalyticsChannel, XAnalyticsEstimate } from '@/types/app/x-analytics';
@@ -18,7 +18,7 @@ const toggleXAnalytics = (value: boolean): void => {
 </script>
 
 <template>
-    <XReadsSetting
+    <XChannelSwitch
         copy-group="channels.x_analytics"
         test-id-prefix="x-analytics"
         section-test-id="x-analytics-setting"
@@ -33,5 +33,5 @@ const toggleXAnalytics = (value: boolean): void => {
         <template #description>
             {{ xAnalyticsDescription($t, 'channels.x_analytics.description', estimate) }}
         </template>
-    </XReadsSetting>
+    </XChannelSwitch>
 </template>

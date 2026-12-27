@@ -12,7 +12,7 @@ export const useXInbox = (channel: () => XInboxChannel) => {
     );
 
     const reloadUnfunded = (): void => {
-        router.reload({ only: ['xInboxReadsUnfunded'] });
+        router.reload({ only: ['xInboxUnfunded'] });
     };
 
     const setEnabled = async (next: boolean): Promise<void> => {

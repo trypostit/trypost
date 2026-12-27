@@ -43,7 +43,7 @@ const props = defineProps<{
     otherChannels: OtherChannel[];
     xAnalyticsEstimate: XAnalyticsEstimate | null;
     xReadsUnfunded: boolean;
-    xInboxReadsUnfunded: boolean;
+    xInboxUnfunded: boolean;
 }>();
 
 const inboxEnabled = useFeatureFlag('inbox');
@@ -243,7 +243,7 @@ const clearAll = (): void => {
 
                         <XInboxToggle
                             :channel="channel"
-                            :unfunded="xInboxReadsUnfunded"
+                            :unfunded="xInboxUnfunded"
                         />
                     </template>
 

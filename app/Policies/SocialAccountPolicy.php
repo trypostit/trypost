@@ -26,15 +26,15 @@ class SocialAccountPolicy
 
     public function toggleXAnalytics(User $user, SocialAccount $account): Response
     {
-        return $this->manageXReads($user, $account);
+        return $this->manageXChannelSwitch($user, $account);
     }
 
     public function toggleXInbox(User $user, SocialAccount $account): Response
     {
-        return $this->manageXReads($user, $account);
+        return $this->manageXChannelSwitch($user, $account);
     }
 
-    private function manageXReads(User $user, SocialAccount $account): Response
+    private function manageXChannelSwitch(User $user, SocialAccount $account): Response
     {
         if ($account->workspace_id !== $user->current_workspace_id) {
             return Response::denyAsNotFound();

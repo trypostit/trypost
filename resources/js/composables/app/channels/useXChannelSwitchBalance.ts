@@ -5,7 +5,7 @@ import { filled } from '@/lib/helpers';
 import type { SharedData } from '@/types';
 import type { WalletStatus } from '@/types/app/wallet';
 
-export const useUnfundedXReads = (
+export const useXChannelSwitchBalance = (
     unfunded: () => boolean,
     enabled: () => boolean,
 ) => {

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import XReadsSetting from '@/components/app/channels/XReadsSetting.vue';
+import XChannelSwitch from '@/components/app/channels/XChannelSwitch.vue';
 import { useXInbox } from '@/composables/app/channels/useXInbox';
 import type { XInboxChannel } from '@/types/app/x-inbox';
 
@@ -16,12 +16,12 @@ const toggleXInbox = (value: boolean): void => {
 </script>
 
 <template>
-    <XReadsSetting
+    <XChannelSwitch
         copy-group="channels.x_inbox"
         test-id-prefix="x-inbox"
         section-test-id="x-inbox-toggle"
         switch-test-id="x-inbox-toggle-switch"
-        unfunded-prop="xInboxReadsUnfunded"
+        unfunded-prop="xInboxUnfunded"
         :can-toggle="channel.can_toggle_x_inbox"
         :enabled="enabled"
         :is-saving="isSaving"
@@ -31,5 +31,5 @@ const toggleXInbox = (value: boolean): void => {
         <template #description>
             {{ $t('channels.x_inbox.description') }}
         </template>
-    </XReadsSetting>
+    </XChannelSwitch>
 </template>

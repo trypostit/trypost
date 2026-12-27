@@ -30,14 +30,14 @@ test('the settings tell the owner when the balance does not cover one inbox read
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $this->channel))
         ->assertInertia(fn ($page) => $page
-            ->where('xInboxReadsUnfunded', true)
+            ->where('xInboxUnfunded', true)
             ->where('walletStatus.can_top_up', true));
 
     setWalletBalanceThroughLedger($this->account->wallet->refresh(), $neededMicros);
 
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $this->channel))
-        ->assertInertia(fn ($page) => $page->where('xInboxReadsUnfunded', false));
+        ->assertInertia(fn ($page) => $page->where('xInboxUnfunded', false));
 
     expect(walletLedgerFailedChecks($this->account->wallet))->toBe([]);
 });
@@ -50,13 +50,13 @@ test('with only direct messages on, the notice follows the newest event and the 
 
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $this->channel))
-        ->assertInertia(fn ($page) => $page->where('xInboxReadsUnfunded', true));
+        ->assertInertia(fn ($page) => $page->where('xInboxUnfunded', true));
 
     setWalletBalanceThroughLedger($this->account->wallet->refresh(), $neededMicros);
 
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $this->channel))
-        ->assertInertia(fn ($page) => $page->where('xInboxReadsUnfunded', false));
+        ->assertInertia(fn ($page) => $page->where('xInboxUnfunded', false));
 
     expect(walletLedgerFailedChecks($this->account->wallet))->toBe([]);
 });
@@ -66,7 +66,7 @@ test('the inbox balance notice stays off while the inbox switch is off', functio
 
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $this->channel))
-        ->assertInertia(fn ($page) => $page->where('xInboxReadsUnfunded', false));
+        ->assertInertia(fn ($page) => $page->where('xInboxUnfunded', false));
 });
 
 test('the inbox balance notice stays off with the wallet off', function () {
@@ -74,7 +74,7 @@ test('the inbox balance notice stays off with the wallet off', function () {
 
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $this->channel))
-        ->assertInertia(fn ($page) => $page->where('xInboxReadsUnfunded', false));
+        ->assertInertia(fn ($page) => $page->where('xInboxUnfunded', false));
 });
 
 test('a channel of another network is never short of inbox reads', function () {
@@ -82,5 +82,5 @@ test('a channel of another network is never short of inbox reads', function () {
 
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $bluesky))
-        ->assertInertia(fn ($page) => $page->where('xInboxReadsUnfunded', false));
+        ->assertInertia(fn ($page) => $page->where('xInboxUnfunded', false));
 });

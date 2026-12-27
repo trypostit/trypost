@@ -15,11 +15,12 @@ import SummaryCards from '@/components/app/analytics/workspace/SummaryCards.vue'
 import ChannelInsightsPermissionNotice from '@/components/app/channels/ChannelInsightsPermissionNotice.vue';
 import XAnalyticsEmpty from '@/components/app/channels/XAnalyticsEmpty.vue';
 import XAnalyticsNotice from '@/components/app/channels/XAnalyticsNotice.vue';
-import XReadsBalanceNotice from '@/components/app/channels/XReadsBalanceNotice.vue';
 import EmptyState from '@/components/app/EmptyState.vue';
 import LabelFilter from '@/components/app/labels/LabelFilter.vue';
 import PublishHeader from '@/components/app/publish/PublishHeader.vue';
-import { useUnfundedXReads } from '@/composables/app/channels/useUnfundedXReads';
+import XBalanceWarning from '@/components/app/XBalanceWarning.vue';
+import { useBalanceReloadOnFocus } from '@/composables/app/channels/useBalanceReloadOnFocus';
+import { useXChannelSwitchBalance } from '@/composables/app/channels/useXChannelSwitchBalance';
 import { provideInsightsPlatforms } from '@/composables/app/insights/useYouTubeInsights';
 import { useAnalyticsCoveragePoll } from '@/composables/app/useAnalyticsCoveragePoll';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
@@ -107,10 +108,12 @@ const xAnalyticsNoticeEstimate = computed((): XAnalyticsEstimate | null => {
     return props.xAnalyticsEstimate;
 });
 
-const unfundedXWallet = useUnfundedXReads(
+const unfundedXWallet = useXChannelSwitchBalance(
     () => props.xReadsUnfunded,
     () => props.channel.analytics_enabled,
 );
+
+useBalanceReloadOnFocus('xReadsUnfunded', unfundedXWallet);
 
 const url = computed(() => insights.url(props.channel.id));
 
@@ -309,12 +312,12 @@ watch(selectedTypes, applyFilters, { deep: true });
                 :estimate="xAnalyticsNoticeEstimate"
             />
 
-            <XReadsBalanceNotice
+            <XBalanceWarning
                 v-if="unfundedXWallet"
-                copy-group="channels.x_analytics.unfunded"
-                test-id-prefix="x-analytics-unfunded"
-                unfunded-prop="xReadsUnfunded"
                 :wallet="unfundedXWallet"
+                message-group="channels.x_analytics.unfunded"
+                test-id-prefix="x-analytics-unfunded"
+                data-testid="x-analytics-unfunded"
             />
 
             <EmptyState

@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { IconExternalLink } from '@tabler/icons-vue';
 
-import XReadsBalanceNotice from '@/components/app/channels/XReadsBalanceNotice.vue';
+import XBalanceWarning from '@/components/app/XBalanceWarning.vue';
 import { Switch } from '@/components/ui/switch';
-import { useUnfundedXReads } from '@/composables/app/channels/useUnfundedXReads';
+import { useBalanceReloadOnFocus } from '@/composables/app/channels/useBalanceReloadOnFocus';
+import { useXChannelSwitchBalance } from '@/composables/app/channels/useXChannelSwitchBalance';
 import { BALANCE_DOCS_URL } from '@/lib/app/docs';
 
 const props = defineProps<{
@@ -22,10 +23,12 @@ const emit = defineEmits<{
     'update:enabled': [value: boolean];
 }>();
 
-const unfundedXWallet = useUnfundedXReads(
+const unfundedXWallet = useXChannelSwitchBalance(
     () => props.unfunded,
     () => props.enabled,
 );
+
+useBalanceReloadOnFocus(props.unfundedProp, unfundedXWallet);
 
 const copyKey = (key: string): string => `${props.copyGroup}.${key}`;
 
@@ -68,13 +71,13 @@ const toggle = (value: boolean): void => {
             >
                 {{ $t(copyKey('owner_only')) }}
             </p>
-            <XReadsBalanceNotice
+            <XBalanceWarning
                 v-if="unfundedXWallet"
-                :copy-group="copyKey('unfunded')"
-                :test-id-prefix="testId('unfunded')"
-                :unfunded-prop="unfundedProp"
-                class="mt-2"
                 :wallet="unfundedXWallet"
+                :message-group="copyKey('unfunded')"
+                :test-id-prefix="testId('unfunded')"
+                :data-testid="testId('unfunded')"
+                class="mt-2"
             />
         </div>
 
