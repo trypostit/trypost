@@ -57,7 +57,7 @@ test('direct convos become DM conversations and group convos are skipped', funct
         ->and($messages['chat:convo-1:msg-1']->subject->platformId)->toBe('convo-1')
         ->and($messages['chat:convo-1:msg-1']->subject->participantUsername)->toBe('ana.bsky.social')
         ->and($messages['chat:convo-1:msg-1']->subject->url)->toBe(config('trypost.platforms.bluesky.web_app').'/messages/convo-1')
-        ->and($result->cursor)->toBe(inboxTime('11:00')->toIso8601String());
+        ->and($result->cursor)->toBe(inboxWatermark(inboxTime('11:00')));
     Http::assertSent(fn (Request $request) => str_contains($request->url(), 'chat.bsky.convo.listConvos')
         && str_contains($request->url(), 'kind=direct')
         && $request->hasHeader('atproto-proxy', 'did:web:api.bsky.chat#bsky_chat'));
@@ -142,13 +142,13 @@ test('a poll stopped at its page budget resumes from the convo cursor', function
         "{$this->service}/xrpc/chat.bsky.convo.getMessages*" => Http::response(['messages' => []]),
     ]);
 
-    $first = $this->driver->poll($this->account, ConversationKind::DirectMessage, inboxDay(-1)->toIso8601String(), inboxDay(-30));
+    $first = $this->driver->poll($this->account, ConversationKind::DirectMessage, inboxWatermark(inboxDay(-1)), inboxDay(-30));
 
     expect(json_decode($first->cursor, true))->toEqual(['watermark' => inboxDay(-1)->toIso8601String(), 'after' => 'c9', 'newest' => null]);
 
     $second = $this->driver->poll($this->account, ConversationKind::DirectMessage, $first->cursor, inboxDay(-30));
 
-    expect($second->cursor)->toBe(inboxTime('11:00')->toIso8601String());
+    expect($second->cursor)->toBe(inboxWatermark(inboxTime('11:00')));
     Http::assertSent(fn (Request $request) => str_contains($request->url(), 'listConvos') && str_contains($request->url(), 'cursor=c9'));
 });
 

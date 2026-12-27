@@ -9,7 +9,7 @@ namespace App\Dto\Inbox;
  * clocks: notifications by the time the AppView indexed them, the channel's
  * own records by the time its client wrote them. Each keeps its own place,
  * so an own reply dated ahead never moves the notifications past one the
- * AppView has not indexed yet. A plain time (stored before) starts both.
+ * AppView has not indexed yet.
  */
 final readonly class BlueskyFeedCursor
 {
@@ -20,16 +20,12 @@ final readonly class BlueskyFeedCursor
 
     public static function from(?string $cursor): self
     {
-        $decoded = json_decode((string) $cursor, true);
+        $place = (array) json_decode((string) $cursor, true);
 
-        if (is_array($decoded) && array_key_exists('notifications', $decoded)) {
-            return new self(
-                ResumableCursor::from(data_get($decoded, 'notifications')),
-                ResumableCursor::from(data_get($decoded, 'records')),
-            );
-        }
-
-        return new self(ResumableCursor::from($cursor), ResumableCursor::from($cursor));
+        return new self(
+            ResumableCursor::from(data_get($place, 'notifications')),
+            ResumableCursor::from(data_get($place, 'records')),
+        );
     }
 
     public function next(BlueskyFeedRead $notifications, BlueskyFeedRead $records): ?string

@@ -1911,6 +1911,11 @@ function inboxTime(string $clock, int $days = 0): CarbonImmutable
     return inboxDay($days)->setTimeFromTimeString($clock);
 }
 
+function inboxWatermark(CarbonInterface $at): string
+{
+    return (string) json_encode(['watermark' => $at->toIso8601String()]);
+}
+
 function inboxIncoming(string $id, ?string $parent = null, MessageDirection $direction = MessageDirection::Inbound, ?CarbonImmutable $at = null): IncomingMessage
 {
     return new IncomingMessage(

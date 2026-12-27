@@ -11,8 +11,7 @@ use Carbon\CarbonImmutable;
  * A conversation poll's place: the time it reads back to and, when it
  * stopped at its budget, the page to resume from, the newest time seen so
  * far, the items of that page already read and, for each conversation of
- * that page already read whole, the time it had then. Stored as a plain
- * time once the poll caught up.
+ * that page already read whole, the time it had then.
  */
 final readonly class ResumableCursor
 {
@@ -28,19 +27,15 @@ final readonly class ResumableCursor
 
     public static function from(?string $cursor): self
     {
-        $decoded = json_decode((string) $cursor, true);
+        $place = (array) json_decode((string) $cursor, true);
 
-        if (is_array($decoded)) {
-            return new self(
-                NetworkTime::parse(data_get($decoded, 'watermark')),
-                transform(data_get($decoded, 'after'), fn (mixed $after): string => (string) $after),
-                NetworkTime::parse(data_get($decoded, 'newest')),
-                array_values(array_map(strval(...), (array) data_get($decoded, 'done', []))),
-                array_map(strval(...), (array) data_get($decoded, 'seen', [])),
-            );
-        }
-
-        return new self(filled($cursor) ? CarbonImmutable::parse((string) $cursor) : null);
+        return new self(
+            NetworkTime::parse(data_get($place, 'watermark')),
+            transform(data_get($place, 'after'), fn (mixed $after): string => (string) $after),
+            NetworkTime::parse(data_get($place, 'newest')),
+            collect((array) data_get($place, 'done', []))->map(fn (mixed $id): string => (string) $id)->values()->all(),
+            collect((array) data_get($place, 'seen', []))->map(fn (mixed $at): string => (string) $at)->all(),
+        );
     }
 
     public function stopAt(CarbonImmutable $since): CarbonImmutable
@@ -57,20 +52,24 @@ final readonly class ResumableCursor
      */
     public function next(?string $after, ?CarbonImmutable $newest, array $done = [], array $seen = []): ?string
     {
-        if (filled($after) || filled($done) || filled($seen)) {
-            $place = array_filter([
-                'done' => $done,
-                'seen' => $seen,
-            ], filled(...));
-
-            return (string) json_encode([
-                'watermark' => $this->watermark?->toIso8601String(),
-                'after' => $after,
-                'newest' => $newest?->toIso8601String(),
-                ...$place,
-            ]);
+        if (blank($after) && blank($done) && blank($seen)) {
+            return transform($newest ?? $this->watermark, fn (CarbonImmutable $watermark): string => (string) json_encode(['watermark' => $watermark->toIso8601String()]));
         }
 
-        return ($newest ?? $this->watermark)?->toIso8601String();
+        $place = [
+            'watermark' => $this->watermark?->toIso8601String(),
+            'after' => $after,
+            'newest' => $newest?->toIso8601String(),
+        ];
+
+        if (filled($done)) {
+            $place['done'] = $done;
+        }
+
+        if (filled($seen)) {
+            $place['seen'] = $seen;
+        }
+
+        return (string) json_encode($place);
     }
 }

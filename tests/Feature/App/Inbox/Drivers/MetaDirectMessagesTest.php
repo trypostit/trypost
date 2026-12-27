@@ -67,7 +67,7 @@ test('the Instagram poll reads conversations, their messages and the participant
         ->and($messages['mid-1']->direction)->toBe(MessageDirection::Inbound)
         ->and($messages['mid-1']->body)->toBe('Do you ship to Lisbon?')
         ->and($messages['mid-2']->direction)->toBe(MessageDirection::Outbound)
-        ->and($result->cursor)->toBe(inboxTime('11:00')->toIso8601String());
+        ->and($result->cursor)->toBe(inboxWatermark(inboxTime('11:00')));
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'conv-old'));
     Http::assertSent(fn (Request $request) => str_contains($request->url(), '/me/conversations') && $request['platform'] === 'instagram');
 });
@@ -77,10 +77,10 @@ test('the poll stops at the cursor', function () {
         ['id' => 'conv-1', 'updated_time' => inboxTime('09:00')->format('Y-m-d\TH:i:sO')],
     ]])]);
 
-    $result = $this->service->poll($this->instagram, inboxTime('10:00')->toIso8601String(), inboxDay(-30));
+    $result = $this->service->poll($this->instagram, inboxWatermark(inboxTime('10:00')), inboxDay(-30));
 
     expect($result->messages)->toBe([])
-        ->and($result->cursor)->toBe(inboxTime('10:00')->toIso8601String());
+        ->and($result->cursor)->toBe(inboxWatermark(inboxTime('10:00')));
 });
 
 test('a Messenger send answers inside the window', function () {
@@ -241,13 +241,13 @@ test('a poll stopped at its page budget resumes where it stopped', function () {
         "{$this->igGraph}/conv-*" => Http::response(['messages' => ['data' => []]]),
     ]);
 
-    $first = $this->service->poll($this->instagram, inboxDay(-1)->toIso8601String(), inboxDay(-30));
+    $first = $this->service->poll($this->instagram, inboxWatermark(inboxDay(-1)), inboxDay(-30));
 
     expect(json_decode($first->cursor, true))->toEqual(['watermark' => inboxDay(-1)->toIso8601String(), 'after' => 'p9', 'newest' => inboxTime('11:00')->toIso8601String()]);
 
     $second = $this->service->poll($this->instagram, $first->cursor, inboxDay(-30));
 
-    expect($second->cursor)->toBe(inboxTime('11:00')->toIso8601String());
+    expect($second->cursor)->toBe(inboxWatermark(inboxTime('11:00')));
     Http::assertSent(fn (Request $request) => str_contains($request->url(), '/me/conversations') && str_contains($request->url(), 'after=p9'));
 });
 
@@ -333,7 +333,7 @@ test('a large inbox stops at the poll budget inside a page and resumes without r
         ->and($read)->toHaveCount(150)
         ->and(array_unique($read))->toHaveCount(150)
         ->and($details)->toHaveCount(150)
-        ->and($cursor)->toBe(inboxTime('10:00')->toIso8601String());
+        ->and($cursor)->toBe(inboxWatermark(inboxTime('10:00')));
 });
 
 test('a conversation read earlier in an unfinished page is read again when a new message arrives in it', function (string $updatedTime, array $expectedDetails) {

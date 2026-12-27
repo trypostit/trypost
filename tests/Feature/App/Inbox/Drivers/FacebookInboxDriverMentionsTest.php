@@ -252,7 +252,7 @@ test('the poll reads tagged posts inside the window', function () {
         ->and($result->messages[0]->subject->text)->toBe('Loving @Acme today')
         ->and($result->messages[0]->platformCreatedAt->toIso8601String())->toBe(now()->subDay()->toIso8601String())
         ->and($result->partial)->toBeFalse()
-        ->and($result->cursor)->toBe(now()->subDay()->toImmutable()->toIso8601String());
+        ->and($result->cursor)->toBe(inboxWatermark(now()->subDay()));
     Http::assertSentCount(1);
     Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), "{$this->graph}/page-1/tagged")
         && str_contains((string) data_get($request->data(), 'fields'), 'tagged_time'));

@@ -12,6 +12,7 @@ use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\BlueskyInboxDriver;
 use App\Services\Social\BlueskyLexicon;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 
@@ -27,7 +28,17 @@ beforeEach(function () {
 /** @return array{notifications: ?string, records: ?string} */
 function blueskyFeedWatermarks(?string $cursor): array
 {
-    return ['notifications' => data_get(json_decode((string) $cursor, true), 'notifications'), 'records' => data_get(json_decode((string) $cursor, true), 'records')];
+    $place = json_decode((string) $cursor, true);
+
+    return [
+        'notifications' => data_get(json_decode((string) data_get($place, 'notifications'), true), 'watermark'),
+        'records' => data_get(json_decode((string) data_get($place, 'records'), true), 'watermark'),
+    ];
+}
+
+function blueskyFeedCursor(CarbonInterface $at): string
+{
+    return (string) json_encode(['notifications' => inboxWatermark($at), 'records' => inboxWatermark($at)]);
 }
 
 function blueskyReplyNotification(string $rkey, string $parentUri, string $indexedAt, string $author = 'did:plc:fan'): array
@@ -65,7 +76,7 @@ test('poll returns replies on the account posts newer than the cursor', function
         ]]]),
     ]);
 
-    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, inboxTime('10:00')->toIso8601ZuluString(), inboxDay(-30));
+    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, blueskyFeedCursor(inboxTime('10:00')), inboxDay(-30));
 
     expect($result->messages)->toHaveCount(2)
         ->and(blueskyFeedWatermarks($result->cursor))->toBe(['notifications' => inboxTime('12:00')->toIso8601String(), 'records' => inboxTime('10:00')->toIso8601String()])
@@ -86,7 +97,7 @@ test('a reply on the account post that mentions the account is a comment', funct
         "{$this->appview}/xrpc/*" => Http::response(['posts' => []]),
     ]);
 
-    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, inboxTime('10:00')->toIso8601ZuluString(), inboxDay(-30));
+    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, blueskyFeedCursor(inboxTime('10:00')), inboxDay(-30));
 
     expect($result->messages)->toHaveCount(1)
         ->and($result->messages[0]->kind)->toBe(ConversationKind::Comment)
@@ -151,7 +162,7 @@ test('poll asks for reply and mention notifications and posts in the repeated-ke
         "{$this->appview}/xrpc/".BlueskyLexicon::GET_POSTS.'*' => Http::response(['posts' => []]),
     ]);
 
-    app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, inboxTime('10:00')->toIso8601ZuluString(), inboxDay(-30));
+    app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, blueskyFeedCursor(inboxTime('10:00')), inboxDay(-30));
 
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), BlueskyLexicon::LIST_NOTIFICATIONS)
         && parse_url($request->url(), PHP_URL_QUERY) === 'reasons=reply&reasons=mention&limit=100');
@@ -172,7 +183,7 @@ test('poll drops notifications that are not replies', function () {
         "{$this->appview}/xrpc/*" => Http::response(['posts' => []]),
     ]);
 
-    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, inboxTime('10:00')->toIso8601ZuluString(), inboxDay(-30));
+    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, blueskyFeedCursor(inboxTime('10:00')), inboxDay(-30));
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['at://did:plc:fan/app.bsky.feed.post/c1']);
 });
@@ -189,7 +200,7 @@ test('poll picks up replies the account wrote in the Bluesky app', function () {
         "{$this->appview}/xrpc/*" => Http::response(['posts' => []]),
     ]);
 
-    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, inboxTime('10:00')->toIso8601ZuluString(), inboxDay(-30));
+    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, blueskyFeedCursor(inboxTime('10:00')), inboxDay(-30));
 
     expect($result->messages)->toHaveCount(1)
         ->and($result->messages[0]->platformMessageId)->toBe('at://did:plc:me/app.bsky.feed.post/r2')
@@ -234,7 +245,7 @@ test('the cursor never moves backwards', function () {
         "{$this->appview}/xrpc/*" => Http::response(['posts' => []]),
     ]);
 
-    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, inboxTime('10:00')->toIso8601ZuluString(), inboxDay(-30));
+    $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, blueskyFeedCursor(inboxTime('10:00')), inboxDay(-30));
 
     expect(blueskyFeedWatermarks($result->cursor))->toBe(['notifications' => inboxTime('10:00')->toIso8601String(), 'records' => inboxTime('10:00')->toIso8601String()]);
 });
@@ -255,7 +266,7 @@ test('an own reply dated ahead never moves the notifications past one not indexe
     $this->travelTo(inboxTime('12:00'));
     $driver = app(BlueskyInboxDriver::class);
 
-    $first = $driver->poll($this->account, ConversationKind::Comment, inboxTime('10:00')->toIso8601ZuluString(), inboxDay(-30));
+    $first = $driver->poll($this->account, ConversationKind::Comment, blueskyFeedCursor(inboxTime('10:00')), inboxDay(-30));
     $second = $driver->poll($this->account, ConversationKind::Comment, $first->cursor, inboxDay(-30));
 
     expect(collect($second->messages)->pluck('platformMessageId')->all())->toContain('at://did:plc:fan/app.bsky.feed.post/late');
@@ -277,7 +288,7 @@ test('a poll that stops at its page limit resumes the older notifications before
         "{$this->appview}/xrpc/*" => Http::response(['posts' => []]),
     ]);
     $driver = app(BlueskyInboxDriver::class);
-    $watermark = now()->subDay()->toIso8601ZuluString();
+    $watermark = blueskyFeedCursor(now()->subDay());
 
     $first = $driver->poll($this->account, ConversationKind::Comment, $watermark, inboxDay(-30));
     $second = $driver->poll($this->account, ConversationKind::Comment, $first->cursor, inboxDay(-30));
