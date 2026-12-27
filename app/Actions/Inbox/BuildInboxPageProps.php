@@ -65,7 +65,7 @@ class BuildInboxPageProps
             'messages' => self::messagesProp($workspace, $filters, $view, $perPage, $listAround),
             'answeredRecentlyCount' => self::answeredRecentlyCountProp($workspace, $filters, $view),
             'tabCounts' => fn (): array => self::tabCounts($workspace, $filters),
-            'commentScore' => Inertia::defer(fn (): array => InboxScoreResource::make(CalculateInboxScore::cached($workspace, $user, $filters->channelIds))->resolve()),
+            'inboxScore' => Inertia::defer(fn (): array => InboxScoreResource::make(CalculateInboxScore::cached($workspace, $user, $filters->channelIds))->resolve()),
             'mentionNetworks' => fn (): array => self::mentionNetworks(),
             'inboxChannels' => fn (): array => self::channels($workspace, $filters->tab, $filters->range, $filters->scopedChannelId),
             'filterChannels' => fn (): array => self::filterChannels($workspace),

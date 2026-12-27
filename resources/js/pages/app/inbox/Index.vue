@@ -68,7 +68,7 @@ const props = defineProps<{
     messages: InboxScrollProp<InboxMessage> | null;
     answeredRecentlyCount: number | null;
     tabCounts: InboxTabCounts;
-    commentScore?: InboxCommentScore;
+    inboxScore?: InboxCommentScore;
     mentionNetworks: InboxMentionNetwork[];
     inboxChannels: InboxChannel[];
     filterChannels: InboxFilterChannel[];
@@ -631,7 +631,7 @@ const selectNextConversation = (): void => {
         <template #header>
             <div class="flex min-w-0 items-center gap-3">
                 <HeaderTitle :title="$t('inbox.title')" :icon="IconMessages" />
-                <Deferred v-if="hasInboxChannels" data="commentScore">
+                <Deferred v-if="hasInboxChannels" data="inboxScore">
                     <template #fallback>
                         <Skeleton
                             class="size-9 shrink-0 rounded-full"
@@ -639,8 +639,8 @@ const selectNextConversation = (): void => {
                         />
                     </template>
                     <InboxScoreBadge
-                        v-if="commentScore"
-                        :score="commentScore"
+                        v-if="inboxScore"
+                        :score="inboxScore"
                         :channels="inboxChannels"
                         :channel-ids="scopedChannelIds"
                     />

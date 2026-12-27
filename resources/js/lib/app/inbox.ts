@@ -33,12 +33,12 @@ export const INBOX_RELOAD_KEYS = [
     'conversationMessages',
     'directMessages',
     'messages',
-    'inbox',
+    'inboxCounts',
     'inboxChannels',
     'answeredRecentlyCount',
     'tabCounts',
     'hasConversations',
-    'commentScore',
+    'inboxScore',
 ];
 
 export const INBOX_SCROLL_KEYS = ['conversations', 'messages', 'directMessages'];
@@ -67,7 +67,7 @@ const INBOX_PAGE_KEYS = [
 const OPEN_CONVERSATION_KEYS = ['conversation', 'conversationMessages', 'directMessages'];
 
 export const INBOX_COUNT_KEYS = [
-    'inbox',
+    'inboxCounts',
     'inboxChannels',
     'tabCounts',
     'answeredRecentlyCount',

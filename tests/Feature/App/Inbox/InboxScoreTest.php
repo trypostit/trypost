@@ -209,19 +209,19 @@ test('the inbox page defers the score of the channels in the filter', function (
     $this->actingAs($this->user)->get(route('app.inbox.index'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->missing('commentScore')
+            ->missing('inboxScore')
             ->loadDeferredProps(fn (AssertableInertia $reload) => $reload
-                ->where('commentScore.comments_count', 2)
-                ->where('commentScore.score', 60)
-                ->where('commentScore.level', ScoreLevel::ReplyingRegularly->value)));
+                ->where('inboxScore.comments_count', 2)
+                ->where('inboxScore.score', 60)
+                ->where('inboxScore.level', ScoreLevel::ReplyingRegularly->value)));
 
     $this->actingAs($this->user)->get(route('app.inbox.list.index', ['channels' => [$other->social_account_id]]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->loadDeferredProps(fn (AssertableInertia $reload) => $reload
-                ->where('commentScore.comments_count', 1)
-                ->where('commentScore.answered_count', 0)
-                ->where('commentScore.score', 0)));
+                ->where('inboxScore.comments_count', 1)
+                ->where('inboxScore.answered_count', 0)
+                ->where('inboxScore.score', 0)));
 });
 
 test('the api returns the score and refuses a channel of another workspace', function () {

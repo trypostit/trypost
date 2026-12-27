@@ -28,7 +28,7 @@ test('the score is the same on web, api and mcp', function (bool $scoped) {
     $webScore = null;
     $web->assertOk()->assertInertia(function (AssertableInertia $page) use (&$webScore) {
         $page->loadDeferredProps(function (AssertableInertia $reload) use (&$webScore) {
-            $webScore = data_get($reload->toArray(), 'props.commentScore');
+            $webScore = data_get($reload->toArray(), 'props.inboxScore');
         });
     });
     auth()->forgetGuards();

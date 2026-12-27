@@ -116,7 +116,7 @@ test('an install with no inbox network refuses the inbox routes and shares the f
     $this->actingAs($this->user)->get(route('app.saved-replies.index'))->assertForbidden();
     $this->withHeaders(parityApi($token))->getJson(route('api.inbox.conversations.index'))->assertForbidden();
     $this->actingAs($this->user)->get(route('app.workspace.channels'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('featureFlags.inbox', false)->missing('inbox'));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('featureFlags.inbox', false)->missing('inboxCounts'));
 });
 
 test('an install with an inbox network opens the inbox through the feature class', function () {
@@ -130,14 +130,14 @@ test('an account without the inbox flag sees no inbox in the menu or on its chan
 
     $this->actingAs($this->user)->get(route('app.workspace.channels'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->missing('inbox')
+        ->assertInertia(fn (AssertableInertia $page) => $page->missing('inboxCounts')
             ->where('featureFlags.inbox', false));
 });
 
 test('an account with the inbox flag sees the inbox in the menu and on its channels', function () {
     $this->actingAs($this->user)->get(route('app.workspace.channels'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->has('inbox')
+        ->assertInertia(fn (AssertableInertia $page) => $page->has('inboxCounts')
             ->where('featureFlags.inbox', true)
             ->where('channels.0.has_inbox', true));
 });

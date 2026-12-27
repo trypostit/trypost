@@ -85,7 +85,7 @@ test('the inbox badge is not shared while no network has the inbox', function (b
 
     $this->actingAs($this->user)->get(route('app.settings.preferences'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $enabled ? $page->has('inbox') : $page->missing('inbox'));
+        ->assertInertia(fn (AssertableInertia $page) => $enabled ? $page->has('inboxCounts') : $page->missing('inboxCounts'));
 })->with(['on' => [true], 'off' => [false]]);
 
 test('the inbox badge is not shared with a user who has no workspace yet', function () {
@@ -93,7 +93,7 @@ test('the inbox badge is not shared with a user who has no workspace yet', funct
 
     $this->actingAs($user)->get(route('app.workspaces.create'))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->missing('inbox'));
+        ->assertInertia(fn (AssertableInertia $page) => $page->missing('inboxCounts'));
 });
 
 test('replying queues the reply and goes back', function () {
@@ -147,7 +147,7 @@ test('the badge count is shared on every page', function () {
     RecountInboxConversation::execute($this->conversation);
 
     $this->actingAs($this->user)->get(route('app.inbox.index'))
-        ->assertInertia(fn ($page) => $page->where('inbox.total', 1));
+        ->assertInertia(fn ($page) => $page->where('inboxCounts.total', 1));
 });
 
 test('the shared channels keep non-inbox channels while inboxChannels lists only inbox ones', function () {
@@ -299,7 +299,7 @@ test('a network without an inbox driver is not offered', function () {
         ->assertInertia(fn ($page) => $page
             ->where('hasInboxChannels', false)
             ->where('inboxChannels', [])
-            ->where('inbox.total', 0));
+            ->where('inboxCounts.total', 0));
 });
 
 test('opening a conversation by its link tells the page it is open', function () {

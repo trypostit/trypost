@@ -7,7 +7,7 @@ import type { InboxCounts } from '@/types/app/inbox';
 export const useInboxCounts = () => {
     const page = usePage();
 
-    const inboxCounts = computed((): InboxCounts | null => page.props.inbox ?? null);
+    const inboxCounts = computed((): InboxCounts | null => page.props.inboxCounts ?? null);
 
     const openCountOf = (channelId: string): number => {
         const counts = inboxCounts.value;

@@ -123,7 +123,7 @@ export interface SharedData {
     referralSources?: string[] | null;
     mcpPrompt?: { mcp_url: string } | null;
     postingStreak?: PostingStreak | null;
-    inbox?: InboxCounts;
+    inboxCounts?: InboxCounts;
     changelog?: SharedChangelog | null;
     changelogEntries?: ScrollChangelogEntries;
     mediaUploadLimits?: MediaUploadLimits | null;
