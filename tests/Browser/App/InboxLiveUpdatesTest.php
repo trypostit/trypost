@@ -241,3 +241,38 @@ test('the first comment on an open post that had none shows in place', function 
     waitForGone($page, '@inbox-post-no-comments');
     $page->assertNoJavaScriptErrors();
 });
+
+test('news without a conversation reloads the lists and counts and keeps the open post', function () {
+    inboxSecondConversation($this->conversation, 'Second post')->update(['last_message_at' => now()->addMinute()]);
+
+    $page = visit(route('app.inbox.conversations.show', $this->conversation));
+
+    waitForState($page, '@inbox-open-count', "element.textContent.trim() === '2'");
+    InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Fresh comment', 'platform_created_at' => now()->addSeconds(5)]);
+    RecountInboxConversation::execute($this->conversation);
+    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => null]);
+
+    waitForState($page, '@inbox-open-count', "element.textContent.trim() === '3'");
+    waitForText($page, '@inbox-conversation', 'Fresh comment');
+    waitForState($page, "@inbox-post-card-{$this->conversation->id}", "element.getAttribute('aria-current') === 'true'");
+    $page->assertSeeIn('@inbox-subject-card', 'My launch post')->assertNoJavaScriptErrors();
+});
+
+test('news about a card already loaded in the List view updates that card in place', function () {
+    $page = visit(route('app.inbox.messages.index', ['status' => 'all', 'sort' => 'newest']));
+
+    waitForCount($page, '@inbox-comment-card', 1);
+    watchMatches($page, '@inbox-comment-card', 'cards');
+    InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create([
+        'parent_id' => $this->comment->id,
+        'root_id' => $this->comment->id,
+        'body' => 'Answered from the app',
+        'platform_created_at' => now()->addSeconds(5),
+    ]);
+    RecountInboxConversation::execute($this->conversation);
+    broadcastToPage($page, "workspace.{$this->conversation->workspace_id}", 'inbox.updated', ['conversation_id' => $this->conversation->id, 'kind' => 'comment', 'channel_id' => $this->conversation->social_account_id]);
+
+    waitForText($page, "@inbox-thread-{$this->comment->id}", 'Answered from the app');
+    $page->assertMissing('@inbox-feed-new-pill')->assertCount('@inbox-comment-card', 1)->assertNoJavaScriptErrors();
+    expect(watchedMatches($page, 'cards')['fewest'])->toBe(1);
+});
