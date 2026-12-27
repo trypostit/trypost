@@ -18,6 +18,7 @@ use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ResolveScope;
+use App\Enums\SocialAccount\Platform;
 use App\Events\InboxUpdated;
 use App\Http\Resources\Api\InboxMessageResource;
 use App\Jobs\Inbox\SendInboxReply;
@@ -181,6 +182,15 @@ test('a failed reply is marked failed with a readable error', function () {
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
         ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::ReplyFailed)
         ->and($this->comment->fresh()->answered_at)->toBeNull();
+});
+
+test('resolving resolves nothing on a network whose inbox is switched off', function () {
+    $conversation = InboxConversation::factory()->create(['social_account_id' => SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->conversation->workspace_id])->id]);
+    $comment = InboxMessage::factory()->for($conversation, 'conversation')->create();
+    switchInboxOnlyOn(Platform::Mastodon);
+
+    expect(ResolveInboxMessages::execute($conversation->workspace, $this->user, ResolveScope::Conversation, conversation: $conversation))->toBe(0)
+        ->and($comment->fresh()->resolved_at)->toBeNull();
 });
 
 test('resolving the conversation resolves its open messages and undo reopens one', function () {

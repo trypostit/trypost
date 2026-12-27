@@ -16,6 +16,7 @@ use App\Jobs\Inbox\SendInboxReply;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
+use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Drivers\BlueskyInboxDriver;
@@ -84,6 +85,14 @@ test('the inbox badge is not shared when the module is off', function (bool $ena
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $enabled ? $page->has('inbox') : $page->missing('inbox'));
 })->with(['on' => [true], 'off' => [false]]);
+
+test('the inbox badge is not shared with a user who has no workspace yet', function () {
+    $user = User::factory()->create(['current_workspace_id' => null]);
+
+    $this->actingAs($user)->get(route('app.workspaces.create'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->missing('inbox'));
+});
 
 test('replying queues the reply and goes back', function () {
     Queue::fake([SendInboxReply::class]);

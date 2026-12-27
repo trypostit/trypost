@@ -82,6 +82,10 @@ test('a wrong verify token is refused', function () {
     $this->get(route('webhooks.meta.verify').'?hub.mode=subscribe&hub.verify_token=nope&hub.challenge=1')->assertForbidden();
 });
 
+test('a verification that is not a subscribe is refused even with the right token', function () {
+    $this->get(route('webhooks.meta.verify', ['hub.mode' => 'unsubscribe', 'hub.verify_token' => 'verify-me', 'hub.challenge' => '1']))->assertForbidden();
+});
+
 test('an unset verify token refuses everything', function () {
     config()->set('trypost.inbox.webhooks.meta_verify_token', null);
 

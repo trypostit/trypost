@@ -67,6 +67,24 @@ test('show a conversation with its messages', function () {
         ->assertJsonPath('meta.total', 1);
 });
 
+test('a message carries its reactions and a sent reply shows the channel avatar', function () {
+    $this->comment->forceFill(['meta' => ['reactions' => [['emoji' => '❤️', 'user_id' => 'fan-1'], ['emoji' => '😂', 'user_id' => 'fan-2']]]])->save();
+    $reply = InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create([
+        'social_account_id' => $this->conversation->social_account_id,
+        'author_avatar_path' => 'inbox/someone-else.jpg',
+        'platform_created_at' => $this->comment->platform_created_at->addMinute(),
+    ]);
+    $this->conversation->socialAccount->update(['avatar_url' => 'avatars/channel.jpg']);
+    $channelAvatar = $this->conversation->socialAccount->fresh()->avatar_url;
+
+    $messages = collect($this->withHeaders($this->headers)->getJson(route('api.inbox.conversations.show', $this->conversation), $this->server)
+        ->assertOk()
+        ->json('messages'))->keyBy('id');
+
+    expect(data_get($messages, "{$this->comment->id}.reactions"))->toBe(['❤️', '😂'])
+        ->and(data_get($messages, "{$reply->id}.author.avatar_url"))->toBe($channelAvatar);
+});
+
 test('show pages the conversation comments with the app page size', function () {
     config()->set('app.pagination.default', 1);
     $newer = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['platform_created_at' => now()]);
