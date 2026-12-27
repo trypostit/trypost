@@ -129,6 +129,7 @@ test('an account without the inbox flag is asked for no inbox scope when it conn
     $scopes = connectRedirectScopes($redirect->headers->get('Location'));
 
     expect($scopes)->toBe(ChannelPermissions::requestedScopes(Platform::Instagram))
+        ->and($scopes)->toContain('instagram_business_manage_comments')
         ->and($scopes)->not->toContain('instagram_business_manage_messages');
 });
 

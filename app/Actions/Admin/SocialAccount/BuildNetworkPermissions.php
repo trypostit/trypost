@@ -42,6 +42,8 @@ class BuildNetworkPermissions
             'platform' => $platform->value,
             'label' => $platform->label(),
             'scopes' => collect($requested)
+                ->merge($platform->inboxConnectScopes())
+                ->unique()
                 ->map(fn (string $scope): array => [
                     'scope' => $scope,
                     'needed_to_connect' => $neededToConnect->contains($scope),
