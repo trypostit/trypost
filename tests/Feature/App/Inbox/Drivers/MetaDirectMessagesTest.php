@@ -10,6 +10,7 @@ use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Exceptions\Inbox\DirectMessagesUnavailableException;
+use App\Exceptions\Social\FacebookPublishException;
 use App\Exceptions\TokenExpiredException;
 use App\Jobs\Inbox\SendInboxReply;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
@@ -410,4 +411,21 @@ test('a direct message is sent with the publishing timeout, not the short poll o
     app(FacebookInboxDriver::class)->sendDirectMessage($this->facebook, $conversation, 'Hello');
 
     expect($timeouts)->toBe([120]);
+});
+
+test('a message Meta refuses to return fails the whole direct message poll', function () {
+    Http::fake(function (Request $request) {
+        return match (true) {
+            str_contains($request->url(), '/page-1/conversations') => Http::response(['data' => [['id' => 't_1', 'updated_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')]]]),
+            str_contains($request->url(), '/t_1') => Http::response(['messages' => ['data' => [
+                ['id' => 'm_2', 'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')],
+                ['id' => 'm_1', 'created_time' => inboxTime('10:00')->format('Y-m-d\TH:i:sO')],
+            ]]]),
+            str_contains($request->url(), '/m_2') => Http::response(['id' => 'm_2', 'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO'), 'from' => ['id' => 'psid-1', 'name' => 'Ana Fan'], 'to' => ['data' => [['id' => 'page-1']]], 'message' => 'Hello?']),
+            str_contains($request->url(), '/m_1') => Http::response(['error' => ['code' => 100, 'error_subcode' => 33, 'message' => 'Unsupported get request']], 400),
+            default => Http::response(['name' => 'Ana Fan']),
+        };
+    });
+
+    expect(fn () => $this->service->poll($this->facebook, null, inboxDay(-30)))->toThrow(FacebookPublishException::class);
 });

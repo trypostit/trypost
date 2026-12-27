@@ -214,4 +214,21 @@ test('a Bluesky rate limit waits for its reset without being reported and keeps 
         ->and($account->fresh()->status)->toBe(SocialAccountStatus::Connected)
         ->and(InboxMessage::query()->count())->toBe(0);
     Exceptions::assertNothingReported();
+test('a post whose comments Graph refuses fails the whole comment sync and stores none of the comments read before it', function () {
+    $account = facebookInboxChannel();
+    Http::fake([
+        "{$this->graph}/page-1/published_posts*" => Http::response(['data' => [
+            ['id' => 'page-1_post-2', 'created_time' => now()->subDay()->toIso8601String()],
+            ['id' => 'page-1_post-1', 'created_time' => now()->subDays(2)->toIso8601String()],
+        ]]),
+        "{$this->graph}/page-1_post-2/comments*" => Http::response(['data' => [['id' => 'c2', 'message' => 'Hi', 'from' => ['id' => 'fan'], 'created_time' => now()->subHour()->toIso8601String()]]]),
+        "{$this->graph}/page-1_post-1/comments*" => Http::response(['error' => ['code' => 100, 'error_subcode' => 33, 'message' => 'Unsupported get request']], 400),
+    ]);
+
+    (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
+
+    $state = InboxSyncState::query()->where('social_account_id', $account->id)->sole();
+    expect(InboxMessage::query()->exists())->toBeFalse()
+        ->and($state->consecutive_failures)->toBe(1)
+        ->and($state->syncError())->toBeNull();
 });
