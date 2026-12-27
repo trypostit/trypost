@@ -18,6 +18,7 @@ import {
 import { trans } from 'laravel-vue-i18n';
 import { computed } from 'vue';
 
+import { useInboxCounts } from '@/composables/app/useInboxCounts';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { members } from '@/routes/app';
 import { index as apiKeys } from '@/routes/app/api-keys';
@@ -55,7 +56,7 @@ export const useSettingsNavigation = () => {
         Boolean(page.props.auth?.currentWorkspace),
     );
     const selfHosted = computed(() => Boolean(page.props.selfHosted));
-    const inboxEnabled = computed(() => page.props.inbox !== undefined);
+    const { hasInbox: inboxEnabled } = useInboxCounts();
     const channelCount = computed(
         () => ((page.props.channels as unknown[] | undefined) ?? []).length,
     );

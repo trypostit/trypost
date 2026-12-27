@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Link, usePage } from '@inertiajs/vue3';
+import { Link } from '@inertiajs/vue3';
 import {
     IconCalendarEvent,
     IconChevronDown,
@@ -34,12 +34,12 @@ import {
 } from '@/components/ui/tooltip';
 import { useActiveChannel } from '@/composables/app/useActiveChannel';
 import { openPostComposer } from '@/composables/app/useGlobalPostComposer';
+import { useInboxCounts } from '@/composables/app/useInboxCounts';
 import { usePublishView } from '@/composables/app/usePublishView';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { useActiveUrl } from '@/composables/useActiveUrl';
 import { inbox, insights } from '@/routes/app/channels';
 import { channelName, type SidebarChannel } from '@/types/app/channel';
-import type { InboxCounts } from '@/types/app/inbox';
 import { isConnectionLost } from '@/types/social-account-status';
 
 const props = defineProps<{
@@ -57,7 +57,6 @@ const channelActionClass =
 const channelCardItemClass =
     'flex min-h-8 items-center gap-2 rounded-md py-2 ps-2 pe-3 text-sm leading-4 font-medium outline-hidden transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:bg-accent [&>svg]:size-4 [&>svg]:shrink-0 [&>svg]:text-muted-foreground';
 
-const page = usePage();
 const { canManageAccounts, canCreatePost } = useWorkspaceAbilities();
 const { urlIsActive } = useActiveUrl();
 const { isActiveChannel } = useActiveChannel();
@@ -77,10 +76,8 @@ const hoverCardOpen = computed((): false | undefined => {
 
 const isCurrent = computed(() => isActiveChannel(props.channel.id));
 const hasScheduledPosts = computed(() => props.channel.scheduled_posts_count > 0);
-const inboxCounts = computed(() => page.props.inbox as InboxCounts | undefined);
-const openInboxCount = computed(
-    (): number => inboxCounts.value?.channels[props.channel.id] ?? 0,
-);
+const { openCountOf } = useInboxCounts();
+const openInboxCount = computed((): number => openCountOf(props.channel.id));
 const hasOpenInbox = computed(() => openInboxCount.value > 0);
 const lostConnection = computed(() => isConnectionLost(props.channel.status));
 

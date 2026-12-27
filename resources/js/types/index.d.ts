@@ -9,6 +9,7 @@ import type {
     WeekStart,
 } from '@/preferences';
 import type { CropPresetValue } from '@/types/app/crop-preset';
+import type { InboxCounts } from '@/types/app/inbox';
 import type { AuthPlan, Features, PlanOption } from '@/types/app/plan';
 import type { PostingStreak } from '@/types/app/posting-streak';
 import type { WalletStatus, XPublishPrices } from '@/types/app/wallet';
@@ -120,6 +121,7 @@ export interface SharedData {
     referralSources?: string[] | null;
     mcpPrompt?: { mcp_url: string } | null;
     postingStreak?: PostingStreak | null;
+    inbox?: InboxCounts;
     changelog?: SharedChangelog | null;
     changelogEntries?: ScrollChangelogEntries;
     mediaUploadLimits?: MediaUploadLimits | null;

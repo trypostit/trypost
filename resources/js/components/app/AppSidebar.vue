@@ -45,6 +45,7 @@ import {
 import { useHasUnfinishedPost } from '@/composables/app/useComposerAutosave';
 import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDialog';
 import { openPostComposer } from '@/composables/app/useGlobalPostComposer';
+import { useInboxCounts } from '@/composables/app/useInboxCounts';
 import { usePublishView } from '@/composables/app/usePublishView';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { insights } from '@/routes/app';
@@ -53,7 +54,6 @@ import { index as inboxIndex } from '@/routes/app/inbox';
 import { index as repurposes } from '@/routes/app/repurposes';
 import type { NavItem } from '@/types';
 import type { SidebarChannel } from '@/types/app/channel';
-import type { InboxCounts } from '@/types/app/inbox';
 
 const page = usePage();
 const currentWorkspace = computed(
@@ -87,9 +87,26 @@ const scheduledPostsCount = computed(() =>
     ),
 );
 
-const inboxCounts = computed(
-    () => page.props.inbox as InboxCounts | undefined,
-);
+const { inboxCounts } = useInboxCounts();
+
+const inboxNavItems = computed((): NavItem[] => {
+    const counts = inboxCounts.value;
+
+    if (!counts) {
+        return [];
+    }
+
+    return [
+        {
+            title: trans('sidebar.inbox'),
+            href: inboxIndex.url(),
+            icon: IconMessages,
+            count: counts.total,
+            countTestId: 'sidebar-inbox-count',
+            countHighlighted: true,
+        },
+    ];
+});
 
 const mainNavItems = computed<NavItem[]>(() => [
     ...(canCreatePost.value
@@ -110,18 +127,7 @@ const mainNavItems = computed<NavItem[]>(() => [
         count: scheduledPostsCount.value,
         countTestId: 'sidebar-publish-count',
     },
-    ...(inboxCounts.value
-        ? [
-              {
-                  title: trans('sidebar.inbox'),
-                  href: inboxIndex.url(),
-                  icon: IconMessages,
-                  count: inboxCounts.value.total,
-                  countTestId: 'sidebar-inbox-count',
-                  countHighlighted: true,
-              },
-          ]
-        : []),
+    ...inboxNavItems.value,
     {
         title: trans('channels.insights'),
         href: insights.url(),
