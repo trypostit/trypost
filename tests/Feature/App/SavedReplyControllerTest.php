@@ -195,3 +195,20 @@ test('the saved replies once prop key changes on every create, update and delete
 
     expect(array_unique($keys))->toHaveCount(4);
 });
+
+test('two edits of a saved reply within one second each change its workspace key and no other', function () {
+    $this->freezeSecond();
+    $savedReply = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
+    $other = Workspace::factory()->create();
+    $otherKey = InboxSavedRepliesResource::key($other);
+    $keys = [InboxSavedRepliesResource::key($this->workspace)];
+
+    $savedReply->update(['name' => 'First']);
+    $keys[] = InboxSavedRepliesResource::key($this->workspace);
+
+    $savedReply->update(['name' => 'Second']);
+    $keys[] = InboxSavedRepliesResource::key($this->workspace);
+
+    expect(array_unique($keys))->toHaveCount(3)
+        ->and(InboxSavedRepliesResource::key($other))->toBe($otherKey);
+});
