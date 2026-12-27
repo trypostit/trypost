@@ -6,6 +6,8 @@ use App\Dto\Inbox\PollResult;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\SyncError;
 use App\Enums\SocialAccount\Status as SocialAccountStatus;
+use App\Enums\SocialAccount\Status;
+use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\BlueskyPublishException;
 use App\Exceptions\Social\ErrorCategory;
@@ -66,6 +68,40 @@ test('a Meta permission error while reading comments is read by its code', funct
 
     expect(InboxSyncState::query()->where('social_account_id', $account->id)->sole()->syncError())->toBe(SyncError::Permission);
 });
+
+dataset('meta comment channels', [
+    'facebook' => [fn (): SocialAccount => facebookInboxChannel()],
+    'instagram' => [fn (): SocialAccount => SocialAccount::factory()->instagram()->withInboxScopes()->create(['token_expires_at' => null])],
+    'instagram via facebook' => [fn (): SocialAccount => SocialAccount::factory()->instagramFacebook()->withInboxScopes()->create(['token_expires_at' => null])],
+    'threads' => [fn (): SocialAccount => SocialAccount::factory()->threads()->withInboxScopes()->create(['token_expires_at' => null])],
+]);
+
+test('a publications list refusing the token marks the channel expired and counts no sync failure', function (Closure $channel) {
+    $account = $channel();
+
+    failCommentSync($account, ['message' => 'Error validating access token', 'type' => 'OAuthException', 'code' => 190], 400);
+
+    expect($account->fresh()->status)->toBe(Status::TokenExpired)
+        ->and(InboxSyncState::query()->where('social_account_id', $account->id)->value('consecutive_failures'))->toBe(0);
+    Exceptions::assertNotReported(AnalyticsCollectionException::class);
+})->with('meta comment channels');
+
+test('a publications list that is rate limited or down defers the sync as a passing failure', function (Closure $channel, array $error, int $status) {
+    $account = $channel();
+
+    $state = failCommentSync($account, $error, $status);
+
+    expect($account->fresh()->status)->toBe(Status::Connected)
+        ->and($state->consecutive_failures)->toBe(1)
+        ->and($state->error_category)->toBeNull()
+        ->and($state->next_sync_at->isFuture())->toBeTrue();
+    Exceptions::assertNotReported(AnalyticsCollectionException::class);
+})->with('meta comment channels')->with([
+    'app rate limit' => [['message' => '(#4) Application request limit reached', 'type' => 'OAuthException', 'code' => 4], 400],
+    'business use case limit' => [['message' => '(#80001) There have been too many calls to this Page account', 'type' => 'OAuthException', 'code' => 80001], 400],
+    'too many requests' => [[], 429],
+    'server error' => [['message' => 'An unexpected error has occurred', 'type' => 'OAuthException', 'code' => 2], 500],
+]);
 
 test('an error whose text speaks of permissions is not a permission error without the code', function () {
     $state = failCommentSync(facebookInboxChannel(), ['message' => 'Missing permission to read this object', 'type' => 'GraphMethodException', 'code' => 100], 400);
