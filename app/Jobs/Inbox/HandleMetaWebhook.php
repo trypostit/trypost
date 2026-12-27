@@ -287,7 +287,7 @@ class HandleMetaWebhook implements ShouldQueue
      */
     private function accounts(Closure $identity): Collection
     {
-        $query = SocialAccount::query()->connected()->with('workspace.account');
+        $query = SocialAccount::query()->connected()->with('workspace.account.subscriptions');
         $identity($query);
 
         return $query->get()->filter(fn (SocialAccount $account): bool => $account->platform->inboxEnabled()

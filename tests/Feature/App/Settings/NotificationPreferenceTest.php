@@ -228,3 +228,16 @@ test('the comments and reviews preference must be a boolean', function () {
         ->patchJson(route('app.notifications.preferences.update'), ['inbox_activity' => 'nope'])
         ->assertJsonValidationErrors(['inbox_activity']);
 });
+
+test('the comments and reviews switch is offered on cloud only to an account with the inbox flag', function (bool $active) {
+    config()->set('trypost.self_hosted', false);
+    subscribeAccount($this->workspace->account);
+    switchInbox(true);
+    defineInboxFlag($active);
+
+    $this->actingAs($this->user)->get(route('app.notifications.preferences'))
+        ->assertInertia(fn ($page) => $page->where('showsInboxActivity', $active));
+})->with([
+    'with the flag' => [true],
+    'without the flag' => [false],
+]);

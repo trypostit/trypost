@@ -58,10 +58,15 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
 
     public function handle(): void
     {
-        $account = SocialAccount::query()->find($this->socialAccountId);
-        $driver = $account ? app(InboxDrivers::class)->for($account->platform) : null;
+        $account = SocialAccount::query()->with('workspace.account.subscriptions')->find($this->socialAccountId);
 
-        if (! $account || ! $driver || ! in_array($this->kind, app(InboxDrivers::class)->kindsFor($account), true) || $account->status !== Status::Connected || ! $account->platform->inboxEnabled() || ! $account->hasInboxAccess()) {
+        if (! $account?->workspace?->account?->canUseInbox()) {
+            return;
+        }
+
+        $driver = app(InboxDrivers::class)->for($account->platform);
+
+        if (! $driver || ! in_array($this->kind, app(InboxDrivers::class)->kindsFor($account), true) || $account->status !== Status::Connected || ! $account->platform->inboxEnabled() || ! $account->hasInboxAccess()) {
             return;
         }
 

@@ -8,12 +8,14 @@ use App\Console\Commands\Inbox\DispatchInboxSync;
 use App\Enums\Inbox\ConversationKind;
 use App\Features\Inbox;
 use App\Jobs\Inbox\HandleMetaWebhook;
+use App\Jobs\Inbox\ImportInboxPost;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Jobs\SendNotification;
 use App\Models\Account;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
+use App\Models\InboxPendingMessage;
 use App\Models\InboxSyncState;
 use App\Models\Post;
 use App\Models\SocialAccount;
@@ -218,4 +220,33 @@ test('no activity email goes to an account without the inbox flag', function () 
     expect(NotifyInboxActivity::execute())->toBe(0);
     Queue::assertNotPushed(SendNotification::class);
     expect($conversation->fresh()->notified_at)->toBeNull();
+});
+
+test('a sync of a channel whose account lost the inbox flag reads nothing from the network', function () {
+    Queue::fake([SyncInboxAccount::class]);
+    $channel = SocialAccount::factory()->bluesky()->create();
+    $states = InboxSyncState::query()->where('social_account_id', $channel->id)->count();
+    Http::fake();
+    defineInboxFlag(false);
+
+    (new SyncInboxAccount($channel->id, ConversationKind::Comment))->handle();
+
+    Http::assertNothingSent();
+    expect(InboxSyncState::query()->where('social_account_id', $channel->id)->count())->toBe($states);
+});
+
+test('importing the post of waiting comments for an account without the inbox flag reads nothing and keeps them waiting', function () {
+    Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
+    $channel = SocialAccount::factory()->instagram()->withInboxScopes()->create(['meta' => ['ig_user_id' => '17841400000000001']]);
+    InboxPendingMessage::factory()->create(['social_account_id' => $channel->id, 'platform_post_id' => '18000000000000001', 'platform_post_hash' => InboxConversation::hashOf('18000000000000001')]);
+    Http::fake();
+    defineInboxFlag(false);
+
+    $job = (new ImportInboxPost($channel->id, '18000000000000001'))->withFakeQueueInteractions();
+    $job->handle();
+
+    $job->assertNotReleased();
+    Http::assertNothingSent();
+    expect(InboxPendingMessage::query()->where('social_account_id', $channel->id)->count())->toBe(1)
+        ->and(InboxMessage::query()->where('social_account_id', $channel->id)->exists())->toBeFalse();
 });

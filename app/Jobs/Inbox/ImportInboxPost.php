@@ -54,10 +54,15 @@ class ImportInboxPost implements ShouldBeUnique, ShouldQueue
 
     public function handle(): void
     {
-        $account = SocialAccount::query()->find($this->socialAccountId);
+        $account = SocialAccount::query()->with('workspace.account.subscriptions')->find($this->socialAccountId);
+
+        if (! $account?->workspace?->account?->canUseInbox()) {
+            return;
+        }
+
         $pending = $this->pending();
 
-        if (! $account || $pending->isEmpty()) {
+        if ($pending->isEmpty()) {
             return;
         }
 
