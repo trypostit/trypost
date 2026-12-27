@@ -8,6 +8,7 @@ import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { useNetworkConnect } from '@/composables/app/useNetworkConnect';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { inboxChannelName } from '@/lib/app/inbox';
+import { filled } from '@/lib/helpers';
 import type { InboxChannel, InboxTab } from '@/types/app/inbox';
 import type { AvailablePlatform } from '@/types/app/social-account';
 import { Platform } from '@/types/platform';
@@ -24,13 +25,37 @@ const props = withDefaults(
 
 const channelName = computed(() => inboxChannelName(props.channel));
 
+const avatarName = computed((): string => {
+    if (filled(props.channel.display_name)) {
+        return props.channel.display_name;
+    }
+
+    return props.channel.username;
+});
+
+const isMentionsTab = computed((): boolean => {
+    if (props.mentions) {
+        return true;
+    }
+
+    return props.tab === 'mentions';
+});
+
+const messagesDescriptionKey = computed((): string => {
+    if (props.channel.platform === Platform.Bluesky) {
+        return 'inbox.reconnect.bluesky_messages_description';
+    }
+
+    return 'inbox.reconnect.messages_description';
+});
+
 /** A channel that lost access says what the open tab cannot show. */
 const titleKey = computed(() => {
     if (props.messages) {
         return 'inbox.reconnect.messages_title';
     }
 
-    if (props.mentions || props.tab === 'mentions') {
+    if (isMentionsTab.value) {
         return 'inbox.mentions.reconnect_title';
     }
 
@@ -39,11 +64,15 @@ const titleKey = computed(() => {
 
 /** What reconnecting brings back on the open tab, said to the admin who can do it. */
 const descriptionKey = computed(() => {
-    if (props.mentions || props.tab === 'mentions') {
+    if (isMentionsTab.value) {
         return 'inbox.mentions.reconnect_description';
     }
 
-    return props.tab === 'messages' ? 'inbox.reconnect.description_messages' : 'inbox.reconnect.description';
+    if (props.tab === 'messages') {
+        return 'inbox.reconnect.description_messages';
+    }
+
+    return 'inbox.reconnect.description';
 });
 
 const page = usePage();
@@ -65,7 +94,7 @@ const reconnectChannel = (): void => {
     >
         <ChannelAvatar
             :platform="channel.platform"
-            :name="channel.display_name || channel.username"
+            :name="avatarName"
             :src="avatarSrc(channel.avatar_url)"
             :size="28"
             ring="card"
@@ -74,26 +103,24 @@ const reconnectChannel = (): void => {
             <p class="text-sm font-medium text-foreground" :data-testid="`inbox-reconnect-title-${channel.id}`">
                 {{ $t(titleKey, { name: channelName }) }}
             </p>
+            <template v-if="canManageAccounts">
+                <p
+                    v-if="messages"
+                    class="text-sm text-muted-foreground"
+                    :data-testid="`inbox-reconnect-messages-${channel.id}`"
+                >
+                    {{ $t(messagesDescriptionKey) }}
+                </p>
+                <p
+                    v-else
+                    class="text-sm text-muted-foreground"
+                    :data-testid="`inbox-reconnect-description-${channel.id}`"
+                >
+                    {{ $t(descriptionKey) }}
+                </p>
+            </template>
             <p
-                v-if="messages && canManageAccounts"
-                class="text-sm text-muted-foreground"
-                :data-testid="`inbox-reconnect-messages-${channel.id}`"
-            >
-                {{
-                    channel.platform === Platform.Bluesky
-                        ? $t('inbox.reconnect.bluesky_messages_description')
-                        : $t('inbox.reconnect.messages_description')
-                }}
-            </p>
-            <p
-                v-else-if="canManageAccounts"
-                class="text-sm text-muted-foreground"
-                :data-testid="`inbox-reconnect-description-${channel.id}`"
-            >
-                {{ $t(descriptionKey) }}
-            </p>
-            <p
-                v-if="!canManageAccounts"
+                v-else
                 class="text-sm text-muted-foreground"
             >
                 {{ $t('inbox.reconnect.member_description') }}
