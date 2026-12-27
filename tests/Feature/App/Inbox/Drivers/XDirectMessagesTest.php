@@ -477,3 +477,52 @@ test('a two person conversation that does not include the channel is left out', 
         ->and($result->cursor)->toBe('5002')
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
+
+test('a paid probe whose first page the balance cannot cover reads nothing more and keeps the cursor', function (): void {
+    $this->freezeTime();
+    setWalletBalanceThroughLedger($this->wallet, 50_000);
+    Http::fake([xDmUrl() => Http::sequence()->push(xDmPage([xDmEvent('5003')]))]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since);
+
+    expect($result->messages)->toBe([])
+        ->and($result->cursor)->toBe('5000')
+        ->and($result->unfunded)->toBeTrue()
+        ->and($result->retryAt?->equalTo(now()->addMinutes(5)))->toBeTrue()
+        ->and(walletCharges()->pluck('quantity')->all())->toBe([1])
+        ->and(walletRefundedMicros())->toBe(0)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(50_000 - 10_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertSentCount(1);
+});
+
+test('a paid probe whose first page is stopped by the switch or a limit reads nothing more and keeps the cursor', function (Closure $afterProbe, Closure $firstPage, bool $limited): void {
+    $this->freezeTime();
+    $account = $this->account;
+    $requests = 0;
+    Http::fake([xDmUrl() => function () use ($account, $afterProbe, $firstPage, &$requests) {
+        $requests++;
+
+        if ($requests === 1) {
+            $afterProbe($account);
+
+            return Http::response(xDmPage([xDmEvent('5003')]));
+        }
+
+        return $firstPage();
+    }]);
+
+    $result = app(XInboxDriver::class)->poll($this->account, ConversationKind::DirectMessage, '5000', $this->since);
+
+    expect($result->messages)->toBe([])
+        ->and($result->cursor)->toBe('5000')
+        ->and($result->unfunded)->toBeFalse()
+        ->and($result->failure)->toBeNull()
+        ->and(filled($result->retryAt))->toBe($limited)
+        ->and(walletCharges()->pluck('quantity')->first())->toBe(1)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+})->with([
+    'the inbox turned off' => [fn (SocialAccount $account) => $account->forceFill(['x_inbox_enabled_at' => null])->save(), fn () => Http::response(xDmPage([xDmEvent('5003')])), false],
+    'a rate limit' => [fn () => null, fn () => Http::response(['title' => 'Too Many Requests'], 429, ['x-rate-limit-reset' => (string) now()->addMinutes(15)->getTimestamp()]), true],
+]);
