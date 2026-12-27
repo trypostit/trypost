@@ -8,9 +8,11 @@ use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\MastodonConversationsCursor;
+use App\Dto\Inbox\MastodonConversationsRead;
 use App\Dto\Inbox\MastodonFeedCursor;
+use App\Dto\Inbox\MastodonFeedPage;
 use App\Dto\Inbox\MastodonFeeds;
-use App\Dto\Inbox\MastodonRead;
+use App\Dto\Inbox\MastodonThreadRead;
 use App\Dto\Inbox\MessageLimit;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
@@ -27,6 +29,7 @@ use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Support\Inbox\DeliveryAttempt;
 use App\Support\Inbox\FailedReads;
+use App\Support\Inbox\MastodonContextBudget;
 use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -114,14 +117,14 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
     {
         $instance = $account->mastodon_instance;
 
-        [$notifications, $newestNotification] = $this->feed(
+        $notifications = $this->feed(
             $account,
             "{$instance}/api/v1/notifications",
             ['types[]' => 'mention', 'limit' => self::NOTIFICATIONS_PAGE_SIZE],
             $place->notifications,
             $since,
         );
-        [$statuses, $newestStatus] = $this->feed(
+        $statuses = $this->feed(
             $account,
             "{$instance}/api/v1/accounts/{$account->platform_user_id}/statuses",
             ['exclude_reblogs' => 'true', 'limit' => self::STATUSES_PAGE_SIZE],
@@ -129,7 +132,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             $since,
         );
 
-        return new MastodonFeeds($notifications, $statuses, $newestNotification, $newestStatus);
+        return new MastodonFeeds($notifications->items, $statuses->items, $notifications->newestId, $statuses->newestId);
     }
 
     /**
@@ -154,23 +157,23 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
      *
      * @param  Collection<int, string>  $candidates
      */
-    private function readCommentThreads(SocialAccount $account, Collection $candidates, FailedReads $failures): MastodonRead
+    private function readCommentThreads(SocialAccount $account, Collection $candidates, FailedReads $failures): MastodonThreadRead
     {
         $messages = [];
         $handled = [];
-        $calls = 0;
+        $budget = new MastodonContextBudget(self::MAX_CONTEXT_CALLS);
 
         foreach ($candidates as $index => $id) {
             if (Arr::exists($handled, $id)) {
                 continue;
             }
 
-            if ($calls >= self::MAX_CONTEXT_CALLS) {
-                return new MastodonRead(collect($messages)->values()->all(), self::backlog($candidates, $index, $handled));
+            if ($budget->isSpent()) {
+                return MastodonThreadRead::stoppedBefore(collect($messages)->values()->all(), self::backlog($candidates, $index, $handled));
             }
 
             try {
-                $calls++;
+                $budget->spend();
                 $root = $this->channelRoot($account, $id, $handled);
 
                 if (blank($root)) {
@@ -179,11 +182,11 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
                     continue;
                 }
 
-                if ($calls >= self::MAX_CONTEXT_CALLS) {
-                    return new MastodonRead(collect($messages)->values()->all(), self::backlog($candidates, $index, $handled));
+                if ($budget->isSpent()) {
+                    return MastodonThreadRead::stoppedBefore(collect($messages)->values()->all(), self::backlog($candidates, $index, $handled));
                 }
 
-                $calls++;
+                $budget->spend();
                 $descendants = (array) data_get($this->context($account, $account->mastodon_instance, (string) data_get($root, 'id')), 'descendants', []);
             } catch (MastodonPublishException|ConnectionException $exception) {
                 if ($this->dropsAfter($exception, $id, $failures)) {
@@ -192,7 +195,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
                     continue;
                 }
 
-                return new MastodonRead(collect($messages)->values()->all(), self::backlog($candidates, $index, $handled), self::stopsUntil($exception));
+                return MastodonThreadRead::stoppedUntil(collect($messages)->values()->all(), self::backlog($candidates, $index, $handled), self::stopsUntil($exception));
             }
 
             $failures->forget($id);
@@ -208,7 +211,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             }
         }
 
-        return new MastodonRead(collect($messages)->values()->all());
+        return MastodonThreadRead::complete(collect($messages)->values()->all());
     }
 
     /**
@@ -292,7 +295,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
      * @param  Collection<int, array<string, mixed>>  $mentions
      * @param  array<string, string>  $stored
      */
-    private function readMentions(SocialAccount $account, MastodonFeedCursor $place, Collection $mentions, array $stored, FailedReads $failures): MastodonRead
+    private function readMentions(SocialAccount $account, MastodonFeedCursor $place, Collection $mentions, array $stored, FailedReads $failures): MastodonThreadRead
     {
         $mentionIds = $mentions->map(fn (array $status): string => (string) data_get($status, 'id'));
         $fetched = $mentions->keyBy(fn (array $status): string => (string) data_get($status, 'id'));
@@ -302,11 +305,11 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             ->values();
         $messages = [];
         $backlog = [];
-        $calls = 0;
+        $budget = new MastodonContextBudget(self::MAX_CONTEXT_CALLS);
         $retryAt = null;
 
         foreach ($queue as $id) {
-            if (filled($retryAt) || $calls >= self::MAX_CONTEXT_CALLS) {
+            if (filled($retryAt) || $budget->isSpent()) {
                 $backlog[] = $id;
 
                 continue;
@@ -314,7 +317,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
 
             try {
                 $fromFeed = $fetched->has($id);
-                $status = $fetched->get($id) ?? $this->status($account, $id, $calls);
+                $status = $fetched->get($id) ?? $this->status($account, $id, $budget);
 
                 if ($status === null) {
                     continue;
@@ -331,13 +334,13 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
                         continue;
                     }
 
-                    if ($calls >= self::MAX_CONTEXT_CALLS) {
+                    if ($budget->isSpent()) {
                         $backlog[] = $id;
 
                         continue;
                     }
 
-                    if ($this->isOnOwnThread($account, $id, $calls)) {
+                    if ($this->isOnOwnThread($account, $id, $budget)) {
                         continue;
                     }
 
@@ -359,7 +362,13 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             }
         }
 
-        return new MastodonRead($messages, collect($backlog)->unique()->take(self::MAX_BACKLOG)->values()->all(), $retryAt);
+        $backlog = collect($backlog)->unique()->take(self::MAX_BACKLOG)->values()->all();
+
+        if (filled($retryAt)) {
+            return MastodonThreadRead::stoppedUntil($messages, $backlog, $retryAt);
+        }
+
+        return MastodonThreadRead::stoppedBefore($messages, $backlog);
     }
 
     /**
@@ -394,9 +403,9 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
      *
      * @return array<string, mixed>|null
      */
-    private function status(SocialAccount $account, string $statusId, int &$calls): ?array
+    private function status(SocialAccount $account, string $statusId, MastodonContextBudget $budget): ?array
     {
-        $calls++;
+        $budget->spend();
 
         try {
             return (array) $this->get($account, "{$account->mastodon_instance}/api/v1/statuses/{$statusId}", []);
@@ -413,9 +422,9 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
      * Whether the status sits in a thread the channel started. A status that
      * is gone counts as handled.
      */
-    private function isOnOwnThread(SocialAccount $account, string $statusId, int &$calls): bool
+    private function isOnOwnThread(SocialAccount $account, string $statusId, MastodonContextBudget $budget): bool
     {
-        $calls++;
+        $budget->spend();
 
         try {
             $root = data_get($this->context($account, $account->mastodon_instance, $statusId), 'ancestors.0');
@@ -565,7 +574,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
     /**
      * @param  Collection<int, array<string, mixed>>  $conversations
      */
-    private function readConversations(SocialAccount $account, Collection $conversations, CarbonImmutable $stopAt, FailedReads $failures): MastodonRead
+    private function readConversations(SocialAccount $account, Collection $conversations, CarbonImmutable $stopAt, FailedReads $failures): MastodonConversationsRead
     {
         $messages = [];
         $newest = null;
@@ -582,7 +591,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
                     continue;
                 }
 
-                return new MastodonRead(collect($messages)->values()->all(), retryAt: self::stopsUntil($exception), newest: $newest);
+                return MastodonConversationsRead::stoppedUntil(collect($messages)->values()->all(), $newest, self::stopsUntil($exception));
             }
 
             $failures->forget($conversationId);
@@ -593,7 +602,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             $newest = self::lastStatusAt($conversation);
         }
 
-        return new MastodonRead(collect($messages)->values()->all(), newest: $newest);
+        return MastodonConversationsRead::complete(collect($messages)->values()->all(), $newest);
     }
 
     /**
@@ -804,41 +813,64 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
     }
 
     /**
-     * Pages a newest-first feed: forward from the cursor with min_id on a poll
-     * (each page is the one right after min_id, so the newest id read is on the
-     * last page), back to $since with max_id on a backfill.
+     * @param  array<string, mixed>  $query
+     */
+    private function feed(SocialAccount $account, string $url, array $query, ?string $newestRead, CarbonImmutable $since): MastodonFeedPage
+    {
+        if (blank($newestRead)) {
+            return $this->feedSince($account, $url, $query, $since);
+        }
+
+        return $this->feedAfter($account, $url, $query, $newestRead);
+    }
+
+    /**
+     * Pages forward from the newest id read with min_id: each page is the one
+     * right after min_id, so the newest id read is on the last page.
      *
      * @see https://docs.joinmastodon.org/api/guidelines/#pagination
      *
      * @param  array<string, mixed>  $query
-     * @return array{0: Collection<int, array<string, mixed>>, 1: ?string}
      */
-    private function feed(SocialAccount $account, string $url, array $query, ?string $cursor, CarbonImmutable $since): array
+    private function feedAfter(SocialAccount $account, string $url, array $query, string $minId): MastodonFeedPage
     {
         $items = collect();
-        $newest = null;
-        $minId = $cursor;
-        $maxId = null;
+        $newest = $minId;
 
         for ($i = 0; $i < self::MAX_PAGES; $i++) {
-            $page = collect((array) $this->get($account, $url, [...$query, 'min_id' => $minId, 'max_id' => $maxId]));
+            $page = collect((array) $this->get($account, $url, [...$query, 'min_id' => $newest]));
 
             if ($page->isEmpty()) {
                 break;
             }
 
-            $isLastPage = $page->count() < (int) data_get($query, 'limit');
+            $items = $items->concat($page);
+            $newest = (string) data_get($page->first(), 'id');
 
-            if (filled($cursor)) {
-                $items = $items->concat($page);
-                $minId = (string) data_get($page->first(), 'id');
-                $newest = $minId;
+            if ($page->count() < (int) data_get($query, 'limit')) {
+                break;
+            }
+        }
 
-                if ($isLastPage) {
-                    break;
-                }
+        return new MastodonFeedPage($items->values(), $newest);
+    }
 
-                continue;
+    /**
+     * Pages back to $since with max_id, on a feed never read before.
+     *
+     * @param  array<string, mixed>  $query
+     */
+    private function feedSince(SocialAccount $account, string $url, array $query, CarbonImmutable $since): MastodonFeedPage
+    {
+        $items = collect();
+        $newest = null;
+        $maxId = null;
+
+        for ($i = 0; $i < self::MAX_PAGES; $i++) {
+            $page = collect((array) $this->get($account, $url, [...$query, 'max_id' => $maxId]));
+
+            if ($page->isEmpty()) {
+                break;
             }
 
             $newest ??= (string) data_get($page->first(), 'id');
@@ -846,12 +878,12 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             $items = $items->concat($fresh);
             $maxId = (string) data_get($page->last(), 'id');
 
-            if ($fresh->count() < $page->count() || $isLastPage) {
+            if ($fresh->count() < $page->count() || $page->count() < (int) data_get($query, 'limit')) {
                 break;
             }
         }
 
-        return [$items->values(), $newest];
+        return new MastodonFeedPage($items->values(), $newest);
     }
 
     /** @return array<string, mixed> */
@@ -927,7 +959,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
         return collect($attachments)
             ->filter(fn (mixed $attachment): bool => collect(self::MEDIA_ATTACHMENT_TYPES)->containsStrict(data_get($attachment, 'type')))
             ->map(fn (array $attachment): array => [
-                'type' => self::mediaType(data_get($attachment, 'type')),
+                'type' => self::mediaType((string) data_get($attachment, 'type'))->value,
                 'url' => (string) data_get($attachment, 'url'),
                 'thumbnail_url' => data_get($attachment, 'preview_url'),
             ])
@@ -958,12 +990,8 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
      * @param  array<string, true>  $handled
      * @return list<string>
      */
-    private static function backlog(Collection $candidates, ?int $stoppedAt, array $handled): array
+    private static function backlog(Collection $candidates, int $stoppedAt, array $handled): array
     {
-        if (blank($stoppedAt)) {
-            return [];
-        }
-
         return $candidates->slice($stoppedAt)
             ->reject(fn (string $id): bool => Arr::has($handled, $id))
             ->take(self::MAX_BACKLOG)
@@ -974,12 +1002,12 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
     /**
      * Mastodon's own attachment types: a GIF arrives as a looping `gifv` video.
      */
-    private static function mediaType(mixed $attachmentType): string
+    private static function mediaType(string $attachmentType): MediaType
     {
         if ($attachmentType === 'image') {
-            return MediaType::Image->value;
+            return MediaType::Image;
         }
 
-        return MediaType::Video->value;
+        return MediaType::Video;
     }
 }
