@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Mcp\Tools\SavedReply;
 
 use App\Actions\SavedReply\UpdateSavedReply;
-use App\Enums\SocialAccount\Platform;
 use App\Http\Resources\Api\SavedReplyResource;
 use App\Mcp\Concerns\AuthorizesMcpTool;
 use App\Mcp\Concerns\RegistersWithInbox;
@@ -36,10 +35,6 @@ class UpdateSavedReplyTool extends Tool
 
         if (! $workspace instanceof Workspace) {
             return $workspace;
-        }
-
-        if (! Platform::inboxModuleEnabled()) {
-            return Response::error('The inbox is not enabled.');
         }
 
         $savedReply = WorkspaceSavedReply::query()

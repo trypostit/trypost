@@ -8,7 +8,7 @@ use App\Actions\SavedReply\CreateSavedReply;
 use App\Actions\SavedReply\DeleteSavedReply;
 use App\Actions\SavedReply\ListSavedReplies;
 use App\Actions\SavedReply\UpdateSavedReply;
-use App\Enums\SocialAccount\Platform;
+use App\Http\Requests\App\SavedReply\DestroySavedReplyRequest;
 use App\Http\Requests\App\SavedReply\ListSavedRepliesRequest;
 use App\Http\Requests\App\SavedReply\StoreSavedReplyRequest;
 use App\Http\Requests\App\SavedReply\UpdateSavedReplyRequest;
@@ -16,7 +16,6 @@ use App\Http\Resources\Api\SavedReplyResource;
 use App\Models\WorkspaceSavedReply;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 use Symfony\Component\HttpFoundation\Response as HttpResponse;
@@ -63,14 +62,8 @@ class SavedReplyController extends Controller
         return back();
     }
 
-    public function destroy(Request $request, WorkspaceSavedReply $savedReply): RedirectResponse
+    public function destroy(DestroySavedReplyRequest $request, WorkspaceSavedReply $savedReply): RedirectResponse
     {
-        $workspace = $request->user()->currentWorkspace;
-
-        abort_unless(Platform::inboxModuleEnabled() && $savedReply->workspace_id === $workspace?->id, HttpResponse::HTTP_NOT_FOUND);
-
-        $this->authorize('publishDirectly', $workspace);
-
         DeleteSavedReply::execute($savedReply);
 
         return back();

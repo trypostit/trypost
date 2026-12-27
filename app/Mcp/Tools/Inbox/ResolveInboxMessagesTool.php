@@ -41,10 +41,6 @@ class ResolveInboxMessagesTool extends Tool
             return $workspace;
         }
 
-        if (! Platform::inboxModuleEnabled()) {
-            return Response::error('The inbox is not enabled.');
-        }
-
         $validated = $request->validate([
             'scope' => ['required', Rule::enum(ResolveScope::class)],
             'message_id' => ['required_if:scope,message,thread', 'nullable', 'string', 'uuid'],

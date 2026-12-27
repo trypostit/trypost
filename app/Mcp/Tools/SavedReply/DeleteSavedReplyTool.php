@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Mcp\Tools\SavedReply;
 
 use App\Actions\SavedReply\DeleteSavedReply;
-use App\Enums\SocialAccount\Platform;
 use App\Mcp\Concerns\AuthorizesMcpTool;
 use App\Mcp\Concerns\RegistersWithInbox;
 use App\Models\Workspace;
@@ -35,10 +34,6 @@ class DeleteSavedReplyTool extends Tool
 
         if (! $workspace instanceof Workspace) {
             return $workspace;
-        }
-
-        if (! Platform::inboxModuleEnabled()) {
-            return Response::error('The inbox is not enabled.');
         }
 
         $validated = $request->validate(['saved_reply_id' => ['required', 'string', 'uuid']]);

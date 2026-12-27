@@ -11,7 +11,6 @@ use App\Enums\Inbox\Sort;
 use App\Enums\Inbox\StatusFilter;
 use App\Enums\SocialAccount\Platform;
 use App\Models\InboxConversation;
-use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -20,9 +19,9 @@ class IndexInboxRequest extends FormRequest
 {
     protected $redirectRoute = 'app.inbox.index';
 
-    public function authorize(): Response
+    public function authorize(): bool
     {
-        return Platform::inboxModuleEnabled() ? Response::allow() : Response::denyAsNotFound();
+        return true;
     }
 
     /**

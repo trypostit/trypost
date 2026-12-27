@@ -30,10 +30,6 @@ class StoreInboxResolutionRequest extends FormRequest
     {
         $workspace = $this->user()->currentWorkspace;
 
-        if (! Platform::inboxModuleEnabled() || blank($workspace)) {
-            return Response::denyAsNotFound();
-        }
-
         $member = Gate::inspect('createPost', $workspace);
 
         if ($member->denied()) {

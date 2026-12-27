@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Mcp\Tools\Inbox;
 
 use App\Actions\Inbox\RetryInboxReply;
-use App\Enums\SocialAccount\Platform;
 use App\Http\Resources\Api\InboxMessageResource;
 use App\Mcp\Concerns\AuthorizesMcpTool;
 use App\Mcp\Concerns\RegistersWithInbox;
@@ -37,10 +36,6 @@ class RetryInboxReplyTool extends Tool
 
         if (! $workspace instanceof Workspace) {
             return $workspace;
-        }
-
-        if (! Platform::inboxModuleEnabled()) {
-            return Response::error('The inbox is not enabled.');
         }
 
         $validated = $request->validate([

@@ -7,6 +7,7 @@ use App\Actions\Inbox\RecountInboxConversation;
 use App\Console\Commands\Inbox\DispatchInboxSync;
 use App\Enums\Inbox\ConversationKind;
 use App\Features\Inbox;
+use App\Http\Middleware\EnsureInboxEnabled;
 use App\Jobs\Inbox\HandleMetaWebhook;
 use App\Jobs\Inbox\ImportInboxPost;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
@@ -100,6 +101,26 @@ test('every inbox, saved reply and x inbox route asks for the flag', function ()
 
     $ungated = $routes
         ->reject(fn (RoutingRoute $route): bool => in_array(EnsureFeaturesAreActive::using(Inbox::class), $route->gatherMiddleware(), true))
+        ->map(fn (RoutingRoute $route): string => $route->getName());
+
+    expect($routes)->not->toBeEmpty()
+        ->and($ungated->values()->all())->toBe([]);
+});
+
+test('every inbox, saved reply and meta webhook route answers 404 while no network has the inbox on', function () {
+    $routes = collect(Route::getRoutes()->getRoutes())->filter(
+        fn (RoutingRoute $route): bool => Str::is([
+            'app.inbox.*',
+            'app.channels.inbox*',
+            'app.saved-replies.*',
+            'api.inbox.*',
+            'api.saved-replies.*',
+            'webhooks.meta*',
+        ], $route->getName()),
+    );
+
+    $ungated = $routes
+        ->reject(fn (RoutingRoute $route): bool => in_array(EnsureInboxEnabled::class, $route->gatherMiddleware(), true))
         ->map(fn (RoutingRoute $route): string => $route->getName());
 
     expect($routes)->not->toBeEmpty()

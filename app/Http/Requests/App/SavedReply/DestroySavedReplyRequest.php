@@ -1,0 +1,31 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\App\SavedReply;
+
+use Illuminate\Auth\Access\Response;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Facades\Gate;
+
+class DestroySavedReplyRequest extends FormRequest
+{
+    public function authorize(): Response
+    {
+        $workspace = $this->user()->currentWorkspace;
+
+        if ($this->route('savedReply')->workspace_id !== $workspace->id) {
+            return Response::denyAsNotFound();
+        }
+
+        return Gate::inspect('publishDirectly', $workspace);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function rules(): array
+    {
+        return [];
+    }
+}

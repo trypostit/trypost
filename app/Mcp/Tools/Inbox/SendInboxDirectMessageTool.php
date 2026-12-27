@@ -6,7 +6,6 @@ namespace App\Mcp\Tools\Inbox;
 
 use App\Actions\Inbox\SendInboxDirectMessage;
 use App\Enums\Inbox\ConversationKind;
-use App\Enums\SocialAccount\Platform;
 use App\Http\Resources\Api\InboxMessageResource;
 use App\Mcp\Concerns\AuthorizesMcpTool;
 use App\Mcp\Concerns\RegistersWithInbox;
@@ -38,10 +37,6 @@ class SendInboxDirectMessageTool extends Tool
 
         if (! $workspace instanceof Workspace) {
             return $workspace;
-        }
-
-        if (! Platform::inboxModuleEnabled()) {
-            return Response::error('The inbox is not enabled.');
         }
 
         $validated = $request->validate([

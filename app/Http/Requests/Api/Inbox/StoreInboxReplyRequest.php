@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Requests\Api\Inbox;
 
 use App\Enums\Inbox\ReplyLengthUnit;
-use App\Enums\SocialAccount\Platform;
 use App\Models\InboxMessage;
 use App\Services\Inbox\InboxDrivers;
 use Illuminate\Auth\Access\Response;
@@ -20,7 +19,7 @@ class StoreInboxReplyRequest extends FormRequest
     {
         $message = $this->route('message');
 
-        if (! Platform::inboxModuleEnabled() || $message->conversation->workspace_id !== $this->user()->currentWorkspace?->id) {
+        if ($message->conversation->workspace_id !== $this->user()->currentWorkspace->id) {
             return Response::denyAsNotFound();
         }
 

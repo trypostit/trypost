@@ -8,16 +8,15 @@ use App\Actions\SavedReply\CreateSavedReply;
 use App\Actions\SavedReply\DeleteSavedReply;
 use App\Actions\SavedReply\ListSavedReplies;
 use App\Actions\SavedReply\UpdateSavedReply;
-use App\Enums\SocialAccount\Platform;
+use App\Http\Requests\Api\SavedReply\DestroySavedReplyRequest;
 use App\Http\Requests\Api\SavedReply\ListSavedRepliesRequest;
 use App\Http\Requests\Api\SavedReply\StoreSavedReplyRequest;
 use App\Http\Requests\Api\SavedReply\UpdateSavedReplyRequest;
 use App\Http\Resources\Api\SavedReplyResource;
 use App\Models\WorkspaceSavedReply;
 use Illuminate\Http\JsonResponse;
-use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
-use Illuminate\Support\Facades\Gate;
+use Illuminate\Http\Response as HttpResponse;
 use Symfony\Component\HttpFoundation\Response;
 
 class SavedReplyController extends Controller
@@ -46,16 +45,10 @@ class SavedReplyController extends Controller
         return new SavedReplyResource(UpdateSavedReply::execute($savedReply, $request->validated()));
     }
 
-    public function destroy(Request $request, WorkspaceSavedReply $savedReply): JsonResponse
+    public function destroy(DestroySavedReplyRequest $request, WorkspaceSavedReply $savedReply): HttpResponse
     {
-        $workspace = $request->user()->currentWorkspace;
-
-        abort_unless(Platform::inboxModuleEnabled() && $savedReply->workspace_id === $workspace?->id, Response::HTTP_NOT_FOUND);
-
-        Gate::authorize('publishDirectly', $workspace);
-
         DeleteSavedReply::execute($savedReply);
 
-        return response()->json(null, Response::HTTP_NO_CONTENT);
+        return response()->noContent();
     }
 }

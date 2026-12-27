@@ -43,10 +43,6 @@ class ListInboxMessagesTool extends Tool
             return $workspace;
         }
 
-        if (! Platform::inboxModuleEnabled()) {
-            return Response::error('The inbox is not enabled.');
-        }
-
         $validated = $request->validate([
             'channel_ids' => ['sometimes', 'nullable', 'array'],
             'channel_ids.*' => ['bail', 'string', 'uuid', Rule::exists('social_accounts', 'id')->where('workspace_id', $workspace->id)->whereIn('platform', Platform::inboxValues())],

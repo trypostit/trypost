@@ -30,8 +30,6 @@ class InboxConversationController extends Controller
 
     public function index(IndexInboxRequest $request, ?SocialAccount $account = null): Response|RedirectResponse
     {
-        abort_unless(Platform::inboxModuleEnabled(), HttpResponse::HTTP_NOT_FOUND);
-
         $workspace = $request->user()->currentWorkspace;
         $this->authorize('createPost', $workspace);
 
@@ -71,8 +69,6 @@ class InboxConversationController extends Controller
 
     private function renderConversation(IndexInboxRequest $request, InboxConversation $conversation, ?SocialAccount $account): Response|RedirectResponse
     {
-        abort_unless(Platform::inboxModuleEnabled(), HttpResponse::HTTP_NOT_FOUND);
-
         $user = $request->user();
 
         $this->authorize('createPost', $user->currentWorkspace);

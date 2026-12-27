@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\SavedReply;
 
-use App\Enums\SocialAccount\Platform;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -15,7 +14,7 @@ class UpdateSavedReplyRequest extends FormRequest
     {
         $workspace = $this->user()->currentWorkspace;
 
-        if (! Platform::inboxModuleEnabled() || $this->route('savedReply')->workspace_id !== $workspace?->id) {
+        if ($this->route('savedReply')->workspace_id !== $workspace->id) {
             return Response::denyAsNotFound();
         }
 

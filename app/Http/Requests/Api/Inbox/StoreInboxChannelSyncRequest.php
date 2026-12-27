@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Http\Requests\Api\Inbox;
 
 use App\Enums\Inbox\ConversationKind;
-use App\Enums\SocialAccount\Platform;
 use App\Models\SocialAccount;
 use App\Services\Inbox\InboxDrivers;
 use Illuminate\Auth\Access\Response;
@@ -20,7 +19,7 @@ class StoreInboxChannelSyncRequest extends FormRequest
         $account = $this->route('socialAccount');
         $workspace = $this->user()->currentWorkspace;
 
-        if (! Platform::inboxModuleEnabled() || ! $account instanceof SocialAccount || $account->workspace_id !== $workspace?->id) {
+        if (! $account instanceof SocialAccount || $account->workspace_id !== $workspace->id) {
             return Response::denyAsNotFound();
         }
 

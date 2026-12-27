@@ -145,20 +145,20 @@ test('resolve validates its input before looking anything up', function () {
     TryPostServer::actingAs($this->user)->tool(ResolveInboxMessagesTool::class, ['scope' => 'all', 'channel_ids' => [SocialAccount::factory()->bluesky()->create()->id]])->assertHasErrors(['Social account not found.']);
 });
 
-test('every tool says the inbox is not enabled when the module is off', function (string $tool, array $arguments) {
+test('no tool registers while the module is off', function (string $tool) {
     switchInbox(false);
 
-    TryPostServer::actingAs($this->user)->tool($tool, $arguments)->assertHasErrors(['The inbox is not enabled.']);
+    expect(app($tool)->shouldRegister())->toBeFalse();
 })->with([
-    'list conversations' => [ListInboxConversationsTool::class, []],
-    'get conversation' => [GetInboxConversationTool::class, ['conversation_id' => '00000000-0000-4000-8000-000000000000']],
-    'list messages' => [ListInboxMessagesTool::class, []],
-    'score' => [GetInboxScoreTool::class, []],
-    'reply' => [ReplyToInboxMessageTool::class, ['message_id' => '00000000-0000-4000-8000-000000000000', 'text' => 'hi']],
-    'resolve' => [ResolveInboxMessagesTool::class, ['scope' => 'all']],
-    'unresolve' => [UnresolveInboxMessageTool::class, ['message_id' => '00000000-0000-4000-8000-000000000000']],
-    'retry' => [RetryInboxReplyTool::class, ['message_id' => '00000000-0000-4000-8000-000000000000']],
-    'direct message' => [SendInboxDirectMessageTool::class, ['conversation_id' => '00000000-0000-4000-8000-000000000000', 'text' => 'hi']],
+    'list conversations' => [ListInboxConversationsTool::class],
+    'get conversation' => [GetInboxConversationTool::class],
+    'list messages' => [ListInboxMessagesTool::class],
+    'score' => [GetInboxScoreTool::class],
+    'reply' => [ReplyToInboxMessageTool::class],
+    'resolve' => [ResolveInboxMessagesTool::class],
+    'unresolve' => [UnresolveInboxMessageTool::class],
+    'retry' => [RetryInboxReplyTool::class],
+    'direct message' => [SendInboxDirectMessageTool::class],
 ]);
 
 test('retry sends a failed reply again', function () {

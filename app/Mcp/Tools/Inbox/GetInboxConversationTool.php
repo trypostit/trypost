@@ -6,7 +6,6 @@ namespace App\Mcp\Tools\Inbox;
 
 use App\Actions\Inbox\ListConversationThreads;
 use App\Actions\Inbox\ShowInboxConversation;
-use App\Enums\SocialAccount\Platform;
 use App\Http\Resources\Api\InboxConversationResource;
 use App\Http\Resources\Api\InboxMessageResource;
 use App\Mcp\Concerns\AuthorizesMcpTool;
@@ -38,10 +37,6 @@ class GetInboxConversationTool extends Tool
 
         if (! $workspace instanceof Workspace) {
             return $workspace;
-        }
-
-        if (! Platform::inboxModuleEnabled()) {
-            return Response::error('The inbox is not enabled.');
         }
 
         $validated = $request->validate([

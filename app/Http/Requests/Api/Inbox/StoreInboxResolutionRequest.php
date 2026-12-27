@@ -30,10 +30,6 @@ class StoreInboxResolutionRequest extends FormRequest
     {
         $workspace = $this->user()->currentWorkspace;
 
-        if (! Platform::inboxModuleEnabled() || blank($workspace)) {
-            return Response::denyAsNotFound();
-        }
-
         $scope = ResolveScope::tryFrom((string) $this->input('scope'));
 
         if ($scope?->needsMessage()) {

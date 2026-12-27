@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Requests\Api\Inbox;
 
-use App\Enums\SocialAccount\Platform;
 use App\Models\InboxConversation;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
@@ -21,7 +20,7 @@ class StoreInboxConversationMessageRequest extends FormRequest
         $conversation = $this->route('conversation');
         $workspace = $this->user()->currentWorkspace;
 
-        if (! Platform::inboxModuleEnabled() || ! $conversation instanceof InboxConversation || $conversation->workspace_id !== $workspace?->id) {
+        if (! $conversation instanceof InboxConversation || $conversation->workspace_id !== $workspace->id) {
             return Response::denyAsNotFound();
         }
 

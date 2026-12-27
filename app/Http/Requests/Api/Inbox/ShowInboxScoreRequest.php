@@ -5,15 +5,14 @@ declare(strict_types=1);
 namespace App\Http\Requests\Api\Inbox;
 
 use App\Enums\SocialAccount\Platform;
-use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class ShowInboxScoreRequest extends FormRequest
 {
-    public function authorize(): Response
+    public function authorize(): bool
     {
-        return Platform::inboxModuleEnabled() ? Response::allow() : Response::denyAsNotFound();
+        return true;
     }
 
     /**

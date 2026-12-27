@@ -77,14 +77,11 @@ test('a member who needs approval is refused', function () {
     expect(WorkspaceSavedReply::query()->count())->toBe(0);
 });
 
-test('the tools refuse while the inbox is off', function () {
+test('no tool registers while the inbox is off', function () {
     switchInbox(false);
-    $savedReply = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id]);
 
-    TryPostServer::actingAs($this->user)->tool(ListSavedRepliesTool::class)->assertHasErrors(['The inbox is not enabled.']);
-    TryPostServer::actingAs($this->user)->tool(CreateSavedReplyTool::class, ['name' => 'X', 'content' => 'Y'])->assertHasErrors(['The inbox is not enabled.']);
-    TryPostServer::actingAs($this->user)->tool(UpdateSavedReplyTool::class, ['saved_reply_id' => $savedReply->id, 'name' => 'X', 'content' => 'Y'])->assertHasErrors(['The inbox is not enabled.']);
-    TryPostServer::actingAs($this->user)->tool(DeleteSavedReplyTool::class, ['saved_reply_id' => $savedReply->id])->assertHasErrors(['The inbox is not enabled.']);
-
-    expect($savedReply->fresh()->only(['name', 'deleted_at']))->toBe(['name' => $savedReply->name, 'deleted_at' => null]);
+    expect(app(ListSavedRepliesTool::class)->shouldRegister())->toBeFalse()
+        ->and(app(CreateSavedReplyTool::class)->shouldRegister())->toBeFalse()
+        ->and(app(UpdateSavedReplyTool::class)->shouldRegister())->toBeFalse()
+        ->and(app(DeleteSavedReplyTool::class)->shouldRegister())->toBeFalse();
 });

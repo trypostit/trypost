@@ -10,15 +10,14 @@ use App\Enums\Inbox\PostsFilter;
 use App\Enums\Inbox\Sort;
 use App\Enums\Inbox\StatusFilter;
 use App\Enums\SocialAccount\Platform;
-use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
 class IndexInboxRequest extends FormRequest
 {
-    public function authorize(): Response
+    public function authorize(): bool
     {
-        return Platform::inboxModuleEnabled() ? Response::allow() : Response::denyAsNotFound();
+        return true;
     }
 
     /**

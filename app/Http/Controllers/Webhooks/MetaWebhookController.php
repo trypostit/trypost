@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Webhooks;
 
-use App\Enums\SocialAccount\Platform;
 use App\Http\Controllers\Controller;
 use App\Jobs\Inbox\HandleMetaWebhook;
 use App\Support\Inbox\WebhookSignature;
@@ -23,8 +22,6 @@ class MetaWebhookController extends Controller
      */
     public function verify(Request $request): Response
     {
-        abort_unless(Platform::inboxModuleEnabled(), SymfonyResponse::HTTP_NOT_FOUND);
-
         $token = (string) config('trypost.inbox.webhooks.meta_verify_token');
         $sentToken = $request->query('hub_verify_token');
         $challenge = $request->query('hub_challenge');
@@ -43,8 +40,6 @@ class MetaWebhookController extends Controller
 
     public function store(Request $request): Response
     {
-        abort_unless(Platform::inboxModuleEnabled(), SymfonyResponse::HTTP_NOT_FOUND);
-
         if (! WebhookSignature::meta($request)) {
             if (Cache::add('inbox:meta-webhook-signature-logged', true, now()->addHour())) {
                 Log::error('Meta webhook signature rejected', ['headers' => array_keys($request->headers->all())]);
