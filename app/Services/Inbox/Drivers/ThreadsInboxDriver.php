@@ -122,7 +122,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
 
         if ((string) data_get($value, 'root_post.owner_id') !== (string) $account->platform_user_id) {
             return new InboxWebhookEvents(self::answersStoredMessage($account, $value)
-                ? [$this->toMentionMessage($account, $value, new IncomingSubject($rootId, null, [], null, null, null), (string) data_get($value, 'replied_to.id'))]
+                ? [$this->mentionMessage($account, $value, new IncomingSubject($rootId, null, [], null, null, null), (string) data_get($value, 'replied_to.id'))]
                 : []);
         }
 
@@ -239,30 +239,35 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
     }
 
     /** @param array<string, mixed> $media */
-    private function toMentionMessage(SocialAccount $account, array $media, ?IncomingSubject $subject = null, ?string $parentId = null): IncomingMessage
+    private function toMentionMessage(SocialAccount $account, array $media): IncomingMessage
     {
         $username = data_get($media, 'username');
-        $timestamp = NetworkTime::parseOrNow(data_get($media, 'timestamp'));
-        $thumbnail = data_get($media, 'thumbnail_url') ?: data_get($media, 'media_url');
-        $own = filled($account->username) && $username === $account->username;
-        $parentId ??= self::answersStoredMessage($account, $media) ? (string) data_get($media, 'replied_to.id') : null;
+        $parentId = self::answersStoredMessage($account, $media) ? (string) data_get($media, 'replied_to.id') : null;
+
+        return $this->mentionMessage($account, $media, new IncomingSubject(
+            platformId: (string) data_get($media, 'id'),
+            text: data_get($media, 'text'),
+            media: InboxMediaSlots::image((string) (data_get($media, 'thumbnail_url') ?: data_get($media, 'media_url'))),
+            url: data_get($media, 'permalink'),
+            publishedAt: NetworkTime::parseOrNow(data_get($media, 'timestamp')),
+            remoteId: null,
+            participantName: $username,
+            participantUsername: $username,
+            participantAvatarUrl: data_get($media, 'profile_picture_url'),
+        ), $parentId);
+    }
+
+    /** @param array<string, mixed> $media */
+    private function mentionMessage(SocialAccount $account, array $media, IncomingSubject $subject, ?string $parentId): IncomingMessage
+    {
+        $username = data_get($media, 'username');
 
         return new IncomingMessage(
             kind: ConversationKind::Mention,
-            subject: $subject ?? new IncomingSubject(
-                platformId: (string) data_get($media, 'id'),
-                text: data_get($media, 'text'),
-                media: InboxMediaSlots::image((string) $thumbnail),
-                url: data_get($media, 'permalink'),
-                publishedAt: $timestamp,
-                remoteId: null,
-                participantName: $username,
-                participantUsername: $username,
-                participantAvatarUrl: data_get($media, 'profile_picture_url'),
-            ),
+            subject: $subject,
             platformMessageId: (string) data_get($media, 'id'),
             platformParentId: filled($parentId) ? $parentId : null,
-            direction: MessageDirection::fromSentByChannel($own),
+            direction: MessageDirection::fromSentByChannel(filled($account->username) && $username === $account->username),
             authorPlatformId: null,
             authorName: $username,
             authorUsername: $username,
@@ -270,7 +275,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
             body: data_get($media, 'text'),
             media: [],
             platformUrl: data_get($media, 'permalink'),
-            platformCreatedAt: $timestamp,
+            platformCreatedAt: NetworkTime::parseOrNow(data_get($media, 'timestamp')),
         );
     }
 

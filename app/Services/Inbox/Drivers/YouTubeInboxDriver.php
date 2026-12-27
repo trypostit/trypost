@@ -220,7 +220,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
 
         return [
             $root,
-            ...$replies->map(fn (array $comment): IncomingMessage => $this->commentToMessage($account, $comment, $subject, $rootId))->all(),
+            ...$replies->map(fn (array $comment): IncomingMessage => $this->commentToMessage($account, $comment, $subject, $rootId, []))->all(),
         ];
     }
 
@@ -280,7 +280,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
      * @param  array<string, mixed>  $comment
      * @param  array<string, mixed>  $meta
      */
-    private function commentToMessage(SocialAccount $account, array $comment, IncomingSubject $subject, ?string $parentId, array $meta = []): IncomingMessage
+    private function commentToMessage(SocialAccount $account, array $comment, IncomingSubject $subject, ?string $parentId, array $meta): IncomingMessage
     {
         $id = (string) data_get($comment, 'id');
         $authorId = data_get($comment, 'snippet.authorChannelId.value');
