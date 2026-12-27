@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { Link } from '@inertiajs/vue3';
 import { IconLayoutSidebar, IconList } from '@tabler/icons-vue';
+import { useMediaQuery } from '@vueuse/core';
 import { computed } from 'vue';
 
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
 import { inboxViewUrl } from '@/lib/app/inbox/filters';
 import type { InboxFilters, InboxView } from '@/types/app/inbox';
+
+const showsLabels = useMediaQuery('(min-width: 640px)');
 
 const props = defineProps<{
     view: InboxView;
@@ -55,6 +58,7 @@ const optionClass = (key: InboxView): string => {
             v-for="option in views"
             :key="option.key"
             :label="$t(option.label)"
+            :disabled="showsLabels"
         >
         <Link
             :href="option.href"

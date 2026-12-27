@@ -8,6 +8,7 @@ import {
     IconExternalLink,
 } from '@tabler/icons-vue';
 import { useResizeObserver } from '@vueuse/core';
+import { useMediaQuery } from '@vueuse/core';
 import { computed, nextTick, onMounted, useTemplateRef } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
@@ -172,6 +173,8 @@ const toggleResolve = (): void => {
 };
 
 /** Closed means the network's time to answer ran out (or the person never wrote); unavailable means the channel cannot send messages at all. */
+const showsResolveLabel = useMediaQuery('(min-width: 768px)');
+
 const windowState = computed<'none' | 'open' | 'closed' | 'unavailable'>(() => {
     if (props.conversation.can_send_message) {
         return openWindowState.value;
@@ -356,6 +359,7 @@ onMounted(scrollToBottom);
                 <InboxTooltip
                     v-if="canReply"
                     :label="$t(resolveLabelKey)"
+                    :disabled="showsResolveLabel"
                 >
                     <Button
                         variant="outline"

@@ -10,13 +10,14 @@ withDefaults(
         label: string;
         side?: 'top' | 'right' | 'bottom' | 'left';
         wrap?: boolean;
+        disabled?: boolean;
     }>(),
-    { side: 'top', wrap: false },
+    { side: 'top', wrap: false, disabled: false },
 );
 </script>
 
 <template>
-    <Tooltip>
+    <Tooltip :disabled="disabled">
         <TooltipTrigger as-child>
             <span v-if="wrap" class="inline-flex max-w-full min-w-0">
                 <slot />

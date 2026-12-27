@@ -1071,3 +1071,11 @@ test('switching tab dims the panes until the new tab arrives', function () {
     waitForState($page, '@inbox-panes', "element.getAttribute('aria-busy') === 'false'");
     $page->assertNoJavaScriptErrors();
 });
+
+test('the view toggle shows no tooltip on a wide screen, where its label shows', function () {
+    $desktop = visit(route('app.inbox.index'))->resize(1280, 800);
+    waitForState($desktop, '@inbox-view-list', inViewport());
+    $desktop->hover('@inbox-view-list');
+    letPageRun($desktop, 800);
+    $desktop->assertMissing('@inbox-tooltip')->assertNoJavaScriptErrors();
+});
