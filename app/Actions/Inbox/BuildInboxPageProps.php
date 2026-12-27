@@ -250,7 +250,7 @@ class BuildInboxPageProps
 
     private static function openCount(Workspace $workspace, InboxTab $tab, InboxFilters $filters): int
     {
-        return CountOpenInboxMessages::execute($workspace, $tab, $filters->channels, $filters->range)['total'];
+        return CountOpenInboxMessages::inTab($workspace, $tab, $filters->range, $filters->channels)['total'];
     }
 
     private static function mentionsCount(Workspace $workspace, InboxFilters $filters): ?int
@@ -408,7 +408,7 @@ class BuildInboxPageProps
      */
     private static function channels(Workspace $workspace, InboxTab $tab, InboxDateRange $range, ?string $ownPageChannelId): array
     {
-        $counts = CountOpenInboxMessages::execute($workspace, $tab, ChannelSelection::every(), $range)['channels'];
+        $counts = CountOpenInboxMessages::inTab($workspace, $tab, $range, ChannelSelection::every())['channels'];
         $drivers = app(InboxDrivers::class);
 
         return $workspace->socialAccounts()

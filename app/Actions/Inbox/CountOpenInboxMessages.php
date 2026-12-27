@@ -10,30 +10,49 @@ use App\Enums\Inbox\InboxTab;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\Workspace;
-use Closure;
 use Illuminate\Database\Eloquent\Builder;
 
 class CountOpenInboxMessages
 {
     /**
-     * Open messages of one tab, or of every tab (the sidebar badge) when no
-     * tab is given, summed per channel in one query. Without a range it reads
-     * the conversations' cached counts (the sidebar badge counts everything
-     * open); with one, the inbox page's counts, it counts the open messages
-     * written in the range, as the list shows them.
+     * Everything open in every tab and channel, read from the conversations'
+     * cached counts.
      *
      * @return array{total: int, channels: array<string, int>}
      */
-    public static function execute(Workspace $workspace, ?InboxTab $tab = null, ?ChannelSelection $channels = null, ?InboxDateRange $range = null): array
+    public static function forSidebar(Workspace $workspace): array
     {
-        $tabs = $tab ? [$tab] : InboxTab::cases();
-        $visible = fn (Builder $conversations) => ($channels ?? ChannelSelection::every())->constrain($conversations
-            ->where(fn (Builder $visible) => collect($tabs)->each(
-                fn (InboxTab $each) => $visible->orWhere(fn (Builder $inTab) => $inTab->visibleInTab($workspace, $each)),
-            )));
+        return self::totals(InboxConversation::query()
+            ->where(fn (Builder $visible) => collect(InboxTab::cases())->each(
+                fn (InboxTab $tab) => $visible->orWhere(fn (Builder $inTab) => $inTab->visibleInTab($workspace, $tab)),
+            ))
+            ->where('open_count', '>', 0)
+            ->groupBy('social_account_id')
+            ->selectRaw('social_account_id, SUM(open_count) as open_total'));
+    }
 
-        $query = self::openTotals($visible, $range);
+    /**
+     * The open messages of one tab written in the range, as the inbox page
+     * lists them.
+     *
+     * @return array{total: int, channels: array<string, int>}
+     */
+    public static function inTab(Workspace $workspace, InboxTab $tab, InboxDateRange $range, ChannelSelection $channels): array
+    {
+        return self::totals(InboxMessage::query()
+            ->open()
+            ->where('platform_created_at', '>=', $range->since())
+            ->whereHas('conversation', fn (Builder $conversations) => $channels->constrain($conversations->visibleInTab($workspace, $tab)))
+            ->groupBy('social_account_id')
+            ->selectRaw('social_account_id, COUNT(*) as open_total'));
+    }
 
+    /**
+     * @param  Builder<InboxMessage>|Builder<InboxConversation>  $query
+     * @return array{total: int, channels: array<string, int>}
+     */
+    private static function totals(Builder $query): array
+    {
         $channels = $query->toBase()
             ->pluck('open_total', 'social_account_id')
             ->map(fn (mixed $total): int => (int) $total)
@@ -43,27 +62,5 @@ class CountOpenInboxMessages
             'total' => collect($channels)->sum(),
             'channels' => $channels,
         ];
-    }
-
-    /**
-     * @param  Closure(Builder): mixed  $visible
-     * @return Builder<InboxMessage>|Builder<InboxConversation>
-     */
-    private static function openTotals(Closure $visible, ?InboxDateRange $range): Builder
-    {
-        if (filled($range)) {
-            return InboxMessage::query()
-                ->open()
-                ->where('platform_created_at', '>=', $range->since())
-                ->whereHas('conversation', $visible)
-                ->groupBy('social_account_id')
-                ->selectRaw('social_account_id, COUNT(*) as open_total');
-        }
-
-        return InboxConversation::query()
-            ->tap($visible)
-            ->where('open_count', '>', 0)
-            ->groupBy('social_account_id')
-            ->selectRaw('social_account_id, SUM(open_count) as open_total');
     }
 }

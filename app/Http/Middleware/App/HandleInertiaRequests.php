@@ -198,7 +198,7 @@ class HandleInertiaRequests extends Middleware
             return [];
         }
 
-        return ['inboxCounts' => fn (): array => CountOpenInboxMessages::execute($user->currentWorkspace)];
+        return ['inboxCounts' => fn (): array => CountOpenInboxMessages::forSidebar($user->currentWorkspace)];
     }
 
     /**

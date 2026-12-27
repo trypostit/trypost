@@ -9,6 +9,7 @@ use App\Actions\Inbox\UnresolveInboxMessage;
 use App\Actions\Inbox\UpsertInboxMessage;
 use App\Dto\Inbox\ChannelSelection;
 use App\Dto\Inbox\IncomingMessage;
+use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\SocialAccount\Status;
 use App\Models\InboxConversation;
@@ -66,9 +67,9 @@ test('a DM link opens the Messages tab', function () {
 });
 
 test('open counts are split by tab and the badge sums them', function () {
-    expect(CountOpenInboxMessages::execute($this->workspace, InboxTab::Messages)['total'])->toBe(1)
-        ->and(CountOpenInboxMessages::execute($this->workspace, InboxTab::Comments)['total'])->toBe(1)
-        ->and(CountOpenInboxMessages::execute($this->workspace)['total'])->toBe(2);
+    expect(CountOpenInboxMessages::inTab($this->workspace, InboxTab::Messages, InboxDateRange::DEFAULT, ChannelSelection::every())['total'])->toBe(1)
+        ->and(CountOpenInboxMessages::inTab($this->workspace, InboxTab::Comments, InboxDateRange::DEFAULT, ChannelSelection::every())['total'])->toBe(1)
+        ->and(CountOpenInboxMessages::forSidebar($this->workspace)['total'])->toBe(2);
 });
 
 test('the Messages tab and DM channel fields appear while the inbox is on', function () {

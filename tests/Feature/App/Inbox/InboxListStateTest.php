@@ -6,6 +6,7 @@ use App\Actions\Inbox\CountOpenInboxMessages;
 use App\Actions\Inbox\ListInboxConversations;
 use App\Actions\Inbox\ShowInboxConversation;
 use App\Actions\Inbox\UpsertInboxMessage;
+use App\Dto\Inbox\ChannelSelection;
 use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
@@ -74,9 +75,9 @@ test('the inbox page counts follow the date range while the sidebar badge counts
     $this->conversation->update(['open_count' => 2]);
     $workspace = $this->conversation->workspace;
 
-    expect(CountOpenInboxMessages::execute($workspace, InboxTab::Comments, range: InboxDateRange::Last7Days)['total'])->toBe(1)
-        ->and(CountOpenInboxMessages::execute($workspace, InboxTab::Comments, range: InboxDateRange::Last30Days)['total'])->toBe(2)
-        ->and(CountOpenInboxMessages::execute($workspace)['total'])->toBe(2);
+    expect(CountOpenInboxMessages::inTab($workspace, InboxTab::Comments, InboxDateRange::Last7Days, ChannelSelection::every())['total'])->toBe(1)
+        ->and(CountOpenInboxMessages::inTab($workspace, InboxTab::Comments, InboxDateRange::Last30Days, ChannelSelection::every())['total'])->toBe(2)
+        ->and(CountOpenInboxMessages::forSidebar($workspace)['total'])->toBe(2);
 
     $this->actingAs($this->user)
         ->get(route('app.inbox.list.index', ['range' => InboxDateRange::Last7Days->value]))

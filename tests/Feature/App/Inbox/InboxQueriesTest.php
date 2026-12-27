@@ -119,7 +119,7 @@ test('the inbox switch off hides every list and count', function () {
     switchInbox(false);
 
     expect(ListInboxConversations::execute($this->workspace, inboxFilters([]))->count())->toBe(0)
-        ->and(CountOpenInboxMessages::execute($this->workspace)['total'])->toBe(0);
+        ->and(CountOpenInboxMessages::forSidebar($this->workspace)['total'])->toBe(0);
 });
 
 test('another workspace never shows up', function () {
@@ -129,7 +129,7 @@ test('another workspace never shows up', function () {
 });
 
 test('the open count is per channel and total', function () {
-    $counts = CountOpenInboxMessages::execute($this->workspace);
+    $counts = CountOpenInboxMessages::forSidebar($this->workspace);
 
     expect($counts['total'])->toBe(1)
         ->and($counts['channels'])->toBe([$this->open->social_account_id => 1]);

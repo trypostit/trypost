@@ -8,6 +8,7 @@ use App\Actions\Inbox\ListInboxMessages;
 use App\Actions\Inbox\RecountInboxConversation;
 use App\Dto\Inbox\ChannelSelection;
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\InboxDateRange;
 use App\Enums\Inbox\InboxTab;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
@@ -38,20 +39,20 @@ test('each tab lists only its kinds', function () {
 });
 
 test('counts are per tab and the badge adds them', function () {
-    expect(CountOpenInboxMessages::execute($this->workspace, InboxTab::Comments)['total'])->toBe(1)
-        ->and(CountOpenInboxMessages::execute($this->workspace, InboxTab::Mentions)['total'])->toBe(2)
-        ->and(CountOpenInboxMessages::execute($this->workspace)['total'])->toBe(3);
+    expect(CountOpenInboxMessages::inTab($this->workspace, InboxTab::Comments, InboxDateRange::DEFAULT, ChannelSelection::every())['total'])->toBe(1)
+        ->and(CountOpenInboxMessages::inTab($this->workspace, InboxTab::Mentions, InboxDateRange::DEFAULT, ChannelSelection::every())['total'])->toBe(2)
+        ->and(CountOpenInboxMessages::forSidebar($this->workspace)['total'])->toBe(3);
 });
 
 test('the channel filter narrows a tab count', function () {
-    expect(CountOpenInboxMessages::execute($this->workspace, InboxTab::Mentions, ChannelSelection::only([$this->comment->social_account_id]))['total'])->toBe(2)
-        ->and(CountOpenInboxMessages::execute($this->workspace, InboxTab::Mentions, ChannelSelection::only([(string) str()->uuid()]))['total'])->toBe(0);
+    expect(CountOpenInboxMessages::inTab($this->workspace, InboxTab::Mentions, InboxDateRange::DEFAULT, ChannelSelection::only([$this->comment->social_account_id]))['total'])->toBe(2)
+        ->and(CountOpenInboxMessages::inTab($this->workspace, InboxTab::Mentions, InboxDateRange::DEFAULT, ChannelSelection::only([(string) str()->uuid()]))['total'])->toBe(0);
 });
 
 test('the sidebar badge counts every tab in one query without loading conversations', function () {
     DB::enableQueryLog();
 
-    CountOpenInboxMessages::execute($this->workspace);
+    CountOpenInboxMessages::forSidebar($this->workspace);
 
     expect(collect(DB::getQueryLog())->filter(fn (array $query): bool => str_contains($query['query'], 'inbox_conversations')))->toHaveCount(1);
 });
