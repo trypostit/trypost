@@ -33,9 +33,6 @@ enum InboxTab: string
         };
     }
 
-    /**
-     * Whether a network's driver reads this tab's kinds.
-     */
     public function isSyncedOn(Platform $platform): bool
     {
         return collect($this->conversationKinds())->contains(fn (ConversationKind $kind): bool => $platform->isInboxKindEnabled($kind));

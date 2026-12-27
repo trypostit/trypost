@@ -149,8 +149,6 @@ class ListInboxPosts
     }
 
     /**
-     * The comment conversations of the outer query's post.
-     *
      * @return Builder<InboxConversation>
      */
     private static function conversations(Workspace $workspace): Builder

@@ -49,7 +49,6 @@ const isChannelOnScreen = (
     return filters.channels.includes(channelId);
 };
 
-/** Whether a change belongs to the tab and channels on screen. */
 const isOnScreen = (
     payload: InboxUpdatedEvent,
     filters: InboxFilters,

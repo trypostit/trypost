@@ -669,8 +669,6 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver
     }
 
     /**
-     * The statuses of the feeds' mention notifications.
-     *
      * @return Collection<int, array<string, mixed>>
      */
     private static function notifiedStatuses(MastodonFeeds $feeds): Collection

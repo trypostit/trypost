@@ -566,8 +566,6 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
     }
 
     /**
-     * Replies whose root could not be read for now.
-     *
      * @param  Collection<int, array<string, mixed>>  $tweets
      * @param  Collection<int, string>  $unreadRoots
      * @return Collection<int, array<string, mixed>>

@@ -71,8 +71,6 @@ class MetaMessageContent
     }
 
     /**
-     * The `message` of a `messages` webhook event.
-     *
      * @param  array<string, mixed>  $message
      */
     public static function fromWebhook(array $message): MetaMessageParts

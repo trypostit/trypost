@@ -164,8 +164,6 @@ class ChannelPermissions
     }
 
     /**
-     * Each requirement named by its first acceptable scope.
-     *
      * @param  list<string|list<string>>  $requirements
      * @return list<string>
      */

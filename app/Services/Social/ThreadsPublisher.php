@@ -96,8 +96,6 @@ class ThreadsPublisher
     }
 
     /**
-     * Publishes a text reply to a post or to a reply.
-     *
      * @see https://developers.facebook.com/documentation/threads/retrieve-and-manage-replies/create-replies.md
      *
      * @return array{id: string, url: ?string}
