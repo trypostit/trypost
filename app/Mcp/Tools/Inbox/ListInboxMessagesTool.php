@@ -29,7 +29,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(true)]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
-#[Description('List the inbound comments of the current workspace\'s inbox, one row per top-level comment, with its replies. Filter by channel_ids (one or more channels), status (all, unanswered, answered, resolved), sort and range. Pass tab=mentions for posts by other accounts that mention a channel, or tab=messages for the inbound direct messages. Paginated with the app page size: pass page; the response carries total, per_page, current_page and last_page.')]
+#[Description('List the inbound comments of the current workspace\'s inbox, one row per top-level comment, with its replies. Filter by channels (one or more channels), status (all, unanswered, answered, resolved), sort and range. Pass tab=mentions for posts by other accounts that mention a channel, or tab=messages for the inbound direct messages. Paginated with the app page size: pass page; the response carries total, per_page, current_page and last_page.')]
 class ListInboxMessagesTool extends Tool
 {
     use AuthorizesMcpTool;
@@ -44,8 +44,8 @@ class ListInboxMessagesTool extends Tool
         }
 
         $validated = $request->validate([
-            'channel_ids' => ['sometimes', 'nullable', 'array'],
-            'channel_ids.*' => ['bail', 'string', 'uuid', Rule::exists('social_accounts', 'id')->where('workspace_id', $workspace->id)->whereIn('platform', Platform::inboxNetworkValues())],
+            'channels' => ['sometimes', 'nullable', 'array'],
+            'channels.*' => ['bail', 'string', 'uuid', Rule::exists('social_accounts', 'id')->where('workspace_id', $workspace->id)->whereIn('platform', Platform::inboxNetworkValues())],
             'status' => ['sometimes', Rule::enum(StatusFilter::class)],
             'sort' => ['sometimes', Rule::enum(Sort::class)],
             'range' => ['sometimes', Rule::enum(InboxDateRange::class)],
@@ -53,7 +53,7 @@ class ListInboxMessagesTool extends Tool
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
 
-        $filters = InboxFilters::fromArray([...$validated, 'channels' => data_get($validated, 'channel_ids', [])]);
+        $filters = InboxFilters::fromArray($validated);
 
         $messages = ListInboxMessages::execute($workspace, $filters)
             ->paginate((int) config('app.pagination.default'), page: (int) data_get($validated, 'page', 1));
@@ -70,7 +70,7 @@ class ListInboxMessagesTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'channel_ids' => $schema->array()->items($schema->string())->description('Only comments of these channels (social account UUIDs of the current workspace, on a network with an inbox; any other id is refused). Leave it out for every channel.'),
+            'channels' => $schema->array()->items($schema->string())->description('Only comments of these channels (social account UUIDs of the current workspace, on a network with an inbox; any other id is refused). Leave it out for every channel.'),
             'status' => $schema->string()->enum(collect(StatusFilter::cases())->pluck('value')->all())->description('Which comments to list.'),
             'sort' => $schema->string()->enum(collect(Sort::cases())->pluck('value')->all())->description('Sort order.'),
             'range' => $schema->string()->enum(collect(InboxDateRange::cases())->pluck('value')->all())->description('Only comments with activity in this range.'),

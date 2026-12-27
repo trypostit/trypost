@@ -39,7 +39,7 @@ test('the score is the same on web, api and mcp', function (bool $scoped) {
     auth()->forgetGuards();
 
     TryPostServer::actingAs($this->user)
-        ->tool(GetInboxScoreTool::class, $scoped ? ['channel_ids' => [$this->account->id]] : [])
+        ->tool(GetInboxScoreTool::class, $scoped ? ['channels' => [$this->account->id]] : [])
         ->assertOk()
         ->assertStructuredContent($api->json());
 
@@ -53,5 +53,5 @@ test('a channel of another workspace is refused on api and mcp', function () {
 
     $this->withHeaders(parityApi($this->token))->getJson(route('api.inbox.score.show', ['channels' => [$foreign->id]]))->assertUnprocessable();
     auth()->forgetGuards();
-    TryPostServer::actingAs($this->user)->tool(GetInboxScoreTool::class, ['channel_ids' => [$foreign->id]])->assertHasErrors();
+    TryPostServer::actingAs($this->user)->tool(GetInboxScoreTool::class, ['channels' => [$foreign->id]])->assertHasErrors();
 });

@@ -43,7 +43,7 @@ test('list conversations returns the page with the resource shape', function () 
 });
 
 test('list conversations rejects a malformed channel id', function () {
-    TryPostServer::actingAs($this->user)->tool(ListInboxConversationsTool::class, ['channel_ids' => ['nope']])->assertHasErrors();
+    TryPostServer::actingAs($this->user)->tool(ListInboxConversationsTool::class, ['channels' => ['nope']])->assertHasErrors();
 });
 
 test('the list tools filter by several channels', function (string $tool) {
@@ -52,7 +52,7 @@ test('the list tools filter by several channels', function (string $tool) {
     $third = InboxConversation::factory()->create(['social_account_id' => SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id])->id]);
     InboxMessage::factory()->for($third, 'conversation')->create();
 
-    TryPostServer::actingAs($this->user)->tool($tool, ['channel_ids' => [$this->account->id, $second->social_account_id]])
+    TryPostServer::actingAs($this->user)->tool($tool, ['channels' => [$this->account->id, $second->social_account_id]])
         ->assertOk()
         ->assertStructuredContent(fn (AssertableJson $json) => $json->where('total', 2)->etc());
 
@@ -62,12 +62,12 @@ test('the list tools filter by several channels', function (string $tool) {
 })->with([ListInboxConversationsTool::class, ListInboxMessagesTool::class]);
 
 test('the list tools refuse a channel of another workspace', function (string $tool) {
-    TryPostServer::actingAs($this->user)->tool($tool, ['channel_ids' => [$this->account->id, SocialAccount::factory()->bluesky()->create()->id]])
+    TryPostServer::actingAs($this->user)->tool($tool, ['channels' => [$this->account->id, SocialAccount::factory()->bluesky()->create()->id]])
         ->assertHasErrors();
 })->with([ListInboxConversationsTool::class, ListInboxMessagesTool::class]);
 
 test('the list tools refuse a channel without an inbox', function (string $tool) {
-    TryPostServer::actingAs($this->user)->tool($tool, ['channel_ids' => [SocialAccount::factory()->pinterest()->create(['workspace_id' => $this->workspace->id])->id]])
+    TryPostServer::actingAs($this->user)->tool($tool, ['channels' => [SocialAccount::factory()->pinterest()->create(['workspace_id' => $this->workspace->id])->id]])
         ->assertHasErrors();
 })->with([ListInboxConversationsTool::class, ListInboxMessagesTool::class]);
 
@@ -133,7 +133,7 @@ test('resolve by conversation and by channel', function () {
 
     $other = InboxMessage::factory()->for($this->conversation, 'conversation')->create();
 
-    TryPostServer::actingAs($this->user)->tool(ResolveInboxMessagesTool::class, ['scope' => 'all', 'channel_ids' => [$this->account->id]])
+    TryPostServer::actingAs($this->user)->tool(ResolveInboxMessagesTool::class, ['scope' => 'all', 'channels' => [$this->account->id]])
         ->assertStructuredContent(['resolved' => 1]);
 
     expect($other->fresh()->resolved_at)->not->toBeNull();
@@ -142,7 +142,7 @@ test('resolve by conversation and by channel', function () {
 test('resolve validates its input before looking anything up', function () {
     TryPostServer::actingAs($this->user)->tool(ResolveInboxMessagesTool::class, ['scope' => 'message', 'message_id' => 'nope'])->assertHasErrors();
     TryPostServer::actingAs($this->user)->tool(ResolveInboxMessagesTool::class, ['scope' => 'nonsense'])->assertHasErrors();
-    TryPostServer::actingAs($this->user)->tool(ResolveInboxMessagesTool::class, ['scope' => 'all', 'channel_ids' => [SocialAccount::factory()->bluesky()->create()->id]])->assertHasErrors(['Social account not found.']);
+    TryPostServer::actingAs($this->user)->tool(ResolveInboxMessagesTool::class, ['scope' => 'all', 'channels' => [SocialAccount::factory()->bluesky()->create()->id]])->assertHasErrors(['Social account not found.']);
 });
 
 test('no tool registers while the module is off', function (string $tool) {

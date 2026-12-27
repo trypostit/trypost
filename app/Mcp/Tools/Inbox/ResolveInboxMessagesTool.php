@@ -28,7 +28,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(false)]
 #[IsDestructive(true)]
 #[IsOpenWorld(false)]
-#[Description('Mark inbox messages (comments, reviews, mentions or direct messages) as resolved. scope is message (one message, needs message_id), thread (the message and every open reply under it, needs message_id), conversation (every open message of it, needs conversation_id), all (every open message of the tab) or older (open messages of the tab older than a month); all and older take optional channel_ids and resolve only the given tab: comments (comments and reviews, the default), mentions or messages (direct messages). A tab turned off for a network resolves nothing there. Returns how many were resolved. Needs a member who publishes directly.')]
+#[Description('Mark inbox messages (comments, reviews, mentions or direct messages) as resolved. scope is message (one message, needs message_id), thread (the message and every open reply under it, needs message_id), conversation (every open message of it, needs conversation_id), all (every open message of the tab) or older (open messages of the tab older than a month); all and older take optional channels and resolve only the given tab: comments (comments and reviews, the default), mentions or messages (direct messages). A tab turned off for a network resolves nothing there. Returns how many were resolved. Needs a member who publishes directly.')]
 class ResolveInboxMessagesTool extends Tool
 {
     use AuthorizesMcpTool;
@@ -46,8 +46,8 @@ class ResolveInboxMessagesTool extends Tool
             'scope' => ['required', Rule::enum(ResolveScope::class)],
             'message_id' => ['required_if:scope,message,thread', 'nullable', 'string', 'uuid'],
             'conversation_id' => ['required_if:scope,conversation', 'nullable', 'string', 'uuid'],
-            'channel_ids' => ['nullable', 'array'],
-            'channel_ids.*' => ['string', 'uuid'],
+            'channels' => ['nullable', 'array'],
+            'channels.*' => ['string', 'uuid'],
             'tab' => ['sometimes', Rule::enum(InboxTab::class)],
         ]);
 
@@ -102,7 +102,7 @@ class ResolveInboxMessagesTool extends Tool
             return $this->conversationTarget($request, $workspace, (string) data_get($validated, 'conversation_id'));
         }
 
-        return $this->channelsTarget($workspace, (array) data_get($validated, 'channel_ids', []));
+        return $this->channelsTarget($workspace, (array) data_get($validated, 'channels', []));
     }
 
     private function messageTarget(Request $request, Workspace $workspace, string $messageId): ResolveTarget|Response|ResponseFactory
@@ -161,7 +161,7 @@ class ResolveInboxMessagesTool extends Tool
             'scope' => $schema->string()->enum(collect(ResolveScope::cases())->pluck('value')->all())->required()->description('What to resolve.'),
             'message_id' => $schema->string()->description('The inbox message ID. Required when scope is message or thread.'),
             'conversation_id' => $schema->string()->description('The conversation ID. Required when scope is conversation.'),
-            'channel_ids' => $schema->array()->items($schema->string())->description('With scope all or older, only the open messages of these channels (social account UUIDs).'),
+            'channels' => $schema->array()->items($schema->string())->description('With scope all or older, only the open messages of these channels (social account UUIDs).'),
             'tab' => $schema->string()->enum(collect(InboxTab::cases())->pluck('value')->all())->description('comments (comments and reviews, the default), mentions (posts by other accounts that mention a channel) or messages (direct messages, one conversation per person).'),
         ];
     }

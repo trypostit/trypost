@@ -74,8 +74,7 @@ test('resolving older comments keeps to the chosen channel on web, api and mcp',
     $other = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id]);
     $elsewhere = InboxMessage::factory()->for(InboxConversation::factory()->create(['social_account_id' => $other->id]), 'conversation')
         ->create(['platform_created_at' => now()->subMonths(2)]);
-    $channelKey = $surface === 'mcp' ? 'channel_ids' : 'channels';
-    $payload = ['scope' => 'older', $channelKey => [$this->conversation->social_account_id]];
+    $payload = ['scope' => 'older', 'channels' => [$this->conversation->social_account_id]];
 
     match ($surface) {
         'web' => $this->actingAs($this->user)->post(route('app.inbox.resolutions.store'), $payload)->assertRedirect(),
@@ -182,7 +181,7 @@ test('resolving all for a channel of another workspace or without the inbox is n
     match ($surface) {
         'web' => $this->actingAs($this->user)->post(route('app.inbox.resolutions.store'), $payload)->assertNotFound(),
         'api' => $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.resolutions.store'), $payload)->assertNotFound(),
-        'mcp' => TryPostServer::actingAs($this->user)->tool(ResolveInboxMessagesTool::class, ['scope' => 'all', 'channel_ids' => $payload['channels']])->assertHasErrors(['Social account not found.']),
+        'mcp' => TryPostServer::actingAs($this->user)->tool(ResolveInboxMessagesTool::class, ['scope' => 'all', 'channels' => $payload['channels']])->assertHasErrors(['Social account not found.']),
     };
 
     expect($this->comment->fresh()->resolved_at)->toBeNull();
@@ -199,7 +198,7 @@ test('a bulk resolve naming a channel of another workspace or without an inbox r
     auth()->forgetGuards();
     $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.resolutions.store'), ['scope' => $scope, 'channels' => [$named->id]])->assertNotFound();
     auth()->forgetGuards();
-    TryPostServer::actingAs($this->user)->tool(ResolveInboxMessagesTool::class, ['scope' => $scope, 'channel_ids' => [$named->id]])->assertHasErrors();
+    TryPostServer::actingAs($this->user)->tool(ResolveInboxMessagesTool::class, ['scope' => $scope, 'channels' => [$named->id]])->assertHasErrors();
 
     expect($this->comment->fresh()->resolved_at)->toBeNull();
 })->with(['another workspace', 'no inbox'])->with(['all', 'older']);

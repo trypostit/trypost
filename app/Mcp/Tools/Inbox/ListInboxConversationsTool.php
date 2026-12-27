@@ -30,7 +30,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 #[IsReadOnly(true)]
 #[IsDestructive(false)]
 #[IsOpenWorld(false)]
-#[Description('List the inbox conversations (comments on the channels\' posts) of the current workspace, the ones with unanswered messages first by default (sort=newest or sort=oldest by activity). Filter by channel_ids (one or more channels), status (all, unanswered, answered, resolved), sort and range. Pass posts=all to list every published post instead, including those without comments (posts=commented, the default, lists the conversations). Pass tab=mentions for posts by other accounts that mention a channel, or tab=messages for direct messages (one conversation per person, with last_message, reply_window_ends_at and can_send_message; answer with send-inbox-direct-message-tool). Paginated with the app page size: pass page; the response carries total, per_page, current_page and last_page.')]
+#[Description('List the inbox conversations (comments on the channels\' posts) of the current workspace, the ones with unanswered messages first by default (sort=newest or sort=oldest by activity). Filter by channels (one or more channels), status (all, unanswered, answered, resolved), sort and range. Pass posts=all to list every published post instead, including those without comments (posts=commented, the default, lists the conversations). Pass tab=mentions for posts by other accounts that mention a channel, or tab=messages for direct messages (one conversation per person, with last_message, reply_window_ends_at and can_send_message; answer with send-inbox-direct-message-tool). Paginated with the app page size: pass page; the response carries total, per_page, current_page and last_page.')]
 class ListInboxConversationsTool extends Tool
 {
     use AuthorizesMcpTool;
@@ -45,8 +45,8 @@ class ListInboxConversationsTool extends Tool
         }
 
         $validated = $request->validate([
-            'channel_ids' => ['sometimes', 'nullable', 'array'],
-            'channel_ids.*' => ['bail', 'string', 'uuid', Rule::exists('social_accounts', 'id')->where('workspace_id', $workspace->id)->whereIn('platform', Platform::inboxNetworkValues())],
+            'channels' => ['sometimes', 'nullable', 'array'],
+            'channels.*' => ['bail', 'string', 'uuid', Rule::exists('social_accounts', 'id')->where('workspace_id', $workspace->id)->whereIn('platform', Platform::inboxNetworkValues())],
             'status' => ['sometimes', Rule::enum(StatusFilter::class)],
             'sort' => ['sometimes', Rule::enum(Sort::class)],
             'range' => ['sometimes', Rule::enum(InboxDateRange::class)],
@@ -55,7 +55,7 @@ class ListInboxConversationsTool extends Tool
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
 
-        $filters = InboxFilters::fromArray([...$validated, 'channels' => data_get($validated, 'channel_ids', [])]);
+        $filters = InboxFilters::fromArray($validated);
 
         $conversations = ListInboxConversations::paginate($workspace, $filters, page: (int) data_get($validated, 'page', 1));
 
@@ -71,12 +71,12 @@ class ListInboxConversationsTool extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'channel_ids' => $schema->array()->items($schema->string())->description('Only conversations of these channels (social account UUIDs of the current workspace, on a network with an inbox; any other id is refused). Leave it out for every channel.'),
+            'channels' => $schema->array()->items($schema->string())->description('Only conversations of these channels (social account UUIDs of the current workspace, on a network with an inbox; any other id is refused). Leave it out for every channel.'),
             'status' => $schema->string()->enum(collect(StatusFilter::cases())->pluck('value')->all())->description('Which conversations to list.'),
             'sort' => $schema->string()->enum(collect(Sort::cases())->pluck('value')->all())->description('Sort order.'),
             'range' => $schema->string()->enum(collect(InboxDateRange::cases())->pluck('value')->all())->description('Only conversations with activity in this range.'),
             'tab' => $schema->string()->enum(collect(InboxTab::cases())->pluck('value')->all())->description('comments (comments and reviews, the default), mentions (posts by other accounts that mention a channel) or messages (direct messages, one conversation per person).'),
-            'posts' => $schema->string()->enum(collect(PostsFilter::cases())->pluck('value')->all())->description('Comments tab only: commented (the default) lists the conversations; all lists every published post of the channels with comments, newest first, including posts nobody has commented on yet (those come back with id null, their post_id and zero counts). Honours channel_ids, range and sort; status does not apply.'),
+            'posts' => $schema->string()->enum(collect(PostsFilter::cases())->pluck('value')->all())->description('Comments tab only: commented (the default) lists the conversations; all lists every published post of the channels with comments, newest first, including posts nobody has commented on yet (those come back with id null, their post_id and zero counts). Honours channels, range and sort; status does not apply.'),
             'page' => $schema->integer()->description('Page number.'),
         ];
     }
