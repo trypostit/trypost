@@ -185,6 +185,20 @@ test('the cached score is read again once the inbox changes', function () {
     expect(CalculateInboxScore::cached($this->workspace, $this->user)['answered_count'])->toBe(1);
 });
 
+test('the cached score of one channel or zone is never served for another', function () {
+    $other = InboxConversation::factory()->create(['social_account_id' => SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id])->id]);
+    ($this->comment)(inboxTime('10:00', 2), inboxTime('10:05', 2));
+    ($this->comment)(inboxTime('10:00', 2), null, $other);
+    ($this->comment)(inboxTime('11:00', 2), null, $other);
+
+    expect(CalculateInboxScore::cached($this->workspace, $this->user, [$this->account->id])['comments_count'])->toBe(1)
+        ->and(CalculateInboxScore::cached($this->workspace, $this->user, [$other->social_account_id])['comments_count'])->toBe(2);
+
+    $this->user->update(['timezone' => 'Pacific/Kiritimati']);
+
+    expect(CalculateInboxScore::cached($this->workspace, $this->user->fresh(), [$this->account->id])['timezone'])->toBe('Pacific/Kiritimati');
+});
+
 test('the inbox page defers the score of the channels in the filter', function () {
     ($this->comment)(inboxTime('10:00', 2), inboxTime('10:05', 2));
     $other = InboxConversation::factory()->create([

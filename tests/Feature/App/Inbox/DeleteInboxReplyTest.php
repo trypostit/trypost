@@ -107,6 +107,7 @@ test('only the channel\'s own sent replies can be deleted', function (Closure $m
     'a reply still sending' => [fn ($test) => tap($test->reply, fn (InboxMessage $reply) => $reply->forceFill(['delivery_status' => DeliveryStatus::Sending])->save())],
     'a reply that failed' => [fn ($test) => tap($test->reply, fn (InboxMessage $reply) => $reply->forceFill(['delivery_status' => DeliveryStatus::Failed])->save())],
     'a reply already removed' => [fn ($test) => tap($test->reply, fn (InboxMessage $reply) => $reply->forceFill(['removed_at' => now()])->save())],
+    'a reply the network never confirmed' => [fn ($test) => tap($test->reply, fn (InboxMessage $reply) => $reply->forceFill(['platform_message_id' => null])->save())],
 ]);
 
 test('a Threads channel connected without threads_delete cannot delete', function () {
