@@ -350,9 +350,9 @@ test('an outage on every channel is left to the job retries', function () {
     HandleMetaWebhook::dispatchSync(metaPayload('facebook-feed-comment'));
 })->throws(PlatformUnavailableException::class);
 
-test('an outage on one channel does not retry the delivery the others stored', function () {
+test('an outage on one channel retries the delivery for that channel only', function () {
     $failing = facebookInboxPage();
-    facebookInboxPage();
+    $working = facebookInboxPage();
     fakeFacebookPost($this->graph);
     $real = new FacebookInboxDriver;
 
@@ -366,9 +366,22 @@ test('an outage on one channel does not retry the delivery the others stored', f
         });
     });
 
-    HandleMetaWebhook::dispatchSync(metaPayload('facebook-feed-comment'));
+    Queue::fake([HandleMetaWebhook::class]);
 
-    expect(InboxMessage::query()->count())->toBe(1);
+    (new HandleMetaWebhook(metaPayload('facebook-feed-comment')))->handle();
+
+    expect(InboxMessage::query()->sole()->social_account_id)->toBe($working->id);
+    Queue::assertPushed(HandleMetaWebhook::class, fn (HandleMetaWebhook $job): bool => $job->accountIds === [$failing->id] && $job->payload === metaPayload('facebook-feed-comment'));
+});
+
+test('a delivery retried for one channel stores it for that channel only', function () {
+    $retried = facebookInboxPage();
+    facebookInboxPage();
+    fakeFacebookPost($this->graph);
+
+    HandleMetaWebhook::dispatchSync(metaPayload('facebook-feed-comment'), [$retried->id]);
+
+    expect(InboxMessage::query()->sole()->social_account_id)->toBe($retried->id);
 });
 
 test('rejected signatures are logged once an hour as a warning, then at debug level', function () {

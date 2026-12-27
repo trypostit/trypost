@@ -33,6 +33,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Support\Arr;
 use Throwable;
 
 /**
@@ -55,8 +56,11 @@ class HandleMetaWebhook implements ShouldQueue
     /** @var list<int> */
     public array $backoff = [30, 120];
 
-    /** @param array<string, mixed> $payload */
-    public function __construct(public array $payload)
+    /**
+     * @param  array<string, mixed>  $payload
+     * @param  list<string>  $accountIds
+     */
+    public function __construct(public array $payload, public array $accountIds = [])
     {
         $this->onQueue('inbox');
     }
@@ -185,6 +189,7 @@ class HandleMetaWebhook implements ShouldQueue
 
         $stored = 0;
         $outage = null;
+        $unavailable = [];
 
         foreach ($routed as $route) {
             try {
@@ -192,12 +197,19 @@ class HandleMetaWebhook implements ShouldQueue
                 $stored++;
             } catch (PlatformUnavailableException $exception) {
                 $outage = $exception;
+                $unavailable[] = $route['account']->id;
             }
         }
 
-        if ($outage && $stored === 0) {
+        if (blank($outage)) {
+            return;
+        }
+
+        if ($stored === 0) {
             throw $outage;
         }
+
+        self::dispatch($this->payload, $unavailable)->delay(now()->addSeconds(Arr::first($this->backoff)));
     }
 
     /**
@@ -252,6 +264,10 @@ class HandleMetaWebhook implements ShouldQueue
     private function route(array &$routed, Collection $accounts, Closure $events, CarbonImmutable $observedAt): void
     {
         foreach ($accounts as $account) {
+            if (filled($this->accountIds) && ! in_array($account->id, $this->accountIds, true)) {
+                continue;
+            }
+
             $routed[$account->id] ??= ['account' => $account, 'events' => []];
             $routed[$account->id]['events'][] = ['read' => $events, 'at' => $observedAt];
         }
