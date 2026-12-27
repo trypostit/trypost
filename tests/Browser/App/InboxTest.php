@@ -502,7 +502,7 @@ test('the header menus stay inside the viewport on mobile', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the emoji picker opens inside the viewport and inserts the emoji', function () {
+test('the emoji picker opens inside the viewport', function () {
     $page = visit(route('app.inbox.index'));
 
     waitFor($page, '@inbox-reply-emoji');
@@ -920,4 +920,99 @@ test('the channel deletes its own Threads reply from the inbox after confirming'
     $page->assertDontSee('Thanks a lot')->assertNoJavaScriptErrors();
 
     expect($reply->fresh()->removed_at)->not->toBeNull();
+});
+
+test('resolving every or every older comment from the menu stays on the picked channel and off mentions', function (string $item, bool $resolvesRecent) {
+    $this->comment->update(['platform_created_at' => now()->subMonths(2)]);
+    $recent = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Fresh one', 'platform_created_at' => now()->subHour()]);
+    RecountInboxConversation::execute($this->conversation);
+    $mention = inboxMentionThread($this->conversation);
+    $mention->update(['platform_created_at' => now()->subMonths(2)]);
+    $other = SocialAccount::factory()->bluesky()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
+    $elsewhere = InboxConversation::factory()->create(['social_account_id' => $other->id, 'subject_text' => 'Other channel post']);
+    $otherComment = InboxMessage::factory()->for($elsewhere, 'conversation')->create(['platform_created_at' => now()->subMonths(2)]);
+    RecountInboxConversation::execute($elsewhere);
+
+    $page = visit(route('app.inbox.index', ['channels' => [$this->conversation->social_account_id]]));
+
+    waitForState($page, '@inbox-bulk-resolve', inViewport());
+    $page->click('@inbox-bulk-resolve');
+    waitForState($page, "@{$item}", inViewport());
+    $page->click("@{$item}");
+
+    waitForDatabase($page, fn (): bool => filled($this->comment->fresh()->resolved_at));
+    waitForGone($page, '[role="menu"]');
+    $page->assertNoJavaScriptErrors();
+
+    expect(filled($recent->fresh()->resolved_at))->toBe($resolvesRecent)
+        ->and($otherComment->fresh()->resolved_at)->toBeNull()
+        ->and($mention->fresh()->resolved_at)->toBeNull();
+})->with([
+    'all' => ['inbox-resolve-all', true],
+    'older' => ['inbox-resolve-older', false],
+]);
+
+test('resolving this post from the menu resolves only the open post', function () {
+    $second = inboxSecondConversation($this->conversation);
+    $other = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Another comment']);
+    RecountInboxConversation::execute($this->conversation);
+
+    $page = visit(route('app.inbox.conversations.show', $this->conversation));
+
+    waitForText($page, '@inbox-subject-card', 'My launch post');
+    $page->click('@inbox-bulk-resolve');
+    waitForState($page, '@inbox-resolve-conversation', inViewport());
+    $page->assertSeeIn('@inbox-resolve-conversation', __('inbox.resolve_menu.conversation'));
+    $page->click('@inbox-resolve-conversation');
+
+    waitForDatabase($page, fn (): bool => filled($this->comment->fresh()->resolved_at) && filled($other->fresh()->resolved_at));
+    waitForState($page, '@inbox-open-count', "element.textContent.trim() === '1'");
+    $page->assertNoJavaScriptErrors();
+
+    expect($second->messages()->sole()->resolved_at)->toBeNull();
+});
+
+test('a member who cannot connect channels is told an admin will, without a connect button', function () {
+    InboxMessage::query()->delete();
+    InboxConversation::query()->delete();
+    SocialAccount::query()->delete();
+    $member = workspaceMember($this->conversation->workspace);
+    connectAiTo($member);
+    $this->actingAs($member->fresh());
+
+    $page = visit(route('app.inbox.index'));
+
+    waitForText($page, '@inbox-empty', __('inbox.empty.member_description'));
+    $page->assertMissing('@inbox-empty-connect')->assertNoJavaScriptErrors();
+});
+
+test('a reply delete the server refuses says why and keeps the reply and the confirmation open', function () {
+    $threads = SocialAccount::factory()->threads()->withInboxScopes()->create([
+        'workspace_id' => $this->conversation->workspace_id,
+        'scopes' => ['threads_basic', 'threads_delete'],
+        'token_expires_at' => now()->addDays(30),
+    ]);
+    $conversation = InboxConversation::factory()->create(['social_account_id' => $threads->id, 'subject_text' => 'My Threads post']);
+    $comment = InboxMessage::factory()->for($conversation, 'conversation')->answered()->create(['body' => 'Nice one']);
+    $reply = InboxMessage::factory()->for($conversation, 'conversation')->sentFromTryPost()->create([
+        'platform_message_id' => 'threads-reply-1',
+        'platform_message_hash' => InboxConversation::hashOf('threads-reply-1'),
+        'parent_id' => $comment->id,
+        'root_id' => $comment->id,
+        'body' => 'Thanks a lot',
+        'platform_created_at' => now(),
+    ]);
+    RecountInboxConversation::execute($conversation);
+
+    $page = visit(route('app.inbox.conversations.show', $conversation));
+    waitFor($page, '@inbox-message-delete');
+    $threads->update(['scopes' => ['threads_basic']]);
+    $page->hover('@inbox-message-delete')->click('@inbox-message-delete');
+    waitForOpen($page, '@confirm-delete-modal');
+    $page->click('@inbox-delete-reply-confirm');
+
+    waitForText($page, '[data-sonner-toast]', __('inbox.errors.not_deletable'));
+    waitForState($page, '@inbox-delete-reply-confirm', '!element.disabled');
+    $page->assertVisible('@confirm-delete-modal')->assertSee('Thanks a lot')->assertNoJavaScriptErrors();
+    expect($reply->fresh()->removed_at)->toBeNull();
 });

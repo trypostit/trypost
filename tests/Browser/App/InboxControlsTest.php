@@ -272,3 +272,62 @@ test('a member who needs approval reads the inbox without reply, resolve or bulk
     $page->click('@inbox-comment-card');
     $page->assertMissing('@inbox-reply-input')->assertNoJavaScriptErrors();
 });
+
+test('a member who cannot reconnect a channel is told who can, without a reconnect button', function () {
+    $this->conversation->socialAccount->forceFill(['status' => Status::TokenExpired])->saveQuietly();
+    $member = workspaceMember($this->conversation->workspace);
+    connectAiTo($member);
+    $this->actingAs($member->fresh());
+    $channel = $this->conversation->social_account_id;
+
+    $page = visit(route('app.inbox.index'));
+
+    waitForText($page, "@inbox-reconnect-{$channel}", __('inbox.reconnect.member_description'));
+    $page->assertMissing("@inbox-reconnect-button-{$channel}")
+        ->assertMissing("@inbox-reconnect-description-{$channel}")
+        ->assertNoJavaScriptErrors();
+});
+
+test('the copy link button of a reply copies that reply, shows it was copied and leaves the reply box where it was', function () {
+    $reply = InboxMessage::factory()->answered()->for($this->conversation, 'conversation')->create([
+        'parent_id' => $this->comment->id,
+        'root_id' => $this->comment->id,
+        'author_username' => 'friend.bsky.social',
+        'platform_url' => route('app.inbox.messages.index'),
+        'platform_created_at' => now()->subMinutes(10),
+    ]);
+    RecountInboxConversation::execute($this->conversation);
+    $copy = "[data-message-id=\"{$reply->id}\"] [data-testid=\"inbox-message-copy-link\"]";
+
+    $page = visit(route('app.inbox.index'));
+
+    waitForText($page, '@inbox-replying-to', '@fan.bsky.social');
+    $page->assertMissing("[data-message-id=\"{$this->comment->id}\"] [data-testid=\"inbox-message-copy-link\"]");
+    $page->script('window.__copied = null; navigator.clipboard.writeText = async (text) => { window.__copied = text; }; true;');
+    $page->hover("[data-message-id=\"{$reply->id}\"]");
+    waitForState($page, $copy, "element.dataset.copied === 'false'");
+    $page->click($copy);
+
+    waitForCondition($page, 'window.__copied !== null');
+    $page->assertScript('window.__copied', $reply->platform_url);
+    waitForState($page, $copy, "element.dataset.copied === 'true'");
+    $page->assertSeeIn('@inbox-replying-to', '@fan.bsky.social');
+    waitForState($page, $copy, "element.dataset.copied === 'false'");
+    $page->assertNoJavaScriptErrors();
+});
+
+test('post something new opens the composer on the channels the inbox listens to', function () {
+    InboxMessage::query()->delete();
+    InboxConversation::query()->delete();
+    $listened = SocialAccount::factory()->bluesky()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
+    $expired = SocialAccount::factory()->bluesky()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'status' => Status::TokenExpired]);
+
+    $page = visit(route('app.inbox.index'));
+
+    waitForState($page, '@inbox-listening-post', inViewport());
+    $page->click('@inbox-listening-post');
+    waitForOpen($page, '@post-composer-dialog');
+    waitFor($page, "@composer-account-{$this->conversation->social_account_id}");
+    waitFor($page, "@composer-account-{$listened->id}");
+    $page->assertMissing("@composer-account-{$expired->id}")->assertNoJavaScriptErrors();
+});
