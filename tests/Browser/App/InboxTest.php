@@ -715,6 +715,17 @@ test('the mentions tab says when every mention is handled and when filters match
     $filtered->assertSeeIn('@inbox-empty-filtered', __('inbox.mentions.filtered_title'))->assertNoJavaScriptErrors();
 });
 
+test('a filtered empty list sits in the middle of the page and resets its filters', function () {
+    $page = visit(route('app.inbox.list.index', ['status' => 'answered']))->resize(1440, 900);
+
+    waitForState($page, '@inbox-empty-filtered', inViewport());
+    waitForLayout($page, '@inbox-empty-filtered', '@inbox-list', 'Math.abs((a.top + a.bottom) / 2 - (b.top + b.bottom) / 2) <= 2');
+    $page->click('@inbox-empty-reset');
+
+    waitFor($page, '@inbox-message-body');
+    $page->assertQueryStringMissing('status')->assertNoJavaScriptErrors();
+});
+
 test('on mobile the menu shows a channel without mentions as unavailable', function () {
     inboxMentionThread($this->conversation);
     $youtube = SocialAccount::factory()->youtube()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id]);

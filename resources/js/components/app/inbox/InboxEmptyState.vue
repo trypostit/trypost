@@ -13,9 +13,18 @@ const props = withDefaults(
         filtered: boolean;
         mentions?: boolean;
         messages?: boolean;
+        resettable?: boolean;
     }>(),
-    { mentions: false, messages: false },
+    { mentions: false, messages: false, resettable: false },
 );
+
+const emit = defineEmits<{
+    reset: [];
+}>();
+
+const resetFilters = (): void => {
+    emit('reset');
+};
 
 const { canManageAccounts } = useWorkspaceAbilities();
 const { open: openConnectDialog } = useConnectChannelDialog();
@@ -52,7 +61,17 @@ const connectChannel = (): void => {
         :title="$t(filteredTitleKey)"
         :description="$t('inbox.empty.filtered_description')"
         data-testid="inbox-empty-filtered"
-    />
+    >
+        <template v-if="resettable" #action>
+            <Button
+                variant="outline"
+                data-testid="inbox-empty-reset"
+                @click="resetFilters"
+            >
+                {{ $t('inbox.filters.reset') }}
+            </Button>
+        </template>
+    </EmptyState>
     <EmptyState
         v-else
         :title="$t('inbox.empty.title')"

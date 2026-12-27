@@ -24,7 +24,7 @@ import { useInboxRealtime } from '@/composables/app/inbox/useInboxRealtime';
 import { useInboxSyncErrors } from '@/composables/app/inbox/useInboxSyncErrors';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { channelShowsInTab, syncErrorInTab } from '@/lib/app/inbox/channels';
-import { commentsView, conversationUrl, inboxItemKey, inboxPostUrl, inboxViewUrl, isInboxFiltered, isSameInboxItem, rememberCommentsView, rememberedPosts, rememberPosts } from '@/lib/app/inbox/filters';
+import { commentsView, conversationUrl, DEFAULT_INBOX_FILTERS, inboxItemKey, inboxPostUrl, inboxViewUrl, isInboxFiltered, isSameInboxItem, rememberCommentsView, rememberedPosts, rememberPosts } from '@/lib/app/inbox/filters';
 import { applyInboxFilters } from '@/lib/app/inbox/reload';
 import { byCreatedAt } from '@/lib/app/inbox/threads';
 import { blank, filled } from '@/lib/helpers';
@@ -368,6 +368,10 @@ const changeFilters = (changed: InboxFiltersData): void => {
     applyFilters(props.view, changed);
 };
 
+const resetFilters = (): void => {
+    changeFilters({ ...DEFAULT_INBOX_FILTERS, tab: props.filters.tab, channel: props.filters.channel });
+};
+
 const threadPropOfView = (): 'directMessages' | 'conversationMessages' => {
     if (isMessagesView.value) {
         return 'directMessages';
@@ -669,7 +673,9 @@ const selectNextConversation = (): void => {
                     v-else-if="hasNoDirectConversations"
                     :filtered="true"
                     messages
+                    :resettable="isFiltered"
                     class="px-4 pt-10 md:px-8"
+                    @reset="resetFilters"
                 />
                 <template v-else>
                     <InboxDirectList
@@ -754,7 +760,12 @@ const selectNextConversation = (): void => {
                         :channels="inboxChannels"
                         :backfill-days="backfillDays"
                     />
-                    <InboxEmptyState v-else :filtered="true" />
+                    <InboxEmptyState
+                        v-else
+                        :filtered="true"
+                        :resettable="isFiltered"
+                        @reset="resetFilters"
+                    />
                 </div>
             </div>
 
@@ -777,6 +788,8 @@ const selectNextConversation = (): void => {
                     v-else-if="showsFilteredListEmpty"
                     :filtered="true"
                     :mentions="isMentionsTab"
+                    :resettable="isFiltered"
+                    @reset="resetFilters"
                 />
                 <InboxFeed
                     v-else
