@@ -10,6 +10,7 @@ use App\Models\InboxMessage;
 use App\Models\Media;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Meta\MetaDirectMessages;
+use App\Services\Inbox\Meta\MetaMessageContent;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Facades\Http;
@@ -150,6 +151,9 @@ test('webhook messages map what they carry', function (array $message, array $me
     'a video' => [['attachments' => [['type' => 'video', 'payload' => ['url' => 'https://cdn.example/v.mp4']]]], [['type' => 'video', 'url' => 'https://cdn.example/v.mp4']], null],
     'a voice message' => [['attachments' => [['type' => 'audio', 'payload' => ['url' => 'https://cdn.example/a.mp4']]]], [], ['type' => 'attachment', 'url' => 'https://cdn.example/a.mp4']],
     'a file' => [['attachments' => [['type' => 'file', 'payload' => ['url' => 'https://cdn.example/f.pdf']]]], [], ['type' => 'attachment', 'url' => 'https://cdn.example/f.pdf']],
+    'an image with a file' => [['attachments' => [['type' => 'image', 'payload' => ['url' => 'https://cdn.example/i.jpg']], ['type' => 'file', 'payload' => ['url' => 'https://cdn.example/f.pdf']]]], [['type' => 'image', 'url' => 'https://cdn.example/i.jpg']], ['type' => 'attachment', 'url' => 'https://cdn.example/f.pdf']],
+    'an image with a product template' => [['attachments' => [['type' => 'image', 'payload' => ['url' => 'https://cdn.example/i.jpg']], ['type' => 'template', 'payload' => ['product' => ['elements' => []]]]]], [['type' => 'image', 'url' => 'https://cdn.example/i.jpg']], null],
+    'a story mention with a shared post' => [['attachments' => [['type' => 'ig_post', 'payload' => ['url' => 'https://cdn.example/p.jpg', 'title' => 'Drop']], ['type' => 'story_mention', 'payload' => ['url' => 'https://cdn.example/story']]]], [], ['type' => 'story_mention', 'url' => 'https://cdn.example/story']],
 ]);
 
 test('a webhook message with nothing to show and a reaction event are ignored, a deleted one is kept', function () {
@@ -201,4 +205,13 @@ test('a share keeps the webhook preview and gains the link a later poll reads', 
 
     expect($resource['content'])->toEqual(['type' => 'shared_post', 'url' => 'https://www.instagram.com/reel/abc/', 'title' => 'New drop', 'thumbnail_type' => 'video', 'thumbnail_url' => Storage::url(data_get(InboxMessage::query()->sole()->meta, 'content.thumbnail_path'))])
         ->and($resource['reactions'])->toBe(['❤']);
+});
+
+test('a reaction webhook without its message is ignored and one without an emoji reads as no reaction', function () {
+    $withoutMessage = MetaMessageContent::reactionFromWebhook(['reaction' => ['action' => 'react', 'emoji' => '❤️']], 'igsid-9');
+    $withoutEmoji = MetaMessageContent::reactionFromWebhook(['reaction' => ['mid' => 'mid-1', 'action' => 'react', 'emoji' => '']], 'igsid-9');
+
+    expect($withoutMessage)->toBeNull()
+        ->and($withoutEmoji->platformMessageId)->toBe('mid-1')
+        ->and($withoutEmoji->emoji)->toBeNull();
 });
