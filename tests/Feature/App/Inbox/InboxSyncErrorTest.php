@@ -5,11 +5,13 @@ declare(strict_types=1);
 use App\Dto\Inbox\PollResult;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\SyncError;
+use App\Enums\SocialAccount\Status as SocialAccountStatus;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\BlueskyPublishException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
 use App\Jobs\Inbox\SyncInboxAccount;
+use App\Models\InboxMessage;
 use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
 use App\Models\User;
@@ -138,4 +140,42 @@ test('the inbox page gives every channel the sync state of each kind it syncs', 
                 ['kind' => 'mention', 'sync_error' => 'permission', 'last_synced_at' => inboxTime('09:00')->toIso8601String()],
                 ['kind' => 'direct_message', 'sync_error' => 'messages_unavailable', 'last_synced_at' => null],
             ]));
+});
+
+test('a Bluesky read refused for a dead session expires the channel and keeps the cursor', function () {
+    Http::fake([
+        config('trypost.platforms.bluesky.public_appview').'/*' => Http::response([]),
+        config('trypost.platforms.bluesky.default_service').'/xrpc/*' => Http::response(['error' => 'ExpiredToken', 'message' => 'Token has expired'], 400),
+    ]);
+    $account = SocialAccount::factory()->bluesky()->create(['platform_user_id' => 'did:plc:me', 'token_expires_at' => null]);
+    $cursor = (string) json_encode(['notifications' => inboxWatermark(inboxDay(-1)), 'records' => inboxWatermark(inboxDay(-1))]);
+    InboxSyncState::factory()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment, 'cursor' => $cursor]);
+
+    (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
+
+    expect($account->fresh()->status)->toBe(SocialAccountStatus::TokenExpired)
+        ->and(InboxSyncState::query()->sole()->cursor)->toBe($cursor)
+        ->and(InboxMessage::query()->count())->toBe(0);
+    Exceptions::assertNothingReported();
+});
+
+test('a Bluesky rate limit waits for its reset without being reported and keeps the cursor', function () {
+    $this->freezeSecond();
+    Http::fake([
+        config('trypost.platforms.bluesky.public_appview').'/*' => Http::response([]),
+        config('trypost.platforms.bluesky.default_service').'/xrpc/*' => Http::response(['error' => 'RateLimitExceeded'], 429, ['ratelimit-reset' => (string) now()->addHours(3)->getTimestamp()]),
+    ]);
+    $account = SocialAccount::factory()->bluesky()->create(['platform_user_id' => 'did:plc:me', 'token_expires_at' => null]);
+    $cursor = (string) json_encode(['notifications' => inboxWatermark(inboxDay(-1)), 'records' => inboxWatermark(inboxDay(-1))]);
+    InboxSyncState::factory()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment, 'cursor' => $cursor]);
+
+    (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
+
+    $state = InboxSyncState::query()->sole();
+    expect($state->cursor)->toBe($cursor)
+        ->and($state->consecutive_failures)->toBe(1)
+        ->and($state->next_sync_at->equalTo(now()->addHours(3)))->toBeTrue()
+        ->and($account->fresh()->status)->toBe(SocialAccountStatus::Connected)
+        ->and(InboxMessage::query()->count())->toBe(0);
+    Exceptions::assertNothingReported();
 });
