@@ -267,3 +267,164 @@ test('an instagram channel lists its posts as full cards, and a video without a 
         ->assertAttribute("{$card} [data-testid=\"inbox-post-card-video-frame\"]", 'src', 'https://cdn.example.test/reel.mp4#t=0.1')
         ->assertNoJavaScriptErrors();
 });
+
+test('clicking our own reply aims the reply box at the comment it answered', function () {
+    $answered = InboxMessage::factory()->answered()->for($this->conversation, 'conversation')->create([
+        'parent_id' => $this->comment->id,
+        'root_id' => $this->comment->id,
+        'author_username' => 'friend.bsky.social',
+        'body' => 'Me too',
+        'platform_created_at' => now()->subMinutes(30),
+    ]);
+    InboxMessage::factory()->outbound()->for($this->conversation, 'conversation')->create([
+        'parent_id' => $answered->id,
+        'root_id' => $this->comment->id,
+        'body' => 'Thanks friend',
+        'platform_created_at' => now()->subMinutes(20),
+    ]);
+    RecountInboxConversation::execute($this->conversation);
+
+    $page = visit(route('app.inbox.index'));
+
+    waitForText($page, '@inbox-replying-to', '@fan.bsky.social');
+    waitForState($page, '@inbox-outbound-message', inViewport());
+    $page->click('@inbox-outbound-message');
+
+    waitForText($page, '@inbox-replying-to', '@friend.bsky.social');
+    waitForState($page, '@inbox-reply-input', "element.value === '@friend.bsky.social '");
+    $page->assertDontSeeIn('@inbox-replying-to', '@fan.bsky.social')->assertNoJavaScriptErrors();
+});
+
+test('picking an emoji puts it at the caret, closes the picker and keeps typing there', function () {
+    $page = visit(route('app.inbox.index'));
+
+    waitForState($page, '@inbox-reply-input', "element.value === '@fan.bsky.social '");
+    $page->fill('@inbox-reply-input', '@fan.bsky.social Thanks !');
+    onElement($page, '@inbox-reply-input', "element.focus(); element.setSelectionRange(element.value.indexOf('!'), element.value.indexOf('!'))");
+
+    $page->click('@inbox-reply-emoji');
+    waitForState($page, '@emoji-picker-option', inViewport());
+    [$emoji] = elementsMap($page, '@emoji-picker-option', 'element.textContent.trim()');
+    $page->click('@emoji-picker-option');
+
+    waitForGone($page, '@emoji-picker-scroll');
+    $expected = json_encode("@fan.bsky.social Thanks {$emoji}!");
+    waitForState($page, '@inbox-reply-input', "element.value === {$expected} && document.activeElement === element && element.selectionStart === element.value.indexOf('!')");
+    $page->assertNoJavaScriptErrors();
+});
+
+test('enter sends nothing while the reply is only the mention or too long, and shift enter adds a line', function () {
+    $page = visit(route('app.inbox.index'));
+
+    waitForState($page, '@inbox-reply-input', "element.value === '@fan.bsky.social '");
+    waitForState($page, '@inbox-reply-send', 'element.disabled');
+    $page->keys('@inbox-reply-input', 'Enter');
+
+    $page->fill('@inbox-reply-input', str_repeat('a', 301));
+    waitForText($page, '@inbox-reply-counter', '301/300');
+    waitForState($page, '@inbox-reply-input', "element.getAttribute('aria-invalid') === 'true'");
+    waitForState($page, '@inbox-reply-send', 'element.disabled');
+    $page->keys('@inbox-reply-input', 'Enter');
+
+    $page->fill('@inbox-reply-input', '@fan.bsky.social thanks');
+    waitForState($page, '@inbox-reply-send', '!element.disabled');
+    $page->keys('@inbox-reply-input', 'Shift+Enter');
+    waitForState($page, '@inbox-reply-input', "element.value === '@fan.bsky.social thanks\\n'");
+
+    letPageRun($page, 500);
+    $page->assertMissing('@inbox-outbound-message')->assertNoJavaScriptErrors();
+    expect(InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->exists())->toBeFalse();
+    Queue::assertNotPushed(SendInboxReply::class);
+});
+
+test('the arrow keys at the ends of the reply move it between the open comments', function () {
+    InboxMessage::factory()->for($this->conversation, 'conversation')->create(['author_username' => 'second.bsky.social', 'platform_created_at' => now()->subMinutes(10)]);
+    InboxMessage::factory()->for($this->conversation, 'conversation')->create(['author_username' => 'third.bsky.social', 'platform_created_at' => now()->subMinutes(20)]);
+    RecountInboxConversation::execute($this->conversation);
+
+    $page = visit(route('app.inbox.index'));
+
+    waitForState($page, '@inbox-reply-input', "element.value === '@second.bsky.social '");
+    $page->fill('@inbox-reply-input', '@second.bsky.social hi');
+    onElement($page, '@inbox-reply-input', 'element.focus(); element.setSelectionRange(3, 3)');
+    $page->keys('@inbox-reply-input', 'ArrowDown');
+    letPageRun($page, 300);
+    $page->assertSeeIn('@inbox-replying-to', '@second.bsky.social');
+
+    onElement($page, '@inbox-reply-input', 'element.focus(); element.setSelectionRange(element.value.length, element.value.length)');
+    $page->keys('@inbox-reply-input', 'ArrowDown');
+    waitForText($page, '@inbox-replying-to', '@third.bsky.social');
+
+    onElement($page, '@inbox-reply-input', 'element.focus(); element.setSelectionRange(0, 0)');
+    $page->keys('@inbox-reply-input', 'ArrowUp');
+    waitForText($page, '@inbox-replying-to', '@second.bsky.social');
+    waitForState($page, '@inbox-reply-input', "element.value === '@second.bsky.social hi'");
+    $page->assertNoJavaScriptErrors();
+});
+
+test('the list view shows a post once over a run of its comments and again when the post changes', function () {
+    $this->comment->update(['platform_created_at' => now()->subMinutes(60)]);
+    InboxMessage::factory()->for($this->conversation, 'conversation')->create(['body' => 'Second on launch', 'platform_created_at' => now()->subMinutes(30)]);
+    RecountInboxConversation::execute($this->conversation);
+    $other = inboxSecondConversation($this->conversation, 'Another post');
+    $other->messages()->update(['platform_created_at' => now()->subMinutes(90)]);
+    RecountInboxConversation::execute($other);
+
+    $page = visit(route('app.inbox.messages.index', ['sort' => 'newest']));
+
+    waitForCount($page, '@inbox-comment-card', 3);
+    waitForCount($page, '@inbox-subject-card', 2);
+    expect(elementsMap($page, '@inbox-comment-card', "element.querySelector('[data-testid=\"inbox-subject-card\"]')?.textContent.includes('Another post') ?? null"))
+        ->toBe([false, null, true]);
+    $page->assertNoJavaScriptErrors();
+});
+
+test('details that can no longer load the post close and say so', function () {
+    $post = Post::factory()->forAccount($this->conversation->socialAccount)->scheduled()->create(['content' => 'My launch post']);
+    $this->conversation->forceFill(['post_id' => $post->id])->save();
+
+    $page = visit(route('app.inbox.index'));
+
+    waitForState($page, '@inbox-subject-details', inViewport());
+    $post->delete();
+    $page->click('@inbox-subject-details');
+
+    waitForText($page, '[data-sonner-toast]', __('inbox.conversation.post_failed'));
+    $page->assertMissing("@post-details-{$post->id}")->assertNoJavaScriptErrors();
+});
+
+test('deleting the post from its details in the inbox deletes it after the confirmation', function () {
+    $post = Post::factory()->forAccount($this->conversation->socialAccount)->scheduled()->create(['content' => 'My launch post']);
+    $this->conversation->forceFill(['post_id' => $post->id])->save();
+
+    $page = visit(route('app.inbox.index'));
+
+    waitForState($page, '@inbox-subject-details', inViewport());
+    $page->click('@inbox-subject-details');
+    waitForState($page, "@post-card-menu-details-{$post->id}", inViewport());
+    $page->click("@post-card-menu-details-{$post->id}");
+    waitForState($page, "@post-delete-details-{$post->id}", inViewport());
+    $page->click("@post-delete-details-{$post->id}");
+    waitForState($page, '@confirm-delete-action', inViewport());
+    expect(Post::query()->whereKey($post->id)->exists())->toBeTrue();
+
+    $page->click('@confirm-delete-action');
+    waitForDatabase($page, fn (): bool => Post::query()->whereKey($post->id)->doesntExist());
+    waitForGone($page, '@confirm-delete-modal');
+    $page->assertNoJavaScriptErrors();
+});
+
+test('editing the post from its details in the inbox opens the composer', function () {
+    $post = Post::factory()->forAccount($this->conversation->socialAccount)->scheduled()->create(['content' => 'My launch post']);
+    $this->conversation->forceFill(['post_id' => $post->id])->save();
+
+    $page = visit(route('app.inbox.index'));
+
+    waitForState($page, '@inbox-subject-details', inViewport());
+    $page->click('@inbox-subject-details');
+    waitForState($page, "@post-details-edit-{$post->id}", inViewport());
+    $page->click("@post-details-edit-{$post->id}");
+
+    waitForPath($page, route('app.posts.edit', $post, absolute: false));
+    $page->assertNoJavaScriptErrors();
+});
