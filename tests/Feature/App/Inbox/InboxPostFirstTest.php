@@ -540,3 +540,87 @@ test('an import for a channel that is gone or with nothing waiting reads nothing
     $job->assertNotReleased();
     expect(Post::query()->count())->toBe(0);
 })->with(['channel gone' => [true], 'nothing waiting' => [false]]);
+
+function postFirstPending(SocialAccount $account, string $postId, string $commentId): void
+{
+    InboxPendingMessage::factory()->create([
+        'social_account_id' => $account->id,
+        'platform_post_id' => $postId,
+        'platform_post_hash' => InboxConversation::hashOf($postId),
+        'platform_message_hash' => InboxConversation::hashOf($commentId),
+        'payload' => postFirstComment($commentId, $postId)->toArray(),
+    ]);
+}
+
+test('a comment on a Facebook video TryPost lacks reads that post by id and imports it with the video preview', function () {
+    $graph = config('trypost.platforms.facebook.graph_api');
+    $page = SocialAccount::factory()->facebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
+    postFirstPending($page, 'page-1_post-9', 'fc1');
+    Http::fake([
+        "{$graph}/page-1_post-9*" => Http::response([
+            'id' => 'page-1_post-9',
+            'message' => 'Our launch video',
+            'created_time' => inboxTime('10:00', -2)->format('Y-m-d\TH:i:sO'),
+            'permalink_url' => 'https://www.facebook.com/page-1/posts/9',
+            'from' => ['id' => 'page-1'],
+            'attachments' => ['data' => [['media_type' => 'video', 'type' => 'video_inline', 'target' => ['id' => 'video-9'], 'media' => ['image' => ['src' => 'https://cdn.example/small.jpg']]]]],
+        ]),
+        "{$graph}/video-9*" => Http::response(['picture' => 'https://cdn.example/video-9.jpg']),
+    ]);
+
+    (new ImportInboxPost($page->id, 'page-1_post-9'))->handle();
+
+    $publication = AnalyticsPublication::query()->sole();
+
+    expect(Post::query()->sole()->content)->toBe('Our launch video')
+        ->and($publication->permalink)->toBe('https://www.facebook.com/page-1/posts/9')
+        ->and(data_get($publication->preview_metadata, 'thumbnail_url'))->toBe('https://cdn.example/video-9.jpg')
+        ->and(InboxMessage::query()->sole()->conversation->post_id)->toBe(Post::query()->sole()->id);
+    Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), "{$graph}/page-1_post-9?") && str_contains(urldecode($request->url()), 'from{id}'));
+});
+
+test('a comment on a Threads post TryPost lacks reads that post by id and imports it', function () {
+    $graph = config('trypost.platforms.threads.graph_api');
+    $threads = SocialAccount::factory()->threads()->withInboxScopes()->create(['platform_user_id' => 'threads-user-1', 'token_expires_at' => now()->addDays(30)]);
+    postFirstPending($threads, 'thread-9', 'tc1');
+    Http::fake(["{$graph}/thread-9*" => Http::response([
+        'id' => 'thread-9',
+        'media_product_type' => 'THREADS',
+        'media_type' => 'TEXT_POST',
+        'permalink' => 'https://www.threads.net/@brand/post/abc',
+        'text' => 'Our thread',
+        'timestamp' => inboxTime('10:00', -2)->format('Y-m-d\TH:i:sO'),
+    ])]);
+
+    (new ImportInboxPost($threads->id, 'thread-9'))->handle();
+
+    expect(Post::query()->sole()->content)->toBe('Our thread')
+        ->and(AnalyticsPublication::query()->sole()->permalink)->toBe('https://www.threads.net/@brand/post/abc')
+        ->and(InboxMessage::query()->sole()->conversation->post_id)->toBe(Post::query()->sole()->id);
+});
+
+test('a post the network answers without its id or time, or that another account wrote, is not imported and its comments stop waiting', function (string $platform, array $row) {
+    $account = match ($platform) {
+        'facebook' => SocialAccount::factory()->facebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]),
+        'threads' => SocialAccount::factory()->threads()->withInboxScopes()->create(['platform_user_id' => 'threads-user-1', 'token_expires_at' => now()->addDays(30)]),
+    };
+    postFirstPending($account, 'post-9', 'c9');
+    $publishedAt = inboxTime('10:00', -2)->format('Y-m-d\TH:i:sO');
+    Http::fake([config("trypost.platforms.{$platform}.graph_api").'/post-9*' => Http::response(array_map(fn (mixed $value): mixed => $value === 'published' ? $publishedAt : $value, $row))]);
+    Exceptions::fake();
+
+    $job = (new ImportInboxPost($account->id, 'post-9'))->withFakeQueueInteractions();
+    $job->handle();
+
+    expect(Post::query()->count())->toBe(0)
+        ->and(AnalyticsPublication::query()->count())->toBe(0)
+        ->and(InboxMessage::query()->count())->toBe(0)
+        ->and(InboxPendingMessage::query()->count())->toBe(0);
+    Exceptions::assertNothingReported();
+})->with([
+    'facebook, empty' => ['facebook', []],
+    'facebook, no time' => ['facebook', ['id' => 'post-9', 'from' => ['id' => 'page-1']]],
+    'facebook, another author' => ['facebook', ['id' => 'post-9', 'created_time' => 'published', 'from' => ['id' => 'visitor-1']]],
+    'threads, empty' => ['threads', []],
+    'threads, no id' => ['threads', ['timestamp' => 'published']],
+]);
