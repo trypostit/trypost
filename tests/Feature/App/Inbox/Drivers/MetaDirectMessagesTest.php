@@ -2,12 +2,16 @@
 
 declare(strict_types=1);
 
+use App\Actions\Inbox\SendInboxDirectMessage;
+use App\Actions\Inbox\UpsertInboxMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryError;
+use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Exceptions\Inbox\DirectMessagesUnavailableException;
 use App\Exceptions\TokenExpiredException;
+use App\Jobs\Inbox\SendInboxReply;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\InboxConversation;
@@ -18,6 +22,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Sleep;
 
 beforeEach(function () {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
@@ -364,4 +369,30 @@ test('a conversation read earlier in an unfinished page is read again when a new
 })->with([
     'a new message' => [inboxTime('11:00')->format('Y-m-d\TH:i:sO'), ['mid-new']],
     'nothing new' => [inboxTime('10:00')->format('Y-m-d\TH:i:sO'), []],
+]);
+
+test('a Messenger send Meta refuses or loses ends as its outcome and is never sent again once it may have gone out', function (array $error, int $status, DeliveryError $expected, bool $retryable, int $requests) {
+    switchInbox(true);
+    Sleep::fake();
+    Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class, SendInboxReply::class]);
+    $page = SocialAccount::factory()->facebook()->withDirectMessageScopes()->create(['platform_user_id' => 'page-9', 'token_expires_at' => null]);
+    UpsertInboxMessage::execute($page, inboxDirectIncoming('m1', at: inboxTime('11:00'), participant: 'psid-1'));
+    $message = SendInboxDirectMessage::execute(InboxConversation::query()->sole(), $page->workspace->owner, 'Thanks!');
+    Http::fake(["{$this->fbGraph}/page-9/messages*" => Http::response(filled($error) ? ['error' => $error] : [], $status)]);
+
+    (new SendInboxReply($message->id))->handle();
+
+    $message->refresh();
+    expect($message->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($message->delivery_error)->toBe($expected)
+        ->and($message->canRetry())->toBe($retryable);
+    Http::assertSentCount($requests);
+})->with([
+    'outside the allowed window' => [['code' => 10, 'error_subcode' => 2018278, 'message' => 'This message is sent outside of allowed window.'], 400, DeliveryError::WindowClosed, true, 1],
+    'outside the standard window' => [['code' => 10, 'error_subcode' => 2534022, 'message' => 'This message is sent outside of allowed window.'], 400, DeliveryError::WindowClosed, true, 1],
+    'person not available' => [['code' => 551, 'error_subcode' => 1545041, 'message' => 'This person isn\'t available right now.'], 400, DeliveryError::ReplyFailed, true, 1],
+    'rate limited' => [['code' => 4, 'message' => 'Application request limit reached'], 400, DeliveryError::ReplyFailed, true, 1],
+    'too many requests' => [[], 429, DeliveryError::ReplyFailed, true, 3],
+    'server error' => [['code' => 2, 'message' => 'Service temporarily unavailable'], 500, DeliveryError::Unconfirmed, false, 1],
+    'bad gateway' => [[], 502, DeliveryError::Unconfirmed, false, 1],
 ]);

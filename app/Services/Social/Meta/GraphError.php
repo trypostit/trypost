@@ -55,6 +55,8 @@ class GraphError
 
     private const int MESSAGES_ACCESS_DISABLED_SUBCODE = 2534041;
 
+    private const array OUTSIDE_MESSAGING_WINDOW_SUBCODES = [2018278, 2534022];
+
     /**
      * Codes Meta uses for rate-limit and other transient upstream problems.
      * These must never disconnect a still-valid token.
@@ -89,6 +91,17 @@ class GraphError
     {
         return (int) data_get($response->json(), 'error.code') === self::PERMISSION_DENIED_CODE
             && (int) data_get($response->json(), 'error.error_subcode') === self::MESSAGES_ACCESS_DISABLED_SUBCODE;
+    }
+
+    /**
+     * "This message is sent outside of allowed window."
+     *
+     * @see https://developers.facebook.com/docs/messenger-platform/error-codes
+     */
+    public static function isOutsideMessagingWindow(Response $response): bool
+    {
+        return (int) data_get($response->json(), 'error.code') === self::API_PERMISSION_DENIED_CODE
+            && collect(self::OUTSIDE_MESSAGING_WINDOW_SUBCODES)->containsStrict((int) data_get($response->json(), 'error.error_subcode'));
     }
 
     /**

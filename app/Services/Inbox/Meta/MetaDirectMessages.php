@@ -18,6 +18,7 @@ use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\Inbox\DirectMessagesUnavailableException;
+use App\Exceptions\Inbox\ReplyWindowClosedException;
 use App\Exceptions\Social\FacebookPublishException;
 use App\Exceptions\Social\InstagramPublishException;
 use App\Exceptions\Social\SocialPublishException;
@@ -431,6 +432,10 @@ class MetaDirectMessages
     {
         if (GraphError::isMessagesAccessDisabled($response)) {
             throw new DirectMessagesUnavailableException((string) data_get($response->json(), 'error.message'));
+        }
+
+        if (GraphError::isOutsideMessagingWindow($response)) {
+            throw ReplyWindowClosedException::withMessages(['text' => (string) data_get($response->json(), 'error.message')]);
         }
 
         return $this->platform === Platform::Facebook
