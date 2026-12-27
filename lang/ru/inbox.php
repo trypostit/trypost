@@ -76,8 +76,7 @@ return [
         'next' => 'Следующий пост',
     ],
     'conversation' => [
-        'replied_part' => 'С ответом: :replied',
-        'total_part' => '/ всего комментариев: :total',
+        'answered_of_total' => 'С ответом: :answered / всего комментариев: :total',
         'all_answered' => '{1} На комментарий к этому посту уже есть ответ|[0,*] На все комментарии к этому посту (:count) уже есть ответ',
         'includes_replies' => 'Включая ответы через :network',
         'open_post' => 'Открыть пост в :network',

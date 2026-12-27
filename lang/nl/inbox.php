@@ -76,8 +76,7 @@ return [
         'next' => 'Volgende post',
     ],
     'conversation' => [
-        'replied_part' => ':replied beantwoord',
-        'total_part' => '/ :total reacties in totaal',
+        'answered_of_total' => ':answered beantwoord / :total reacties in totaal',
         'all_answered' => '{1} Je hebt de reactie op deze post beantwoord|[0,*] Je hebt alle :count reacties op deze post beantwoord',
         'includes_replies' => 'Inclusief antwoorden via :network',
         'open_post' => 'Post openen op :network',

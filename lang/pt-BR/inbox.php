@@ -76,8 +76,7 @@ return [
         'next' => 'Próximo post',
     ],
     'conversation' => [
-        'replied_part' => ':replied respondidos',
-        'total_part' => '/ :total comentários no total',
+        'answered_of_total' => ':answered respondidos / :total comentários no total',
         'all_answered' => '{1} Você respondeu ao comentário deste post|[0,*] Você respondeu a todos os :count comentários deste post',
         'includes_replies' => 'Inclui respostas pelo :network',
         'open_post' => 'Abrir post no :network',

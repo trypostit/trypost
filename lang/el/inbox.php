@@ -76,8 +76,7 @@ return [
         'next' => 'Επόμενη ανάρτηση',
     ],
     'conversation' => [
-        'replied_part' => ':replied απαντημένα',
-        'total_part' => '/ :total σχόλια συνολικά',
+        'answered_of_total' => ':answered απαντημένα / :total σχόλια συνολικά',
         'all_answered' => '{1} Απάντησες στο σχόλιο αυτής της ανάρτησης|[0,*] Απάντησες και στα :count σχόλια αυτής της ανάρτησης',
         'includes_replies' => 'Περιλαμβάνει απαντήσεις μέσω :network',
         'open_post' => 'Άνοιγμα ανάρτησης στο :network',

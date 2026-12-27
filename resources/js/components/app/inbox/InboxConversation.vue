@@ -45,7 +45,7 @@ const hasNoComments = computed(() => blank(props.conversation.id));
 
 const isReview = computed(() => props.conversation.kind === 'review');
 
-const repliedCount = computed(() => props.conversation.answered_count ?? 0);
+const answeredCount = computed(() => props.conversation.answered_count ?? 0);
 
 const { replyTargetId, hasChosenTarget, targetMessage, moveTarget } = useInboxReplyTarget(threads);
 
@@ -106,7 +106,7 @@ const showNewComments = (): void => {
 
         <InboxStatusLine
             v-else-if="!isReview"
-            :replied-count="repliedCount"
+            :answered-count="answeredCount"
             :total-count="conversation.inbound_count"
             :class="{ 'max-md:hidden': hidesStatusLineOnMobile }"
         />

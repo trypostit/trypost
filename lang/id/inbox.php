@@ -76,8 +76,7 @@ return [
         'next' => 'Postingan berikutnya',
     ],
     'conversation' => [
-        'replied_part' => ':replied dibalas',
-        'total_part' => '/ :total total komentar',
+        'answered_of_total' => ':answered dibalas / :total total komentar',
         'all_answered' => '{1} Kamu sudah membalas komentar di postingan ini|[0,*] Kamu sudah membalas semua :count komentar di postingan ini',
         'includes_replies' => 'Termasuk balasan lewat :network',
         'open_post' => 'Buka postingan di :network',

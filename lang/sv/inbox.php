@@ -76,8 +76,7 @@ return [
         'next' => 'Nästa inlägg',
     ],
     'conversation' => [
-        'replied_part' => ':replied besvarade',
-        'total_part' => '/ :total kommentarer totalt',
+        'answered_of_total' => ':answered besvarade / :total kommentarer totalt',
         'all_answered' => '{1} Du har svarat på kommentaren på det här inlägget|[0,*] Du har svarat på alla :count kommentarer på det här inlägget',
         'includes_replies' => 'Inkluderar svar via :network',
         'open_post' => 'Öppna inlägget på :network',

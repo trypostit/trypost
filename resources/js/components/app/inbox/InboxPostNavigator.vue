@@ -25,8 +25,8 @@ const emit = defineEmits<{
 
 const total = computed(() => props.conversation.inbound_count);
 
-/** The same number the status line says it replied to, so the two never disagree. */
-const repliedCount = computed((): number => {
+/** The same number the status line says it answered, so the two never disagree. */
+const shownAnsweredCount = computed((): number => {
     if (props.conversation.answered_count === undefined) {
         return answeredCount(props.conversation);
     }
@@ -34,7 +34,7 @@ const repliedCount = computed((): number => {
     return Math.min(props.conversation.answered_count, total.value);
 });
 
-const answeredShare = computed(() => shareOfAnswered(repliedCount.value, total.value));
+const answeredShare = computed(() => shareOfAnswered(shownAnsweredCount.value, total.value));
 
 const hasOpen = computed(() => props.conversation.open_count > 0);
 
@@ -88,7 +88,7 @@ const goToNext = (): void => {
             <span
                 class="shrink-0 text-sm leading-[21px] text-foreground tabular-nums"
                 data-testid="inbox-post-navigator-count"
-                >{{ repliedCount
+                >{{ shownAnsweredCount
                 }}<span class="text-muted-foreground">/{{ total }}</span></span
             >
             <span
