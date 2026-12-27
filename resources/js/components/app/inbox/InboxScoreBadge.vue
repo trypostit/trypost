@@ -8,6 +8,7 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
+import { filled } from '@/lib/helpers';
 import type { InboxChannel, InboxCommentScore } from '@/types/app/inbox';
 
 const props = defineProps<{
@@ -20,27 +21,85 @@ const GAUGE_PATH = 'M21.6 80.9 A42 42 0 1 1 78.4 80.9';
 
 const STRONG_METRIC = 61;
 
-const hasScore = computed(() => props.score.score !== null);
+const hasScore = computed(() => filled(props.score.score));
 
 const scoreShare = computed(() => (props.score.score ?? 0) / 100);
 
-const pickedChannel = computed(() =>
-    props.channelIds.length === 1
-        ? props.channels.find((channel) => channel.id === props.channelIds[0]) ?? null
-        : null,
-);
+const hasScoreShare = computed(() => scoreShare.value > 0);
 
-const titleKey = computed(() => {
+const pickedChannel = computed((): InboxChannel | null => {
+    if (props.channelIds.length !== 1) {
+        return null;
+    }
+
+    return props.channels.find((channel) => channel.id === props.channelIds[0]) ?? null;
+});
+
+const titleKey = computed((): string => {
     if (pickedChannel.value) {
         return 'inbox.score.title_channel';
     }
 
-    return props.channelIds.length > 1 ? 'inbox.score.title_selected' : 'inbox.score.title_all';
+    if (props.channelIds.length > 1) {
+        return 'inbox.score.title_selected';
+    }
+
+    return 'inbox.score.title_all';
 });
 
-const channelName = computed(() =>
-    pickedChannel.value ? pickedChannel.value.display_name || pickedChannel.value.username : '',
-);
+const channelName = computed((): string => {
+    if (!pickedChannel.value) {
+        return '';
+    }
+
+    if (filled(pickedChannel.value.display_name)) {
+        return pickedChannel.value.display_name;
+    }
+
+    return pickedChannel.value.username;
+});
+
+const ringClass = computed((): string => {
+    if (hasScore.value) {
+        return 'stroke-primary-subtle';
+    }
+
+    return 'stroke-border-strong';
+});
+
+const valueClass = computed((): string => {
+    if (hasScore.value) {
+        return 'text-primary-text';
+    }
+
+    return 'text-muted-foreground';
+});
+
+const badgeValue = computed((): string => {
+    if (hasScore.value) {
+        return String(props.score.score);
+    }
+
+    return '–';
+});
+
+type Translate = (key: string, replacements?: Record<string, string>) => string;
+
+const badgeLabel = (translate: Translate): string => {
+    if (hasScore.value) {
+        return translate('inbox.score.badge', { score: String(props.score.score) });
+    }
+
+    return translate('inbox.score.badge_empty');
+};
+
+const metricClass = (metric: { value: number }): string => {
+    if (metric.value >= STRONG_METRIC) {
+        return 'bg-success';
+    }
+
+    return 'bg-warning';
+};
 
 const metrics = computed(() =>
     (['response_rate', 'response_speed', 'consistency'] as const).map((key) => ({
@@ -56,7 +115,7 @@ const metrics = computed(() =>
             <button
                 type="button"
                 class="relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                :aria-label="hasScore ? $t('inbox.score.badge', { score: String(score.score) }) : $t('inbox.score.badge_empty')"
+                :aria-label="badgeLabel($t)"
                 data-testid="inbox-score-badge"
             >
                 <svg
@@ -70,7 +129,7 @@ const metrics = computed(() =>
                         r="16"
                         fill="none"
                         stroke-width="2.5"
-                        :class="hasScore ? 'stroke-primary-subtle' : 'stroke-border-strong'"
+                        :class="ringClass"
                     />
                     <circle
                         v-if="hasScore"
@@ -87,14 +146,14 @@ const metrics = computed(() =>
                 </svg>
                 <span
                     class="relative -mt-1 text-xs leading-none font-medium tabular-nums"
-                    :class="hasScore ? 'text-primary-text' : 'text-muted-foreground'"
+                    :class="valueClass"
                     data-testid="inbox-score-badge-value"
                 >
-                    {{ hasScore ? score.score : '–' }}
+                    {{ badgeValue }}
                 </span>
                 <IconMessageCircle
                     class="absolute bottom-1 left-1/2 size-2.5 -translate-x-1/2"
-                    :class="hasScore ? 'text-primary-text' : 'text-muted-foreground'"
+                    :class="valueClass"
                     stroke-width="2.5"
                     aria-hidden="true"
                 />
@@ -141,7 +200,7 @@ const metrics = computed(() =>
                                 class="stroke-primary-subtle"
                             />
                             <path
-                                v-if="scoreShare > 0"
+                                v-if="hasScoreShare"
                                 :d="GAUGE_PATH"
                                 fill="none"
                                 stroke-width="8.5"
@@ -185,7 +244,7 @@ const metrics = computed(() =>
                         >
                             <div
                                 class="h-full rounded-full"
-                                :class="metric.value >= STRONG_METRIC ? 'bg-success' : 'bg-warning'"
+                                :class="metricClass(metric)"
                                 :style="{ width: `${metric.value}%` }"
                             />
                         </div>

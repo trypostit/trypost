@@ -13,6 +13,7 @@ import {
     type SavedReplyVariable,
     insertAtSelection,
 } from '@/lib/app/savedReplies';
+import { blank, filled } from '@/lib/helpers';
 
 const props = withDefaults(
     defineProps<{
@@ -49,23 +50,94 @@ const isNameTooLong = computed(() => nameLength.value > SAVED_REPLY_NAME_MAX_LEN
 const isContentTooLong = computed(
     () => contentLength.value > SAVED_REPLY_CONTENT_MAX_LENGTH,
 );
-const hasChanged = computed(
-    () =>
-        props.mode === 'create' ||
-        name.value !== props.initialName ||
-        content.value !== props.initialContent,
-);
-const canSave = computed(
-    () =>
-        name.value.trim() !== '' &&
-        content.value.trim() !== '' &&
-        !isNameTooLong.value &&
-        !isContentTooLong.value &&
-        hasChanged.value,
-);
+const hasChanged = computed((): boolean => {
+    if (props.mode === 'create') {
+        return true;
+    }
+
+    if (name.value !== props.initialName) {
+        return true;
+    }
+
+    return content.value !== props.initialContent;
+});
+const canSave = computed((): boolean => {
+    if (blank(name.value) || blank(content.value)) {
+        return false;
+    }
+
+    if (isNameTooLong.value || isContentTooLong.value) {
+        return false;
+    }
+
+    return hasChanged.value;
+});
+const isSubmitDisabled = computed((): boolean => {
+    if (props.processing) {
+        return true;
+    }
+
+    return !canSave.value;
+});
+const isNameInvalid = computed((): boolean => {
+    if (filled(props.errors.name)) {
+        return true;
+    }
+
+    return isNameTooLong.value;
+});
+const isContentInvalid = computed((): boolean => {
+    if (filled(props.errors.content)) {
+        return true;
+    }
+
+    return isContentTooLong.value;
+});
+const counterClass = computed((): string => {
+    if (isContentTooLong.value) {
+        return 'text-destructive-text';
+    }
+
+    return 'text-muted-foreground';
+});
+const fieldsClass = computed((): string => {
+    if (props.compact) {
+        return 'space-y-3';
+    }
+
+    return 'space-y-4';
+});
+const contentRows = computed((): number => {
+    if (props.compact) {
+        return 4;
+    }
+
+    return 6;
+});
+const contentClass = computed((): string => {
+    if (props.compact) {
+        return 'min-h-24';
+    }
+
+    return 'min-h-32';
+});
+const footerComponent = computed(() => {
+    if (props.compact) {
+        return 'div';
+    }
+
+    return DialogFooter;
+});
+const footerClass = computed((): string => {
+    if (props.compact) {
+        return 'mt-4 flex justify-end gap-2';
+    }
+
+    return 'mt-6';
+});
 
 const submit = (): void => {
-    if (!canSave.value || props.processing) {
+    if (isSubmitDisabled.value) {
         return;
     }
 
@@ -97,7 +169,7 @@ const insertVariable = (variable: SavedReplyVariable): void => {
         :data-testid="`${idPrefix}-form`"
         @submit.prevent="submit"
     >
-        <div :class="compact ? 'space-y-3' : 'space-y-4'">
+        <div :class="fieldsClass">
             <div class="grid gap-2">
                 <Label :for="`${idPrefix}-name`">{{
                     $t('saved_replies.form.name')
@@ -107,7 +179,7 @@ const insertVariable = (variable: SavedReplyVariable): void => {
                     v-model="name"
                     :data-testid="`${idPrefix}-name`"
                     :placeholder="$t('saved_replies.form.name_placeholder')"
-                    :aria-invalid="Boolean(errors.name) || isNameTooLong"
+                    :aria-invalid="isNameInvalid"
                 />
                 <p
                     v-if="errors.name"
@@ -124,11 +196,7 @@ const insertVariable = (variable: SavedReplyVariable): void => {
                     }}</Label>
                     <span
                         class="text-xs tabular-nums"
-                        :class="
-                            isContentTooLong
-                                ? 'text-destructive-text'
-                                : 'text-muted-foreground'
-                        "
+                        :class="counterClass"
                         :data-testid="`${idPrefix}-counter`"
                         >{{ contentLength }}/{{
                             SAVED_REPLY_CONTENT_MAX_LENGTH
@@ -140,12 +208,12 @@ const insertVariable = (variable: SavedReplyVariable): void => {
                     ref="contentInput"
                     v-model="content"
                     data-slot="textarea"
-                    :rows="compact ? 4 : 6"
+                    :rows="contentRows"
                     class="flex max-h-72 w-full resize-none rounded-md border border-input bg-card px-2 py-1.5 text-sm transition-[color,box-shadow] outline-none [field-sizing:content] placeholder:text-muted-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring aria-invalid:border-destructive max-md:text-base"
-                    :class="compact ? 'min-h-24' : 'min-h-32'"
+                    :class="contentClass"
                     :data-testid="`${idPrefix}-content`"
                     :placeholder="$t('saved_replies.form.content_placeholder')"
-                    :aria-invalid="Boolean(errors.content) || isContentTooLong"
+                    :aria-invalid="isContentInvalid"
                     :aria-describedby="`${idPrefix}-variables`"
                 />
                 <p
@@ -176,8 +244,8 @@ const insertVariable = (variable: SavedReplyVariable): void => {
             </div>
         </div>
         <component
-            :is="compact ? 'div' : DialogFooter"
-            :class="compact ? 'mt-4 flex justify-end gap-2' : 'mt-6'"
+            :is="footerComponent"
+            :class="footerClass"
         >
             <Button
                 type="button"
@@ -191,7 +259,7 @@ const insertVariable = (variable: SavedReplyVariable): void => {
                 type="submit"
                 :data-testid="`submit-${idPrefix}`"
                 :loading="processing"
-                :disabled="!canSave || processing"
+                :disabled="isSubmitDisabled"
             >
                 {{ $t(`saved_replies.${mode}.submit`) }}
             </Button>

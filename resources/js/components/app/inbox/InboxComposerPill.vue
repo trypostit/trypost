@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { IconArrowUp, IconClipboardText, IconLoader2, IconMoodSmile } from '@tabler/icons-vue';
-import { nextTick, ref, useTemplateRef } from 'vue';
+import { computed, nextTick, ref, useTemplateRef } from 'vue';
 
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
 import SavedReplyPicker from '@/components/app/inbox/SavedReplyPicker.vue';
@@ -44,8 +44,40 @@ const textarea = useTemplateRef<HTMLTextAreaElement>('textarea');
 const emojiOpen = ref(false);
 const pendingCaret = ref<number | null>(null);
 
+const isSendDisabled = computed((): boolean => {
+    if (props.sending) {
+        return true;
+    }
+
+    return !props.canSend;
+});
+
+const counterClass = computed((): string => {
+    if (props.counterInvalid) {
+        return 'text-destructive-text';
+    }
+
+    return 'text-muted-foreground';
+});
+
+const ariaInvalid = computed((): 'true' | undefined => {
+    if (props.invalid) {
+        return 'true';
+    }
+
+    return undefined;
+});
+
+const ariaBusy = computed((): 'true' | undefined => {
+    if (props.sending) {
+        return 'true';
+    }
+
+    return undefined;
+});
+
 const sendText = (): void => {
-    if (props.canSend && !props.sending) {
+    if (!isSendDisabled.value) {
         emit('send');
     }
 };
@@ -107,7 +139,7 @@ defineExpose({ focusAtEnd });
 <template>
     <InputGroup
         class="min-w-0 flex-1 items-end rounded-[18px] border-transparent bg-muted shadow-none transition-colors hover:border-border-strong has-[[data-slot=input-group-control]:focus-visible]:bg-card"
-        :class="invalid ? 'border-destructive hover:border-destructive' : ''"
+        :class="{ 'border-destructive hover:border-destructive': invalid }"
         :data-testid="`${testIdPrefix}-composer`"
     >
         <textarea
@@ -119,7 +151,7 @@ defineExpose({ focusAtEnd });
             :class="maxHeightClass"
             :placeholder="placeholder"
             :aria-label="placeholder"
-            :aria-invalid="invalid ? 'true' : undefined"
+            :aria-invalid="ariaInvalid"
             :data-testid="`${testIdPrefix}-input`"
             @keydown="handleKeydown"
         />
@@ -127,7 +159,7 @@ defineExpose({ focusAtEnd });
             <span
                 v-if="counter"
                 class="me-1 text-xs tabular-nums"
-                :class="counterInvalid ? 'text-destructive-text' : 'text-muted-foreground'"
+                :class="counterClass"
                 :data-testid="`${testIdPrefix}-counter`"
                 >{{ counter }}</span
             >
@@ -172,9 +204,9 @@ defineExpose({ focusAtEnd });
                     variant="default"
                     size="icon-xs"
                     class="me-0.5 rounded-full disabled:bg-transparent disabled:text-muted-foreground disabled:opacity-100 dark:disabled:bg-transparent dark:disabled:text-muted-foreground"
-                    :disabled="!canSend || sending"
+                    :disabled="isSendDisabled"
                     :aria-label="sendLabel"
-                    :aria-busy="sending ? 'true' : undefined"
+                    :aria-busy="ariaBusy"
                     :data-testid="`${testIdPrefix}-send`"
                     @click="sendText"
                 >
