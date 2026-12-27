@@ -42,7 +42,7 @@ class InboxConversationController extends Controller
         }
 
         if ($filters->tab === InboxTab::Mentions || ($filters->tab === InboxTab::Comments && $this->isReviewOnly($workspace, $filters->channelIds))) {
-            return $this->inboxRedirect('app.inbox.messages.index', Arr::except($request->query(), ['open_conversation', 'conversation_around', ListConversationThreads::PAGE_NAME]), $account);
+            return $this->inboxRedirect('app.inbox.list.index', Arr::except($request->query(), ['open_conversation', 'conversation_around', ListConversationThreads::PAGE_NAME]), $account);
         }
 
         return Inertia::render('app/inbox/Index', BuildInboxPageProps::execute(
@@ -129,7 +129,7 @@ class InboxConversationController extends Controller
      */
     private function listRedirect(InboxConversation $conversation, array $query, ?SocialAccount $account): RedirectResponse
     {
-        return $this->inboxRedirect('app.inbox.messages.index', [
+        return $this->inboxRedirect('app.inbox.list.index', [
             ...$query,
             'channels' => [$conversation->social_account_id],
             'status' => StatusFilter::All->value,

@@ -24,7 +24,7 @@ beforeEach(function () {
 });
 
 test('the score is the same on web, api and mcp', function (bool $scoped) {
-    $web = $this->actingAs($this->user)->get(route('app.inbox.messages.index', $scoped ? ['channels' => [$this->account->id]] : []));
+    $web = $this->actingAs($this->user)->get(route('app.inbox.list.index', $scoped ? ['channels' => [$this->account->id]] : []));
     $webScore = null;
     $web->assertOk()->assertInertia(function (AssertableInertia $page) use (&$webScore) {
         $page->loadDeferredProps(function (AssertableInertia $reload) use (&$webScore) {

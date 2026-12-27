@@ -43,7 +43,7 @@ trait ScopesInboxToChannel
 
         return redirect()->route(match ($route) {
             'app.inbox.index' => 'app.channels.inbox',
-            'app.inbox.messages.index' => 'app.channels.inbox.messages',
+            'app.inbox.list.index' => 'app.channels.inbox.list',
         }, ['account' => $account->id, ...Arr::except($parameters, ['channels'])]);
     }
 }

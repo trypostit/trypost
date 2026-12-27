@@ -35,7 +35,7 @@ test('a channel inbox lists only that channel, holds it in the URL and offers no
             ->where("{$list}.data.0.{$channelKey}", $this->channel->id));
 })->with([
     'by post' => ['app.channels.inbox', 'conversations', 'channel.id'],
-    'list' => ['app.channels.inbox.messages', 'messages', 'conversation.channel.id'],
+    'list' => ['app.channels.inbox.list', 'messages', 'conversation.channel.id'],
 ]);
 
 test('the workspace inbox keeps every channel and no channel scope', function () {
@@ -45,15 +45,15 @@ test('the workspace inbox keeps every channel and no channel scope', function ()
 
 test('a channel inbox redirects within the channel', function () {
     $this->actingAs($this->user)->get(route('app.channels.inbox', [$this->channel, 'tab' => 'mentions']))
-        ->assertRedirect(route('app.channels.inbox.messages', [$this->channel, 'tab' => 'mentions']));
+        ->assertRedirect(route('app.channels.inbox.list', [$this->channel, 'tab' => 'mentions']));
 });
 
 test('a conversation opens under its own channel only', function () {
-    $this->actingAs($this->user)->get(route('app.channels.inbox.conversations', [$this->channel, $this->conversation]))
+    $this->actingAs($this->user)->get(route('app.channels.inbox.conversations.show', [$this->channel, $this->conversation]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->where('filters.channel', $this->channel->id)->where('conversation.id', $this->conversation->id));
 
-    $this->actingAs($this->user)->get(route('app.channels.inbox.conversations', [$this->channel, $this->other]))->assertNotFound();
+    $this->actingAs($this->user)->get(route('app.channels.inbox.conversations.show', [$this->channel, $this->other]))->assertNotFound();
 });
 
 test('a channel without an inbox or of another workspace has no inbox page', function (Closure $channel) {
@@ -96,7 +96,7 @@ test('an x channel whose inbox switch is off opens its inbox page with nothing s
     subscribeAccount($this->workspace->account);
     $channel = SocialAccount::factory()->x()->withDirectMessageScopes()->create(['workspace_id' => $this->workspace->id]);
 
-    $this->actingAs($this->user)->get(route('app.channels.inbox.messages', $channel))
+    $this->actingAs($this->user)->get(route('app.channels.inbox.list', $channel))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page->component('app/inbox/Index', false)
             ->where('filters.channel', $channel->id)
@@ -109,7 +109,7 @@ test('an x channel whose inbox switch is off opens its inbox page with nothing s
 
     $channel->forceFill(['x_inbox_enabled_at' => now()])->save();
 
-    $this->actingAs($this->user)->get(route('app.channels.inbox.messages', $channel))
+    $this->actingAs($this->user)->get(route('app.channels.inbox.list', $channel))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('inboxChannels.0.kinds', ['comment', 'mention', 'direct_message'])
             ->where('tabCounts.mentions', 0)
@@ -133,8 +133,8 @@ test('a mention or review opened on its channel inbox goes to that channel list 
     };
     $conversation = InboxConversation::factory()->create(['social_account_id' => $channel->id, 'kind' => $kind]);
 
-    $this->actingAs($this->user)->get(route('app.channels.inbox.conversations', [$channel, $conversation]))
-        ->assertRedirect(route('app.channels.inbox.messages', [$channel, ...$query, 'status' => 'all']));
+    $this->actingAs($this->user)->get(route('app.channels.inbox.conversations.show', [$channel, $conversation]))
+        ->assertRedirect(route('app.channels.inbox.list', [$channel, ...$query, 'status' => 'all']));
 })->with([
     'mention' => ['bluesky', ConversationKind::Mention, ['tab' => 'mentions']],
     'review' => ['google business', ConversationKind::Review, []],

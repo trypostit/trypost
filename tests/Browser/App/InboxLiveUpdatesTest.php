@@ -85,7 +85,7 @@ test('resolving a card in the List view keeps every page loaded and updates the 
     InboxMessage::query()->where('inbox_conversation_id', '!=', $this->conversation->id)->get()
         ->each(fn (InboxMessage $message, int $index) => $message->update(['platform_created_at' => now()->subHours($index + 1)]));
 
-    $page = visit(route('app.inbox.messages.index', ['status' => 'all', 'sort' => 'newest']));
+    $page = visit(route('app.inbox.list.index', ['status' => 'all', 'sort' => 'newest']));
 
     waitForCount($page, '@inbox-comment-card', 3);
 
@@ -107,7 +107,7 @@ test('news about a conversation that is not loaded flags the List view instead o
     InboxMessage::query()->where('inbox_conversation_id', '!=', $this->conversation->id)->get()
         ->each(fn (InboxMessage $message, int $index) => $message->update(['platform_created_at' => now()->subHours($index + 1)]));
 
-    $page = visit(route('app.inbox.messages.index', ['status' => 'all', 'sort' => 'newest']));
+    $page = visit(route('app.inbox.list.index', ['status' => 'all', 'sort' => 'newest']));
 
     waitForCount($page, '@inbox-comment-card', 3);
 
@@ -213,7 +213,7 @@ test('an instagram-only filter keeps full post cards that show their text', func
 });
 
 test('news from another tab only refreshes the counts, never the new pill', function () {
-    $page = visit(route('app.inbox.messages.index'));
+    $page = visit(route('app.inbox.list.index'));
 
     waitFor($page, '@inbox-comment-card');
     $other = inboxSecondConversation($this->conversation, 'Elsewhere');
@@ -259,7 +259,7 @@ test('news without a conversation reloads the lists and counts and keeps the ope
 });
 
 test('news about a card already loaded in the List view updates that card in place', function () {
-    $page = visit(route('app.inbox.messages.index', ['status' => 'all', 'sort' => 'newest']));
+    $page = visit(route('app.inbox.list.index', ['status' => 'all', 'sort' => 'newest']));
 
     waitForCount($page, '@inbox-comment-card', 1);
     watchMatches($page, '@inbox-comment-card', 'cards');

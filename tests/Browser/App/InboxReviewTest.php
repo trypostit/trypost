@@ -35,7 +35,7 @@ beforeEach(function () {
 });
 
 test('a review shows its stars and is answered without a mention', function () {
-    $page = visit(route('app.inbox.messages.index'));
+    $page = visit(route('app.inbox.list.index'));
 
     waitFor($page, '@inbox-review-stars');
     waitForText($page, '@inbox-message-body', 'Great coffee');
@@ -73,7 +73,7 @@ test('a reply waiting for google shows its state and the replace hint', function
     ]);
     RecountInboxConversation::execute($this->conversation);
 
-    $page = visit(route('app.inbox.messages.index', ['status' => 'all']));
+    $page = visit(route('app.inbox.list.index', ['status' => 'all']));
 
     waitForState($page, '@inbox-review-reply-state', "element.dataset.state === 'pending'");
     $page->assertVisible('@inbox-review-reply-state')
@@ -94,7 +94,7 @@ test('choosing a review channel in by post opens the list view', function () {
     waitForState($page, '[data-slot="popover-content"]', inViewport());
     waitForState($page, "@inbox-channel-option-{$this->location->id}", inViewport());
     $page->click("@inbox-channel-option-{$this->location->id}");
-    waitForPath($page, route('app.inbox.messages.index', absolute: false));
+    waitForPath($page, route('app.inbox.list.index', absolute: false));
     waitFor($page, '@inbox-review-stars');
     $page->assertVisible('@inbox-review-stars')->assertNoJavaScriptErrors();
 });
@@ -110,7 +110,7 @@ test('a rejected reply says why in words and opens the reply box with its text t
     ]);
     RecountInboxConversation::execute($this->conversation);
 
-    $page = visit(route('app.inbox.messages.index', ['status' => 'all']));
+    $page = visit(route('app.inbox.list.index', ['status' => 'all']));
 
     waitForState($page, '@inbox-review-reply-state', "element.dataset.state === 'rejected'");
     $page->assertVisible('@inbox-review-reply-state')
@@ -129,7 +129,7 @@ test('an anonymous review shows the anonymous reviewer name and avatar', functio
     $this->conversation->update(['participant_name' => null]);
     $this->review->update(['author_name' => null, 'author_avatar_path' => null]);
 
-    $page = visit(route('app.inbox.messages.index', ['status' => 'all']));
+    $page = visit(route('app.inbox.list.index', ['status' => 'all']));
 
     waitFor($page, '@inbox-message-author');
     $page->assertVisible('@inbox-message-avatar')
@@ -141,7 +141,7 @@ test('an anonymous review shows the anonymous reviewer name and avatar', functio
 test('the by post link with a review channel lands on the list view', function () {
     $page = visit(route('app.inbox.index', ['channels' => [$this->location->id]]));
 
-    waitForPath($page, route('app.inbox.messages.index', absolute: false));
+    waitForPath($page, route('app.inbox.list.index', absolute: false));
     waitFor($page, '@inbox-review-stars');
     $page->assertVisible('@inbox-review-stars')->assertNoJavaScriptErrors();
 });
@@ -156,7 +156,7 @@ test('a review-only channel has no view toggle and uses review wording when all 
     ]);
     RecountInboxConversation::execute($this->conversation);
 
-    $page = visit(route('app.inbox.messages.index', ['channels' => [$this->location->id]]));
+    $page = visit(route('app.inbox.list.index', ['channels' => [$this->location->id]]));
 
     waitFor($page, '@inbox-caught-up');
     $page->assertVisible('@inbox-caught-up')
@@ -172,7 +172,7 @@ test('a review-only channel has no view toggle and uses review wording when all 
 test('a workspace with a comment channel keeps the view toggle and comment wording', function () {
     SocialAccount::factory()->bluesky()->for($this->location->workspace)->create();
 
-    $page = visit(route('app.inbox.messages.index'));
+    $page = visit(route('app.inbox.list.index'));
 
     waitFor($page, '@inbox-view-list');
     $page->assertVisible('@inbox-view-post')->assertVisible('@inbox-view-list')->assertNoJavaScriptErrors();

@@ -28,7 +28,7 @@ use App\Http\Controllers\App\IdeaStageController;
 use App\Http\Controllers\App\InboxChannelSyncController;
 use App\Http\Controllers\App\InboxConversationController;
 use App\Http\Controllers\App\InboxConversationMessageController;
-use App\Http\Controllers\App\InboxMessageController;
+use App\Http\Controllers\App\InboxListController;
 use App\Http\Controllers\App\InboxReorderHintController;
 use App\Http\Controllers\App\InboxReplyController;
 use App\Http\Controllers\App\InboxResolutionController;
@@ -215,7 +215,7 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
 
     Route::middleware([EnsureInboxEnabled::class, EnsureFeaturesAreActive::using(Inbox::class)])->group(function (): void {
         Route::get('inbox', [InboxConversationController::class, 'index'])->name('app.inbox.index');
-        Route::get('inbox/list', [InboxMessageController::class, 'index'])->name('app.inbox.messages.index');
+        Route::get('inbox/list', [InboxListController::class, 'index'])->name('app.inbox.list.index');
         Route::get('inbox/conversations/{conversation}', [InboxConversationController::class, 'show'])
             ->whereUuid('conversation')
             ->name('app.inbox.conversations.show');
@@ -231,7 +231,7 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
             ->whereUuid('message')
             ->middleware('throttle:inbox-send')
             ->name('app.inbox.replies.retry');
-        Route::delete('inbox/messages/{message}', [InboxReplyController::class, 'destroy'])
+        Route::delete('inbox/replies/{message}', [InboxReplyController::class, 'destroy'])
             ->whereUuid('message')
             ->middleware('throttle:inbox-send')
             ->name('app.inbox.replies.destroy');
@@ -285,10 +285,10 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
     Route::get('channels/{account}/settings', [ChannelController::class, 'settings'])->name('app.channels.settings');
     Route::middleware([EnsureInboxEnabled::class, EnsureFeaturesAreActive::using(Inbox::class)])->group(function (): void {
         Route::get('channels/{account}/inbox', [InboxConversationController::class, 'index'])->name('app.channels.inbox');
-        Route::get('channels/{account}/inbox/list', [InboxMessageController::class, 'index'])->name('app.channels.inbox.messages');
+        Route::get('channels/{account}/inbox/list', [InboxListController::class, 'index'])->name('app.channels.inbox.list');
         Route::get('channels/{account}/inbox/conversations/{conversation}', [InboxConversationController::class, 'showInChannel'])
             ->whereUuid('conversation')
-            ->name('app.channels.inbox.conversations');
+            ->name('app.channels.inbox.conversations.show');
     });
     Route::put('channels/{account}/posting-schedule', [ChannelPostingScheduleController::class, 'update'])->name('app.channels.posting-schedule.update');
     Route::post('channels/{account}/posting-schedule/copy', [ChannelPostingScheduleController::class, 'copy'])->name('app.channels.posting-schedule.copy');

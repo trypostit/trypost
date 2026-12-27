@@ -170,7 +170,7 @@ test('a post of another workspace is never opened', function () {
 });
 
 test('all posts only applies to by post', function () {
-    $this->actingAs($this->user)->get(route('app.inbox.messages.index', ['posts' => 'all']))
+    $this->actingAs($this->user)->get(route('app.inbox.list.index', ['posts' => 'all']))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('filters.posts', 'commented'));
 });
 

@@ -84,7 +84,7 @@ test('switching to the list view shows the comment feed', function () {
     waitFor($page, '@inbox-view-list');
     waitForState($page, '@inbox-view-list', inViewport());
     $page->click('@inbox-view-list');
-    waitForPath($page, route('app.inbox.messages.index', absolute: false));
+    waitForPath($page, route('app.inbox.list.index', absolute: false));
     waitForText($page, '@inbox-comment-card', 'Love it');
     waitForText($page, '@inbox-comment-card', 'My launch post');
     $page->assertNoJavaScriptErrors();
@@ -166,7 +166,7 @@ test('on mobile the tabs open in a bottom sheet', function () {
 });
 
 test('resolving a comment in the unanswered list removes its card', function () {
-    $page = visit(route('app.inbox.messages.index', ['status' => 'unanswered']));
+    $page = visit(route('app.inbox.list.index', ['status' => 'unanswered']));
 
     waitFor($page, '@inbox-comment-card');
     waitForState($page, '@inbox-resolve', inViewport());
@@ -229,7 +229,7 @@ test('a connected channel without comments shows the listening state inside the 
 
     waitForState($page, '@inbox-view-list', inViewport());
     $page->click('@inbox-view-list');
-    waitForPath($page, route('app.inbox.messages.index', absolute: false));
+    waitForPath($page, route('app.inbox.list.index', absolute: false));
     waitFor($page, '@inbox-listening');
     $page->assertMissing('@inbox-caught-up')->assertNoJavaScriptErrors();
 });
@@ -375,7 +375,7 @@ test('show all posts is left out of the list view and comes back on by post', fu
 
     waitForState($page, '@inbox-view-list', inViewport());
     $page->click('@inbox-view-list');
-    waitForPath($page, route('app.inbox.messages.index', absolute: false));
+    waitForPath($page, route('app.inbox.list.index', absolute: false));
     waitFor($page, '@inbox-comment-card');
     $page->assertMissing('@inbox-all-posts')
         ->assertScript("new URLSearchParams(location.search).has('posts')", false);
@@ -549,7 +549,7 @@ test('the mentions tab opens the mentions feed and resolves a mention', function
 test('the comments tab goes back from mentions', function () {
     inboxMentionThread($this->conversation);
 
-    $page = visit(route('app.inbox.messages.index', ['tab' => 'mentions']));
+    $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
     waitFor($page, '@inbox-tab-comments');
     $page->click('@inbox-tab-comments');
     waitForPath($page, route('app.inbox.index', absolute: false));
@@ -561,7 +561,7 @@ test('the comments tab goes back from mentions', function () {
 test('resolving all mentions from the menu leaves comments open', function () {
     $mention = inboxMentionThread($this->conversation);
 
-    $page = visit(route('app.inbox.messages.index', ['tab' => 'mentions']));
+    $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
     waitFor($page, '@inbox-bulk-resolve');
     waitForState($page, '@inbox-bulk-resolve', inViewport());
     $page->click('@inbox-bulk-resolve');
@@ -583,7 +583,7 @@ test('resolving all mentions from a channel inbox leaves the other channels open
     $otherChannel = SocialAccount::factory()->bluesky()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
     $otherMention = inboxMentionThread(InboxConversation::factory()->create(['social_account_id' => $otherChannel->id]));
 
-    $page = visit(route('app.channels.inbox.messages', ['account' => $this->conversation->social_account_id, 'tab' => 'mentions']));
+    $page = visit(route('app.channels.inbox.list', ['account' => $this->conversation->social_account_id, 'tab' => 'mentions']));
     waitFor($page, '@inbox-bulk-resolve');
     waitForState($page, '@inbox-bulk-resolve', inViewport());
     $page->click('@inbox-bulk-resolve');
@@ -600,7 +600,7 @@ test('on mentions a channel without mentions is shown but cannot be picked', fun
     inboxMentionThread($this->conversation);
     $youtube = SocialAccount::factory()->youtube()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
 
-    $page = visit(route('app.inbox.messages.index', ['tab' => 'mentions']));
+    $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
     waitFor($page, '@inbox-channel-filter');
     $page->click('@inbox-channel-filter');
     waitForState($page, '[data-slot="popover-content"]', inViewport());
@@ -624,7 +624,7 @@ test('on mentions a channel without mentions is shown but cannot be picked', fun
 test('the mentions tab explains which networks have mentions when no channel has them', function () {
     $this->conversation->socialAccount->update(['platform' => 'youtube', 'scopes' => YouTubeScopes::COMMENTS]);
 
-    $page = visit(route('app.inbox.messages.index', ['tab' => 'mentions']));
+    $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
     waitForState($page, '@inbox-mentions-availability', inViewport());
     waitForState($page, '@inbox-mentions-network-x', inViewport());
     $page->assertSeeIn('@inbox-mentions-network-x', 'X')
@@ -638,7 +638,7 @@ test('the mentions tab explains which networks have mentions when no channel has
 test('a network tile on the mentions availability card starts its connection', function () {
     $this->conversation->socialAccount->update(['platform' => 'youtube', 'scopes' => YouTubeScopes::COMMENTS]);
 
-    $page = visit(route('app.inbox.messages.index', ['tab' => 'mentions']));
+    $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
     waitForState($page, '@inbox-mentions-connect-bluesky', inViewport());
     $page->click('@inbox-mentions-connect-bluesky');
     waitForPath($page, route('app.social.bluesky.connect', absolute: false));
@@ -664,7 +664,7 @@ test('resolving older mentions from the menu resolves only the old ones', functi
     $old->update(['platform_created_at' => now()->subMonths(2)]);
     $recent = inboxMentionThread($this->conversation);
 
-    $page = visit(route('app.inbox.messages.index', ['tab' => 'mentions']));
+    $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
     waitFor($page, '@inbox-bulk-resolve');
     waitForState($page, '@inbox-bulk-resolve', inViewport());
     $page->click('@inbox-bulk-resolve');
@@ -681,7 +681,7 @@ test('a Threads channel without the mentions permission shows the mentions recon
     config()->set('trypost.platforms.threads.oauth_url', '');
     $threads = SocialAccount::factory()->threads()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'username' => 'brand.threads']);
 
-    $page = visit(route('app.inbox.messages.index', ['tab' => 'mentions']));
+    $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
     waitForState($page, "@inbox-reconnect-{$threads->id}", inViewport());
     $page->assertSeeIn("@inbox-reconnect-{$threads->id}", __('inbox.mentions.reconnect_title', ['name' => '@brand.threads']))
         ->assertNoJavaScriptErrors();
@@ -694,7 +694,7 @@ test('a Threads channel without the mentions permission shows the mentions recon
 });
 
 test('the mentions tab listens before the first mention arrives', function () {
-    $page = visit(route('app.inbox.messages.index', ['tab' => 'mentions']));
+    $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
     waitForState($page, '@inbox-listening', inViewport());
     $page->assertSeeIn('@inbox-listening', __('inbox.mentions.listening_title'))->assertNoJavaScriptErrors();
 });
@@ -704,12 +704,12 @@ test('the mentions tab says when every mention is handled and when filters match
     $mention->update(['resolved_at' => now()]);
     RecountInboxConversation::execute($mention->conversation);
 
-    $page = visit(route('app.inbox.messages.index', ['tab' => 'mentions']));
+    $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
     waitForState($page, '@inbox-caught-up', inViewport());
     $page->assertSeeIn('@inbox-caught-up', __('inbox.mentions.caught_up_description'))
         ->assertMissing('@inbox-replied-recently');
 
-    $filtered = visit(route('app.inbox.messages.index', ['tab' => 'mentions', 'status' => 'replied']));
+    $filtered = visit(route('app.inbox.list.index', ['tab' => 'mentions', 'status' => 'replied']));
     waitForState($filtered, '@inbox-empty-filtered', inViewport());
     $filtered->assertSeeIn('@inbox-empty-filtered', __('inbox.mentions.filtered_title'))->assertNoJavaScriptErrors();
 });
@@ -718,7 +718,7 @@ test('on mobile the menu shows a channel without mentions as unavailable', funct
     inboxMentionThread($this->conversation);
     $youtube = SocialAccount::factory()->youtube()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
 
-    $page = visit(route('app.inbox.messages.index', ['tab' => 'mentions']))->resize(390, 844);
+    $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']))->resize(390, 844);
     waitForState($page, '@inbox-channel-filter', inViewport());
     $page->click('@inbox-channel-filter');
     waitForState($page, '[data-slot="popover-content"]', inViewport());
@@ -759,7 +759,7 @@ test('picking a channel on the mentions tab shows its mentions', function () {
     $mention = inboxMentionThread($this->conversation);
     $channelId = $this->conversation->social_account_id;
 
-    $page = visit(route('app.inbox.messages.index', ['tab' => 'mentions']));
+    $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));
     waitFor($page, '@inbox-channel-filter');
     $page->click('@inbox-channel-filter');
     waitForState($page, "@inbox-channel-option-{$channelId}", inViewport());
@@ -774,7 +774,7 @@ test('picking a channel on the mentions tab shows its mentions', function () {
 test('switching to mentions drops a channel filter mentions do not cover', function () {
     $youtube = SocialAccount::factory()->youtube()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
 
-    $page = visit(route('app.inbox.messages.index', ['channels' => [$youtube->id]]));
+    $page = visit(route('app.inbox.list.index', ['channels' => [$youtube->id]]));
     waitFor($page, '@inbox-tab-mentions');
     $page->click('@inbox-tab-mentions');
     waitForCondition($page, "location.search.includes('tab=mentions')");
@@ -842,9 +842,9 @@ test('the sidebar opens the list view when every inbox channel has reviews only'
     $page = visit(route('app.calendar'));
     waitFor($page, '[data-testid="nav-/inbox"]');
     $page->click('[data-testid="nav-/inbox"]');
-    waitForPath($page, route('app.inbox.messages.index', absolute: false));
+    waitForPath($page, route('app.inbox.list.index', absolute: false));
     waitForState($page, '@inbox-list', inViewport());
-    $page->assertPathIs(route('app.inbox.messages.index', absolute: false))->assertNoJavaScriptErrors();
+    $page->assertPathIs(route('app.inbox.list.index', absolute: false))->assertNoJavaScriptErrors();
 });
 
 test('a comment that arrives while the post is open shows on top after a reload', function () {
@@ -881,7 +881,7 @@ test('a channel opens its own inbox from the sidebar, with its open count, and s
         ->assertAttribute("@sidebar-channel-{$channel->id}-inbox", 'data-active', 'true');
 
     $page->click('@inbox-view-list');
-    waitForPath($page, route('app.channels.inbox.messages', $channel, absolute: false));
+    waitForPath($page, route('app.channels.inbox.list', $channel, absolute: false));
     waitForText($page, '@inbox-comment-card', 'Love it');
     $page->assertDontSee('Elsewhere')->assertNoJavaScriptErrors();
 });

@@ -215,7 +215,7 @@ test('the inbox page defers the score of the channels in the filter', function (
                 ->where('commentScore.score', 60)
                 ->where('commentScore.level', ScoreLevel::ReplyingRegularly->value)));
 
-    $this->actingAs($this->user)->get(route('app.inbox.messages.index', ['channels' => [$other->social_account_id]]))
+    $this->actingAs($this->user)->get(route('app.inbox.list.index', ['channels' => [$other->social_account_id]]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->loadDeferredProps(fn (AssertableInertia $reload) => $reload

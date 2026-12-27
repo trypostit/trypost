@@ -31,7 +31,7 @@ test('list_around reloads the list on the page holding that message thread', fun
     $reply = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['parent_id' => $oldest->id, 'root_id' => $oldest->id, 'platform_created_at' => now()->subMinutes(5)]);
 
     $this->actingAs($this->user)
-        ->get(route('app.inbox.messages.index', ['status' => 'all', 'sort' => 'newest', 'list_around' => $reply->id]))
+        ->get(route('app.inbox.list.index', ['status' => 'all', 'sort' => 'newest', 'list_around' => $reply->id]))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->has('messages.data', 1)
@@ -42,7 +42,7 @@ test('list_around must be a message of the workspace', function () {
     $foreign = InboxMessage::factory()->create();
 
     $this->actingAs($this->user)
-        ->get(route('app.inbox.messages.index', ['list_around' => $foreign->id]))
+        ->get(route('app.inbox.list.index', ['list_around' => $foreign->id]))
         ->assertSessionHasErrors('list_around');
 });
 
@@ -80,7 +80,7 @@ test('the inbox page counts follow the date range while the sidebar badge counts
         ->and(CountOpenInboxMessages::execute($workspace)['total'])->toBe(2);
 
     $this->actingAs($this->user)
-        ->get(route('app.inbox.messages.index', ['range' => DateRange::Last7Days->value]))
+        ->get(route('app.inbox.list.index', ['range' => DateRange::Last7Days->value]))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('tabCounts.comments', 1)
             ->where('inboxChannels.0.open_count', 1));

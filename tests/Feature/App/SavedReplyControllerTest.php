@@ -170,14 +170,14 @@ test('the inbox page carries the saved replies as a once prop for members who ca
     $savedReply = WorkspaceSavedReply::factory()->create(['workspace_id' => $this->workspace->id, 'name' => 'Thanks', 'content' => 'Thanks, {first_name}!']);
     WorkspaceSavedReply::factory()->create();
 
-    $this->actingAs($this->user->fresh())->get(route('app.inbox.messages.index'))
+    $this->actingAs($this->user->fresh())->get(route('app.inbox.list.index'))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('savedReplies', [['id' => $savedReply->id, 'name' => 'Thanks', 'content' => 'Thanks, {first_name}!']]));
 
     $member = workspaceMember($this->workspace, 'approval');
 
-    $this->actingAs($member)->get(route('app.inbox.messages.index'))
+    $this->actingAs($member)->get(route('app.inbox.list.index'))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('savedReplies', []));
 });
 

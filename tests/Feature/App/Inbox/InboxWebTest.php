@@ -47,7 +47,7 @@ test('the inbox page lists conversations', function () {
 });
 
 test('the list view renders the messages', function () {
-    $this->actingAs($this->user)->get(route('app.inbox.messages.index'))
+    $this->actingAs($this->user)->get(route('app.inbox.list.index'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->component('app/inbox/Index', false)
             ->where('view', 'list')
@@ -67,8 +67,8 @@ test('every inbox route is a 404 when the module is off', function (string $meth
     Queue::assertNothingPushed();
 })->with([
     'by post' => ['GET', 'app.inbox.index', '', []],
-    'list' => ['GET', 'app.inbox.messages.index', '', []],
-    'list with a bad filter' => ['GET', 'app.inbox.messages.index', '', ['status' => 'bogus']],
+    'list' => ['GET', 'app.inbox.list.index', '', []],
+    'list with a bad filter' => ['GET', 'app.inbox.list.index', '', ['status' => 'bogus']],
     'conversation' => ['GET', 'app.inbox.conversations.show', 'conversation', []],
     'direct message' => ['POST', 'app.inbox.conversations.messages.store', 'conversation', ['text' => 'hi']],
     'reply' => ['POST', 'app.inbox.replies.store', 'message', ['text' => 'hi']],
@@ -186,7 +186,7 @@ test('the list view carries each comment post and the comments replied in the la
     $this->comment->forceFill(['answered_at' => now()->subDay()])->save();
     InboxMessage::factory()->for($this->conversation, 'conversation')->create(['answered_at' => now()->subDays(8)]);
 
-    $this->actingAs($this->user)->get(route('app.inbox.messages.index'))
+    $this->actingAs($this->user)->get(route('app.inbox.list.index'))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->component('app/inbox/Index', false)
             ->where('repliedRecentlyCount', 1)
@@ -201,9 +201,9 @@ test('the replied count follows the channel filter and never counts a mention', 
     $mentions = InboxConversation::factory()->create(['social_account_id' => $other->id, 'kind' => ConversationKind::Mention]);
     InboxMessage::factory()->for($mentions, 'conversation')->answered()->create();
 
-    $this->actingAs($this->user)->get(route('app.inbox.messages.index', ['channels' => [$this->conversation->social_account_id]]))
+    $this->actingAs($this->user)->get(route('app.inbox.list.index', ['channels' => [$this->conversation->social_account_id]]))
         ->assertInertia(fn ($page) => $page->where('repliedRecentlyCount', 0));
-    $this->actingAs($this->user)->get(route('app.inbox.messages.index', ['channels' => [$other->id]]))
+    $this->actingAs($this->user)->get(route('app.inbox.list.index', ['channels' => [$other->id]]))
         ->assertInertia(fn ($page) => $page->where('repliedRecentlyCount', 1));
 });
 
@@ -411,7 +411,7 @@ test('by post with a review-only channel opens the list view with the same filte
     $reviews = SocialAccount::factory()->googleBusiness()->create(['workspace_id' => $this->conversation->workspace_id]);
 
     $this->actingAs($this->user)->get(route('app.inbox.index', ['channels' => [$reviews->id], 'status' => 'all']))
-        ->assertRedirect(route('app.inbox.messages.index', ['channels' => [$reviews->id], 'status' => 'all']));
+        ->assertRedirect(route('app.inbox.list.index', ['channels' => [$reviews->id], 'status' => 'all']));
 });
 
 test('by post with a comment channel stays in by post', function () {
@@ -429,7 +429,7 @@ test('a review link opens the list view on its channel instead of by post', func
     ]);
 
     $this->actingAs($this->user)->get(route('app.inbox.conversations.show', $review))
-        ->assertRedirect(route('app.inbox.messages.index', ['channels' => [$review->social_account_id], 'status' => 'all']));
+        ->assertRedirect(route('app.inbox.list.index', ['channels' => [$review->social_account_id], 'status' => 'all']));
 });
 
 test('the mentions tab renders the feed with its own count', function () {
@@ -442,7 +442,7 @@ test('the mentions tab renders the feed with its own count', function () {
     RecountInboxConversation::execute($this->conversation);
 
     $this->actingAs($this->user)
-        ->get(route('app.inbox.messages.index', ['tab' => 'mentions']))
+        ->get(route('app.inbox.list.index', ['tab' => 'mentions']))
         ->assertOk()
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->component('app/inbox/Index', false)
@@ -471,7 +471,7 @@ test('the mentions tab renders the feed with its own count', function () {
 test('the mentions tab has no by post view', function () {
     $this->actingAs($this->user)
         ->get(route('app.inbox.index', ['tab' => 'mentions', 'status' => 'all']))
-        ->assertRedirect(route('app.inbox.messages.index', ['tab' => 'mentions', 'status' => 'all']));
+        ->assertRedirect(route('app.inbox.list.index', ['tab' => 'mentions', 'status' => 'all']));
 });
 
 test('a mention deep link opens the mentions feed of its channel', function () {
@@ -479,7 +479,7 @@ test('a mention deep link opens the mentions feed of its channel', function () {
 
     $this->actingAs($this->user)
         ->get(route('app.inbox.conversations.show', $conversation))
-        ->assertRedirect(route('app.inbox.messages.index', ['tab' => 'mentions', 'channels' => [$conversation->social_account_id], 'status' => 'all']));
+        ->assertRedirect(route('app.inbox.list.index', ['tab' => 'mentions', 'channels' => [$conversation->social_account_id], 'status' => 'all']));
 });
 
 test('an unknown tab is refused', function () {
@@ -502,7 +502,7 @@ test('the inbox filter visit asks for every prop of the page except the once pro
 });
 
 test('the mentions availability lists each network once', function () {
-    $this->actingAs($this->user)->get(route('app.inbox.messages.index', ['tab' => 'mentions']))
+    $this->actingAs($this->user)->get(route('app.inbox.list.index', ['tab' => 'mentions']))
         ->assertInertia(fn (AssertableInertia $page) => $page->where('mentionsAvailability', [
             ['platform' => 'x'],
             ['platform' => 'facebook'],
@@ -591,7 +591,7 @@ test('a workspace whose inbox channels all have reviews only opens the list view
 
     $this->actingAs($user)
         ->get(route('app.inbox.index', ['status' => 'all', 'conversation_around' => (string) str()->uuid()]))
-        ->assertRedirect(route('app.inbox.messages.index', ['status' => 'all']));
+        ->assertRedirect(route('app.inbox.list.index', ['status' => 'all']));
 });
 
 test('a member who needs approval gets 403 before validation on a bulk resolve', function () {
@@ -636,7 +636,7 @@ test('filtering by two channels keeps only their conversations, messages and cou
             ->has('conversations.data', 2)
             ->where('tabCounts.comments', 2));
 
-    $this->actingAs($this->user)->get(route('app.inbox.messages.index', ['channels' => $channels]))
+    $this->actingAs($this->user)->get(route('app.inbox.list.index', ['channels' => $channels]))
         ->assertOk()
         ->assertInertia(fn ($page) => $page->has('messages.data', 2));
 });
@@ -657,7 +657,7 @@ test('a channel of another workspace is refused', function () {
         ->assertUnprocessable()
         ->assertJsonValidationErrors('channels.1');
 
-    $this->actingAs($this->user)->get(route('app.inbox.messages.index', ['channels' => [$foreign->id]]))
+    $this->actingAs($this->user)->get(route('app.inbox.list.index', ['channels' => [$foreign->id]]))
         ->assertRedirect(route('app.inbox.index'))
         ->assertSessionHasErrors('channels.0');
 });

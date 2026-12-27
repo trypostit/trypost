@@ -189,7 +189,7 @@ test('a linked post in the list view opens its details', function (int $width) {
     $post = Post::factory()->forAccount($this->conversation->socialAccount)->published()->create(['content' => 'My launch post']);
     $this->conversation->forceFill(['post_id' => $post->id])->save();
 
-    $page = visit(route('app.inbox.messages.index'))->resize($width, 900);
+    $page = visit(route('app.inbox.list.index'))->resize($width, 900);
 
     waitForState($page, '@inbox-subject-card', inViewport());
     $page->assertAttribute('@inbox-subject-card', 'data-linked', 'true')->click('@inbox-subject-card');
@@ -370,7 +370,7 @@ test('the list view shows a post once over a run of its comments and again when 
     $other->messages()->update(['platform_created_at' => now()->subMinutes(90)]);
     RecountInboxConversation::execute($other);
 
-    $page = visit(route('app.inbox.messages.index', ['sort' => 'newest']));
+    $page = visit(route('app.inbox.list.index', ['sort' => 'newest']));
 
     waitForCount($page, '@inbox-comment-card', 3);
     waitForCount($page, '@inbox-subject-card', 2);

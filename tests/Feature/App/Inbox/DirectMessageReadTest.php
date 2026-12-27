@@ -117,7 +117,7 @@ test('disconnecting a channel deletes its DMs', function () {
 
 test('the web list view sends the Messages tab to the conversation view', function () {
     $this->actingAs($this->owner)
-        ->get(route('app.inbox.messages.index', ['tab' => 'messages']))
+        ->get(route('app.inbox.list.index', ['tab' => 'messages']))
         ->assertRedirect(route('app.inbox.index', ['tab' => 'messages']));
 });
 

@@ -4,13 +4,11 @@ import { toRaw } from 'vue';
 import { blank, clamp, filled } from '@/lib/helpers';
 import { isImage, isVideo } from '@/lib/mediaType';
 import { inbox as channelInboxIndex } from '@/routes/app/channels';
-import {
-    conversations as channelInboxConversation,
-    messages as channelInboxMessages,
-} from '@/routes/app/channels/inbox';
+import { list as channelInboxList } from '@/routes/app/channels/inbox';
+import { show as channelInboxConversation } from '@/routes/app/channels/inbox/conversations';
 import { index as inboxIndex } from '@/routes/app/inbox';
 import { show as showConversation } from '@/routes/app/inbox/conversations';
-import { index as inboxMessagesIndex } from '@/routes/app/inbox/messages';
+import { index as inboxListIndex } from '@/routes/app/inbox/list';
 import type {
     InboxChannel,
     InboxConversationKind,
@@ -308,10 +306,10 @@ const postViewUrl = (filters: InboxFilters, query: Record<string, string | strin
 
 const listViewUrl = (filters: InboxFilters, query: Record<string, string | string[]> = {}): string => {
     if (filters.channel) {
-        return channelInboxMessages.url(filters.channel, { query });
+        return channelInboxList.url(filters.channel, { query });
     }
 
-    return inboxMessagesIndex.url({ query });
+    return inboxListIndex.url({ query });
 };
 
 export const inboxViewUrl = (view: InboxView, filters: InboxFilters): string => {
