@@ -140,20 +140,20 @@ const connectMoreChannels = (): void => {
         data-testid="inbox-listening"
     >
         <div
-            class="flex size-12 items-center justify-center rounded-full bg-primary-subtle text-primary-text"
+            class="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground"
         >
             <IconAccessPoint class="size-6" stroke-width="1.75" aria-hidden="true" />
         </div>
-        <h3 class="mt-4 font-heading text-base leading-5 font-medium text-foreground">
+        <h3 class="mt-4 font-heading text-base font-medium text-foreground">
             {{ $t(copyKeys.title) }}
         </h3>
-        <p class="mt-2 text-sm leading-[21px] text-muted-foreground">
+        <p class="mt-1 max-w-xs text-sm text-muted-foreground">
             {{ $t(copyKeys.description) }}
         </p>
 
         <div
             v-if="hasListenedChannels"
-            class="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs leading-[18px] text-muted-foreground"
+            class="mt-4 flex flex-wrap items-center justify-center gap-2 text-xs leading-4.5 text-muted-foreground"
             data-testid="inbox-listening-channels"
         >
             <span>{{ $t('inbox.listening.channels') }}</span>
@@ -173,7 +173,7 @@ const connectMoreChannels = (): void => {
             </span>
         </div>
 
-        <p class="mt-10 text-xs leading-[18px] text-muted-foreground">
+        <p class="mt-10 text-xs leading-4.5 text-muted-foreground">
             {{ $t('inbox.listening.meantime') }}
         </p>
         <div class="mt-3 flex w-full flex-col gap-3 text-start">
@@ -186,10 +186,10 @@ const connectMoreChannels = (): void => {
             >
                 <IconPencil class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span class="flex min-w-0 flex-col gap-1">
-                    <span class="text-sm leading-[21px] font-medium text-foreground">{{
+                    <span class="text-sm font-medium text-foreground">{{
                         $t('inbox.listening.post_title')
                     }}</span>
-                    <span class="text-xs leading-[18px] text-muted-foreground">{{
+                    <span class="text-xs leading-4.5 text-muted-foreground">{{
                         $t('inbox.listening.post_description')
                     }}</span>
                 </span>
@@ -203,10 +203,10 @@ const connectMoreChannels = (): void => {
             >
                 <IconPlus class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span class="flex min-w-0 flex-col gap-1">
-                    <span class="text-sm leading-[21px] font-medium text-foreground">{{
+                    <span class="text-sm font-medium text-foreground">{{
                         $t('inbox.listening.connect_title')
                     }}</span>
-                    <span class="text-xs leading-[18px] text-muted-foreground">{{
+                    <span class="text-xs leading-4.5 text-muted-foreground">{{
                         $t('inbox.listening.connect_description')
                     }}</span>
                 </span>
@@ -217,10 +217,10 @@ const connectMoreChannels = (): void => {
             >
                 <IconInfoCircle class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
                 <span class="flex min-w-0 flex-col gap-1">
-                    <span class="text-sm leading-[21px] font-medium text-foreground">{{
+                    <span class="text-sm font-medium text-foreground">{{
                         $t('inbox.listening.how_title')
                     }}</span>
-                    <span class="text-xs leading-[18px] text-muted-foreground">{{
+                    <span class="text-xs leading-4.5 text-muted-foreground">{{
                         $t(copyKeys.how, { days: String(backfillDays) })
                     }}</span>
                 </span>

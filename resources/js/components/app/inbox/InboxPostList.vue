@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { InfiniteScroll } from '@inertiajs/vue3';
-import { IconLayoutSidebarLeftCollapse, IconStack2 } from '@tabler/icons-vue';
+import { IconLayoutSidebarLeftCollapse, IconMessages, IconStack2 } from '@tabler/icons-vue';
 import { computed, useTemplateRef } from 'vue';
 
+import FilterEmptyState from '@/components/app/FilterEmptyState.vue';
 import InboxPostCard from '@/components/app/inbox/InboxPostCard.vue';
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
 import { Button } from '@/components/ui/button';
@@ -118,18 +119,13 @@ defineExpose({ loadMore });
             </div>
         </div>
 
-        <div
+        <FilterEmptyState
             v-if="isEmpty"
-            class="flex flex-col items-center gap-2 px-2 pt-8 pb-6 text-center"
-            data-testid="inbox-posts-empty"
-        >
-            <p class="text-base leading-6 font-medium text-foreground">
-                {{ $t(emptyTitleKey) }}
-            </p>
-            <p class="text-xs leading-[18px] text-muted-foreground">
-                {{ $t(emptyDescriptionKey) }}
-            </p>
-        </div>
+            :icon="IconMessages"
+            :title="$t(emptyTitleKey)"
+            :description="$t(emptyDescriptionKey)"
+            test-id="inbox-posts-empty"
+        />
 
         <div
             v-else

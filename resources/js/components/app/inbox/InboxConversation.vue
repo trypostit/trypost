@@ -1,8 +1,9 @@
 <script setup lang="ts">
 import { InfiniteScroll } from '@inertiajs/vue3';
-import { IconArrowUp } from '@tabler/icons-vue';
+import { IconArrowUp, IconMessageCircle } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
+import FilterEmptyState from '@/components/app/FilterEmptyState.vue';
 import InboxCommentCard from '@/components/app/inbox/InboxCommentCard.vue';
 import InboxStatusLine from '@/components/app/inbox/InboxStatusLine.vue';
 import InboxSubjectCard from '@/components/app/inbox/InboxSubjectCard.vue';
@@ -70,18 +71,13 @@ const isDividerAfter = (index: number): boolean => index === dividerAfterIndex.v
     >
         <InboxSubjectCard :conversation="conversation" />
 
-        <div
+        <FilterEmptyState
             v-if="hasNoComments"
-            class="flex flex-col items-center gap-1 px-2 pt-6 text-center"
-            data-testid="inbox-post-no-comments"
-        >
-            <p class="text-base leading-6 font-medium text-foreground">
-                {{ $t('inbox.conversation.no_comments_title') }}
-            </p>
-            <p class="text-sm leading-[21px] text-muted-foreground">
-                {{ $t('inbox.conversation.no_comments_description') }}
-            </p>
-        </div>
+            :icon="IconMessageCircle"
+            :title="$t('inbox.conversation.no_comments_title')"
+            :description="$t('inbox.conversation.no_comments_description')"
+            test-id="inbox-post-no-comments"
+        />
 
         <InboxStatusLine
             v-else-if="!isReview"

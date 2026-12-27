@@ -39,27 +39,27 @@ const connectNetwork = (network: InboxMentionNetwork): void => {
 
 <template>
     <div
-        class="mx-auto flex w-full max-w-[685px] flex-col items-center pt-4 pb-[22px] text-center"
+        class="mx-auto flex w-full max-w-[685px] flex-col items-center pt-4 pb-6 text-center"
         data-testid="inbox-mentions-availability"
     >
-        <div class="flex flex-col items-center gap-4 p-[17px]">
+        <div class="flex flex-col items-center gap-4 p-4">
             <div
-                class="flex size-[72px] items-center justify-center rounded-full bg-secondary text-muted-foreground md:size-14"
+                class="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground"
                 aria-hidden="true"
             >
-                <IconAt class="size-8 md:size-6" stroke-width="1.75" />
+                <IconAt class="size-6" stroke-width="1.75" />
             </div>
             <h2
-                class="max-w-[406px] font-heading text-lg leading-[22.5px] font-[550] text-foreground md:text-sm md:leading-[21px]"
+                class="max-w-[406px] font-heading text-base font-medium text-foreground"
             >
                 {{ $t('inbox.mentions.availability_title') }}
             </h2>
         </div>
 
         <div
-            class="flex w-full flex-col items-center gap-4 rounded-xl border border-border bg-card p-[17px]"
+            class="flex w-full flex-col items-center gap-4 rounded-xl border border-border bg-card p-4"
         >
-            <p class="text-sm leading-[21px] text-muted-foreground">
+            <p class="text-sm text-muted-foreground">
                 {{ $t('inbox.mentions.availability_description') }}
             </p>
             <ul class="flex w-full flex-wrap justify-center gap-y-4">
@@ -80,7 +80,7 @@ const connectNetwork = (network: InboxMentionNetwork): void => {
                     >
                         <PlatformLogo :platform="network.platform" :size="24" plain />
                     </button>
-                    <span class="text-base leading-6 font-medium text-foreground">{{
+                    <span class="text-sm font-medium text-foreground">{{
                         getPlatformLabel(network.platform)
                     }}</span>
                 </li>
