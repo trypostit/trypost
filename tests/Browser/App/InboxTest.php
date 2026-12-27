@@ -926,7 +926,7 @@ test('the channel deletes its own Threads reply from the inbox after confirming'
     waitFor($page, '@inbox-message-delete');
     $page->hover('@inbox-message-delete')->click('@inbox-message-delete');
     waitForOpen($page, '@confirm-delete-modal');
-    $page->assertSeeIn('@confirm-delete-modal', __('inbox.comment.delete_title'));
+    $page->assertSeeIn('@confirm-delete-modal', __('inbox.message.delete_title'));
     $page->click('@inbox-delete-reply-confirm');
     waitForGone($page, '@confirm-delete-modal');
     waitForGone($page, '@inbox-message-delete');

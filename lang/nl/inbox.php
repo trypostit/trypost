@@ -84,7 +84,7 @@ return [
         'no_comments_title' => 'Deze post heeft nog geen opmerkingen',
         'no_comments_description' => 'Zodra iemand erop reageert, verschijnen de opmerkingen hier.',
     ],
-    'comment' => [
+    'message' => [
         'card_label' => 'Reactie van :name',
         'see_more' => 'Meer tonen',
         'see_less' => 'Minder tonen',
@@ -115,7 +115,7 @@ return [
         'emoji' => 'Emoji toevoegen',
         'send' => 'Antwoord versturen',
     ],
-    'feed' => [
+    'list' => [
         'answered_recently' => '{1} Je hebt de afgelopen 7 dagen :count reactie beantwoord|[0,*] Je hebt de afgelopen 7 dagen :count reacties beantwoord',
         'caught_up_title' => 'Je bent helemaal bij! 🎉',
         'caught_up_description' => 'We laten het je weten zodra er nieuwe reacties zijn.',
@@ -133,14 +133,14 @@ return [
     'reconnect' => [
         'title' => 'Je hebt :name nog niet opnieuw gekoppeld',
         'description' => 'Koppel dit kanaal opnieuw om de reacties hier te zien en te beantwoorden.',
-        'description_messages' => 'Koppel dit kanaal opnieuw om de berichten hier te zien en te beantwoorden.',
+        'description_direct_messages' => 'Koppel dit kanaal opnieuw om de berichten hier te zien en te beantwoorden.',
         'member_description' => 'Een workspace-admin moet het kanaal opnieuw koppelen.',
         'reply' => 'Verbind :name opnieuw om hier te antwoorden.',
         'reply_member' => 'Om hier te antwoorden, moet een workspace-admin :name opnieuw verbinden.',
         'button' => 'Opnieuw koppelen',
-        'messages_title' => 'Je hebt TryPost nog geen toegang gegeven tot de berichten van :name',
-        'messages_description' => 'Om de berichten hier te zien en te beantwoorden, verbind je dit kanaal opnieuw en sta je toegang tot berichten toe.',
-        'bluesky_messages_description' => 'Om de berichten hier te zien en te beantwoorden, maak je een app-wachtwoord met „Toegang tot je privéberichten toestaan” aan en verbind je daarmee opnieuw.',
+        'message_access_title' => 'Je hebt TryPost nog geen toegang gegeven tot de berichten van :name',
+        'message_access_description' => 'Om de berichten hier te zien en te beantwoorden, verbind je dit kanaal opnieuw en sta je toegang tot berichten toe.',
+        'bluesky_message_access_description' => 'Om de berichten hier te zien en te beantwoorden, maak je een app-wachtwoord met „Toegang tot je privéberichten toestaan” aan en verbind je daarmee opnieuw.',
     ],
     'sync_error' => [
         'messages_unavailable_title' => ':name deelt de berichten niet met TryPost',

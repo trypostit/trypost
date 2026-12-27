@@ -84,7 +84,7 @@ return [
         'no_comments_title' => 'Ten post nie ma jeszcze komentarzy',
         'no_comments_description' => 'Gdy ktoś go skomentuje, komentarze pojawią się tutaj.',
     ],
-    'comment' => [
+    'message' => [
         'card_label' => 'Komentarz od: :name',
         'see_more' => 'Pokaż więcej',
         'see_less' => 'Pokaż mniej',
@@ -115,7 +115,7 @@ return [
         'emoji' => 'Dodaj emoji',
         'send' => 'Wyślij odpowiedź',
     ],
-    'feed' => [
+    'list' => [
         'answered_recently' => '{1} Odpowiedzi na komentarze z ostatnich 7 dni: :count|[0,*] Odpowiedzi na komentarze z ostatnich 7 dni: :count',
         'caught_up_title' => 'Wszystko ogarnięte! 🎉',
         'caught_up_description' => 'Damy znać, gdy pojawią się nowe komentarze.',
@@ -133,14 +133,14 @@ return [
     'reconnect' => [
         'title' => 'Kanał :name nie został jeszcze ponownie połączony',
         'description' => 'Aby widzieć komentarze i odpowiadać na nie tutaj, połącz ten kanał ponownie.',
-        'description_messages' => 'Aby widzieć wiadomości i odpowiadać na nie tutaj, połącz ten kanał ponownie.',
+        'description_direct_messages' => 'Aby widzieć wiadomości i odpowiadać na nie tutaj, połącz ten kanał ponownie.',
         'member_description' => "Może to zrobić admin workspace'u.",
         'reply' => 'Aby odpowiedzieć tutaj, połącz ponownie :name.',
         'reply_member' => 'Aby odpowiedzieć tutaj, admin workspace’u musi ponownie połączyć :name.',
         'button' => 'Połącz ponownie',
-        'messages_title' => 'TryPost nie ma jeszcze dostępu do wiadomości :name',
-        'messages_description' => 'Aby widzieć i odpowiadać na wiadomości tutaj, połącz ten kanał ponownie i zezwól na dostęp do wiadomości.',
-        'bluesky_messages_description' => 'Aby widzieć i odpowiadać na wiadomości tutaj, utwórz hasło aplikacji z włączoną opcją „Zezwól na dostęp do wiadomości prywatnych” i połącz się nim ponownie.',
+        'message_access_title' => 'TryPost nie ma jeszcze dostępu do wiadomości :name',
+        'message_access_description' => 'Aby widzieć i odpowiadać na wiadomości tutaj, połącz ten kanał ponownie i zezwól na dostęp do wiadomości.',
+        'bluesky_message_access_description' => 'Aby widzieć i odpowiadać na wiadomości tutaj, utwórz hasło aplikacji z włączoną opcją „Zezwól na dostęp do wiadomości prywatnych” i połącz się nim ponownie.',
     ],
     'sync_error' => [
         'messages_unavailable_title' => 'Kanał :name nie udostępnia wiadomości TryPost',

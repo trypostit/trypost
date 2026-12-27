@@ -84,7 +84,7 @@ return [
         'no_comments_title' => 'Inga kommentarer på inlägget än',
         'no_comments_description' => 'När någon kommenterar det visas kommentarerna här.',
     ],
-    'comment' => [
+    'message' => [
         'card_label' => 'Kommentar från :name',
         'see_more' => 'Visa mer',
         'see_less' => 'Visa mindre',
@@ -115,7 +115,7 @@ return [
         'emoji' => 'Lägg till emoji',
         'send' => 'Skicka svar',
     ],
-    'feed' => [
+    'list' => [
         'answered_recently' => '{1} Du har svarat på :count kommentar de senaste 7 dagarna|[0,*] Du har svarat på :count kommentarer de senaste 7 dagarna',
         'caught_up_title' => 'Du är helt i fas! 🎉',
         'caught_up_description' => 'Vi säger till när nya kommentarer dyker upp.',
@@ -133,14 +133,14 @@ return [
     'reconnect' => [
         'title' => 'Du har inte återanslutit :name än',
         'description' => 'Återanslut den här kanalen för att se och svara på dess kommentarer här.',
-        'description_messages' => 'Återanslut den här kanalen för att se och svara på dess meddelanden här.',
+        'description_direct_messages' => 'Återanslut den här kanalen för att se och svara på dess meddelanden här.',
         'member_description' => 'En administratör för arbetsytan behöver återansluta den.',
         'reply' => 'Anslut :name igen för att svara här.',
         'reply_member' => 'För att svara här behöver en workspace-admin ansluta :name igen.',
         'button' => 'Återanslut',
-        'messages_title' => 'Du har inte gett TryPost tillgång till meddelandena för :name än',
-        'messages_description' => 'Återanslut den här kanalen och tillåt åtkomst till meddelanden för att se och svara på dess meddelanden här.',
-        'bluesky_messages_description' => 'Skapa ett applösenord med ”Tillåt åtkomst till dina direktmeddelanden” påslaget och återanslut med det för att se och svara på dess meddelanden här.',
+        'message_access_title' => 'Du har inte gett TryPost tillgång till meddelandena för :name än',
+        'message_access_description' => 'Återanslut den här kanalen och tillåt åtkomst till meddelanden för att se och svara på dess meddelanden här.',
+        'bluesky_message_access_description' => 'Skapa ett applösenord med ”Tillåt åtkomst till dina direktmeddelanden” påslaget och återanslut med det för att se och svara på dess meddelanden här.',
     ],
     'sync_error' => [
         'messages_unavailable_title' => ':name delar inte sina meddelanden med TryPost',

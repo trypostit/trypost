@@ -84,7 +84,7 @@ return [
         'no_comments_title' => 'この投稿にはまだコメントがありません',
         'no_comments_description' => 'コメントが付くと、ここに表示されます。',
     ],
-    'comment' => [
+    'message' => [
         'card_label' => ':name のコメント',
         'see_more' => 'もっと見る',
         'see_less' => '閉じる',
@@ -115,7 +115,7 @@ return [
         'emoji' => '絵文字を追加',
         'send' => '返信を送信',
     ],
-    'feed' => [
+    'list' => [
         'answered_recently' => '{1} 過去7日間に:count件のコメントに返信しました|[0,*] 過去7日間に:count件のコメントに返信しました',
         'caught_up_title' => 'すべて対応済みです！🎉',
         'caught_up_description' => '新しいコメントが届いたらお知らせします。',
@@ -133,14 +133,14 @@ return [
     'reconnect' => [
         'title' => ':nameをまだ再接続していません',
         'description' => 'ここでコメントを確認して返信するには、このチャンネルを再接続してください。',
-        'description_messages' => 'ここでメッセージを確認して返信するには、このチャンネルを再接続してください。',
+        'description_direct_messages' => 'ここでメッセージを確認して返信するには、このチャンネルを再接続してください。',
         'member_description' => 'ワークスペースの管理者が再接続できます。',
         'reply' => 'ここで返信するには、:name を再接続してください。',
         'reply_member' => 'ここで返信するには、ワークスペースの管理者が :name を再接続する必要があります。',
         'button' => '再接続',
-        'messages_title' => ':nameのメッセージをTryPostが読めるようになっていません',
-        'messages_description' => 'ここでメッセージを確認して返信するには、このチャンネルを再接続し、メッセージへのアクセスを許可してください。',
-        'bluesky_messages_description' => 'ここでメッセージを確認して返信するには、「ダイレクトメッセージへのアクセスを許可」をオンにしたアプリパスワードを作成し、それで再接続してください。',
+        'message_access_title' => ':nameのメッセージをTryPostが読めるようになっていません',
+        'message_access_description' => 'ここでメッセージを確認して返信するには、このチャンネルを再接続し、メッセージへのアクセスを許可してください。',
+        'bluesky_message_access_description' => 'ここでメッセージを確認して返信するには、「ダイレクトメッセージへのアクセスを許可」をオンにしたアプリパスワードを作成し、それで再接続してください。',
     ],
     'sync_error' => [
         'messages_unavailable_title' => ':nameのメッセージがTryPostに共有されていません',

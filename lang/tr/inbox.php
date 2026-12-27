@@ -84,7 +84,7 @@ return [
         'no_comments_title' => 'Bu gönderide henüz yorum yok',
         'no_comments_description' => 'Biri yorum yaptığında yorumlar burada görünür.',
     ],
-    'comment' => [
+    'message' => [
         'card_label' => ':name yorumu',
         'see_more' => 'Devamını gör',
         'see_less' => 'Daha az göster',
@@ -115,7 +115,7 @@ return [
         'emoji' => 'Emoji ekle',
         'send' => 'Yanıtı gönder',
     ],
-    'feed' => [
+    'list' => [
         'answered_recently' => '{1} Son 7 günde :count yorumu yanıtladın|[0,*] Son 7 günde :count yorumu yanıtladın',
         'caught_up_title' => 'Her şey yolunda! 🎉',
         'caught_up_description' => 'Yeni yorumlar geldiğinde sana haber vereceğiz.',
@@ -133,14 +133,14 @@ return [
     'reconnect' => [
         'title' => ':name kanalını henüz yeniden bağlamadın',
         'description' => 'Yorumlarını burada görüp yanıtlamak için bu kanalı yeniden bağla.',
-        'description_messages' => 'Mesajlarını burada görüp yanıtlamak için bu kanalı yeniden bağla.',
+        'description_direct_messages' => 'Mesajlarını burada görüp yanıtlamak için bu kanalı yeniden bağla.',
         'member_description' => 'Bunu bir çalışma alanı yöneticisi yapabilir.',
         'reply' => 'Burada yanıtlamak için :name kanalını yeniden bağla.',
         'reply_member' => 'Burada yanıtlamak için bir çalışma alanı yöneticisinin :name kanalını yeniden bağlaması gerekiyor.',
         'button' => 'Yeniden bağla',
-        'messages_title' => "TryPost'un :name mesajlarını okumasına henüz izin vermedin",
-        'messages_description' => 'Mesajlarını burada görüp yanıtlamak için bu kanalı yeniden bağla ve mesajlara erişime izin ver.',
-        'bluesky_messages_description' => 'Mesajlarını burada görüp yanıtlamak için “Doğrudan mesajlarına erişime izin ver” açık bir uygulama şifresi oluştur ve onunla yeniden bağlan.',
+        'message_access_title' => "TryPost'un :name mesajlarını okumasına henüz izin vermedin",
+        'message_access_description' => 'Mesajlarını burada görüp yanıtlamak için bu kanalı yeniden bağla ve mesajlara erişime izin ver.',
+        'bluesky_message_access_description' => 'Mesajlarını burada görüp yanıtlamak için “Doğrudan mesajlarına erişime izin ver” açık bir uygulama şifresi oluştur ve onunla yeniden bağlan.',
     ],
     'sync_error' => [
         'messages_unavailable_title' => ':name mesajlarını TryPost ile paylaşmıyor',

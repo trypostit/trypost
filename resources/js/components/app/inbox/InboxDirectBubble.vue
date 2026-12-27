@@ -440,7 +440,7 @@ const retryMessage = (): void => {
                         >
                             <IconExternalLink class="size-3.5 shrink-0" />
                             {{
-                                $t('inbox.comment.open_on', {
+                                $t('inbox.message.open_on', {
                                     network: getPlatformLabel(platformValue),
                                 })
                             }}
@@ -552,7 +552,7 @@ const retryMessage = (): void => {
                 <IconLoader
                     v-if="isSending"
                     class="size-3.5 animate-spin"
-                    :aria-label="$t('inbox.comment.sending')"
+                    :aria-label="$t('inbox.message.sending')"
                     data-testid="inbox-direct-message-sending"
                 />
                 <time
@@ -582,7 +582,7 @@ const retryMessage = (): void => {
                     data-testid="inbox-direct-message-retry"
                     @click="retryMessage"
                 >
-                    {{ $t('inbox.comment.try_again') }}
+                    {{ $t('inbox.message.try_again') }}
                 </Button>
             </div>
         </div>

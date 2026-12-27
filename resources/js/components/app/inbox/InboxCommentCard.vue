@@ -210,7 +210,7 @@ const cardTabindex = computed((): number | undefined => {
 const cardLabel = (
     translate: (key: string, replacements?: Record<string, string>) => string,
 ): string =>
-    translate('inbox.comment.card_label', {
+    translate('inbox.message.card_label', {
         name: inboxAuthorName(props.thread.root, props.platform),
     });
 
@@ -220,18 +220,18 @@ const resolvedAttribute = computed((): string => String(isResolved.value));
 
 const resolveTooltipKey = computed((): string => {
     if (isResolved.value) {
-        return 'inbox.comment.unresolve';
+        return 'inbox.message.unresolve';
     }
 
-    return 'inbox.comment.resolve';
+    return 'inbox.message.resolve';
 });
 
 const resolveButtonKey = computed((): string => {
     if (isResolved.value) {
-        return 'inbox.comment.resolved';
+        return 'inbox.message.resolved';
     }
 
-    return 'inbox.comment.resolve';
+    return 'inbox.message.resolve';
 });
 
 const connectsToNext = (index: number): boolean =>
@@ -444,7 +444,7 @@ const moveReplyTarget = (direction: -1 | 1): void => {
                     data-testid="inbox-comment-view"
                 >
                     <IconExternalLink class="size-4" />
-                    {{ $t(`inbox.comment.view.${kindKey}`) }}
+                    {{ $t(`inbox.message.view.${kindKey}`) }}
                 </Button>
                 <DropdownMenu v-if="hasMenu">
                     <DropdownMenuTrigger as-child>
@@ -468,7 +468,7 @@ const moveReplyTarget = (direction: -1 | 1): void => {
                             @select="copyLink"
                         >
                             <IconLink class="size-4" />
-                            {{ $t('inbox.comment.copy_link') }}
+                            {{ $t('inbox.message.copy_link') }}
                         </DropdownMenuItem>
                         <DropdownMenuItem
                             v-if="canRetryFailedReply"
@@ -476,7 +476,7 @@ const moveReplyTarget = (direction: -1 | 1): void => {
                             @select="retryFailedReply"
                         >
                             <IconRefresh class="size-4" />
-                            {{ $t('inbox.comment.try_again') }}
+                            {{ $t('inbox.message.try_again') }}
                         </DropdownMenuItem>
                     </DropdownMenuContent>
                 </DropdownMenu>
@@ -484,13 +484,13 @@ const moveReplyTarget = (direction: -1 | 1): void => {
         </article>
         <ConfirmDeleteModal
             ref="deleteModal"
-            :title="$t('inbox.comment.delete_title')"
+            :title="$t('inbox.message.delete_title')"
             :description="
-                $t('inbox.comment.delete_description', {
+                $t('inbox.message.delete_description', {
                     network: networkLabel,
                 })
             "
-            :action="$t('inbox.comment.delete_action')"
+            :action="$t('inbox.message.delete_action')"
             :cancel="$t('common.cancel')"
             action-test-id="inbox-delete-reply-confirm"
         />

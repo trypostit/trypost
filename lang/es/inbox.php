@@ -84,7 +84,7 @@ return [
         'no_comments_title' => 'Este post aún no tiene comentarios',
         'no_comments_description' => 'Cuando alguien comente, los comentarios aparecen aquí.',
     ],
-    'comment' => [
+    'message' => [
         'card_label' => 'Comentario de :name',
         'see_more' => 'Ver más',
         'see_less' => 'Ver menos',
@@ -115,7 +115,7 @@ return [
         'emoji' => 'Añadir emoji',
         'send' => 'Enviar respuesta',
     ],
-    'feed' => [
+    'list' => [
         'answered_recently' => '{1} Respondiste :count comentario en los últimos 7 días|[0,*] Respondiste :count comentarios en los últimos 7 días',
         'caught_up_title' => '¡Estás al día! 🎉',
         'caught_up_description' => 'Te avisaremos cuando lleguen comentarios nuevos.',
@@ -133,14 +133,14 @@ return [
     'reconnect' => [
         'title' => 'Todavía no has reconectado :name',
         'description' => 'Para ver y responder sus comentarios aquí, vuelve a conectar este canal.',
-        'description_messages' => 'Para ver y responder sus mensajes aquí, vuelve a conectar este canal.',
+        'description_direct_messages' => 'Para ver y responder sus mensajes aquí, vuelve a conectar este canal.',
         'member_description' => 'Un admin del workspace tiene que reconectarlo.',
         'reply' => 'Para responder aquí, vuelve a conectar :name.',
         'reply_member' => 'Para responder aquí, un admin del workspace tiene que volver a conectar :name.',
         'button' => 'Reconectar',
-        'messages_title' => 'Aún no has dejado que TryPost lea los mensajes de :name',
-        'messages_description' => 'Para ver y responder sus mensajes aquí, vuelve a conectar este canal y permite el acceso a los mensajes.',
-        'bluesky_messages_description' => 'Para ver y responder sus mensajes aquí, crea una contraseña de aplicación con “Permitir acceso a tus mensajes directos” activado y vuelve a conectar con ella.',
+        'message_access_title' => 'Aún no has dejado que TryPost lea los mensajes de :name',
+        'message_access_description' => 'Para ver y responder sus mensajes aquí, vuelve a conectar este canal y permite el acceso a los mensajes.',
+        'bluesky_message_access_description' => 'Para ver y responder sus mensajes aquí, crea una contraseña de aplicación con “Permitir acceso a tus mensajes directos” activado y vuelve a conectar con ella.',
     ],
     'sync_error' => [
         'messages_unavailable_title' => ':name no comparte sus mensajes con TryPost',

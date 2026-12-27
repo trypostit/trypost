@@ -94,18 +94,18 @@ const caughtUpDescriptionKey = computed((): string => {
     }
 
     if (props.mode === 'reviews') {
-        return 'inbox.feed.caught_up_description_reviews';
+        return 'inbox.list.caught_up_description_reviews';
     }
 
-    return 'inbox.feed.caught_up_description';
+    return 'inbox.list.caught_up_description';
 });
 
 const repliedRecentlyKey = computed((): string => {
     if (props.mode === 'reviews') {
-        return 'inbox.feed.answered_recently_reviews';
+        return 'inbox.list.answered_recently_reviews';
     }
 
-    return 'inbox.feed.answered_recently';
+    return 'inbox.list.answered_recently';
 });
 </script>
 
@@ -117,7 +117,7 @@ const repliedRecentlyKey = computed((): string => {
         <EmptyState
             v-if="isCaughtUp"
             :icon="IconCircleCheck"
-            :title="$t('inbox.feed.caught_up_title')"
+            :title="$t('inbox.list.caught_up_title')"
             :description="$t(caughtUpDescriptionKey)"
             class="flex-none p-6"
             data-testid="inbox-caught-up"

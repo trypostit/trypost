@@ -161,10 +161,10 @@ const resolveLabelKey = computed((): string => {
 
 const resolveButtonKey = computed((): string => {
     if (isResolved.value) {
-        return 'inbox.comment.resolved';
+        return 'inbox.message.resolved';
     }
 
-    return 'inbox.comment.resolve';
+    return 'inbox.message.resolve';
 });
 
 const resolvedAttribute = computed((): string => String(isResolved.value));
@@ -434,7 +434,7 @@ onMounted(scrollToBottom);
                 <InboxTooltip
                     v-if="subjectUrl"
                     :label="
-                        $t('inbox.comment.open_on', { network: networkLabel })
+                        $t('inbox.message.open_on', { network: networkLabel })
                     "
                 >
                     <Button
@@ -445,7 +445,7 @@ onMounted(scrollToBottom);
                         variant="outline"
                         class="max-md:size-9 max-md:px-0"
                         :aria-label="
-                            $t('inbox.comment.open_on', {
+                            $t('inbox.message.open_on', {
                                 network: networkLabel,
                             })
                         "
@@ -453,7 +453,7 @@ onMounted(scrollToBottom);
                     >
                         <IconExternalLink class="size-4" />
                         <span class="max-md:sr-only">{{
-                            $t('inbox.comment.open_on', {
+                            $t('inbox.message.open_on', {
                                 network: networkLabel,
                             })
                         }}</span>

@@ -84,7 +84,7 @@ return [
         'no_comments_title' => 'No comments on this post yet',
         'no_comments_description' => 'When people comment on it, their comments show up here.',
     ],
-    'comment' => [
+    'message' => [
         'card_label' => 'Comment from :name',
         'see_more' => 'See more',
         'see_less' => 'See less',
@@ -115,7 +115,7 @@ return [
         'emoji' => 'Add emoji',
         'send' => 'Send reply',
     ],
-    'feed' => [
+    'list' => [
         'answered_recently' => "{1} You've replied to :count comment within the last 7 days|[0,*] You've replied to :count comments within the last 7 days",
         'caught_up_title' => "You're all caught up! 🎉",
         'caught_up_description' => "We'll let you know when new comments appear.",
@@ -133,14 +133,14 @@ return [
     'reconnect' => [
         'title' => 'You haven\'t reconnected :name yet',
         'description' => 'To see and reply to its comments here, reconnect this channel.',
-        'description_messages' => 'To see and reply to its messages here, reconnect this channel.',
+        'description_direct_messages' => 'To see and reply to its messages here, reconnect this channel.',
         'member_description' => 'A workspace admin needs to reconnect it.',
         'reply' => 'To reply here, reconnect :name.',
         'reply_member' => 'To reply here, a workspace admin needs to reconnect :name.',
         'button' => 'Reconnect',
-        'messages_title' => "You haven't let TryPost read :name's messages yet",
-        'messages_description' => 'To see and answer its messages here, reconnect this channel and allow access to messages.',
-        'bluesky_messages_description' => 'To see and answer its messages here, create an app password with “Allow access to your direct messages” turned on, then reconnect with it.',
+        'message_access_title' => "You haven't let TryPost read :name's messages yet",
+        'message_access_description' => 'To see and answer its messages here, reconnect this channel and allow access to messages.',
+        'bluesky_message_access_description' => 'To see and answer its messages here, create an app password with “Allow access to your direct messages” turned on, then reconnect with it.',
     ],
     'sync_error' => [
         'messages_unavailable_title' => ':name isn\'t sharing its messages with TryPost',

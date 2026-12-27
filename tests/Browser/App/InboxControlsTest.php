@@ -44,7 +44,7 @@ test('view comment opens the comment on its network in a new tab', function (int
     waitForState($page, '@inbox-comment-view', inViewport());
     $page->assertAttribute('@inbox-comment-view', 'href', $this->comment->platform_url)
         ->assertAttribute('@inbox-comment-view', 'target', '_blank')
-        ->assertSeeIn('@inbox-comment-view', __('inbox.comment.view.comment'));
+        ->assertSeeIn('@inbox-comment-view', __('inbox.message.view.comment'));
     $page->click('@inbox-comment-view');
     $page->assertPathIs(route('app.inbox.index', absolute: false))
         ->assertNoJavaScriptErrors();
@@ -59,10 +59,10 @@ test('see more opens a long comment and see less closes it', function () {
     waitForState($page, '@inbox-message-body', 'element.scrollHeight > element.clientHeight + 1');
     $page->click('@inbox-message-see-more');
     waitForState($page, '@inbox-message-body', 'element.scrollHeight <= element.clientHeight + 1');
-    $page->assertSeeIn('@inbox-message-see-more', __('inbox.comment.see_less'));
+    $page->assertSeeIn('@inbox-message-see-more', __('inbox.message.see_less'));
     $page->click('@inbox-message-see-more');
     waitForState($page, '@inbox-message-body', 'element.scrollHeight > element.clientHeight + 1');
-    $page->assertSeeIn('@inbox-message-see-more', __('inbox.comment.see_more'))->assertNoJavaScriptErrors();
+    $page->assertSeeIn('@inbox-message-see-more', __('inbox.message.see_more'))->assertNoJavaScriptErrors();
 });
 
 test('the sort menu changes the date range and resets every filter', function () {

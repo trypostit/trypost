@@ -84,7 +84,7 @@ return [
         'no_comments_title' => 'Este post ainda não tem comentários',
         'no_comments_description' => 'Quando alguém comentar, os comentários aparecem aqui.',
     ],
-    'comment' => [
+    'message' => [
         'card_label' => 'Comentário de :name',
         'see_more' => 'Ver mais',
         'see_less' => 'Ver menos',
@@ -115,7 +115,7 @@ return [
         'emoji' => 'Adicionar emoji',
         'send' => 'Enviar resposta',
     ],
-    'feed' => [
+    'list' => [
         'answered_recently' => '{1} Você respondeu a :count comentário nos últimos 7 dias|[0,*] Você respondeu a :count comentários nos últimos 7 dias',
         'caught_up_title' => 'Tudo em dia! 🎉',
         'caught_up_description' => 'Avisamos você quando chegarem novos comentários.',
@@ -133,14 +133,14 @@ return [
     'reconnect' => [
         'title' => 'Você ainda não reconectou :name',
         'description' => 'Para ver e responder os comentários aqui, reconecte este canal.',
-        'description_messages' => 'Para ver e responder as mensagens aqui, reconecte este canal.',
+        'description_direct_messages' => 'Para ver e responder as mensagens aqui, reconecte este canal.',
         'member_description' => 'Um admin do workspace precisa reconectá-lo.',
         'reply' => 'Para responder aqui, reconecte :name.',
         'reply_member' => 'Para responder aqui, um admin do workspace precisa reconectar :name.',
         'button' => 'Reconectar',
-        'messages_title' => 'Você ainda não deixou o TryPost ler as mensagens de :name',
-        'messages_description' => 'Para ver e responder as mensagens aqui, reconecte este canal e permita o acesso às mensagens.',
-        'bluesky_messages_description' => 'Para ver e responder as mensagens aqui, crie uma senha de app com “Permitir acesso às suas mensagens diretas” ativado e reconecte com ela.',
+        'message_access_title' => 'Você ainda não deixou o TryPost ler as mensagens de :name',
+        'message_access_description' => 'Para ver e responder as mensagens aqui, reconecte este canal e permita o acesso às mensagens.',
+        'bluesky_message_access_description' => 'Para ver e responder as mensagens aqui, crie uma senha de app com “Permitir acesso às suas mensagens diretas” ativado e reconecte com ela.',
     ],
     'sync_error' => [
         'messages_unavailable_title' => ':name não está compartilhando as mensagens com o TryPost',

@@ -20,15 +20,15 @@ const channelName = computed(() => inboxChannelName(props.channel));
 
 const messagesDescriptionKey = computed((): string => {
     if (props.channel.platform === Platform.Bluesky) {
-        return 'inbox.reconnect.bluesky_messages_description';
+        return 'inbox.reconnect.bluesky_message_access_description';
     }
 
-    return 'inbox.reconnect.messages_description';
+    return 'inbox.reconnect.message_access_description';
 });
 
 const titleKey = computed((): string => {
     if (props.reason === 'message_access') {
-        return 'inbox.reconnect.messages_title';
+        return 'inbox.reconnect.message_access_title';
     }
 
     if (props.reason === 'mentions') {
@@ -49,7 +49,7 @@ const descriptionKey = computed((): string => {
     }
 
     if (props.reason === 'messages') {
-        return 'inbox.reconnect.description_messages';
+        return 'inbox.reconnect.description_direct_messages';
     }
 
     return 'inbox.reconnect.description';

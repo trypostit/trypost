@@ -166,10 +166,10 @@ const showsSeeMore = computed((): boolean => {
 
 const seeMoreKey = computed((): string => {
     if (isExpanded.value) {
-        return 'inbox.comment.see_less';
+        return 'inbox.message.see_less';
     }
 
-    return 'inbox.comment.see_more';
+    return 'inbox.message.see_more';
 });
 
 type Translate = (key: string, replacements?: Record<string, string>) => string;
@@ -191,7 +191,7 @@ const failureReason = (translate: Translate): string => {
         return props.message.delivery_error;
     }
 
-    return translate('inbox.comment.failed', { network: networkLabel.value });
+    return translate('inbox.message.failed', { network: networkLabel.value });
 };
 
 const measureClamp = async (): Promise<void> => {
@@ -294,19 +294,19 @@ const deleteReply = (): void => {
                     data-testid="inbox-message-origin"
                     :data-origin="message.origin"
                     >·
-                    {{ $t('inbox.comment.sent_via', { via: sentVia }) }}</span
+                    {{ $t('inbox.message.sent_via', { via: sentVia }) }}</span
                 >
                 <InboxTooltip
                     v-if="message.hidden_at"
                     :label="
-                        $t('inbox.comment.hidden', { network: networkLabel })
+                        $t('inbox.message.hidden', { network: networkLabel })
                     "
                 >
                     <span
                         class="inline-flex shrink-0 text-muted-foreground"
                         tabindex="0"
                         :aria-label="
-                            $t('inbox.comment.hidden', {
+                            $t('inbox.message.hidden', {
                                 network: networkLabel,
                             })
                         "
@@ -322,7 +322,7 @@ const deleteReply = (): void => {
                 <IconLoader
                     v-if="isSending"
                     class="size-3.5 shrink-0 animate-spin text-muted-foreground"
-                    :aria-label="$t('inbox.comment.sending')"
+                    :aria-label="$t('inbox.message.sending')"
                     data-testid="inbox-message-sending"
                 />
                 <span
@@ -332,14 +332,14 @@ const deleteReply = (): void => {
                 >
                     <InboxTooltip
                         v-if="platformUrl"
-                        :label="$t('inbox.comment.view.comment')"
+                        :label="$t('inbox.message.view.comment')"
                     >
                         <a
                             :href="platformUrl"
                             target="_blank"
                             rel="noopener noreferrer"
                             class="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-control hover:bg-accent hover:text-foreground"
-                            :aria-label="$t('inbox.comment.view.comment')"
+                            :aria-label="$t('inbox.message.view.comment')"
                             data-testid="inbox-message-open"
                             @click.stop
                         >
@@ -348,12 +348,12 @@ const deleteReply = (): void => {
                     </InboxTooltip>
                     <InboxTooltip
                         v-if="platformUrl"
-                        :label="$t('inbox.comment.copy_link')"
+                        :label="$t('inbox.message.copy_link')"
                     >
                         <button
                             type="button"
                             class="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-control hover:bg-accent hover:text-foreground"
-                            :aria-label="$t('inbox.comment.copy_link')"
+                            :aria-label="$t('inbox.message.copy_link')"
                             data-testid="inbox-message-copy-link"
                             :data-copied="copiedAttribute"
                             @click.stop="copyLink"
@@ -364,12 +364,12 @@ const deleteReply = (): void => {
                     </InboxTooltip>
                     <InboxTooltip
                         v-if="canDelete"
-                        :label="$t('inbox.comment.delete')"
+                        :label="$t('inbox.message.delete')"
                     >
                         <button
                             type="button"
                             class="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-control hover:bg-accent hover:text-destructive"
-                            :aria-label="$t('inbox.comment.delete')"
+                            :aria-label="$t('inbox.message.delete')"
                             data-testid="inbox-message-delete"
                             @click.stop="deleteReply"
                         >
@@ -426,7 +426,7 @@ const deleteReply = (): void => {
                     data-testid="inbox-message-retry"
                     @click.stop="retryReply"
                 >
-                    {{ $t('inbox.comment.try_again') }}
+                    {{ $t('inbox.message.try_again') }}
                 </Button>
             </div>
         </div>

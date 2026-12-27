@@ -84,7 +84,7 @@ return [
         'no_comments_title' => 'Dieser Post hat noch keine Kommentare',
         'no_comments_description' => 'Sobald jemand ihn kommentiert, erscheinen die Kommentare hier.',
     ],
-    'comment' => [
+    'message' => [
         'card_label' => 'Kommentar von :name',
         'see_more' => 'Mehr anzeigen',
         'see_less' => 'Weniger anzeigen',
@@ -115,7 +115,7 @@ return [
         'emoji' => 'Emoji hinzufügen',
         'send' => 'Antwort senden',
     ],
-    'feed' => [
+    'list' => [
         'answered_recently' => '{1} Du hast in den letzten 7 Tagen :count Kommentar beantwortet|[0,*] Du hast in den letzten 7 Tagen :count Kommentare beantwortet',
         'caught_up_title' => 'Alles erledigt! 🎉',
         'caught_up_description' => 'Wir sagen dir Bescheid, sobald neue Kommentare eingehen.',
@@ -133,14 +133,14 @@ return [
     'reconnect' => [
         'title' => 'Du hast :name noch nicht neu verbunden',
         'description' => 'Um seine Kommentare hier zu sehen und zu beantworten, verbinde diesen Kanal neu.',
-        'description_messages' => 'Um seine Nachrichten hier zu sehen und zu beantworten, verbinde diesen Kanal neu.',
+        'description_direct_messages' => 'Um seine Nachrichten hier zu sehen und zu beantworten, verbinde diesen Kanal neu.',
         'member_description' => 'Ein Workspace-Admin muss den Kanal erneut verbinden.',
         'reply' => 'Um hier zu antworten, verbinde :name erneut.',
         'reply_member' => 'Um hier zu antworten, muss ein Workspace-Admin :name erneut verbinden.',
         'button' => 'Erneut verbinden',
-        'messages_title' => 'Du hast TryPost noch nicht erlaubt, die Nachrichten von :name zu lesen',
-        'messages_description' => 'Um seine Nachrichten hier zu sehen und zu beantworten, verbinde diesen Kanal neu und erlaube den Zugriff auf Nachrichten.',
-        'bluesky_messages_description' => 'Um seine Nachrichten hier zu sehen und zu beantworten, erstelle ein App-Passwort mit aktiviertem „Zugriff auf deine Direktnachrichten erlauben“ und verbinde dich damit neu.',
+        'message_access_title' => 'Du hast TryPost noch nicht erlaubt, die Nachrichten von :name zu lesen',
+        'message_access_description' => 'Um seine Nachrichten hier zu sehen und zu beantworten, verbinde diesen Kanal neu und erlaube den Zugriff auf Nachrichten.',
+        'bluesky_message_access_description' => 'Um seine Nachrichten hier zu sehen und zu beantworten, erstelle ein App-Passwort mit aktiviertem „Zugriff auf deine Direktnachrichten erlauben“ und verbinde dich damit neu.',
     ],
     'sync_error' => [
         'messages_unavailable_title' => ':name teilt seine Nachrichten nicht mit TryPost',

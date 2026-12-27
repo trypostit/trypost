@@ -33,15 +33,15 @@ test('the resolve button in the card footer resolves the comment and undoes it',
     $page = visit(route('app.inbox.index'))->resize($width, 900);
 
     waitForState($page, '@inbox-resolve', inViewport());
-    $page->assertSeeIn('@inbox-resolve', __('inbox.comment.resolve'))->click('@inbox-resolve');
+    $page->assertSeeIn('@inbox-resolve', __('inbox.message.resolve'))->click('@inbox-resolve');
     waitForState($page, '@inbox-resolve', "element.dataset.resolved === 'true' && !element.disabled");
     waitForState($page, '@inbox-resolve', inViewport());
-    $page->assertSeeIn('@inbox-resolve', __('inbox.comment.resolved'));
+    $page->assertSeeIn('@inbox-resolve', __('inbox.message.resolved'));
     expect($this->comment->fresh()->resolved_at)->not->toBeNull();
 
     $page->click('@inbox-resolve');
     waitForState($page, '@inbox-resolve', "element.dataset.resolved === 'false' && !element.disabled");
-    $page->assertSeeIn('@inbox-resolve', __('inbox.comment.resolve'))->assertNoJavaScriptErrors();
+    $page->assertSeeIn('@inbox-resolve', __('inbox.message.resolve'))->assertNoJavaScriptErrors();
     expect($this->comment->fresh()->resolved_at)->toBeNull();
 })->with(['desktop' => 1280, 'mobile' => 390]);
 
@@ -245,7 +245,7 @@ test('a comment the channel hid on the network shows the hidden icon with what i
 
     waitForState($page, '@inbox-message-hidden', inViewport());
     $page->hover('@inbox-message-hidden');
-    waitForText($page, '[role="tooltip"]', __('inbox.comment.hidden', ['network' => $this->conversation->socialAccount->platform->label()]));
+    waitForText($page, '[role="tooltip"]', __('inbox.message.hidden', ['network' => $this->conversation->socialAccount->platform->label()]));
     $page->assertNoJavaScriptErrors();
 });
 

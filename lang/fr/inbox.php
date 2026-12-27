@@ -84,7 +84,7 @@ return [
         'no_comments_title' => 'Ce post n’a pas encore de commentaire',
         'no_comments_description' => 'Dès qu’on le commente, les commentaires s’affichent ici.',
     ],
-    'comment' => [
+    'message' => [
         'card_label' => 'Commentaire de :name',
         'see_more' => 'Voir plus',
         'see_less' => 'Voir moins',
@@ -115,7 +115,7 @@ return [
         'emoji' => 'Ajouter un emoji',
         'send' => 'Envoyer la réponse',
     ],
-    'feed' => [
+    'list' => [
         'answered_recently' => '{1} Tu as répondu à :count commentaire ces 7 derniers jours|[0,*] Tu as répondu à :count commentaires ces 7 derniers jours',
         'caught_up_title' => 'Tu es à jour ! 🎉',
         'caught_up_description' => 'On te prévient dès que de nouveaux commentaires arrivent.',
@@ -133,14 +133,14 @@ return [
     'reconnect' => [
         'title' => 'Tu n’as pas encore reconnecté :name',
         'description' => 'Pour voir et répondre à ses commentaires ici, reconnecte cette chaîne.',
-        'description_messages' => 'Pour voir et répondre à ses messages ici, reconnecte cette chaîne.',
+        'description_direct_messages' => 'Pour voir et répondre à ses messages ici, reconnecte cette chaîne.',
         'member_description' => 'Un admin du workspace doit le reconnecter.',
         'reply' => 'Pour répondre ici, reconnecte :name.',
         'reply_member' => 'Pour répondre ici, un admin du workspace doit reconnecter :name.',
         'button' => 'Reconnecter',
-        'messages_title' => "Tu n'as pas encore autorisé TryPost à lire les messages de :name",
-        'messages_description' => 'Pour voir et répondre à ses messages ici, reconnecte cette chaîne et autorise l’accès aux messages.',
-        'bluesky_messages_description' => 'Pour voir et répondre à ses messages ici, crée un mot de passe d’application avec « Autoriser l’accès à vos messages privés » activé, puis reconnecte-toi avec.',
+        'message_access_title' => "Tu n'as pas encore autorisé TryPost à lire les messages de :name",
+        'message_access_description' => 'Pour voir et répondre à ses messages ici, reconnecte cette chaîne et autorise l’accès aux messages.',
+        'bluesky_message_access_description' => 'Pour voir et répondre à ses messages ici, crée un mot de passe d’application avec « Autoriser l’accès à vos messages privés » activé, puis reconnecte-toi avec.',
     ],
     'sync_error' => [
         'messages_unavailable_title' => ':name ne partage pas ses messages avec TryPost',

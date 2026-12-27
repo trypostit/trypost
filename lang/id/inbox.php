@@ -84,7 +84,7 @@ return [
         'no_comments_title' => 'Belum ada komentar di postingan ini',
         'no_comments_description' => 'Saat ada yang berkomentar, komentarnya muncul di sini.',
     ],
-    'comment' => [
+    'message' => [
         'card_label' => 'Komentar dari :name',
         'see_more' => 'Selengkapnya',
         'see_less' => 'Ciutkan',
@@ -115,7 +115,7 @@ return [
         'emoji' => 'Tambah emoji',
         'send' => 'Kirim balasan',
     ],
-    'feed' => [
+    'list' => [
         'answered_recently' => '{1} Kamu sudah membalas :count komentar dalam 7 hari terakhir|[0,*] Kamu sudah membalas :count komentar dalam 7 hari terakhir',
         'caught_up_title' => 'Semua sudah kamu balas! 🎉',
         'caught_up_description' => 'Kami akan memberi tahu kamu saat ada komentar baru.',
@@ -133,14 +133,14 @@ return [
     'reconnect' => [
         'title' => 'Kamu belum menghubungkan ulang :name',
         'description' => 'Untuk melihat dan membalas komentarnya di sini, hubungkan ulang channel ini.',
-        'description_messages' => 'Untuk melihat dan membalas pesannya di sini, hubungkan ulang channel ini.',
+        'description_direct_messages' => 'Untuk melihat dan membalas pesannya di sini, hubungkan ulang channel ini.',
         'member_description' => 'Admin workspace perlu menghubungkannya ulang.',
         'reply' => 'Untuk membalas di sini, hubungkan ulang :name.',
         'reply_member' => 'Untuk membalas di sini, admin workspace perlu menghubungkan ulang :name.',
         'button' => 'Hubungkan ulang',
-        'messages_title' => 'Kamu belum mengizinkan TryPost membaca pesan :name',
-        'messages_description' => 'Untuk melihat dan membalas pesannya di sini, hubungkan ulang channel ini dan izinkan akses ke pesan.',
-        'bluesky_messages_description' => 'Untuk melihat dan membalas pesannya di sini, buat app password dengan “Allow access to your direct messages” aktif, lalu hubungkan ulang dengan app password itu.',
+        'message_access_title' => 'Kamu belum mengizinkan TryPost membaca pesan :name',
+        'message_access_description' => 'Untuk melihat dan membalas pesannya di sini, hubungkan ulang channel ini dan izinkan akses ke pesan.',
+        'bluesky_message_access_description' => 'Untuk melihat dan membalas pesannya di sini, buat app password dengan “Allow access to your direct messages” aktif, lalu hubungkan ulang dengan app password itu.',
     ],
     'sync_error' => [
         'messages_unavailable_title' => ':name tidak membagikan pesannya ke TryPost',

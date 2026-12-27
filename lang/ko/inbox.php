@@ -84,7 +84,7 @@ return [
         'no_comments_title' => '이 게시물에는 아직 댓글이 없어요',
         'no_comments_description' => '누군가 댓글을 달면 여기에 표시돼요.',
     ],
-    'comment' => [
+    'message' => [
         'card_label' => ':name 님의 댓글',
         'see_more' => '더 보기',
         'see_less' => '접기',
@@ -115,7 +115,7 @@ return [
         'emoji' => '이모지 추가',
         'send' => '답글 보내기',
     ],
-    'feed' => [
+    'list' => [
         'answered_recently' => '{1} 최근 7일 동안 댓글 :count개에 답변했습니다|[0,*] 최근 7일 동안 댓글 :count개에 답변했습니다',
         'caught_up_title' => '모두 확인했어요! 🎉',
         'caught_up_description' => '새 댓글이 오면 알려 드릴게요.',
@@ -133,14 +133,14 @@ return [
     'reconnect' => [
         'title' => '아직 :name을(를) 다시 연결하지 않았습니다',
         'description' => '여기에서 댓글을 보고 답글을 달려면 이 채널을 다시 연결하세요.',
-        'description_messages' => '여기에서 메시지를 보고 답장하려면 이 채널을 다시 연결하세요.',
+        'description_direct_messages' => '여기에서 메시지를 보고 답장하려면 이 채널을 다시 연결하세요.',
         'member_description' => '워크스페이스 관리자가 재연결할 수 있습니다.',
         'reply' => ':name을(를) 다시 연결하면 여기서 답글을 달 수 있어요.',
         'reply_member' => '여기서 답글을 달려면 워크스페이스 관리자가 :name을(를) 다시 연결해야 해요.',
         'button' => '재연결',
-        'messages_title' => '아직 TryPost가 :name의 메시지를 읽을 수 없습니다',
-        'messages_description' => '여기에서 메시지를 보고 답장하려면 이 채널을 다시 연결하고 메시지 접근을 허용하세요.',
-        'bluesky_messages_description' => '여기에서 메시지를 보고 답장하려면 ‘다이렉트 메시지 접근 허용’을 켠 앱 비밀번호를 만들고 그 비밀번호로 다시 연결하세요.',
+        'message_access_title' => '아직 TryPost가 :name의 메시지를 읽을 수 없습니다',
+        'message_access_description' => '여기에서 메시지를 보고 답장하려면 이 채널을 다시 연결하고 메시지 접근을 허용하세요.',
+        'bluesky_message_access_description' => '여기에서 메시지를 보고 답장하려면 ‘다이렉트 메시지 접근 허용’을 켠 앱 비밀번호를 만들고 그 비밀번호로 다시 연결하세요.',
     ],
     'sync_error' => [
         'messages_unavailable_title' => ':name이(가) TryPost와 메시지를 공유하지 않고 있습니다',
