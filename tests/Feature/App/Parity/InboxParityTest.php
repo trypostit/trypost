@@ -151,3 +151,19 @@ test('a conversation page is the same on the api and mcp', function () {
             'last_page' => $api->json('meta.last_page'),
         ]);
 });
+
+test('resolving all for a channel of another workspace or without the inbox is not found and resolves nothing', function (string $surface, string $channel) {
+    $account = match ($channel) {
+        'foreign' => SocialAccount::factory()->bluesky()->create(),
+        'without inbox' => SocialAccount::factory()->pinterest()->create(['workspace_id' => $this->workspace->id]),
+    };
+    $payload = ['scope' => 'all', 'channels' => [$account->id]];
+
+    match ($surface) {
+        'web' => $this->actingAs($this->user)->post(route('app.inbox.resolutions.store'), $payload)->assertNotFound(),
+        'api' => $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.resolutions.store'), $payload)->assertNotFound(),
+        'mcp' => TryPostServer::actingAs($this->user)->tool(ResolveInboxMessagesTool::class, ['scope' => 'all', 'channel_ids' => $payload['channels']])->assertHasErrors(['Social account not found.']),
+    };
+
+    expect($this->comment->fresh()->resolved_at)->toBeNull();
+})->with(['web', 'api', 'mcp'])->with(['foreign', 'without inbox']);
