@@ -257,10 +257,10 @@ test('a member who needs approval cannot retry a reply, refused by the API befor
     expect($failed->fresh()->delivery_status)->toBe(DeliveryStatus::Failed);
 });
 
-test('an x reply is refused before it is queued while the channel inbox is off or the wallet cannot pay for it', function (bool $inboxOn, int $balanceMicros, string $error) {
+test('an x reply is refused before it is queued while the channel inbox is off or the wallet cannot pay for it', function (bool $isInboxEnabled, int $balanceMicros, string $error) {
     Queue::fake([SendOutboundInboxMessage::class]);
     config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
-    $channel = SocialAccount::factory()->x()->create(['workspace_id' => $this->api['workspace']->id, 'x_inbox_enabled_at' => $inboxOn ? now()->subHour() : null]);
+    $channel = SocialAccount::factory()->x()->create(['workspace_id' => $this->api['workspace']->id, 'x_inbox_enabled_at' => $isInboxEnabled ? now()->subHour() : null]);
     subscribeAccount($channel->workspace->account);
     $wallet = fundWalletThroughLedger($channel->workspace->account->wallet, $balanceMicros);
     $comment = InboxMessage::factory()->for(InboxConversation::factory()->create(['social_account_id' => $channel->id]), 'conversation')->create();

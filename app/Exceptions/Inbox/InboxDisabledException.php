@@ -6,4 +6,4 @@ namespace App\Exceptions\Inbox;
 
 use RuntimeException;
 
-class InboxOffException extends RuntimeException {}
+class InboxDisabledException extends RuntimeException {}

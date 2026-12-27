@@ -37,7 +37,7 @@ class InboxConversationController extends Controller
 
         $filters = $this->scopedFilters($request, InboxFilters::fromArray($request->validated()), $account);
 
-        if ($filters->tab === InboxTab::Messages && ! BuildInboxPageProps::directMessagesOn($workspace, $filters)) {
+        if ($filters->tab === InboxTab::Messages && ! BuildInboxPageProps::areDirectMessagesEnabled($workspace, $filters)) {
             return $this->inboxRedirect('app.inbox.index', Arr::except($request->query(), ['tab', 'open_conversation', BuildInboxPageProps::DIRECT_MESSAGES_PAGE_NAME]), $account);
         }
 

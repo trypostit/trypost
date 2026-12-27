@@ -9,7 +9,7 @@ use App\Actions\Wallet\SettleWalletCharge as SettleWalletChargeAction;
 use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\Operation;
 use App\Exceptions\Inbox\DeliveryUnconfirmedException;
-use App\Exceptions\Inbox\InboxOffException;
+use App\Exceptions\Inbox\InboxDisabledException;
 use App\Exceptions\Social\XPublishException;
 use App\Exceptions\TokenExpiredException;
 use App\Exceptions\Wallet\InsufficientBalanceException;
@@ -43,7 +43,7 @@ trait ChargesXInboxWrites
      * @param  Closure(): Response  $send
      * @param  Closure(Response): ?string  $sentId
      *
-     * @throws InboxOffException
+     * @throws InboxDisabledException
      * @throws InsufficientBalanceException
      * @throws DeliveryUnconfirmedException
      * @throws ConnectionException
@@ -59,7 +59,7 @@ trait ChargesXInboxWrites
         Closure $sentId,
     ): string {
         if (! $account->isInboxEnabled()) {
-            throw new InboxOffException('The X inbox is off for this channel.');
+            throw new InboxDisabledException('The X inbox is disabled for this channel.');
         }
 
         $charge = app(ChargeWallet::class)->execute(

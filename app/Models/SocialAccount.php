@@ -754,7 +754,7 @@ class SocialAccount extends Model
         return filled($this->x_inbox_enabled_at);
     }
 
-    public function isXInboxStillOn(): bool
+    public function isXInboxStillEnabled(): bool
     {
         if (! $this->isInboxEnabled()) {
             return false;

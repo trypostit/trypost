@@ -16,7 +16,7 @@ use App\Enums\Post\Origin;
 use App\Events\InboxUpdated;
 use App\Exceptions\Inbox\DeliveryUnconfirmedException;
 use App\Exceptions\Inbox\DirectMessagesUnavailableException;
-use App\Exceptions\Inbox\InboxOffException;
+use App\Exceptions\Inbox\InboxDisabledException;
 use App\Exceptions\Inbox\ReplyNotAllowedException;
 use App\Exceptions\Inbox\ReplyWindowClosedException;
 use App\Exceptions\PlatformUnavailableException;
@@ -205,7 +205,7 @@ class SendOutboundInboxMessage implements ShouldQueue
             return DeliveryError::InsufficientBalance;
         }
 
-        if ($exception instanceof InboxOffException) {
+        if ($exception instanceof InboxDisabledException) {
             return DeliveryError::InboxOff;
         }
 

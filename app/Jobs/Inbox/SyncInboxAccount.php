@@ -91,7 +91,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
             $result = $driver->poll($account, $this->kind, $this->pollCursor($driver, $state, $resumesBackfill), $since);
         } catch (Throwable $exception) {
             $this->spendHostRequests($account);
-            $this->recordPollFailure($account, $state, $exception, ! $account->isXInboxStillOn());
+            $this->recordPollFailure($account, $state, $exception, ! $account->isXInboxStillEnabled());
 
             return;
         }
@@ -108,7 +108,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         }
 
         $completesBackfill = $this->backfill && ! $result->isPartial && blank($result->failure);
-        $switchedDuringPoll = ! $account->isXInboxStillOn();
+        $switchedDuringPoll = ! $account->isXInboxStillEnabled();
 
         $state->forceFill([
             'last_synced_at' => now(),

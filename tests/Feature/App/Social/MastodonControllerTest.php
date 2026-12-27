@@ -436,8 +436,8 @@ test('mastodon connect errors are shown in the user language', function () {
         ->assertSessionHasErrors(['instance' => 'Erro ao conectar à instância do Mastodon.']);
 });
 
-test('notifications are asked for only while the mastodon inbox is on', function (bool $inboxOn, string $scopes) {
-    switchInbox($inboxOn);
+test('notifications are asked for only while the mastodon inbox is on', function (bool $isInboxEnabled, string $scopes) {
+    switchInbox($isInboxEnabled);
     Http::fake([
         'https://mastodon.social/api/v1/apps' => Http::response(['client_id' => 'id', 'client_secret' => 'secret']),
     ]);

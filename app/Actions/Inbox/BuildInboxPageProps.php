@@ -254,7 +254,7 @@ class BuildInboxPageProps
 
     private static function mentionsCount(Workspace $workspace, InboxFilters $filters): ?int
     {
-        if (! self::mentionsOn() || ! self::scopeHas($filters, ConversationKind::Mention)) {
+        if (! self::areMentionsEnabled() || ! self::scopeHas($filters, ConversationKind::Mention)) {
             return null;
         }
 
@@ -263,7 +263,7 @@ class BuildInboxPageProps
 
     private static function directMessagesCount(Workspace $workspace, InboxFilters $filters): ?int
     {
-        if (! self::directMessagesOn($workspace, $filters)) {
+        if (! self::areDirectMessagesEnabled($workspace, $filters)) {
             return null;
         }
 
@@ -288,7 +288,7 @@ class BuildInboxPageProps
      * The Messages tab shows once a channel of the workspace can have direct
      * messages: its driver reads them.
      */
-    public static function directMessagesOn(Workspace $workspace, ?InboxFilters $filters = null): bool
+    public static function areDirectMessagesEnabled(Workspace $workspace, ?InboxFilters $filters = null): bool
     {
         $platforms = Platform::inboxNetworkValuesFor(ConversationKind::DirectMessage);
 
@@ -326,7 +326,7 @@ class BuildInboxPageProps
         return $account->platform->isInboxKindEnabled($kind);
     }
 
-    private static function mentionsOn(): bool
+    private static function areMentionsEnabled(): bool
     {
         return collect(Platform::cases())->contains(fn (Platform $platform): bool => $platform->isInboxKindEnabled(ConversationKind::Mention));
     }
@@ -336,7 +336,7 @@ class BuildInboxPageProps
      */
     private static function mentionsAvailability(): array
     {
-        if (! self::mentionsOn()) {
+        if (! self::areMentionsEnabled()) {
             return [];
         }
 

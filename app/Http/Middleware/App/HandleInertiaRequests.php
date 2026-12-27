@@ -205,7 +205,7 @@ class HandleInertiaRequests extends Middleware
             return false;
         }
 
-        return Inbox::isOn();
+        return Inbox::isEnabled();
     }
 
     /**

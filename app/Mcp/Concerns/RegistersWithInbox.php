@@ -10,6 +10,6 @@ trait RegistersWithInbox
 {
     public function shouldRegister(): bool
     {
-        return Inbox::isOn();
+        return Inbox::isEnabled();
     }
 }

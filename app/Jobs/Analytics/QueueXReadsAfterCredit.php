@@ -46,14 +46,14 @@ class QueueXReadsAfterCredit implements ShouldBeUniqueUntilProcessing, ShouldQue
 
     private function bringForwardInboxSync(Account $account): void
     {
-        $channelsWithInboxOn = SocialAccount::query()
+        $channelsWithInboxEnabled = SocialAccount::query()
             ->where('platform', Platform::X)
             ->whereNotNull('x_inbox_enabled_at')
             ->whereIn('workspace_id', $account->workspaces()->select('id'))
             ->select('id');
 
         InboxSyncState::query()
-            ->whereIn('social_account_id', $channelsWithInboxOn)
+            ->whereIn('social_account_id', $channelsWithInboxEnabled)
             ->where('last_error', InboxSyncState::LAST_ERROR_UNFUNDED)
             ->update(['next_sync_at' => now()]);
     }

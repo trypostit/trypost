@@ -47,6 +47,6 @@ class NotificationPreferenceController extends Controller
 
     private function showsInboxActivity(): bool
     {
-        return Inbox::isOn();
+        return Inbox::isEnabled();
     }
 }

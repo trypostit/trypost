@@ -16,7 +16,7 @@ class Inbox
      * The inbox is open for the current workspace's account: a network's
      * inbox is on for this install and the account has the feature.
      */
-    public static function isOn(): bool
+    public static function isEnabled(): bool
     {
         if (! Platform::hasInboxNetworks()) {
             return false;

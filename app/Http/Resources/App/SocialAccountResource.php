@@ -37,7 +37,7 @@ class SocialAccountResource extends JsonResource
             'can_toggle_x_analytics' => $request->user()->can('toggleXAnalytics', $this->resource),
             'x_inbox_enabled' => $this->isInboxEnabled(),
             'can_toggle_x_inbox' => $request->user()->can('toggleXInbox', $this->resource),
-            'x_inbox_available' => $this->billsXReads() && $this->platform->isInboxEnabled() && Inbox::isOn(),
+            'x_inbox_available' => $this->billsXReads() && $this->platform->isInboxEnabled() && Inbox::isEnabled(),
             'last_used_at' => $this->last_used_at,
             'created_at' => $this->created_at,
         ];

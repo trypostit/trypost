@@ -13,9 +13,9 @@ class XInboxReadSkippedException extends RuntimeException
         parent::__construct($message);
     }
 
-    public static function inboxOff(): self
+    public static function inboxDisabled(): self
     {
-        return new self('The X inbox is off for this channel.');
+        return new self('The X inbox is disabled for this channel.');
     }
 
     public static function insufficientBalance(): self
