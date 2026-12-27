@@ -169,6 +169,7 @@ return [
     ],
     'errors' => [
         'empty_reply' => '送信する前に返信を入力してください。',
+        'tag_reply_unsupported' => 'Instagramでは、タグ付けされた投稿に返信できません。返信するにはInstagramで開いてください。',
         'reply_too_long' => '返信が長すぎます。:max文字以内にしてください。',
         'reply_too_long_bytes' => '返信が長すぎます。:maxバイト以内にしてください。',
         'reply_failed' => ':networkで返信できませんでした。もう一度お試しください。',

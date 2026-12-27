@@ -169,6 +169,7 @@ return [
     ],
     'errors' => [
         'empty_reply' => '보내기 전에 답글을 작성하세요.',
+        'tag_reply_unsupported' => 'Instagram에서는 태그된 게시물에 답글을 달 수 없습니다. 답하려면 Instagram에서 여세요.',
         'reply_too_long' => '답글이 너무 깁니다. :max자 이내로 줄여 주세요.',
         'reply_too_long_bytes' => '답글이 너무 깁니다. :max바이트 이내로 줄여 주세요.',
         'reply_failed' => ':network에서 답글을 보내지 못했습니다. 다시 시도하세요.',

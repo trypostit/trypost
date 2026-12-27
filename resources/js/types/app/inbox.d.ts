@@ -83,6 +83,7 @@ export interface InboxMessage {
     delivery_status: InboxDeliveryStatus | null;
     delivery_error: string | null;
     can_retry: boolean;
+    accepts_replies: boolean;
     can_delete: boolean;
     review_reply_state: InboxReviewReplyState | null;
     rejection_reason: string | null;

@@ -169,6 +169,7 @@ return [
     ],
     'errors' => [
         'empty_reply' => 'Escreva uma resposta antes de enviar.',
+        'tag_reply_unsupported' => 'O Instagram não permite responder a um post em que esta conta foi marcada. Para responder, abra o post no Instagram.',
         'reply_too_long' => 'Sua resposta é longa demais. Use no máximo :max caracteres.',
         'reply_too_long_bytes' => 'Sua resposta é longa demais. Use no máximo :max bytes.',
         'reply_failed' => 'Não foi possível responder no :network. Tente novamente.',

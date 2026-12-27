@@ -125,6 +125,14 @@ const hasMenu = computed(
         (props.canReply && failedReply.value !== null),
 );
 
+const refusesReply = computed(() => {
+    if (!props.canReply) {
+        return false;
+    }
+
+    return replyTarget.value?.accepts_replies === false;
+});
+
 /** Clicking our own reply aims the reply box at the comment it answered. */
 const answeredBy = (message: InboxMessage): InboxMessage | null =>
     props.thread.messages.find(
@@ -222,8 +230,15 @@ const moveReply = (direction: -1 | 1): void => {
                         />
                     </div>
                 </div>
+                <p
+                    v-if="refusesReply"
+                    class="text-sm text-muted-foreground"
+                    data-testid="inbox-reply-unsupported"
+                >
+                    {{ $t('inbox.errors.tag_reply_unsupported') }}
+                </p>
                 <InboxReplyBox
-                    v-if="canReply && replyTarget"
+                    v-else-if="canReply && replyTarget"
                     :target="replyTarget"
                     :channel="channel"
                     :autofocus="autofocusReply"

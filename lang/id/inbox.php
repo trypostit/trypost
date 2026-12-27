@@ -169,6 +169,7 @@ return [
     ],
     'errors' => [
         'empty_reply' => 'Tulis balasan sebelum mengirim.',
+        'tag_reply_unsupported' => 'Instagram tidak mengizinkan balasan pada postingan tempat Anda ditandai. Untuk membalas, buka di Instagram.',
         'reply_too_long' => 'Balasanmu terlalu panjang. Maksimal :max karakter.',
         'reply_too_long_bytes' => 'Balasanmu terlalu panjang. Maksimal :max byte.',
         'reply_failed' => 'Gagal membalas di :network. Coba lagi.',

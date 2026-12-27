@@ -169,6 +169,7 @@ return [
     ],
     'errors' => [
         'empty_reply' => 'اكتب ردًا قبل الإرسال.',
+        'tag_reply_unsupported' => 'لا يتيح Instagram الرد على منشور تمت الإشارة إليك فيه. للرد، افتحه على Instagram.',
         'reply_too_long' => 'ردك طويل جدًا. اجعله أقل من :max حرف.',
         'reply_too_long_bytes' => 'ردك طويل جدًا. اجعله أقل من :max بايت.',
         'reply_failed' => 'تعذّر الرد على :network. حاول مرة أخرى.',

@@ -169,6 +169,7 @@ return [
     ],
     'errors' => [
         'empty_reply' => 'Scrivi una risposta prima di inviarla.',
+        'tag_reply_unsupported' => 'Instagram non permette di rispondere a un post in cui questo account è taggato. Per rispondere, aprilo su Instagram.',
         'reply_too_long' => 'La tua risposta è troppo lunga. Mantienila sotto i :max caratteri.',
         'reply_too_long_bytes' => 'La tua risposta è troppo lunga. Mantienila sotto i :max byte.',
         'reply_failed' => 'Impossibile rispondere su :network. Riprova.',

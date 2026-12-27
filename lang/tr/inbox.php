@@ -169,6 +169,7 @@ return [
     ],
     'errors' => [
         'empty_reply' => 'Göndermeden önce bir yanıt yaz.',
+        'tag_reply_unsupported' => 'Instagram, etiketlendiğiniz bir gönderiye yanıt vermenize izin vermiyor. Yanıtlamak için gönderiyi Instagram\'da açın.',
         'reply_too_long' => 'Yanıtın çok uzun. :max karakterin altında tut.',
         'reply_too_long_bytes' => 'Yanıtın çok uzun. :max baytın altında tut.',
         'reply_failed' => ':network üzerinde yanıt verilemedi. Tekrar dene.',

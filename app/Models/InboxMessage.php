@@ -119,6 +119,15 @@ class InboxMessage extends Model
         return $this->delivery_error !== self::UNCONFIRMED;
     }
 
+    /**
+     * Instagram's mentions edge answers a caption or comment mention only;
+     * a photo tag takes no comment from the tagged account.
+     */
+    public function acceptsReplies(): bool
+    {
+        return data_get($this->meta, 'tagged') !== true;
+    }
+
     public function isOpen(): bool
     {
         return $this->direction === MessageDirection::Inbound

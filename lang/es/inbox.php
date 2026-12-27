@@ -169,6 +169,7 @@ return [
     ],
     'errors' => [
         'empty_reply' => 'Escribe una respuesta antes de enviarla.',
+        'tag_reply_unsupported' => 'Instagram no permite responder a una publicación en la que te etiquetaron. Para responder, ábrela en Instagram.',
         'reply_too_long' => 'Tu respuesta es demasiado larga. Mantenla por debajo de :max caracteres.',
         'reply_too_long_bytes' => 'Tu respuesta es demasiado larga. Mantenla por debajo de :max bytes.',
         'reply_failed' => 'No se pudo responder en :network. Inténtalo de nuevo.',

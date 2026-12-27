@@ -169,6 +169,7 @@ return [
     ],
     'errors' => [
         'empty_reply' => 'Schrijf een antwoord voordat je het verstuurt.',
+        'tag_reply_unsupported' => 'Instagram laat je niet reageren op een bericht waarin je bent getagd. Open het op Instagram om te reageren.',
         'reply_too_long' => 'Je antwoord is te lang. Houd het onder de :max tekens.',
         'reply_too_long_bytes' => 'Je antwoord is te lang. Houd het onder de :max bytes.',
         'reply_failed' => 'Antwoorden op :network is mislukt. Probeer het opnieuw.',

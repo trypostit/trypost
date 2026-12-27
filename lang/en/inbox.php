@@ -169,6 +169,7 @@ return [
     ],
     'errors' => [
         'empty_reply' => 'Write a reply before sending.',
+        'tag_reply_unsupported' => 'Instagram doesn\'t let you reply to a post you were tagged in. To answer, open it on Instagram.',
         'reply_too_long' => 'Your reply is too long. Keep it under :max characters.',
         'reply_too_long_bytes' => 'Your reply is too long. Keep it under :max bytes.',
         'reply_failed' => "Couldn't reply on :network. Try again.",

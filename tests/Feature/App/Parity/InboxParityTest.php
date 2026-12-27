@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Inbox\ConversationKind;
+use App\Http\Resources\Api\InboxMessageResource;
 use App\Jobs\Inbox\SendInboxReply;
 use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Inbox\GetInboxConversationTool;
@@ -90,6 +91,21 @@ test('a reply to our own reply is refused on web, api and mcp', function () {
     $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.replies.store', $ours), ['text' => 'hi'])->assertUnprocessable()->assertJsonValidationErrors('message');
     TryPostServer::actingAs($this->user)->tool(ReplyToInboxMessageTool::class, ['message_id' => $ours->id, 'text' => 'hi'])->assertHasErrors([__('inbox.errors.not_replyable')]);
 
+    Queue::assertNothingPushed();
+});
+
+test('a reply to an Instagram photo tag is refused on web, api and mcp, and the message says so', function () {
+    $account = SocialAccount::factory()->instagram()->withInboxScopes()->create(['workspace_id' => $this->workspace->id]);
+    $mentions = InboxConversation::factory()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Mention]);
+    $tag = InboxMessage::factory()->for($mentions, 'conversation')->create(['meta' => ['media_id' => 'media-1', 'tagged' => true]]);
+
+    $this->actingAs($this->user)->postJson(route('app.inbox.replies.store', $tag), ['text' => 'hi'])->assertUnprocessable()->assertJsonValidationErrors(['message' => __('inbox.errors.tag_reply_unsupported')]);
+    auth()->forgetGuards();
+    $this->withHeaders(parityApi($this->token))->postJson(route('api.inbox.replies.store', $tag), ['text' => 'hi'])->assertUnprocessable()->assertJsonValidationErrors('message');
+    TryPostServer::actingAs($this->user)->tool(ReplyToInboxMessageTool::class, ['message_id' => $tag->id, 'text' => 'hi'])->assertHasErrors([__('inbox.errors.tag_reply_unsupported')]);
+
+    expect((new InboxMessageResource($tag))->resolve()['accepts_replies'])->toBeFalse()
+        ->and((new InboxMessageResource($this->comment))->resolve()['accepts_replies'])->toBeTrue();
     Queue::assertNothingPushed();
 });
 

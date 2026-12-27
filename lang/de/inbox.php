@@ -169,6 +169,7 @@ return [
     ],
     'errors' => [
         'empty_reply' => 'Schreibe eine Antwort, bevor du sie sendest.',
+        'tag_reply_unsupported' => 'Instagram erlaubt keine Antwort auf einen Beitrag, in dem du markiert wurdest. Öffne ihn auf Instagram, um zu antworten.',
         'reply_too_long' => 'Deine Antwort ist zu lang. Halte sie unter :max Zeichen.',
         'reply_too_long_bytes' => 'Deine Antwort ist zu lang. Halte sie unter :max Bytes.',
         'reply_failed' => 'Antwort auf :network fehlgeschlagen. Versuche es erneut.',

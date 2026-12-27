@@ -117,6 +117,7 @@ class InboxMessageResource extends JsonResource
             'removed_at' => $this->removed_at?->toIso8601String(),
             'hidden_at' => $this->hidden_at?->toIso8601String(),
             'is_open' => $this->isOpen(),
+            'accepts_replies' => $this->acceptsReplies(),
             'is_subject' => $this->when(
                 $this->relationLoaded('conversation') && filled($this->conversation),
                 fn (): bool => $this->platform_message_hash === $this->conversation->platform_conversation_hash,

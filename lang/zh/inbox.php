@@ -169,6 +169,7 @@ return [
     ],
     'errors' => [
         'empty_reply' => '发送前请先写下回复。',
+        'tag_reply_unsupported' => 'Instagram 不允许回复你被标记的帖子。如需回复，请在 Instagram 中打开。',
         'reply_too_long' => '回复太长了，请控制在 :max 个字符以内。',
         'reply_too_long_bytes' => '回复太长了，请控制在 :max 字节以内。',
         'reply_failed' => '无法在 :network 上回复，请重试。',
