@@ -10,6 +10,7 @@ use App\Actions\Inbox\ListInboxPosts;
 use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxTab;
+use App\Enums\Inbox\InboxView;
 use App\Enums\Inbox\StatusFilter;
 use App\Enums\SocialAccount\Platform;
 use App\Http\Controllers\App\Concerns\ScopesInboxToChannel;
@@ -18,6 +19,7 @@ use App\Models\InboxConversation;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
 use App\Services\Inbox\InboxDrivers;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Inertia\Inertia;
@@ -47,9 +49,9 @@ class InboxConversationController extends Controller
             $request->user(),
             $workspace,
             $filters,
-            'post',
-            $this->onChannel($this->scrolledConversation($workspace, $filters, $request->validated('thread_conversation')), $account)
-                ?? $this->onChannel($this->pickedPost($workspace, $filters, $request->validated('post')), $account),
+            InboxView::Post,
+            $this->onChannel($this->scrolledConversation($workspace, $filters, $request->threadConversationId()), $account)
+                ?? $this->onChannel($this->pickedPost($workspace, $filters, $request->postId()), $account),
             $request->validated('thread_around'),
         ));
     }
@@ -86,18 +88,11 @@ class InboxConversationController extends Controller
         abort_if($account && $conversation->social_account_id !== $account->id, HttpResponse::HTTP_NOT_FOUND);
 
         if ($conversation->kind === ConversationKind::Review) {
-            return $this->inboxRedirect('app.inbox.messages.index', [
-                'channels' => [$conversation->social_account_id],
-                'status' => StatusFilter::All->value,
-            ], $account);
+            return $this->listRedirect($conversation, [], $account);
         }
 
         if ($conversation->kind === ConversationKind::Mention) {
-            return $this->inboxRedirect('app.inbox.messages.index', [
-                'tab' => InboxTab::Mentions->value,
-                'channels' => [$conversation->social_account_id],
-                'status' => StatusFilter::All->value,
-            ], $account);
+            return $this->listRedirect($conversation, ['tab' => InboxTab::Mentions->value], $account);
         }
 
         $workspace = $user->currentWorkspace;
@@ -107,7 +102,7 @@ class InboxConversationController extends Controller
             $user,
             $workspace,
             $filters,
-            'post',
+            InboxView::Post,
             $conversation,
             $request->validated('thread_around'),
         ));
@@ -118,13 +113,27 @@ class InboxConversationController extends Controller
      * messages) name it, so they keep to it even when the list's first
      * conversation has changed meanwhile.
      */
-    private function scrolledConversation(Workspace $workspace, InboxFilters $filters, mixed $conversationId): ?InboxConversation
+    private function scrolledConversation(Workspace $workspace, InboxFilters $filters, ?string $conversationId): ?InboxConversation
     {
+        if (blank($conversationId)) {
+            return null;
+        }
+
         $kind = $filters->tab === InboxTab::Messages ? ConversationKind::DirectMessage : ConversationKind::Comment;
 
-        return filled($conversationId)
-            ? InboxConversation::query()->visibleIn($workspace)->where('kind', $kind)->find($conversationId)
-            : null;
+        return InboxConversation::query()->visibleIn($workspace)->where('kind', $kind)->find($conversationId);
+    }
+
+    /**
+     * @param  array<string, string>  $query
+     */
+    private function listRedirect(InboxConversation $conversation, array $query, ?SocialAccount $account): RedirectResponse
+    {
+        return $this->inboxRedirect('app.inbox.messages.index', [
+            ...$query,
+            'channels' => [$conversation->social_account_id],
+            'status' => StatusFilter::All->value,
+        ], $account);
     }
 
     private function onChannel(?InboxConversation $conversation, ?SocialAccount $account): ?InboxConversation
@@ -140,11 +149,13 @@ class InboxConversationController extends Controller
      * A post picked in "Show all posts": its comment conversation, or the
      * post on its own while nobody has commented on it.
      */
-    private function pickedPost(Workspace $workspace, InboxFilters $filters, mixed $postId): ?InboxConversation
+    private function pickedPost(Workspace $workspace, InboxFilters $filters, ?string $postId): ?InboxConversation
     {
-        return filled($postId) && $filters->tab === InboxTab::Comments
-            ? ListInboxPosts::forPost($workspace, (string) $postId)
-            : null;
+        if (blank($postId) || $filters->tab !== InboxTab::Comments) {
+            return null;
+        }
+
+        return ListInboxPosts::forPost($workspace, $postId);
     }
 
     /**
@@ -159,10 +170,14 @@ class InboxConversationController extends Controller
         $drivers = app(InboxDrivers::class);
         $channels = $workspace->socialAccounts()
             ->whereIn('platform', Platform::inboxValues())
-            ->when(filled($channelIds), fn ($query) => $query->whereKey($channelIds))
+            ->when(filled($channelIds), fn (Builder $query) => $query->whereKey($channelIds))
             ->get(['id', 'platform']);
 
-        return $channels->isNotEmpty() && $channels->every(function (SocialAccount $account) use ($drivers): bool {
+        if ($channels->isEmpty()) {
+            return false;
+        }
+
+        return $channels->every(function (SocialAccount $account) use ($drivers): bool {
             if (! $drivers->reads($account->platform, ConversationKind::Review)) {
                 return false;
             }

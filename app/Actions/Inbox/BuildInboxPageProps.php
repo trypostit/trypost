@@ -8,9 +8,9 @@ use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DateRange;
 use App\Enums\Inbox\InboxTab;
+use App\Enums\Inbox\InboxView;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\PostsFilter;
-use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
 use App\Http\Resources\Api\InboxConversationResource;
@@ -24,9 +24,13 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
+use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\InboxDrivers;
+use Closure;
+use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Inertia\Inertia;
+use Inertia\ScrollProp;
 
 class BuildInboxPageProps
 {
@@ -35,89 +39,32 @@ class BuildInboxPageProps
     /**
      * @return array<string, mixed>
      */
-    public static function execute(User $user, Workspace $workspace, InboxFilters $filters, string $view, ?InboxConversation $selected = null, ?string $threadAround = null, ?string $messagesAround = null): array
+    public static function execute(User $user, Workspace $workspace, InboxFilters $filters, InboxView $requestedView, ?InboxConversation $selected = null, ?string $threadAround = null, ?string $messagesAround = null): array
     {
-        $isMentions = $filters->tab === InboxTab::Mentions;
-        $view = match ($filters->tab) {
-            InboxTab::Mentions => 'list',
-            InboxTab::Messages => 'messages',
-            default => $view,
-        };
-        $isPostView = $view === 'post';
-        $isMessagesView = $view === 'messages';
-        $listsConversations = $isPostView || $isMessagesView;
-        $kinds = $isMessagesView ? null : [ConversationKind::Comment];
+        $view = InboxView::forTab($filters->tab, $requestedView);
+        $listsAllPosts = $view === InboxView::Post && $filters->listsAllPosts();
         $perPage = (int) config('app.pagination.default');
         $isOpened = filled($selected);
-        $listsAllPosts = $isPostView && $filters->listsAllPosts();
         $canReply = $user->canPublishDirectlyIn($workspace);
-        $opened = function () use ($listsConversations, &$selected, $workspace, $filters, $kinds): ?InboxConversation {
-            if (! $listsConversations) {
+        $opened = function () use ($view, &$selected, $workspace, $filters): ?InboxConversation {
+            if (! $view->listsConversations()) {
                 return null;
             }
 
-            return $selected ??= ListInboxConversations::first($workspace, $filters, $kinds);
+            return $selected ??= ListInboxConversations::first($workspace, $filters, self::conversationKinds($view));
         };
 
         return [
-            'view' => $view,
-            'filters' => [
-                'channels' => $filters->scopedChannelId ? [] : $filters->channelIds,
-                'channel' => $filters->scopedChannelId,
-                'status' => $filters->status->value,
-                'sort' => $filters->sort->value,
-                'range' => $filters->range->value,
-                'tab' => $filters->tab->value,
-                'posts' => $listsAllPosts ? PostsFilter::All->value : PostsFilter::Commented->value,
-            ],
-            'conversations' => $listsConversations
-                ? Inertia::scroll(fn () => InboxConversationResource::collection(
-                    ListInboxConversations::paginate($workspace, $filters, $kinds)
-                ))->matchOn($listsAllPosts ? 'data.post_id' : 'data.id')
-                : null,
-            'conversation' => function () use ($opened): ?array {
-                $conversation = $opened();
-
-                return filled($conversation)
-                    ? InboxConversationResource::make(ShowInboxConversation::execute($conversation))->resolve()
-                    : null;
-            },
-            'conversationThreads' => $isPostView
-                ? Inertia::scroll(function () use ($opened, $perPage, $threadAround) {
-                    $conversation = $opened()?->exists ? $opened() : null;
-                    $page = filled($conversation) && filled($threadAround)
-                        ? ListConversationThreads::pageOf($conversation, $threadAround, $perPage)
-                        : null;
-
-                    return InboxMessageResource::collection(filled($conversation)
-                        ? ListConversationThreads::execute($conversation)->paginate($perPage, pageName: ListConversationThreads::PAGE_NAME, page: $page)
-                        : InboxMessage::query()->whereKey([])->paginate($perPage, pageName: ListConversationThreads::PAGE_NAME));
-                })->matchOn('data.id')
-                : null,
-            'directMessages' => $isMessagesView
-                ? Inertia::scroll(function () use ($opened, $perPage) {
-                    $conversation = $opened();
-
-                    return InboxMessageResource::collection(InboxMessage::query()
-                        ->where('inbox_conversation_id', $conversation?->id)
-                        ->with('sentBy')
-                        ->orderByDesc('platform_created_at')
-                        ->orderByDesc('id')
-                        ->paginate($perPage, pageName: self::DIRECT_MESSAGES_PAGE_NAME));
-                })->matchOn('data.id')
-                : null,
+            'view' => $view->value,
+            'filters' => self::filtersProp($filters, $listsAllPosts),
+            'conversations' => self::conversationsProp($workspace, $filters, $view, $listsAllPosts),
+            'conversation' => fn (): ?array => self::conversationProp($opened()),
+            'conversationThreads' => self::conversationThreadsProp($view, $opened, $perPage, $threadAround),
+            'directMessages' => self::directMessagesProp($view, $opened, $perPage),
             'isConversationOpened' => $isOpened,
-            'messages' => $listsConversations
-                ? null
-                : Inertia::scroll(fn () => InboxMessageResource::collection(
-                    ListInboxMessages::execute($workspace, $filters)->paginate($perPage, page: filled($messagesAround) ? ListInboxMessages::pageOf($workspace, $filters, $messagesAround, $perPage) : null)
-                ))->matchOn('data.id'),
-            'repliedRecentlyCount' => $listsConversations || $isMentions ? null : fn (): int => self::repliedRecentlyCount($workspace, $filters->channelIds),
-            'tabCounts' => fn (): array => [
-                'comments' => CountOpenInboxMessages::execute($workspace, InboxTab::Comments, $filters->channelIds, $filters->range)['total'],
-                'mentions' => self::mentionsOn() && self::scopeHas($filters, ConversationKind::Mention) ? CountOpenInboxMessages::execute($workspace, InboxTab::Mentions, $filters->channelIds, $filters->range)['total'] : null,
-                'messages' => self::directMessagesOn($workspace, $filters) ? CountOpenInboxMessages::execute($workspace, InboxTab::Messages, $filters->channelIds, $filters->range)['total'] : null,
-            ],
+            'messages' => self::messagesProp($workspace, $filters, $view, $perPage, $messagesAround),
+            'repliedRecentlyCount' => self::repliedRecentlyCountProp($workspace, $filters, $view),
+            'tabCounts' => fn (): array => self::tabCounts($workspace, $filters),
             'commentScore' => Inertia::defer(fn (): array => InboxScoreResource::make(CalculateInboxScore::cached($workspace, $user, $filters->channelIds))->resolve()),
             'mentionsAvailability' => fn (): array => self::mentionsAvailability(),
             'inboxChannels' => fn (): array => self::channels($workspace, $filters->tab, $filters->range, $filters->scopedChannelId),
@@ -132,6 +79,195 @@ class BuildInboxPageProps
             'canReply' => $canReply,
             'savedReplies' => $canReply ? InboxSavedRepliesResource::once($workspace) : [],
         ];
+    }
+
+    /** @return list<ConversationKind>|null */
+    private static function conversationKinds(InboxView $view): ?array
+    {
+        if ($view === InboxView::Messages) {
+            return null;
+        }
+
+        return [ConversationKind::Comment];
+    }
+
+    /**
+     * @return array{channels: list<string>, channel: ?string, status: string, sort: string, range: string, tab: string, posts: string}
+     */
+    private static function filtersProp(InboxFilters $filters, bool $listsAllPosts): array
+    {
+        return [
+            'channels' => self::filteredChannelIds($filters),
+            'channel' => $filters->scopedChannelId,
+            'status' => $filters->status->value,
+            'sort' => $filters->sort->value,
+            'range' => $filters->range->value,
+            'tab' => $filters->tab->value,
+            'posts' => self::postsFilter($listsAllPosts)->value,
+        ];
+    }
+
+    /** @return list<string> */
+    private static function filteredChannelIds(InboxFilters $filters): array
+    {
+        if (filled($filters->scopedChannelId)) {
+            return [];
+        }
+
+        return $filters->channelIds;
+    }
+
+    private static function postsFilter(bool $listsAllPosts): PostsFilter
+    {
+        if ($listsAllPosts) {
+            return PostsFilter::All;
+        }
+
+        return PostsFilter::Commented;
+    }
+
+    private static function conversationsProp(Workspace $workspace, InboxFilters $filters, InboxView $view, bool $listsAllPosts): ?ScrollProp
+    {
+        if (! $view->listsConversations()) {
+            return null;
+        }
+
+        return Inertia::scroll(fn () => InboxConversationResource::collection(
+            ListInboxConversations::paginate($workspace, $filters, self::conversationKinds($view))
+        ))->matchOn(self::conversationsMatchKey($listsAllPosts));
+    }
+
+    private static function conversationsMatchKey(bool $listsAllPosts): string
+    {
+        if ($listsAllPosts) {
+            return 'data.post_id';
+        }
+
+        return 'data.id';
+    }
+
+    /** @return array<string, mixed>|null */
+    private static function conversationProp(?InboxConversation $conversation): ?array
+    {
+        if (blank($conversation)) {
+            return null;
+        }
+
+        return InboxConversationResource::make(ShowInboxConversation::execute($conversation))->resolve();
+    }
+
+    /**
+     * @param  Closure(): ?InboxConversation  $opened
+     */
+    private static function conversationThreadsProp(InboxView $view, Closure $opened, int $perPage, ?string $threadAround): ?ScrollProp
+    {
+        if ($view !== InboxView::Post) {
+            return null;
+        }
+
+        return Inertia::scroll(fn () => InboxMessageResource::collection(
+            self::conversationThreads($opened(), $perPage, $threadAround)
+        ))->matchOn('data.id');
+    }
+
+    /**
+     * @return LengthAwarePaginator<int, InboxMessage>
+     */
+    private static function conversationThreads(?InboxConversation $conversation, int $perPage, ?string $threadAround): LengthAwarePaginator
+    {
+        if (blank($conversation) || ! $conversation->exists) {
+            return InboxMessage::query()->whereKey([])->paginate($perPage, pageName: ListConversationThreads::PAGE_NAME);
+        }
+
+        $page = null;
+
+        if (filled($threadAround)) {
+            $page = ListConversationThreads::pageOf($conversation, $threadAround, $perPage);
+        }
+
+        return ListConversationThreads::execute($conversation)->paginate($perPage, pageName: ListConversationThreads::PAGE_NAME, page: $page);
+    }
+
+    /**
+     * @param  Closure(): ?InboxConversation  $opened
+     */
+    private static function directMessagesProp(InboxView $view, Closure $opened, int $perPage): ?ScrollProp
+    {
+        if ($view !== InboxView::Messages) {
+            return null;
+        }
+
+        return Inertia::scroll(fn () => InboxMessageResource::collection(InboxMessage::query()
+            ->where('inbox_conversation_id', $opened()?->id)
+            ->with('sentBy')
+            ->orderByDesc('platform_created_at')
+            ->orderByDesc('id')
+            ->paginate($perPage, pageName: self::DIRECT_MESSAGES_PAGE_NAME)
+        ))->matchOn('data.id');
+    }
+
+    private static function messagesProp(Workspace $workspace, InboxFilters $filters, InboxView $view, int $perPage, ?string $messagesAround): ?ScrollProp
+    {
+        if ($view->listsConversations()) {
+            return null;
+        }
+
+        return Inertia::scroll(fn () => InboxMessageResource::collection(
+            ListInboxMessages::execute($workspace, $filters)->paginate($perPage, page: self::messagesPage($workspace, $filters, $perPage, $messagesAround))
+        ))->matchOn('data.id');
+    }
+
+    private static function messagesPage(Workspace $workspace, InboxFilters $filters, int $perPage, ?string $messagesAround): ?int
+    {
+        if (blank($messagesAround)) {
+            return null;
+        }
+
+        return ListInboxMessages::pageOf($workspace, $filters, $messagesAround, $perPage);
+    }
+
+    private static function repliedRecentlyCountProp(Workspace $workspace, InboxFilters $filters, InboxView $view): ?Closure
+    {
+        if ($view->listsConversations() || $filters->tab === InboxTab::Mentions) {
+            return null;
+        }
+
+        return fn (): int => self::repliedRecentlyCount($workspace, $filters->channelIds);
+    }
+
+    /**
+     * @return array{comments: int, mentions: ?int, messages: ?int}
+     */
+    private static function tabCounts(Workspace $workspace, InboxFilters $filters): array
+    {
+        return [
+            'comments' => self::openCount($workspace, InboxTab::Comments, $filters),
+            'mentions' => self::mentionsCount($workspace, $filters),
+            'messages' => self::directMessagesCount($workspace, $filters),
+        ];
+    }
+
+    private static function openCount(Workspace $workspace, InboxTab $tab, InboxFilters $filters): int
+    {
+        return CountOpenInboxMessages::execute($workspace, $tab, $filters->channelIds, $filters->range)['total'];
+    }
+
+    private static function mentionsCount(Workspace $workspace, InboxFilters $filters): ?int
+    {
+        if (! self::mentionsOn() || ! self::scopeHas($filters, ConversationKind::Mention)) {
+            return null;
+        }
+
+        return self::openCount($workspace, InboxTab::Mentions, $filters);
+    }
+
+    private static function directMessagesCount(Workspace $workspace, InboxFilters $filters): ?int
+    {
+        if (! self::directMessagesOn($workspace, $filters)) {
+            return null;
+        }
+
+        return self::openCount($workspace, InboxTab::Messages, $filters);
     }
 
     /**
@@ -216,14 +352,17 @@ class BuildInboxPageProps
     /**
      * @return array{max_message_length: int, message_length_unit: string|null}
      */
-    private static function messageLimit(InboxDrivers $drivers, SocialAccount $account): array
+    private static function messageLimit(InboxDriver $driver, SocialAccount $account): array
     {
-        $driver = $drivers->for($account->platform);
-        $limit = $driver instanceof DirectMessageDriver && $account->platform->inboxKindEnabled(ConversationKind::DirectMessage) ? $driver->directMessageLimit($account) : null;
+        if (! $driver instanceof DirectMessageDriver || ! $account->platform->inboxKindEnabled(ConversationKind::DirectMessage)) {
+            return ['max_message_length' => 0, 'message_length_unit' => null];
+        }
+
+        $limit = $driver->directMessageLimit($account);
 
         return [
-            'max_message_length' => $limit?->max ?? 0,
-            'message_length_unit' => $limit?->unit->value,
+            'max_message_length' => $limit->max,
+            'message_length_unit' => $limit->unit->value,
         ];
     }
 
@@ -237,11 +376,13 @@ class BuildInboxPageProps
     {
         $states = $account->inboxSyncStates->keyBy(fn (InboxSyncState $state): string => $state->kind->value);
 
-        return array_map(fn (ConversationKind $kind): array => [
-            'kind' => $kind->value,
-            'sync_error' => $states->get($kind->value)?->syncError()?->value,
-            'last_synced_at' => $states->get($kind->value)?->last_synced_at?->toIso8601String(),
-        ], $drivers->kindsFor($account));
+        return collect($drivers->kindsFor($account))
+            ->map(fn (ConversationKind $kind): array => [
+                'kind' => $kind->value,
+                'sync_error' => $states->get($kind->value)?->syncError()?->value,
+                'last_synced_at' => $states->get($kind->value)?->last_synced_at?->toIso8601String(),
+            ])
+            ->all();
     }
 
     /**
@@ -258,13 +399,9 @@ class BuildInboxPageProps
         return $workspace->socialAccounts()
             ->get()
             ->map(fn (SocialAccount $account): array => [
-                'id' => $account->id,
-                'platform' => $account->platform->value,
-                'username' => (string) $account->username,
-                'display_name' => $account->display_name,
-                'avatar_url' => $account->avatar_url,
+                ...self::channelIdentity($account),
                 'status' => $account->status->value,
-                'has_inbox' => in_array($account->platform->value, $inboxPlatforms, true),
+                'has_inbox' => collect($inboxPlatforms)->containsStrict($account->platform->value),
             ])
             ->values()
             ->all();
@@ -283,27 +420,47 @@ class BuildInboxPageProps
             ->when($scopedChannelId, fn (Builder $query, string $channelId) => $query->whereKey($channelId))
             ->with('inboxSyncStates')
             ->get()
-            ->map(fn (SocialAccount $account): array => [
-                'id' => $account->id,
-                'platform' => $account->platform->value,
-                'username' => (string) $account->username,
-                'display_name' => $account->display_name,
-                'avatar_url' => $account->avatar_url,
-                'has_inbox_access' => $account->hasInboxAccess(),
-                'supports_mentions' => $account->platform->inboxKindEnabled(ConversationKind::Mention),
-                'has_mention_access' => $account->hasInboxMentionAccess(),
-                'is_connected' => $account->status === Status::Connected,
-                'open_count' => (int) data_get($counts, $account->id, 0),
-                'max_reply_length' => (int) $drivers->for($account->platform)?->replyLength($account),
-                'prefills_mention' => (bool) $drivers->for($account->platform)?->prefillsMention(),
-                'kinds' => array_map(fn (ConversationKind $kind): string => $kind->value, $drivers->kindsFor($account)),
-                'reply_length_unit' => ($drivers->for($account->platform)?->replyLengthUnit() ?? ReplyLengthUnit::Characters)->value,
-                'supports_direct_messages' => $account->platform->inboxKindEnabled(ConversationKind::DirectMessage),
-                'has_direct_message_access' => $account->hasInboxAccessFor(ConversationKind::DirectMessage),
-                'sync_states' => self::syncStates($drivers, $account),
-                ...self::messageLimit($drivers, $account),
-            ])
+            ->map(fn (SocialAccount $account): array => self::inboxChannel($account, $drivers, (int) data_get($counts, $account->id, 0)))
             ->values()
             ->all();
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function inboxChannel(SocialAccount $account, InboxDrivers $drivers, int $openCount): array
+    {
+        $driver = $drivers->for($account->platform);
+
+        return [
+            ...self::channelIdentity($account),
+            'has_inbox_access' => $account->hasInboxAccess(),
+            'supports_mentions' => $account->platform->inboxKindEnabled(ConversationKind::Mention),
+            'has_mention_access' => $account->hasInboxMentionAccess(),
+            'is_connected' => $account->status === Status::Connected,
+            'open_count' => $openCount,
+            'max_reply_length' => $driver->replyLength($account),
+            'prefills_mention' => $driver->prefillsMention(),
+            'kinds' => collect($drivers->kindsFor($account))->map(fn (ConversationKind $kind): string => $kind->value)->all(),
+            'reply_length_unit' => $driver->replyLengthUnit()->value,
+            'supports_direct_messages' => $account->platform->inboxKindEnabled(ConversationKind::DirectMessage),
+            'has_direct_message_access' => $account->hasInboxAccessFor(ConversationKind::DirectMessage),
+            'sync_states' => self::syncStates($drivers, $account),
+            ...self::messageLimit($driver, $account),
+        ];
+    }
+
+    /**
+     * @return array{id: string, platform: string, username: string, display_name: ?string, avatar_url: ?string}
+     */
+    private static function channelIdentity(SocialAccount $account): array
+    {
+        return [
+            'id' => $account->id,
+            'platform' => $account->platform->value,
+            'username' => (string) $account->username,
+            'display_name' => $account->display_name,
+            'avatar_url' => $account->avatar_url,
+        ];
     }
 }

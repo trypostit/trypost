@@ -46,4 +46,14 @@ class IndexInboxRequest extends FormRequest
             ))],
         ];
     }
+
+    public function threadConversationId(): ?string
+    {
+        return $this->validated('thread_conversation');
+    }
+
+    public function postId(): ?string
+    {
+        return $this->validated('post');
+    }
 }

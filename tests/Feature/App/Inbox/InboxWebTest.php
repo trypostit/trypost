@@ -7,6 +7,7 @@ use App\Actions\Inbox\RecountInboxConversation;
 use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryStatus;
+use App\Enums\Inbox\InboxView;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
@@ -456,7 +457,7 @@ test('the inbox filter visit asks for every prop of the page except the once pro
         : [];
     $pageKeys = [...$listed('INBOX_RELOAD_KEYS'), ...$listed('INBOX_PAGE_KEYS')];
     $props = array_keys(array_filter(
-        BuildInboxPageProps::execute($this->user, $this->conversation->workspace, InboxFilters::fromArray([]), 'list'),
+        BuildInboxPageProps::execute($this->user, $this->conversation->workspace, InboxFilters::fromArray([]), InboxView::List),
         fn (mixed $prop): bool => ! $prop instanceof OnceProp,
     ));
 
