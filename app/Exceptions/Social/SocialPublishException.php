@@ -20,8 +20,6 @@ abstract class SocialPublishException extends RuntimeException
 
     private bool $rejectedByNetwork = false;
 
-    private bool $publishedNothing = false;
-
     public function __construct(
         public readonly string $userMessage,
         public readonly ErrorCategory $category,
@@ -80,23 +78,6 @@ abstract class SocialPublishException extends RuntimeException
     public function isNetworkRejection(): bool
     {
         return $this->rejectedByNetwork;
-    }
-
-    /**
-     * Set where the network says nothing was published although a write
-     * reached it (a Threads container that failed, expired or is gone), so an
-     * inbox reply that stops there can be sent again.
-     */
-    public function asPublishedNothing(): static
-    {
-        $this->publishedNothing = true;
-
-        return $this;
-    }
-
-    public function publishedNothing(): bool
-    {
-        return $this->publishedNothing;
     }
 
     /**

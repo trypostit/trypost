@@ -20,6 +20,7 @@ use App\Exceptions\Inbox\InboxDisabledException;
 use App\Exceptions\Inbox\ReplyNotAllowedException;
 use App\Exceptions\Inbox\ReplyWindowClosedException;
 use App\Exceptions\PlatformUnavailableException;
+use App\Exceptions\Social\PublishedNothing;
 use App\Exceptions\Social\SocialPublishException;
 use App\Exceptions\TokenExpiredException;
 use App\Exceptions\Wallet\InsufficientBalanceException;
@@ -169,7 +170,7 @@ class SendOutboundInboxMessage implements ShouldQueue
             return;
         }
 
-        if ($exception instanceof SocialPublishException && $exception->publishedNothing()) {
+        if ($exception instanceof PublishedNothing) {
             $this->markFailed($message, $exception);
 
             return;

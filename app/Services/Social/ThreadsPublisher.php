@@ -12,6 +12,7 @@ use App\Enums\Threads\ContainerStatus;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\ThreadsMediaContainerNotFoundException;
+use App\Exceptions\Social\ThreadsMediaProcessingFailedException;
 use App\Exceptions\Social\ThreadsPublishException;
 use App\Models\Post;
 use App\Models\SocialAccount;
@@ -543,10 +544,7 @@ class ThreadsPublisher
             if ($status === ContainerStatus::Error) {
                 $this->rememberNotPublished($workflow);
 
-                throw (new ThreadsPublishException(
-                    userMessage: 'Threads media processing failed. Please try a different file.',
-                    category: ErrorCategory::ServerError,
-                ))->asPublishedNothing();
+                throw ThreadsMediaProcessingFailedException::create();
             }
 
             if ($status === ContainerStatus::Expired) {
