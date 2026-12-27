@@ -37,6 +37,7 @@ use App\Services\Inbox\Drivers\BlueskyInboxDriver;
 use App\Services\Inbox\Drivers\FacebookInboxDriver;
 use App\Services\Inbox\Drivers\InstagramInboxDriver;
 use App\Services\Inbox\Drivers\ThreadsInboxDriver;
+use App\Services\Social\BlueskyLexicon;
 use Carbon\CarbonImmutable;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\Request as GuzzleRequest;
@@ -792,3 +793,21 @@ test('a Threads reply the network refuses can be sent again', function () {
     expect($reply->fresh()->delivery_error)->toBe(DeliveryError::ReplyFailed)
         ->and($reply->fresh()->canRetry())->toBeTrue();
 });
+
+test('a Bluesky reply ends unconfirmed when its record may exist and retryable when Bluesky refuses it', function (Closure $createRecord, DeliveryError $error, bool $retryable) {
+    Queue::fake([SendInboxReply::class]);
+    $account = $this->conversation->socialAccount;
+    $account->update(['token_expires_at' => now()->addDay()]);
+    Http::fake(["{$account->bluesky_service}/xrpc/".BlueskyLexicon::CREATE_RECORD => $createRecord]);
+    $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
+
+    (new SendInboxReply($reply->id))->handle();
+
+    expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($reply->fresh()->delivery_error)->toBe($error)
+        ->and($reply->fresh()->canRetry())->toBe($retryable);
+})->with([
+    'the request times out' => [fn () => throw new ConnectionException('cURL error 28: Operation timed out'), DeliveryError::Unconfirmed, false],
+    'Bluesky answers 502' => [fn () => Http::response(['error' => 'UpstreamFailure'], 502), DeliveryError::Unconfirmed, false],
+    'Bluesky refuses the record' => [fn () => Http::response(['error' => 'InvalidRequest', 'message' => 'Record/text must not be longer than 300 graphemes'], 400), DeliveryError::ReplyFailed, true],
+]);
