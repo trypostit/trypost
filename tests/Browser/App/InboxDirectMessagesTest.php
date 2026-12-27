@@ -516,6 +516,19 @@ test('every message the person wrote shows their picture, never initials on some
     $page->assertNoJavaScriptErrors();
 });
 
+test('a link inside a message opens on its own, without the parenthesis around it', function () {
+    $message = storeDirectContent($this->account, 'm-notice', 5, 'Ana replied to a post. View post(https://www.facebook.com/brand/posts/pfbid02K)');
+    $link = "[data-message-id=\"{$message->id}\"] [data-testid=\"inbox-dm-body-link\"]";
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']));
+
+    waitFor($page, $link);
+    $page->assertAttribute($link, 'href', 'https://www.facebook.com/brand/posts/pfbid02K')
+        ->assertAttribute($link, 'target', '_blank')
+        ->assertSeeIn("[data-message-id=\"{$message->id}\"] [data-testid=\"inbox-dm-body\"]", 'Ana replied to a post. View post(https://www.facebook.com/brand/posts/pfbid02K)')
+        ->assertNoJavaScriptErrors();
+});
+
 test('a message that is only a link reads as a shared link in the conversation list', function () {
     $preview = "[data-testid=\"inbox-dm-card-{$this->dm->id}\"] [data-testid=\"inbox-dm-card-preview\"]";
     storeDirectContent($this->account, 'm-link', 5, 'https://www.instagram.com/p/DeIGhGDSnmz/?stkn=abc');
