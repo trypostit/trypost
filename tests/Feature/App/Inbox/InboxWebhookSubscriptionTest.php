@@ -2,13 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Dto\Inbox\InboxWebhookEvents;
+use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\PollResult;
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\MessageDirection;
 use App\Enums\SocialAccount\Status;
 use App\Exceptions\PlatformUnavailableException;
 use App\Jobs\Inbox\HandleMetaWebhook;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
 use App\Jobs\Inbox\SyncInboxAccount;
+use App\Models\InboxMessage;
 use App\Models\InboxSyncState;
 use App\Models\Post;
 use App\Models\SocialAccount;
@@ -261,3 +266,30 @@ test('a channel the inbox no longer reads is not subscribed', function (Closure 
         $account->workspace->account->subscriptions()->delete();
     }],
 ]);
+
+test('a webhook message of a kind the channel does not read is dropped and marks nothing', function () {
+    Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
+    config()->set('trypost.inbox.networks.facebook.mentions', false);
+    $account = inboxReadyPage();
+    $this->partialMock(FacebookInboxDriver::class)->shouldReceive('mentionWebhookEvents')
+        ->andReturn(new InboxWebhookEvents(messages: [new IncomingMessage(
+            kind: ConversationKind::Mention,
+            subject: new IncomingSubject('page-9_post-9', 'Shoutout', [], null, null, 'page-9_post-9'),
+            platformMessageId: 'mention-1',
+            platformParentId: null,
+            direction: MessageDirection::Inbound,
+            authorPlatformId: 'fan-1',
+            authorName: 'Fan',
+            authorUsername: 'fan',
+            authorAvatarUrl: null,
+            body: 'Shoutout',
+            media: [],
+            platformUrl: null,
+            platformCreatedAt: now()->toImmutable(),
+        )]));
+
+    HandleMetaWebhook::dispatchSync(['object' => 'page', 'entry' => [['id' => 'page-1', 'time' => now()->getTimestamp(), 'changes' => [['field' => 'mention', 'value' => ['post_id' => 'page-9_post-9']]]]]]);
+
+    expect(InboxMessage::query()->count())->toBe(0)
+        ->and(InboxSyncState::query()->where('social_account_id', $account->id)->whereNotNull('last_webhook_at')->exists())->toBeFalse();
+});

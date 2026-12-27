@@ -510,3 +510,18 @@ test('a threads delivery without a time is observed when it arrives', function (
 
     expect(InboxMessage::query()->sole()->observed_at?->equalTo(now()))->toBeTrue();
 });
+
+test('a messaging entry for an object that is neither a page nor instagram reaches no channel', function () {
+    $page = facebookInboxPage(withPost: false);
+    $page->forceFill(['scopes' => SocialAccount::factory()->facebook()->withDirectMessageScopes()->make()->scopes])->save();
+    Http::preventStrayRequests();
+
+    HandleMetaWebhook::dispatchSync(['object' => 'whatsapp_business_account', 'entry' => [['id' => 'page-1', 'time' => now()->getTimestamp(), 'messaging' => [[
+        'sender' => ['id' => 'psid-1'],
+        'recipient' => ['id' => 'page-1'],
+        'timestamp' => now()->getTimestampMs(),
+        'message' => ['mid' => 'm-1', 'text' => 'Hello'],
+    ]]]]]);
+
+    expect(InboxMessage::query()->count())->toBe(0);
+});
