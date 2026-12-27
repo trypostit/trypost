@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers\Auth;
 
 use App\Actions\SocialAccount\ReadBlueskySession;
-use App\Enums\Inbox\ConversationKind;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
 use App\Exceptions\SocialAccount\ConnectFlowException;
-use App\Features\Inbox;
 use App\Models\SocialAccount;
 use App\Services\Social\BlueskyLexicon;
 use App\Support\Social\PendingConnection;
@@ -38,7 +36,6 @@ class BlueskyController extends SocialController
         return Inertia::render('app/accounts/BlueskyConnect', [
             'errors' => session('errors')?->getBag('default')?->toArray() ?? [],
             'backUrl' => PendingConnection::current()?->returnUrl() ?? PendingConnection::defaultReturnUrl(),
-            'asksForMessageAccess' => SocialPlatform::Bluesky->isInboxKindEnabled(ConversationKind::DirectMessage) && Inbox::isOn(),
         ]);
     }
 

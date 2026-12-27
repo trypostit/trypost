@@ -20,7 +20,6 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
-use Inertia\Testing\AssertableInertia;
 
 beforeEach(function () {
     Queue::fake([SyncInboxAccount::class]);
@@ -106,34 +105,9 @@ test('no chat request without DM access', function () {
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'chat.bsky'));
 });
 
-test('the connect page does not ask an account without the inbox flag for DM access', function () {
-    defineInboxFlag(false);
-    $owner = $this->account->workspace->owner;
-    $owner->update(['current_workspace_id' => $this->account->workspace_id]);
-
-    $this->actingAs($owner)
-        ->get(route('app.social.bluesky.connect'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('asksForMessageAccess', false));
-});
-
 test('Bluesky DMs have no reply window and a 1000 character limit', function () {
     expect($this->driver->replyWindowEndsAt(CarbonImmutable::now()))->toBeNull()
         ->and($this->driver->directMessageLimit($this->account)->max)->toBe(1000);
-});
-
-test('the connect page asks for DM access while the inbox is on', function () {
-    $owner = $this->account->workspace->owner;
-    $owner->update(['current_workspace_id' => $this->account->workspace_id]);
-
-    $this->actingAs($owner)
-        ->get(route('app.social.bluesky.connect'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('asksForMessageAccess', true));
-
-    switchInbox(false);
-
-    $this->actingAs($owner)
-        ->get(route('app.social.bluesky.connect'))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('asksForMessageAccess', false));
 });
 
 test('a poll stopped at its page budget resumes from the convo cursor', function () {

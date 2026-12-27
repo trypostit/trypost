@@ -177,13 +177,6 @@ test('on mobile the tab sheet offers Messages', function () {
     $page->assertNoJavaScriptErrors();
 });
 
-test('the Bluesky connect page asks for DM access', function () {
-    $page = visit(route('app.social.bluesky.connect'));
-
-    waitForState($page, '@bluesky-message-access-hint', inViewport());
-    $page->assertNoJavaScriptErrors();
-});
-
 test('a participant picture that no longer loads falls back to the initial', function () {
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
