@@ -128,9 +128,11 @@ trait ChargesXInboxWrites
     }
 
     /**
-     * A refusal is refunded in place, so the next send pays again; a sent or
-     * unanswered write is settled by the queue (the hourly reconcile keeps a
-     * write the queue missed), so a hiccup there never fails a delivered message.
+     * A refusal is refunded in place, so the next send pays again, or by the
+     * queue when that refund fails, so the refusal still reaches the message;
+     * a sent or unanswered write is settled by the queue (the hourly reconcile
+     * keeps a write the queue missed), so a hiccup there never fails a
+     * delivered message.
      */
     private function settleInboxWrite(?WalletTransaction $charge, ChargeOutcome $outcome, ?string $xPostId = null): void
     {
@@ -139,7 +141,10 @@ trait ChargesXInboxWrites
         }
 
         if ($outcome === ChargeOutcome::Failed) {
-            app(SettleWalletChargeAction::class)->execute($charge, $outcome);
+            rescue(
+                fn () => app(SettleWalletChargeAction::class)->execute($charge, $outcome),
+                fn () => rescue(fn () => SettleWalletCharge::dispatch($charge, $outcome)),
+            );
 
             return;
         }

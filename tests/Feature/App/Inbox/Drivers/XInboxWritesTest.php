@@ -5,6 +5,8 @@ declare(strict_types=1);
 use App\Actions\Inbox\ReplyToInboxMessage;
 use App\Actions\Inbox\RetryInboxReply;
 use App\Actions\Inbox\SendInboxDirectMessage;
+use App\Actions\Wallet\RecordWalletEntry;
+use App\Actions\Wallet\SettleWalletCharge as SettleWalletChargeAction;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\InboxTab;
@@ -12,6 +14,7 @@ use App\Enums\Inbox\MessageDirection;
 use App\Enums\Post\Origin;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
+use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\Operation;
 use App\Http\Resources\Api\InboxMessageResource;
 use App\Jobs\Inbox\SendInboxReply;
@@ -19,6 +22,7 @@ use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
+use App\Models\WalletTransaction;
 use App\Services\Inbox\Drivers\X\XConversationRoots;
 use App\Services\Inbox\Drivers\XInboxDriver;
 use Carbon\CarbonImmutable;
@@ -152,6 +156,38 @@ test('a refused reply is refunded and says why', function (): void {
         ->and($charge->settled_at)->not->toBeNull()
         ->and($refund->refunded_transaction_id)->toBe($charge->id)
         ->and($refund->amount_micros)->toBe(15_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a refused reply whose refund fails at once still says why and is refunded by the queue', function (): void {
+    Exceptions::fake();
+    Http::fake([$this->tweetsUrl => Http::response([
+        'title' => 'Forbidden',
+        'type' => 'https://api.x.com/2/problems/not-authorized-for-resource',
+        'detail' => 'You are not permitted to reply to this post.',
+    ], 403)]);
+    $this->app->bind(SettleWalletChargeAction::class, fn ($app) => new class($app->make(RecordWalletEntry::class)) extends SettleWalletChargeAction
+    {
+        public static bool $failed = false;
+
+        public function execute(WalletTransaction $charge, ChargeOutcome $outcome, int $returnedQuantity = 0, ?string $xPostId = null, bool $skipsIfResent = false): bool
+        {
+            if (! self::$failed) {
+                self::$failed = true;
+
+                throw new RuntimeException('Deadlock.');
+            }
+
+            return parent::execute($charge, $outcome, $returnedQuantity, $xPostId, $skipsIfResent);
+        }
+    });
+
+    $reply = ReplyToInboxMessage::execute($this->parent, $this->user, 'Thanks!')->fresh();
+
+    expect($reply->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($reply->delivery_error)->toBe(InboxMessage::REPLY_NOT_ALLOWED)
+        ->and(walletRefunds()->sole()->amount_micros)->toBe(15_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
