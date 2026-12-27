@@ -406,3 +406,23 @@ test('a job that times out leaves its files unstored, and one whose row is gone 
 
     Http::assertNothingSent();
 });
+
+test('a read with fewer media keeps the copies of the items still there and drops the slot of the one gone', function () {
+    Http::fake(['https://lookaside.fbsbx.com/*' => fn () => Http::response($this->png)]);
+    Queue::fake([StoreInboxMediaJob::class]);
+    $second = 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=222';
+    $message = UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'image', 'url' => $this->photo], ['type' => 'image', 'url' => $second]], null));
+    storeInboxMediaNow($message);
+    $stored = $message->fresh();
+    Queue::fake([StoreInboxMediaJob::class]);
+
+    UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'image', 'url' => str_replace('first', 'second', $this->photo)]], null));
+
+    $source = InboxMediaSlots::source($message->fresh());
+
+    expect($message->fresh()->media)->toEqual([data_get($stored->media, '0')])
+        ->and(InboxMediaSlots::markerOf($source, 'media.0.path'))->not->toBeNull()
+        ->and(InboxMediaSlots::markerOf($source, 'media.1.path'))->toBeNull()
+        ->and(InboxMediaSlots::pending($message->fresh()))->toBe([]);
+    Queue::assertNotPushed(StoreInboxMediaJob::class);
+});
