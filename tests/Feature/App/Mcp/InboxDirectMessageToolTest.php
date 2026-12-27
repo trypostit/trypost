@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Inbox\UpsertInboxMessage;
+use App\Jobs\Inbox\SendInboxReply;
 use App\Mcp\Servers\TryPostServer;
 use App\Mcp\Tools\Inbox\GetInboxConversationTool;
 use App\Mcp\Tools\Inbox\ListInboxConversationsTool;
@@ -84,3 +85,26 @@ test('the conversation tool returns a DM with its resolved state, whether a mess
     TryPostServer::actingAs($this->user)->tool(GetInboxConversationTool::class, ['conversation_id' => $this->dm->id])
         ->assertStructuredContent(fn (AssertableJson $json) => $json->where('resolved', true)->etc());
 });
+test('the tool refuses an x direct message while the channel inbox is off or the wallet cannot pay for it', function (bool $inboxOn, int $balanceMicros, string $error) {
+    config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
+    $channel = SocialAccount::factory()->x()->withDirectMessageScopes()->create(['workspace_id' => $this->workspace->id, 'x_inbox_enabled_at' => now()->subHour()]);
+    UpsertInboxMessage::execute($channel, inboxDirectIncoming('x1', at: inboxTime('10:00')));
+    $channel->forceFill(['x_inbox_enabled_at' => $inboxOn ? now()->subHour() : null])->save();
+    subscribeAccount($this->workspace->account);
+    $wallet = fundWalletThroughLedger($this->workspace->account->wallet, $balanceMicros);
+    $conversation = InboxConversation::query()->where('social_account_id', $channel->id)->sole();
+
+    TryPostServer::actingAs($this->user)->tool(SendInboxDirectMessageTool::class, [
+        'conversation_id' => $conversation->id,
+        'text' => 'Thanks!',
+    ])->assertHasErrors([__($error)]);
+
+    Queue::assertNotPushed(SendInboxReply::class);
+    expect(InboxMessage::query()->where('inbox_conversation_id', $conversation->id)->count())->toBe(1)
+        ->and($wallet->fresh()->balance_micros)->toBe($balanceMicros)
+        ->and(walletCharges())->toBeEmpty()
+        ->and(walletLedgerFailedChecks($wallet))->toBe([]);
+})->with([
+    'the inbox off' => [false, 1_000_000, 'inbox.errors.inbox_off'],
+    'a balance short of the message' => [true, 10_000, 'inbox.errors.insufficient_balance'],
+]);
