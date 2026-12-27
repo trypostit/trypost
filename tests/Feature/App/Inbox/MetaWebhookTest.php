@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\Inbox\ConversationKind;
 use App\Enums\SocialAccount\Status;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\TokenExpiredException;
@@ -571,4 +572,25 @@ test('a removal the database fails to store is left to the job retries instead o
 })->with([
     'a deadlock' => ['Deadlock found when trying to get lock'],
     'a lost connection' => ['SQLSTATE[08006]: server closed the connection unexpectedly'],
+]);
+
+test('a live comment delivery lands like a comment, and only on a channel with inbox access', function (Closure $access, int $stored) {
+    $account = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create([
+        'platform_user_id' => 'app-scoped-1',
+        'token_expires_at' => now()->addDays(30),
+        'meta' => ['ig_user_id' => '17841400000000001'],
+    ]);
+    $access($account);
+    $post = Post::factory()->forAccount($account)->published()->create(['platform_post_id' => '18000000000000001']);
+    Http::fake();
+    $payload = metaPayload('instagram-comment', ['entry' => [['changes' => [['field' => 'live_comments']]]]]);
+
+    HandleMetaWebhook::dispatchSync($payload);
+
+    expect(HandleMetaWebhook::isRelevant($payload))->toBeTrue()
+        ->and(InboxConversation::query()->where('social_account_id', $account->id)->where('kind', ConversationKind::Comment)->where('post_id', $post->id)->count())->toBe($stored)
+        ->and(InboxMessage::query()->where('social_account_id', $account->id)->where('platform_message_hash', PlatformIdHash::of('17900000000000001'))->count())->toBe($stored);
+})->with([
+    'with inbox access' => [fn (SocialAccount $account) => null, 1],
+    'without inbox access' => [fn (SocialAccount $account) => $account->forceFill(['scopes' => ['instagram_business_basic']])->save(), 0],
 ]);
