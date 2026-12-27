@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace Database\Factories;
 
+use App\Enums\Inbox\InboxTab;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
+use App\Support\ChannelPermissions;
 use App\Support\Timezone;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -109,32 +111,24 @@ class SocialAccountFactory extends Factory
         ]);
     }
 
-    /**
-     * The inbox scopes plus the ones direct messages need.
-     */
     public function withDirectMessageScopes(): static
     {
-        return $this->withInboxScopes()->state(fn (array $attributes) => [
-            'scopes' => array_values(array_unique([
-                ...(array) data_get($attributes, 'scopes', []),
-                ...array_map(
-                    fn (string|array $scope): string => is_array($scope) ? $scope[0] : $scope,
-                    ($attributes['platform'] instanceof Platform ? $attributes['platform'] : Platform::from($attributes['platform']))->inboxDirectMessageScopes(),
-                ),
-            ])),
-        ]);
+        return $this->withInboxScopes()->withInboxTabScopes(InboxTab::Messages);
     }
 
     public function withInboxScopes(): static
     {
-        return $this->state(fn (array $attributes) => [
-            'scopes' => array_values(array_unique([
-                ...(array) data_get($attributes, 'scopes', []),
-                ...array_map(
-                    fn (string|array $scope): string => is_array($scope) ? $scope[0] : $scope,
-                    ($attributes['platform'] instanceof Platform ? $attributes['platform'] : Platform::from($attributes['platform']))->inboxScopes(),
-                ),
-            ])),
+        return $this->withInboxTabScopes(InboxTab::Comments);
+    }
+
+    private function withInboxTabScopes(InboxTab $tab): static
+    {
+        return $this->state(fn (array $attributes): array => [
+            'scopes' => collect(data_get($attributes, 'scopes', []))
+                ->merge(ChannelPermissions::firstAlternatives(ChannelPermissions::inboxScopes(data_get($attributes, 'platform'), $tab)))
+                ->unique()
+                ->values()
+                ->all(),
         ]);
     }
 

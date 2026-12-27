@@ -33,7 +33,7 @@ class DeleteInboxReply
             return false;
         }
 
-        return ChannelPermissions::grants($account, $account->platform->inboxRemovalScopes());
+        return ChannelPermissions::grants($account, ChannelPermissions::inboxRemovalScopes($account->platform));
     }
 
     /**

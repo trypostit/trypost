@@ -81,21 +81,21 @@ test('connecting a network asks for the scopes of each inbox tab only while that
     $sharedWithPublishing = [Platform::Mastodon->value => ['read:statuses']];
     $configured = collect(config("trypost.platforms.{$platform->value}.scopes"));
     $first = fn (array $scopes): array => collect($scopes)->map(fn (string|array $scope): string => Arr::first(Arr::wrap($scope)))->all();
-    $notAskedOtherwise = fn (array $scopes): array => collect($scopes)->diff($configured)->diff($first($platform->inboxScopes()))->values()->all();
+    $notAskedOtherwise = fn (array $scopes): array => collect($scopes)->diff($configured)->diff($first(ChannelPermissions::inboxScopes($platform, InboxTab::Comments)))->values()->all();
     $tabScopes = [
-        InboxTab::Mentions->value => $notAskedOtherwise($first($platform->inboxMentionScopes())),
-        InboxTab::Messages->value => $notAskedOtherwise($first($platform->inboxDirectMessageScopes())),
+        InboxTab::Mentions->value => $notAskedOtherwise($first(ChannelPermissions::inboxScopes($platform, InboxTab::Mentions))),
+        InboxTab::Messages->value => $notAskedOtherwise($first(ChannelPermissions::inboxScopes($platform, InboxTab::Messages))),
     ];
     $account = Account::factory()->create();
 
     expect($configured
-        ->intersect([...$first($platform->inboxMentionScopes()), ...$first($platform->inboxDirectMessageScopes())])
+        ->intersect([...$first(ChannelPermissions::inboxScopes($platform, InboxTab::Mentions)), ...$first(ChannelPermissions::inboxScopes($platform, InboxTab::Messages))])
         ->diff(data_get($sharedWithPublishing, $platform->value, []))
         ->values()
         ->all())->toBe([]);
 
     switchInbox(false);
-    expect(collect(ChannelPermissions::scopesForConsent($platform, $account))->intersect([...$notAskedOtherwise($first($platform->inboxScopes())), ...$tabScopes[InboxTab::Mentions->value], ...$tabScopes[InboxTab::Messages->value]])->values()->all())->toBe([]);
+    expect(collect(ChannelPermissions::scopesForConsent($platform, $account))->intersect([...$notAskedOtherwise($first(ChannelPermissions::inboxScopes($platform, InboxTab::Comments))), ...$tabScopes[InboxTab::Mentions->value], ...$tabScopes[InboxTab::Messages->value]])->values()->all())->toBe([]);
 
     foreach ($tabScopes as $tab => $scopes) {
         switchInboxOnlyOn($platform, InboxTab::Comments);

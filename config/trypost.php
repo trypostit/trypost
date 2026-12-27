@@ -629,7 +629,11 @@ return [
     | followers, post_insights, post_insights_extended, post_history, private_post_read): its
     | `scopes`, a list of requirements, each a scope or a list of alternatives,
     | and optionally its own `message` / `member_message` lang keys. Read only
-    | through App\Support\ChannelPermissions.
+    | through App\Support\ChannelPermissions. The inbox keeps its own entries
+    | there: `inbox_comments`, `inbox_mentions` and `inbox_messages` (one per
+    | inbox tab, the comment scopes read by every tab) and `inbox_removal`
+    | (asked on connect, never required), asked for only on an account with
+    | the Inbox feature (ChannelPermissions::inboxConnectScopes()).
     |
     */
 
@@ -672,6 +676,8 @@ return [
                 'followers' => ['scopes' => ['tweet.read', 'users.read']],
                 'post_insights' => ['scopes' => ['tweet.read', 'users.read']],
                 'post_history' => ['scopes' => ['tweet.read', 'users.read']],
+                'inbox_comments' => ['scopes' => ['tweet.read', 'users.read']],
+                'inbox_messages' => ['scopes' => ['dm.read', 'dm.write']],
             ],
             'api' => ConfigEnvironment::baseUrl('X_API', 'https://api.x.com/2'),
             'web' => ConfigEnvironment::baseUrl('X_WEB', 'https://x.com'),
@@ -704,6 +710,7 @@ return [
                 'post_insights' => ['scopes' => [YouTubeScopes::READ]],
                 'post_insights_extended' => ['scopes' => [YouTubeScopes::ANALYTICS]],
                 'post_history' => ['scopes' => [YouTubeScopes::READ]],
+                'inbox_comments' => ['scopes' => [YouTubeScopes::COMMENTS]],
             ],
             'data_api' => ConfigEnvironment::baseUrl('YOUTUBE_DATA_API', 'https://www.googleapis.com/youtube/v3'),
             'analytics_api' => ConfigEnvironment::baseUrl('YOUTUBE_ANALYTICS_API', 'https://youtubeanalytics.googleapis.com/v2'),
@@ -723,6 +730,8 @@ return [
                 'post_insights_extended' => ['scopes' => ['read_insights']],
                 'post_history' => ['scopes' => ['pages_read_engagement']],
                 'facebook_reel_cover' => ['scopes' => ['pages_read_user_content', 'pages_manage_engagement']],
+                'inbox_comments' => ['scopes' => ['pages_read_user_content', 'pages_manage_engagement', 'pages_manage_metadata']],
+                'inbox_messages' => ['scopes' => ['pages_messaging', 'pages_manage_metadata']],
             ],
             'graph_api' => ConfigEnvironment::baseUrl('FACEBOOK_GRAPH_API', 'https://graph.facebook.com/v27.0'),
             'rupload_host' => env('FACEBOOK_RUPLOAD_HOST', 'rupload.facebook.com'),
@@ -738,6 +747,8 @@ return [
                 'followers' => ['scopes' => ['instagram_business_basic']],
                 'post_insights' => ['scopes' => ['instagram_business_basic', 'instagram_business_manage_insights']],
                 'post_history' => ['scopes' => ['instagram_business_basic']],
+                'inbox_comments' => ['scopes' => ['instagram_business_manage_comments']],
+                'inbox_messages' => ['scopes' => ['instagram_business_manage_messages']],
             ],
             'graph_api' => ConfigEnvironment::baseUrl('INSTAGRAM_GRAPH_API', 'https://graph.instagram.com/v26.0'),
             // graph.instagram.com (no version) is the auth/refresh host.
@@ -762,6 +773,8 @@ return [
                 'followers' => ['scopes' => ['instagram_basic', 'pages_read_engagement']],
                 'post_insights' => ['scopes' => ['instagram_basic', 'instagram_manage_insights', 'pages_read_engagement']],
                 'post_history' => ['scopes' => ['instagram_basic']],
+                'inbox_comments' => ['scopes' => ['instagram_manage_comments', 'pages_manage_metadata', 'pages_read_engagement']],
+                'inbox_messages' => ['scopes' => ['instagram_manage_messages', 'pages_manage_metadata']],
             ],
             'graph_api' => ConfigEnvironment::baseUrl('INSTAGRAM_FACEBOOK_GRAPH_API', 'https://graph.facebook.com/v26.0'),
             'replies' => [
@@ -782,6 +795,9 @@ return [
                 'followers' => ['scopes' => ['threads_basic', 'threads_manage_insights']],
                 'post_insights' => ['scopes' => ['threads_basic', 'threads_manage_insights']],
                 'post_history' => ['scopes' => ['threads_basic']],
+                'inbox_comments' => ['scopes' => ['threads_read_replies', 'threads_manage_replies']],
+                'inbox_mentions' => ['scopes' => ['threads_manage_mentions']],
+                'inbox_removal' => ['scopes' => ['threads_delete']],
             ],
             'graph_api' => ConfigEnvironment::baseUrl('THREADS_GRAPH_API', 'https://graph.threads.net/v1.0'),
             // graph.threads.net (no version) is the auth/refresh host.
@@ -839,6 +855,8 @@ return [
             'permissions' => [
                 'publish' => ['scopes' => [['write:statuses', 'write']]],
                 'private_post_read' => ['scopes' => [['read:statuses', 'read']]],
+                'inbox_comments' => ['scopes' => [['read:notifications', 'read']]],
+                'inbox_messages' => ['scopes' => [['read:statuses', 'read']]],
             ],
             // Default instance used when the account has no `meta.instance` override.
             'default_instance' => ConfigEnvironment::baseUrl('MASTODON_DEFAULT_INSTANCE', 'https://mastodon.social'),
@@ -882,6 +900,7 @@ return [
             'required_scopes' => ['openid', ['profile', 'https://www.googleapis.com/auth/userinfo.profile', 'email', 'https://www.googleapis.com/auth/userinfo.email']],
             'permissions' => [
                 'publish' => ['scopes' => ['https://www.googleapis.com/auth/business.manage']],
+                'inbox_comments' => ['scopes' => ['https://www.googleapis.com/auth/business.manage']],
             ],
             // Account Management API — lists the Business accounts a user administers.
             'account_management_api' => ConfigEnvironment::baseUrl('GOOGLE_BUSINESS_ACCOUNT_MANAGEMENT_API', 'https://mybusinessaccountmanagement.googleapis.com/v1'),

@@ -11,6 +11,7 @@ use App\Actions\SocialAccount\ApplyChannelDefaults;
 use App\Actions\SocialAccount\RealignChannelPosts;
 use App\Casts\PostingScheduleCast;
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\InboxTab;
 use App\Enums\Notification\Type;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
@@ -21,6 +22,7 @@ use App\Mail\AccountDisconnected;
 use App\Models\Scopes\SocialAccountOrderScope;
 use App\Observers\ComposerVersionObserver;
 use App\Observers\SocialAccountObserver;
+use App\Services\Inbox\InboxDrivers;
 use App\Support\Analytics\YouTubeDataLifetime;
 use App\Support\ChannelPermissions;
 use App\Support\GoogleBusinessResourceName;
@@ -616,34 +618,46 @@ class SocialAccount extends Model
 
     public function hasInboxAccess(): bool
     {
-        return match ($this->platform) {
-            SocialPlatform::Bluesky => true,
-            SocialPlatform::Instagram, SocialPlatform::InstagramFacebook, SocialPlatform::Facebook,
-            SocialPlatform::Threads, SocialPlatform::YouTube,
-            SocialPlatform::GoogleBusiness, SocialPlatform::Mastodon, SocialPlatform::X => filled($this->scopes)
-                && ChannelPermissions::grants($this, $this->platform->inboxScopes()),
-            default => false,
-        };
+        if (! app(InboxDrivers::class)->supports($this->platform)) {
+            return false;
+        }
+
+        if ($this->platform === SocialPlatform::Bluesky) {
+            return true;
+        }
+
+        return filled($this->scopes)
+            && ChannelPermissions::grants($this, ChannelPermissions::inboxScopes($this->platform, InboxTab::Comments));
     }
 
     public function hasInboxAccessFor(ConversationKind $kind): bool
     {
         return match ($kind) {
+            ConversationKind::Comment, ConversationKind::Review => $this->hasInboxAccess(),
             ConversationKind::Mention => $this->hasInboxMentionAccess(),
-            ConversationKind::DirectMessage => $this->hasInboxAccess() && match ($this->platform) {
-                SocialPlatform::Bluesky => BlueskyTokenScope::allowsDirectMessages($this->access_token),
-                SocialPlatform::Instagram, SocialPlatform::InstagramFacebook, SocialPlatform::Facebook,
-                SocialPlatform::Mastodon, SocialPlatform::X => ChannelPermissions::grants($this, $this->platform->inboxDirectMessageScopes()),
-                default => false,
-            },
-            default => $this->hasInboxAccess(),
+            ConversationKind::DirectMessage => $this->hasInboxDirectMessageAccess(),
         };
     }
 
     public function hasInboxMentionAccess(): bool
     {
         return $this->hasInboxAccess()
-            && ChannelPermissions::grants($this, $this->platform->inboxMentionScopes());
+            && ChannelPermissions::grants($this, ChannelPermissions::inboxScopes($this->platform, InboxTab::Mentions));
+    }
+
+    private function hasInboxDirectMessageAccess(): bool
+    {
+        if (! $this->hasInboxAccess()) {
+            return false;
+        }
+
+        if ($this->platform === SocialPlatform::Bluesky) {
+            return BlueskyTokenScope::allowsDirectMessages($this->access_token);
+        }
+
+        $scopes = ChannelPermissions::inboxScopes($this->platform, InboxTab::Messages);
+
+        return filled($scopes) && ChannelPermissions::grants($this, $scopes);
     }
 
     /**

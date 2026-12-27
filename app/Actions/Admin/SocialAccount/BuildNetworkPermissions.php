@@ -42,7 +42,7 @@ class BuildNetworkPermissions
             'platform' => $platform->value,
             'label' => $platform->label(),
             'scopes' => collect($requested)
-                ->merge($platform->inboxConnectScopes())
+                ->merge(ChannelPermissions::inboxConnectScopes($platform))
                 ->unique()
                 ->map(fn (string $scope): array => [
                     'scope' => $scope,

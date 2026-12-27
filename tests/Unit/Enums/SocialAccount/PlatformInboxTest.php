@@ -7,10 +7,11 @@ use App\Enums\Inbox\InboxTab;
 use App\Enums\SocialAccount\Platform;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\InboxDrivers;
+use App\Support\ChannelPermissions;
 
 test('every network is off while the inbox is off', function (Platform $platform) {
     expect($platform->inboxEnabled())->toBeFalse()
-        ->and($platform->inboxConnectScopes())->toBe([])
+        ->and(ChannelPermissions::inboxConnectScopes($platform))->toBe([])
         ->and(collect(ConversationKind::cases())->contains(fn (ConversationKind $kind): bool => $platform->inboxKindEnabled($kind)))->toBeFalse();
 })->with(Platform::cases());
 
@@ -40,7 +41,7 @@ test('a tab switch turns on only the kinds of its tab', function () {
     expect(Platform::Instagram->inboxKindEnabled(ConversationKind::Comment))->toBeTrue()
         ->and(Platform::Instagram->inboxKindEnabled(ConversationKind::Mention))->toBeFalse()
         ->and(Platform::Instagram->inboxKindEnabled(ConversationKind::DirectMessage))->toBeFalse()
-        ->and(Platform::Instagram->inboxConnectScopes())->toBe(['instagram_business_manage_comments']);
+        ->and(ChannelPermissions::inboxConnectScopes(Platform::Instagram))->toBe(['instagram_business_manage_comments']);
 });
 
 test('google reviews follow the comments switch', function () {
@@ -51,10 +52,10 @@ test('google reviews follow the comments switch', function () {
 
 test('the messages switch alone asks for the comment and message scopes, never the mention ones', function () {
     switchInboxOnlyOn(Platform::Threads, InboxTab::Comments);
-    expect(Platform::Threads->inboxConnectScopes())->not->toContain('threads_manage_mentions');
+    expect(ChannelPermissions::inboxConnectScopes(Platform::Threads))->not->toContain('threads_manage_mentions');
 
     switchInboxOnlyOn(Platform::Facebook, InboxTab::Messages);
-    expect(Platform::Facebook->inboxConnectScopes())->toBe(['pages_read_user_content', 'pages_manage_engagement', 'pages_manage_metadata', 'pages_messaging']);
+    expect(ChannelPermissions::inboxConnectScopes(Platform::Facebook))->toBe(['pages_read_user_content', 'pages_manage_engagement', 'pages_manage_metadata', 'pages_messaging']);
 });
 
 test('a network is turned on by its own switch, alone', function (Platform $platform) {
@@ -84,7 +85,7 @@ test('networks without an inbox never turn on', function (Platform $platform) {
     switchInbox(true);
 
     expect($platform->inboxEnabled())->toBeFalse()
-        ->and($platform->inboxConnectScopes())->toBe([]);
+        ->and(ChannelPermissions::inboxConnectScopes($platform))->toBe([]);
 })->with([Platform::TikTok, Platform::LinkedIn, Platform::LinkedInPage, Platform::Pinterest, Platform::Telegram, Platform::Discord]);
 
 test('a network without an inbox driver stays off', function () {
@@ -122,7 +123,7 @@ test('the inbox switch turns on mentions and direct messages on every network th
 test('connect asks for the comment, mention and message scopes together', function (Platform $platform, array $scopes) {
     switchInbox(true);
 
-    expect($platform->inboxConnectScopes())->toBe($scopes);
+    expect(ChannelPermissions::inboxConnectScopes($platform))->toBe($scopes);
 })->with([
     'instagram' => [Platform::Instagram, ['instagram_business_manage_comments', 'instagram_business_manage_messages']],
     'instagram via facebook' => [Platform::InstagramFacebook, ['instagram_manage_comments', 'pages_manage_metadata', 'pages_read_engagement', 'instagram_manage_messages']],
@@ -136,10 +137,10 @@ test('connect asks for the comment, mention and message scopes together', functi
 
 test('x asks for the message scopes only when messages are on', function () {
     switchInboxOnlyOn(Platform::X, InboxTab::Comments, InboxTab::Mentions);
-    expect(Platform::X->inboxConnectScopes())->toBe(['tweet.read', 'users.read']);
+    expect(ChannelPermissions::inboxConnectScopes(Platform::X))->toBe(['tweet.read', 'users.read']);
 
     switchInboxOnlyOn(Platform::X, InboxTab::Messages);
-    expect(Platform::X->inboxConnectScopes())->toBe(['tweet.read', 'users.read', 'dm.read', 'dm.write']);
+    expect(ChannelPermissions::inboxConnectScopes(Platform::X))->toBe(['tweet.read', 'users.read', 'dm.read', 'dm.write']);
 });
 
 test('x connect leaves the message scopes to the inbox messages switch', function () {

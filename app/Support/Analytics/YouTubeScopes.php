@@ -38,6 +38,15 @@ final class YouTubeScopes
     ];
 
     /**
+     * @see https://developers.google.com/youtube/v3/docs/commentThreads/insert
+     *
+     * @var list<string>
+     */
+    public const array COMMENTS = [
+        'https://www.googleapis.com/auth/youtube.force-ssl',
+    ];
+
+    /**
      * Any one of these lets the Analytics API run a channel report.
      *
      * @var list<string>

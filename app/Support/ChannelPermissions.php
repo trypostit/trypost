@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\InboxTab;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
@@ -13,6 +15,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -113,7 +116,66 @@ class ChannelPermissions
             return [];
         }
 
-        return $platform->inboxConnectScopes();
+        return self::inboxConnectScopes($platform);
+    }
+
+    /**
+     * What the inbox tab needs granted on the network. Every tab reads
+     * through the comment scopes, so the other tabs list only what they add.
+     *
+     * @return list<string|list<string>>
+     */
+    public static function inboxScopes(Platform $platform, InboxTab $tab): array
+    {
+        return config()->array("trypost.platforms.{$platform->value}.permissions.inbox_{$tab->value}.scopes", []);
+    }
+
+    /**
+     * What the network needs granted to tell the inbox a post was deleted.
+     * Asked on connect but never required: a channel without it still syncs,
+     * and its deleted posts are only missed.
+     *
+     * @return list<string|list<string>>
+     */
+    public static function inboxRemovalScopes(Platform $platform): array
+    {
+        return config()->array("trypost.platforms.{$platform->value}.permissions.inbox_removal.scopes", []);
+    }
+
+    /**
+     * Every inbox scope the network's connect asks for: the comment scopes,
+     * those of each other tab whose switch is on, and the removal scopes.
+     *
+     * @return list<string>
+     */
+    public static function inboxConnectScopes(Platform $platform): array
+    {
+        if (! $platform->inboxEnabled()) {
+            return [];
+        }
+
+        $requirements = collect(self::inboxScopes($platform, InboxTab::Comments))
+            ->when($platform->inboxKindEnabled(ConversationKind::Mention), fn (Collection $scopes): Collection => $scopes->merge(self::inboxScopes($platform, InboxTab::Mentions)))
+            ->when($platform->inboxKindEnabled(ConversationKind::DirectMessage), fn (Collection $scopes): Collection => $scopes->merge(self::inboxScopes($platform, InboxTab::Messages)))
+            ->merge(self::inboxRemovalScopes($platform))
+            ->all();
+
+        return collect(self::firstAlternatives($requirements))->unique()->values()->all();
+    }
+
+    /**
+     * Each requirement named by its first acceptable scope.
+     *
+     * @param  list<string|list<string>>  $requirements
+     * @return list<string>
+     */
+    public static function firstAlternatives(array $requirements): array
+    {
+        return collect($requirements)
+            ->map(Arr::wrap(...))
+            ->map(fn (array $alternatives): string => Arr::first($alternatives))
+            ->values()
+            ->all();
     }
 
     /**
