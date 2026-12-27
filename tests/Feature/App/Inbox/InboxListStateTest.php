@@ -9,6 +9,7 @@ use App\Actions\Inbox\UpsertInboxMessage;
 use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\DateRange;
 use App\Enums\Inbox\InboxTab;
+use App\Enums\Inbox\MessageDirection;
 use App\Http\Resources\Api\InboxConversationResource;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
@@ -83,4 +84,29 @@ test('the inbox page counts follow the date range while the sidebar badge counts
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('tabCounts.comments', 1)
             ->where('inboxChannels.0.open_count', 1));
+});
+
+test('a DM conversation the person never wrote in is not resolved', function () {
+    fakeDirectMessageDriver();
+    $account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
+    UpsertInboxMessage::execute($account, inboxDirectIncoming('m1', direction: MessageDirection::Outbound, at: now()->subHour()));
+    $dm = InboxConversation::query()->where('social_account_id', $account->id)->sole();
+
+    expect($dm->inbound_count)->toBe(0)
+        ->and(InboxConversationResource::make(ShowInboxConversation::execute($dm->fresh()))->resolve()['resolved'])->toBeFalse();
+});
+
+test('a DM conversation is not shown once its network turns messages off', function () {
+    fakeDirectMessageDriver();
+    $account = SocialAccount::factory()->instagram()->withDirectMessageScopes()->create();
+    UpsertInboxMessage::execute($account, inboxDirectIncoming('m1', at: now()->subHour()));
+    $dm = InboxConversation::query()->where('social_account_id', $account->id)->sole();
+    $owner = $account->workspace->owner;
+    $owner->update(['current_workspace_id' => $account->workspace_id]);
+
+    $this->actingAs($owner)->get(route('app.inbox.conversations.show', $dm))->assertOk();
+
+    config()->set('trypost.inbox.networks.instagram.messages', false);
+
+    $this->actingAs($owner)->get(route('app.inbox.conversations.show', $dm))->assertNotFound();
 });

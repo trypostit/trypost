@@ -6,6 +6,7 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
+use App\Models\Post;
 use App\Models\SocialAccount;
 
 test('a conversation has nested messages', function () {
@@ -46,4 +47,28 @@ test('deleting the channel deletes its inbox rows', function () {
 
 test('a bluesky channel always has inbox access', function () {
     expect(SocialAccount::factory()->bluesky()->create()->hasInboxAccess())->toBeTrue();
+});
+
+test('a channel knows a comment conversation only with its post and any other only with its subject', function () {
+    $account = SocialAccount::factory()->instagram()->create();
+    $post = Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'post-1']);
+    $conversation = fn (ConversationKind $kind, string $id, array $attributes) => InboxConversation::factory()->create([
+        'social_account_id' => $account->id,
+        'workspace_id' => $account->workspace_id,
+        'kind' => $kind,
+        'platform_conversation_id' => $id,
+        'platform_conversation_hash' => InboxConversation::hashOf($id),
+        ...$attributes,
+    ]);
+    $conversation(ConversationKind::Comment, 'post-1', ['post_id' => $post->id]);
+    $conversation(ConversationKind::Comment, 'post-2', ['post_id' => null]);
+    $conversation(ConversationKind::Mention, 'media-1', ['subject_url' => 'https://www.instagram.com/p/abc/']);
+    $conversation(ConversationKind::Mention, 'media-2', ['subject_url' => null]);
+
+    expect(InboxConversation::knows($account, ConversationKind::Comment, 'post-1'))->toBeTrue()
+        ->and(InboxConversation::knows($account, ConversationKind::Comment, 'post-2'))->toBeFalse()
+        ->and(InboxConversation::knows($account, ConversationKind::Mention, 'media-1'))->toBeTrue()
+        ->and(InboxConversation::knows($account, ConversationKind::Mention, 'media-2'))->toBeFalse()
+        ->and(InboxConversation::knows($account, ConversationKind::Mention, 'post-1'))->toBeFalse()
+        ->and(InboxConversation::knows(SocialAccount::factory()->create(), ConversationKind::Comment, 'post-1'))->toBeFalse();
 });
