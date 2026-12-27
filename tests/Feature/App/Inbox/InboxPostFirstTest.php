@@ -9,6 +9,7 @@ use App\Actions\Inbox\UpsertInboxMessages;
 use App\Dto\Analytics\DiscoveredPublication;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
+use App\Enums\Analytics\PublicationAvailability;
 use App\Enums\Analytics\PublicationContentType;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -369,4 +370,84 @@ test('pruning drops comments that waited too long for their post', function () {
     $this->artisan('inbox:prune')->assertSuccessful();
 
     expect(InboxPendingMessage::query()->pluck('id')->all())->toBe([$fresh->id]);
+});
+
+test('a comment on a network without a single post read imports the post from what the comment told about it', function (array $media, string $thumbnail) {
+    Http::preventStrayRequests();
+    $bluesky = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->account->workspace_id]);
+    $publishedAt = inboxTime('10:00', -2);
+    $subject = new IncomingSubject('at://did:plc:brand/app.bsky.feed.post/3kpost', 'Launch day', $media, 'https://bsky.app/profile/brand/post/3kpost', $publishedAt, null);
+
+    $postId = ImportInboxConversationPost::execute($bluesky, $subject);
+
+    $publication = AnalyticsPublication::query()->sole();
+
+    expect(Post::query()->sole()->id)->toBe($postId)
+        ->and($publication->remote_id)->toBe('3kpost')
+        ->and($publication->post_id)->toBe($postId)
+        ->and($publication->permalink)->toBe('https://bsky.app/profile/brand/post/3kpost')
+        ->and($publication->excerpt)->toBe('Launch day')
+        ->and($publication->content_type)->toBe(PublicationContentType::Unknown)
+        ->and(data_get($publication->preview_metadata, 'thumbnail_url'))->toBe($thumbnail)
+        ->and($publication->provider_published_at->equalTo($publishedAt))->toBeTrue();
+})->with([
+    'the media thumbnail' => [[['type' => 'video', 'url' => 'https://cdn.example/v.mp4', 'thumbnail_url' => 'https://cdn.example/v.jpg']], 'https://cdn.example/v.jpg'],
+    'the media itself' => [[['type' => 'image', 'url' => 'https://cdn.example/1.jpg']], 'https://cdn.example/1.jpg'],
+]);
+
+test('a comment on a network without a single post read and with no publish time cannot import its post', function () {
+    Http::preventStrayRequests();
+    $bluesky = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->account->workspace_id]);
+    $subject = new IncomingSubject('at://did:plc:brand/app.bsky.feed.post/3kpost', 'Launch day', [], null, null, null);
+
+    expect(fn () => ImportInboxConversationPost::execute($bluesky, $subject))
+        ->toThrow(InboxPostUnavailableException::class, 'The network did not return the post 3kpost.');
+
+    expect(AnalyticsPublication::query()->count())->toBe(0)
+        ->and(Post::query()->count())->toBe(0);
+});
+
+test('a publication already linked to a post returns that post instead of importing another', function () {
+    Http::preventStrayRequests();
+    $post = Post::factory()->forAccount($this->account)->published()->create(['platform_post_id' => 'container-1']);
+    AnalyticsPublication::factory()->create([
+        'workspace_id' => $this->account->workspace_id,
+        'social_account_id' => $this->account->id,
+        'social_account_key' => app(ResolveAnalyticsAccountKey::class)->for($this->account),
+        'remote_id' => '18000000000000001',
+        'post_id' => $post->id,
+    ]);
+    $subject = new IncomingSubject('18000000000000001', null, [], null, null, '18000000000000001');
+
+    expect(ImportInboxConversationPost::execute($this->account, $subject))->toBe($post->id)
+        ->and(Post::query()->count())->toBe(1);
+    Queue::assertNotPushed(ImportExternalPostMedia::class);
+});
+
+test('a listed publication for another post is ignored and the post is read from the network', function () {
+    fakeInstagramMediaRead($this->ig);
+    $other = new DiscoveredPublication('18000000000000999', inboxTime('10:00', -2), PublicationContentType::Image, excerpt: 'Another post');
+    $subject = new IncomingSubject('18000000000000001', null, [], null, null, '18000000000000001', publication: $other);
+
+    ImportInboxConversationPost::execute($this->account, $subject);
+
+    expect(AnalyticsPublication::query()->sole()->remote_id)->toBe('18000000000000001')
+        ->and(Post::query()->sole()->content)->toBe('Launch day');
+});
+
+test('a publication that cannot become a post yet keeps its comments waiting', function () {
+    Http::preventStrayRequests();
+    AnalyticsPublication::factory()->create([
+        'workspace_id' => $this->account->workspace_id,
+        'social_account_id' => $this->account->id,
+        'social_account_key' => app(ResolveAnalyticsAccountKey::class)->for($this->account),
+        'remote_id' => '18000000000000001',
+        'availability' => PublicationAvailability::Unavailable,
+    ]);
+    $subject = new IncomingSubject('18000000000000001', null, [], null, null, '18000000000000001');
+
+    expect(fn () => ImportInboxConversationPost::execute($this->account, $subject))
+        ->toThrow(InboxPostUnavailableException::class, 'The post 18000000000000001 could not be imported yet.');
+
+    expect(Post::query()->count())->toBe(0);
 });
