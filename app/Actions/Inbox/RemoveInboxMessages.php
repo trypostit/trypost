@@ -5,14 +5,13 @@ declare(strict_types=1);
 namespace App\Actions\Inbox;
 
 use App\Enums\Inbox\ConversationKind;
-use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
-use App\Enums\Inbox\ReviewReplyState;
 use App\Events\InboxUpdated;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\InboxPendingMessage;
 use App\Models\SocialAccount;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Cache;
@@ -27,7 +26,7 @@ class RemoveInboxMessages
             return 0;
         }
 
-        $hashes = array_map(InboxConversation::hashOf(...), array_values(array_unique($platformMessageIds)));
+        $hashes = InboxConversation::hashesOf($platformMessageIds);
         $targets = InboxMessage::query()
             ->where('social_account_id', $account->id)
             ->whereIn('platform_message_hash', $hashes)
@@ -103,34 +102,33 @@ class RemoveInboxMessages
             ->pluck('id')
             ->all();
 
-        $outbound
-            ->map(fn (InboxMessage $reply): ?array => match (true) {
-                in_array($reply->inbox_conversation_id, $flat, true) => ['conversation', $reply->inbox_conversation_id],
-                filled($reply->root_id) => ['tree', $reply->root_id],
-                default => null,
-            })
+        $outbound->whereIn('inbox_conversation_id', $flat)
+            ->pluck('inbox_conversation_id')
+            ->unique()
+            ->each(fn (string $conversationId) => self::reopenUnanswered(fn (Builder $query) => $query->where('inbox_conversation_id', $conversationId)));
+
+        $outbound->whereNotIn('inbox_conversation_id', $flat)
+            ->pluck('root_id')
             ->filter()
-            ->unique(fn (array $scope): string => implode(':', $scope))
-            ->each(function (array $scope): void {
-                [$type, $id] = $scope;
-                $within = fn (Builder $query) => $type === 'conversation'
-                    ? $query->where('inbox_conversation_id', $id)
-                    : $query->where(fn (Builder $tree) => $tree->where('id', $id)->orWhere('root_id', $id));
+            ->unique()
+            ->each(fn (string $rootId) => self::reopenUnanswered(fn (Builder $query) => $query->where(fn (Builder $tree) => $tree->where('id', $rootId)->orWhere('root_id', $rootId))));
+    }
 
-                $lastReplyAt = InboxMessage::query()
-                    ->where($within)
-                    ->where('direction', MessageDirection::Outbound->value)
-                    ->whereNull('removed_at')
-                    ->where(fn (Builder $delivery) => $delivery->whereNull('delivery_status')->orWhere('delivery_status', DeliveryStatus::Sent->value))
-                    ->where(fn (Builder $state) => $state->whereNull('review_reply_state')->orWhere('review_reply_state', '!=', ReviewReplyState::Rejected->value))
-                    ->max('platform_created_at');
+    /**
+     * @param  Closure(Builder<InboxMessage>): mixed  $within
+     */
+    private static function reopenUnanswered(Closure $within): void
+    {
+        $lastReplyAt = InboxMessage::query()
+            ->where($within)
+            ->answering()
+            ->max('platform_created_at');
 
-                InboxMessage::query()
-                    ->where($within)
-                    ->where('direction', MessageDirection::Inbound->value)
-                    ->whereNotNull('answered_at')
-                    ->when(filled($lastReplyAt), fn (Builder $query) => $query->where('platform_created_at', '>', $lastReplyAt))
-                    ->update(['answered_at' => null]);
-            });
+        InboxMessage::query()
+            ->where($within)
+            ->where('direction', MessageDirection::Inbound->value)
+            ->whereNotNull('answered_at')
+            ->when(filled($lastReplyAt), fn (Builder $query) => $query->where('platform_created_at', '>', $lastReplyAt))
+            ->update(['answered_at' => null]);
     }
 }

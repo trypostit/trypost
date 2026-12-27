@@ -9,6 +9,7 @@ use App\Enums\Inbox\InboxTab;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\Workspace;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 
 class CountOpenInboxMessages
@@ -32,18 +33,7 @@ class CountOpenInboxMessages
             ))
             ->when(filled($channelIds), fn (Builder $query) => $query->whereIn('social_account_id', $channelIds));
 
-        $query = $range
-            ? InboxMessage::query()
-                ->open()
-                ->where('platform_created_at', '>=', $range->since())
-                ->whereHas('conversation', $visible)
-                ->groupBy('social_account_id')
-                ->selectRaw('social_account_id, COUNT(*) as open_total')
-            : InboxConversation::query()
-                ->tap($visible)
-                ->where('open_count', '>', 0)
-                ->groupBy('social_account_id')
-                ->selectRaw('social_account_id, SUM(open_count) as open_total');
+        $query = self::openTotals($visible, $range);
 
         $channels = $query->toBase()
             ->pluck('open_total', 'social_account_id')
@@ -51,8 +41,30 @@ class CountOpenInboxMessages
             ->all();
 
         return [
-            'total' => array_sum($channels),
+            'total' => collect($channels)->sum(),
             'channels' => $channels,
         ];
+    }
+
+    /**
+     * @param  Closure(Builder): mixed  $visible
+     * @return Builder<InboxMessage>|Builder<InboxConversation>
+     */
+    private static function openTotals(Closure $visible, ?DateRange $range): Builder
+    {
+        if (filled($range)) {
+            return InboxMessage::query()
+                ->open()
+                ->where('platform_created_at', '>=', $range->since())
+                ->whereHas('conversation', $visible)
+                ->groupBy('social_account_id')
+                ->selectRaw('social_account_id, COUNT(*) as open_total');
+        }
+
+        return InboxConversation::query()
+            ->tap($visible)
+            ->where('open_count', '>', 0)
+            ->groupBy('social_account_id')
+            ->selectRaw('social_account_id, SUM(open_count) as open_total');
     }
 }

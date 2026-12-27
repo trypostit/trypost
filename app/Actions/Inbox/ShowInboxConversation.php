@@ -15,7 +15,7 @@ class ShowInboxConversation
      */
     public static function execute(InboxConversation $conversation): InboxConversation
     {
-        $conversation->loadMissing(['socialAccount', 'post:id,origin,user_id,created_at,media,content,platform_url,published_at', 'post.user:id,name']);
+        $conversation->loadMissing(['socialAccount', ...InboxConversation::postWithAuthor()]);
 
         if ($conversation->isFlat()) {
             $conversation->load('latestMessage')->loadExists(InboxConversation::unresolvedInboundCheck());

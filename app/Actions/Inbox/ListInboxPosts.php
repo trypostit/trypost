@@ -83,9 +83,20 @@ class ListInboxPosts
             ->get()
             ->keyBy(fn (Post $post): string => (string) $post->id);
 
-        return $rows->through(fn (object $row): ?InboxConversation => filled($row->conversation_id)
-            ? $conversations->get((string) $row->conversation_id)
-            : transform($posts->get((string) $row->post_id), self::unstored(...)));
+        return $rows->through(fn (object $row): ?InboxConversation => self::rowConversation($row, $conversations, $posts));
+    }
+
+    /**
+     * @param  Collection<string, InboxConversation>  $conversations
+     * @param  Collection<string, Post>  $posts
+     */
+    private static function rowConversation(object $row, Collection $conversations, Collection $posts): ?InboxConversation
+    {
+        if (filled($row->conversation_id)) {
+            return $conversations->get((string) $row->conversation_id);
+        }
+
+        return transform($posts->get((string) $row->post_id), self::unstored(...));
     }
 
     public static function first(Workspace $workspace, InboxFilters $filters): ?InboxConversation
@@ -162,7 +173,7 @@ class ListInboxPosts
 
         return InboxConversation::query()
             ->whereKey($ids)
-            ->with(['socialAccount', 'post:id,origin,user_id,created_at,media,content,platform_url,published_at', 'post.user:id,name'])
+            ->with(['socialAccount', ...InboxConversation::postWithAuthor()])
             ->get()
             ->keyBy(fn (InboxConversation $conversation): string => (string) $conversation->id);
     }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions\Inbox;
 
+use App\Dto\Inbox\MessageLimit;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
@@ -12,6 +13,7 @@ use App\Exceptions\Inbox\ReplyWindowClosedException;
 use App\Jobs\Inbox\SendInboxReply;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
+use App\Models\SocialAccount;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -19,6 +21,8 @@ use Illuminate\Validation\ValidationException;
 
 class SendInboxDirectMessage
 {
+    private const int DEFAULT_WINDOW_HOURS = 24;
+
     public static function execute(InboxConversation $conversation, User $user, string $text): InboxMessage
     {
         $text = Str::trim($text);
@@ -31,16 +35,14 @@ class SendInboxDirectMessage
 
         self::assertWindowOpen($conversation);
 
-        if ($text === '') {
+        if (blank($text)) {
             throw ValidationException::withMessages(['text' => __('inbox.errors.empty_message')]);
         }
 
         $limit = $driver->directMessageLimit($account);
 
         if (! $limit->fits($driver->directMessageText($conversation, $text))) {
-            throw ValidationException::withMessages(['text' => $limit->unit === ReplyLengthUnit::Bytes
-                ? __('inbox.errors.message_too_long_for_network', ['network' => $account->platform->label()])
-                : __('inbox.errors.message_too_long', ['max' => $limit->max])]);
+            throw ValidationException::withMessages(['text' => self::tooLongMessage($limit, $account)]);
         }
 
         AssertXInboxWrite::execute($account, $conversation, $text);
@@ -77,13 +79,39 @@ class SendInboxDirectMessage
             return;
         }
 
-        $endsAt = $conversation->liveReplyWindowEndsAt();
-        $hours = $endsAt && $conversation->last_inbound_at ? (int) round($conversation->last_inbound_at->diffInHours($endsAt)) : 24;
-
         throw ReplyWindowClosedException::withMessages(['text' => __('inbox.errors.window_closed', [
             'network' => $conversation->socialAccount?->platform->label(),
-            'person' => filled($conversation->participant_username) ? "@{$conversation->participant_username}" : $conversation->participant_name,
-            'window' => trans_choice('inbox.errors.window_hours', $hours),
+            'person' => self::person($conversation),
+            'window' => trans_choice('inbox.errors.window_hours', self::windowHours($conversation)),
         ])]);
+    }
+
+    private static function tooLongMessage(MessageLimit $limit, SocialAccount $account): string
+    {
+        if ($limit->unit === ReplyLengthUnit::Bytes) {
+            return __('inbox.errors.message_too_long_for_network', ['network' => $account->platform->label()]);
+        }
+
+        return __('inbox.errors.message_too_long', ['max' => $limit->max]);
+    }
+
+    private static function windowHours(InboxConversation $conversation): int
+    {
+        $endsAt = $conversation->liveReplyWindowEndsAt();
+
+        if (blank($endsAt) || blank($conversation->last_inbound_at)) {
+            return self::DEFAULT_WINDOW_HOURS;
+        }
+
+        return (int) round($conversation->last_inbound_at->diffInHours($endsAt));
+    }
+
+    private static function person(InboxConversation $conversation): ?string
+    {
+        if (filled($conversation->participant_username)) {
+            return "@{$conversation->participant_username}";
+        }
+
+        return $conversation->participant_name;
     }
 }

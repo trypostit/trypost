@@ -9,6 +9,7 @@ use App\Events\InboxUpdated;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
+use Illuminate\Support\Arr;
 
 class ReactToInboxMessages
 {
@@ -32,13 +33,14 @@ class ReactToInboxMessages
                 continue;
             }
 
-            $kept = collect((array) data_get($message->meta, 'reactions', []))
+            $messageReactions = collect((array) data_get($message->meta, 'reactions', []))
                 ->reject(fn (mixed $stored): bool => (string) data_get($stored, 'user_id') === $reaction->userId);
-            $updated = filled($reaction->emoji)
-                ? $kept->push(['emoji' => $reaction->emoji, 'user_id' => $reaction->userId])
-                : $kept;
 
-            $meta = array_filter([...(array) $message->meta, 'reactions' => $updated->values()->all()], fn (mixed $value): bool => filled($value));
+            if (filled($reaction->emoji)) {
+                $messageReactions->push(['emoji' => $reaction->emoji, 'user_id' => $reaction->userId]);
+            }
+
+            $meta = Arr::where([...(array) $message->meta, 'reactions' => $messageReactions->values()->all()], fn (mixed $value): bool => filled($value));
             $message->forceFill(['meta' => $meta]);
 
             if ($message->isDirty('meta')) {

@@ -6,7 +6,6 @@ namespace App\Actions\Inbox;
 
 use App\Dto\Inbox\IncomingMessage;
 use App\Enums\Inbox\ConversationKind;
-use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReviewReplyState;
 use App\Events\InboxUpdated;
@@ -15,8 +14,11 @@ use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use App\Support\Inbox\InboxMediaSlots;
+use Carbon\CarbonInterface;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 
 class UpsertInboxMessage
@@ -52,8 +54,7 @@ class UpsertInboxMessage
                 'platform_message_hash' => InboxConversation::hashOf($incoming->platformMessageId),
             ];
             $existing = InboxMessage::query()->where($identity)->first();
-            $parent = self::parent($account, $incoming)
-                ?? (filled($existing?->parent_id) ? InboxMessage::query()->with('conversation')->find($existing->parent_id) : null);
+            $parent = self::parent($account, $incoming) ?? self::storedParent($existing);
             $conversation = $parent?->conversation ?? self::conversation($account, $incoming);
             $previousConversationId = $existing?->inbox_conversation_id;
             $isOwn = $incoming->direction === MessageDirection::Outbound || filled($existing?->sent_by_user_id);
@@ -62,14 +63,14 @@ class UpsertInboxMessage
                 'inbox_conversation_id' => $conversation->id,
                 'platform_message_id' => $incoming->platformMessageId,
                 'platform_parent_id' => $incoming->platformParentId,
-                'platform_parent_hash' => filled($incoming->platformParentId) ? InboxConversation::hashOf($incoming->platformParentId) : null,
+                'platform_parent_hash' => transform($incoming->platformParentId, InboxConversation::hashOf(...)),
                 'parent_id' => $parent?->id,
-                'root_id' => $parent ? ($parent->root_id ?? $parent->id) : null,
+                'root_id' => $parent?->treeRootId(),
                 'direction' => $incoming->direction,
                 'author_platform_id' => $incoming->authorPlatformId,
                 'author_name' => $incoming->authorName,
                 'author_username' => $incoming->authorUsername,
-                'author_avatar_url' => $isOwn || $incoming->kind === ConversationKind::DirectMessage ? null : $incoming->authorAvatarUrl,
+                'author_avatar_url' => self::authorAvatarUrl($incoming, $isOwn),
                 'body' => $incoming->body,
                 'media' => $incoming->media,
                 'meta' => $incoming->meta,
@@ -92,7 +93,7 @@ class UpsertInboxMessage
             }
 
             if ($incoming->hidden !== null && $incoming->hidden !== filled($message->hidden_at)) {
-                $message->forceFill(['hidden_at' => $incoming->hidden ? now() : null])->save();
+                $message->forceFill(['hidden_at' => self::hiddenAt($incoming->hidden)])->save();
             }
 
             $leftConversationIds = self::adoptOrphans($message);
@@ -165,7 +166,7 @@ class UpsertInboxMessage
         }
 
         if ($incoming->kind === ConversationKind::DirectMessage) {
-            $values['media'] = data_get($values, 'media') === [] ? ($message->media ?? []) : data_get($values, 'media');
+            $values['media'] = self::directMessageMedia((array) $message->media, (array) data_get($values, 'media', []));
             $values['meta'] = self::directMessageMeta((array) $message->meta, (array) data_get($values, 'meta', []));
         }
 
@@ -225,18 +226,74 @@ class UpsertInboxMessage
         $storedContent = (array) data_get($stored, 'content', []);
         $incomingContent = (array) data_get($incoming, 'content', []);
 
-        $content = match (true) {
-            $incomingContent === [] => $storedContent,
-            data_get($storedContent, 'type') === data_get($incomingContent, 'type') => [...$storedContent, ...$incomingContent],
-            default => $incomingContent,
-        };
-
-        return array_filter([
+        return Arr::where([
             ...$stored,
             ...$incoming,
-            'content' => $content,
+            'content' => self::directMessageContent($storedContent, $incomingContent),
             'reactions' => data_get($incoming, 'reactions') ?? data_get($stored, 'reactions'),
         ], fn (mixed $value): bool => filled($value));
+    }
+
+    /**
+     * @param  array<string, mixed>  $stored
+     * @param  array<string, mixed>  $incoming
+     * @return array<string, mixed>
+     */
+    private static function directMessageContent(array $stored, array $incoming): array
+    {
+        if (blank($incoming)) {
+            return $stored;
+        }
+
+        if (data_get($stored, 'type') === data_get($incoming, 'type')) {
+            return [...$stored, ...$incoming];
+        }
+
+        return $incoming;
+    }
+
+    /**
+     * A message read again without its attachments (an edit event) keeps the
+     * ones stored.
+     *
+     * @param  array<int, mixed>  $stored
+     * @param  array<int, mixed>  $incoming
+     * @return array<int, mixed>
+     */
+    private static function directMessageMedia(array $stored, array $incoming): array
+    {
+        if (blank($incoming)) {
+            return $stored;
+        }
+
+        return $incoming;
+    }
+
+    private static function hiddenAt(bool $hidden): ?CarbonInterface
+    {
+        if (! $hidden) {
+            return null;
+        }
+
+        return now();
+    }
+
+    private static function storedParent(?InboxMessage $existing): ?InboxMessage
+    {
+        if (blank($existing?->parent_id)) {
+            return null;
+        }
+
+        return InboxMessage::query()->with('conversation')->find($existing->parent_id);
+    }
+
+    private static function authorAvatarUrl(IncomingMessage $incoming, bool $isOwn): ?string
+    {
+        if ($isOwn || $incoming->kind === ConversationKind::DirectMessage) {
+            return null;
+        }
+
+        return $incoming->authorAvatarUrl;
     }
 
     /**
@@ -286,13 +343,12 @@ class UpsertInboxMessage
 
         $conversation->fill(InboxMediaSlots::keepStored($conversation, InboxMediaSlots::fromNetwork([...array_filter([
             ...self::subjectSnapshot($incoming),
-            'subject_media' => $incoming->kind === ConversationKind::Comment || $subject->media === [] ? null : $subject->media,
-            'post_id' => blank($conversation->post_id) ? LinkInboxConversationPost::forSubject($account, $incoming) : null,
+            'post_id' => self::missing($conversation->post_id, fn (): ?string => LinkInboxConversationPost::forSubject($account, $incoming)),
             'rating' => $incoming->rating,
             'participant_name' => $subject->participantName,
             'participant_username' => $subject->participantUsername,
             'participant_avatar_url' => $subject->participantAvatarUrl,
-            'analytics_publication_id' => blank($conversation->analytics_publication_id) ? self::publicationId($account, $incoming) : null,
+            'analytics_publication_id' => self::missing($conversation->analytics_publication_id, fn (): ?string => self::publicationId($account, $incoming)),
         ], fn (mixed $value): bool => filled($value)), 'meta' => $conversation->meta ?? []])));
 
         foreach (['subject_media', 'meta'] as $key) {
@@ -332,9 +388,23 @@ class UpsertInboxMessage
     {
         $remoteId = $incoming->subject->remoteId;
 
-        return filled($remoteId)
-            ? AnalyticsPublication::query()->where('social_account_id', $account->id)->where('remote_id', $remoteId)->value('id')
-            : null;
+        if (blank($remoteId)) {
+            return null;
+        }
+
+        return AnalyticsPublication::query()->where('social_account_id', $account->id)->where('remote_id', $remoteId)->value('id');
+    }
+
+    /**
+     * @param  Closure(): ?string  $resolve
+     */
+    private static function missing(?string $stored, Closure $resolve): ?string
+    {
+        if (filled($stored)) {
+            return null;
+        }
+
+        return $resolve();
     }
 
     private static function parent(SocialAccount $account, IncomingMessage $incoming): ?InboxMessage
@@ -359,7 +429,7 @@ class UpsertInboxMessage
     private static function adoptOrphans(InboxMessage $message): array
     {
         $left = [];
-        $rootId = $message->root_id ?? $message->id;
+        $rootId = $message->treeRootId();
 
         $frontier = InboxMessage::query()
             ->where('social_account_id', $message->social_account_id)
@@ -385,16 +455,13 @@ class UpsertInboxMessage
 
     private static function markTreeAnswered(InboxMessage $message, InboxConversation $conversation): void
     {
-        $rootId = $message->root_id ?? $message->id;
-        $tree = fn (Builder $query) => $conversation->isFlat() ? $query : $query->where('id', $rootId)->orWhere('root_id', $rootId);
+        $rootId = $message->treeRootId();
+        $tree = fn (Builder $query) => $query->when(! $conversation->isFlat(), fn (Builder $inTree) => $inTree->where('id', $rootId)->orWhere('root_id', $rootId));
 
         $latestOutbound = InboxMessage::query()
             ->where('inbox_conversation_id', $message->inbox_conversation_id)
-            ->where('direction', MessageDirection::Outbound->value)
+            ->answering()
             ->where($tree)
-            ->whereNull('removed_at')
-            ->where(fn (Builder $delivered) => $delivered->whereNull('delivery_status')->orWhere('delivery_status', DeliveryStatus::Sent->value))
-            ->where(fn (Builder $state) => $state->whereNull('review_reply_state')->orWhere('review_reply_state', '!=', ReviewReplyState::Rejected->value))
             ->orderByDesc('platform_created_at')
             ->first();
 

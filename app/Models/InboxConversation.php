@@ -58,6 +58,8 @@ class InboxConversation extends Model
 
     public const string HAS_UNRESOLVED_INBOUND = 'has_unresolved_inbound';
 
+    private const string POST_COLUMNS = 'id,origin,user_id,created_at,media,content,platform_url,published_at';
+
     /**
      * The exists check `isResolved()` reads, for `withExists()` / `loadExists()`.
      *
@@ -86,9 +88,31 @@ class InboxConversation extends Model
         return ! $this->getAttribute(self::HAS_UNRESOLVED_INBOUND) && $this->inbound_count > 0;
     }
 
+    /**
+     * The post a list card shows, with its author, loaded through `$through`
+     * (`conversation.` from a message).
+     *
+     * @return list<string>
+     */
+    public static function postWithAuthor(string $through = ''): array
+    {
+        $columns = self::POST_COLUMNS;
+
+        return ["{$through}post:{$columns}", "{$through}post.user:id,name"];
+    }
+
     public static function hashOf(string $platformId): string
     {
         return hash('sha256', $platformId);
+    }
+
+    /**
+     * @param  list<string>  $platformIds
+     * @return list<string>
+     */
+    public static function hashesOf(array $platformIds): array
+    {
+        return collect($platformIds)->unique()->map(fn (string $id): string => self::hashOf($id))->values()->all();
     }
 
     /**

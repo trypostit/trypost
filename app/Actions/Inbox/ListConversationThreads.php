@@ -25,11 +25,8 @@ class ListConversationThreads
             ->where('inbox_conversation_id', $conversation->id)
             ->whereNull('parent_id')
             ->notRemoved()
-            ->with([
-                'sentBy',
-                'treeMessages' => fn ($tree) => $tree->notRemoved()->orderBy('platform_created_at')->orderBy('id'),
-                'treeMessages.sentBy',
-            ])
+            ->withTree()
+            ->with('sentBy')
             ->orderByDesc('platform_created_at')
             ->orderByDesc('id');
     }
@@ -41,7 +38,7 @@ class ListConversationThreads
     public static function pageOf(InboxConversation $conversation, string $messageId, int $perPage): ?int
     {
         $message = InboxMessage::query()->where('inbox_conversation_id', $conversation->id)->find($messageId);
-        $root = $message && filled($message->root_id) ? InboxMessage::query()->find($message->root_id) : $message;
+        $root = self::rootOf($message);
 
         if (! $root) {
             return null;
@@ -67,5 +64,14 @@ class ListConversationThreads
             ->whereNotNull('answered_at')
             ->whereNull('removed_at')
             ->count();
+    }
+
+    private static function rootOf(?InboxMessage $message): ?InboxMessage
+    {
+        if (blank($message) || blank($message->root_id)) {
+            return $message;
+        }
+
+        return InboxMessage::query()->find($message->root_id);
     }
 }

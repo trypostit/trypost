@@ -11,6 +11,7 @@ use App\Enums\SocialAccount\Platform;
 use App\Models\InboxConversation;
 use App\Models\Post;
 use App\Models\SocialAccount;
+use Illuminate\Support\Str;
 
 /**
  * Links a comment or mention conversation to the post of its channel the
@@ -29,7 +30,7 @@ class LinkInboxConversationPost
      */
     public static function forSubject(SocialAccount $account, IncomingMessage $incoming): ?string
     {
-        if (! in_array($incoming->kind, self::KINDS, true)) {
+        if (! collect(self::KINDS)->containsStrict($incoming->kind)) {
             return null;
         }
 
@@ -49,7 +50,7 @@ class LinkInboxConversationPost
             return;
         }
 
-        $account = $post->relationLoaded('socialAccount') ? $post->socialAccount : SocialAccount::query()->find($post->social_account_id);
+        $account = $post->socialAccount;
 
         if (! $account) {
             return;
@@ -57,12 +58,9 @@ class LinkInboxConversationPost
 
         InboxConversation::query()
             ->where('social_account_id', $account->id)
-            ->whereIn('kind', array_map(fn (ConversationKind $kind): string => $kind->value, self::KINDS))
+            ->whereIn('kind', self::KINDS)
             ->whereNull('post_id')
-            ->whereIn('platform_conversation_hash', array_map(
-                fn (string $id): string => InboxConversation::hashOf($id),
-                self::conversationIds($account, (string) $post->platform_post_id),
-            ))
+            ->whereIn('platform_conversation_hash', InboxConversation::hashesOf(self::conversationIds($account, (string) $post->platform_post_id)))
             ->update(['post_id' => $post->id]);
     }
 
@@ -76,9 +74,11 @@ class LinkInboxConversationPost
             return $subject->remoteId;
         }
 
-        return $account->platform === Platform::Bluesky && str_starts_with($subject->platformId, 'at://')
-            ? basename($subject->platformId)
-            : $subject->platformId;
+        if ($account->platform !== Platform::Bluesky || ! Str::startsWith($subject->platformId, 'at://')) {
+            return $subject->platformId;
+        }
+
+        return Str::afterLast($subject->platformId, '/');
     }
 
     /**

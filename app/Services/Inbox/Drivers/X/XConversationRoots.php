@@ -39,7 +39,7 @@ class XConversationRoots
             ->concat(InboxConversation::query()
                 ->where('social_account_id', $account->id)
                 ->where('kind', ConversationKind::Comment)
-                ->whereIn('platform_conversation_hash', $ids->map(fn (string $id): string => InboxConversation::hashOf($id))->all())
+                ->whereIn('platform_conversation_hash', InboxConversation::hashesOf($ids->all()))
                 ->pluck('platform_conversation_id'))
             ->mapWithKeys(fn (mixed $id): array => [(string) $id => true])
             ->all();

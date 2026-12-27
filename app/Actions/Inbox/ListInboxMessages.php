@@ -47,14 +47,8 @@ class ListInboxMessages
                     $conversations->whereIn('social_account_id', $filters->channelIds);
                 }
             })
-            ->with([
-                'conversation.socialAccount',
-                'conversation.post:id,origin,user_id,created_at,media,content,platform_url,published_at',
-                'conversation.post.user:id,name',
-                'treeMessages' => fn ($tree) => $tree->notRemoved()->orderBy('platform_created_at')->orderBy('id'),
-                'treeMessages.sentBy',
-                'sentBy',
-            ]);
+            ->withTree()
+            ->with(['conversation.socialAccount', 'sentBy', ...InboxConversation::postWithAuthor('conversation.')]);
 
         match ($filters->sort) {
             Sort::UnansweredFirst => $query->orderByDesc(

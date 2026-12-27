@@ -26,12 +26,14 @@ class ListInboxConversations
     {
         $query = InboxConversation::query()
             ->visibleInTab($workspace, $filters->tab)
-            ->when(filled($kinds), fn (Builder $conversations) => $conversations->whereIn('kind', array_map(fn (ConversationKind $kind): string => $kind->value, $kinds)))
+            ->when(filled($kinds), fn (Builder $conversations) => $conversations->whereIn('kind', $kinds))
             ->where('last_message_at', '>=', $filters->range->since())
-            ->with($filters->tab === InboxTab::Messages ? ['socialAccount', 'latestMessage'] : ['socialAccount', 'post:id,origin,user_id,created_at,media,content,platform_url,published_at', 'post.user:id,name']);
+            ->with('socialAccount');
 
         if ($filters->tab === InboxTab::Messages) {
-            $query->withExists(InboxConversation::unresolvedInboundCheck());
+            $query->with('latestMessage')->withExists(InboxConversation::unresolvedInboundCheck());
+        } else {
+            $query->with(InboxConversation::postWithAuthor());
         }
 
         if (filled($filters->channelIds)) {
@@ -65,16 +67,20 @@ class ListInboxConversations
     {
         $perPage = (int) config('app.pagination.default');
 
-        return $filters->listsAllPosts()
-            ? ListInboxPosts::paginate($workspace, $filters, $perPage, $page)
-            : self::execute($workspace, $filters, $kinds)->paginate($perPage, page: $page);
+        if ($filters->listsAllPosts()) {
+            return ListInboxPosts::paginate($workspace, $filters, $perPage, $page);
+        }
+
+        return self::execute($workspace, $filters, $kinds)->paginate($perPage, page: $page);
     }
 
     public static function first(Workspace $workspace, InboxFilters $filters, ?array $kinds = null): ?InboxConversation
     {
-        return $filters->listsAllPosts()
-            ? ListInboxPosts::first($workspace, $filters)
-            : self::execute($workspace, $filters, $kinds)->first();
+        if ($filters->listsAllPosts()) {
+            return ListInboxPosts::first($workspace, $filters);
+        }
+
+        return self::execute($workspace, $filters, $kinds)->first();
     }
 
     /**

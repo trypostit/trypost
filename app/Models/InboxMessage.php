@@ -153,6 +153,35 @@ class InboxMessage extends Model
         return $query->whereNull('removed_at');
     }
 
+    public function treeRootId(): string
+    {
+        return $this->root_id ?? $this->id;
+    }
+
+    /**
+     * Replies that count as an answer: sent, still on the network and not
+     * rejected by Google's moderation.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeAnswering(Builder $query): Builder
+    {
+        return $query
+            ->where('direction', MessageDirection::Outbound->value)
+            ->whereNull('removed_at')
+            ->where(fn (Builder $delivery) => $delivery->whereNull('delivery_status')->orWhere('delivery_status', DeliveryStatus::Sent->value))
+            ->where(fn (Builder $state) => $state->whereNull('review_reply_state')->orWhere('review_reply_state', '!=', ReviewReplyState::Rejected->value));
+    }
+
+    /** @param Builder<self> $query */
+    public function scopeWithTree(Builder $query): Builder
+    {
+        return $query->with([
+            'treeMessages' => fn (HasMany $tree) => $tree->notRemoved()->orderBy('platform_created_at')->orderBy('id'),
+            'treeMessages.sentBy',
+        ]);
+    }
+
     /** @param Builder<self> $query */
     public function scopeOpen(Builder $query): Builder
     {
