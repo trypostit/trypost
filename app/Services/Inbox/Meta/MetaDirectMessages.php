@@ -104,7 +104,7 @@ class MetaDirectMessages
                 }
 
                 if ($hasRead && $budget->isExhausted()) {
-                    return new InboxSyncRead($messages, MetaDirectMessagesCursor::resumeAt($place->watermark, $after, $newest, $done, $seen)->toString(), isPartial: true);
+                    return InboxSyncRead::stoppedAtBudget($messages, MetaDirectMessagesCursor::resumeAt($place->watermark, $after, $newest, $done, $seen)->toString());
                 }
 
                 $read = $this->conversationMessages($account, $endpoint, $conversationId, $readUpTo ?? $stopAt, $done, $hasRead);
@@ -112,7 +112,7 @@ class MetaDirectMessages
                 $hasRead = true;
 
                 if (! $read['complete']) {
-                    return new InboxSyncRead($messages, MetaDirectMessagesCursor::resumeAt($place->watermark, $after, $newest, [...$done, ...$read['read']], $seen)->toString(), isPartial: true);
+                    return InboxSyncRead::stoppedAtBudget($messages, MetaDirectMessagesCursor::resumeAt($place->watermark, $after, $newest, [...$done, ...$read['read']], $seen)->toString());
                 }
 
                 $done = collect($done)->diff($read['read'])->values()->all();
@@ -130,10 +130,10 @@ class MetaDirectMessages
         }
 
         if (filled($after)) {
-            return new InboxSyncRead($messages, MetaDirectMessagesCursor::resumeAt($place->watermark, $after, $newest, [], [])->toString(), isPartial: true);
+            return InboxSyncRead::stoppedAtBudget($messages, MetaDirectMessagesCursor::resumeAt($place->watermark, $after, $newest, [], [])->toString());
         }
 
-        return new InboxSyncRead($messages, MetaDirectMessagesCursor::caughtUp($newest)->toString());
+        return InboxSyncRead::caughtUp($messages, MetaDirectMessagesCursor::caughtUp($newest)->toString());
     }
 
     /**

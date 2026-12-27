@@ -9,6 +9,8 @@ use App\Dto\Wallet\XReadSettlement;
 use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\XBilledResourceType;
 use App\Exceptions\Inbox\XInboxReadSkippedException;
+use App\Exceptions\Inbox\XInboxReadUnfundedException;
+use App\Exceptions\Inbox\XInboxSwitchedOffException;
 use App\Exceptions\Wallet\InsufficientBalanceException;
 use App\Models\SocialAccount;
 use Closure;
@@ -24,13 +26,13 @@ trait ChargesXInboxReads
     protected function chargedInboxRead(SocialAccount $account, Operation $operation, XBilledResourceType $type, int $quantity, Closure $read): Response
     {
         if (! $account->isXInboxStillEnabled()) {
-            throw XInboxReadSkippedException::inboxDisabled();
+            throw new XInboxSwitchedOffException;
         }
 
         try {
             return app(ChargeXRead::class)->send($account, $operation, $quantity, $account, $read, XReadSettlement::onResources($type));
         } catch (InsufficientBalanceException) {
-            throw XInboxReadSkippedException::insufficientBalance();
+            throw new XInboxReadUnfundedException;
         }
     }
 }

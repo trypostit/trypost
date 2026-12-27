@@ -92,7 +92,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         }
 
         if ($kind !== ConversationKind::Comment) {
-            return new InboxSyncRead([], $cursor);
+            return InboxSyncRead::caughtUp([], $cursor);
         }
 
         $graph = config('trypost.platforms.facebook.graph_api');
@@ -396,7 +396,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
 
         $next = $place->endedAt($after, $newest);
 
-        return new InboxSyncRead($messages, $next->toString(), isPartial: $next->isResuming());
+        return InboxSyncRead::endedAt($messages, $next);
     }
 
     /**

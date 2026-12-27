@@ -79,11 +79,11 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
         }
 
         if ($kind === ConversationKind::Mention) {
-            return $account->platform === Platform::InstagramFacebook ? $this->pollTags($account, $cursor, $since) : new InboxSyncRead([], $cursor);
+            return $account->platform === Platform::InstagramFacebook ? $this->pollTags($account, $cursor, $since) : InboxSyncRead::caughtUp([], $cursor);
         }
 
         if ($kind !== ConversationKind::Comment) {
-            return new InboxSyncRead([], $cursor);
+            return InboxSyncRead::caughtUp([], $cursor);
         }
 
         $base = $account->platform->graphApiUrl();
@@ -173,7 +173,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
 
         $next = $place->endedAt($after, $newest);
 
-        return new InboxSyncRead($messages, $next->toString(), isPartial: $next->isResuming());
+        return InboxSyncRead::endedAt($messages, $next);
     }
 
     /**

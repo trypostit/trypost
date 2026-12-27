@@ -57,7 +57,7 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsWithSocialTimeout
     public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
         if ($kind !== ConversationKind::Review) {
-            return new InboxSyncRead([], $cursor);
+            return InboxSyncRead::caughtUp([], $cursor);
         }
 
         $location = GoogleBusinessResourceName::connectedLocation($account->meta)
@@ -73,7 +73,7 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsWithSocialTimeout
             ->sortBy(fn (string $at): int => CarbonImmutable::parse($at)->getTimestamp())
             ->last();
 
-        return new InboxSyncRead(
+        return InboxSyncRead::caughtUp(
             messages: $reviews->unique('name')->flatMap(fn (array $review): array => $this->toMessages($account, $review))->values()->all(),
             cursor: filled($newest) && (blank($cursor) || CarbonImmutable::parse($newest)->gt($stopAt)) ? $newest : $cursor,
         );

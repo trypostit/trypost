@@ -14,7 +14,7 @@ use Carbon\CarbonImmutable;
  * already read and, for each conversation of that page read whole, the time
  * it had then.
  */
-final readonly class MetaDirectMessagesCursor
+final readonly class MetaDirectMessagesCursor implements PagedCursor
 {
     /**
      * @param  list<string>  $done

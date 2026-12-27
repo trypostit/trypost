@@ -1992,7 +1992,7 @@ function fakeDirectMessageDriver(?int $windowHours = 24, int $max = 1000, ReplyL
 
         public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead
         {
-            return new InboxSyncRead([], $cursor);
+            return InboxSyncRead::caughtUp([], $cursor);
         }
 
         public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage

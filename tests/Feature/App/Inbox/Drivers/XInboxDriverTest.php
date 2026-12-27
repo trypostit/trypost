@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
+use App\Enums\Inbox\SyncOutcome;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\Operation;
 use App\Exceptions\Inbox\XInboxReadFailedException;
@@ -307,7 +308,7 @@ test('a wallet that cannot cover the read skips the cycle quietly', function ():
 
     expect($result->messages)->toBe([])
         ->and($result->cursor)->toBe('900')
-        ->and($result->retryAt?->equalTo(now()->addMinutes(5)))->toBeTrue()
+        ->and($result->outcome)->toBe(SyncOutcome::Unfunded)
         ->and(walletCharges())->toHaveCount(0)
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
@@ -449,8 +450,7 @@ test('a balance that runs out after the first page keeps the posts already paid 
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['1002', '1001'])
         ->and($result->cursor)->toBe('900')
-        ->and($result->isUnfunded)->toBeTrue()
-        ->and($result->retryAt?->equalTo(now()->addMinutes(5)))->toBeTrue()
+        ->and($result->outcome)->toBeIn([SyncOutcome::Unfunded, SyncOutcome::FailedUnfunded])
         ->and(walletCharges()->pluck('quantity')->all())->toBe([100])
         ->and(walletRefundedMicros())->toBe(98 * 5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(505_000 - 2 * 5_000)
@@ -473,7 +473,7 @@ test('a rate limit after the first page keeps the posts already paid for and wai
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['1002', '1001'])
         ->and($result->cursor)->toBe('900')
-        ->and($result->isUnfunded)->toBeFalse()
+        ->and($result->outcome)->not->toBeIn([SyncOutcome::Unfunded, SyncOutcome::FailedUnfunded])
         ->and($result->retryAt?->getTimestamp())->toBe($resetAt->getTimestamp())
         ->and(walletCharges()->pluck('quantity')->all())->toBe([100, 100])
         ->and(walletRefundedMicros())->toBe(98 * 5_000 + 100 * 5_000)
@@ -496,7 +496,7 @@ test('the next poll after a short balance reads the same posts again without cha
     expect(recordedRequests('/users/1/mentions')->get(1)['since_id'])->toBe('900')
         ->and(collect($second->messages)->pluck('platformMessageId')->all())->toBe(['1002', '1001', '1000'])
         ->and($second->cursor)->toBe('1002')
-        ->and($second->isUnfunded)->toBeFalse()
+        ->and($second->outcome)->not->toBeIn([SyncOutcome::Unfunded, SyncOutcome::FailedUnfunded])
         ->and(walletCharges()->pluck('quantity')->all())->toBe([100, 100, 100])
         ->and($this->wallet->fresh()->balance_micros)->toBe(505_000 + 1_000_000 - 3 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
@@ -553,7 +553,7 @@ test('a root the balance cannot cover holds its reply back below the cursor, is 
     expect($result->messages)->toHaveCount(99)
         ->and(collect($result->messages)->pluck('platformMessageId')->contains('1050'))->toBeFalse()
         ->and($result->cursor)->toBe('1049')
-        ->and($result->isUnfunded)->toBeTrue()
+        ->and($result->outcome)->toBeIn([SyncOutcome::Unfunded, SyncOutcome::FailedUnfunded])
         ->and(walletCharges()->pluck('quantity')->all())->toBe([100])
         ->and(app(XConversationRoots::class)->known($this->account, ['850']))->toBe([])
         ->and($this->wallet->fresh()->balance_micros)->toBe(4_999)
@@ -616,7 +616,7 @@ test('turning the inbox off during a poll keeps the pages read and does not wait
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['1002', '1001'])
         ->and($result->cursor)->toBe('900')
-        ->and($result->isUnfunded)->toBeFalse()
+        ->and($result->outcome)->not->toBeIn([SyncOutcome::Unfunded, SyncOutcome::FailedUnfunded])
         ->and(walletCharges()->pluck('quantity')->all())->toBe([100])
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
@@ -662,7 +662,7 @@ test('a later mentions page that fails keeps the posts already paid for, refunds
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['1002', '1001'])
         ->and($result->cursor)->toBe('900')
-        ->and($result->isUnfunded)->toBeFalse()
+        ->and($result->outcome)->not->toBeIn([SyncOutcome::Unfunded, SyncOutcome::FailedUnfunded])
         ->and($result->retryAt)->toBeNull()
         ->and($result->failure)->toBeInstanceOf($failure)
         ->and(walletCharges()->pluck('quantity')->all())->toBe([100, 100])

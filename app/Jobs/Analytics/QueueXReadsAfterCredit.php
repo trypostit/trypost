@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs\Analytics;
 
 use App\Actions\Analytics\QueueXReads;
+use App\Enums\Inbox\SyncError;
 use App\Enums\SocialAccount\Platform;
 use App\Models\Account;
 use App\Models\InboxSyncState;
@@ -54,7 +55,7 @@ class QueueXReadsAfterCredit implements ShouldBeUniqueUntilProcessing, ShouldQue
 
         InboxSyncState::query()
             ->whereIn('social_account_id', $channelsWithInboxEnabled)
-            ->where('last_error', InboxSyncState::LAST_ERROR_UNFUNDED)
+            ->where('sync_error', SyncError::Unfunded)
             ->update(['next_sync_at' => now()]);
     }
 }

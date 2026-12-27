@@ -41,11 +41,11 @@ trait ScansRecentPublications
             $messages = [...$messages, ...$read($publication)];
 
             if ($index < $pending->count() - 1 && app(InboxSyncBudget::class)->isExhausted()) {
-                return new InboxSyncRead($messages, RecentPublicationsCursor::resumeAfter($publication->providerPostId)->toString(), isPartial: true);
+                return InboxSyncRead::stoppedAtBudget($messages, RecentPublicationsCursor::resumeAfter($publication->providerPostId)->toString());
             }
         }
 
-        return new InboxSyncRead($messages, RecentPublicationsCursor::caughtUp(CarbonImmutable::now())->toString());
+        return InboxSyncRead::caughtUp($messages, RecentPublicationsCursor::caughtUp(CarbonImmutable::now())->toString());
     }
 
     /**

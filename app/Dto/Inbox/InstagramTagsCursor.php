@@ -9,7 +9,7 @@ use App\Dto\Inbox\Concerns\PagesBackToWatermark;
 /**
  * The Instagram account's tags read (`/{ig-user}/tags`).
  */
-final readonly class InstagramTagsCursor
+final readonly class InstagramTagsCursor implements PagedCursor
 {
     use PagesBackToWatermark;
 }

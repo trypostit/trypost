@@ -58,7 +58,7 @@ test('a sync whose upsert fails mid-batch keeps the cursor and records a redacte
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
     InboxSyncState::query()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment, 'cursor' => 'old', 'backfilled_at' => now()->subDay()]);
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
-        ->shouldReceive('poll')->andReturn(new InboxSyncRead([
+        ->shouldReceive('poll')->andReturn(InboxSyncRead::caughtUp([
             inboxIncoming('c1', at: inboxTime('09:00')),
             inboxIncoming('c2', at: inboxTime('10:00')),
         ], 'new'));
@@ -108,7 +108,7 @@ test('a sync saves the cursor after the messages and then broadcasts', function 
     $account = SocialAccount::factory()->bluesky()->create();
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
-        ->shouldReceive('poll')->andReturn(new InboxSyncRead([inboxIncoming('c1')], 'new'));
+        ->shouldReceive('poll')->andReturn(InboxSyncRead::caughtUp([inboxIncoming('c1')], 'new'));
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
 

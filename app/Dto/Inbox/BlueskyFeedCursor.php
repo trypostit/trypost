@@ -13,7 +13,7 @@ use Carbon\CarbonImmutable;
  * so an own reply dated ahead never moves the notifications past one the
  * AppView has not indexed yet.
  */
-final readonly class BlueskyFeedCursor
+final readonly class BlueskyFeedCursor implements PagedCursor
 {
     public function __construct(
         public BlueskyNotificationsCursor $notifications,

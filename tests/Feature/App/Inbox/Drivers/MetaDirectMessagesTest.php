@@ -335,9 +335,9 @@ test('a large inbox stops at the poll budget inside a page and resumes without r
         $runs++;
 
         expect((int) $startedAt->diffInSeconds(now()))->toBeLessThanOrEqual((int) config('trypost.inbox.poll_budget_seconds') + 2);
-    } while ($result->isPartial && $runs < 20);
+    } while ($result->isPartial() && $runs < 20);
 
-    expect($result->isPartial)->toBeFalse()
+    expect($result->isPartial())->toBeFalse()
         ->and($runs)->toBeGreaterThan(2)
         ->and($read)->toHaveCount(150)
         ->and(array_unique($read))->toHaveCount(150)
@@ -477,7 +477,7 @@ test('a poll lists at most ten pages of conversations and says it stopped early'
 
     $result = $this->service->poll($this->facebook, null, inboxDay(-30));
 
-    expect($result->isPartial)->toBeTrue();
+    expect($result->isPartial())->toBeTrue();
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/page-1/conversations') && data_get($request->data(), 'after') === 'p9');
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/page-1/conversations') && data_get($request->data(), 'after') === 'p10');
 });

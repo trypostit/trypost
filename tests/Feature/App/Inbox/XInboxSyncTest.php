@@ -125,7 +125,8 @@ test('a poll the balance cannot cover is marked as waiting for funds', function 
     SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::Comment);
 
     $state = xSyncState($this->account, ConversationKind::Comment);
-    expect($state->last_error)->toBe(InboxSyncState::LAST_ERROR_UNFUNDED)
+    expect($state->sync_error)->toBe(SyncError::Unfunded)
+        ->and($state->last_error)->toBeNull()
         ->and($state->syncError())->toBeNull()
         ->and($state->consecutive_failures)->toBe(0)
         ->and($state->next_sync_at->equalTo(now()->addMinutes(5)))->toBeTrue()
@@ -139,13 +140,13 @@ test('a poll that reads again clears the waiting for funds mark', function (): v
         'social_account_id' => $this->account->id,
         'kind' => ConversationKind::Comment,
         'cursor' => '900',
-        'last_error' => InboxSyncState::LAST_ERROR_UNFUNDED,
+        'sync_error' => SyncError::Unfunded,
     ]);
     Http::fake(["{$this->api}/users/1/mentions*" => Http::response(['meta' => ['result_count' => 0]])]);
 
     SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::Comment);
 
-    expect(xSyncState($this->account, ConversationKind::Comment)->last_error)->toBeNull()
+    expect(xSyncState($this->account, ConversationKind::Comment)->sync_error)->toBeNull()
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
 
@@ -205,7 +206,7 @@ test('a later mentions page that fails stores the posts already paid for and rec
         ->and($state->cursor)->toBe('900')
         ->and($state->consecutive_failures)->toBe(1)
         ->and($state->last_error)->not->toBeNull()
-        ->and($state->last_error)->not->toBe(InboxSyncState::LAST_ERROR_UNFUNDED)
+        ->and($state->sync_error)->not->toBe(SyncError::Unfunded)
         ->and($state->next_sync_at->equalTo(now()->addMinutes(2)))->toBeTrue()
         ->and(walletRefundedMicros())->toBe(98 * 5_000 + 100 * 5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
@@ -226,7 +227,7 @@ test('a first page that fails is refunded in full, keeps the cursor and records 
         ->and($state->cursor)->toBe($cursor)
         ->and($state->consecutive_failures)->toBe(1)
         ->and($state->last_error)->not->toBeNull()
-        ->and($state->last_error)->not->toBe(InboxSyncState::LAST_ERROR_UNFUNDED)
+        ->and($state->sync_error)->not->toBe(SyncError::Unfunded)
         ->and(walletCharges()->pluck('quantity')->all())->toBe([$hold])
         ->and(walletRefundedMicros())->toBe($hold * $unitMicros)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
@@ -267,7 +268,8 @@ test('a poll whose root read waited for funds and whose later page failed record
     expect(InboxMessage::query()->where('social_account_id', $this->account->id)->pluck('platform_message_id')->all())->toBe(['1001'])
         ->and($state->cursor)->toBe('900')
         ->and($state->consecutive_failures)->toBe(1)
-        ->and($state->last_error)->toBe(InboxSyncState::LAST_ERROR_UNFUNDED)
+        ->and($state->sync_error)->toBe(SyncError::Unfunded)
+        ->and($state->last_error)->not->toBeNull()
         ->and($state->next_sync_at->equalTo(now()->addMinutes(2)))->toBeTrue()
         ->and(walletCharges()->pluck('quantity')->all())->toBe([100, 100])
         ->and($this->wallet->fresh()->balance_micros)->toBe(4_000)

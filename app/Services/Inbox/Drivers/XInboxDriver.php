@@ -9,8 +9,11 @@ use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\MessageLimit;
 use App\Dto\Inbox\SentMessage;
+use App\Dto\Inbox\XPagesRead;
+use App\Dto\Inbox\XRootClassification;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\ReplyLengthUnit;
+use App\Enums\Inbox\SyncOutcome;
 use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\XBilledResourceType;
 use App\Enums\X\ProblemType;
@@ -19,9 +22,10 @@ use App\Exceptions\Inbox\DirectMessagesUnavailableException;
 use App\Exceptions\Inbox\ReplyNotAllowedException;
 use App\Exceptions\Inbox\XInboxReadFailedException;
 use App\Exceptions\Inbox\XInboxReadSkippedException;
+use App\Exceptions\Inbox\XInboxReadUnfundedException;
+use App\Exceptions\Inbox\XInboxSwitchedOffException;
 use App\Exceptions\Social\XPublishException;
 use App\Exceptions\TokenExpiredException;
-use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\InboxSyncState;
@@ -107,18 +111,18 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
     public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
         if ($kind === ConversationKind::DirectMessage) {
-            return $this->firstPageOrStopped($account, $kind, $cursor, fn (): InboxSyncRead => $this->readDirectMessages($account, $cursor, $since));
+            return $this->firstPageOrStopped($cursor, fn (): InboxSyncRead => $this->readDirectMessages($account, $cursor, $since));
         }
 
         $kinds = collect(app(InboxDrivers::class)->enabledKinds($account));
 
         if (! $this->readsMentions($kinds, $kind)) {
-            return new InboxSyncRead([], $cursor);
+            return InboxSyncRead::caughtUp([], $cursor);
         }
 
         $cursor = $this->sharedCursor($account, $kind, $cursor);
 
-        return $this->firstPageOrStopped($account, $kind, $cursor, fn (): InboxSyncRead => $this->pollMentions($account, $kind, $kinds, $cursor, $since));
+        return $this->firstPageOrStopped($cursor, fn (): InboxSyncRead => $this->pollMentions($account, $kinds, $cursor, $since));
     }
 
     /**
@@ -216,26 +220,42 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
      * A page that fails after others were read keeps them and the cursor where
      * it was, since the unread pages are older: the balance waits for funds,
      * the owner's switch only keeps what was read, a limit waits for its reset
-     * and anything else is recorded as a failure, still waiting for funds when
-     * a root read could not be paid for.
+     * and anything else is recorded as a failure.
      *
      * @param  list<IncomingMessage>  $messages
      */
-    private function stoppedPoll(SocialAccount $account, ConversationKind $kind, ?string $cursor, array $messages, Throwable $stopped, bool $rootsUnfunded = false): InboxSyncRead
+    private function stoppedPoll(?string $cursor, array $messages, Throwable $stopped): InboxSyncRead
     {
-        if ($stopped instanceof XInboxReadSkippedException && ! $stopped->isForBalance) {
-            return new InboxSyncRead($messages, $cursor);
+        if ($stopped instanceof XInboxSwitchedOffException) {
+            return InboxSyncRead::caughtUp($messages, $cursor);
         }
 
-        if ($stopped instanceof XInboxReadSkippedException) {
-            return new InboxSyncRead($messages, $cursor, retryAt: now()->addMinutes(SyncInboxAccount::pollMinutes($account, $kind)), isUnfunded: true);
+        if ($stopped instanceof XInboxReadUnfundedException) {
+            return InboxSyncRead::unfunded($messages, $cursor);
         }
 
         if ($stopped instanceof XInboxReadFailedException && $stopped->isLimit()) {
-            return new InboxSyncRead($messages, $cursor, retryAt: $this->limitLiftsAt($stopped));
+            return InboxSyncRead::waitUntil($messages, $cursor, $this->limitLiftsAt($stopped));
         }
 
-        return new InboxSyncRead($messages, $cursor, isUnfunded: $rootsUnfunded, failure: $stopped);
+        return InboxSyncRead::failedAfter($messages, $cursor, $stopped);
+    }
+
+    /**
+     * A mentions read that failed while a root could not be paid for keeps
+     * waiting for funds as well.
+     *
+     * @param  list<IncomingMessage>  $messages
+     */
+    private function stoppedMentionsPoll(?string $cursor, array $messages, Throwable $stopped, XRootClassification $roots): InboxSyncRead
+    {
+        $read = $this->stoppedPoll($cursor, $messages, $stopped);
+
+        if ($roots->isUnfunded && $read->outcome === SyncOutcome::Failed) {
+            return InboxSyncRead::failedUnfunded($messages, $cursor, $stopped);
+        }
+
+        return $read;
     }
 
     /**
@@ -245,10 +265,9 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
      * read and paid for with what stopped it.
      *
      * @param  Closure(int, ?string): Response  $readPage
-     * @param  (Closure(Response): bool)|null  $readsNext
-     * @return array{0: list<Response>, 1: Throwable|null}
+     * @param  Closure(Response): bool  $readsNext
      */
-    private function readPages(Closure $readPage, ?Closure $readsNext = null): array
+    private function readPages(Closure $readPage, Closure $readsNext): XPagesRead
     {
         $responses = [];
         $paginationToken = null;
@@ -261,7 +280,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
                     throw $exception;
                 }
 
-                return [$responses, $exception];
+                return XPagesRead::stoppedBy($responses, $exception);
             }
 
             $responses[] = $response;
@@ -271,12 +290,12 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
                 break;
             }
 
-            if (filled($readsNext) && ! $readsNext($response)) {
+            if (! $readsNext($response)) {
                 break;
             }
         }
 
-        return [$responses, null];
+        return XPagesRead::complete($responses);
     }
 
     /**
@@ -288,7 +307,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
      *
      * @throws XInboxReadFailedException
      */
-    private function firstPageOrStopped(SocialAccount $account, ConversationKind $kind, ?string $cursor, Closure $read): InboxSyncRead
+    private function firstPageOrStopped(?string $cursor, Closure $read): InboxSyncRead
     {
         try {
             return $read();
@@ -297,7 +316,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
                 throw $stopped;
             }
 
-            return $this->stoppedPoll($account, $kind, $cursor, [], $stopped);
+            return $this->stoppedPoll($cursor, [], $stopped);
         }
     }
 
@@ -323,19 +342,20 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
         $stopAt = $this->readsSince($account, $since);
 
         if (blank($newestId) || (string) $newestId === $cursor) {
-            return new InboxSyncRead([], $cursor);
+            return InboxSyncRead::caughtUp([], $cursor);
         }
 
         if (! $this->isNewDirectMessage($newest, $cursor, $stopAt)) {
-            return new InboxSyncRead([], $this->laterId($cursor, (string) $newestId));
+            return InboxSyncRead::caughtUp([], $this->laterId($cursor, (string) $newestId));
         }
 
         $isNew = fn (array $event): bool => $this->isNewDirectMessage($event, $cursor, $stopAt);
 
-        [$responses, $stopped] = $this->readPages(
+        $pages = $this->readPages(
             fn (int $page, ?string $paginationToken): Response => $this->directMessageEvents($account, $this->directMessagePageSize($page), $paginationToken),
             fn (Response $response): bool => $response->collect('data')->every($isNew),
         );
+        $responses = $pages->responses;
 
         $mapper = XDirectMessageMapper::fromResponses($account, $responses);
         $messages = collect($responses)
@@ -346,11 +366,11 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
             ->values()
             ->all();
 
-        if (filled($stopped)) {
-            return $this->stoppedPoll($account, ConversationKind::DirectMessage, $cursor, $messages, $stopped);
+        if (filled($pages->stopped)) {
+            return $this->stoppedPoll($cursor, $messages, $pages->stopped);
         }
 
-        return new InboxSyncRead($messages, (string) $newestId);
+        return InboxSyncRead::caughtUp($messages, (string) $newestId);
     }
 
     private function laterId(?string $cursor, string $id): string
@@ -480,26 +500,32 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
      * @throws XInboxReadSkippedException
      * @throws XInboxReadFailedException
      */
-    private function pollMentions(SocialAccount $account, ConversationKind $kind, Collection $kinds, ?string $cursor, CarbonImmutable $since): InboxSyncRead
+    private function pollMentions(SocialAccount $account, Collection $kinds, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
         $stopAt = $this->readsSince($account, $since);
 
-        [$responses, $stopped] = $this->readPages(
+        $pages = $this->readPages(
             fn (int $page, ?string $paginationToken): Response => $this->mentionsPage($account, $cursor, $stopAt, $paginationToken),
             fn (Response $response): bool => $response->collect('data')->doesntContain(fn (array $tweet): bool => XReadFloor::isOlderThan($tweet, $stopAt)),
         );
 
-        $mapper = XMentionMapper::fromResponses($account, $responses, $stopAt);
+        $mapper = XMentionMapper::fromResponses($account, $pages->responses, $stopAt);
         $roots = $this->classifyRoots($account, $mapper, $kinds);
-        $heldBack = $this->heldBackReplies($mapper->tweets, $roots['unread']);
+        $heldBack = $this->heldBackReplies($mapper->tweets, $roots->unread);
         $messages = $this->messages($mapper, $mapper->tweets->diffKeys($heldBack), $roots, $kinds);
-        $stopped ??= $roots['failure'];
+        $stopped = $pages->stopped ?? $roots->failure;
 
         if (filled($stopped)) {
-            return $this->stoppedPoll($account, $kind, $cursor, $messages, $stopped, $roots['unfunded']);
+            return $this->stoppedMentionsPoll($cursor, $messages, $stopped, $roots);
         }
 
-        return new InboxSyncRead($messages, $this->nextCursor(Arr::first($responses), $cursor, $heldBack), isUnfunded: $roots['unfunded']);
+        $next = $this->nextCursor(Arr::first($pages->responses), $cursor, $heldBack);
+
+        if ($roots->isUnfunded) {
+            return InboxSyncRead::unfunded($messages, $next);
+        }
+
+        return InboxSyncRead::caughtUp($messages, $next);
     }
 
     /**
@@ -572,22 +598,23 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
      * are unread and the expiry is handed back with the posts already paid for.
      *
      * @param  Collection<int, ConversationKind>  $kinds
-     * @return array{known: array<string, bool>, publications: array<string, DiscoveredPublication|null>, unread: Collection<int, string>, unfunded: bool, failure: TokenExpiredException|null}
      */
-    private function classifyRoots(SocialAccount $account, XMentionMapper $mapper, Collection $kinds): array
+    private function classifyRoots(SocialAccount $account, XMentionMapper $mapper, Collection $kinds): XRootClassification
     {
-        $roots = ['known' => [], 'publications' => [], 'unread' => collect(), 'unfunded' => false, 'failure' => null];
-
         if (! $kinds->contains(ConversationKind::Comment)) {
-            return $roots;
+            return XRootClassification::unlooked();
         }
 
         $replies = $mapper->tweets->reject(fn (array $tweet): bool => XMentionMapper::isRoot($tweet));
-        $roots['known'] = $this->roots->known($account, $replies->map(XMentionMapper::conversationId(...))->values()->all());
+        $known = $this->roots->known($account, $replies->map(XMentionMapper::conversationId(...))->values()->all());
+        $publications = [];
+        $unread = collect();
+        $isUnfunded = false;
+        $failure = null;
 
-        foreach ($this->unknownChannelRoots($account, $replies, $roots['known']) as $conversationId) {
-            if (filled($roots['failure'])) {
-                $roots['unread']->push($conversationId);
+        foreach ($this->unknownChannelRoots($account, $replies, $known) as $conversationId) {
+            if (filled($failure)) {
+                $unread->push($conversationId);
 
                 continue;
             }
@@ -595,21 +622,22 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
             try {
                 $publication = $this->channelRoot($account, $mapper, $conversationId);
             } catch (TokenExpiredException $expired) {
-                $roots['unread']->push($conversationId);
-                $roots['failure'] = $expired;
+                $unread->push($conversationId);
+                $failure = $expired;
 
                 continue;
-            } catch (XInboxReadSkippedException|ConnectionException $unread) {
-                $roots['unread']->push($conversationId);
+            } catch (XInboxReadUnfundedException) {
+                $unread->push($conversationId);
+                $isUnfunded = true;
 
-                if ($unread instanceof XInboxReadSkippedException && $unread->isForBalance) {
-                    $roots['unfunded'] = true;
-                }
+                continue;
+            } catch (XInboxSwitchedOffException|ConnectionException) {
+                $unread->push($conversationId);
 
                 continue;
             } catch (XInboxReadFailedException $exception) {
                 if (! $exception->refusesResource()) {
-                    $roots['unread']->push($conversationId);
+                    $unread->push($conversationId);
 
                     continue;
                 }
@@ -617,12 +645,12 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
                 $publication = null;
             }
 
-            $roots['known'][$conversationId] = filled($publication);
-            $roots['publications'][$conversationId] = $publication;
-            $this->roots->remember($account, $conversationId, $roots['known'][$conversationId]);
+            $known[$conversationId] = filled($publication);
+            $publications[$conversationId] = $publication;
+            $this->roots->remember($account, $conversationId, $known[$conversationId]);
         }
 
-        return $roots;
+        return new XRootClassification($known, $publications, $unread, $isUnfunded, $failure);
     }
 
     /**
@@ -642,18 +670,17 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
 
     /**
      * @param  Collection<int, array<string, mixed>>  $tweets
-     * @param  array{known: array<string, bool>, publications: array<string, DiscoveredPublication|null>}  $roots
      * @param  Collection<int, ConversationKind>  $kinds
      * @return list<IncomingMessage>
      */
-    private function messages(XMentionMapper $mapper, Collection $tweets, array $roots, Collection $kinds): array
+    private function messages(XMentionMapper $mapper, Collection $tweets, XRootClassification $roots, Collection $kinds): array
     {
         return $tweets
             ->map(function (array $tweet) use ($mapper, $roots): IncomingMessage {
                 $conversationId = XMentionMapper::conversationId($tweet);
 
-                if (! XMentionMapper::isRoot($tweet) && data_get($roots['known'], $conversationId) === true) {
-                    return $mapper->comment($tweet, data_get($roots['publications'], $conversationId));
+                if (! XMentionMapper::isRoot($tweet) && $roots->isChannelRoot($conversationId)) {
+                    return $mapper->comment($tweet, $roots->publication($conversationId));
                 }
 
                 return $mapper->mention($tweet);

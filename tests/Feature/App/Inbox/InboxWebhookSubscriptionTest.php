@@ -40,7 +40,7 @@ test('connecting an inbox-ready channel backfills by polling first and subscribe
     Queue::assertNotPushed(SubscribeInboxWebhooks::class);
 
     $this->mock(FacebookInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
-        ->shouldReceive('poll')->once()->andReturn(new InboxSyncRead([], 'done'));
+        ->shouldReceive('poll')->once()->andReturn(InboxSyncRead::caughtUp([], 'done'));
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment, true))->handle();
 
@@ -51,7 +51,7 @@ test('a backfill that stopped at its budget does not subscribe yet', function ()
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
     $account = inboxReadyPage();
     $this->mock(FacebookInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
-        ->shouldReceive('poll')->once()->andReturn(new InboxSyncRead([], 'resume', isPartial: true));
+        ->shouldReceive('poll')->once()->andReturn(InboxSyncRead::stoppedAtBudget([], 'resume'));
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment, true))->handle();
 
@@ -174,7 +174,7 @@ test('meta channels without recent webhooks poll comments every 15 minutes and d
 
     $nextSync = InboxSyncState::query()->where('social_account_id', $account->id)->where('kind', ConversationKind::Comment)->sole()->next_sync_at;
 
-    expect(SyncInboxAccount::pollMinutes($account))->toBe(15)
+    expect(SyncInboxAccount::pollMinutes($account, ConversationKind::Comment))->toBe(15)
         ->and(SyncInboxAccount::pollMinutes($account, ConversationKind::DirectMessage))->toBe($state === 'threads' ? 15 : 5)
         ->and(abs($nextSync->diffInMinutes(now()->addMinutes(15))))->toBeLessThan(2);
 })->with(['instagram', 'instagramFacebook', 'facebook', 'threads']);

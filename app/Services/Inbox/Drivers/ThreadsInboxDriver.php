@@ -71,7 +71,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
         }
 
         if ($kind !== ConversationKind::Comment) {
-            return new InboxSyncRead([], $cursor);
+            return InboxSyncRead::caughtUp([], $cursor);
         }
 
         $graph = config('trypost.platforms.threads.graph_api');
@@ -214,7 +214,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
 
         $next = $place->endedAt($after, $newest);
 
-        return new InboxSyncRead($messages, $next->toString(), isPartial: $next->isResuming());
+        return InboxSyncRead::endedAt($messages, $next);
     }
 
     /** @param array<string, mixed> $media */

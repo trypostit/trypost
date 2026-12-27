@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
+use App\Enums\Inbox\SyncOutcome;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\Operation;
 use App\Exceptions\Inbox\DirectMessagesUnavailableException;
@@ -303,7 +304,7 @@ test('a wallet that cannot cover the probe skips the cycle quietly', function ()
 
     expect($result->messages)->toBe([])
         ->and($result->cursor)->toBe('5000')
-        ->and($result->retryAt?->equalTo(now()->addMinutes(5)))->toBeTrue()
+        ->and($result->outcome)->toBe(SyncOutcome::Unfunded)
         ->and(walletCharges())->toHaveCount(0)
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
@@ -331,8 +332,7 @@ test('a balance that runs out after the first page keeps the messages already pa
 
     expect($result->messages)->toHaveCount(10)
         ->and($result->cursor)->toBe('5000')
-        ->and($result->isUnfunded)->toBeTrue()
-        ->and($result->retryAt?->equalTo(now()->addMinutes(5)))->toBeTrue()
+        ->and($result->outcome)->toBeIn([SyncOutcome::Unfunded, SyncOutcome::FailedUnfunded])
         ->and(walletCharges()->pluck('quantity')->all())->toBe([1, 10])
         ->and(walletRefundedMicros())->toBe(10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(200_000 - 10 * 10_000)
@@ -356,7 +356,7 @@ test('a rate limit after the first page keeps the messages already paid for', fu
 
     expect($result->messages)->toHaveCount(10)
         ->and($result->cursor)->toBe('5000')
-        ->and($result->isUnfunded)->toBeFalse()
+        ->and($result->outcome)->not->toBeIn([SyncOutcome::Unfunded, SyncOutcome::FailedUnfunded])
         ->and($result->retryAt?->getTimestamp())->toBe($resetAt->getTimestamp())
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10 * 10_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
@@ -435,7 +435,7 @@ test('a later page that fails keeps the messages already paid for, refunds the f
 
     expect($result->messages)->toHaveCount(10)
         ->and($result->cursor)->toBe('5000')
-        ->and($result->isUnfunded)->toBeFalse()
+        ->and($result->outcome)->not->toBeIn([SyncOutcome::Unfunded, SyncOutcome::FailedUnfunded])
         ->and($result->retryAt)->toBeNull()
         ->and($result->failure)->toBeInstanceOf($failure)
         ->and(walletCharges()->pluck('quantity')->all())->toBe([1, 10, 100])
@@ -487,8 +487,7 @@ test('a paid probe whose first page the balance cannot cover reads nothing more 
 
     expect($result->messages)->toBe([])
         ->and($result->cursor)->toBe('5000')
-        ->and($result->isUnfunded)->toBeTrue()
-        ->and($result->retryAt?->equalTo(now()->addMinutes(5)))->toBeTrue()
+        ->and($result->outcome)->toBeIn([SyncOutcome::Unfunded, SyncOutcome::FailedUnfunded])
         ->and(walletCharges()->pluck('quantity')->all())->toBe([1])
         ->and(walletRefundedMicros())->toBe(0)
         ->and($this->wallet->fresh()->balance_micros)->toBe(50_000 - 10_000)
@@ -516,7 +515,7 @@ test('a paid probe whose first page is stopped by the switch or a limit reads no
 
     expect($result->messages)->toBe([])
         ->and($result->cursor)->toBe('5000')
-        ->and($result->isUnfunded)->toBeFalse()
+        ->and($result->outcome)->not->toBeIn([SyncOutcome::Unfunded, SyncOutcome::FailedUnfunded])
         ->and($result->failure)->toBeNull()
         ->and(filled($result->retryAt))->toBe($limited)
         ->and(walletCharges()->pluck('quantity')->first())->toBe(1)

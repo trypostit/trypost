@@ -30,7 +30,7 @@ beforeEach(function () {
 
         public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead
         {
-            return new InboxSyncRead([], $cursor);
+            return InboxSyncRead::caughtUp([], $cursor);
         }
 
         public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage
@@ -131,5 +131,5 @@ test('DMs poll on their own interval', function () {
     $account = SocialAccount::factory()->bluesky()->create();
 
     expect(SyncInboxAccount::pollMinutes($account, ConversationKind::DirectMessage))->toBe(5)
-        ->and(SyncInboxAccount::pollMinutes($account))->toBe((int) config('trypost.inbox.poll_minutes.bluesky'));
+        ->and(SyncInboxAccount::pollMinutes($account, ConversationKind::Comment))->toBe((int) config('trypost.inbox.poll_minutes.bluesky'));
 });

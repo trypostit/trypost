@@ -60,7 +60,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
     public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
         if ($kind !== ConversationKind::Comment) {
-            return new InboxSyncRead([], $cursor);
+            return InboxSyncRead::caughtUp([], $cursor);
         }
 
         $this->refreshSession($account);
@@ -77,7 +77,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
             $messages = [...$messages, ...$this->threadMessages($account, $thread, $videos, $withinShare)];
 
             if ($index < $changed->count() - 1 && app(InboxSyncBudget::class)->isExhausted()) {
-                return new InboxSyncRead($messages, $cursor, isPartial: true);
+                return InboxSyncRead::stoppedAtBudget($messages, $cursor);
             }
         }
 
@@ -87,7 +87,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
             ->sortBy(fn (string $at): int => CarbonImmutable::parse($at)->getTimestamp())
             ->last();
 
-        return new InboxSyncRead($messages, $newest ?? $cursor ?? now()->toIso8601String());
+        return InboxSyncRead::caughtUp($messages, $newest ?? $cursor ?? now()->toIso8601String());
     }
 
     public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage

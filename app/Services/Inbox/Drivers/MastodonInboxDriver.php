@@ -100,7 +100,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             ConversationKind::Comment => $this->pollComments($account, MastodonFeedCursor::from($cursor), $since),
             ConversationKind::Mention => $this->pollMentions($account, MastodonFeedCursor::from($cursor), $since),
             ConversationKind::DirectMessage => $this->pollDirectMessages($account, MastodonConversationsCursor::from($cursor, $since)),
-            ConversationKind::Review => new InboxSyncRead([], $cursor),
+            ConversationKind::Review => InboxSyncRead::caughtUp([], $cursor),
         };
     }
 
@@ -110,7 +110,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
         $failures = new FailedReads(self::MAX_ATTEMPTS, $place->attempts);
         $read = $this->readCommentThreads($account, $this->commentCandidates($place, $feeds), $failures);
 
-        return new InboxSyncRead($read->messages, $place->afterRead($feeds, $read->backlog, $failures)->toString(), $read->retryAt);
+        return self::syncRead($read->messages, $place->afterRead($feeds, $read->backlog, $failures)->toString(), $read->retryAt);
     }
 
     private function readFeeds(SocialAccount $account, MastodonFeedCursor $place, CarbonImmutable $since): MastodonFeeds
@@ -272,7 +272,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
         $read = $this->readMentions($account, $place, $mentions, $stored, $failures);
         $answers = $this->mentionAnswers($ownReplies, $stored, $read->messages);
 
-        return new InboxSyncRead([...$read->messages, ...$answers], $place->afterRead($feeds, $read->backlog, $failures)->toString(), $read->retryAt);
+        return self::syncRead([...$read->messages, ...$answers], $place->afterRead($feeds, $read->backlog, $failures)->toString(), $read->retryAt);
     }
 
     /**
@@ -539,7 +539,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
         $failures = new FailedReads(self::MAX_ATTEMPTS, $place->attempts);
         $read = $this->readConversations($account, $this->freshConversations($account, $stopAt), $stopAt, $failures);
 
-        return new InboxSyncRead($read->messages, MastodonConversationsCursor::at($read->newest ?? $stopAt, $failures)->toString(), $read->retryAt);
+        return self::syncRead($read->messages, MastodonConversationsCursor::at($read->newest ?? $stopAt, $failures)->toString(), $read->retryAt);
     }
 
     /**
@@ -972,6 +972,16 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
         $text = preg_replace(['/<br\s*\/?>/i', '/<\/p>\s*<p>/i'], ["\n", "\n\n"], $html) ?? $html;
 
         return trim(html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5));
+    }
+
+    /** @param  list<IncomingMessage>  $messages */
+    private static function syncRead(array $messages, string $cursor, ?CarbonInterface $retryAt): InboxSyncRead
+    {
+        if (filled($retryAt)) {
+            return InboxSyncRead::waitUntil($messages, $cursor, $retryAt);
+        }
+
+        return InboxSyncRead::caughtUp($messages, $cursor);
     }
 
     private static function stopsUntil(Throwable $exception): CarbonInterface

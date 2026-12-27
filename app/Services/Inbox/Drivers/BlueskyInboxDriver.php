@@ -72,7 +72,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
         }
 
         if ($kind !== ConversationKind::Comment) {
-            return new InboxSyncRead([], $cursor);
+            return InboxSyncRead::caughtUp([], $cursor);
         }
 
         $this->refreshSession($account);
@@ -104,7 +104,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
 
         $next = new BlueskyFeedCursor($notifications->cursor, $records->cursor);
 
-        return new InboxSyncRead($messages, $next->toString(), isPartial: $next->isResuming());
+        return InboxSyncRead::endedAt($messages, $next);
     }
 
     /**
@@ -233,7 +233,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
 
         $next = new BlueskyFeedCursor($notifications->cursor, $ownPosts->cursor);
 
-        return new InboxSyncRead($messages, $next->toString(), isPartial: $next->isResuming());
+        return InboxSyncRead::endedAt($messages, $next);
     }
 
     private function isOnOwnThread(SocialAccount $account, string $uri): bool
@@ -494,7 +494,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             }
         }
 
-        return new InboxSyncRead($messages, $place->endedAt($page, $newest)->toString());
+        return InboxSyncRead::caughtUp($messages, $place->endedAt($page, $newest)->toString());
     }
 
     /**

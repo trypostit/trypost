@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
  * the last page, it keeps that window and the page it reached, so the next
  * read finishes the older mentions before it moves the watermark.
  */
-final readonly class ThreadsMentionsCursor
+final readonly class ThreadsMentionsCursor implements PagedCursor
 {
     private function __construct(
         public int $since,

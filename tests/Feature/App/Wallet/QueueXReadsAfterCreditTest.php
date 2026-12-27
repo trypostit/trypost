@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\SyncError;
 use App\Jobs\Analytics\QueueXReadsAfterCredit;
 use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
@@ -15,7 +16,7 @@ function inboxStateWaiting(SocialAccount $channel, ConversationKind $kind = Conv
         'social_account_id' => $channel->id,
         'kind' => $kind,
         'next_sync_at' => now()->addHour(),
-        'last_error' => InboxSyncState::LAST_ERROR_UNFUNDED,
+        'sync_error' => SyncError::Unfunded,
         ...$attributes,
     ]);
 }
@@ -57,8 +58,8 @@ test('a credit leaves alone the X inbox syncs waiting on a rate limit or a failu
     fundWalletThroughLedger($account->wallet, Micros::fromDollars(10));
     $channel = SocialAccount::factory()->x()->create(['workspace_id' => $owner->current_workspace_id, 'x_inbox_enabled_at' => now()]);
     $unfunded = inboxStateWaiting($channel);
-    $rateLimited = inboxStateWaiting($channel, ConversationKind::DirectMessage, ['last_error' => null]);
-    $backingOff = inboxStateWaiting($channel, ConversationKind::Mention, ['last_error' => 'X refused the inbox read (503).', 'consecutive_failures' => 2]);
+    $rateLimited = inboxStateWaiting($channel, ConversationKind::DirectMessage, ['sync_error' => null]);
+    $backingOff = inboxStateWaiting($channel, ConversationKind::Mention, ['sync_error' => null, 'last_error' => 'X refused the inbox read (503).', 'consecutive_failures' => 2]);
 
     app()->call([new QueueXReadsAfterCredit($account->id), 'handle']);
 

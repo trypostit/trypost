@@ -134,7 +134,7 @@ test('three failures in a row read as failing and a good sync clears every error
         expect(InboxSyncState::query()->sole()->syncError())->toBe($attempt < 3 ? null : SyncError::Failing);
     }
 
-    $driver->shouldReceive('poll')->once()->andReturn(new InboxSyncRead([], 'c'));
+    $driver->shouldReceive('poll')->once()->andReturn(InboxSyncRead::caughtUp([], 'c'));
     InboxSyncState::query()->sole()->forceFill(['sync_error' => SyncError::PermissionMissing])->save();
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();

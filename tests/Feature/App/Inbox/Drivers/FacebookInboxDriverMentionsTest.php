@@ -255,7 +255,7 @@ test('the poll reads tagged posts inside the window', function () {
         ->and($result->messages[0]->kind)->toBe(ConversationKind::Mention)
         ->and($result->messages[0]->subject->text)->toBe('Loving @Acme today')
         ->and($result->messages[0]->platformCreatedAt->toIso8601String())->toBe(now()->subDay()->toIso8601String())
-        ->and($result->isPartial)->toBeFalse()
+        ->and($result->isPartial())->toBeFalse()
         ->and($result->cursor)->toBe(inboxWatermark(now()->subDay()));
     Http::assertSentCount(1);
     Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), "{$this->graph}/page-1/tagged")
@@ -286,7 +286,7 @@ test('the poll reads at most ten pages', function () {
     $result = $this->driver->poll($this->account, ConversationKind::Mention, null, now()->subDays(30)->toImmutable());
 
     Http::assertSentCount(10);
-    expect($result->isPartial)->toBeTrue();
+    expect($result->isPartial())->toBeTrue();
 });
 
 test('a spent poll budget resumes the tagged pages', function () {
@@ -298,7 +298,7 @@ test('a spent poll budget resumes the tagged pages', function () {
 
     $result = $this->driver->poll($this->account, ConversationKind::Mention, null, now()->subDays(30)->toImmutable());
 
-    expect($result->isPartial)->toBeTrue()
+    expect($result->isPartial())->toBeTrue()
         ->and(json_decode((string) $result->cursor, true))->toMatchArray(['after' => 'p2']);
     Http::assertSentCount(1);
 

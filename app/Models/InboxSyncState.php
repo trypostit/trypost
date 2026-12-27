@@ -18,8 +18,6 @@ class InboxSyncState extends Model
     /** @use HasFactory<InboxSyncStateFactory> */
     use HasFactory, HasUuids;
 
-    public const string LAST_ERROR_UNFUNDED = 'unfunded';
-
     protected $fillable = [
         'social_account_id', 'kind', 'cursor', 'backfilled_at', 'last_synced_at', 'next_sync_at',
         'webhook_subscribed_at', 'last_webhook_at', 'last_error', 'sync_error', 'consecutive_failures',
@@ -86,7 +84,7 @@ class InboxSyncState extends Model
      */
     public function syncError(): ?SyncError
     {
-        if (filled($this->sync_error)) {
+        if (filled($this->sync_error) && $this->sync_error !== SyncError::Unfunded) {
             return $this->sync_error;
         }
 

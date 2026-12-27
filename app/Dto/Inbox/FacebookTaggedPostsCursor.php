@@ -9,7 +9,7 @@ use App\Dto\Inbox\Concerns\PagesBackToWatermark;
 /**
  * The Facebook Page's tagged posts read (`/{page}/tagged`).
  */
-final readonly class FacebookTaggedPostsCursor
+final readonly class FacebookTaggedPostsCursor implements PagedCursor
 {
     use PagesBackToWatermark;
 }

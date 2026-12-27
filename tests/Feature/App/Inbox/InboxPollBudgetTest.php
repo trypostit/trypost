@@ -48,9 +48,9 @@ test('a facebook poll that spends its budget keeps what it read and resumes afte
     $second = $driver->poll($account, ConversationKind::Comment, $first->cursor, now()->subDays(30)->toImmutable());
 
     expect(collect($first->messages)->pluck('platformMessageId')->all())->toBe(['c2'])
-        ->and($first->isPartial)->toBeTrue()
+        ->and($first->isPartial())->toBeTrue()
         ->and(collect($second->messages)->pluck('platformMessageId')->all())->toBe(['c1'])
-        ->and($second->isPartial)->toBeFalse();
+        ->and($second->isPartial())->toBeFalse();
 });
 
 test('a stopped facebook scan whose last post is no longer listed starts again from the newest', function () {
@@ -68,7 +68,7 @@ test('a stopped facebook scan whose last post is no longer listed starts again f
     $result = app(FacebookInboxDriver::class)->poll($account, ConversationKind::Comment, (string) json_encode(['resume_after' => 'page-1_deleted']), now()->subDays(30)->toImmutable());
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['c2', 'c1'])
-        ->and($result->isPartial)->toBeFalse();
+        ->and($result->isPartial())->toBeFalse();
 });
 
 test('a meta direct message poll that spends its budget resumes at the next conversation page', function () {
@@ -85,7 +85,7 @@ test('a meta direct message poll that spends its budget resumes at the next conv
 
     $result = app(MetaDirectMessages::class)->poll($account, null, now()->subDays(30)->toImmutable());
 
-    expect($result->isPartial)->toBeTrue()
+    expect($result->isPartial())->toBeTrue()
         ->and(data_get(json_decode((string) $result->cursor, true), 'after'))->toBe('page-2');
     Http::assertSentCount(2);
 });
@@ -105,7 +105,7 @@ test('a youtube poll that spends its budget keeps the threads it read and the cu
     $result = app(YouTubeInboxDriver::class)->poll($account, ConversationKind::Comment, inboxDay(-15)->toIso8601ZuluString(), now()->subDays(30)->toImmutable());
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['t1'])
-        ->and($result->isPartial)->toBeTrue()
+        ->and($result->isPartial())->toBeTrue()
         ->and($result->cursor)->toBe(inboxDay(-15)->toIso8601ZuluString());
 });
 
@@ -114,9 +114,9 @@ test('a partial sync stores what it read, comes back at once and finishes its ba
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->once()->withArgs(fn ($account, $kind, ?string $cursor): bool => $cursor === null)
-        ->andReturn(new InboxSyncRead([inboxIncoming('at://fan/c1')], 'resume-here', isPartial: true))
+        ->andReturn(InboxSyncRead::stoppedAtBudget([inboxIncoming('at://fan/c1')], 'resume-here'))
         ->shouldReceive('poll')->once()->withArgs(fn ($account, $kind, ?string $cursor): bool => $cursor === 'resume-here')
-        ->andReturn(new InboxSyncRead([], inboxTime('12:00')->toIso8601ZuluString()));
+        ->andReturn(InboxSyncRead::caughtUp([], inboxTime('12:00')->toIso8601ZuluString()));
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment, true))->handle();
     $state = InboxSyncState::query()->sole();
