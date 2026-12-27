@@ -9,6 +9,8 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\SocialAccount\Status;
 use App\Events\InboxUpdated;
 use App\Exceptions\PlatformUnavailableException;
+use App\Exceptions\Social\BlueskyPublishException;
+use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\TokenExpiredException;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\InboxConversation;
@@ -463,4 +465,94 @@ test('a due state of a kind its driver does not read is not loaded and its wait 
     $account->update(['status' => Status::Connected]);
 
     expect($mention->refresh()->next_sync_at)->toBeNull();
+});
+
+test('a poll refused at the network limit waits until the limit lifts and is not reported', function () {
+    $this->freezeSecond();
+    Queue::fake([SyncInboxAccount::class]);
+    $account = SocialAccount::factory()->bluesky()->create();
+    $limit = new BlueskyPublishException('Slow down.', ErrorCategory::RateLimit);
+    $limit->retryAt = now()->addMinutes(30);
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+        ->shouldReceive('poll')->andThrow($limit);
+    Exceptions::fake();
+
+    (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
+
+    $state = InboxSyncState::query()->sole();
+    expect($state->consecutive_failures)->toBe(1)
+        ->and($state->next_sync_at->equalTo(now()->addMinutes(30)))->toBeTrue();
+    Exceptions::assertNothingReported();
+});
+
+test('the wait after failures in a row stops growing at an hour', function () {
+    $this->freezeSecond();
+    Queue::fake([SyncInboxAccount::class]);
+    $account = SocialAccount::factory()->bluesky()->create();
+    InboxSyncState::factory()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment, 'consecutive_failures' => 9]);
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+        ->shouldReceive('poll')->andThrow(new PlatformUnavailableException('down'));
+
+    (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
+
+    $state = InboxSyncState::query()->sole();
+    expect($state->consecutive_failures)->toBe(10)
+        ->and($state->next_sync_at->equalTo(now()->addHour()))->toBeTrue();
+});
+
+test('a sync queued for a channel the inbox no longer reads polls nothing', function (Closure $change) {
+    Queue::fake([SyncInboxAccount::class]);
+    $account = SocialAccount::factory()->bluesky()->create();
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])->shouldNotReceive('poll');
+    $change($account);
+
+    (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
+
+    expect(InboxSyncState::query()->exists())->toBeFalse();
+})->with([
+    'token expired' => [fn (SocialAccount $account) => $account->forceFill(['status' => Status::TokenExpired])->save()],
+    'disconnected' => [fn (SocialAccount $account) => $account->forceFill(['status' => Status::Disconnected])->save()],
+    'deleted' => [fn (SocialAccount $account) => $account->delete()],
+    'inbox turned off' => [fn () => switchInbox(false)],
+    'no app access' => [function (SocialAccount $account): void {
+        config()->set('trypost.self_hosted', false);
+        $account->workspace->account->subscriptions()->delete();
+    }],
+]);
+
+test('a sync that dies before it has a state records nothing', function () {
+    $account = SocialAccount::factory()->bluesky()->create();
+    InboxSyncState::query()->delete();
+
+    (new SyncInboxAccount($account->id, ConversationKind::Comment))->failed(new RuntimeException('Timed out.'));
+
+    expect(InboxSyncState::query()->exists())->toBeFalse();
+
+    $state = InboxSyncState::factory()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment]);
+
+    (new SyncInboxAccount($account->id, ConversationKind::Comment))->failed(null);
+
+    expect($state->fresh()->consecutive_failures)->toBe(0)
+        ->and($state->fresh()->last_error)->toBeNull();
+});
+
+test('a backfill that failed after reading some pages keeps them, counts the failure and stays unfinished', function () {
+    Queue::fake([SyncInboxAccount::class]);
+    $account = SocialAccount::factory()->bluesky()->create();
+    Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
+        ->shouldReceive('poll')->once()->andReturn(new PollResult(
+            [inboxIncoming('at://fan/c1')],
+            'page-2',
+            failure: new PlatformUnavailableException('Page two failed.'),
+        ));
+
+    (new SyncInboxAccount($account->id, ConversationKind::Comment, backfill: true))->handle();
+
+    $state = InboxSyncState::query()->sole();
+    expect(InboxMessage::query()->count())->toBe(1)
+        ->and($state->cursor)->toBe('page-2')
+        ->and($state->consecutive_failures)->toBe(1)
+        ->and($state->last_error)->toBe('Page two failed.')
+        ->and($state->backfilled_at)->toBeNull();
 });
