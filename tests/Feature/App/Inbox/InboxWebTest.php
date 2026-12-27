@@ -321,7 +321,7 @@ test('the reorder hint shows until the user dismisses it', function () {
 
 test('the reply limit comes from the inbox driver', function () {
     $this->mock(BlueskyInboxDriver::class)
-        ->shouldReceive('replyLength')->andReturn(10)
+        ->shouldReceive('maxReplyLength')->andReturn(10)
         ->shouldReceive('replyLengthUnit')->andReturn(ReplyLengthUnit::Characters)
         ->shouldReceive('prefillsMention')->andReturn(true)
         ->shouldReceive('conversationKinds')->andReturn([ConversationKind::Comment]);

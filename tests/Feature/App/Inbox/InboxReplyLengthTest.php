@@ -20,7 +20,7 @@ test('a reply is measured in the unit of its network', function () {
     Queue::fake();
     $parent = InboxMessage::factory()->create();
     $driver = Mockery::mock(InboxDriver::class);
-    $driver->shouldReceive('replyLength')->andReturn(8);
+    $driver->shouldReceive('maxReplyLength')->andReturn(8);
     $driver->shouldReceive('replyLengthUnit')->andReturn(ReplyLengthUnit::Bytes);
     $drivers = Mockery::mock(InboxDrivers::class);
     $drivers->shouldReceive('forPlatform')->andReturn($driver);
@@ -48,7 +48,7 @@ test('a reply over a byte limit says bytes, one over a character limit says char
     Queue::fake();
     $parent = InboxMessage::factory()->create();
     $driver = Mockery::mock(InboxDriver::class);
-    $driver->shouldReceive('replyLength')->andReturn(2);
+    $driver->shouldReceive('maxReplyLength')->andReturn(2);
     $driver->shouldReceive('replyLengthUnit')->andReturn($unit);
     $drivers = Mockery::mock(InboxDrivers::class);
     $drivers->shouldReceive('forPlatform')->andReturn($driver);
