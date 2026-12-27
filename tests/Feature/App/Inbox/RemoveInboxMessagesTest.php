@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Actions\Inbox\HideInboxMessages;
 use App\Actions\Inbox\RemoveInboxMessages;
 use App\Actions\Inbox\UpsertInboxMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
+use App\Enums\Inbox\ReviewReplyState;
 use App\Events\InboxUpdated;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
@@ -111,4 +113,29 @@ test('a removed answer in a direct conversation reopens the messages before it',
     RemoveInboxMessages::execute($this->account, ['m2']);
 
     expect($inbound->fresh()->answered_at)->toBeNull();
+});
+
+test('a removed reply never counts a rejected reply as still answering', function () {
+    $root = UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
+    InboxMessage::factory()->outbound()->for($root->conversation, 'conversation')->create([
+        'social_account_id' => $this->account->id, 'parent_id' => $root->id, 'root_id' => $root->id,
+        'review_reply_state' => ReviewReplyState::Rejected, 'platform_created_at' => inboxTime('11:00'),
+    ]);
+    UpsertInboxMessage::execute($this->account, inboxIncoming('r1', 'c1', MessageDirection::Outbound, inboxTime('12:00')));
+    expect($root->fresh()->answered_at)->not->toBeNull();
+
+    RemoveInboxMessages::execute($this->account, ['r1']);
+
+    expect($root->fresh()->answered_at)->toBeNull();
+});
+
+test('hiding a comment never crosses into another channel', function () {
+    $other = SocialAccount::factory()->bluesky()->create();
+    $mine = UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
+    $theirs = UpsertInboxMessage::execute($other, inboxIncoming('c1'));
+
+    expect(HideInboxMessages::execute($other, ['c1'], true))->toBe(1);
+
+    expect($mine->fresh()->hidden_at)->toBeNull()
+        ->and($theirs->fresh()->hidden_at)->not->toBeNull();
 });
