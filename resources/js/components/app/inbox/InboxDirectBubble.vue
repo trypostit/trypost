@@ -10,7 +10,6 @@ import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import { hasSharedPreview, isSharedReel, isUnavailableMessage, unavailableMessageKeys } from '@/lib/app/inbox';
 import { safeHref } from '@/lib/app/safeHref';
-import { linkSegments } from '@/lib/app/textLinks';
 import { isImage, isVideo } from '@/lib/mediaType';
 import type { InboxMessage } from '@/types/app/inbox';
 
@@ -34,7 +33,6 @@ const isSending = computed(() => props.message.delivery_status === 'sending');
 const isFailed = computed(() => props.message.delivery_status === 'failed');
 const isRemoved = computed(() => Boolean(props.message.removed_at));
 const media = computed(() => props.message.media ?? []);
-const bodySegments = computed(() => linkSegments(props.message.body ?? ''));
 const content = computed(() => props.message.content ?? null);
 const unavailableKeys = computed(() => unavailableMessageKeys(props.platform));
 const sharedPost = computed(() =>
@@ -225,19 +223,7 @@ const retryMessage = (): void => {
                         <IconPaperclip class="size-4 shrink-0" />
                         {{ attachment.title || $t('inbox.direct.content.open_attachment') }}
                     </component>
-                    <span v-if="message.body" :class="story ? 'block' : ''" data-testid="inbox-dm-body"
-                        ><template v-for="(segment, index) in bodySegments" :key="index"
-                            ><a
-                                v-if="segment.href"
-                                :href="segment.href"
-                                target="_blank"
-                                rel="noopener noreferrer"
-                                class="text-primary-text hover:underline"
-                                data-testid="inbox-dm-body-link"
-                                >{{ segment.text }}</a
-                            ><template v-else>{{ segment.text }}</template></template
-                        ></span
-                    >
+                    <span v-if="message.body" :class="story ? 'block' : ''">{{ message.body }}</span>
                     <span
                         v-if="message.media_pending && !visuals.length"
                         class="mt-1 block size-40 animate-pulse rounded-lg bg-muted"
