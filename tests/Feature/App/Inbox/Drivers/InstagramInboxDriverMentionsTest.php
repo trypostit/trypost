@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\SocialAccount\Status;
 use App\Exceptions\PlatformUnavailableException;
 use App\Jobs\Inbox\HandleMetaWebhook;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
@@ -17,6 +18,7 @@ use App\Support\Inbox\InboxMediaSlots;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Sleep;
 
 beforeEach(function () {
     switchInbox(true);
@@ -311,4 +313,28 @@ test('a mentions webhook never reaches an Instagram Login channel of the same ac
 
     expect(InboxMessage::query()->count())->toBe(0);
     Http::assertNothingSent();
+});
+
+test('a mention whose media read is rate limited or down retries the delivery and stores nothing', function (array $body, int $status) {
+    Sleep::fake();
+    $account = instagramFacebookChannel();
+    Http::fake(["{$this->facebookGraph}/17841405726653026*" => Http::response($body, $status)]);
+
+    expect(fn () => instagramWebhook('17841405726653026', 'mentions', ['media_id' => '17918195224117851']))->toThrow(PlatformUnavailableException::class)
+        ->and(InboxMessage::query()->count())->toBe(0)
+        ->and($account->fresh()->status)->toBe(Status::Connected);
+})->with([
+    'rate limit' => [['error' => ['code' => 4, 'message' => 'Application request limit reached']], 400],
+    'instagram business use case limit' => [['error' => ['code' => 80002, 'message' => 'Too many calls']], 400],
+    'server error' => [['error' => ['code' => 2, 'message' => 'Service temporarily unavailable']], 503],
+]);
+
+test('a mention whose media read refuses the token marks the channel expired and stores nothing', function () {
+    $account = instagramFacebookChannel();
+    Http::fake(["{$this->facebookGraph}/17841405726653026*" => Http::response(['error' => ['code' => 190, 'message' => 'Error validating access token']], 400)]);
+
+    instagramWebhook('17841405726653026', 'mentions', ['media_id' => '17918195224117851']);
+
+    expect(InboxMessage::query()->count())->toBe(0)
+        ->and($account->fresh()->status)->toBe(Status::TokenExpired);
 });

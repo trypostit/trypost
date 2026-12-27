@@ -7,6 +7,8 @@ use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
+use App\Enums\SocialAccount\Status;
+use App\Exceptions\PlatformUnavailableException;
 use App\Jobs\Inbox\HandleMetaWebhook;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
 use App\Jobs\Inbox\SyncInboxAccount;
@@ -20,6 +22,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Sleep;
 
 beforeEach(function () {
     switchInbox(true);
@@ -372,4 +375,26 @@ test('subscribing adds the mention field', function () {
 test('facebook is a mention network', function () {
     expect($this->driver->kinds())->toContain(ConversationKind::Mention)
         ->and($this->account->platform->inboxKindEnabled(ConversationKind::Mention))->toBeTrue();
+});
+
+test('a mention whose post read is rate limited or down retries the delivery and stores nothing', function (array $body, int $status) {
+    Sleep::fake();
+    Http::fake(["{$this->graph}/user-9_post-7*" => Http::response($body, $status)]);
+
+    expect(fn () => facebookMentionWebhook([]))->toThrow(PlatformUnavailableException::class)
+        ->and(InboxMessage::query()->exists())->toBeFalse()
+        ->and($this->account->fresh()->status)->toBe(Status::Connected);
+})->with([
+    'rate limit' => [['error' => ['code' => 4, 'message' => 'Application request limit reached']], 400],
+    'page business use case limit' => [['error' => ['code' => 80001, 'message' => 'Too many calls']], 400],
+    'server error' => [['error' => ['code' => 2, 'message' => 'Service temporarily unavailable']], 503],
+]);
+
+test('a mention whose post read refuses the token marks the channel expired and stores nothing', function () {
+    Http::fake(["{$this->graph}/user-9_post-7*" => Http::response(['error' => ['code' => 190, 'message' => 'Error validating access token']], 400)]);
+
+    facebookMentionWebhook([]);
+
+    expect(InboxMessage::query()->exists())->toBeFalse()
+        ->and($this->account->fresh()->status)->toBe(Status::TokenExpired);
 });
