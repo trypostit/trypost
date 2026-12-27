@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Dto\Inbox\IncomingMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
+use App\Exceptions\Inbox\UndeclaredConversationKindException;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
@@ -309,7 +310,7 @@ test('the driver reads comments and mentions and replies within the account limi
 
     expect($driver->conversationKinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage])
         ->and($driver->maxReplyLength($this->account))->toBe(300)
-        ->and($driver->poll($this->account, ConversationKind::Review, 'c', CarbonImmutable::now())->messages)->toBe([]);
+        ->and(fn () => $driver->poll($this->account, ConversationKind::Review, 'c', CarbonImmutable::now()))->toThrow(UndeclaredConversationKindException::class);
 });
 
 test('reads use the inbox timeout while a reply keeps the social timeout', function () {

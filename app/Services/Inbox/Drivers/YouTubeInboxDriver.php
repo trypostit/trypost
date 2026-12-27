@@ -11,6 +11,7 @@ use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
+use App\Exceptions\Inbox\UndeclaredConversationKindException;
 use App\Exceptions\Social\YouTubePublishException;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
@@ -59,10 +60,14 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
 
     public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
-        if ($kind !== ConversationKind::Comment) {
-            return InboxSyncRead::caughtUp([], $cursor);
-        }
+        return match ($kind) {
+            ConversationKind::Comment => $this->pollComments($account, $cursor, $since),
+            ConversationKind::Mention, ConversationKind::DirectMessage, ConversationKind::Review => throw UndeclaredConversationKindException::for(self::class, $kind),
+        };
+    }
 
+    private function pollComments(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
+    {
         $this->refreshSession($account);
 
         $withinShare = $this->quota->withinShare($account);

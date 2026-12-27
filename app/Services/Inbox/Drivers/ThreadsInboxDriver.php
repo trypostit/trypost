@@ -14,6 +14,7 @@ use App\Dto\Inbox\ThreadsMentionsCursor;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
+use App\Exceptions\Inbox\UndeclaredConversationKindException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\SocialPublishException;
 use App\Exceptions\Social\ThreadsPublishException;
@@ -66,14 +67,15 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
 
     public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
-        if ($kind === ConversationKind::Mention) {
-            return $this->pollMentions($account, $cursor, $since);
-        }
+        return match ($kind) {
+            ConversationKind::Comment => $this->pollComments($account, $cursor, $since),
+            ConversationKind::Mention => $this->pollMentions($account, $cursor, $since),
+            ConversationKind::DirectMessage, ConversationKind::Review => throw UndeclaredConversationKindException::for(self::class, $kind),
+        };
+    }
 
-        if ($kind !== ConversationKind::Comment) {
-            return InboxSyncRead::caughtUp([], $cursor);
-        }
-
+    private function pollComments(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
+    {
         $graph = config('trypost.platforms.threads.graph_api');
 
         return $this->scanPublications($account, $cursor, $since, function (DiscoveredPublication $publication) use ($graph, $account): array {

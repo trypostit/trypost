@@ -15,6 +15,7 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\SocialAccount\Platform;
+use App\Exceptions\Inbox\UndeclaredConversationKindException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\InstagramPublishException;
 use App\Exceptions\Social\SocialPublishException;
@@ -74,18 +75,28 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
 
     public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
-        if ($kind === ConversationKind::DirectMessage) {
-            return app(MetaDirectMessages::class)->poll($account, $cursor, $since);
-        }
+        return match ($kind) {
+            ConversationKind::Comment => $this->pollComments($account, $cursor, $since),
+            ConversationKind::Mention => $this->pollMentions($account, $cursor, $since),
+            ConversationKind::DirectMessage => app(MetaDirectMessages::class)->poll($account, $cursor, $since),
+            ConversationKind::Review => throw UndeclaredConversationKindException::for(self::class, $kind),
+        };
+    }
 
-        if ($kind === ConversationKind::Mention) {
-            return $account->platform === Platform::InstagramFacebook ? $this->pollTags($account, $cursor, $since) : InboxSyncRead::caughtUp([], $cursor);
-        }
-
-        if ($kind !== ConversationKind::Comment) {
+    /**
+     * Instagram Login has no tag read: its mentions arrive by webhook only.
+     */
+    private function pollMentions(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
+    {
+        if ($account->platform !== Platform::InstagramFacebook) {
             return InboxSyncRead::caughtUp([], $cursor);
         }
 
+        return $this->pollTags($account, $cursor, $since);
+    }
+
+    private function pollComments(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
+    {
         $base = $account->platform->graphApiUrl();
         $fields = self::COMMENT_FIELDS;
         $pageSize = self::PAGE_SIZE;

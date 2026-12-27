@@ -14,6 +14,7 @@ use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
+use App\Exceptions\Inbox\UndeclaredConversationKindException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\FacebookPublishException;
 use App\Exceptions\Social\SocialPublishException;
@@ -83,18 +84,16 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
 
     public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
-        if ($kind === ConversationKind::DirectMessage) {
-            return app(MetaDirectMessages::class)->poll($account, $cursor, $since);
-        }
+        return match ($kind) {
+            ConversationKind::Comment => $this->pollComments($account, $cursor, $since),
+            ConversationKind::Mention => $this->pollMentions($account, $cursor, $since),
+            ConversationKind::DirectMessage => app(MetaDirectMessages::class)->poll($account, $cursor, $since),
+            ConversationKind::Review => throw UndeclaredConversationKindException::for(self::class, $kind),
+        };
+    }
 
-        if ($kind === ConversationKind::Mention) {
-            return $this->pollMentions($account, $cursor, $since);
-        }
-
-        if ($kind !== ConversationKind::Comment) {
-            return InboxSyncRead::caughtUp([], $cursor);
-        }
-
+    private function pollComments(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
+    {
         $graph = config('trypost.platforms.facebook.graph_api');
 
         return $this->scanPublications($account, $cursor, $since, function (DiscoveredPublication $publication) use ($account, $graph): array {

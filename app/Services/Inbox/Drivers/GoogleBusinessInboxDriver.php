@@ -12,6 +12,7 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\Inbox\ReviewReplyState;
+use App\Exceptions\Inbox\UndeclaredConversationKindException;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\GoogleBusinessPublishException;
 use App\Exceptions\TokenExpiredException;
@@ -56,10 +57,14 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsWithSocialTimeout
 
     public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
-        if ($kind !== ConversationKind::Review) {
-            return InboxSyncRead::caughtUp([], $cursor);
-        }
+        return match ($kind) {
+            ConversationKind::Review => $this->pollReviews($account, $cursor, $since),
+            ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage => throw UndeclaredConversationKindException::for(self::class, $kind),
+        };
+    }
 
+    private function pollReviews(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
+    {
         $location = GoogleBusinessResourceName::connectedLocation($account->meta)
             ?? throw new PlatformUnavailableException('This Google Business Profile channel has no location.');
         $stopAt = NetworkTime::parse($cursor) ?? $since;

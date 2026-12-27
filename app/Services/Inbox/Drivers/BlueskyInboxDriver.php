@@ -18,6 +18,7 @@ use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
+use App\Exceptions\Inbox\UndeclaredConversationKindException;
 use App\Exceptions\Social\BlueskyPublishException;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
@@ -67,20 +68,23 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
 
     public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
-        if ($kind === ConversationKind::Mention) {
-            return $this->pollMentions($account, $cursor, $since);
-        }
+        return match ($kind) {
+            ConversationKind::Comment => $this->pollComments($account, $cursor, $since),
+            ConversationKind::Mention => $this->pollMentions($account, $cursor, $since),
+            ConversationKind::DirectMessage => $this->pollDirectMessagesWithFreshSession($account, $cursor, $since),
+            ConversationKind::Review => throw UndeclaredConversationKindException::for(self::class, $kind),
+        };
+    }
 
-        if ($kind === ConversationKind::DirectMessage) {
-            $this->refreshSession($account);
+    private function pollDirectMessagesWithFreshSession(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
+    {
+        $this->refreshSession($account);
 
-            return $this->pollDirectMessages($account, $cursor, $since);
-        }
+        return $this->pollDirectMessages($account, $cursor, $since);
+    }
 
-        if ($kind !== ConversationKind::Comment) {
-            return InboxSyncRead::caughtUp([], $cursor);
-        }
-
+    private function pollComments(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
+    {
         $this->refreshSession($account);
 
         $feeds = BlueskyFeedCursor::from($cursor, $since);

@@ -19,6 +19,7 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\Media\Type as MediaType;
+use App\Exceptions\Inbox\UndeclaredConversationKindException;
 use App\Exceptions\Social\MastodonPublishException;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
@@ -105,7 +106,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             ConversationKind::Comment => $this->pollComments($account, MastodonFeedCursor::from($cursor), $since),
             ConversationKind::Mention => $this->pollMentions($account, MastodonFeedCursor::from($cursor), $since),
             ConversationKind::DirectMessage => $this->pollDirectMessages($account, MastodonConversationsCursor::from($cursor, $since)),
-            ConversationKind::Review => InboxSyncRead::caughtUp([], $cursor),
+            ConversationKind::Review => throw UndeclaredConversationKindException::for(self::class, $kind),
         };
     }
 
