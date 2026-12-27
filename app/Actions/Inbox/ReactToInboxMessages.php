@@ -6,7 +6,6 @@ namespace App\Actions\Inbox;
 
 use App\Dto\Inbox\InboxReaction;
 use App\Events\InboxUpdated;
-use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use Illuminate\Support\Arr;
@@ -26,7 +25,7 @@ class ReactToInboxMessages
         foreach ($reactions as $reaction) {
             $message = InboxMessage::query()
                 ->where('social_account_id', $account->id)
-                ->where('platform_message_hash', InboxConversation::hashPlatformId($reaction->platformMessageId))
+                ->wherePlatformId($reaction->platformMessageId)
                 ->first();
 
             if (! $message) {

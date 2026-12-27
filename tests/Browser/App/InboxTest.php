@@ -12,6 +12,7 @@ use App\Models\InboxMessage;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Support\Analytics\YouTubeScopes;
+use App\Support\Inbox\PlatformIdHash;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Str;
@@ -902,7 +903,7 @@ test('the channel deletes its own Threads reply from the inbox after confirming'
     $comment = InboxMessage::factory()->for($conversation, 'conversation')->answered()->create(['body' => 'Nice one']);
     $reply = InboxMessage::factory()->for($conversation, 'conversation')->sentFromTryPost()->create([
         'platform_message_id' => 'threads-reply-1',
-        'platform_message_hash' => InboxConversation::hashPlatformId('threads-reply-1'),
+        'platform_message_hash' => PlatformIdHash::of('threads-reply-1'),
         'parent_id' => $comment->id,
         'root_id' => $comment->id,
         'body' => 'Thanks a lot',
@@ -997,7 +998,7 @@ test('a reply delete the server refuses says why and keeps the reply and the con
     $comment = InboxMessage::factory()->for($conversation, 'conversation')->answered()->create(['body' => 'Nice one']);
     $reply = InboxMessage::factory()->for($conversation, 'conversation')->sentFromTryPost()->create([
         'platform_message_id' => 'threads-reply-1',
-        'platform_message_hash' => InboxConversation::hashPlatformId('threads-reply-1'),
+        'platform_message_hash' => PlatformIdHash::of('threads-reply-1'),
         'parent_id' => $comment->id,
         'root_id' => $comment->id,
         'body' => 'Thanks a lot',

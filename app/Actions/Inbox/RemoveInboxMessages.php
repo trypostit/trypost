@@ -11,6 +11,7 @@ use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\InboxPendingMessage;
 use App\Models\SocialAccount;
+use App\Support\Inbox\PlatformIdHash;
 use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
@@ -26,7 +27,7 @@ class RemoveInboxMessages
             return 0;
         }
 
-        $hashes = InboxConversation::hashPlatformIds($platformMessageIds);
+        $hashes = PlatformIdHash::ofEach($platformMessageIds);
         $targets = InboxMessage::query()
             ->where('social_account_id', $account->id)
             ->whereIn('platform_message_hash', $hashes)
@@ -77,7 +78,7 @@ class RemoveInboxMessages
      */
     public static function wasRemoved(SocialAccount $account, string $platformMessageId): bool
     {
-        return Cache::has(self::tombstoneKey($account, InboxConversation::hashPlatformId($platformMessageId)));
+        return Cache::has(self::tombstoneKey($account, PlatformIdHash::of($platformMessageId)));
     }
 
     private static function tombstoneKey(SocialAccount $account, string $hash): string

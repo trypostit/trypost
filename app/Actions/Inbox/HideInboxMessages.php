@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Actions\Inbox;
 
 use App\Events\InboxUpdated;
-use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use Illuminate\Database\Eloquent\Builder;
@@ -27,7 +26,7 @@ class HideInboxMessages
 
         $messages = InboxMessage::query()
             ->where('social_account_id', $account->id)
-            ->whereIn('platform_message_hash', InboxConversation::hashPlatformIds($platformMessageIds))
+            ->wherePlatformIds($platformMessageIds)
             ->when($hidden, fn (Builder $query) => $query->whereNull('hidden_at'), fn (Builder $query) => $query->whereNotNull('hidden_at'))
             ->get(['id', 'inbox_conversation_id']);
 

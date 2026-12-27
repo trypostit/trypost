@@ -26,6 +26,7 @@ use App\Models\SocialAccount;
 use App\Models\WalletTransaction;
 use App\Services\Inbox\Drivers\X\XConversationRoots;
 use App\Services\Inbox\Drivers\XInboxDriver;
+use App\Support\Inbox\PlatformIdHash;
 use Carbon\CarbonImmutable;
 use GuzzleHttp\Exception\ConnectException;
 use GuzzleHttp\Psr7\Request as GuzzleRequest;
@@ -56,12 +57,12 @@ beforeEach(function (): void {
         'social_account_id' => $this->account->id,
         'kind' => ConversationKind::Mention,
         'platform_conversation_id' => '500',
-        'platform_conversation_hash' => InboxConversation::hashPlatformId('500'),
+        'platform_conversation_hash' => PlatformIdHash::of('500'),
     ]);
     $this->parent = InboxMessage::factory()->create([
         'inbox_conversation_id' => $mentions->id,
         'platform_message_id' => '501',
-        'platform_message_hash' => InboxConversation::hashPlatformId('501'),
+        'platform_message_hash' => PlatformIdHash::of('501'),
         'author_platform_id' => '9',
         'author_username' => 'fan',
     ]);
@@ -69,13 +70,13 @@ beforeEach(function (): void {
         'social_account_id' => $this->account->id,
         'kind' => ConversationKind::DirectMessage,
         'platform_conversation_id' => '1-9',
-        'platform_conversation_hash' => InboxConversation::hashPlatformId('1-9'),
+        'platform_conversation_hash' => PlatformIdHash::of('1-9'),
         'participant_username' => 'fan',
     ]);
     InboxMessage::factory()->create([
         'inbox_conversation_id' => $this->directMessages->id,
         'platform_message_id' => '700',
-        'platform_message_hash' => InboxConversation::hashPlatformId('700'),
+        'platform_message_hash' => PlatformIdHash::of('700'),
         'author_platform_id' => '9',
     ]);
 
@@ -781,7 +782,7 @@ test('a send whose worker died before it went out can be retried', function (): 
 test('a direct message to a conversation that names no other participant fails before anything is charged', function (): void {
     $this->directMessages->forceFill([
         'platform_conversation_id' => '500',
-        'platform_conversation_hash' => InboxConversation::hashPlatformId('500'),
+        'platform_conversation_hash' => PlatformIdHash::of('500'),
     ])->save();
     Http::fake();
     $message = xInboxDirectMessageSending($this->directMessages, 'Hello there');

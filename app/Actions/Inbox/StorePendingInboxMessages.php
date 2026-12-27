@@ -6,9 +6,9 @@ namespace App\Actions\Inbox;
 
 use App\Dto\Inbox\IncomingMessage;
 use App\Jobs\Inbox\ImportInboxPost;
-use App\Models\InboxConversation;
 use App\Models\InboxPendingMessage;
 use App\Models\SocialAccount;
+use App\Support\Inbox\PlatformIdHash;
 use Carbon\CarbonImmutable;
 
 /**
@@ -26,10 +26,9 @@ class StorePendingInboxMessages
         foreach ($messages as $message) {
             $platformPostId = LinkInboxConversationPost::remoteIdOf($account, $message->subject);
             $observedAt = $message->observedAt ?? CarbonImmutable::now();
-            $identity = ['social_account_id' => $account->id, 'platform_message_hash' => InboxConversation::hashPlatformId($message->platformMessageId)];
+            $identity = ['social_account_id' => $account->id, 'platform_message_hash' => PlatformIdHash::of($message->platformMessageId)];
             $values = [
                 'platform_post_id' => $platformPostId,
-                'platform_post_hash' => InboxConversation::hashPlatformId($platformPostId),
                 'incoming_message' => $message->toArray(),
                 'observed_at' => $observedAt,
             ];

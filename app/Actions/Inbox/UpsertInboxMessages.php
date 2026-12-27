@@ -85,7 +85,7 @@ class UpsertInboxMessages
         $linked = InboxConversation::query()
             ->where('social_account_id', $account->id)
             ->where('kind', ConversationKind::Comment->value)
-            ->where('platform_conversation_hash', InboxConversation::hashPlatformId($message->subject->platformId))
+            ->wherePlatformId($message->subject->platformId)
             ->whereNotNull('post_id')
             ->exists();
 
@@ -104,7 +104,7 @@ class UpsertInboxMessages
 
         return InboxMessage::query()
             ->where('social_account_id', $account->id)
-            ->where('platform_message_hash', InboxConversation::hashPlatformId($message->platformParentId))
+            ->wherePlatformId($message->platformParentId)
             ->whereHas('conversation', fn (Builder $conversation) => $conversation->whereNotNull('post_id'))
             ->exists();
     }

@@ -8,9 +8,9 @@ use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
-use App\Models\InboxConversation;
 use App\Models\InboxPendingMessage;
 use App\Models\SocialAccount;
+use App\Support\Inbox\PlatformIdHash;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
@@ -30,8 +30,7 @@ class InboxPendingMessageFactory extends Factory
         return [
             'social_account_id' => SocialAccount::factory()->instagram(),
             'platform_post_id' => $postId,
-            'platform_post_hash' => fn (array $attributes): string => InboxConversation::hashPlatformId((string) $attributes['platform_post_id']),
-            'platform_message_hash' => InboxConversation::hashPlatformId($messageId),
+            'platform_message_hash' => PlatformIdHash::of($messageId),
             'incoming_message' => fn (array $attributes): array => (new IncomingMessage(
                 kind: ConversationKind::Comment,
                 subject: new IncomingSubject((string) $attributes['platform_post_id'], null, [], null, null, (string) $attributes['platform_post_id']),

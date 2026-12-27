@@ -57,7 +57,6 @@ test('a channel knows a comment conversation only with its post and any other on
         'workspace_id' => $account->workspace_id,
         'kind' => $kind,
         'platform_conversation_id' => $id,
-        'platform_conversation_hash' => InboxConversation::hashPlatformId($id),
         ...$attributes,
     ]);
     $conversation(ConversationKind::Comment, 'post-1', ['post_id' => $post->id]);
@@ -65,10 +64,16 @@ test('a channel knows a comment conversation only with its post and any other on
     $conversation(ConversationKind::Mention, 'media-1', ['subject_url' => 'https://www.instagram.com/p/abc/']);
     $conversation(ConversationKind::Mention, 'media-2', ['subject_url' => null]);
 
-    expect(InboxConversation::isStoredWithSubject($account, ConversationKind::Comment, 'post-1'))->toBeTrue()
-        ->and(InboxConversation::isStoredWithSubject($account, ConversationKind::Comment, 'post-2'))->toBeFalse()
-        ->and(InboxConversation::isStoredWithSubject($account, ConversationKind::Mention, 'media-1'))->toBeTrue()
-        ->and(InboxConversation::isStoredWithSubject($account, ConversationKind::Mention, 'media-2'))->toBeFalse()
-        ->and(InboxConversation::isStoredWithSubject($account, ConversationKind::Mention, 'post-1'))->toBeFalse()
-        ->and(InboxConversation::isStoredWithSubject(SocialAccount::factory()->create(), ConversationKind::Comment, 'post-1'))->toBeFalse();
+    $isStored = fn (SocialAccount $channel, ConversationKind $kind, string $id): bool => InboxConversation::query()
+        ->where('social_account_id', $channel->id)
+        ->wherePlatformId($id)
+        ->storedWithSubject($kind)
+        ->exists();
+
+    expect($isStored($account, ConversationKind::Comment, 'post-1'))->toBeTrue()
+        ->and($isStored($account, ConversationKind::Comment, 'post-2'))->toBeFalse()
+        ->and($isStored($account, ConversationKind::Mention, 'media-1'))->toBeTrue()
+        ->and($isStored($account, ConversationKind::Mention, 'media-2'))->toBeFalse()
+        ->and($isStored($account, ConversationKind::Mention, 'post-1'))->toBeFalse()
+        ->and($isStored(SocialAccount::factory()->create(), ConversationKind::Comment, 'post-1'))->toBeFalse();
 });

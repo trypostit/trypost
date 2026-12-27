@@ -18,6 +18,7 @@ use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\FacebookInboxDriver;
 use App\Services\Inbox\InboxSyncBudget;
 use App\Support\Inbox\InboxMediaSlots;
+use App\Support\Inbox\PlatformIdHash;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -185,8 +186,8 @@ test('the webhook and the tagged poll store the same mention once', function () 
 
 test('a removal under the app-scoped id removes the mention stored under the tagged id', function () {
     $conversation = InboxConversation::factory()->for($this->account, 'socialAccount')->create(['kind' => ConversationKind::Mention]);
-    $mention = InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_message_id' => 'user-9-real_post-7', 'platform_message_hash' => InboxConversation::hashPlatformId('user-9-real_post-7')]);
-    $other = InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_message_id' => 'user-9-real_post-77', 'platform_message_hash' => InboxConversation::hashPlatformId('user-9-real_post-77')]);
+    $mention = InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_message_id' => 'user-9-real_post-7', 'platform_message_hash' => PlatformIdHash::of('user-9-real_post-7')]);
+    $other = InboxMessage::factory()->for($conversation, 'conversation')->create(['platform_message_id' => 'user-9-real_post-77', 'platform_message_hash' => PlatformIdHash::of('user-9-real_post-77')]);
     Http::preventStrayRequests();
 
     facebookMentionWebhook(['post_id' => 'app-scoped-9_post-7', 'verb' => 'remove']);

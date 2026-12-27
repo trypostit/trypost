@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Dto\Inbox\IncomingMessage;
+use App\Support\Inbox\PlatformIdHash;
 use Database\Factories\InboxPendingMessageFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -49,9 +51,26 @@ class InboxPendingMessage extends Model
         return IncomingMessage::fromArray((array) $this->incoming_message);
     }
 
+    protected function platformPostId(): Attribute
+    {
+        return Attribute::make(set: fn (string $platformPostId): array => [
+            'platform_post_id' => $platformPostId,
+            'platform_post_hash' => PlatformIdHash::of($platformPostId),
+        ]);
+    }
+
     /** @param Builder<self> $query */
     public function scopeForPost(Builder $query, string $socialAccountId, string $platformPostId): Builder
     {
-        return $query->where('social_account_id', $socialAccountId)->where('platform_post_hash', InboxConversation::hashPlatformId($platformPostId));
+        return $query->where('social_account_id', $socialAccountId)->where('platform_post_hash', PlatformIdHash::of($platformPostId));
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     * @param  list<string>  $platformMessageIds
+     */
+    public function scopeWherePlatformMessageIds(Builder $query, array $platformMessageIds): void
+    {
+        $query->whereIn('platform_message_hash', PlatformIdHash::ofEach($platformMessageIds));
     }
 }

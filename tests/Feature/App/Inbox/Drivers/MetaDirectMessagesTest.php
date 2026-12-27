@@ -20,6 +20,7 @@ use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\FacebookInboxDriver;
 use App\Services\Inbox\Meta\MetaDirectMessages;
+use App\Support\Inbox\PlatformIdHash;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
@@ -43,7 +44,7 @@ beforeEach(function () {
         'workspace_id' => $account->workspace_id,
         'kind' => ConversationKind::DirectMessage,
         'platform_conversation_id' => $participant,
-        'platform_conversation_hash' => InboxConversation::hashPlatformId($participant),
+        'platform_conversation_hash' => PlatformIdHash::of($participant),
         ...$attributes,
     ]);
 });

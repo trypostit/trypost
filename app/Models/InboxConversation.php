@@ -16,11 +16,13 @@ use App\Services\Inbox\InboxDrivers;
 use App\Services\Social\ContentSanitizer;
 use App\Support\Inbox\HoldsInboxMedia;
 use App\Support\Inbox\InboxMediaSlots;
+use App\Support\Inbox\PlatformIdHash;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Closure;
 use Database\Factories\InboxConversationFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -101,41 +103,40 @@ class InboxConversation extends Model implements HoldsInboxMedia
         ];
     }
 
-    public static function hashPlatformId(string $platformId): string
+    protected function platformConversationId(): Attribute
     {
-        return hash('sha256', $platformId);
+        return Attribute::make(set: fn (string $platformId): array => [
+            'platform_conversation_id' => $platformId,
+            'platform_conversation_hash' => PlatformIdHash::of($platformId),
+        ]);
     }
 
     /**
+     * @param  Builder<self>  $query
+     */
+    public function scopeWherePlatformId(Builder $query, string $platformId): void
+    {
+        $query->where('platform_conversation_hash', PlatformIdHash::of($platformId));
+    }
+
+    /**
+     * @param  Builder<self>  $query
      * @param  list<string>  $platformIds
-     * @return list<string>
      */
-    public static function hashPlatformIds(array $platformIds): array
+    public function scopeWherePlatformIds(Builder $query, array $platformIds): void
     {
-        return collect($platformIds)->unique()->map(fn (string $id): string => self::hashPlatformId($id))->values()->all();
+        $query->whereIn('platform_conversation_hash', PlatformIdHash::ofEach($platformIds));
     }
 
     /**
-     * Whether the channel keeps this conversation with what it is about: a
-     * comment conversation under its post, any other with its subject read.
+     * Conversations kept with what they are about: a comment conversation
+     * under its post, any other with its subject read.
+     *
+     * @param  Builder<self>  $query
      */
-    public static function isStoredWithSubject(SocialAccount $account, ConversationKind $kind, string $platformId): bool
+    public function scopeStoredWithSubject(Builder $query, ConversationKind $kind): void
     {
-        return self::query()
-            ->where('social_account_id', $account->id)
-            ->where('kind', $kind)
-            ->where('platform_conversation_hash', self::hashPlatformId($platformId))
-            ->whereNotNull(self::subjectColumn($kind))
-            ->exists();
-    }
-
-    private static function subjectColumn(ConversationKind $kind): string
-    {
-        if ($kind === ConversationKind::Comment) {
-            return 'post_id';
-        }
-
-        return 'subject_url';
+        $query->where('kind', $kind)->whereNotNull($kind->subjectColumn());
     }
 
     public function workspace(): BelongsTo

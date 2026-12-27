@@ -162,7 +162,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
 
         return filled($parentId) && InboxMessage::query()
             ->where('social_account_id', $account->id)
-            ->where('platform_message_hash', InboxConversation::hashPlatformId($parentId))
+            ->wherePlatformId($parentId)
             ->exists();
     }
 
@@ -237,7 +237,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
         return InboxConversation::query()
             ->where('social_account_id', $account->id)
             ->where('kind', ConversationKind::Comment)
-            ->where('platform_conversation_hash', InboxConversation::hashPlatformId($rootId))
+            ->wherePlatformId($rootId)
             ->exists()
             || AnalyticsPublication::query()->where('social_account_id', $account->id)->where('remote_id', $rootId)->exists();
     }

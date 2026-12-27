@@ -11,9 +11,11 @@ use App\Enums\Inbox\ReviewReplyState;
 use App\Enums\Post\Origin;
 use App\Support\Inbox\HoldsInboxMedia;
 use App\Support\Inbox\InboxMediaSlots;
+use App\Support\Inbox\PlatformIdHash;
 use Carbon\CarbonInterface;
 use Database\Factories\InboxMessageFactory;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -124,6 +126,39 @@ class InboxMessage extends Model implements HoldsInboxMedia
             && blank($this->answered_at)
             && blank($this->resolved_at)
             && blank($this->removed_at);
+    }
+
+    protected function platformMessageId(): Attribute
+    {
+        return Attribute::make(set: fn (?string $platformId): array => [
+            'platform_message_id' => $platformId,
+            'platform_message_hash' => transform($platformId, PlatformIdHash::of(...)),
+        ]);
+    }
+
+    protected function platformParentId(): Attribute
+    {
+        return Attribute::make(set: fn (?string $platformId): array => [
+            'platform_parent_id' => $platformId,
+            'platform_parent_hash' => transform($platformId, PlatformIdHash::of(...)),
+        ]);
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     */
+    public function scopeWherePlatformId(Builder $query, string $platformId): void
+    {
+        $query->where('platform_message_hash', PlatformIdHash::of($platformId));
+    }
+
+    /**
+     * @param  Builder<self>  $query
+     * @param  list<string>  $platformIds
+     */
+    public function scopeWherePlatformIds(Builder $query, array $platformIds): void
+    {
+        $query->whereIn('platform_message_hash', PlatformIdHash::ofEach($platformIds));
     }
 
     /**

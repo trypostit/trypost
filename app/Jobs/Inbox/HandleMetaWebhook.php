@@ -14,7 +14,6 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\TokenExpiredException;
-use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\InboxPendingMessage;
 use App\Models\InboxSyncState;
@@ -24,6 +23,7 @@ use App\Services\Inbox\Drivers\InstagramInboxDriver;
 use App\Services\Inbox\Drivers\ThreadsInboxDriver;
 use App\Services\Inbox\InboxDrivers;
 use App\Services\Inbox\Meta\MetaDirectMessages;
+use App\Support\Inbox\PlatformIdHash;
 use App\Support\Inbox\RedactedError;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -234,7 +234,7 @@ class HandleMetaWebhook implements ShouldQueue
         return $this->accounts(fn (Builder $query) => $query
             ->where('platform', Platform::Threads)
             ->whereIn('id', InboxMessage::query()
-                ->where('platform_message_hash', InboxConversation::hashPlatformId((string) data_get($value, 'replied_to.id')))
+                ->wherePlatformId((string) data_get($value, 'replied_to.id'))
                 ->select('social_account_id')));
     }
 
@@ -411,7 +411,7 @@ class HandleMetaWebhook implements ShouldQueue
      */
     private function accountsStoring(Platform $platform, string $platformMessageId): Collection
     {
-        $hash = InboxConversation::hashPlatformId($platformMessageId);
+        $hash = PlatformIdHash::of($platformMessageId);
 
         return $this->accounts(fn (Builder $query) => $query
             ->where('platform', $platform)

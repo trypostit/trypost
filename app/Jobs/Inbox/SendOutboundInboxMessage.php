@@ -31,6 +31,7 @@ use App\Services\Inbox\Contracts\PaysPerRequest;
 use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Services\Inbox\InboxDrivers;
 use App\Support\Inbox\DeliveryAttempt;
+use App\Support\Inbox\PlatformIdHash;
 use App\Support\Inbox\RedactedError;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -238,7 +239,7 @@ class SendOutboundInboxMessage implements ShouldQueue
 
     private function storeSentMessage(InboxMessage $message, SentMessage $sent): InboxMessage
     {
-        $hash = InboxConversation::hashPlatformId($sent->platformMessageId);
+        $hash = PlatformIdHash::of($sent->platformMessageId);
 
         $echo = $this->findEcho($message, $hash);
 
@@ -246,7 +247,6 @@ class SendOutboundInboxMessage implements ShouldQueue
             try {
                 DB::transaction(fn () => $message->forceFill([
                     'platform_message_id' => $sent->platformMessageId,
-                    'platform_message_hash' => $hash,
                     'platform_url' => $sent->platformUrl,
                     'platform_created_at' => $sent->platformCreatedAt,
                     'meta' => $sent->meta,

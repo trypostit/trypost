@@ -17,6 +17,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\FacebookInboxDriver;
 use App\Services\Inbox\Drivers\InstagramInboxDriver;
+use App\Support\Inbox\PlatformIdHash;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
@@ -265,7 +266,7 @@ test('a threads delete removes the reply from every channel that keeps a copy', 
     $author = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-2', 'token_expires_at' => now()->addDays(30)]);
     $answered = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-1', 'token_expires_at' => now()->addDays(30)]);
     $bystander = SocialAccount::factory()->threads()->withInboxCommentScopes()->create(['platform_user_id' => 'threads-user-3', 'token_expires_at' => now()->addDays(30)]);
-    $copy = ['platform_message_id' => 'reply-1', 'platform_message_hash' => InboxConversation::hashPlatformId('reply-1')];
+    $copy = ['platform_message_id' => 'reply-1', 'platform_message_hash' => PlatformIdHash::of('reply-1')];
     $sent = InboxMessage::factory()->sentFromTryPost()->for(InboxConversation::factory()->for($author, 'socialAccount'), 'conversation')->create($copy);
     $received = InboxMessage::factory()->for(InboxConversation::factory()->for($answered, 'socialAccount'), 'conversation')->create($copy);
     $other = InboxMessage::factory()->for(InboxConversation::factory()->for($bystander, 'socialAccount'), 'conversation')->create();
@@ -499,8 +500,8 @@ test('a threads delete of a reply still waiting for its post drops it and keeps 
     InboxPendingMessage::factory()->create([
         'social_account_id' => $account->id,
         'platform_post_id' => 'root-1',
-        'platform_post_hash' => InboxConversation::hashPlatformId('root-1'),
-        'platform_message_hash' => InboxConversation::hashPlatformId('reply-1'),
+        'platform_post_hash' => PlatformIdHash::of('root-1'),
+        'platform_message_hash' => PlatformIdHash::of('reply-1'),
     ]);
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root-1']);
     Http::fake();

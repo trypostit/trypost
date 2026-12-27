@@ -16,6 +16,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\X\XConversationRoots;
 use App\Services\Inbox\Drivers\XInboxDriver;
+use App\Support\Inbox\PlatformIdHash;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\ResponseSequence;
 use Illuminate\Support\Facades\Http;
@@ -106,7 +107,7 @@ test('a reply deep in the thread of the channel\'s post is a comment on that pos
         'social_account_id' => $this->account->id,
         'workspace_id' => $this->account->workspace_id,
         'platform_conversation_id' => '500',
-        'platform_conversation_hash' => InboxConversation::hashPlatformId('500'),
+        'platform_conversation_hash' => PlatformIdHash::of('500'),
     ]);
     Http::fake([xMentionsUrl() => Http::response(xMentionsPage([xReply('700', '500', '650', '9')]))]);
 

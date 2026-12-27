@@ -9,6 +9,7 @@ use App\Models\AnalyticsPublication;
 use App\Models\InboxConversation;
 use App\Models\Post;
 use App\Models\SocialAccount;
+use App\Support\Inbox\PlatformIdHash;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 
@@ -39,7 +40,7 @@ class XConversationRoots
             ->concat(InboxConversation::query()
                 ->where('social_account_id', $account->id)
                 ->where('kind', ConversationKind::Comment)
-                ->whereIn('platform_conversation_hash', InboxConversation::hashPlatformIds($ids->all()))
+                ->wherePlatformIds($ids->all())
                 ->pluck('platform_conversation_id'))
             ->mapWithKeys(fn (mixed $id): array => [(string) $id => true])
             ->all();
@@ -59,7 +60,7 @@ class XConversationRoots
 
     private function key(SocialAccount $account, string $conversationId): string
     {
-        $hash = InboxConversation::hashPlatformId($conversationId);
+        $hash = PlatformIdHash::of($conversationId);
 
         return "inbox:x:root:{$account->id}:{$hash}";
     }

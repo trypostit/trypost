@@ -435,7 +435,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
      */
     private function ownsMedia(SocialAccount $account, string $mediaId): bool
     {
-        if (InboxConversation::isStoredWithSubject($account, ConversationKind::Comment, $mediaId)
+        if (InboxConversation::query()->where('social_account_id', $account->id)->wherePlatformId($mediaId)->storedWithSubject(ConversationKind::Comment)->exists()
             || AnalyticsPublication::query()->where('social_account_id', $account->id)->where('remote_id', $mediaId)->exists()
             || Post::query()->where('social_account_id', $account->id)->where('platform_post_id', $mediaId)->exists()) {
             return true;

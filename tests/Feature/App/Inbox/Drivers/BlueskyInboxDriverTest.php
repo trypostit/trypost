@@ -12,6 +12,7 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\BlueskyInboxDriver;
 use App\Services\Social\BlueskyLexicon;
+use App\Support\Inbox\PlatformIdHash;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Client\Request;
@@ -122,7 +123,7 @@ test('reply posts under the parent with the root reference', function () {
     $conversation = InboxConversation::factory()->create([
         'social_account_id' => $this->account->id,
         'platform_conversation_id' => 'at://did:plc:me/app.bsky.feed.post/root1',
-        'platform_conversation_hash' => InboxConversation::hashPlatformId('at://did:plc:me/app.bsky.feed.post/root1'),
+        'platform_conversation_hash' => PlatformIdHash::of('at://did:plc:me/app.bsky.feed.post/root1'),
         'meta' => ['cid' => 'cid-root1'],
     ]);
     $parent = InboxMessage::factory()->for($conversation, 'conversation')->create([

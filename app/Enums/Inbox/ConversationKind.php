@@ -10,4 +10,12 @@ enum ConversationKind: string
     case Review = 'review';
     case Mention = 'mention';
     case DirectMessage = 'direct_message';
+
+    public function subjectColumn(): string
+    {
+        return match ($this) {
+            self::Comment => 'post_id',
+            self::Review, self::Mention, self::DirectMessage => 'subject_url',
+        };
+    }
 }

@@ -26,6 +26,7 @@ use App\Models\InboxConversation;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Analytics\Collectors\Publications\FacebookPublicationCollector;
+use App\Support\Inbox\PlatformIdHash;
 use App\Support\Social\ThreadProgress;
 use App\Support\Social\XPoll;
 use Carbon\CarbonImmutable;
@@ -1289,7 +1290,7 @@ test('a sent post that claims its publication by text takes the comment conversa
         'workspace_id' => $account->workspace_id,
         'kind' => ConversationKind::Comment,
         'platform_conversation_id' => 'media-1',
-        'platform_conversation_hash' => InboxConversation::hashPlatformId('media-1'),
+        'platform_conversation_hash' => PlatformIdHash::of('media-1'),
     ]);
 
     ImportExternalPosts::execute($account);

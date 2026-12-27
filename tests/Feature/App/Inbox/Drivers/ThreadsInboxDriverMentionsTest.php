@@ -18,6 +18,7 @@ use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Inbox\Drivers\ThreadsInboxDriver;
 use App\Services\Inbox\InboxSyncBudget;
+use App\Support\Inbox\PlatformIdHash;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -140,7 +141,7 @@ test('a poll that stops at its page limit resumes the older mentions before movi
 test('a polled mention in a reply under the channel own post is left to comments', function () {
     InboxConversation::factory()->create([
         'social_account_id' => $this->account->id,
-        'platform_conversation_id' => 'own-root', 'platform_conversation_hash' => InboxConversation::hashPlatformId('own-root'),
+        'platform_conversation_id' => 'own-root', 'platform_conversation_hash' => PlatformIdHash::of('own-root'),
     ]);
     Http::fake(["{$this->graph}/78901/mentions*" => Http::response(['data' => [threadsMention('m-own', true, 'own-root', 'own-root')]])]);
 

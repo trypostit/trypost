@@ -9,9 +9,9 @@ use App\Actions\Inbox\UpsertInboxMessages;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Exceptions\Inbox\InboxPostUnavailableException;
-use App\Models\InboxConversation;
 use App\Models\InboxPendingMessage;
 use App\Models\SocialAccount;
+use App\Support\Inbox\PlatformIdHash;
 use App\Support\Inbox\RedactedError;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -51,7 +51,7 @@ class ImportInboxPost implements ShouldBeUnique, ShouldQueue
 
     public function uniqueId(): string
     {
-        $postHash = InboxConversation::hashPlatformId($this->platformPostId);
+        $postHash = PlatformIdHash::of($this->platformPostId);
 
         return "{$this->socialAccountId}:{$postHash}";
     }

@@ -29,7 +29,6 @@ class InboxMessageFactory extends Factory
             'inbox_conversation_id' => InboxConversation::factory(),
             'social_account_id' => fn (array $attributes) => InboxConversation::find($attributes['inbox_conversation_id'])->social_account_id,
             'platform_message_id' => $id,
-            'platform_message_hash' => InboxConversation::hashPlatformId($id),
             'direction' => MessageDirection::Inbound,
             'origin' => Origin::Network,
             'author_platform_id' => 'did:plc:'.fake()->lexify('????????'),

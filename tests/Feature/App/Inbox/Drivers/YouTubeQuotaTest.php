@@ -9,6 +9,7 @@ use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\YouTubeInboxDriver;
 use App\Services\Inbox\YouTubeQuota;
+use App\Support\Inbox\PlatformIdHash;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Facades\Http;
 
@@ -134,7 +135,7 @@ test('a thread read past the daily share stores only the replies it read, so a l
     InboxMessage::factory()->for($conversation, 'conversation')->create([
         'social_account_id' => $account->id,
         'platform_message_id' => 't1',
-        'platform_message_hash' => InboxConversation::hashPlatformId('t1'),
+        'platform_message_hash' => PlatformIdHash::of('t1'),
         'meta' => $first->messages[0]->meta,
     ]);
     $this->travelTo(now()->addDay());

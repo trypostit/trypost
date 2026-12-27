@@ -19,6 +19,7 @@ use App\Models\InboxPendingMessage;
 use App\Models\InboxSyncState;
 use App\Models\Post;
 use App\Models\SocialAccount;
+use App\Support\Inbox\PlatformIdHash;
 use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\DB;
@@ -258,7 +259,7 @@ test('a sync of a channel whose account lost the inbox flag reads nothing from t
 test('importing the post of waiting comments for an account without the inbox flag reads nothing and keeps them waiting', function () {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
     $channel = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create(['meta' => ['ig_user_id' => '17841400000000001']]);
-    InboxPendingMessage::factory()->create(['social_account_id' => $channel->id, 'platform_post_id' => '18000000000000001', 'platform_post_hash' => InboxConversation::hashPlatformId('18000000000000001')]);
+    InboxPendingMessage::factory()->create(['social_account_id' => $channel->id, 'platform_post_id' => '18000000000000001', 'platform_post_hash' => PlatformIdHash::of('18000000000000001')]);
     Http::fake();
     defineInboxFlag(false);
 

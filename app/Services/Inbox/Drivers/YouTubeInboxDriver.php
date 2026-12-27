@@ -12,7 +12,6 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Exceptions\Social\YouTubePublishException;
-use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Concerns\InboxHttpClient;
@@ -22,6 +21,7 @@ use App\Services\Inbox\InboxSyncBudget;
 use App\Services\Inbox\YouTubeQuota;
 use App\Services\Social\ConnectionVerifier;
 use App\Support\Inbox\NetworkTime;
+use App\Support\Inbox\PlatformIdHash;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
@@ -166,7 +166,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
      */
     private function knownRoots(SocialAccount $account, Collection $threads): array
     {
-        $hashes = $threads->map(fn (array $thread): string => InboxConversation::hashPlatformId((string) data_get($thread, 'id')))->all();
+        $hashes = $threads->map(fn (array $thread): string => PlatformIdHash::of((string) data_get($thread, 'id')))->all();
 
         return InboxMessage::query()
             ->where('social_account_id', $account->id)
@@ -182,7 +182,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
      */
     private function hasChanged(array $thread, array $known): bool
     {
-        $stored = $known[InboxConversation::hashPlatformId((string) data_get($thread, 'id'))] ?? null;
+        $stored = $known[PlatformIdHash::of((string) data_get($thread, 'id'))] ?? null;
 
         if (blank($stored)) {
             return true;

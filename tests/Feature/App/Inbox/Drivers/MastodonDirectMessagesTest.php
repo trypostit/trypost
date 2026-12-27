@@ -13,6 +13,7 @@ use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\MastodonInboxDriver;
+use App\Support\Inbox\PlatformIdHash;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -36,7 +37,7 @@ beforeEach(function () {
     $this->dm = fn (array $attributes = []) => InboxConversation::factory()->for($this->account, 'socialAccount')->create([
         'kind' => ConversationKind::DirectMessage,
         'platform_conversation_id' => 'c-1',
-        'platform_conversation_hash' => InboxConversation::hashPlatformId('c-1'),
+        'platform_conversation_hash' => PlatformIdHash::of('c-1'),
         'participant_username' => 'ana@example.social',
         ...$attributes,
     ]);
@@ -96,7 +97,7 @@ test('a rate limit keeps what was read and resumes after it', function () {
 test('a reply is a direct status that mentions the participant', function () {
     Http::fake(["{$this->instance}/api/v1/statuses" => Http::response(['id' => 's-9', 'url' => "{$this->instance}/@brand/s-9", 'created_at' => inboxTime('12:00')->toIso8601ZuluString('millisecond')])]);
     $conversation = ($this->dm)();
-    InboxMessage::factory()->for($conversation, 'conversation')->create(['social_account_id' => $this->account->id, 'platform_message_id' => 's-2', 'platform_message_hash' => InboxConversation::hashPlatformId('s-2'), 'platform_created_at' => now()->subHour()]);
+    InboxMessage::factory()->for($conversation, 'conversation')->create(['social_account_id' => $this->account->id, 'platform_message_id' => 's-2', 'platform_message_hash' => PlatformIdHash::of('s-2'), 'platform_created_at' => now()->subHour()]);
 
     $text = $this->driver->directMessageText($conversation, 'Thanks!');
     $sent = $this->driver->sendDirectMessage($this->account, $conversation, $text);
@@ -153,8 +154,8 @@ test('the handle counts as written only as a whole mention', function () {
 test('a reply answers the latest message that was not deleted', function () {
     Http::fake(["{$this->instance}/api/v1/statuses" => Http::response(['id' => 's-9', 'created_at' => inboxTime('12:00')->toIso8601ZuluString('millisecond')])]);
     $conversation = ($this->dm)();
-    InboxMessage::factory()->for($conversation, 'conversation')->create(['social_account_id' => $this->account->id, 'platform_message_id' => 's-1', 'platform_message_hash' => InboxConversation::hashPlatformId('s-1'), 'platform_created_at' => now()->subHours(2)]);
-    InboxMessage::factory()->for($conversation, 'conversation')->create(['social_account_id' => $this->account->id, 'platform_message_id' => 's-2', 'platform_message_hash' => InboxConversation::hashPlatformId('s-2'), 'platform_created_at' => now()->subHour(), 'removed_at' => now()]);
+    InboxMessage::factory()->for($conversation, 'conversation')->create(['social_account_id' => $this->account->id, 'platform_message_id' => 's-1', 'platform_message_hash' => PlatformIdHash::of('s-1'), 'platform_created_at' => now()->subHours(2)]);
+    InboxMessage::factory()->for($conversation, 'conversation')->create(['social_account_id' => $this->account->id, 'platform_message_id' => 's-2', 'platform_message_hash' => PlatformIdHash::of('s-2'), 'platform_created_at' => now()->subHour(), 'removed_at' => now()]);
 
     $this->driver->sendDirectMessage($this->account, $conversation, '@ana@example.social Hi');
 
@@ -193,7 +194,7 @@ test('a direct message and a reply are keyed by the message sent, so two identic
     subscribeAccount($this->account->workspace->account);
     $this->account->update(['scopes' => SocialAccount::factory()->mastodon()->withDirectMessageScopes()->make()->scopes]);
     $conversation = ($this->dm)();
-    $parent = InboxMessage::factory()->for($conversation, 'conversation')->create(['social_account_id' => $this->account->id, 'platform_message_id' => 's-2', 'platform_message_hash' => InboxConversation::hashPlatformId('s-2'), 'platform_created_at' => now()->subHour()]);
+    $parent = InboxMessage::factory()->for($conversation, 'conversation')->create(['social_account_id' => $this->account->id, 'platform_message_id' => 's-2', 'platform_message_hash' => PlatformIdHash::of('s-2'), 'platform_created_at' => now()->subHour()]);
     $sending = fn (?InboxMessage $replyTo): InboxMessage => InboxMessage::query()->create([
         'inbox_conversation_id' => $conversation->id,
         'social_account_id' => $this->account->id,

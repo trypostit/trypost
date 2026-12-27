@@ -17,6 +17,7 @@ use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\InstagramInboxDriver;
 use App\Services\Inbox\InboxSyncBudget;
 use App\Support\Inbox\InboxMediaSlots;
+use App\Support\Inbox\PlatformIdHash;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -162,11 +163,11 @@ test('replying to a comment mention posts to the mentions edge', function () {
     $account = instagramFacebookChannel();
     $conversation = InboxConversation::factory()->create([
         'social_account_id' => $account->id, 'kind' => ConversationKind::Mention,
-        'platform_conversation_id' => '17918195224117851', 'platform_conversation_hash' => InboxConversation::hashPlatformId('17918195224117851'),
+        'platform_conversation_id' => '17918195224117851', 'platform_conversation_hash' => PlatformIdHash::of('17918195224117851'),
     ]);
     $parent = InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => '17894227972186120',
-        'platform_message_hash' => InboxConversation::hashPlatformId('17894227972186120'),
+        'platform_message_hash' => PlatformIdHash::of('17894227972186120'),
         'meta' => ['media_id' => '17918195224117851', 'comment_id' => '17894227972186120'],
     ]);
     Http::fake(["{$this->facebookGraph}/17841405726653026/mentions" => Http::response(['id' => '17846319838228163'])]);
@@ -183,10 +184,10 @@ test('replying to a caption mention sends no comment id', function () {
     $account = instagramLoginChannel();
     $conversation = InboxConversation::factory()->create([
         'social_account_id' => $account->id, 'kind' => ConversationKind::Mention,
-        'platform_conversation_id' => '777', 'platform_conversation_hash' => InboxConversation::hashPlatformId('777'),
+        'platform_conversation_id' => '777', 'platform_conversation_hash' => PlatformIdHash::of('777'),
     ]);
     $parent = InboxMessage::factory()->for($conversation, 'conversation')->create([
-        'platform_message_id' => '777', 'platform_message_hash' => InboxConversation::hashPlatformId('777'), 'meta' => ['media_id' => '777'],
+        'platform_message_id' => '777', 'platform_message_hash' => PlatformIdHash::of('777'), 'meta' => ['media_id' => '777'],
     ]);
     Http::fake(["{$this->instagramGraph}/17841400000000000/mentions" => Http::response(['id' => 'c-1'])]);
 
