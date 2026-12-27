@@ -14,6 +14,7 @@ use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\ThreadsInboxDriver;
 use App\Services\Inbox\InboxDrivers;
+use App\Services\Social\ThreadsPublisher;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -175,6 +176,20 @@ test('reply checks the quota then publishes a reply container', function () {
     Http::assertSent(fn (Request $request): bool => $request->url() === "{$this->graph}/threads-user-1/threads"
         && $request['reply_to_id'] === 'reply-1'
         && $request['media_type'] === 'TEXT');
+});
+
+test('a reply on a token about to expire refreshes it and publishes with the new one', function () {
+    $this->account->update(['token_expires_at' => now()->addMinutes(5)]);
+    fakeThreadsQuota($this->graph, 3);
+    Http::fake([config('trypost.platforms.threads.auth_api').'/refresh_access_token*' => Http::response(['access_token' => 'fresh-token', 'expires_in' => 5_184_000])]);
+
+    app(ThreadsPublisher::class)->replyTo($this->account, 'reply-1', 'Thanks!');
+
+    expect($this->account->fresh()->access_token)->toBe('fresh-token');
+    Http::assertSent(fn (Request $request): bool => $request->url() === "{$this->graph}/threads-user-1/threads"
+        && $request['access_token'] === 'fresh-token');
+    Http::assertSent(fn (Request $request): bool => $request->url() === "{$this->graph}/threads-user-1/threads_publish"
+        && $request['access_token'] === 'fresh-token');
 });
 
 test('reply refuses when the daily quota is used up', function () {
