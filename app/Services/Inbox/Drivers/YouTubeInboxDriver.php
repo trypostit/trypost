@@ -291,7 +291,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
             subject: $subject,
             platformMessageId: $id,
             platformParentId: $parentId,
-            direction: MessageDirection::of((string) $authorId, $account),
+            direction: MessageDirection::fromAuthor((string) $authorId, $account),
             authorPlatformId: $authorId,
             authorName: $displayName ?: null,
             authorUsername: ltrim($displayName, '@') ?: null,

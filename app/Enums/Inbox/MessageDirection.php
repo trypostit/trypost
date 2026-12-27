@@ -11,14 +11,14 @@ enum MessageDirection: string
     case Inbound = 'inbound';
     case Outbound = 'outbound';
 
-    public static function of(string $authorId, SocialAccount $account): self
+    public static function fromAuthor(string $authorId, SocialAccount $account): self
     {
-        return self::sentByChannel(filled($authorId) && $authorId === (string) $account->platform_user_id);
+        return self::fromSentByChannel(filled($authorId) && $authorId === (string) $account->platform_user_id);
     }
 
-    public static function sentByChannel(bool $sentByChannel): self
+    public static function fromSentByChannel(bool $isSentByChannel): self
     {
-        if ($sentByChannel) {
+        if ($isSentByChannel) {
             return self::Outbound;
         }
 

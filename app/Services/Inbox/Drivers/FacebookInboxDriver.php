@@ -479,7 +479,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
             subject: $subject,
             platformMessageId: (string) data_get($comment, 'id'),
             platformParentId: filled($parentId) ? (string) $parentId : null,
-            direction: MessageDirection::of((string) $authorId, $account),
+            direction: MessageDirection::fromAuthor((string) $authorId, $account),
             authorPlatformId: filled($authorId) ? (string) $authorId : null,
             authorName: data_get($comment, 'from.name'),
             authorUsername: null,

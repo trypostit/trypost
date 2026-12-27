@@ -181,7 +181,7 @@ final readonly class XMentionMapper
             subject: $subject,
             platformMessageId: (string) data_get($tweet, 'id'),
             platformParentId: $parentId,
-            direction: MessageDirection::of($authorId, $this->account),
+            direction: MessageDirection::fromAuthor($authorId, $this->account),
             authorPlatformId: $authorId,
             authorName: data_get($author, 'name'),
             authorUsername: data_get($author, 'username'),

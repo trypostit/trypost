@@ -71,7 +71,7 @@ final readonly class XDirectMessageMapper
             ),
             platformMessageId: (string) data_get($event, 'id'),
             platformParentId: null,
-            direction: MessageDirection::of($senderId, $this->account),
+            direction: MessageDirection::fromAuthor($senderId, $this->account),
             authorPlatformId: $senderId,
             authorName: data_get($sender, 'name'),
             authorUsername: data_get($sender, 'username'),
