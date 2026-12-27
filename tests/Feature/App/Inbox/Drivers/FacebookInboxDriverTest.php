@@ -300,3 +300,40 @@ test('poll follows the publications pages and reads at most the 100 newest posts
         ->and($commentReads->last()[0]->url())->toContain('page-1_p2-40/comments');
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), 'published_posts') && data_get($request->data(), 'after') === 'posts-1');
 });
+
+test('a feed change that is not a comment event is ignored', function (array $overrides) {
+    Http::preventStrayRequests();
+
+    $events = $this->driver->webhookEvents($this->account, array_replace(facebookFeedValue(), $overrides));
+
+    expect($events->messages)->toBe([])
+        ->and($events->removedIds)->toBe([])
+        ->and($events->hiddenIds)->toBe([])
+        ->and($events->shownIds)->toBe([]);
+})->with([
+    'no comment id' => [['comment_id' => null]],
+    'a status update' => [['item' => 'status', 'verb' => 'edited']],
+    'an unknown verb' => [['verb' => 'block']],
+]);
+
+test('a webhook comment keeps the time Meta sent, as a number or a date, and takes now without one', function (mixed $createdTime, CarbonImmutable $expected) {
+    Http::fake(["{$this->graph}/user-9*" => Http::response(['picture' => ['data' => ['is_silhouette' => true]]])]);
+    $this->travelTo(inboxTime('12:00'));
+
+    $message = $this->driver->webhookEvents($this->account, array_replace(facebookFeedValue(), ['created_time' => $createdTime]))->messages[0];
+
+    expect($message->platformCreatedAt->equalTo($expected))->toBeTrue();
+})->with([
+    'unix seconds' => fn (): array => [inboxTime('10:00')->getTimestamp(), inboxTime('10:00')],
+    'an iso date' => fn (): array => [inboxTime('09:30')->toIso8601String(), inboxTime('09:30')],
+    'missing' => fn (): array => [null, inboxTime('12:00')],
+]);
+
+test('subscribing without the mentions tab installs the app for the feed only', function () {
+    switchInboxOnlyOn(Platform::Facebook, InboxTab::Comments);
+    Http::fake(["{$this->graph}/page-1/subscribed_apps*" => Http::response(['success' => true])]);
+
+    $this->driver->subscribeWebhooks($this->account);
+
+    Http::assertSent(fn (Request $request): bool => $request->method() === 'POST' && $request['subscribed_fields'] === 'feed');
+});
