@@ -171,3 +171,17 @@ test('a reply of another workspace is not found', function () {
 
     Http::assertNothingSent();
 });
+
+test('a delete Threads answers without success keeps the reply and says so', function (array $answer) {
+    Http::fake(["{$this->graph}/reply-1*" => Http::response($answer)]);
+
+    $this->actingAs($this->user)
+        ->delete(route('app.inbox.replies.destroy', $this->reply))
+        ->assertSessionHasErrors(['message' => __('inbox.errors.delete_failed', ['network' => 'Threads'])]);
+
+    expect($this->reply->fresh()->removed_at)->toBeNull()
+        ->and($this->account->fresh()->status)->toBe(Status::Connected);
+})->with([
+    'success false' => [['success' => false]],
+    'an empty answer' => [[]],
+]);
