@@ -184,6 +184,32 @@ test('the list view carries each comment post and the comments replied in the la
             ->where('messages.data.0.conversation.subject.text', $this->conversation->subject_text));
 });
 
+test('the replied count follows the channel filter and never counts a mention', function () {
+    $other = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->conversation->workspace_id]);
+    $comments = InboxConversation::factory()->create(['social_account_id' => $other->id]);
+    InboxMessage::factory()->for($comments, 'conversation')->answered()->create();
+    $mentions = InboxConversation::factory()->create(['social_account_id' => $other->id, 'kind' => ConversationKind::Mention]);
+    InboxMessage::factory()->for($mentions, 'conversation')->answered()->create();
+
+    $this->actingAs($this->user)->get(route('app.inbox.messages.index', ['channels' => [$this->conversation->social_account_id]]))
+        ->assertInertia(fn ($page) => $page->where('repliedRecentlyCount', 0));
+    $this->actingAs($this->user)->get(route('app.inbox.messages.index', ['channels' => [$other->id]]))
+        ->assertInertia(fn ($page) => $page->where('repliedRecentlyCount', 1));
+});
+
+test('each inbox channel says whether a reply starts with the mention, and the page carries the backfill days', function () {
+    config(['trypost.inbox.backfill_days' => 14]);
+    $facebook = SocialAccount::factory()->facebook()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
+
+    $this->actingAs($this->user)->get(route('app.inbox.index'))
+        ->assertInertia(fn ($page) => $page
+            ->where('backfillDays', 14)
+            ->where('inboxChannels', fn ($channels): bool => collect($channels)->pluck('prefills_mention', 'id')->all() === [
+                $this->conversation->social_account_id => true,
+                $facebook->id => false,
+            ]));
+});
+
 test('the post view leaves out the replied count', function () {
     $this->actingAs($this->user)->get(route('app.inbox.index'))
         ->assertOk()

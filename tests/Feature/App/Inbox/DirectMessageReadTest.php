@@ -178,3 +178,20 @@ test('an inbound DM stores no picture of its own', function () {
     expect($message->author_avatar_path)->toBeNull()
         ->and(data_get($message->meta, 'pending_media'))->toBeEmpty();
 });
+
+test('the open DM thread pages under its own page name, newest first', function () {
+    config(['app.pagination.default' => 2]);
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m2', at: inboxTime('10:05')));
+    UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m3', at: inboxTime('10:10')));
+    $ids = InboxMessage::query()->where('inbox_conversation_id', $this->dm->id)->pluck('id', 'platform_message_id');
+
+    $this->actingAs($this->owner)
+        ->get(route('app.inbox.index', ['tab' => 'messages']))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('directMessages.data', fn ($messages): bool => collect($messages)->pluck('id')->all() === [$ids['m3'], $ids['m2']]));
+
+    $this->actingAs($this->owner)
+        ->get(route('app.inbox.index', ['tab' => 'messages', 'dm_page' => 2]))
+        ->assertInertia(fn (AssertableInertia $page) => $page
+            ->where('directMessages.data', fn ($messages): bool => collect($messages)->pluck('id')->all() === [$ids['m1']]));
+});
