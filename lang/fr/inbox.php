@@ -243,7 +243,7 @@ return [
         'caught_up_description' => 'On te prévient dès que de nouvelles mentions arrivent.',
         'filtered_title' => 'Aucune mention ne correspond à ces filtres',
     ],
-    'direct' => [
+    'direct_messages' => [
         'title' => 'Conversations',
         'open_count' => '{1} :count message à traiter|[0,*] :count messages à traiter',
         'all_answered' => 'Tous les messages ont une réponse',

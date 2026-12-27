@@ -243,7 +243,7 @@ return [
         'caught_up_description' => 'Wir sagen dir Bescheid, sobald neue Erwähnungen eingehen.',
         'filtered_title' => 'Keine Erwähnungen für diese Filter',
     ],
-    'direct' => [
+    'direct_messages' => [
         'title' => 'Unterhaltungen',
         'open_count' => '{1} :count Nachricht zu beantworten|[0,*] :count Nachrichten zu beantworten',
         'all_answered' => 'Alle Nachrichten beantwortet',

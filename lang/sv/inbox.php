@@ -243,7 +243,7 @@ return [
         'caught_up_description' => 'Vi säger till när nya omnämnanden dyker upp.',
         'filtered_title' => 'Inga omnämnanden matchar filtren',
     ],
-    'direct' => [
+    'direct_messages' => [
         'title' => 'Konversationer',
         'open_count' => '{1} :count meddelande att besvara|[0,*] :count meddelanden att besvara',
         'all_answered' => 'Alla meddelanden besvarade',

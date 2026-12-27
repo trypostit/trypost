@@ -243,7 +243,7 @@ return [
         'caught_up_description' => '新しいメンションが届いたらお知らせします。',
         'filtered_title' => 'この条件に合うメンションはありません',
     ],
-    'direct' => [
+    'direct_messages' => [
         'title' => '会話',
         'open_count' => '[0,*] 未返信のメッセージ :count件',
         'all_answered' => 'すべてのメッセージに返信済み',

@@ -74,7 +74,7 @@ const previewKey = computed((): string => {
         );
     }
 
-    return 'inbox.direct.attachment';
+    return 'inbox.direct_messages.attachment';
 });
 
 const cardClass = computed((): string => {
@@ -123,7 +123,7 @@ const previewText = (translate: Translate): string => {
     const text = previewContent(translate);
 
     if (isOwnLastMessage.value) {
-        return translate('inbox.direct.you', { text });
+        return translate('inbox.direct_messages.you', { text });
     }
 
     return text;
@@ -197,7 +197,7 @@ const selectCard = (): void => {
                     <IconCheck
                         v-if="isAnswered"
                         class="size-3 shrink-0 text-muted-foreground"
-                        :aria-label="$t('inbox.direct.all_answered')"
+                        :aria-label="$t('inbox.direct_messages.all_answered')"
                         data-testid="inbox-direct-message-card-answered"
                     />
                     <span
@@ -206,7 +206,7 @@ const selectCard = (): void => {
                         :class="countClass"
                         :aria-label="
                             $tChoice(
-                                'inbox.direct.open_count',
+                                'inbox.direct_messages.open_count',
                                 conversation.open_count,
                                 {
                                     count: String(conversation.open_count),

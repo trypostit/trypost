@@ -243,7 +243,7 @@ return [
         'caught_up_description' => '有新提及时我们会通知你。',
         'filtered_title' => '没有符合这些筛选条件的提及',
     ],
-    'direct' => [
+    'direct_messages' => [
         'title' => '对话',
         'open_count' => '[0,*] :count 条私信待回复',
         'all_answered' => '所有私信都已回复',

@@ -70,12 +70,12 @@ test('russian, ukrainian and polish counts follow their plural rules', function 
 
     expect(trans_choice($key, $count, ['count' => $count]))->toBe($expected);
 })->with([
-    ['ru', 'inbox.direct.open_count', 21, '21 сообщение ждёт ответа'],
-    ['ru', 'inbox.direct.open_count', 22, '22 сообщения ждут ответа'],
-    ['ru', 'inbox.direct.open_count', 25, '25 сообщений ждут ответа'],
-    ['ru', 'inbox.direct.open_count', 0, '0 сообщений ждут ответа'],
+    ['ru', 'inbox.direct_messages.open_count', 21, '21 сообщение ждёт ответа'],
+    ['ru', 'inbox.direct_messages.open_count', 22, '22 сообщения ждут ответа'],
+    ['ru', 'inbox.direct_messages.open_count', 25, '25 сообщений ждут ответа'],
+    ['ru', 'inbox.direct_messages.open_count', 0, '0 сообщений ждут ответа'],
     ['ru', 'inbox.errors.window_hours', 21, '21 часа'],
-    ['uk', 'inbox.direct.open_count', 23, '23 повідомлення чекають відповіді'],
-    ['pl', 'inbox.direct.open_count', 22, '22 wiadomości do odpowiedzi'],
+    ['uk', 'inbox.direct_messages.open_count', 23, '23 повідомлення чекають відповіді'],
+    ['pl', 'inbox.direct_messages.open_count', 22, '22 wiadomości do odpowiedzi'],
     ['pl', 'inbox.errors.window_hours', 1, '1 godziny'],
 ]);

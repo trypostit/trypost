@@ -160,8 +160,8 @@ const sendMessage = (): void => {
             />
             <InboxComposerPill
                 v-model="text"
-                :placeholder="$t('inbox.direct.placeholder')"
-                :send-label="$t('inbox.direct.send')"
+                :placeholder="$t('inbox.direct_messages.placeholder')"
+                :send-label="$t('inbox.direct_messages.send')"
                 :person="conversation.participant"
                 test-id-prefix="inbox-direct-message"
                 :can-send="canSend"

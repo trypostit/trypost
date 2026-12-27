@@ -248,7 +248,7 @@ test('a failed message without a stored reason says it could not be sent and tri
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
     waitForState($page, '@inbox-direct-message-failed-reason', inViewport());
-    $page->assertSeeIn('@inbox-direct-message-failed-reason', __('inbox.direct.failed', ['network' => 'Instagram']));
+    $page->assertSeeIn('@inbox-direct-message-failed-reason', __('inbox.direct_messages.failed', ['network' => 'Instagram']));
     waitForState($page, '@inbox-direct-message-retry', inViewport());
     $page->click('@inbox-direct-message-retry');
     waitForState($page, "[data-message-id=\"{$failed->id}\"]", "element.dataset.status === 'sending'");
@@ -275,7 +275,7 @@ test('the Messages tab listens before the first message arrives', function () {
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
     waitForState($page, '@inbox-listening', inViewport());
-    $page->assertSeeIn('@inbox-listening', __('inbox.direct.listening_title'))
+    $page->assertSeeIn('@inbox-listening', __('inbox.direct_messages.listening_title'))
         ->assertVisible('@inbox-listening-channels')
         ->assertNoJavaScriptErrors();
 });
@@ -553,13 +553,13 @@ test('a message that is only a link reads as a shared link in the conversation l
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
-    waitForText($page, $preview, __('inbox.direct.shared_link'));
-    $page->assertSeeIn($preview, __('inbox.direct.shared_link'))->assertDontSeeIn($preview, 'https://');
+    waitForText($page, $preview, __('inbox.direct_messages.shared_link'));
+    $page->assertSeeIn($preview, __('inbox.direct_messages.shared_link'))->assertDontSeeIn($preview, 'https://');
 
     storeDirectMessage($this->account, 'm-own-link', 1, ' https://trypost.it/blog ', direction: MessageDirection::Outbound);
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
-    waitForText($page, $preview, __('inbox.direct.you', ['text' => __('inbox.direct.shared_link')]));
+    waitForText($page, $preview, __('inbox.direct_messages.you', ['text' => __('inbox.direct_messages.shared_link')]));
     $page->assertDontSeeIn($preview, 'https://')->assertNoJavaScriptErrors();
 });
 
@@ -613,7 +613,7 @@ test('a message the person deleted reads as deleted, never with what it said', f
 
     $page = visit(route('app.inbox.conversations.show', $this->dm));
 
-    waitForText($page, '@inbox-direct-message-removed', __('inbox.direct.removed'));
+    waitForText($page, '@inbox-direct-message-removed', __('inbox.direct_messages.removed'));
     $page->assertDontSeeIn('@inbox-direct-message-messages', 'Secret text')->assertNoJavaScriptErrors();
 });
 
@@ -630,7 +630,7 @@ test('an attachment opens its link with its title, and one with an unsafe link i
 
     $unsafeAttachment = "[data-message-id=\"{$unsafe->id}\"] [data-testid=\"inbox-direct-message-attachment\"]";
     waitForState($page, $unsafeAttachment, "element.tagName === 'SPAN' && !element.hasAttribute('href')");
-    $page->assertSeeIn($unsafeAttachment, __('inbox.direct.content.open_attachment'))->assertNoJavaScriptErrors();
+    $page->assertSeeIn($unsafeAttachment, __('inbox.direct_messages.content.open_attachment'))->assertNoJavaScriptErrors();
 });
 
 test('a conversation card counts its open messages and turns into a check once resolved', function () {
@@ -656,7 +656,7 @@ test('a sent message becomes the preview of its conversation card', function () 
     waitForState($page, '@inbox-direct-message-send', '!element.disabled');
     $page->click('@inbox-direct-message-send');
 
-    waitForText($page, "@inbox-direct-message-card-{$this->dm->id} @inbox-direct-message-card-preview", __('inbox.direct.you', ['text' => 'Thanks for writing!']));
+    waitForText($page, "@inbox-direct-message-card-{$this->dm->id} @inbox-direct-message-card-preview", __('inbox.direct_messages.you', ['text' => 'Thanks for writing!']));
     $page->assertNoJavaScriptErrors();
 });
 
@@ -746,14 +746,14 @@ test('opening Messages drops a picked channel without messages and says why each
     $page->click('@inbox-channel-filter');
     waitForState($page, "@inbox-channel-option-{$youtube->id}", inViewport()." && element.getAttribute('aria-disabled') === 'true'");
     $page->hover("@inbox-channel-option-{$youtube->id}");
-    waitForText($page, "@inbox-channel-reason-{$youtube->id}", __('inbox.direct.unsupported_channel', ['network' => 'YouTube']));
+    waitForText($page, "@inbox-channel-reason-{$youtube->id}", __('inbox.direct_messages.unsupported_channel', ['network' => 'YouTube']));
 
     $page->click('@inbox-channel-filter');
     waitForGone($page, '[data-slot="popover-content"]');
     $page->click('@inbox-channel-filter');
     waitForState($page, "@inbox-channel-option-{$withoutMessages->id}", inViewport()." && element.getAttribute('aria-disabled') === 'true'");
     $page->hover("@inbox-channel-option-{$withoutMessages->id}");
-    waitForText($page, "@inbox-channel-reason-{$withoutMessages->id}", __('inbox.direct.reconnect_channel'));
+    waitForText($page, "@inbox-channel-reason-{$withoutMessages->id}", __('inbox.direct_messages.reconnect_channel'));
     $page->assertNoJavaScriptErrors();
 });
 
@@ -790,7 +790,7 @@ test('each conversation keeps its own draft when the user switches between them'
 test('filters that match no conversation say so on Messages', function () {
     $page = visit(route('app.inbox.index', ['tab' => 'messages', 'status' => 'resolved']));
 
-    waitForText($page, '@inbox-empty-filtered', __('inbox.direct.filtered_title'));
+    waitForText($page, '@inbox-empty-filtered', __('inbox.direct_messages.filtered_title'));
     $page->assertMissing('@inbox-direct-message-thread')->assertNoJavaScriptErrors();
 });
 

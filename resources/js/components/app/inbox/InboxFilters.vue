@@ -65,7 +65,7 @@ const STATUS_LABEL_KEYS: Record<InboxTab, string> = {
 const TAB_COUNT_KEYS: Record<InboxTab, string> = {
     comments: 'inbox.posts.open',
     mentions: 'inbox.mentions.open_count',
-    messages: 'inbox.direct.open_count',
+    messages: 'inbox.direct_messages.open_count',
 };
 
 const activeTab = computed((): InboxVisibleTab => {
@@ -111,14 +111,14 @@ const reasonFor = (
 
     if (tab === 'messages') {
         if (!filled(channel.direct_messages)) {
-            return { key: 'inbox.direct.unsupported_channel', params: network };
+            return { key: 'inbox.direct_messages.unsupported_channel', params: network };
         }
 
         if (channel.direct_messages.has_access) {
             return null;
         }
 
-        return { key: 'inbox.direct.reconnect_channel' };
+        return { key: 'inbox.direct_messages.reconnect_channel' };
     }
 
     return null;

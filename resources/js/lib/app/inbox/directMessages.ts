@@ -18,14 +18,14 @@ export const unavailableMessageKeys = (
 ): { title: string; body: string } => {
     if (platform === Platform.Facebook) {
         return {
-            title: 'inbox.direct.content.expired_title',
-            body: 'inbox.direct.content.expired_body',
+            title: 'inbox.direct_messages.content.expired_title',
+            body: 'inbox.direct_messages.content.expired_body',
         };
     }
 
     return {
-        title: 'inbox.direct.content.unavailable_title',
-        body: 'inbox.direct.content.unavailable_body',
+        title: 'inbox.direct_messages.content.unavailable_title',
+        body: 'inbox.direct_messages.content.unavailable_body',
     };
 };
 
@@ -99,10 +99,10 @@ export const isStoryContent = (
 
 const sharedPostPreviewKey = (content: InboxDirectMessageContent): string => {
     if (isSharedReel(content)) {
-        return 'inbox.direct.content.shared_reel';
+        return 'inbox.direct_messages.content.shared_reel';
     }
 
-    return 'inbox.direct.content.shared_post';
+    return 'inbox.direct_messages.content.shared_post';
 };
 
 export const directMessagePreviewKey = (
@@ -112,7 +112,7 @@ export const directMessagePreviewKey = (
     const content = message.content;
 
     if (message.removed_at) {
-        return 'inbox.direct.removed';
+        return 'inbox.direct_messages.removed';
     }
 
     if (isUnavailableMessage(message)) {
@@ -124,12 +124,12 @@ export const directMessagePreviewKey = (
     }
 
     if (isStoryContent(content)) {
-        return `inbox.direct.content.${content.type}`;
+        return `inbox.direct_messages.content.${content.type}`;
     }
 
     if (isOnlyLink(message.body)) {
-        return 'inbox.direct.shared_link';
+        return 'inbox.direct_messages.shared_link';
     }
 
-    return 'inbox.direct.attachment';
+    return 'inbox.direct_messages.attachment';
 };

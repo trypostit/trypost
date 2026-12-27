@@ -243,7 +243,7 @@ return [
         'caught_up_description' => 'Kami akan memberi tahu kamu saat ada sebutan baru.',
         'filtered_title' => 'Tidak ada sebutan yang cocok dengan filter ini',
     ],
-    'direct' => [
+    'direct_messages' => [
         'title' => 'Percakapan',
         'open_count' => '{1} :count pesan perlu dibalas|[0,*] :count pesan perlu dibalas',
         'all_answered' => 'Semua pesan sudah dibalas',

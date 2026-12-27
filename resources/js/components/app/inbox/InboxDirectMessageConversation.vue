@@ -153,10 +153,10 @@ const resolvePendingKey = computed((): string => {
 
 const resolveLabelKey = computed((): string => {
     if (isResolved.value) {
-        return 'inbox.direct.unresolve';
+        return 'inbox.direct_messages.unresolve';
     }
 
-    return 'inbox.direct.resolve';
+    return 'inbox.direct_messages.resolve';
 });
 
 const resolveButtonKey = computed((): string => {
@@ -355,7 +355,7 @@ onMounted(scrollToBottom);
                 variant="ghost"
                 size="icon"
                 class="shrink-0 md:hidden"
-                :aria-label="$t('inbox.direct.back')"
+                :aria-label="$t('inbox.direct_messages.back')"
                 data-testid="inbox-back"
                 @click="goBack"
             >
@@ -394,7 +394,7 @@ onMounted(scrollToBottom);
                             class="truncate text-xs"
                             data-testid="inbox-direct-message-via"
                             >{{
-                                $t('inbox.direct.via_channel', {
+                                $t('inbox.direct_messages.via_channel', {
                                     channel: channelHandle,
                                 })
                             }}</span
@@ -519,7 +519,7 @@ onMounted(scrollToBottom);
             >
                 <p class="text-sm font-medium text-foreground">
                     {{
-                        $t('inbox.direct.window_closed_title', {
+                        $t('inbox.direct_messages.window_closed_title', {
                             person: participantHandle,
                         })
                     }}
@@ -527,7 +527,7 @@ onMounted(scrollToBottom);
                 <p class="text-sm text-muted-foreground">
                     {{
                         windowCopy(
-                            'inbox.direct.window_closed_description',
+                            'inbox.direct_messages.window_closed_description',
                             $t,
                             $tChoice,
                         )
@@ -542,7 +542,7 @@ onMounted(scrollToBottom);
                 <InboxTooltip
                     v-if="isWindowOpen"
                     :label="
-                        windowCopy('inbox.direct.window_tooltip', $t, $tChoice)
+                        windowCopy('inbox.direct_messages.window_tooltip', $t, $tChoice)
                     "
                     side="top"
                 >
@@ -557,7 +557,7 @@ onMounted(scrollToBottom);
                             aria-hidden="true"
                         />
                         {{
-                            $t('inbox.direct.window_open', {
+                            $t('inbox.direct_messages.window_open', {
                                 time: date.formatMonthDayTime(
                                     conversation.reply_window_ends_at,
                                 ),

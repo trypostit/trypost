@@ -185,10 +185,10 @@ const sharedPostKind = computed((): string => {
 });
 const sharedPostLabelKey = computed((): string => {
     if (isReel.value) {
-        return 'inbox.direct.content.shared_reel';
+        return 'inbox.direct_messages.content.shared_reel';
     }
 
-    return 'inbox.direct.content.shared_post';
+    return 'inbox.direct_messages.content.shared_post';
 });
 const storyTestId = computed(
     (): string => `inbox-direct-message-${story.value?.type.replace('_', '-')}`,
@@ -251,7 +251,7 @@ const attachmentLabel = (translate: Translate): string => {
         return title;
     }
 
-    return translate('inbox.direct.content.open_attachment');
+    return translate('inbox.direct_messages.content.open_attachment');
 };
 
 const failureReason = (translate: Translate): string => {
@@ -263,7 +263,7 @@ const failureReason = (translate: Translate): string => {
         return props.message.delivery_error;
     }
 
-    return translate('inbox.direct.failed', {
+    return translate('inbox.direct_messages.failed', {
         network: getPlatformLabel(platformValue.value),
     });
 };
@@ -356,7 +356,7 @@ const retryMessage = (): void => {
                     v-if="isRemoved"
                     class="text-muted-foreground italic"
                     data-testid="inbox-direct-message-removed"
-                    >{{ $t('inbox.direct.removed') }}</span
+                    >{{ $t('inbox.direct_messages.removed') }}</span
                 >
                 <template v-else>
                     <span
@@ -415,7 +415,7 @@ const retryMessage = (): void => {
                                 <IconMovie
                                     class="size-3.5"
                                     :aria-label="
-                                        $t('inbox.direct.content.shared_reel')
+                                        $t('inbox.direct_messages.content.shared_reel')
                                     "
                                 />
                             </span>
@@ -458,7 +458,7 @@ const retryMessage = (): void => {
                                 class="size-3.5 shrink-0"
                             />
                             <IconAt v-else class="size-3.5 shrink-0" />
-                            {{ $t(`inbox.direct.content.${story.type}`) }}
+                            {{ $t(`inbox.direct_messages.content.${story.type}`) }}
                         </span>
                         <a
                             v-if="storyUrl"
@@ -466,7 +466,7 @@ const retryMessage = (): void => {
                             target="_blank"
                             rel="noopener noreferrer"
                             class="text-primary-text hover:underline"
-                            >{{ $t('inbox.direct.content.view_story') }}</a
+                            >{{ $t('inbox.direct_messages.content.view_story') }}</a
                         >
                     </span>
                     <component
@@ -563,7 +563,7 @@ const retryMessage = (): void => {
                 >
                 <span v-if="sentByName"
                     >·
-                    {{ $t('inbox.direct.sent_by', { name: sentByName }) }}</span
+                    {{ $t('inbox.direct_messages.sent_by', { name: sentByName }) }}</span
                 >
             </span>
             <div

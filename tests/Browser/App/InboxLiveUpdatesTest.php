@@ -164,8 +164,8 @@ test('an unsent direct message never shows its text in the conversation list', f
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
-    waitForText($page, "@inbox-direct-message-card-{$dm->id} @inbox-direct-message-card-preview", __('inbox.direct.removed'));
-    $page->assertSeeIn("@inbox-direct-message-card-{$dm->id}", __('inbox.direct.removed'))
+    waitForText($page, "@inbox-direct-message-card-{$dm->id} @inbox-direct-message-card-preview", __('inbox.direct_messages.removed'));
+    $page->assertSeeIn("@inbox-direct-message-card-{$dm->id}", __('inbox.direct_messages.removed'))
         ->assertDontSeeIn("@inbox-direct-message-card-{$dm->id}", 'Secret text')
         ->assertNoJavaScriptErrors();
 });

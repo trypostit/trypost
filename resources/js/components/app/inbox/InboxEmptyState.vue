@@ -31,7 +31,7 @@ const { open: openConnectDialog } = useConnectChannelDialog();
 
 const filteredTitleKey = computed((): string => {
     if (props.tab === 'messages') {
-        return 'inbox.direct.filtered_title';
+        return 'inbox.direct_messages.filtered_title';
     }
 
     if (props.tab === 'mentions') {

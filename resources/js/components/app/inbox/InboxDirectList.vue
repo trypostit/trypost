@@ -25,7 +25,7 @@ const selectConversation = (conversation: InboxDirectConversation): void => {
             class="-mx-4 mb-4 flex h-16 shrink-0 items-center border-b border-border px-4 md:-ms-8 md:ps-8"
         >
             <h2 class="text-sm font-medium text-foreground max-md:text-base">
-                {{ $t('inbox.direct.title') }}
+                {{ $t('inbox.direct_messages.title') }}
             </h2>
         </div>
 

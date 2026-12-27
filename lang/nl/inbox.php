@@ -243,7 +243,7 @@ return [
         'caught_up_description' => 'We laten het je weten zodra er nieuwe vermeldingen zijn.',
         'filtered_title' => 'Geen vermeldingen voor deze filters',
     ],
-    'direct' => [
+    'direct_messages' => [
         'title' => 'Gesprekken',
         'open_count' => '{1} :count bericht te beantwoorden|[0,*] :count berichten te beantwoorden',
         'all_answered' => 'Alle berichten beantwoord',

@@ -243,7 +243,7 @@ return [
         'caught_up_description' => 'Te avisaremos cuando lleguen menciones nuevas.',
         'filtered_title' => 'Ninguna mención coincide con estos filtros',
     ],
-    'direct' => [
+    'direct_messages' => [
         'title' => 'Conversaciones',
         'open_count' => '{1} :count mensaje por responder|[0,*] :count mensajes por responder',
         'all_answered' => 'Todos los mensajes respondidos',

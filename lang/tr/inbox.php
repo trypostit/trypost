@@ -243,7 +243,7 @@ return [
         'caught_up_description' => 'Yeni bahsetmeler geldiğinde sana haber vereceğiz.',
         'filtered_title' => 'Bu filtrelere uyan bahsetme yok',
     ],
-    'direct' => [
+    'direct_messages' => [
         'title' => 'Konuşmalar',
         'open_count' => '[0,*] Yanıt bekleyen :count mesaj',
         'all_answered' => 'Tüm mesajlar yanıtlandı',

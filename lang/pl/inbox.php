@@ -243,7 +243,7 @@ return [
         'caught_up_description' => 'Damy znać, gdy pojawią się nowe wzmianki.',
         'filtered_title' => 'Brak wzmianek dla tych filtrów',
     ],
-    'direct' => [
+    'direct_messages' => [
         'title' => 'Rozmowy',
         'open_count' => ':count wiadomość do odpowiedzi|:count wiadomości do odpowiedzi|:count wiadomości do odpowiedzi',
         'all_answered' => 'Wszystkie wiadomości mają odpowiedź',

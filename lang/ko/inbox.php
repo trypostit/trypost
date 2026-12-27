@@ -243,7 +243,7 @@ return [
         'caught_up_description' => '새 멘션이 오면 알려 드릴게요.',
         'filtered_title' => '이 필터에 맞는 멘션이 없습니다',
     ],
-    'direct' => [
+    'direct_messages' => [
         'title' => '대화',
         'open_count' => '[0,*] 답장할 메시지 :count개',
         'all_answered' => '모든 메시지에 답장함',

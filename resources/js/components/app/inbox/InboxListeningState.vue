@@ -48,9 +48,9 @@ const isReviewsOnly = computed((): boolean => {
 const copyKeys = computed(() => {
     if (props.tab === 'messages') {
         return {
-            title: 'inbox.direct.listening_title',
-            description: 'inbox.direct.listening_description',
-            how: 'inbox.direct.how_description',
+            title: 'inbox.direct_messages.listening_title',
+            description: 'inbox.direct_messages.listening_description',
+            how: 'inbox.direct_messages.how_description',
         };
     }
 
