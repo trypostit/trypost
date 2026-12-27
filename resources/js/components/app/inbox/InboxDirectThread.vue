@@ -13,6 +13,7 @@ import { computed, nextTick, onMounted, useTemplateRef } from 'vue';
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import InboxDirectBubble from '@/components/app/inbox/InboxDirectBubble.vue';
 import InboxDirectComposer from '@/components/app/inbox/InboxDirectComposer.vue';
+import InboxReplyReconnect from '@/components/app/inbox/InboxReplyReconnect.vue';
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
 import { Button } from '@/components/ui/button';
 import { TableLoadMore } from '@/components/ui/table';
@@ -207,6 +208,24 @@ const isWindowClosed = computed(() => windowState.value === 'closed');
 const isWindowOpen = computed(() => windowState.value === 'open');
 const showsComposer = computed(() => windowState.value !== 'unavailable');
 
+/** A channel that cannot send messages is fixed by reconnecting it, with access to messages. */
+const reconnectChannel = computed((): InboxChannel | null => {
+    if (windowState.value !== 'unavailable') {
+        return null;
+    }
+
+    return props.channel;
+});
+
+/** The bar shows only when it holds something: the composer, why the window closed or how to fix the channel. */
+const showsComposerBar = computed((): boolean => {
+    if (!props.canReply) {
+        return false;
+    }
+
+    return windowState.value !== 'unavailable' || filled(reconnectChannel.value);
+});
+
 const DEFAULT_WINDOW_HOURS = 24;
 
 const windowHours = computed((): number => {
@@ -396,7 +415,7 @@ onMounted(scrollToBottom);
         </div>
 
         <div
-            v-if="canReply"
+            v-if="showsComposerBar"
             class="flex max-h-[40%] shrink-0 flex-col gap-2 overflow-y-auto border-t border-border bg-card p-4 max-md:pb-[max(1rem,env(safe-area-inset-bottom))]"
             data-testid="inbox-dm-composer-bar"
         >
@@ -418,6 +437,7 @@ onMounted(scrollToBottom);
                     }}
                 </p>
             </div>
+            <InboxReplyReconnect v-else-if="reconnectChannel" :channel="reconnectChannel" />
             <template v-else-if="showsComposer">
                 <InboxTooltip
                     v-if="isWindowOpen"

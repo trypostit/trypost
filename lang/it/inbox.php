@@ -134,6 +134,8 @@ return [
         'description' => 'Per vedere e rispondere ai suoi commenti qui, ricollega questo canale.',
         'description_messages' => 'Per vedere e rispondere ai suoi messaggi qui, ricollega questo canale.',
         'member_description' => 'Un admin del workspace deve ricollegarlo.',
+        'reply' => 'Per rispondere qui, ricollega :name.',
+        'reply_member' => 'Per rispondere qui, un admin del workspace deve ricollegare :name.',
         'button' => 'Ricollega',
         'messages_title' => 'Non hai ancora permesso a TryPost di leggere i messaggi di :name',
         'messages_description' => 'Per vedere e rispondere ai suoi messaggi qui, ricollega questo canale e consenti l’accesso ai messaggi.',

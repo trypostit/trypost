@@ -134,6 +134,8 @@ return [
         'description' => 'Para ver e responder os comentários aqui, reconecte este canal.',
         'description_messages' => 'Para ver e responder as mensagens aqui, reconecte este canal.',
         'member_description' => 'Um admin do workspace precisa reconectá-lo.',
+        'reply' => 'Para responder aqui, reconecte :name.',
+        'reply_member' => 'Para responder aqui, um admin do workspace precisa reconectar :name.',
         'button' => 'Reconectar',
         'messages_title' => 'Você ainda não deixou o TryPost ler as mensagens de :name',
         'messages_description' => 'Para ver e responder as mensagens aqui, reconecte este canal e permita o acesso às mensagens.',

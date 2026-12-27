@@ -720,12 +720,13 @@ test('a member who needs approval reads messages without resolve, composer or bu
         ->assertNoJavaScriptErrors();
 });
 
-test('a conversation on a channel that lost message access shows neither the composer nor a window', function () {
+test('a conversation on a channel that lost message access offers to reconnect instead of the composer', function () {
     $this->account->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_insights', 'instagram_business_manage_comments']]);
 
     $page = visit(route('app.inbox.conversations.show', $this->dm));
 
     waitForState($page, '@inbox-dm-composer-bar', inViewport());
+    waitForState($page, '@inbox-dm-composer-bar @inbox-reply-reconnect', inViewport());
     waitFor($page, '@inbox-dm-message');
     $page->assertMissing('@inbox-dm-window')->assertMissing('@inbox-dm-input')->assertNoJavaScriptErrors();
 });

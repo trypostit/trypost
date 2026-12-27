@@ -134,6 +134,8 @@ return [
         'description' => '여기에서 댓글을 보고 답글을 달려면 이 채널을 다시 연결하세요.',
         'description_messages' => '여기에서 메시지를 보고 답장하려면 이 채널을 다시 연결하세요.',
         'member_description' => '워크스페이스 관리자가 재연결할 수 있습니다.',
+        'reply' => ':name을(를) 다시 연결하면 여기서 답글을 달 수 있어요.',
+        'reply_member' => '여기서 답글을 달려면 워크스페이스 관리자가 :name을(를) 다시 연결해야 해요.',
         'button' => '재연결',
         'messages_title' => '아직 TryPost가 :name의 메시지를 읽을 수 없습니다',
         'messages_description' => '여기에서 메시지를 보고 답장하려면 이 채널을 다시 연결하고 메시지 접근을 허용하세요.',

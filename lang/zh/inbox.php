@@ -134,6 +134,8 @@ return [
         'description' => '要在这里查看并回复评论，请重新连接此频道。',
         'description_messages' => '要在这里查看并回复私信，请重新连接此频道。',
         'member_description' => '工作区管理员可以重新连接它。',
+        'reply' => '要在这里回复，请重新连接 :name。',
+        'reply_member' => '要在这里回复，需要工作区管理员重新连接 :name。',
         'button' => '重新连接',
         'messages_title' => '你还没有允许 TryPost 读取 :name 的私信',
         'messages_description' => '要在这里查看并回复私信，请重新连接此频道并允许访问私信。',

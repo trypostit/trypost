@@ -134,6 +134,8 @@ return [
         'description' => 'Koppel dit kanaal opnieuw om de reacties hier te zien en te beantwoorden.',
         'description_messages' => 'Koppel dit kanaal opnieuw om de berichten hier te zien en te beantwoorden.',
         'member_description' => 'Een workspace-admin moet het kanaal opnieuw koppelen.',
+        'reply' => 'Verbind :name opnieuw om hier te antwoorden.',
+        'reply_member' => 'Om hier te antwoorden, moet een workspace-admin :name opnieuw verbinden.',
         'button' => 'Opnieuw koppelen',
         'messages_title' => 'Je hebt TryPost nog geen toegang gegeven tot de berichten van :name',
         'messages_description' => 'Om de berichten hier te zien en te beantwoorden, verbind je dit kanaal opnieuw en sta je toegang tot berichten toe.',

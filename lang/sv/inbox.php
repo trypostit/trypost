@@ -134,6 +134,8 @@ return [
         'description' => 'Återanslut den här kanalen för att se och svara på dess kommentarer här.',
         'description_messages' => 'Återanslut den här kanalen för att se och svara på dess meddelanden här.',
         'member_description' => 'En administratör för arbetsytan behöver återansluta den.',
+        'reply' => 'Anslut :name igen för att svara här.',
+        'reply_member' => 'För att svara här behöver en workspace-admin ansluta :name igen.',
         'button' => 'Återanslut',
         'messages_title' => 'Du har inte gett TryPost tillgång till meddelandena för :name än',
         'messages_description' => 'Återanslut den här kanalen och tillåt åtkomst till meddelanden för att se och svara på dess meddelanden här.',

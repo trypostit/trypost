@@ -134,6 +134,8 @@ return [
         'description' => 'Aby widzieć komentarze i odpowiadać na nie tutaj, połącz ten kanał ponownie.',
         'description_messages' => 'Aby widzieć wiadomości i odpowiadać na nie tutaj, połącz ten kanał ponownie.',
         'member_description' => "Może to zrobić admin workspace'u.",
+        'reply' => 'Aby odpowiedzieć tutaj, połącz ponownie :name.',
+        'reply_member' => 'Aby odpowiedzieć tutaj, admin workspace’u musi ponownie połączyć :name.',
         'button' => 'Połącz ponownie',
         'messages_title' => 'TryPost nie ma jeszcze dostępu do wiadomości :name',
         'messages_description' => 'Aby widzieć i odpowiadać na wiadomości tutaj, połącz ten kanał ponownie i zezwól na dostęp do wiadomości.',

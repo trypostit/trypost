@@ -134,6 +134,8 @@ return [
         'description' => 'Yorumlarını burada görüp yanıtlamak için bu kanalı yeniden bağla.',
         'description_messages' => 'Mesajlarını burada görüp yanıtlamak için bu kanalı yeniden bağla.',
         'member_description' => 'Bunu bir çalışma alanı yöneticisi yapabilir.',
+        'reply' => 'Burada yanıtlamak için :name kanalını yeniden bağla.',
+        'reply_member' => 'Burada yanıtlamak için bir çalışma alanı yöneticisinin :name kanalını yeniden bağlaması gerekiyor.',
         'button' => 'Yeniden bağla',
         'messages_title' => "TryPost'un :name mesajlarını okumasına henüz izin vermedin",
         'messages_description' => 'Mesajlarını burada görüp yanıtlamak için bu kanalı yeniden bağla ve mesajlara erişime izin ver.',

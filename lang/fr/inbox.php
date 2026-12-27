@@ -134,6 +134,8 @@ return [
         'description' => 'Pour voir et répondre à ses commentaires ici, reconnecte cette chaîne.',
         'description_messages' => 'Pour voir et répondre à ses messages ici, reconnecte cette chaîne.',
         'member_description' => 'Un admin du workspace doit le reconnecter.',
+        'reply' => 'Pour répondre ici, reconnecte :name.',
+        'reply_member' => 'Pour répondre ici, un admin du workspace doit reconnecter :name.',
         'button' => 'Reconnecter',
         'messages_title' => "Tu n'as pas encore autorisé TryPost à lire les messages de :name",
         'messages_description' => 'Pour voir et répondre à ses messages ici, reconnecte cette chaîne et autorise l’accès aux messages.',

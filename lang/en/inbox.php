@@ -134,6 +134,8 @@ return [
         'description' => 'To see and reply to its comments here, reconnect this channel.',
         'description_messages' => 'To see and reply to its messages here, reconnect this channel.',
         'member_description' => 'A workspace admin needs to reconnect it.',
+        'reply' => 'To reply here, reconnect :name.',
+        'reply_member' => 'To reply here, a workspace admin needs to reconnect :name.',
         'button' => 'Reconnect',
         'messages_title' => "You haven't let TryPost read :name's messages yet",
         'messages_description' => 'To see and answer its messages here, reconnect this channel and allow access to messages.',

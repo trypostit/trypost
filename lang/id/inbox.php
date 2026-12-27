@@ -134,6 +134,8 @@ return [
         'description' => 'Untuk melihat dan membalas komentarnya di sini, hubungkan ulang channel ini.',
         'description_messages' => 'Untuk melihat dan membalas pesannya di sini, hubungkan ulang channel ini.',
         'member_description' => 'Admin workspace perlu menghubungkannya ulang.',
+        'reply' => 'Untuk membalas di sini, hubungkan ulang :name.',
+        'reply_member' => 'Untuk membalas di sini, admin workspace perlu menghubungkan ulang :name.',
         'button' => 'Hubungkan ulang',
         'messages_title' => 'Kamu belum mengizinkan TryPost membaca pesan :name',
         'messages_description' => 'Untuk melihat dan membalas pesannya di sini, hubungkan ulang channel ini dan izinkan akses ke pesan.',

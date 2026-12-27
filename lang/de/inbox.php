@@ -134,6 +134,8 @@ return [
         'description' => 'Um seine Kommentare hier zu sehen und zu beantworten, verbinde diesen Kanal neu.',
         'description_messages' => 'Um seine Nachrichten hier zu sehen und zu beantworten, verbinde diesen Kanal neu.',
         'member_description' => 'Ein Workspace-Admin muss den Kanal erneut verbinden.',
+        'reply' => 'Um hier zu antworten, verbinde :name erneut.',
+        'reply_member' => 'Um hier zu antworten, muss ein Workspace-Admin :name erneut verbinden.',
         'button' => 'Erneut verbinden',
         'messages_title' => 'Du hast TryPost noch nicht erlaubt, die Nachrichten von :name zu lesen',
         'messages_description' => 'Um seine Nachrichten hier zu sehen und zu beantworten, verbinde diesen Kanal neu und erlaube den Zugriff auf Nachrichten.',

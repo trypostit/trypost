@@ -13,6 +13,7 @@ import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import InboxCardFooter from '@/components/app/inbox/InboxCardFooter.vue';
 import InboxMessageRow from '@/components/app/inbox/InboxMessageRow.vue';
 import InboxReplyBox from '@/components/app/inbox/InboxReplyBox.vue';
+import InboxReplyReconnect from '@/components/app/inbox/InboxReplyReconnect.vue';
 import InboxSubjectCard from '@/components/app/inbox/InboxSubjectCard.vue';
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
 import ConfirmDeleteModal from '@/components/ConfirmDeleteModal.vue';
@@ -52,6 +53,19 @@ const props = defineProps<{
     kind?: InboxConversationKind | null;
     rating?: number | null;
 }>();
+
+/** The channel to reconnect before a reply can go out: its token is gone, so a reply could only fail. */
+const disconnectedChannel = computed((): InboxChannel | null => {
+    if (!props.canReply || !props.channel) {
+        return null;
+    }
+
+    if (props.channel.is_connected) {
+        return null;
+    }
+
+    return props.channel;
+});
 
 const emit = defineEmits<{
     target: [message: InboxMessage];
@@ -332,6 +346,10 @@ const moveReply = (direction: -1 | 1): void => {
                 >
                     {{ $t('inbox.errors.tag_reply_unsupported') }}
                 </p>
+                <InboxReplyReconnect
+                    v-else-if="disconnectedChannel"
+                    :channel="disconnectedChannel"
+                />
                 <template v-else-if="canReply">
                     <InboxReplyBox
                         v-if="replyTarget"
