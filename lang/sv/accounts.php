@@ -11,6 +11,7 @@ return [
         'app_password' => 'Applösenord',
         'app_password_placeholder' => 'xxxx-xxxx-xxxx-xxxx',
         'app_password_hint' => 'Använd ett <strong>applösenord</strong> av säkerhetsskäl. Skapa ett på <a href="https://bsky.app/settings/app-passwords" target="_blank" class="underline">bsky.app/settings</a>.',
+        'message_access_hint' => 'Slå på ”Tillåt åtkomst till dina direktmeddelanden” när du skapar applösenordet för att kunna svara på meddelanden från TryPost.',
         'submit' => 'Anslut Bluesky',
         'submitting' => 'Ansluter...',
         'invalid_credentials' => 'Ogiltiga inloggningsuppgifter.',

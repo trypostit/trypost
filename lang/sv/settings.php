@@ -24,6 +24,7 @@ return [
             'members' => 'Medlemmar',
             'signatures' => 'Signaturer',
             'labels' => 'Etiketter',
+            'saved_replies' => 'Sparade svar',
             'webhooks' => 'Webhooks',
             'api_keys' => 'API',
             'mcp' => 'MCP',
@@ -46,6 +47,8 @@ return [
         'post_note_added_description' => 'Få ett mejl när en kollega nämner dig i en notering eller lägger till en på ett inlägg du har skapat eller kommenterat',
         'collaboration' => 'Samarbete',
         'collaboration_description' => 'Få mejl om förfrågningar om godkännande samt godkända eller avvisade inlägg',
+        'inbox_activity' => 'Kommentarer och recensioner',
+        'inbox_activity_description' => 'Få ett mejl när någon kommenterar dina senaste inlägg eller lämnar en recension',
         'save_failed' => 'Det gick inte att spara dina aviseringsinställningar. Försök igen.',
     ],
 

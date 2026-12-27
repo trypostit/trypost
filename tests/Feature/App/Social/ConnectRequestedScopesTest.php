@@ -2,10 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Enums\Inbox\InboxTab;
 use App\Enums\SocialAccount\Platform;
 use App\Models\User;
 use App\Models\Workspace;
+use App\Services\Inbox\InboxDrivers;
+use App\Support\ChannelPermissions;
 use App\Support\Social\PendingConnection;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
 
@@ -71,3 +75,45 @@ test('google business asks for its configured scopes and the identity and publis
     'email without profile' => ['email', ['openid', 'email', 'https://www.googleapis.com/auth/business.manage']],
     'email URL without profile' => ['https://www.googleapis.com/auth/userinfo.email', ['openid', 'https://www.googleapis.com/auth/userinfo.email', 'https://www.googleapis.com/auth/business.manage']],
 ]);
+
+test('connecting a network asks for the scopes of each inbox tab only while that tab is on', function (Platform $platform) {
+    $sharedWithPublishing = [Platform::Mastodon->value => ['read:statuses']];
+    $configured = collect(config("trypost.platforms.{$platform->value}.scopes"));
+    $first = fn (array $scopes): array => collect($scopes)->map(fn (string|array $scope): string => Arr::first(Arr::wrap($scope)))->all();
+    $notAskedOtherwise = fn (array $scopes): array => collect($scopes)->diff($configured)->diff($first($platform->inboxScopes()))->values()->all();
+    $tabScopes = [
+        InboxTab::Mentions->value => $notAskedOtherwise($first($platform->inboxMentionScopes())),
+        InboxTab::Messages->value => $notAskedOtherwise($first($platform->inboxDirectMessageScopes())),
+    ];
+
+    expect($configured
+        ->intersect([...$first($platform->inboxMentionScopes()), ...$first($platform->inboxDirectMessageScopes())])
+        ->diff(data_get($sharedWithPublishing, $platform->value, []))
+        ->values()
+        ->all())->toBe([]);
+
+    switchInbox(false);
+    expect(collect(ChannelPermissions::requestedScopes($platform))->intersect([...$notAskedOtherwise($first($platform->inboxScopes())), ...$tabScopes[InboxTab::Mentions->value], ...$tabScopes[InboxTab::Messages->value]])->values()->all())->toBe([]);
+
+    foreach ($tabScopes as $tab => $scopes) {
+        switchInboxOnlyOn($platform, InboxTab::Comments);
+        expect(collect(ChannelPermissions::requestedScopes($platform))->intersect($scopes)->values()->all())->toBe([]);
+
+        switchInboxOnlyOn($platform, InboxTab::from($tab));
+        expect(collect($scopes)->diff(ChannelPermissions::requestedScopes($platform))->values()->all())->toBe([]);
+    }
+})->with(fn (): array => collect(Platform::cases())
+    ->filter(fn (Platform $platform): bool => app(InboxDrivers::class)->supports($platform))
+    ->mapWithKeys(fn (Platform $platform): array => [$platform->value => [$platform]])
+    ->all());
+
+test('connecting x asks for direct messages only while the inbox messages tab is on', function () {
+    switchInboxOnlyOn(Platform::X, InboxTab::Comments, InboxTab::Mentions);
+    $withoutMessages = connectRedirectScopes($this->actingAs($this->user)->get(route('app.social.x.connect'))->headers->get('Location'));
+
+    switchInboxOnlyOn(Platform::X, InboxTab::Messages);
+    $withMessages = connectRedirectScopes($this->actingAs($this->user)->get(route('app.social.x.connect'))->headers->get('Location'));
+
+    expect($withoutMessages)->toContain('tweet.read', 'users.read')->not->toContain('dm.read')->not->toContain('dm.write')
+        ->and($withMessages)->toContain('dm.read', 'dm.write');
+});

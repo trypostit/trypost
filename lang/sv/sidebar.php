@@ -40,6 +40,7 @@ return [
     'mobile_title' => 'Navigering',
     'mobile_description' => 'Huvudnavigering i appen.',
     'repurposes' => 'Återanvänd',
+    'inbox' => 'Inkorg',
     'posts' => [
         'all' => 'Alla',
     ],

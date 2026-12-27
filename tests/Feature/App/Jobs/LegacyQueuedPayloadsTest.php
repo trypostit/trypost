@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Notification\Channel;
 use App\Enums\Notification\Type;
+use App\Jobs\PostHog\SendEvent;
 use App\Mail\AccountDisconnected;
 use App\Mail\PostAtRisk;
 use App\Mail\PostPublished;
@@ -29,6 +30,7 @@ use Illuminate\Queue\Jobs\FakeJob;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Queue;
 
 class LegacyMainSendNotification implements ShouldQueue
 {
@@ -125,6 +127,23 @@ class LegacyMainTelegramChannelConnected implements ShouldBroadcast
     public function broadcastOn(): array
     {
         return [];
+    }
+}
+
+class LegacyMainTrackXAnalyticsToggled implements ShouldQueue
+{
+    use Queueable;
+
+    public int $tries = 3;
+
+    public int $timeout = 30;
+
+    public function __construct(
+        public string $userId,
+        public string $socialAccountId,
+        public bool $enabled,
+    ) {
+        $this->onQueue('posthog');
     }
 }
 
@@ -311,6 +330,26 @@ test('a telegram connected broadcast queued by main still broadcasts its nonce',
         ->and($broadcasts[0]['name'])->toBe('telegram.channel.connected')
         ->and($broadcasts[0]['payload'])->toMatchArray(['nonce' => 'nonce-1', 'account_id' => null, 'created' => false]);
 });
+
+test('an X analytics toggle queued by main is still captured as its event', function (bool $enabled, string $name) {
+    enablePostHog();
+    Queue::fake([SendEvent::class]);
+    $channel = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
+
+    $job = runMainQueuedPayload(new LegacyMainTrackXAnalyticsToggled($this->user->id, $channel->id, $enabled), [
+        LegacyMainTrackXAnalyticsToggled::class => 'App\Jobs\PostHog\TrackXAnalyticsToggled',
+    ]);
+
+    expect($job->hasFailed())->toBeFalse();
+    Queue::assertPushed(SendEvent::class, fn (SendEvent $event): bool => $event->method === 'capture'
+        && $event->payload['event'] === $name
+        && $event->payload['distinctId'] === $this->user->id
+        && $event->payload['properties']['social_account_id'] === $channel->id
+        && $event->payload['properties']['workspace_id'] === $this->workspace->id);
+})->with([
+    'on' => [true, 'x_analytics.enabled'],
+    'off' => [false, 'x_analytics.disabled'],
+]);
 
 test('no application code iterates the notification types', function () {
     $offenders = collect(File::allFiles(app_path()))

@@ -40,11 +40,11 @@ test('the owner turns X analytics on from the channel settings', function () {
 
     $page->assertSeeIn('@x-analytics-description', '$0.03')
         ->assertSeeIn('@x-analytics-description', '$0.30')
-        ->assertSeeIn('@x-analytics-description', '$0.50');
+        ->assertSeeIn('@x-analytics-description', '$0.25');
 
     $page->click('@x-analytics-toggle');
     waitForState($page, '@x-analytics-toggle', "element.getAttribute('aria-checked') === 'true'");
-    waitForDatabase($page, fn (): bool => $this->channel->fresh()->x_analytics_enabled_at !== null);
+    waitForDatabase($page, fn (): bool => filled($this->channel->fresh()->x_analytics_enabled_at));
 
     $page->assertNoJavaScriptErrors();
 });
@@ -65,11 +65,11 @@ test('insights of an X channel that never had a read offers to turn analytics on
 
     $page = visit(route('app.channels.insights', $this->channel));
     waitFor($page, '@x-analytics-empty');
-    $page->assertSeeIn('@x-analytics-empty', '$0.50');
+    $page->assertSeeIn('@x-analytics-empty', '$0.25');
 
     $page->click('@x-analytics-enable');
     waitForGone($page, '@x-analytics-empty');
-    waitForDatabase($page, fn (): bool => $this->channel->fresh()->x_analytics_enabled_at !== null);
+    waitForDatabase($page, fn (): bool => filled($this->channel->fresh()->x_analytics_enabled_at));
 
     $page->assertNoJavaScriptErrors();
 });
@@ -82,7 +82,7 @@ test('insights of an X channel with stored numbers keeps them and offers to turn
     waitFor($page, '@x-analytics-notice');
 
     $page->assertMissing('@x-analytics-empty')
-        ->assertSeeIn('@x-analytics-notice', '$0.50')
+        ->assertSeeIn('@x-analytics-notice', '$0.25')
         ->assertNoJavaScriptErrors();
 });
 
@@ -112,18 +112,28 @@ test('a save the server refuses puts the toggle back and says so', function () {
     $page->assertNoJavaScriptErrors();
 });
 
+test('a save that never reaches the server puts the toggle back and says so', function () {
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.channels.settings', $this->channel));
+    waitFor($page, '@x-analytics-toggle');
+    failNextPut($page);
+
+    $page->click('@x-analytics-toggle');
+    waitForText($page, '[data-sonner-toast]', trans('channels.x_analytics.save_failed'));
+    waitForState($page, '@x-analytics-toggle', "element.getAttribute('aria-checked') === 'false' && !element.disabled");
+
+    expect($this->channel->fresh()->x_analytics_enabled_at)->toBeNull();
+    $page->assertNoJavaScriptErrors();
+});
+
 test('the toggle is disabled while a save is in flight', function () {
     $this->actingAs($this->owner->fresh());
 
     $page = visit(route('app.channels.settings', $this->channel));
-    rememberElement($page, '@x-analytics-toggle', 'toggle');
-    $page->script("window.__remembered.toggle.addEventListener('click', () => { window.__disabledAfterClick = null; setTimeout(() => { window.__disabledAfterClick = window.__remembered.toggle.disabled; }, 0); })");
 
-    $page->click('@x-analytics-toggle');
-    waitForCondition($page, 'window.__disabledAfterClick === true || window.__disabledAfterClick === false');
-
-    $page->assertScript('window.__disabledAfterClick', true)
-        ->assertNoJavaScriptErrors();
+    assertDisabledRightAfterClick($page, '@x-analytics-toggle');
+    $page->assertNoJavaScriptErrors();
 });
 
 test('the owner turns X analytics off from the channel settings', function () {
@@ -135,7 +145,7 @@ test('the owner turns X analytics off from the channel settings', function () {
 
     $page->click('@x-analytics-toggle');
     waitForState($page, '@x-analytics-toggle', "element.getAttribute('aria-checked') === 'false'");
-    waitForDatabase($page, fn (): bool => $this->channel->fresh()->x_analytics_enabled_at === null);
+    waitForDatabase($page, fn (): bool => blank($this->channel->fresh()->x_analytics_enabled_at));
 
     $page->assertNoJavaScriptErrors();
 });
@@ -149,7 +159,7 @@ test('the insights notice turns X analytics on and goes away', function () {
 
     $page->click('@x-analytics-notice-enable');
     waitForGone($page, '@x-analytics-notice');
-    waitForDatabase($page, fn (): bool => $this->channel->fresh()->x_analytics_enabled_at !== null);
+    waitForDatabase($page, fn (): bool => filled($this->channel->fresh()->x_analytics_enabled_at));
 
     $page->assertMissing('@x-analytics-empty')->assertNoJavaScriptErrors();
 });
@@ -231,7 +241,7 @@ test('the description names no import once the history is imported', function ()
     waitFor($page, '@x-analytics-description');
 
     $page->assertSeeIn('@x-analytics-description', '$0.30')
-        ->assertDontSeeIn('@x-analytics-description', '$0.50')
+        ->assertDontSeeIn('@x-analytics-description', '$0.25')
         ->assertNoJavaScriptErrors();
 });
 

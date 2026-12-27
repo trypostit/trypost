@@ -23,6 +23,7 @@ use App\Actions\SocialAccount\ListWorkspaceChannels;
 use App\Actions\SocialAccount\ReorderSocialAccounts;
 use App\Enums\Analytics\ExportFormat;
 use App\Enums\Analytics\PublicationPeriod;
+use App\Enums\Inbox\ConversationKind;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\Wallet\Operation;
 use App\Http\Controllers\App\Concerns\EnsuresChannelInCurrentWorkspace;
@@ -39,6 +40,8 @@ use App\Http\Resources\App\SocialAccountResource;
 use App\Http\Resources\App\XAnalyticsEstimateResource;
 use App\Models\SocialAccount;
 use App\Services\Analytics\Collectors\Publications\XPublicationCollector;
+use App\Services\Inbox\Drivers\XInboxDriver;
+use App\Services\Inbox\InboxDrivers;
 use App\Support\Analytics\ChannelMetrics;
 use App\Support\Analytics\InsightsExportWriter;
 use App\Support\Analytics\SyncCadence;
@@ -300,6 +303,7 @@ class ChannelController extends Controller
             'channel' => SocialAccountResource::make($account)->resolve(),
             'xAnalyticsEstimate' => fn (): ?array => $this->xAnalyticsEstimate($account, $hasPendingXHistory),
             'xReadsUnfunded' => fn (): bool => $this->xReadsUnfunded($account, $hasPendingXHistory),
+            'xInboxReadsUnfunded' => fn (): bool => $this->xInboxReadsUnfunded($account),
             'schedule' => ChannelPostingScheduleResource::make($account)->resolve(),
             'timezones' => Timezone::options(),
             'otherChannels' => $workspace->socialAccounts()
@@ -344,5 +348,17 @@ class ChannelController extends Controller
         }
 
         return ! $wallet->covers(Operation::XUserRead);
+    }
+
+    private function xInboxReadsUnfunded(SocialAccount $account): bool
+    {
+        if (! $account->billsXReads()) {
+            return false;
+        }
+
+        $wallet = $account->workspace->account->wallet;
+
+        return collect(app(InboxDrivers::class)->kindsFor($account))
+            ->contains(fn (ConversationKind $kind): bool => ! $wallet->covers(XInboxDriver::readOperation($kind), XInboxDriver::pollReadQuantity($kind)));
     }
 }

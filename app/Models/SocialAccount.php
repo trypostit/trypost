@@ -6,9 +6,11 @@ namespace App\Models;
 
 use App\Actions\Analytics\DispatchAccountAnalytics;
 use App\Actions\Analytics\MoveAnalyticsIdentity;
+use App\Actions\Inbox\DispatchInboxBackfill;
 use App\Actions\SocialAccount\ApplyChannelDefaults;
 use App\Actions\SocialAccount\RealignChannelPosts;
 use App\Casts\PostingScheduleCast;
+use App\Enums\Inbox\ConversationKind;
 use App\Enums\Notification\Type;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
@@ -22,6 +24,7 @@ use App\Observers\SocialAccountObserver;
 use App\Support\Analytics\YouTubeDataLifetime;
 use App\Support\ChannelPermissions;
 use App\Support\GoogleBusinessResourceName;
+use App\Support\Social\BlueskyTokenScope;
 use App\Support\Timezone;
 use App\Support\Wallet\WalletBilling;
 use Carbon\CarbonInterface;
@@ -66,6 +69,7 @@ class SocialAccount extends Model
      */
     protected $attributes = [
         'timezone' => Timezone::DEFAULT,
+        'x_inbox_switch_version' => 0,
     ];
 
     protected $fillable = [
@@ -115,6 +119,8 @@ class SocialAccount extends Model
             'last_verified_at' => 'datetime',
             'stored_data_expires_at' => 'datetime',
             'x_analytics_enabled_at' => 'datetime',
+            'x_inbox_enabled_at' => 'datetime',
+            'x_inbox_switch_version' => 'integer',
             'scopes' => 'array',
             'meta' => 'array',
             'position' => 'integer',
@@ -181,6 +187,7 @@ class SocialAccount extends Model
             if ((! $account->wasRecentlyCreated || $reconnect?->id === $account->id)
                 && ! $account->wasChanged('status')) {
                 app(DispatchAccountAnalytics::class)->handle($account);
+                app(DispatchInboxBackfill::class)->handle($account);
             }
 
             return $account;
@@ -284,7 +291,7 @@ class SocialAccount extends Model
      * Instagram Login (stored on connect, and filled in for older accounts by
      * the daily connection check).
      */
-    private function instagramAccountId(): ?string
+    public function instagramAccountId(): ?string
     {
         return match ($this->platform) {
             SocialPlatform::InstagramFacebook => (string) $this->platform_user_id,
@@ -597,6 +604,48 @@ class SocialAccount extends Model
         return $query->whereIn('platform', SocialPlatform::analyticsValues());
     }
 
+    public function inboxSyncStates(): HasMany
+    {
+        return $this->hasMany(InboxSyncState::class);
+    }
+
+    public function inboxConversations(): HasMany
+    {
+        return $this->hasMany(InboxConversation::class);
+    }
+
+    public function hasInboxAccess(): bool
+    {
+        return match ($this->platform) {
+            SocialPlatform::Bluesky => true,
+            SocialPlatform::Instagram, SocialPlatform::InstagramFacebook, SocialPlatform::Facebook,
+            SocialPlatform::Threads, SocialPlatform::YouTube,
+            SocialPlatform::GoogleBusiness, SocialPlatform::Mastodon, SocialPlatform::X => filled($this->scopes)
+                && ChannelPermissions::grants($this, $this->platform->inboxScopes()),
+            default => false,
+        };
+    }
+
+    public function hasInboxAccessFor(ConversationKind $kind): bool
+    {
+        return match ($kind) {
+            ConversationKind::Mention => $this->hasInboxMentionAccess(),
+            ConversationKind::DirectMessage => $this->hasInboxAccess() && match ($this->platform) {
+                SocialPlatform::Bluesky => BlueskyTokenScope::allowsDirectMessages($this->access_token),
+                SocialPlatform::Instagram, SocialPlatform::InstagramFacebook, SocialPlatform::Facebook,
+                SocialPlatform::Mastodon, SocialPlatform::X => ChannelPermissions::grants($this, $this->platform->inboxDirectMessageScopes()),
+                default => false,
+            },
+            default => $this->hasInboxAccess(),
+        };
+    }
+
+    public function hasInboxMentionAccess(): bool
+    {
+        return $this->hasInboxAccess()
+            && ChannelPermissions::grants($this, $this->platform->inboxMentionScopes());
+    }
+
     /**
      * YouTube's API policy lets a token be used only for an active user.
      */
@@ -630,6 +679,32 @@ class SocialAccount extends Model
         }
 
         return filled($this->x_analytics_enabled_at);
+    }
+
+    public function isInboxEnabled(): bool
+    {
+        if (! $this->billsXReads()) {
+            return true;
+        }
+
+        return filled($this->x_inbox_enabled_at);
+    }
+
+    public function inboxSwitchUnchanged(): bool
+    {
+        if (! $this->isInboxEnabled()) {
+            return false;
+        }
+
+        if (! $this->billsXReads()) {
+            return true;
+        }
+
+        return static::query()
+            ->whereKey($this->getKey())
+            ->whereNotNull('x_inbox_enabled_at')
+            ->where('x_inbox_switch_version', $this->x_inbox_switch_version)
+            ->exists();
     }
 
     public function firstAnalyticsReadSince(): ?CarbonInterface

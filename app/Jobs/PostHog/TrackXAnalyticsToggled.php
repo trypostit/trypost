@@ -4,8 +4,7 @@ declare(strict_types=1);
 
 namespace App\Jobs\PostHog;
 
-use App\Enums\PostHog\XAnalyticsEvent;
-use App\Models\SocialAccount;
+use App\Enums\PostHog\XChannelSwitchEvent;
 use App\Services\PostHogService;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -29,35 +28,8 @@ class TrackXAnalyticsToggled implements ShouldQueue
         $this->onQueue('posthog');
     }
 
-    public function event(): XAnalyticsEvent
-    {
-        if ($this->enabled) {
-            return XAnalyticsEvent::Enabled;
-        }
-
-        return XAnalyticsEvent::Disabled;
-    }
-
     public function handle(PostHogService $postHog): void
     {
-        if (! PostHogService::isEnabled()) {
-            return;
-        }
-
-        $channel = SocialAccount::query()->with('workspace.account.plan')->find($this->socialAccountId);
-
-        if (blank($channel)) {
-            return;
-        }
-
-        $postHog->capture(
-            $this->userId,
-            $this->event()->value,
-            [
-                'social_account_id' => $channel->id,
-                'workspace_id' => $channel->workspace_id,
-            ],
-            $channel->workspace->account,
-        );
+        (new TrackChannelSwitchToggled($this->userId, $this->socialAccountId, XChannelSwitchEvent::analytics($this->enabled)))->handle($postHog);
     }
 }

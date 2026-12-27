@@ -12,6 +12,7 @@ import PostingScheduleAddSlot from '@/components/app/channels/PostingScheduleAdd
 import PostingScheduleGenerateMenu from '@/components/app/channels/PostingScheduleGenerateMenu.vue';
 import PostingScheduleGrid from '@/components/app/channels/PostingScheduleGrid.vue';
 import XAnalyticsToggle from '@/components/app/channels/XAnalyticsToggle.vue';
+import XInboxToggle from '@/components/app/channels/XInboxToggle.vue';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/AppLayout.vue';
 import {
@@ -41,6 +42,7 @@ const props = defineProps<{
     otherChannels: OtherChannel[];
     xAnalyticsEstimate: XAnalyticsEstimate | null;
     xReadsUnfunded: boolean;
+    xInboxReadsUnfunded: boolean;
 }>();
 
 const state = ref<ChannelScheduleState>({ ...props.schedule });
@@ -222,6 +224,15 @@ const clearAll = (): void => {
                             :channel="channel"
                             :estimate="xAnalyticsEstimate"
                             :unfunded="xReadsUnfunded"
+                        />
+                    </template>
+
+                    <template v-if="channel.x_inbox_available">
+                        <hr class="border-border" />
+
+                        <XInboxToggle
+                            :channel="channel"
+                            :unfunded="xInboxReadsUnfunded"
                         />
                     </template>
 

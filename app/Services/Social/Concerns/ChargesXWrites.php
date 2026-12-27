@@ -11,11 +11,11 @@ use App\Enums\Wallet\ChargeOutcome;
 use App\Enums\Wallet\Operation;
 use App\Jobs\Wallet\SettleWalletCharge;
 use App\Models\WalletTransaction;
+use App\Support\Http\NeverSentRequest;
 use App\Support\Social\PublishCheckpoint;
 use App\Support\Wallet\ChargeKey;
 use App\Support\Wallet\WalletBilling;
 use App\Support\Wallet\XPublishCost;
-use GuzzleHttp\Exception\ConnectException;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
@@ -25,8 +25,6 @@ use Illuminate\Support\Arr;
  */
 trait ChargesXWrites
 {
-    private const array NEVER_SENT_CURL_ERRORS = [CURLE_COULDNT_RESOLVE_HOST, CURLE_COULDNT_CONNECT];
-
     private ?string $reusableCreateKey = null;
 
     private function startChargingWrites(): void
@@ -89,16 +87,9 @@ trait ChargesXWrites
         return $this->responseOutcome($response);
     }
 
-    /** cURL stops on these before a byte of the request leaves, so X cannot have received it. */
     private function connectionOutcome(ConnectionException $exception): ChargeOutcome
     {
-        $previous = $exception->getPrevious();
-
-        if (! $previous instanceof ConnectException) {
-            return ChargeOutcome::Unconfirmed;
-        }
-
-        if (collect(self::NEVER_SENT_CURL_ERRORS)->containsStrict(data_get($previous->getHandlerContext(), 'errno'))) {
+        if (NeverSentRequest::matches($exception)) {
             return ChargeOutcome::Failed;
         }
 

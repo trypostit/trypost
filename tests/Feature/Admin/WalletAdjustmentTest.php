@@ -171,6 +171,17 @@ test('the billing tab reads the balance with its ledger, so a charge written aft
         ->and($walletLocks)->toHaveCount(1);
 });
 
+test('the billing tab labels every operation', function () {
+    $wallet = Wallet::factory()->withBalance(0)->create(['account_id' => $this->user->account_id]);
+
+    foreach (Operation::cases() as $operation) {
+        WalletTransaction::factory()->create(['wallet_id' => $wallet->id, 'operation' => $operation]);
+    }
+
+    expect(collect(data_get(BuildWallet::execute($this->user->account->load('wallet')), 'transactions'))->pluck('label')->all())
+        ->toContain('Charge: X direct message read', 'Charge: X direct message sent');
+});
+
 test('the same key twice adjusts the wallet once and logs once', function () {
     $body = ['amount' => '5.00', 'idempotency_key' => (string) Str::uuid(), 'direction' => 'credit', 'reason' => 'Double click'];
 

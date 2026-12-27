@@ -1,0 +1,52 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions\Inbox;
+
+use App\Enums\Inbox\DeliveryStatus;
+use App\Jobs\Inbox\SendInboxReply;
+use App\Models\InboxMessage;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
+
+class RetryInboxReply
+{
+    public static function execute(InboxMessage $failed): InboxMessage
+    {
+        $retried = DB::transaction(function () use ($failed): InboxMessage {
+            $message = InboxMessage::query()->lockForUpdate()->findOrFail($failed->id);
+
+            if (! $message->canRetry()) {
+                throw ValidationException::withMessages(['message' => self::refusal($message)]);
+            }
+
+            AssertXInboxWrite::execute($message->socialAccount, $message->conversation, $message->body, 'message');
+
+            if ($message->conversation?->isFlat()) {
+                SendInboxDirectMessage::assertWindowOpen($message->conversation);
+            }
+
+            $message->forceFill([
+                'delivery_status' => DeliveryStatus::Sending,
+                'delivery_error' => null,
+                'delivery_attempted_at' => null,
+            ])->save();
+
+            return $message;
+        });
+
+        SendInboxReply::dispatch($retried->id)->afterCommit();
+
+        return $retried;
+    }
+
+    private static function refusal(InboxMessage $message): string
+    {
+        if ($message->delivery_error === InboxMessage::UNCONFIRMED) {
+            return __('inbox.errors.unconfirmed_retry');
+        }
+
+        return __('inbox.errors.not_retryable');
+    }
+}

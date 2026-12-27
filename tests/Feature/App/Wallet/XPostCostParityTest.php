@@ -2,10 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Actions\Inbox\AssertXInboxWrite;
 use App\Actions\Wallet\PriceUnpaidXPost;
+use App\Enums\Inbox\ConversationKind;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
 use App\Http\Resources\App\HandleInertiaRequests\XPublishPricesResource;
+use App\Models\InboxConversation;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Social\ContentSanitizer;
@@ -79,4 +82,27 @@ test('the composer prices an X post as the publisher charges it', function () {
 
     expect(collect($cases)->keys()->combine($fromTypeScript)->all())->toBe($fromPhp)
         ->and($fromPhp)->toMatchArray(['plain' => 15_000, 'scheme' => 200_000, 'bare host' => 200_000, 'not a domain' => 15_000, 'alt text' => 20_000]);
+});
+
+test('the inbox prices an X reply as the server charges it', function () {
+    $texts = ['plain' => '@fan thanks!', 'scheme' => '@fan read https://acme.com/post', 'bare host' => '@fan read acme.com', 'not a domain' => '@fan built with Node.js'];
+
+    $prices = XPublishPricesResource::make(null)->resolve();
+    $fromTypeScript = callTypeScript('lib/app/xPostCost', 'xCreatePriceMicros', collect($texts)
+        ->map(fn (string $text): array => [$text, LinkTlds::all(), $prices])
+        ->values()
+        ->all());
+
+    $fromPhp = Arr::map($texts, fn (string $text): int => AssertXInboxWrite::operationFor(null, $text)->priceMicros());
+
+    expect(collect($texts)->keys()->combine($fromTypeScript)->all())->toBe($fromPhp)
+        ->and($fromPhp)->toBe(['plain' => 15_000, 'scheme' => 200_000, 'bare host' => 200_000, 'not a domain' => 15_000]);
+});
+
+test('the inbox reads the X direct message price the server charges', function () {
+    $conversation = InboxConversation::factory()->create(['kind' => ConversationKind::DirectMessage]);
+
+    expect(XPublishPricesResource::make(null)->resolve()['dm_create_micros'])
+        ->toBe(AssertXInboxWrite::operationFor($conversation, 'Read https://acme.com')->priceMicros())
+        ->toBe(15_000);
 });

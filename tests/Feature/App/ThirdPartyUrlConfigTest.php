@@ -20,7 +20,7 @@ test('facebook uses graph api v27, which labels posts as AI-generated, and insta
     $config = configWith('trypost', []);
 
     expect(data_get($config, 'platforms.facebook.graph_api'))->toBe('https://graph.facebook.com/v27.0')
-        ->and(data_get($config, 'platforms.instagram-facebook.graph_api'))->toBe('https://graph.facebook.com/v25.0');
+        ->and(data_get($config, 'platforms.instagram-facebook.graph_api'))->toBe('https://graph.facebook.com/v26.0');
 });
 
 test('loading the config with a variable puts the environment back as it was', function () {

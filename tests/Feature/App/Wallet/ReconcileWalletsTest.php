@@ -7,6 +7,7 @@ use App\Actions\Wallet\ChargeWallet;
 use App\Actions\Wallet\ReconcileXCharges;
 use App\Actions\Wallet\SettleWalletCharge as SettleWalletChargeAction;
 use App\Actions\Wallet\VerifyWalletLedger;
+use App\Enums\Inbox\ConversationKind;
 use App\Enums\Post\PublishStatus;
 use App\Enums\Post\RetryOutcome;
 use App\Enums\Post\Status as PostStatus;
@@ -16,6 +17,8 @@ use App\Enums\Wallet\TransactionType;
 use App\Jobs\PublishToSocialPlatform;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Jobs\Wallet\SettleWalletCharge;
+use App\Models\InboxConversation;
+use App\Models\InboxMessage;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\Wallet;
@@ -719,5 +722,27 @@ test('reconciling every kind of unsettled charge and an unpaid segment, twice, l
         ->and($create->fresh()->refundedMicros())->toBe(15_000)
         ->and(WalletTransaction::query()->where('type', TransactionType::Adjustment)->whereMorphedTo('chargeable', $unpaid)->sole()->amount_micros)->toBe(-15_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000 - 15_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('inbox writes left unanswered stay paid and inbox reads left unsettled are refunded, with nothing back-charged', function () {
+    $conversation = InboxConversation::factory()->create(['social_account_id' => $this->channel->id, 'kind' => ConversationKind::DirectMessage]);
+    $message = InboxMessage::factory()->create(['inbox_conversation_id' => $conversation->id]);
+    $account = $this->channel->workspace->account;
+    $this->travelTo($this->now->subMinutes(70));
+    $reply = app(ChargeWallet::class)->execute($account, Operation::XPostCreate, 1, $message, $this->channel->workspace, idempotencyKey: "x-inbox-reply:{$message->id}:hash");
+    $directMessage = app(ChargeWallet::class)->execute($account, Operation::XDmCreate, 1, $conversation, $this->channel->workspace, idempotencyKey: "x-inbox-dm:{$conversation->id}:hash");
+    $mentionsRead = app(ChargeWallet::class)->execute($account, Operation::XPostRead, 100, $this->channel, $this->channel->workspace);
+    $eventsRead = app(ChargeWallet::class)->execute($account, Operation::XDmEventRead, 10, $this->channel, $this->channel->workspace);
+    SettleWalletCharge::dispatchSync($reply, ChargeOutcome::Unconfirmed);
+    SettleWalletCharge::dispatchSync($directMessage, ChargeOutcome::Unconfirmed);
+
+    expect(reconcileNow())->toBe(['settled' => 2, 'refunded' => 2, 'charged' => 0])
+        ->and($reply->fresh()->refundedMicros())->toBe(0)
+        ->and($directMessage->fresh()->refundedMicros())->toBe(0)
+        ->and($mentionsRead->fresh()->refundedMicros())->toBe(500_000)
+        ->and($eventsRead->fresh()->refundedMicros())->toBe(100_000)
+        ->and(WalletTransaction::query()->where('type', TransactionType::Adjustment)->exists())->toBeFalse()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 15_000 - 15_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });

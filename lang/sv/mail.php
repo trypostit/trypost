@@ -34,6 +34,25 @@ return [
         'ignore' => 'Om du inte skapade ett konto kan du lugnt ignorera det här mejlet.',
     ],
 
+    'inbox_activity' => [
+        'subject' => '{1} :count person kommenterade ditt inlägg på :network|[0,*] :count personer kommenterade ditt inlägg på :network',
+        'title' => 'Nya kommentarer på ditt inlägg',
+        'heading' => '{1} :count person kommenterade ditt inlägg|[0,*] :count personer kommenterade ditt inlägg',
+        'subtitle' => 'Svara medan det är färskt för att hålla igång samtalet.',
+        'published_at' => 'Publicerat :time (:timezone)',
+        'post_without_text' => 'Inlägg utan text',
+        'button' => 'Visa kommentarer',
+        'review_subject_rated' => 'Ny recension med :stars för :channel',
+        'review_subject' => 'Ny recension för :channel',
+        'review_title' => 'Ny recension',
+        'review_heading_rated' => 'Ny recension :stars',
+        'review_heading' => 'Ny recension',
+        'review_subtitle' => 'Tacka recensenten eller svara medan recensionen är färsk.',
+        'reviewed_at' => 'Recenserad :time (:timezone)',
+        'review_without_text' => 'Betyg utan skriven recension',
+        'review_button' => 'Visa recensionen',
+    ],
+
     'password_reset' => [
         'subject' => 'Återställ ditt lösenord',
         'preview' => 'Återställ ditt lösenord.',

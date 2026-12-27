@@ -5,10 +5,13 @@ declare(strict_types=1);
 namespace App\Enums\SocialAccount;
 
 use App\Enums\Analytics\PublicationPeriod;
+use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\InboxTab;
 use App\Enums\Media\Type as MediaType;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\TikTok\PrivacyLevel;
 use App\Enums\YouTube\Category;
+use App\Services\Inbox\InboxDrivers;
 use App\Support\Hashtags;
 use App\Support\Social\MastodonPoll;
 use App\Support\Social\ThreadsPoll;
@@ -82,6 +85,141 @@ enum Platform: string
         return match ($this) {
             self::Instagram, self::InstagramFacebook => true,
             default => false,
+        };
+    }
+
+    public static function inboxModuleEnabled(): bool
+    {
+        return filled(self::inboxValues());
+    }
+
+    public function inboxEnabled(): bool
+    {
+        return in_array(true, config()->array("trypost.inbox.networks.{$this->value}", []), true)
+            && app(InboxDrivers::class)->supports($this);
+    }
+
+    public function inboxKindEnabled(ConversationKind $kind): bool
+    {
+        $tab = InboxTab::forKind($kind);
+
+        return config()->boolean("trypost.inbox.networks.{$this->value}.{$tab->value}", false)
+            && in_array($kind, app(InboxDrivers::class)->for($this)?->kinds() ?? [], true);
+    }
+
+    /** @return list<string> */
+    public static function inboxValues(): array
+    {
+        return array_values(array_map(
+            fn (self $platform): string => $platform->value,
+            array_filter(self::cases(), fn (self $platform): bool => $platform->inboxEnabled()),
+        ));
+    }
+
+    /**
+     * What the inbox needs granted on this platform, each item being a scope
+     * or a list of alternative spellings of one scope.
+     *
+     * @return list<string|list<string>>
+     */
+    public function inboxScopes(): array
+    {
+        return match ($this) {
+            self::Instagram => ['instagram_business_manage_comments'],
+            self::InstagramFacebook => ['instagram_manage_comments', 'pages_manage_metadata', 'pages_read_engagement'],
+            self::Facebook => ['pages_read_user_content', 'pages_manage_engagement', 'pages_manage_metadata'],
+            self::Threads => ['threads_read_replies', 'threads_manage_replies'],
+            self::YouTube => ['https://www.googleapis.com/auth/youtube.force-ssl'],
+            self::GoogleBusiness => ['https://www.googleapis.com/auth/business.manage'],
+            self::Mastodon => [['read:notifications', 'read']],
+            self::X => ['tweet.read', 'users.read'],
+            default => [],
+        };
+    }
+
+    /**
+     * Every inbox scope this platform's connect flow asks for: those of each
+     * kind whose switch is on. Every kind reads through the comment scopes.
+     *
+     * @return list<string>
+     */
+    public function inboxConnectScopes(): array
+    {
+        if (! $this->inboxEnabled()) {
+            return [];
+        }
+
+        $scopes = $this->inboxScopes();
+
+        if ($this->inboxKindEnabled(ConversationKind::Mention)) {
+            $scopes = [...$scopes, ...$this->inboxMentionScopes()];
+        }
+
+        if ($this->inboxKindEnabled(ConversationKind::DirectMessage)) {
+            $scopes = [...$scopes, ...$this->inboxDirectMessageScopes()];
+        }
+
+        return collect([...$scopes, ...$this->inboxRemovalScopes()])
+            ->map(fn (string|array $scope): string => is_array($scope) ? $scope[0] : $scope)
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /**
+     * What the network needs granted to tell the inbox a post was deleted.
+     * Asked on connect but never required: a channel without it still syncs,
+     * and its deleted posts are only missed.
+     *
+     * @see https://developers.facebook.com/docs/threads/webhooks
+     *
+     * @return list<string>
+     */
+    public function inboxRemovalScopes(): array
+    {
+        return match ($this) {
+            self::Threads => ['threads_delete'],
+            default => [],
+        };
+    }
+
+    /**
+     * What mentions need granted on top of the inbox scopes.
+     *
+     * @see https://developers.facebook.com/documentation/threads/threads-mentions.md
+     *
+     * @return list<string>
+     */
+    public function inboxMentionScopes(): array
+    {
+        return match ($this) {
+            self::Threads => ['threads_manage_mentions'],
+            default => [],
+        };
+    }
+
+    /**
+     * What direct messages need granted on top of the inbox scopes, in the
+     * same shape as inboxScopes(). Bluesky's DM access is not a scope: it is
+     * read from the session token (BlueskyTokenScope).
+     *
+     * @see https://developers.facebook.com/docs/instagram-platform/instagram-api-with-instagram-login/messaging-api
+     * @see https://developers.facebook.com/docs/messenger-platform/instagram/get-started
+     * @see https://developers.facebook.com/docs/messenger-platform/conversations
+     * @see https://docs.joinmastodon.org/methods/conversations/
+     * @see https://docs.x.com/x-api/direct-messages/lookup/introduction
+     *
+     * @return list<string|list<string>>
+     */
+    public function inboxDirectMessageScopes(): array
+    {
+        return match ($this) {
+            self::Instagram => ['instagram_business_manage_messages'],
+            self::InstagramFacebook => ['instagram_manage_messages', 'pages_manage_metadata'],
+            self::Facebook => ['pages_messaging', 'pages_manage_metadata'],
+            self::Mastodon => [['read:statuses', 'read']],
+            self::X => ['dm.read', 'dm.write'],
+            default => [],
         };
     }
 

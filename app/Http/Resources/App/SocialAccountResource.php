@@ -34,6 +34,9 @@ class SocialAccountResource extends JsonResource
             'missing_permissions' => (object) ChannelPermissions::missing($this->resource),
             'analytics_enabled' => $this->isAnalyticsEnabled(),
             'can_toggle_x_analytics' => $request->user()->can('toggleXAnalytics', $this->resource),
+            'x_inbox_enabled' => $this->isInboxEnabled(),
+            'can_toggle_x_inbox' => $request->user()->can('toggleXInbox', $this->resource),
+            'x_inbox_available' => $this->billsXReads() && $this->platform->inboxEnabled(),
             'last_used_at' => $this->last_used_at,
             'created_at' => $this->created_at,
         ];

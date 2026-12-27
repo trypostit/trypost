@@ -5,11 +5,14 @@ declare(strict_types=1);
 use App\Enums\Analytics\PublicationAvailability;
 use App\Enums\Analytics\SyncCollector;
 use App\Enums\Analytics\SyncStatus;
+use App\Enums\Inbox\ConversationKind;
 use App\Enums\Post\PublishStatus;
 use App\Enums\PostPlatform\ContentType;
+use App\Enums\SocialAccount\Platform;
 use App\Enums\Wallet\Operation;
 use App\Enums\Wallet\TransactionType;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
+use App\Http\Resources\App\XAnalyticsEstimateResource;
 use App\Jobs\Analytics\BackfillAccountPublications;
 use App\Jobs\Analytics\BootstrapAccountAnalytics;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
@@ -17,19 +20,24 @@ use App\Jobs\Analytics\CollectPublicationMetrics;
 use App\Jobs\Analytics\DiscoverAccountPublications;
 use App\Jobs\Wallet\CheckWalletBalance;
 use App\Models\AnalyticsAccountDailySnapshot;
+use App\Models\AnalyticsPublication;
 use App\Models\AnalyticsSyncState;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\WalletTransaction;
 use App\Services\Analytics\Collectors\Publications\XPublicationCollector;
+use App\Services\Inbox\Drivers\XInboxDriver;
+use App\Support\Wallet\Micros;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Http\Request as HttpRequest;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
+use Illuminate\Support\Str;
 
 beforeEach(function (): void {
     Queue::fake([BootstrapAccountAnalytics::class, CheckWalletBalance::class]);
@@ -43,22 +51,12 @@ beforeEach(function (): void {
     $this->wallet = fundWalletThroughLedger($this->channel->workspace->account->wallet, 10_000_000);
 });
 
-function xReadCharge(): WalletTransaction
-{
-    return WalletTransaction::query()->where('type', TransactionType::Charge)->sole();
-}
-
 /**
  * @return Collection<int, string>
  */
 function xWalletTransactionIds(): Collection
 {
     return WalletTransaction::query()->orderBy('id')->pluck('id');
-}
-
-function xRefundedMicros(): int
-{
-    return (int) WalletTransaction::query()->where('type', TransactionType::Refund)->sum('amount_micros');
 }
 
 /**
@@ -108,7 +106,7 @@ test('a metrics read of a post with two reply polls charges three posts and refu
 
     CollectPublicationMetrics::dispatchSync($publication->id, now('UTC')->toDateString());
 
-    $charge = xReadCharge();
+    $charge = walletCharges()->sole();
     expect($charge->operation)->toBe(Operation::XPostRead)
         ->and($charge->quantity)->toBe(3)
         ->and($charge->amount_micros)->toBe(-15_000)
@@ -116,7 +114,7 @@ test('a metrics read of a post with two reply polls charges three posts and refu
         ->and($charge->workspace_id)->toBe($this->channel->workspace_id)
         ->and($charge->meta)->toBeNull()
         ->and($charge->fresh()->settled_at)->not->toBeNull()
-        ->and(xRefundedMicros())->toBe(5_000)
+        ->and(walletRefundedMicros())->toBe(5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -128,13 +126,13 @@ test('a metrics read of a single post charges one post read and refunds it when 
 
     rescue(fn () => CollectPublicationMetrics::dispatchSync($publication->id, now('UTC')->toDateString()), report: false);
 
-    $charge = xReadCharge();
+    $charge = walletCharges()->sole();
     expect($charge->operation)->toBe(Operation::XPostRead)
         ->and($charge->quantity)->toBe(1)
         ->and($charge->amount_micros)->toBe(-5_000)
         ->and($charge->meta)->toBeNull()
         ->and($charge->fresh()->settled_at)->not->toBeNull()
-        ->and(xRefundedMicros())->toBe($refundedMicros)
+        ->and(walletRefundedMicros())->toBe($refundedMicros)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 })->with([
     'returned' => [fn () => Http::response(['data' => ['id' => '2117330256323379666', 'public_metrics' => ['impression_count' => 200, 'like_count' => 4]]]), 0],
@@ -149,11 +147,11 @@ test('a follower read charges one user read', function (): void {
 
     CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString());
 
-    $charge = xReadCharge();
+    $charge = walletCharges()->sole();
     expect($charge->operation)->toBe(Operation::XUserRead)
         ->and($charge->amount_micros)->toBe(-10_000)
         ->and($charge->chargeable->is($this->channel))->toBeTrue()
-        ->and(xRefundedMicros())->toBe(0)
+        ->and(walletRefundedMicros())->toBe(0)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 10_000)
         ->and(AnalyticsAccountDailySnapshot::query()->where('followers_count', 42)->exists())->toBeTrue()
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
@@ -178,8 +176,8 @@ test('a follower read x answers with an error is refunded', function (): void {
 
     CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString());
 
-    expect(xReadCharge()->amount_micros)->toBe(-10_000)
-        ->and(xRefundedMicros())->toBe(10_000)
+    expect(walletCharges()->sole()->amount_micros)->toBe(-10_000)
+        ->and(walletRefundedMicros())->toBe(10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -189,8 +187,8 @@ test('a follower read x answers without a user is refunded and stores no snapsho
 
     CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString());
 
-    expect(xReadCharge()->amount_micros)->toBe(-10_000)
-        ->and(xRefundedMicros())->toBe(10_000)
+    expect(walletCharges()->sole()->amount_micros)->toBe(-10_000)
+        ->and(walletRefundedMicros())->toBe(10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
         ->and(AnalyticsAccountDailySnapshot::query()->count())->toBe(0)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
@@ -222,11 +220,11 @@ test('a discovery page charges the page size and refunds the posts x did not ret
 
     DiscoverAccountPublications::dispatchSync($this->channel->id, $state->id);
 
-    $charge = xReadCharge();
+    $charge = walletCharges()->sole();
     expect($charge->quantity)->toBe(100)
         ->and($charge->amount_micros)->toBe(-500_000)
         ->and($charge->chargeable->is($this->channel))->toBeTrue()
-        ->and(xRefundedMicros())->toBe(300_000)
+        ->and(walletRefundedMicros())->toBe(300_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 200_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
@@ -238,7 +236,7 @@ test('a discovery page shrinks to what the balance covers', function (): void {
     $page = app(XPublicationCollector::class)->page($this->channel, null, now('UTC')->subDays(7)->toImmutable());
 
     expect($page->publications)->toHaveCount(10)
-        ->and(xReadCharge()->quantity)->toBe(10)
+        ->and(walletCharges()->sole()->quantity)->toBe(10)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertSent(fn (Request $request): bool => (int) $request['max_results'] === 10);
 });
@@ -337,8 +335,8 @@ test('a follower read that fails on the way to X or back is refunded in full', f
 
     rescue(fn () => CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString()), report: false);
 
-    expect(xReadCharge()->fresh()->settled_at)->not->toBeNull()
-        ->and(xRefundedMicros())->toBe(10_000)
+    expect(walletCharges()->sole()->fresh()->settled_at)->not->toBeNull()
+        ->and(walletRefundedMicros())->toBe(10_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
         ->and(AnalyticsAccountDailySnapshot::query()->count())->toBe(0)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
@@ -357,8 +355,122 @@ test('a balance of exactly one read pays it down to zero, and the next read is s
     CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->toDateString());
     CollectAccountDailySnapshot::dispatchSync($this->channel->id, now('UTC')->addDay()->toDateString());
 
-    expect(xReadCharge()->refundedMicros())->toBe(0)
+    expect(walletCharges()->sole()->refundedMicros())->toBe(0)
         ->and($this->wallet->fresh()->balance_micros)->toBe(0)
         ->and(Http::recorded())->toHaveCount(1)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
 });
+
+test('a post the inbox already paid for today is not charged again by its metrics read', function (): void {
+    switchInboxOnlyOn(Platform::X);
+    $this->channel->forceFill(['x_inbox_enabled_at' => now()->subHour()])->save();
+    $tweet = ['id' => '2117330256323379666', 'text' => '@example hi', 'author_id' => '9', 'conversation_id' => '2117330256323379666', 'created_at' => now()->subMinutes(5)->toIso8601ZuluString()];
+    Http::fake([
+        config('trypost.platforms.x.api')."/users/{$this->channel->platform_user_id}/mentions*" => Http::response(['data' => [$tweet], 'meta' => ['result_count' => 1, 'newest_id' => $tweet['id']]]),
+        config('trypost.platforms.x.api').'/tweets/2117330256323379666*' => Http::response(['data' => ['id' => '2117330256323379666', 'public_metrics' => ['impression_count' => 200]]]),
+    ]);
+    $publication = analyticsPublicationFor($this->channel, ['remote_id' => '2117330256323379666']);
+
+    app(XInboxDriver::class)->poll($this->channel, ConversationKind::Comment, '1', now()->subDays(7)->toImmutable());
+    CollectPublicationMetrics::dispatchSync($publication->id, now('UTC')->toDateString());
+
+    $metricsCharge = WalletTransaction::query()->where('type', TransactionType::Charge)->where('chargeable_type', 'analyticsPublication')->sole();
+    expect($metricsCharge->fresh()->settled_at)->not->toBeNull()
+        ->and($metricsCharge->refundableMicrosFromLedger())->toBe(0)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a post its metrics read already paid for today is not charged again by the inbox', function (): void {
+    switchInboxOnlyOn(Platform::X);
+    $this->channel->forceFill(['x_inbox_enabled_at' => now()->subHour()])->save();
+    $tweet = ['id' => '2117330256323379666', 'text' => '@example hi', 'author_id' => '9', 'conversation_id' => '2117330256323379666', 'created_at' => now()->subMinutes(5)->toIso8601ZuluString()];
+    Http::fake([
+        config('trypost.platforms.x.api')."/users/{$this->channel->platform_user_id}/mentions*" => Http::response(['data' => [$tweet], 'meta' => ['result_count' => 1, 'newest_id' => $tweet['id']]]),
+        config('trypost.platforms.x.api').'/tweets/2117330256323379666*' => Http::response(['data' => ['id' => '2117330256323379666', 'public_metrics' => ['impression_count' => 200]]]),
+    ]);
+    $publication = analyticsPublicationFor($this->channel, ['remote_id' => '2117330256323379666']);
+
+    CollectPublicationMetrics::dispatchSync($publication->id, now('UTC')->toDateString());
+    app(XInboxDriver::class)->poll($this->channel, ConversationKind::Comment, '1', now()->subDays(7)->toImmutable());
+
+    expect(walletCharges()->count())->toBe(2)
+        ->and(walletRefundedMicros())->toBe(100 * 5_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('importing the history costs what the estimate names', function (): void {
+    Queue::fake([CollectPublicationMetrics::class, DiscoverAccountPublications::class, BootstrapAccountAnalytics::class, CheckWalletBalance::class]);
+    config()->set('trypost.analytics.x_backfill_limit', 5);
+    $state = AnalyticsSyncState::factory()->forAccount($this->channel)->create([
+        'collector' => SyncCollector::PublicationBackfill,
+        'status' => SyncStatus::Pending,
+        'checkpoint' => ['cursor' => null, 'revision' => 0],
+    ]);
+    $timeline = xTimelineResponse(5);
+    Http::fake([
+        config('trypost.platforms.x.api')."/users/{$this->channel->platform_user_id}/tweets*" => Http::response($timeline),
+        config('trypost.platforms.x.api').'/tweets*' => function (Request $request) use ($timeline): array {
+            $id = Str::afterLast(Str::before($request->url(), '?'), '/');
+
+            return ['data' => collect($timeline['data'])->firstWhere('id', $id) + ['public_metrics' => ['impression_count' => 10]]];
+        },
+    ]);
+
+    BackfillAccountPublications::dispatchSync($this->channel->id, $state->id);
+    $firstReads = Queue::pushed(CollectPublicationMetrics::class);
+    $firstReads->each(fn (CollectPublicationMetrics $job) => dispatch_sync($job));
+
+    $estimate = (new XAnalyticsEstimateResource($this->channel, true))->resolve(HttpRequest::create('/'));
+    expect($firstReads)->toHaveCount(5)
+        ->and(Micros::format(10_000_000 - $this->wallet->fresh()->balance_micros))->toBe($estimate['history']['cost'])
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a post the inbox read as a root today is refunded when discovery returns it', function (): void {
+    Queue::fake([CollectPublicationMetrics::class, BootstrapAccountAnalytics::class, CheckWalletBalance::class]);
+    $root = xTimelineResponse(1)['data'][0];
+    xInboxReadsRootAndDiscoveryReturnsIt($this->channel, $root);
+    $state = xDiscoveryState($this->channel);
+
+    app(XInboxDriver::class)->poll($this->channel, ConversationKind::Comment, '1', now()->subDays(7)->toImmutable());
+    DiscoverAccountPublications::dispatchSync($this->channel->id, $state->id);
+
+    expect(walletCharges()->pluck('quantity')->all())->toBe([100, 1, 100])
+        ->and(walletRefundedMicros())->toBe(99 * 5_000 + 100 * 5_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+});
+
+test('a post discovery returned today is not charged again when the inbox reads it as a root', function (): void {
+    Queue::fake([CollectPublicationMetrics::class, BootstrapAccountAnalytics::class, CheckWalletBalance::class]);
+    $root = xTimelineResponse(1)['data'][0];
+    xInboxReadsRootAndDiscoveryReturnsIt($this->channel, $root);
+    $state = xDiscoveryState($this->channel);
+
+    DiscoverAccountPublications::dispatchSync($this->channel->id, $state->id);
+    AnalyticsPublication::query()->where('social_account_id', $this->channel->id)->delete();
+    app(XInboxDriver::class)->poll($this->channel, ConversationKind::Comment, '1', now()->subDays(7)->toImmutable());
+
+    expect(walletCharges()->pluck('quantity')->all())->toBe([100, 100, 1])
+        ->and(walletRefundedMicros())->toBe(99 * 5_000 + 99 * 5_000 + 5_000)
+        ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    expect(recordedRequests("/tweets/{$root['id']}"))->not->toBeEmpty();
+});
+
+/**
+ * @param  array<string, mixed>  $root
+ */
+function xInboxReadsRootAndDiscoveryReturnsIt(SocialAccount $channel, array $root): void
+{
+    switchInboxOnlyOn(Platform::X);
+    $channel->forceFill(['x_inbox_enabled_at' => now()->subHour()])->save();
+    $reply = ['id' => '2900000000000000001', 'text' => '@example nice', 'author_id' => '9', 'conversation_id' => $root['id'], 'in_reply_to_user_id' => $channel->platform_user_id, 'created_at' => now()->subMinute()->toIso8601ZuluString()];
+    Http::fake([
+        config('trypost.platforms.x.api')."/users/{$channel->platform_user_id}/mentions*" => Http::response(['data' => [$reply], 'meta' => ['result_count' => 1, 'newest_id' => $reply['id']]]),
+        config('trypost.platforms.x.api')."/users/{$channel->platform_user_id}/tweets*" => Http::response(['data' => [$root], 'meta' => ['result_count' => 1]]),
+        config('trypost.platforms.x.api')."/tweets/{$root['id']}*" => Http::response(['data' => $root + ['author_id' => $channel->platform_user_id]]),
+    ]);
+}

@@ -7,7 +7,6 @@ namespace App\Services\Analytics\Collectors\Metrics;
 use App\Dto\Analytics\PublicationMetricObservation;
 use App\Enums\Analytics\MetricKey;
 use App\Enums\SocialAccount\GatedFeature;
-use App\Enums\Wallet\Operation;
 use App\Enums\X\ProblemType;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Models\AnalyticsPublication;
@@ -79,11 +78,9 @@ class XPublicationMetricsCollector extends AbstractPublicationMetricsCollector
     private function readPost(SocialAccount $account, AnalyticsPublication $publication, array $fields): array
     {
         $id = $publication->remote_id;
-        $response = $this->chargedRead(
+        $response = $this->chargedPostRead(
             $account,
-            Operation::XPostRead,
             read: fn (): Response => $this->fetchPost($account, $id, $fields),
-            returnedQuantity: $this->returnedOneResource(...),
             chargeable: $publication,
         );
 
@@ -102,11 +99,9 @@ class XPublicationMetricsCollector extends AbstractPublicationMetricsCollector
     {
         $id = $publication->remote_id;
         $ids = [$id, ...$replyPolls];
-        $response = $this->chargedRead(
+        $response = $this->chargedPostRead(
             $account,
-            Operation::XPostRead,
             read: fn (): Response => $this->fetchPosts($account, $ids, $fields),
-            returnedQuantity: fn (Response $response): int => $response->collect('data')->count(),
             quantity: count($ids),
             chargeable: $publication,
         );
