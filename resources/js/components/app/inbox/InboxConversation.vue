@@ -1,15 +1,16 @@
 <script setup lang="ts">
 import { InfiniteScroll } from '@inertiajs/vue3';
 import { IconArrowUp } from '@tabler/icons-vue';
-import { computed, ref, useTemplateRef } from 'vue';
+import { computed, useTemplateRef } from 'vue';
 
 import InboxCommentCard from '@/components/app/inbox/InboxCommentCard.vue';
 import InboxNewActivityPill from '@/components/app/inbox/InboxNewActivityPill.vue';
 import InboxStatusLine from '@/components/app/inbox/InboxStatusLine.vue';
 import InboxSubjectCard from '@/components/app/inbox/InboxSubjectCard.vue';
 import { TableLoadMore } from '@/components/ui/table';
-import { byCreatedAt, isInbound, threadOf } from '@/lib/app/inbox';
-import { blank, filled } from '@/lib/helpers';
+import { useInboxReplyTarget } from '@/composables/app/inbox/useInboxReplyTarget';
+import { byCreatedAt, threadOf } from '@/lib/app/inbox';
+import { blank } from '@/lib/helpers';
 import type { InboxChannel, InboxMessage, InboxPostConversation } from '@/types/app/inbox';
 
 const props = withDefaults(
@@ -37,7 +38,6 @@ const threads = computed(() =>
         .map(threadOf)
         .sort((a, b) => byCreatedAt(b.root, a.root) || b.root.id.localeCompare(a.root.id)),
 );
-const messages = computed(() => threads.value.flatMap((thread) => thread.messages));
 const platform = computed(() => props.conversation.channel.platform ?? '');
 
 /** A post from "Show all posts" nobody has commented on yet. */
@@ -47,59 +47,7 @@ const isReview = computed(() => props.conversation.kind === 'review');
 
 const repliedCount = computed(() => props.conversation.replied_count ?? 0);
 
-const isOpenComment = (message: InboxMessage): boolean => {
-    if (!isInbound(message)) {
-        return false;
-    }
-
-    return message.is_open;
-};
-
-const openComments = computed(() =>
-    threads.value.flatMap((thread) => thread.messages.filter(isOpenComment)),
-);
-
-const chosenTargetId = ref<string | null>(null);
-const hasChosenTarget = ref(false);
-
-const replyTargetId = computed(() => {
-    const chosen = chosenTargetId.value;
-
-    if (filled(chosen) && messages.value.some((message) => message.id === chosen)) {
-        return chosen;
-    }
-
-    return openComments.value[0]?.id ?? null;
-});
-
-const targetMessage = (message: InboxMessage): void => {
-    chosenTargetId.value = message.id;
-    hasChosenTarget.value = true;
-};
-
-const nextTargetIndex = (list: InboxMessage[], direction: -1 | 1): number => {
-    const current = list.findIndex((message) => message.id === replyTargetId.value);
-
-    if (current === -1) {
-        return 0;
-    }
-
-    return current + direction;
-};
-
-const moveTarget = (direction: -1 | 1): void => {
-    const list = openComments.value;
-
-    if (blank(list)) {
-        return;
-    }
-
-    const next = list[nextTargetIndex(list, direction)];
-
-    if (next) {
-        targetMessage(next);
-    }
-};
+const { replyTargetId, hasChosenTarget, targetMessage, moveTarget } = useInboxReplyTarget(threads);
 
 /** Threads are newest first, so the divider goes under the last thread holding a comment that just arrived. */
 const dividerAfterIndex = computed(() => {

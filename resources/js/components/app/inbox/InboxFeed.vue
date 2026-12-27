@@ -1,18 +1,20 @@
 <script setup lang="ts">
 import { InfiniteScroll } from '@inertiajs/vue3';
 import { IconChartBar, IconCircleCheck } from '@tabler/icons-vue';
-import { computed, ref, useTemplateRef, watch } from 'vue';
+import { computed, useTemplateRef, watch } from 'vue';
 
 import EmptyState from '@/components/app/EmptyState.vue';
 import InboxCommentCard from '@/components/app/inbox/InboxCommentCard.vue';
 import InboxNewActivityPill from '@/components/app/inbox/InboxNewActivityPill.vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { TableLoadMore } from '@/components/ui/table';
+import { useInboxReplyTarget } from '@/composables/app/inbox/useInboxReplyTarget';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
-import { isInbound, threadOf } from '@/lib/app/inbox';
+import { threadOf } from '@/lib/app/inbox';
 import type {
     InboxChannel,
     InboxConversation,
+    InboxConversationKind,
     InboxMessage,
 } from '@/types/app/inbox';
 
@@ -53,9 +55,9 @@ watch(
 
 const isMentions = computed(() => props.mode === 'mentions');
 
-const chosenTargetId = ref<string | null>(null);
-
 const threads = computed(() => props.messages.map(threadOf));
+
+const { replyTargetId, hasChosenTarget, targetMessage, moveTarget } = useInboxReplyTarget(threads);
 
 const channelFor = (message: InboxMessage): InboxChannel | null =>
     props.channels.find(
@@ -75,46 +77,63 @@ const subjectFor = (index: number): InboxConversation | null => {
         return null;
     }
 
-    return conversation.id !== previous?.id ? conversation : null;
+    if (conversation.id === previous?.id) {
+        return null;
+    }
+
+    return conversation;
 };
 
 /** Caught up means nothing open in the tab, not only on the loaded page. */
 const isCaughtUp = computed(() => props.openCount === 0);
 
-const openComments = computed(() =>
-    threads.value.flatMap((thread) =>
-        thread.messages.filter((message) => isInbound(message) && message.is_open),
-    ),
-);
-
-const replyTargetId = computed(() => {
-    const chosen = chosenTargetId.value;
-
-    if (
-        chosen &&
-        threads.value.some((thread) =>
-            thread.messages.some((message) => message.id === chosen),
-        )
-    ) {
-        return chosen;
+const showsPill = computed((): boolean => {
+    if (props.hasNew) {
+        return true;
     }
 
-    return openComments.value[0]?.id ?? null;
+    return props.reordering;
 });
 
-const targetMessage = (message: InboxMessage): void => {
-    chosenTargetId.value = message.id;
-};
-
-const moveTarget = (direction: -1 | 1): void => {
-    const list = openComments.value;
-    const current = list.findIndex((message) => message.id === replyTargetId.value);
-    const next = list[current === -1 ? 0 : current + direction];
-
-    if (next) {
-        targetMessage(next);
+const showsRepliedRecently = computed((): boolean => {
+    if (!isCaughtUp.value) {
+        return false;
     }
-};
+
+    return !isMentions.value;
+});
+
+const pillLabelKey = computed((): string => {
+    if (isMentions.value) {
+        return 'inbox.new_activity.mentions';
+    }
+
+    return 'inbox.conversation.new_available';
+});
+
+const caughtUpDescriptionKey = computed((): string => {
+    if (isMentions.value) {
+        return 'inbox.mentions.caught_up_description';
+    }
+
+    if (props.reviewsOnly) {
+        return 'inbox.feed.caught_up_description_reviews';
+    }
+
+    return 'inbox.feed.caught_up_description';
+});
+
+const repliedRecentlyKey = computed((): string => {
+    if (props.reviewsOnly) {
+        return 'inbox.feed.replied_recently_reviews';
+    }
+
+    return 'inbox.feed.replied_recently';
+});
+
+const kindOf = (message: InboxMessage): InboxConversationKind | null => message.conversation?.kind ?? null;
+
+const ratingOf = (message: InboxMessage): number | null => message.conversation?.rating ?? null;
 </script>
 
 <template>
@@ -124,8 +143,8 @@ const moveTarget = (direction: -1 | 1): void => {
         data-testid="inbox-feed"
     >
         <InboxNewActivityPill
-            v-if="hasNew || reordering"
-            :label="isMentions ? $t('inbox.new_activity.mentions') : $t('inbox.conversation.new_available')"
+            v-if="showsPill"
+            :label="$t(pillLabelKey)"
             :loading="reordering"
             test-id="inbox-feed-new-pill"
             @show="showNew"
@@ -134,19 +153,13 @@ const moveTarget = (direction: -1 | 1): void => {
             v-if="isCaughtUp"
             :icon="IconCircleCheck"
             :title="$t('inbox.feed.caught_up_title')"
-            :description="
-                isMentions
-                    ? $t('inbox.mentions.caught_up_description')
-                    : reviewsOnly
-                      ? $t('inbox.feed.caught_up_description_reviews')
-                      : $t('inbox.feed.caught_up_description')
-            "
+            :description="$t(caughtUpDescriptionKey)"
             class="flex-none p-6"
             data-testid="inbox-caught-up"
         />
 
         <p
-            v-if="isCaughtUp && !isMentions"
+            v-if="showsRepliedRecently"
             class="flex items-center justify-between gap-3 px-1 text-xs leading-[18px] text-foreground"
             data-testid="inbox-replied-recently"
         >
@@ -154,7 +167,7 @@ const moveTarget = (direction: -1 | 1): void => {
                 <IconChartBar class="size-4 shrink-0 text-muted-foreground" />
                 <span class="truncate">{{
                     $tChoice(
-                        reviewsOnly ? 'inbox.feed.replied_recently_reviews' : 'inbox.feed.replied_recently',
+                        repliedRecentlyKey,
                         repliedRecentlyCount,
                         { count: String(repliedRecentlyCount) },
                     )
@@ -181,9 +194,9 @@ const moveTarget = (direction: -1 | 1): void => {
                     :can-reply="canReply"
                     :reply-target-id="replyTargetId"
                     :subject="subjectFor(index)"
-                    :kind="thread.root.conversation?.kind ?? null"
-                    :rating="thread.root.conversation?.rating ?? null"
-                    :autofocus-reply="chosenTargetId !== null"
+                    :kind="kindOf(thread.root)"
+                    :rating="ratingOf(thread.root)"
+                    :autofocus-reply="hasChosenTarget"
                     @target="targetMessage"
                     @move="moveTarget"
                 />

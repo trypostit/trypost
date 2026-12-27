@@ -10,7 +10,7 @@ import {
     reloadListMessage,
     reloadOpenConversation,
 } from '@/lib/app/inbox';
-import { filled } from '@/lib/helpers';
+import { blank, filled } from '@/lib/helpers';
 import type {
     InboxConversationKind,
     InboxFilters,
@@ -33,15 +33,33 @@ const TAB_KINDS: Record<InboxTab, InboxConversationKind[]> = {
     messages: ['direct_message'],
 };
 
+const isChannelOnScreen = (channelId: string, filters: InboxFilters): boolean => {
+    if (filled(filters.channel) && filters.channel !== channelId) {
+        return false;
+    }
+
+    if (blank(filters.channels)) {
+        return true;
+    }
+
+    return filters.channels.includes(channelId);
+};
+
 /** Whether a change belongs to the tab and channels on screen. */
-const isOnScreen = (payload: InboxUpdatedPayload, filters: InboxFilters): boolean =>
-    (!payload.kind || TAB_KINDS[filters.tab].includes(payload.kind))
-    && (!payload.channel_id || ((!filters.channel || filters.channel === payload.channel_id)
-        && (filters.channels.length === 0 || filters.channels.includes(payload.channel_id))));
+const isOnScreen = (payload: InboxUpdatedPayload, filters: InboxFilters): boolean => {
+    if (payload.kind && !TAB_KINDS[filters.tab].includes(payload.kind)) {
+        return false;
+    }
+
+    if (!payload.channel_id) {
+        return true;
+    }
+
+    return isChannelOnScreen(payload.channel_id, filters);
+};
 
 const RELOAD_DELAY_MS = 1000;
 
-/** The inbound ids of the loaded threads, roots and replies. */
 const inboundIds = (threads: InboxMessage[]): Set<string> =>
     new Set(
         threads
@@ -80,7 +98,6 @@ export const useInboxRealtime = (options: {
     let pendingFull = false;
     const pendingListConversations = new Set<string>();
 
-    /** The first loaded List card of a conversation, whose page is read again in place. */
     const loadedListMessage = (conversationId: string): InboxMessage | null =>
         options.listMessages().find((message) => message.conversation?.id === conversationId) ?? null;
 
@@ -110,7 +127,7 @@ export const useInboxRealtime = (options: {
                     (id) => !known.has(id),
                 );
 
-                if (arrived.length > 0) {
+                if (filled(arrived)) {
                     newMessageIds.value = [...newMessageIds.value, ...arrived];
                     hasNewComments.value = true;
                 }
@@ -137,7 +154,11 @@ export const useInboxRealtime = (options: {
             return payload.conversation_id === selected.id;
         }
 
-        return filled(selected.post_id) && payload.post_id === selected.post_id;
+        if (blank(selected.post_id)) {
+            return false;
+        }
+
+        return payload.post_id === selected.post_id;
     };
 
     const flush = debounce(() => {
@@ -186,6 +207,7 @@ export const useInboxRealtime = (options: {
 
     useWorkspaceEcho<InboxUpdatedPayload>('.inbox.updated', (payload) => {
         const view = options.view();
+
         if (!payload.conversation_id) {
             pendingFull = true;
 
