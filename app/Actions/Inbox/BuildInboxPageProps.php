@@ -40,7 +40,26 @@ class BuildInboxPageProps
     /**
      * @return array<string, mixed>
      */
-    public static function execute(User $user, Workspace $workspace, InboxFilters $filters, InboxView $requestedView, ?InboxConversation $selected = null, ?string $conversationAround = null, ?string $listAround = null): array
+    public static function forList(User $user, Workspace $workspace, InboxFilters $filters, ?string $listAround): array
+    {
+        return self::build($user, $workspace, $filters, InboxView::List, null, null, $listAround);
+    }
+
+    /**
+     * By post (or the Messages tab's conversations), with the conversation
+     * picked open, else the list's first.
+     *
+     * @return array<string, mixed>
+     */
+    public static function forPosts(User $user, Workspace $workspace, InboxFilters $filters, ?InboxConversation $selected, ?string $conversationAround): array
+    {
+        return self::build($user, $workspace, $filters, InboxView::Post, $selected, $conversationAround, null);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private static function build(User $user, Workspace $workspace, InboxFilters $filters, InboxView $requestedView, ?InboxConversation $selected, ?string $conversationAround, ?string $listAround): array
     {
         $view = InboxView::forTab($filters->tab, $requestedView);
         $listsAllPosts = $view === InboxView::Post && $filters->listsAllPosts();
@@ -284,16 +303,12 @@ class BuildInboxPageProps
      * The Messages tab shows once a channel of the workspace can have direct
      * messages: its driver reads them.
      */
-    public static function areDirectMessagesEnabled(Workspace $workspace, ?InboxFilters $filters = null): bool
+    public static function areDirectMessagesEnabled(Workspace $workspace, InboxFilters $filters): bool
     {
         $platforms = Platform::inboxNetworkValuesFor(ConversationKind::DirectMessage);
 
         if (blank($platforms) || ! $workspace->socialAccounts()->whereIn('platform', $platforms)->exists()) {
             return false;
-        }
-
-        if (blank($filters)) {
-            return true;
         }
 
         return self::scopeHas($filters, ConversationKind::DirectMessage);

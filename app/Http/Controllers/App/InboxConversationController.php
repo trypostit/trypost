@@ -11,7 +11,6 @@ use App\Dto\Inbox\ChannelSelection;
 use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxTab;
-use App\Enums\Inbox\InboxView;
 use App\Enums\Inbox\StatusFilter;
 use App\Enums\SocialAccount\Platform;
 use App\Http\Controllers\App\Concerns\EnsuresChannelInCurrentWorkspace;
@@ -71,11 +70,10 @@ class InboxConversationController extends Controller
             return $this->inboxRedirect('app.inbox.list.index', Arr::except($request->query(), ['open_conversation', 'conversation_around', ListConversationThreads::PAGE_NAME]), $filters);
         }
 
-        return Inertia::render('app/inbox/Index', BuildInboxPageProps::execute(
+        return Inertia::render('app/inbox/Index', BuildInboxPageProps::forPosts(
             $request->user(),
             $workspace,
             $filters,
-            InboxView::Post,
             $this->scrolledConversation($workspace, $filters, $request->openConversationId())
                 ?? $this->pickedPost($workspace, $filters, $request->postId()),
             $request->validated('conversation_around'),
@@ -114,11 +112,10 @@ class InboxConversationController extends Controller
             return $this->listRedirect($conversation, ['tab' => InboxTab::Mentions->value], $conversationFilters);
         }
 
-        return Inertia::render('app/inbox/Index', BuildInboxPageProps::execute(
+        return Inertia::render('app/inbox/Index', BuildInboxPageProps::forPosts(
             $user,
             $user->currentWorkspace,
             $conversationFilters,
-            InboxView::Post,
             $conversation,
             $request->validated('conversation_around'),
         ));

@@ -7,7 +7,6 @@ namespace App\Http\Controllers\App;
 use App\Actions\Inbox\BuildInboxPageProps;
 use App\Dto\Inbox\InboxFilters;
 use App\Enums\Inbox\InboxTab;
-use App\Enums\Inbox\InboxView;
 use App\Http\Controllers\App\Concerns\EnsuresChannelInCurrentWorkspace;
 use App\Http\Controllers\App\Concerns\ScopesInboxToChannel;
 use App\Http\Requests\App\Inbox\IndexInboxRequest;
@@ -39,12 +38,11 @@ class InboxListController extends Controller
         $workspace = $request->user()->currentWorkspace;
         $this->authorize('createPost', $workspace);
 
-        return Inertia::render('app/inbox/Index', BuildInboxPageProps::execute(
+        return Inertia::render('app/inbox/Index', BuildInboxPageProps::forList(
             $request->user(),
             $workspace,
             $filters,
-            InboxView::List,
-            listAround: $request->validated('list_around'),
+            $request->validated('list_around'),
         ));
     }
 }
