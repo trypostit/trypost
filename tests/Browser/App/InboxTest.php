@@ -1056,18 +1056,10 @@ test('switching tab dims the panes until the new tab arrives', function () {
     $page = visit(route('app.inbox.index'))->resize(1440, 900);
     waitForText($page, '@inbox-message-body', 'Love it');
 
-    $page->script(<<<'JS'
-        window.__panesWentBusy = false;
-        const panes = document.querySelector('[data-testid="inbox-panes"]');
-        new MutationObserver(() => {
-            if (panes.getAttribute('aria-busy') === 'true') {
-                window.__panesWentBusy = true;
-            }
-        }).observe(panes, { attributes: true });
-    JS);
+    watchState($page, '@inbox-panes', "element.getAttribute('aria-busy') === 'true'", 'panesBusy');
     $page->click('@inbox-tab-mentions');
 
-    waitForCondition($page, 'window.__panesWentBusy === true');
+    waitForStateSeen($page, 'panesBusy');
     waitForState($page, '@inbox-panes', "element.getAttribute('aria-busy') === 'false'");
     $page->assertNoJavaScriptErrors();
 });

@@ -1687,6 +1687,31 @@ function waitForWatched(mixed $page, string $name, string $expression): void
 }
 
 /**
+ * Records, from now on, whether the expression about `element` (the element
+ * matching the selector) ever held, as `window.__statesSeen[$name]`, so a test
+ * can tell that a state showed even when it is gone by the time it looks.
+ */
+function watchState(mixed $page, string $selector, string $expression, string $name): void
+{
+    waitFor($page, $selector);
+
+    $selector = jsSelector($selector);
+    $name = json_encode($name);
+
+    $page->script("(() => { const element = document.querySelector({$selector}); window.__statesSeen = { ...window.__statesSeen, [{$name}]: false }; new MutationObserver(() => { if ({$expression}) { window.__statesSeen[{$name}] = true; } }).observe(element, { attributes: true }); })()");
+}
+
+/**
+ * Wait until the state watched by `watchState()` has held at least once.
+ */
+function waitForStateSeen(mixed $page, string $name): void
+{
+    $name = json_encode($name);
+
+    waitForCondition($page, "window.__statesSeen?.[{$name}] === true");
+}
+
+/**
  * Fires a click on the element matching the selector without moving the
  * pointer there, for an element an open modal layer keeps out of the
  * pointer's reach (a click through `$page->click()` would never land).
