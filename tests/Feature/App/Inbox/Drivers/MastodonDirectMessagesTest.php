@@ -62,7 +62,7 @@ test('a 1:1 conversation becomes a DM conversation with its direct statuses', fu
         ->and($messages['s-1']->body)->toBe('Hello from ana@example.social')
         ->and($messages['s-1']->subject->platformId)->toBe('c-1')
         ->and($messages['s-1']->subject->participantUsername)->toBe('ana@example.social')
-        ->and($result->cursor)->toBe(inboxTime('11:00')->toIso8601String());
+        ->and(json_decode((string) $result->cursor, true))->toBe(['watermark' => inboxTime('11:00')->toIso8601String()]);
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'g-1/context'));
 });
 
@@ -88,7 +88,7 @@ test('a rate limit keeps what was read and resumes after it', function () {
     $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, null, inboxDay(-30));
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['s-10'])
-        ->and($result->cursor)->toBe(inboxTime('11:00')->toIso8601String())
+        ->and(json_decode((string) $result->cursor, true))->toBe(['watermark' => inboxTime('11:00')->toIso8601String()])
         ->and($result->retryAt)->not->toBeNull();
 });
 
@@ -168,10 +168,10 @@ test('a conversation whose last status is gone moves the watermark past it', fun
         "{$this->instance}/api/v1/statuses/s-10/context" => Http::response(['error' => 'Record not found'], 404),
     ]);
 
-    $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, inboxTime('10:00')->toIso8601String(), inboxDay(-30));
+    $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, json_encode(['watermark' => inboxTime('10:00')->toIso8601String()]), inboxDay(-30));
 
     expect($result->messages)->toBe([])
-        ->and($result->cursor)->toBe(inboxTime('11:00')->toIso8601String());
+        ->and(json_decode((string) $result->cursor, true))->toBe(['watermark' => inboxTime('11:00')->toIso8601String()]);
 });
 
 test('the conversations are paged by the last status, as Mastodon pages them', function () {

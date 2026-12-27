@@ -79,6 +79,6 @@ test('a direct conversation that keeps failing is passed after five polls', func
     $cursors = pollMastodonFiveTimes($this->driver, $this->account, ConversationKind::DirectMessage, null, $this->since);
 
     expect(json_decode((string) $cursors[3], true)['attempts'])->toBe(['c-1' => 4])
-        ->and($cursors[4])->toBe(inboxTime('11:00')->toIso8601String());
+        ->and(json_decode((string) $cursors[4], true))->toBe(['watermark' => inboxTime('11:00')->toIso8601String()]);
     expect(collect(Exceptions::reported())->whereInstanceOf(MastodonPublishException::class))->toHaveCount(1);
 });

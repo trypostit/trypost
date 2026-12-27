@@ -6,6 +6,9 @@ namespace App\Services\Inbox\Drivers;
 
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
+use App\Dto\Inbox\MastodonCursor;
+use App\Dto\Inbox\MastodonFeeds;
+use App\Dto\Inbox\MastodonRead;
 use App\Dto\Inbox\MessageLimit;
 use App\Dto\Inbox\PollResult;
 use App\Dto\Inbox\SentReply;
@@ -22,8 +25,8 @@ use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Support\Inbox\DeliveryAttempt;
+use App\Support\Inbox\FailedReads;
 use App\Support\Inbox\NetworkTime;
-use App\Support\Inbox\RedactedError;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Illuminate\Http\Client\ConnectionException;
@@ -89,131 +92,161 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
 
     public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): PollResult
     {
-        if ($kind === ConversationKind::Mention) {
-            return $this->pollMentions($account, $cursor, $since);
-        }
+        $place = MastodonCursor::from($cursor);
 
-        if ($kind === ConversationKind::DirectMessage) {
-            return $this->pollDirectMessages($account, $cursor, $since);
-        }
+        return match ($kind) {
+            ConversationKind::Comment => $this->pollComments($account, $place, $since),
+            ConversationKind::Mention => $this->pollMentions($account, $place, $since),
+            ConversationKind::DirectMessage => $this->pollDirectMessages($account, $place, $since),
+            ConversationKind::Review => new PollResult([], $cursor),
+        };
+    }
 
-        if ($kind !== ConversationKind::Comment) {
-            return new PollResult([], $cursor);
-        }
+    private function pollComments(SocialAccount $account, MastodonCursor $place, CarbonImmutable $since): PollResult
+    {
+        $feeds = $this->readFeeds($account, $place, $since);
+        $failures = new FailedReads(self::MAX_ATTEMPTS, $place->attempts);
+        $read = $this->readCommentThreads($account, $this->commentCandidates($place, $feeds), $failures);
 
+        return new PollResult($read->messages, $place->nextFeed($feeds, $read->backlog, $failures), $read->retryAt);
+    }
+
+    private function readFeeds(SocialAccount $account, MastodonCursor $place, CarbonImmutable $since): MastodonFeeds
+    {
         $instance = $account->mastodon_instance;
-        $cursors = (array) json_decode((string) $cursor, true);
 
-        [$mentions, $newestNotification] = $this->feed(
+        [$notifications, $newestNotification] = $this->feed(
             $account,
             "{$instance}/api/v1/notifications",
             ['types[]' => 'mention', 'limit' => self::NOTIFICATIONS_PAGE_SIZE],
-            data_get($cursors, 'notifications'),
+            $place->notifications,
             $since,
         );
-        [$own, $newestStatus] = $this->feed(
+        [$statuses, $newestStatus] = $this->feed(
             $account,
             "{$instance}/api/v1/accounts/{$account->platform_user_id}/statuses",
             ['exclude_reblogs' => 'true', 'limit' => self::STATUSES_PAGE_SIZE],
-            data_get($cursors, 'statuses'),
+            $place->statuses,
             $since,
         );
 
-        $candidates = collect((array) data_get($cursors, 'backlog', []))
-            ->concat($mentions->map(fn (array $notification): array => (array) data_get($notification, 'status', []))
-                ->concat($own)
-                ->filter(fn (array $status): bool => filled(data_get($status, 'in_reply_to_id')) && data_get($status, 'visibility') !== 'direct')
-                ->map(fn (array $status): string => (string) data_get($status, 'id')))
-            ->unique()
-            ->values();
+        return new MastodonFeeds($notifications, $statuses, $newestNotification, $newestStatus);
+    }
 
+    /**
+     * The backlog first, then every public reply the feeds brought.
+     *
+     * @return Collection<int, string>
+     */
+    private function commentCandidates(MastodonCursor $place, MastodonFeeds $feeds): Collection
+    {
+        $replies = self::notifiedStatuses($feeds)
+            ->concat($feeds->statuses)
+            ->filter(fn (array $status): bool => self::isThreadReply($status))
+            ->map(fn (array $status): string => (string) data_get($status, 'id'));
+
+        return collect($place->backlog)->concat($replies)->unique()->values();
+    }
+
+    /**
+     * Reads the thread of each candidate the channel started, two context
+     * calls each (the reply's, for its root, then the root's, for the whole
+     * thread), until the call budget, a limit or a failure stops the poll.
+     *
+     * @param  Collection<int, string>  $candidates
+     */
+    private function readCommentThreads(SocialAccount $account, Collection $candidates, FailedReads $failures): MastodonRead
+    {
         $messages = [];
         $handled = [];
-        $attempts = (array) data_get($cursors, 'attempts', []);
-        $contextCalls = 0;
-        $retryAt = null;
-        $stoppedAt = null;
+        $calls = 0;
 
         foreach ($candidates as $index => $id) {
             if (Arr::exists($handled, $id)) {
                 continue;
             }
 
-            if ($contextCalls >= self::MAX_CONTEXT_CALLS) {
-                $stoppedAt = $index;
-
-                break;
+            if ($calls >= self::MAX_CONTEXT_CALLS) {
+                return new MastodonRead(array_values($messages), self::backlog($candidates, $index, $handled));
             }
 
             try {
-                $contextCalls++;
-                $root = data_get($this->context($account, $instance, $id), 'ancestors.0');
+                $calls++;
+                $root = $this->channelRoot($account, $id, $handled);
 
-                if (! is_array($root) || (string) data_get($root, 'account.id') !== $account->platform_user_id || Arr::exists($handled, (string) data_get($root, 'id'))) {
+                if (blank($root)) {
                     $handled[$id] = true;
 
                     continue;
                 }
 
-                $rootId = (string) data_get($root, 'id');
-
-                if ($contextCalls >= self::MAX_CONTEXT_CALLS) {
-                    $stoppedAt = $index;
-
-                    break;
+                if ($calls >= self::MAX_CONTEXT_CALLS) {
+                    return new MastodonRead(array_values($messages), self::backlog($candidates, $index, $handled));
                 }
 
-                $contextCalls++;
-                $descendants = (array) data_get($this->context($account, $instance, $rootId), 'descendants', []);
-            } catch (MastodonPublishException $exception) {
-                if (in_array($exception->platformErrorCode, self::GONE_STATUSES, true) || (! $exception->isLimit() && self::failedTooOften($attempts, $id, $exception))) {
+                $calls++;
+                $descendants = (array) data_get($this->context($account, $account->mastodon_instance, (string) data_get($root, 'id')), 'descendants', []);
+            } catch (MastodonPublishException|ConnectionException $exception) {
+                if ($this->dropsAfter($exception, $id, $failures)) {
                     $handled[$id] = true;
 
                     continue;
                 }
 
-                $retryAt = self::retryAfter($exception);
-                $stoppedAt = $index;
-
-                break;
-            } catch (ConnectionException $exception) {
-                if (self::failedTooOften($attempts, $id, $exception)) {
-                    $handled[$id] = true;
-
-                    continue;
-                }
-
-                $retryAt = now()->addMinutes(self::TRANSIENT_RETRY_MINUTES);
-                $stoppedAt = $index;
-
-                break;
+                return new MastodonRead(array_values($messages), self::backlog($candidates, $index, $handled), self::stopsUntil($exception));
             }
 
-            unset($attempts[$id]);
+            $failures->forget($id);
             $handled[$id] = true;
-            $handled[$rootId] = true;
-            $subject = $this->subject($root);
+            $handled[(string) data_get($root, 'id')] = true;
 
             foreach ($descendants as $descendant) {
                 $handled[(string) data_get($descendant, 'id')] = true;
+            }
 
-                if (data_get($descendant, 'visibility') !== 'direct') {
-                    $messages[(string) data_get($descendant, 'id')] = $this->toMessage($account, $descendant, $subject, $rootId);
-                }
+            foreach ($this->threadMessages($account, $root, $descendants) as $statusId => $message) {
+                $messages[$statusId] = $message;
             }
         }
 
-        $backlog = self::backlog($candidates, $stoppedAt, $handled);
+        return new MastodonRead(array_values($messages));
+    }
 
-        return new PollResult(
-            messages: array_values($messages),
-            cursor: self::feedCursor([
-                'notifications' => $newestNotification ?? data_get($cursors, 'notifications'),
-                'statuses' => $newestStatus ?? data_get($cursors, 'statuses'),
-                'backlog' => $backlog,
-            ], $attempts),
-            retryAt: $retryAt,
-        );
+    /**
+     * The root of the reply's thread, when the channel started it and no
+     * reply read before already brought that thread.
+     *
+     * @param  array<string, true>  $handled
+     * @return array<string, mixed>|null
+     */
+    private function channelRoot(SocialAccount $account, string $replyId, array $handled): ?array
+    {
+        $root = data_get($this->context($account, $account->mastodon_instance, $replyId), 'ancestors.0');
+
+        if (! is_array($root) || (string) data_get($root, 'account.id') !== $account->platform_user_id) {
+            return null;
+        }
+
+        if (Arr::exists($handled, (string) data_get($root, 'id'))) {
+            return null;
+        }
+
+        return $root;
+    }
+
+    /**
+     * @param  array<string, mixed>  $root
+     * @param  array<int, array<string, mixed>>  $descendants
+     * @return array<string, IncomingMessage>
+     */
+    private function threadMessages(SocialAccount $account, array $root, array $descendants): array
+    {
+        $subject = $this->subject($root);
+
+        return collect($descendants)
+            ->reject(fn (array $status): bool => data_get($status, 'visibility') === 'direct')
+            ->mapWithKeys(fn (array $status): array => [(string) data_get($status, 'id') => $this->toMessage($account, $status, $subject, (string) data_get($root, 'id'))])
+            ->all();
     }
 
     /**
@@ -227,56 +260,62 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
      * @see https://docs.joinmastodon.org/methods/notifications/
      * @see https://docs.joinmastodon.org/entities/Status/#visibility
      */
-    private function pollMentions(SocialAccount $account, ?string $cursor, CarbonImmutable $since): PollResult
+    private function pollMentions(SocialAccount $account, MastodonCursor $place, CarbonImmutable $since): PollResult
     {
-        $instance = $account->mastodon_instance;
-        $cursors = (array) json_decode((string) $cursor, true);
+        $feeds = $this->readFeeds($account, $place, $since);
+        $mentions = $this->notifiedMentions($account, $feeds);
+        $ownReplies = $feeds->statuses->filter(fn (array $status): bool => self::isThreadReply($status))->values();
+        $stored = $this->storedMentionParents($account, $mentions->concat($ownReplies)->map(fn (array $status): string => (string) data_get($status, 'in_reply_to_id'))->filter()->values());
+        $failures = new FailedReads(self::MAX_ATTEMPTS, $place->attempts);
+        $read = $this->readMentions($account, $place, $mentions, $stored, $failures);
+        $answers = $this->mentionAnswers($ownReplies, $stored, $read->messages);
 
-        [$notifications, $newestNotification] = $this->feed(
-            $account,
-            "{$instance}/api/v1/notifications",
-            ['types[]' => 'mention', 'limit' => self::NOTIFICATIONS_PAGE_SIZE],
-            data_get($cursors, 'notifications'),
-            $since,
-        );
-        [$own, $newestStatus] = $this->feed(
-            $account,
-            "{$instance}/api/v1/accounts/{$account->platform_user_id}/statuses",
-            ['exclude_reblogs' => 'true', 'limit' => self::STATUSES_PAGE_SIZE],
-            data_get($cursors, 'statuses'),
-            $since,
-        );
+        return new PollResult([...$read->messages, ...$answers], $place->nextFeed($feeds, $read->backlog, $failures), $read->retryAt);
+    }
 
-        $statuses = $notifications
-            ->map(fn (array $notification): array => (array) data_get($notification, 'status', []))
-            ->filter(fn (array $status): bool => filled(data_get($status, 'id'))
-                && data_get($status, 'visibility') !== 'direct'
-                && (string) data_get($status, 'account.id') !== $account->platform_user_id)
+    /**
+     * The statuses of the mention notifications others wrote, once each.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function notifiedMentions(SocialAccount $account, MastodonFeeds $feeds): Collection
+    {
+        return self::notifiedStatuses($feeds)
+            ->filter(fn (array $status): bool => filled(data_get($status, 'id')) && self::isMentionOf($account, $status))
             ->unique(fn (array $status): string => (string) data_get($status, 'id'))
             ->values();
-        $own = $own->filter(fn (array $status): bool => filled(data_get($status, 'in_reply_to_id')) && data_get($status, 'visibility') !== 'direct')->values();
-        $stored = $this->storedMentionParents($account, $statuses->concat($own)->map(fn (array $status): string => (string) data_get($status, 'in_reply_to_id'))->filter()->values());
+    }
 
+    /**
+     * Reads the backlog, then the new mentions, until the call budget, a
+     * limit or a failure; what is left goes back to the backlog.
+     *
+     * @param  Collection<int, array<string, mixed>>  $mentions
+     * @param  array<string, string>  $stored
+     */
+    private function readMentions(SocialAccount $account, MastodonCursor $place, Collection $mentions, array $stored, FailedReads $failures): MastodonRead
+    {
+        $mentionIds = $mentions->map(fn (array $status): string => (string) data_get($status, 'id'));
+        $fetched = $mentions->keyBy(fn (array $status): string => (string) data_get($status, 'id'));
+        $queue = collect($place->backlog)
+            ->reject(fn (string $id): bool => $mentionIds->containsStrict($id))
+            ->concat($mentionIds)
+            ->values();
         $messages = [];
+        $backlog = [];
         $calls = 0;
         $retryAt = null;
-        $backlog = [];
-        $attempts = (array) data_get($cursors, 'attempts', []);
-        $queue = collect((array) data_get($cursors, 'backlog', []))
-            ->reject(fn (mixed $id): bool => $statuses->contains(fn (array $status): bool => (string) data_get($status, 'id') === (string) $id))
-            ->map(fn (mixed $id): string => (string) $id)
-            ->concat($statuses)
-            ->values();
 
-        foreach ($queue as $index => $item) {
+        foreach ($queue as $id) {
             if (filled($retryAt) || $calls >= self::MAX_CONTEXT_CALLS) {
-                $backlog[] = is_array($item) ? (string) data_get($item, 'id') : $item;
+                $backlog[] = $id;
 
                 continue;
             }
 
             try {
-                $status = is_array($item) ? $item : $this->status($account, $instance, $item, $calls);
+                $fromFeed = $fetched->has($id);
+                $status = $fetched->get($id) ?? $this->status($account, $id, $calls);
 
                 if ($status === null) {
                     continue;
@@ -284,7 +323,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
 
                 $parentId = (string) data_get($status, 'in_reply_to_id');
 
-                if (! is_array($item) && filled($parentId) && ! Arr::exists($stored, $parentId)) {
+                if (! $fromFeed && filled($parentId) && ! Arr::exists($stored, $parentId)) {
                     $stored += $this->storedMentionParents($account, collect([$parentId]));
                 }
 
@@ -294,63 +333,61 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
                     }
 
                     if ($calls >= self::MAX_CONTEXT_CALLS) {
-                        $backlog[] = (string) data_get($status, 'id');
+                        $backlog[] = $id;
 
                         continue;
                     }
 
-                    if ($this->isOnOwnThread($account, $instance, (string) data_get($status, 'id'), $calls)) {
+                    if ($this->isOnOwnThread($account, $id, $calls)) {
                         continue;
                     }
 
                     $parentId = '';
                 }
-            } catch (MastodonPublishException $exception) {
-                if (! $exception->isLimit() && self::failedTooOften($attempts, is_array($item) ? (string) data_get($item, 'id') : $item, $exception)) {
+            } catch (MastodonPublishException|ConnectionException $exception) {
+                if ($this->dropsAfter($exception, $id, $failures)) {
                     continue;
                 }
 
-                $retryAt = self::retryAfter($exception);
-                $backlog[] = is_array($item) ? (string) data_get($item, 'id') : $item;
-
-                continue;
-            } catch (ConnectionException $exception) {
-                if (self::failedTooOften($attempts, is_array($item) ? (string) data_get($item, 'id') : $item, $exception)) {
-                    continue;
-                }
-
-                $retryAt = now()->addMinutes(self::TRANSIENT_RETRY_MINUTES);
-                $backlog[] = is_array($item) ? (string) data_get($item, 'id') : $item;
+                $retryAt = self::stopsUntil($exception);
+                $backlog[] = $id;
 
                 continue;
             }
 
-            if (data_get($status, 'visibility') !== 'direct' && (string) data_get($status, 'account.id') !== $account->platform_user_id) {
-                $messages[] = $this->mentionToMessage($status, $parentId === '' ? null : $parentId, MessageDirection::Inbound);
+            if (self::isMentionOf($account, $status)) {
+                $messages[] = $this->mentionToMessage($status, filled($parentId) ? $parentId : null, MessageDirection::Inbound);
             }
         }
 
-        $mentionsRead = collect($messages)->map(fn (IncomingMessage $message): string => $message->platformMessageId)->all();
+        return new MastodonRead($messages, collect($backlog)->unique()->take(self::MAX_BACKLOG)->values()->all(), $retryAt);
+    }
 
-        foreach ($own as $status) {
-            $parentId = (string) data_get($status, 'in_reply_to_id');
+    /**
+     * The channel's own replies to a stored mention or to one this poll read.
+     *
+     * @param  Collection<int, array<string, mixed>>  $ownReplies
+     * @param  array<string, string>  $stored
+     * @param  list<IncomingMessage>  $mentionsRead
+     * @return list<IncomingMessage>
+     */
+    private function mentionAnswers(Collection $ownReplies, array $stored, array $mentionsRead): array
+    {
+        $readIds = collect($mentionsRead)->map(fn (IncomingMessage $message): string => $message->platformMessageId);
 
-            if (data_get($stored, $parentId) === ConversationKind::Mention->value || in_array($parentId, $mentionsRead, true)) {
-                $messages[] = $this->mentionToMessage($status, $parentId, MessageDirection::Outbound);
-            }
-        }
+        return $ownReplies
+            ->filter(function (array $status) use ($stored, $readIds): bool {
+                $parentId = (string) data_get($status, 'in_reply_to_id');
 
-        $backlog = array_slice(array_values(array_unique($backlog)), 0, self::MAX_BACKLOG);
+                if (data_get($stored, $parentId) === ConversationKind::Mention->value) {
+                    return true;
+                }
 
-        return new PollResult(
-            messages: $messages,
-            cursor: self::feedCursor([
-                'notifications' => $newestNotification ?? data_get($cursors, 'notifications'),
-                'statuses' => $newestStatus ?? data_get($cursors, 'statuses'),
-                'backlog' => $backlog,
-            ], $attempts),
-            retryAt: $retryAt,
-        );
+                return $readIds->containsStrict($parentId);
+            })
+            ->map(fn (array $status): IncomingMessage => $this->mentionToMessage($status, (string) data_get($status, 'in_reply_to_id'), MessageDirection::Outbound))
+            ->values()
+            ->all();
     }
 
     /**
@@ -358,14 +395,14 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
      *
      * @return array<string, mixed>|null
      */
-    private function status(SocialAccount $account, string $instance, string $statusId, int &$calls): ?array
+    private function status(SocialAccount $account, string $statusId, int &$calls): ?array
     {
         $calls++;
 
         try {
-            return (array) $this->get($account, "{$instance}/api/v1/statuses/{$statusId}", []);
+            return (array) $this->get($account, "{$account->mastodon_instance}/api/v1/statuses/{$statusId}", []);
         } catch (MastodonPublishException $exception) {
-            if (in_array($exception->platformErrorCode, self::GONE_STATUSES, true)) {
+            if (self::isGone($exception)) {
                 return null;
             }
 
@@ -377,14 +414,14 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
      * Whether the status sits in a thread the channel started. A status that
      * is gone counts as handled.
      */
-    private function isOnOwnThread(SocialAccount $account, string $instance, string $statusId, int &$calls): bool
+    private function isOnOwnThread(SocialAccount $account, string $statusId, int &$calls): bool
     {
         $calls++;
 
         try {
-            $root = data_get($this->context($account, $instance, $statusId), 'ancestors.0');
+            $root = data_get($this->context($account, $account->mastodon_instance, $statusId), 'ancestors.0');
         } catch (MastodonPublishException $exception) {
-            if (in_array($exception->platformErrorCode, self::GONE_STATUSES, true)) {
+            if (self::isGone($exception)) {
                 return true;
             }
 
@@ -488,20 +525,30 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
      * resumes where it stopped. A conversation with several people is never
      * read.
      */
-    private function pollDirectMessages(SocialAccount $account, ?string $cursor, CarbonImmutable $since): PollResult
+    private function pollDirectMessages(SocialAccount $account, MastodonCursor $place, CarbonImmutable $since): PollResult
     {
-        $instance = $account->mastodon_instance;
-        $place = json_decode((string) $cursor, true);
-        $watermark = is_array($place) ? data_get($place, 'watermark') : $cursor;
-        $attempts = is_array($place) ? (array) data_get($place, 'attempts', []) : [];
-        $stopAt = NetworkTime::parse($watermark) ?? $since;
+        $stopAt = NetworkTime::parse($place->watermark) ?? $since;
+        $failures = new FailedReads(self::MAX_ATTEMPTS, $place->attempts);
+        $read = $this->readConversations($account, $this->freshConversations($account, $stopAt), $stopAt, $failures);
+        $watermark = $read->newest?->toIso8601String() ?? $place->watermark;
+
+        return new PollResult($read->messages, $place->nextDirectMessages($watermark, $failures), $read->retryAt);
+    }
+
+    /**
+     * The 1:1 conversations with a status newer than the watermark, oldest
+     * first, as many as one poll reads.
+     *
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function freshConversations(SocialAccount $account, CarbonImmutable $stopAt): Collection
+    {
         $conversations = collect();
         $maxId = null;
 
         for ($page = 0; $page < self::MAX_PAGES; $page++) {
-            $listed = collect((array) $this->get($account, "{$instance}/api/v1/conversations", ['limit' => self::CONVERSATIONS_PAGE_SIZE, 'max_id' => $maxId]));
-            $fresh = $listed->filter(fn (array $conversation): bool => filled(data_get($conversation, 'last_status.created_at'))
-                && CarbonImmutable::parse((string) data_get($conversation, 'last_status.created_at'))->gt($stopAt));
+            $listed = collect((array) $this->get($account, "{$account->mastodon_instance}/api/v1/conversations", ['limit' => self::CONVERSATIONS_PAGE_SIZE, 'max_id' => $maxId]));
+            $fresh = $listed->filter(fn (array $conversation): bool => self::lastStatusAt($conversation)?->gt($stopAt) ?? false);
             $conversations = $conversations->concat($fresh);
             $maxId = (string) data_get($listed->last(), 'last_status.id');
 
@@ -510,107 +557,118 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             }
         }
 
+        return $conversations
+            ->filter(fn (array $conversation): bool => collect((array) data_get($conversation, 'accounts', []))->containsOneItem())
+            ->sortBy(fn (array $conversation): float => (float) self::lastStatusAt($conversation)?->format('U.u'))
+            ->take(self::MAX_CONTEXT_CALLS)
+            ->values();
+    }
+
+    /**
+     * @param  Collection<int, array<string, mixed>>  $conversations
+     */
+    private function readConversations(SocialAccount $account, Collection $conversations, CarbonImmutable $stopAt, FailedReads $failures): MastodonRead
+    {
         $messages = [];
         $newest = null;
-        $retryAt = null;
 
-        $pending = $conversations
-            ->filter(fn (array $conversation): bool => count((array) data_get($conversation, 'accounts', [])) === 1)
-            ->sortBy(fn (array $conversation): float => (float) CarbonImmutable::parse((string) data_get($conversation, 'last_status.created_at'))->format('U.u'))
-            ->take(self::MAX_CONTEXT_CALLS);
-
-        foreach ($pending as $conversation) {
-            $last = (array) data_get($conversation, 'last_status');
-
+        foreach ($conversations as $conversation) {
             $conversationId = (string) data_get($conversation, 'id');
 
             try {
-                $context = $this->context($account, $instance, (string) data_get($last, 'id'));
-            } catch (MastodonPublishException $exception) {
-                if (in_array($exception->platformErrorCode, self::GONE_STATUSES, true)) {
-                    $newest = CarbonImmutable::parse((string) data_get($last, 'created_at'));
+                $context = $this->context($account, $account->mastodon_instance, (string) data_get($conversation, 'last_status.id'));
+            } catch (MastodonPublishException|ConnectionException $exception) {
+                if ($this->dropsAfter($exception, $conversationId, $failures)) {
+                    $newest = self::lastStatusAt($conversation);
 
                     continue;
                 }
 
-                if (! $exception->isLimit() && self::failedTooOften($attempts, $conversationId, $exception)) {
-                    $newest = CarbonImmutable::parse((string) data_get($last, 'created_at'));
-
-                    continue;
-                }
-
-                $retryAt = self::retryAfter($exception);
-
-                break;
-            } catch (ConnectionException $exception) {
-                if (self::failedTooOften($attempts, $conversationId, $exception)) {
-                    $newest = CarbonImmutable::parse((string) data_get($last, 'created_at'));
-
-                    continue;
-                }
-
-                $retryAt = now()->addMinutes(self::TRANSIENT_RETRY_MINUTES);
-
-                break;
+                return new MastodonRead(array_values($messages), retryAt: self::stopsUntil($exception), newest: $newest);
             }
 
-            unset($attempts[$conversationId]);
-
-            $participant = (array) data_get($conversation, 'accounts.0');
-            $people = collect([(string) $account->platform_user_id, (string) data_get($participant, 'id')])->sort()->values()->all();
-
-            foreach ([...(array) data_get($context, 'ancestors', []), $last, ...(array) data_get($context, 'descendants', [])] as $status) {
-                if (data_get($status, 'visibility') === 'direct'
-                    && self::peopleOf((array) $status) === $people
-                    && CarbonImmutable::parse((string) data_get($status, 'created_at'))->gt($stopAt)) {
-                    $messages[(string) data_get($status, 'id')] = $this->directStatus($account, (string) data_get($conversation, 'id'), $participant, (array) $status);
-                }
+            $failures->forget($conversationId);
+            foreach ($this->directMessagesIn($account, $conversation, $context, $stopAt) as $statusId => $message) {
+                $messages[$statusId] = $message;
             }
 
-            $newest = CarbonImmutable::parse((string) data_get($last, 'created_at'));
+            $newest = self::lastStatusAt($conversation);
         }
 
-        $watermark = $newest?->toIso8601String() ?? $watermark;
-
-        return new PollResult(
-            array_values($messages),
-            $attempts === [] ? $watermark : (string) json_encode(['watermark' => $watermark, 'attempts' => $attempts]),
-            $retryAt,
-        );
+        return new MastodonRead(array_values($messages), newest: $newest);
     }
 
     /**
-     * Counts one more failed read of an id; past MAX_ATTEMPTS the id is
-     * forgotten, reported once (redacted) and the caller drops it.
+     * The direct statuses of the conversation's thread between the channel
+     * and its one participant, newer than the watermark.
      *
-     * @param  array<string, int>  $attempts
+     * @param  array<string, mixed>  $conversation
+     * @param  array<string, mixed>  $context
+     * @return array<string, IncomingMessage>
      */
-    private static function failedTooOften(array &$attempts, string $id, Throwable $exception): bool
+    private function directMessagesIn(SocialAccount $account, array $conversation, array $context, CarbonImmutable $stopAt): array
     {
-        $attempts[$id] = (int) data_get($attempts, $id, 0) + 1;
+        $participant = (array) data_get($conversation, 'accounts.0');
+        $people = collect([(string) $account->platform_user_id, (string) data_get($participant, 'id')])->sort()->values()->all();
+        $thread = [...(array) data_get($context, 'ancestors', []), (array) data_get($conversation, 'last_status'), ...(array) data_get($context, 'descendants', [])];
 
-        if ($attempts[$id] < self::MAX_ATTEMPTS) {
+        return collect($thread)
+            ->filter(fn (array $status): bool => data_get($status, 'visibility') === 'direct'
+                && self::peopleOf($status) === $people
+                && CarbonImmutable::parse((string) data_get($status, 'created_at'))->gt($stopAt))
+            ->mapWithKeys(fn (array $status): array => [(string) data_get($status, 'id') => $this->directStatus($account, (string) data_get($conversation, 'id'), $participant, $status)])
+            ->all();
+    }
+
+    /** @param array<string, mixed> $conversation */
+    private static function lastStatusAt(array $conversation): ?CarbonImmutable
+    {
+        return NetworkTime::parse(data_get($conversation, 'last_status.created_at'));
+    }
+
+    /**
+     * Whether a read that failed is dropped instead of stopping the poll: a
+     * status that is gone at once, any other failure but a rate limit once it
+     * failed MAX_ATTEMPTS polls in a row.
+     */
+    private function dropsAfter(Throwable $exception, string $id, FailedReads $failures): bool
+    {
+        if ($exception instanceof MastodonPublishException && self::isGone($exception)) {
+            return true;
+        }
+
+        if ($exception instanceof MastodonPublishException && $exception->isLimit()) {
             return false;
         }
 
-        unset($attempts[$id]);
-        RedactedError::report($exception);
+        return $failures->givesUp($id, $exception);
+    }
 
-        return true;
+    private static function isGone(MastodonPublishException $exception): bool
+    {
+        return collect(self::GONE_STATUSES)->containsStrict($exception->platformErrorCode);
     }
 
     /**
-     * The feed cursor, carrying the failed-read counts of the ids still in
-     * its backlog.
+     * The statuses of the feeds' mention notifications.
      *
-     * @param  array{notifications: mixed, statuses: mixed, backlog: list<string>}  $cursor
-     * @param  array<string, int>  $attempts
+     * @return Collection<int, array<string, mixed>>
      */
-    private static function feedCursor(array $cursor, array $attempts): string
+    private static function notifiedStatuses(MastodonFeeds $feeds): Collection
     {
-        $attempts = array_intersect_key($attempts, array_flip($cursor['backlog']));
+        return $feeds->notifications->map(fn (array $notification): array => (array) data_get($notification, 'status', []));
+    }
 
-        return (string) json_encode($attempts === [] ? $cursor : [...$cursor, 'attempts' => $attempts]);
+    /** @param array<string, mixed> $status */
+    private static function isThreadReply(array $status): bool
+    {
+        return filled(data_get($status, 'in_reply_to_id')) && data_get($status, 'visibility') !== 'direct';
+    }
+
+    /** @param array<string, mixed> $status */
+    private static function isMentionOf(SocialAccount $account, array $status): bool
+    {
+        return data_get($status, 'visibility') !== 'direct' && (string) data_get($status, 'account.id') !== $account->platform_user_id;
     }
 
     /**
@@ -886,9 +944,9 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
         return trim(html_entity_decode(strip_tags($text), ENT_QUOTES | ENT_HTML5));
     }
 
-    private static function retryAfter(MastodonPublishException $exception): CarbonInterface
+    private static function stopsUntil(Throwable $exception): CarbonInterface
     {
-        if (! $exception->isLimit()) {
+        if (! $exception instanceof MastodonPublishException || ! $exception->isLimit()) {
             return now()->addMinutes(self::TRANSIENT_RETRY_MINUTES);
         }
 
