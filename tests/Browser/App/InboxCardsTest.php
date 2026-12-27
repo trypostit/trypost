@@ -428,3 +428,17 @@ test('editing the post from its details in the inbox opens the composer', functi
     waitForPath($page, route('app.posts.edit', $post, absolute: false));
     $page->assertNoJavaScriptErrors();
 });
+
+test('resolving the last open comment of the open post turns its card in the list into a check', function () {
+    $card = "@inbox-post-card-{$this->conversation->id}";
+
+    $page = visit(route('app.inbox.conversations.show', $this->conversation))->resize(1280, 900);
+
+    waitFor($page, $card);
+    $page->assertMissing("[data-testid=\"inbox-post-card-{$this->conversation->id}\"] [data-testid=\"inbox-post-card-answered\"]");
+    waitForState($page, '@inbox-resolve', inViewport());
+    $page->click('@inbox-resolve');
+
+    waitFor($page, "{$card} @inbox-post-card-answered");
+    $page->assertNoJavaScriptErrors();
+});
