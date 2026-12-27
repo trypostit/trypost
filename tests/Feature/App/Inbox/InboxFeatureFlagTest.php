@@ -5,10 +5,12 @@ declare(strict_types=1);
 use App\Features\Inbox;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
+use App\Models\SocialAccount;
 use Illuminate\Routing\Route as RoutingRoute;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
+use Inertia\Testing\AssertableInertia;
 use Laravel\Pennant\Feature;
 use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 
@@ -87,3 +89,33 @@ test('every inbox, saved reply and x inbox route asks for the flag', function ()
     expect($routes)->not->toBeEmpty()
         ->and($ungated->values()->all())->toBe([]);
 });
+
+test('an account without the inbox flag sees no inbox in the menu or on its channels', function () {
+    Feature::define('inbox', false);
+
+    $this->actingAs($this->user)->get(route('app.workspace.channels'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->missing('inbox')
+            ->where('channels.0.has_inbox', false));
+});
+
+test('an account with the inbox flag sees the inbox in the menu and on its channels', function () {
+    $this->actingAs($this->user)->get(route('app.workspace.channels'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->has('inbox')
+            ->where('channels.0.has_inbox', true));
+});
+
+test('an x channel offers the inbox switch only with the inbox flag', function (bool $active) {
+    config()->set(['trypost.self_hosted' => false, 'trypost.wallet.enabled' => true]);
+    subscribeAccount($this->workspace->account);
+    $x = SocialAccount::factory()->x()->create(['workspace_id' => $this->workspace->id]);
+    Feature::define('inbox', $active);
+
+    $this->actingAs($this->user)->get(route('app.channels.settings', $x))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('channel.x_inbox_available', $active));
+})->with([
+    'with the flag' => [true],
+    'without the flag' => [false],
+]);

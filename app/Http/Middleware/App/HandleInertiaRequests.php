@@ -17,6 +17,7 @@ use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
 use App\Enums\User\Locale;
 use App\Enums\User\ReferralSource;
+use App\Features\Inbox;
 use App\Http\Resources\App\HandleInertiaRequests\AuthAccountResource;
 use App\Http\Resources\App\HandleInertiaRequests\AuthPlanResource;
 use App\Http\Resources\App\HandleInertiaRequests\AuthUserResource;
@@ -37,6 +38,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Middleware;
+use Laravel\Pennant\Feature;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -85,9 +87,7 @@ class HandleInertiaRequests extends Middleware
             'tracking' => Inertia::always(! $impersonating && ! $request->routeIs('admin.*')),
             'usage' => fn (): ?array => $account && ! $isSelfHosted ? $account->usage() : null,
             'features' => fn (): ?array => $account && ! $isSelfHosted ? $account->featureLimits() : null,
-            ...($user?->currentWorkspace && SocialPlatform::inboxModuleEnabled() ? [
-                'inbox' => fn (): array => CountOpenInboxMessages::execute($user->currentWorkspace),
-            ] : []),
+            ...$this->inboxProps($user),
             'walletStatus' => fn (): ?array => ShowWalletStatus::forPage($user),
             ...($user ? BuildChangelogProps::execute($user) : []),
             'flash' => Inertia::always(fn (): array => $request->session()->get('flash', [])),
@@ -186,6 +186,31 @@ class HandleInertiaRequests extends Middleware
             'xLinkTlds' => fn (): array => LinkTlds::all(),
             'xPublishPrices' => fn (): array => XPublishPricesResource::make(null)->resolve(),
         ];
+    }
+
+    /**
+     * @return array<string, callable(): array<array-key, mixed>>
+     */
+    private function inboxProps(?User $user): array
+    {
+        if (! $this->sharesInbox($user)) {
+            return [];
+        }
+
+        return ['inbox' => fn (): array => CountOpenInboxMessages::execute($user->currentWorkspace)];
+    }
+
+    private function sharesInbox(?User $user): bool
+    {
+        if (blank($user?->currentWorkspace)) {
+            return false;
+        }
+
+        if (! SocialPlatform::inboxModuleEnabled()) {
+            return false;
+        }
+
+        return Feature::active(Inbox::class);
     }
 
     /**

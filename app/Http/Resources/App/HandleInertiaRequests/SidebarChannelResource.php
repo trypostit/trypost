@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Http\Resources\App\HandleInertiaRequests;
 
 use App\Enums\Post\Status as PostStatus;
+use App\Features\Inbox;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
 use App\Support\Timezone;
 use Illuminate\Database\Eloquent\Builder;
+use Laravel\Pennant\Feature;
 
 class SidebarChannelResource
 {
@@ -35,7 +37,7 @@ class SidebarChannelResource
                 'status' => $account->status?->value,
                 'timezone' => Timezone::normalize($account->timezone),
                 'scheduled_posts_count' => (int) $account->scheduled_posts_count,
-                'has_inbox' => $account->platform->inboxEnabled(),
+                'has_inbox' => $account->platform->inboxEnabled() && Feature::active(Inbox::class),
             ])
             ->values()
             ->all();
