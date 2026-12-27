@@ -273,3 +273,30 @@ test('a reply sent through the sending copy keeps the social timeout while the d
 
     expect($timeouts->all())->toBe([120, 7]);
 });
+
+test('poll follows the publications pages and reads at most the 100 newest posts', function () {
+    $page = 0;
+    Http::fake([
+        "{$this->graph}/page-1/published_posts*" => function () use (&$page) {
+            $page++;
+
+            return Http::response([
+                'data' => collect(range(1, 60))->map(fn (int $index): array => [
+                    'id' => "page-1_p{$page}-{$index}",
+                    'created_time' => now()->subMinutes(($page * 100) + $index)->toIso8601String(),
+                ])->all(),
+                'paging' => ['cursors' => ['after' => "posts-{$page}"], 'next' => "https://graph.example/posts-{$page}"],
+            ]);
+        },
+        "{$this->graph}/*/comments*" => Http::response(['data' => []]),
+    ]);
+
+    $this->driver->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable());
+
+    $commentReads = Http::recorded(fn (Request $request): bool => str_contains($request->url(), '/comments'));
+    expect($page)->toBe(2)
+        ->and($commentReads)->toHaveCount(100)
+        ->and($commentReads->first()[0]->url())->toContain('page-1_p1-1/comments')
+        ->and($commentReads->last()[0]->url())->toContain('page-1_p2-40/comments');
+    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), 'published_posts') && data_get($request->data(), 'after') === 'posts-1');
+});

@@ -53,6 +53,24 @@ test('a facebook poll that spends its budget keeps what it read and resumes afte
         ->and($second->partial)->toBeFalse();
 });
 
+test('a stopped facebook scan whose last post is no longer listed starts again from the newest', function () {
+    $graph = config('trypost.platforms.facebook.graph_api');
+    $account = SocialAccount::factory()->facebook()->withInboxScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
+    Http::fake([
+        "{$graph}/page-1/published_posts*" => Http::response(['data' => [
+            ['id' => 'page-1_post-2', 'message' => 'Newer', 'created_time' => now()->subDay()->toIso8601String()],
+            ['id' => 'page-1_post-1', 'message' => 'Older', 'created_time' => now()->subDays(2)->toIso8601String()],
+        ]]),
+        "{$graph}/page-1_post-2/comments*" => Http::response(['data' => [['id' => 'c2', 'message' => 'Hi', 'from' => ['id' => 'fan'], 'created_time' => now()->subHour()->toIso8601String()]]]),
+        "{$graph}/page-1_post-1/comments*" => Http::response(['data' => [['id' => 'c1', 'message' => 'Yo', 'from' => ['id' => 'fan'], 'created_time' => now()->subHours(2)->toIso8601String()]]]),
+    ]);
+
+    $result = app(FacebookInboxDriver::class)->poll($account, ConversationKind::Comment, (string) json_encode(['resume_after' => 'page-1_deleted']), now()->subDays(30)->toImmutable());
+
+    expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['c2', 'c1'])
+        ->and($result->partial)->toBeFalse();
+});
+
 test('a meta direct message poll that spends its budget resumes at the next conversation page', function () {
     $graph = config('trypost.platforms.facebook.graph_api');
     $account = SocialAccount::factory()->facebook()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
