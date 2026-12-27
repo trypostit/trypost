@@ -90,7 +90,7 @@ enum Platform: string
 
     public static function hasInboxNetworks(): bool
     {
-        return filled(self::inboxNetworkValues());
+        return filled(self::inboxNetworks());
     }
 
     public function isInboxEnabled(): bool
@@ -116,18 +116,21 @@ enum Platform: string
     /** @return list<string> */
     public static function inboxNetworkValues(): array
     {
-        return collect(self::cases())
-            ->filter(fn (self $platform): bool => $platform->isInboxEnabled())
-            ->map(fn (self $platform): string => $platform->value)
-            ->values()
-            ->all();
+        return collect(self::inboxNetworks())->map(fn (self $platform): string => $platform->value)->all();
+    }
+
+    /** @return list<self> */
+    public static function inboxNetworks(): array
+    {
+        return collect(self::cases())->filter(fn (self $platform): bool => $platform->isInboxEnabled())->values()->all();
     }
 
     /** @return list<string> */
     public static function inboxNetworkValuesFor(ConversationKind $kind): array
     {
-        return collect(self::inboxNetworkValues())
-            ->filter(fn (string $value): bool => self::from($value)->isInboxKindEnabled($kind))
+        return collect(self::inboxNetworks())
+            ->filter(fn (self $platform): bool => $platform->isInboxKindEnabled($kind))
+            ->map(fn (self $platform): string => $platform->value)
             ->values()
             ->all();
     }

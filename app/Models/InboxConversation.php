@@ -55,21 +55,51 @@ class InboxConversation extends Model implements HoldsInboxMedia
         ];
     }
 
-    /**
-     * Every message the person wrote is resolved; null until
-     * `withExists('unresolvedInboundMessages')` loaded the check.
-     */
-    public function isResolved(): ?bool
+    protected function platformConversationId(): Attribute
     {
-        if (! Arr::has($this->getAttributes(), 'unresolved_inbound_messages_exists')) {
-            return null;
-        }
+        return Attribute::make(set: fn (string $platformId): array => [
+            'platform_conversation_id' => $platformId,
+            'platform_conversation_hash' => PlatformIdHash::of($platformId),
+        ]);
+    }
 
-        if ($this->unresolved_inbound_messages_exists) {
-            return false;
-        }
+    public function workspace(): BelongsTo
+    {
+        return $this->belongsTo(Workspace::class);
+    }
 
-        return $this->inbound_count > 0;
+    public function socialAccount(): BelongsTo
+    {
+        return $this->belongsTo(SocialAccount::class);
+    }
+
+    public function analyticsPublication(): BelongsTo
+    {
+        return $this->belongsTo(AnalyticsPublication::class);
+    }
+
+    /** @return BelongsTo<Post, $this> */
+    public function post(): BelongsTo
+    {
+        return $this->belongsTo(Post::class);
+    }
+
+    public function messages(): HasMany
+    {
+        return $this->hasMany(InboxMessage::class);
+    }
+
+    public function unresolvedInboundMessages(): HasMany
+    {
+        return $this->messages()
+            ->where('direction', MessageDirection::Inbound)
+            ->whereNull('resolved_at')
+            ->whereNull('removed_at');
+    }
+
+    public function latestMessage(): HasOne
+    {
+        return $this->hasOne(InboxMessage::class)->orderByDesc('platform_created_at')->orderByDesc('id')->limit(1);
     }
 
     /**
@@ -78,30 +108,6 @@ class InboxConversation extends Model implements HoldsInboxMedia
     public function scopeWithCardPost(Builder $query): void
     {
         $query->with(self::cardPostRelations());
-    }
-
-    public function loadCardPost(): static
-    {
-        return $this->loadMissing(self::cardPostRelations());
-    }
-
-    /**
-     * @return array<int|string, string|Closure(BelongsTo<Post, self>): void>
-     */
-    private static function cardPostRelations(): array
-    {
-        return [
-            'post' => fn (BelongsTo $post) => $post->select(['id', 'origin', 'user_id', 'created_at', 'media', 'content', 'platform_url', 'published_at']),
-            'post.user:id,name',
-        ];
-    }
-
-    protected function platformConversationId(): Attribute
-    {
-        return Attribute::make(set: fn (string $platformId): array => [
-            'platform_conversation_id' => $platformId,
-            'platform_conversation_hash' => PlatformIdHash::of($platformId),
-        ]);
     }
 
     /**
@@ -132,25 +138,77 @@ class InboxConversation extends Model implements HoldsInboxMedia
         $query->where('kind', $kind)->whereNotNull($kind->subjectColumn());
     }
 
-    public function workspace(): BelongsTo
+    /**
+     * @param  Builder<self>  $query
+     */
+    public function scopeVisibleIn(Builder $query, Workspace $workspace): Builder
     {
-        return $this->belongsTo(Workspace::class);
+        return $query->where(fn (Builder $tabs) => collect(InboxTab::cases())->each(
+            fn (InboxTab $tab) => $tabs->orWhere(fn (Builder $visible) => $visible->visibleInTab($workspace, $tab)),
+        ));
     }
 
-    public function socialAccount(): BelongsTo
+    /**
+     * Conversations of one inbox tab; mentions and direct messages also need
+     * their network's mentions or messages turned on.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeVisibleInTab(Builder $query, Workspace $workspace, InboxTab $tab): Builder
     {
-        return $this->belongsTo(SocialAccount::class);
+        $platforms = collect(Platform::inboxNetworks())->filter(fn (Platform $platform): bool => $tab->isSyncedOn($platform))->values()->all();
+
+        return $query
+            ->where('workspace_id', $workspace->id)
+            ->whereIn('kind', $tab->kindValues())
+            ->whereHas('socialAccount', fn (Builder $accounts) => $accounts->whereIn('platform', $platforms));
     }
 
-    public function analyticsPublication(): BelongsTo
+    public function loadCardPost(): static
     {
-        return $this->belongsTo(AnalyticsPublication::class);
+        return $this->loadMissing(self::cardPostRelations());
     }
 
-    /** @return BelongsTo<Post, $this> */
-    public function post(): BelongsTo
+    /**
+     * @return array<int|string, string|Closure(BelongsTo<Post, self>): void>
+     */
+    private static function cardPostRelations(): array
     {
-        return $this->belongsTo(Post::class);
+        return [
+            'post' => fn (BelongsTo $post) => $post->select(['id', 'origin', 'user_id', 'created_at', 'media', 'content', 'platform_url', 'published_at']),
+            'post.user:id,name',
+        ];
+    }
+
+    /**
+     * Every message the person wrote is resolved; null until
+     * `withExists('unresolvedInboundMessages')` loaded the check.
+     */
+    public function isResolved(): ?bool
+    {
+        if (! Arr::has($this->getAttributes(), 'unresolved_inbound_messages_exists')) {
+            return null;
+        }
+
+        if ($this->unresolved_inbound_messages_exists) {
+            return false;
+        }
+
+        return $this->inbound_count > 0;
+    }
+
+    /**
+     * A direct message conversation: its messages have no parent and no root,
+     * and an answer covers every earlier message of the conversation.
+     */
+    public function isDirectMessage(): bool
+    {
+        return $this->kind === ConversationKind::DirectMessage;
+    }
+
+    public function isVisible(): bool
+    {
+        return (bool) $this->socialAccount?->platform->isInboxKindEnabled($this->kind);
     }
 
     /**
@@ -180,66 +238,6 @@ class InboxConversation extends Model implements HoldsInboxMedia
         }
 
         return $this->post()->first();
-    }
-
-    public function messages(): HasMany
-    {
-        return $this->hasMany(InboxMessage::class);
-    }
-
-    public function unresolvedInboundMessages(): HasMany
-    {
-        return $this->messages()
-            ->where('direction', MessageDirection::Inbound)
-            ->whereNull('resolved_at')
-            ->whereNull('removed_at');
-    }
-
-    public function latestMessage(): HasOne
-    {
-        return $this->hasOne(InboxMessage::class)->orderByDesc('platform_created_at')->orderByDesc('id')->limit(1);
-    }
-
-    /**
-     * A direct message conversation: its messages have no parent and no root,
-     * and an answer covers every earlier message of the conversation.
-     */
-    public function isDirectMessage(): bool
-    {
-        return $this->kind === ConversationKind::DirectMessage;
-    }
-
-    /**
-     * Conversations of every tab, each under its own tab's rule.
-     *
-     * @param  Builder<self>  $query
-     */
-    public function scopeVisibleIn(Builder $query, Workspace $workspace): Builder
-    {
-        return $query->where(fn (Builder $tabs) => collect(InboxTab::cases())->each(
-            fn (InboxTab $tab) => $tabs->orWhere(fn (Builder $visible) => $visible->visibleInTab($workspace, $tab)),
-        ));
-    }
-
-    public function isVisible(): bool
-    {
-        return (bool) $this->socialAccount?->platform->isInboxKindEnabled($this->kind);
-    }
-
-    /**
-     * Conversations of one inbox tab; mentions and direct messages also need
-     * their network's mentions or messages turned on.
-     *
-     * @param  Builder<self>  $query
-     */
-    public function scopeVisibleInTab(Builder $query, Workspace $workspace, InboxTab $tab): Builder
-    {
-        $platforms = collect(Platform::inboxNetworkValues())->filter(fn (string $value): bool => $tab->isSyncedOn(Platform::from($value)))->values()->all();
-
-        return $query
-            ->where('workspace_id', $workspace->id)
-            ->whereIn('kind', $tab->kindValues())
-            ->whereHas('socialAccount', fn (Builder $accounts) => $accounts->whereIn('platform', $platforms));
     }
 
     /**
