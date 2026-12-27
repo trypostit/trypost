@@ -1688,7 +1688,7 @@ test('a threads post whose link preview is not ready waits on its own ladder and
                 ->and($exception->retryLadderSeconds)->toBe([60, 120, 300])
                 ->and($exception->context())->not->toHaveKey('threads_workflow')
                 ->and($exception->failure?->category)->toBe(ErrorCategory::Refused)
-                ->and($exception->failure?->userMessage)->toBe('Threads could not load the link in this post. Check that the page is public, then try again.')
+                ->and($exception->failure?->userMessage)->toBe('Threads could not load the link in this post. Check that the page is public, then duplicate the post to try again.')
                 ->and($exception->failure?->platformErrorCode)->toBe('-1')
                 ->and($exception->failure?->rawResponse)->toContain('4279047');
         });

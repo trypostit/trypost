@@ -445,7 +445,7 @@ test('a threads post whose link preview never gets ready fails with a message ab
     (new PublishToSocialPlatform($target))->handle();
 
     expect($target->refresh()->publish_status)->toBe(PlatformStatus::Failed)
-        ->and($target->error_message)->toBe('Threads could not load the link in this post. Check that the page is public, then try again.');
+        ->and($target->error_message)->toBe('Threads could not load the link in this post. Check that the page is public, then duplicate the post to try again.');
 });
 
 test('a threads container still processing when its retries run out fails as taking too long', function () {
