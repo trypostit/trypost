@@ -46,11 +46,9 @@ class MetaWebhookController extends Controller
         abort_unless(Platform::inboxModuleEnabled(), SymfonyResponse::HTTP_NOT_FOUND);
 
         if (! WebhookSignature::meta($request)) {
-            $context = ['headers' => array_keys($request->headers->all())];
-
-            Cache::add('inbox:meta-webhook-signature-logged', true, now()->addHour())
-                ? Log::warning('Meta webhook signature rejected', $context)
-                : Log::debug('Meta webhook signature rejected', $context);
+            if (Cache::add('inbox:meta-webhook-signature-logged', true, now()->addHour())) {
+                Log::error('Meta webhook signature rejected', ['headers' => array_keys($request->headers->all())]);
+            }
 
             abort(SymfonyResponse::HTTP_UNAUTHORIZED);
         }

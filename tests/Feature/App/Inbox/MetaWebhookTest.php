@@ -384,14 +384,15 @@ test('a delivery retried for one channel stores it for that channel only', funct
     expect(InboxMessage::query()->sole()->social_account_id)->toBe($retried->id);
 });
 
-test('rejected signatures are logged once an hour as a warning, then at debug level', function () {
+test('rejected signatures are logged as an error once an hour and never at another level', function () {
     Log::spy();
 
     postMetaWebhook($this, metaFixture('facebook-feed-comment'), 'wrong')->assertUnauthorized();
     postMetaWebhook($this, metaFixture('facebook-feed-comment'), 'wrong')->assertUnauthorized();
 
-    Log::shouldHaveReceived('warning')->with('Meta webhook signature rejected', Mockery::on(fn (array $context): bool => array_is_list($context['headers'])))->once();
-    Log::shouldHaveReceived('debug')->with('Meta webhook signature rejected', Mockery::any())->once();
+    Log::shouldHaveReceived('error')->with('Meta webhook signature rejected', Mockery::on(fn (array $context): bool => array_is_list($context['headers'])))->once();
+    Log::shouldNotHaveReceived('warning');
+    Log::shouldNotHaveReceived('debug');
 });
 
 test('webhook deliveries start no session and set no cookie', function () {

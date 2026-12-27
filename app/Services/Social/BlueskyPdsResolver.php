@@ -7,7 +7,6 @@ namespace App\Services\Social;
 use App\Models\SocialAccount;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
@@ -79,8 +78,8 @@ class BlueskyPdsResolver
                     return $endpoint;
                 }
             }
-        } catch (Throwable $e) {
-            Log::warning('Bluesky PDS resolution failed', ['did' => $did, 'error' => $e->getMessage()]);
+        } catch (Throwable) {
+            return null;
         }
 
         return null;

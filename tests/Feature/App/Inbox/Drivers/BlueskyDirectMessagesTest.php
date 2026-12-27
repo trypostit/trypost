@@ -10,8 +10,10 @@ use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\BlueskyInboxDriver;
 use App\Services\Inbox\InboxDrivers;
 use Carbon\CarbonImmutable;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
 
@@ -174,6 +176,19 @@ test('every chat call goes to the PDS from the DID document, not the entryway', 
     Http::assertSent(fn (Request $request) => str_starts_with($request->url(), "{$pds}/xrpc/chat.bsky.convo.getMessages"));
     Http::assertSent(fn (Request $request) => $request->url() === "{$pds}/xrpc/chat.bsky.convo.sendMessage");
     Http::assertNotSent(fn (Request $request) => str_starts_with($request->url(), "{$this->service}/xrpc/chat.bsky"));
+});
+
+test('a DID document that cannot be reached falls back to the stored service without logging', function () {
+    Log::spy();
+    Http::fake([
+        config('trypost.platforms.bluesky.plc_directory').'/*' => fn () => throw new ConnectionException('down'),
+        "{$this->service}/xrpc/chat.bsky.convo.listConvos*" => Http::response(['convos' => []]),
+    ]);
+
+    $this->driver->poll($this->account, ConversationKind::DirectMessage, null, CarbonImmutable::parse('2026-09-16'));
+
+    Http::assertSent(fn (Request $request) => str_starts_with($request->url(), "{$this->service}/xrpc/chat.bsky.convo.listConvos"));
+    Log::shouldNotHaveReceived('warning');
 });
 
 test('chat falls back to the stored service when the DID document cannot be read', function () {
