@@ -13,9 +13,11 @@ import { Button } from '@/components/ui/button';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
+import { conversationVisuals, isVisual, postVisuals as visualsOfPost } from '@/lib/app/inbox';
 import { safeHref } from '@/lib/app/safeHref';
 import { videoFrameUrl } from '@/lib/app/videoFrame';
-import { isImage, isVideo } from '@/lib/mediaType';
+import { clamp, filled } from '@/lib/helpers';
+import { isImage } from '@/lib/mediaType';
 import type { InboxPostConversation } from '@/types/app/inbox';
 
 const props = defineProps<{
@@ -23,10 +25,14 @@ const props = defineProps<{
     nested?: boolean;
 }>();
 
-const thumbnail = computed(() => {
+const thumbnail = computed((): string | null => {
     const first = props.conversation.subject.media?.[0];
 
-    return first ? (first.thumbnail_url ?? first.url) : null;
+    if (!first) {
+        return null;
+    }
+
+    return first.thumbnail_url ?? first.url;
 });
 
 const { avatarSrc } = useAvatarFallback();
@@ -35,38 +41,72 @@ const platform = computed(() => props.conversation.channel.platform);
 
 const subjectUrl = computed(() => safeHref(props.conversation.subject.url));
 
-const networkLabel = computed(() =>
-    platform.value ? getPlatformLabel(platform.value) : '',
-);
+const networkLabel = computed((): string => {
+    if (platform.value) {
+        return getPlatformLabel(platform.value);
+    }
 
-const channelName = computed(
-    () =>
-        props.conversation.channel.display_name ||
-        props.conversation.channel.username ||
-        networkLabel.value,
-);
+    return '';
+});
+
+const channelName = computed((): string => {
+    const channel = props.conversation.channel;
+
+    if (filled(channel.display_name)) {
+        return channel.display_name;
+    }
+
+    if (filled(channel.username)) {
+        return channel.username;
+    }
+
+    return networkLabel.value;
+});
 
 const post = computed(() => props.conversation.post);
 
-const createdBy = computed(() =>
-    post.value?.origin === 'trypost' && post.value.created_by && post.value.created_at
-        ? { name: post.value.created_by, at: post.value.created_at }
-        : null,
-);
+const createdBy = computed((): { name: string; at: string } | null => {
+    if (post.value?.origin !== 'trypost') {
+        return null;
+    }
 
-const postVisuals = computed(() =>
-    (post.value?.media ?? []).filter((item) => isImage(item) || isVideo(item)),
-);
+    const { created_by: name, created_at: at } = post.value;
+
+    if (filled(name) && filled(at)) {
+        return { name, at };
+    }
+
+    return null;
+});
+
+const postVisuals = computed(() => visualsOfPost(props.conversation));
 
 const postVisual = computed(() => postVisuals.value[0] ?? null);
 
-const hiddenVisuals = computed(() => Math.max(0, postVisuals.value.length - 1));
+const hiddenVisuals = computed(() => clamp(postVisuals.value.length - 1, 0, Infinity));
+
+const hasHiddenVisuals = computed(() => hiddenVisuals.value > 0);
 
 const lightboxVisuals = computed(() =>
-    (postVisuals.value.length > 0 ? postVisuals.value : (props.conversation.subject.media ?? []))
-        .filter((item) => isImage(item) || isVideo(item))
+    conversationVisuals(props.conversation)
+        .filter(isVisual)
         .map(({ url, type }) => ({ url, type: type ?? undefined })),
 );
+
+const hasLightboxVisuals = computed(() => filled(lightboxVisuals.value));
+
+const isReview = computed(() => props.conversation.kind === 'review');
+
+const linkedAttribute = computed((): string => String(filled(post.value)));
+
+const openDetailsTestId = computed((): string | undefined => {
+    if (post.value) {
+        return 'inbox-subject-open-details';
+    }
+
+    return undefined;
+});
+
 
 const isLightboxOpen = ref(false);
 
@@ -90,9 +130,13 @@ const openNestedDetails = (event: MouseEvent): void => {
     }
 };
 
-const nestedThumbnail = computed(() =>
-    postVisual.value && isImage(postVisual.value) ? postVisual.value.url : thumbnail.value,
-);
+const nestedThumbnail = computed((): string | null => {
+    if (postVisual.value && isImage(postVisual.value)) {
+        return postVisual.value.url;
+    }
+
+    return thumbnail.value;
+});
 
 const setLoadingDetails = (isLoading: boolean): void => {
     isLoadingDetails.value = isLoading;
@@ -101,7 +145,7 @@ const setLoadingDetails = (isLoading: boolean): void => {
 
 <template>
     <div
-        v-if="conversation.kind === 'review'"
+        v-if="isReview"
         class="flex min-w-0 items-center gap-2 rounded-lg bg-muted p-2 leading-[18px]"
         data-testid="inbox-subject-review"
     >
@@ -140,8 +184,8 @@ const setLoadingDetails = (isLoading: boolean): void => {
     <div
         v-else-if="nested"
         class="flex min-w-0 gap-3 rounded-lg bg-muted p-3"
-        :class="post ? 'cursor-pointer' : ''"
-        :data-linked="post ? 'true' : 'false'"
+        :class="{ 'cursor-pointer': post }"
+        :data-linked="linkedAttribute"
         data-testid="inbox-subject-card"
         @click="openNestedDetails"
     >
@@ -201,13 +245,13 @@ const setLoadingDetails = (isLoading: boolean): void => {
     <article
         v-else
         class="min-w-0 overflow-hidden rounded-xl border border-border-strong bg-card"
-        :data-linked="post ? 'true' : 'false'"
+        :data-linked="linkedAttribute"
         data-testid="inbox-subject-card"
     >
         <div
             class="flex min-w-0 gap-4 px-4 pt-4 pb-2"
-            :class="post ? 'cursor-pointer' : ''"
-            :data-testid="post ? 'inbox-subject-open-details' : undefined"
+            :class="{ 'cursor-pointer': post }"
+            :data-testid="openDetailsTestId"
             @click="openDetails"
         >
             <div class="min-w-0 flex-1">
@@ -271,7 +315,7 @@ const setLoadingDetails = (isLoading: boolean): void => {
                     />
                 </template>
                 <span
-                    v-if="hiddenVisuals > 0"
+                    v-if="hasHiddenVisuals"
                     class="absolute end-1 bottom-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground/60 px-1 text-[11px] font-medium text-background"
                     >+{{ hiddenVisuals }}</span
                 >
@@ -281,7 +325,7 @@ const setLoadingDetails = (isLoading: boolean): void => {
                 type="button"
                 class="size-20 shrink-0 cursor-zoom-in overflow-hidden rounded-md border border-border-strong md:size-24"
                 :aria-label="$t('common.media_lightbox.open')"
-                :disabled="lightboxVisuals.length === 0"
+                :disabled="!hasLightboxVisuals"
                 data-testid="inbox-subject-thumbnail"
                 @click.stop="openLightbox"
             >
@@ -301,27 +345,29 @@ const setLoadingDetails = (isLoading: boolean): void => {
                         })
                     }}</span
                 >
-                <InboxTooltip
-                    v-else-if="platform && post"
-                    :label="$t('posts.publish.published_directly_from', { network: networkLabel })"
-                >
-                    <span
-                        class="inline-flex min-w-0 cursor-default"
-                        tabindex="0"
-                        data-testid="inbox-subject-published-via"
+                <template v-else-if="platform">
+                    <InboxTooltip
+                        v-if="post"
+                        :label="$t('posts.publish.published_directly_from', { network: networkLabel })"
                     >
-                        <InboxNetworkVia
-                            :label="$t('posts.publish.published_via')"
-                            :platform="platform"
-                        />
-                    </span>
-                </InboxTooltip>
-                <InboxNetworkVia
-                    v-else-if="platform"
-                    :label="$t('posts.publish.published_via')"
-                    :platform="platform"
-                    data-testid="inbox-subject-published-via"
-                />
+                        <span
+                            class="inline-flex min-w-0 cursor-default"
+                            tabindex="0"
+                            data-testid="inbox-subject-published-via"
+                        >
+                            <InboxNetworkVia
+                                :label="$t('posts.publish.published_via')"
+                                :platform="platform"
+                            />
+                        </span>
+                    </InboxTooltip>
+                    <InboxNetworkVia
+                        v-else
+                        :label="$t('posts.publish.published_via')"
+                        :platform="platform"
+                        data-testid="inbox-subject-published-via"
+                    />
+                </template>
             </template>
             <Button
                 v-if="post"
@@ -350,7 +396,7 @@ const setLoadingDetails = (isLoading: boolean): void => {
             </InboxTooltip>
         </InboxCardFooter>
         <MediaLightbox
-            v-if="lightboxVisuals.length"
+            v-if="hasLightboxVisuals"
             v-model:open="isLightboxOpen"
             :items="lightboxVisuals"
         />

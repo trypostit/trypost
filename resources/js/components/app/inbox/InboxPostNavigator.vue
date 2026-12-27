@@ -8,6 +8,7 @@ import { computed } from 'vue';
 
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
 import { Button } from '@/components/ui/button';
+import { answeredCount, answeredShare as shareOfAnswered } from '@/lib/app/inbox';
 import type { InboxPostConversation } from '@/types/app/inbox';
 
 const props = defineProps<{
@@ -25,17 +26,17 @@ const emit = defineEmits<{
 const total = computed(() => props.conversation.inbound_count);
 
 /** The same number the status line says it replied to, so the two never disagree. */
-const repliedCount = computed(() =>
-    Math.min(
-        props.conversation.replied_count ??
-            total.value - Math.min(props.conversation.open_count, total.value),
-        total.value,
-    ),
-);
+const repliedCount = computed((): number => {
+    if (props.conversation.replied_count === undefined) {
+        return answeredCount(props.conversation);
+    }
 
-const answeredShare = computed(() =>
-    total.value <= 0 ? 100 : Math.round((repliedCount.value / total.value) * 100),
-);
+    return Math.min(props.conversation.replied_count, total.value);
+});
+
+const answeredShare = computed(() => shareOfAnswered(repliedCount.value, total.value));
+
+const hasOpen = computed(() => props.conversation.open_count > 0);
 
 const togglePosts = (): void => {
     emit('toggle');
@@ -91,7 +92,7 @@ const goToNext = (): void => {
                 }}<span class="text-muted-foreground">/{{ total }}</span></span
             >
             <span
-                v-if="conversation.open_count > 0"
+                v-if="hasOpen"
                 class="inline-flex h-[18px] min-w-[18px] shrink-0 items-center justify-center rounded-full bg-primary-subtle px-1 text-sm font-medium text-primary-text tabular-nums"
                 :aria-label="
                     $tChoice('inbox.posts.open', conversation.open_count, {

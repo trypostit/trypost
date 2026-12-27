@@ -1,8 +1,8 @@
 import { router, usePage } from '@inertiajs/vue3';
 import { toRaw } from 'vue';
 
-import { blank, filled } from '@/lib/helpers';
-import { isVideo } from '@/lib/mediaType';
+import { blank, clamp, filled } from '@/lib/helpers';
+import { isImage, isVideo } from '@/lib/mediaType';
 import { inbox as channelInboxIndex } from '@/routes/app/channels';
 import {
     conversations as channelInboxConversation,
@@ -17,7 +17,10 @@ import type {
     InboxDateRange,
     InboxDirectContent,
     InboxFilters,
+    InboxLinkedPost,
+    InboxMediaItem,
     InboxMessage,
+    InboxPostConversation,
     InboxPostsFilter,
     InboxScrollProp,
     InboxSyncError,
@@ -653,4 +656,37 @@ export const syncErrorInTab = (channel: InboxChannel, tab: InboxTab): InboxSyncE
             (state): state is InboxSyncError => state.sync_error !== null && KIND_TABS[state.kind] === tab,
         ) ?? null
     );
+};
+
+export const isVisual = (item: { type: string | null; mime_type?: string | null }): boolean => {
+    if (isImage(item)) {
+        return true;
+    }
+
+    return isVideo(item);
+};
+
+export const postVisuals = (conversation: InboxPostConversation): InboxLinkedPost['media'] =>
+    (conversation.post?.media ?? []).filter(isVisual);
+
+/** The post's own media, as the open post shows it; the stored subject for a post not linked yet. */
+export const conversationVisuals = (conversation: InboxPostConversation): Array<InboxLinkedPost['media'][number] | InboxMediaItem> => {
+    const visuals = postVisuals(conversation);
+
+    if (filled(visuals)) {
+        return visuals;
+    }
+
+    return conversation.subject.media ?? [];
+};
+
+export const answeredCount = (conversation: { inbound_count: number; open_count: number }): number =>
+    conversation.inbound_count - Math.min(conversation.open_count, conversation.inbound_count);
+
+export const answeredShare = (answered: number, total: number): number => {
+    if (total <= 0) {
+        return 100;
+    }
+
+    return Math.round((clamp(answered, 0, total) / total) * 100);
 };
