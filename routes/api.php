@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Features\Inbox;
 use App\Http\Controllers\Api\AnalyticsController;
 use App\Http\Controllers\Api\ApiKeyController;
 use App\Http\Controllers\Api\BalanceController;
@@ -38,6 +39,7 @@ use App\Http\Controllers\Api\WebhookController;
 use App\Http\Controllers\Api\WorkspaceController;
 use App\Http\Middleware\EnsureWalletEnabled;
 use Illuminate\Support\Facades\Route;
+use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 
 Route::post('/uploads/{token}', [UploadController::class, 'store'])
     ->middleware(['signed', 'throttle:signed-uploads'])
@@ -86,10 +88,12 @@ Route::middleware(['auth:api', 'workspace.token', 'throttle:api'])->group(functi
     Route::put('/signatures/{signature}', [SignatureController::class, 'update'])->name('api.signatures.update');
     Route::delete('/signatures/{signature}', [SignatureController::class, 'destroy'])->name('api.signatures.destroy');
 
-    Route::get('/saved-replies', [SavedReplyController::class, 'index'])->name('api.saved-replies.index');
-    Route::post('/saved-replies', [SavedReplyController::class, 'store'])->name('api.saved-replies.store');
-    Route::put('/saved-replies/{savedReply}', [SavedReplyController::class, 'update'])->whereUuid('savedReply')->name('api.saved-replies.update');
-    Route::delete('/saved-replies/{savedReply}', [SavedReplyController::class, 'destroy'])->whereUuid('savedReply')->name('api.saved-replies.destroy');
+    Route::middleware(EnsureFeaturesAreActive::using(Inbox::class))->group(function (): void {
+        Route::get('/saved-replies', [SavedReplyController::class, 'index'])->name('api.saved-replies.index');
+        Route::post('/saved-replies', [SavedReplyController::class, 'store'])->name('api.saved-replies.store');
+        Route::put('/saved-replies/{savedReply}', [SavedReplyController::class, 'update'])->whereUuid('savedReply')->name('api.saved-replies.update');
+        Route::delete('/saved-replies/{savedReply}', [SavedReplyController::class, 'destroy'])->whereUuid('savedReply')->name('api.saved-replies.destroy');
+    });
 
     Route::get('/ideas', [IdeaController::class, 'index'])->name('api.ideas.index');
     Route::post('/ideas', [IdeaController::class, 'store'])->name('api.ideas.store');
@@ -111,16 +115,18 @@ Route::middleware(['auth:api', 'workspace.token', 'throttle:api'])->group(functi
     Route::put('/labels/{label}', [LabelController::class, 'update'])->name('api.labels.update');
     Route::delete('/labels/{label}', [LabelController::class, 'destroy'])->name('api.labels.destroy');
 
-    Route::get('/inbox/conversations', [InboxConversationController::class, 'index'])->name('api.inbox.conversations.index');
-    Route::get('/inbox/conversations/{conversation}', [InboxConversationController::class, 'show'])->whereUuid('conversation')->name('api.inbox.conversations.show');
-    Route::post('/inbox/conversations/{conversation}/messages', [InboxConversationMessageController::class, 'store'])->whereUuid('conversation')->middleware('throttle:inbox-send')->name('api.inbox.conversations.messages.store');
-    Route::get('/inbox/messages', [InboxMessageController::class, 'index'])->name('api.inbox.messages.index');
-    Route::post('/inbox/messages/{message}/replies', [InboxReplyController::class, 'store'])->whereUuid('message')->middleware('throttle:inbox-send')->name('api.inbox.replies.store');
-    Route::post('/inbox/messages/{message}/retry', [InboxReplyController::class, 'retry'])->whereUuid('message')->middleware('throttle:inbox-send')->name('api.inbox.replies.retry');
-    Route::post('/inbox/resolutions', [InboxResolutionController::class, 'store'])->name('api.inbox.resolutions.store');
-    Route::delete('/inbox/messages/{message}/resolution', [InboxResolutionController::class, 'destroy'])->whereUuid('message')->name('api.inbox.resolutions.destroy');
-    Route::get('/inbox/score', [InboxScoreController::class, 'show'])->name('api.inbox.score.show');
-    Route::post('/inbox/channels/{socialAccount}/sync', [InboxChannelSyncController::class, 'store'])->whereUuid('socialAccount')->middleware('throttle:inbox-sync')->name('api.inbox.channel-sync.store');
+    Route::middleware(EnsureFeaturesAreActive::using(Inbox::class))->group(function (): void {
+        Route::get('/inbox/conversations', [InboxConversationController::class, 'index'])->name('api.inbox.conversations.index');
+        Route::get('/inbox/conversations/{conversation}', [InboxConversationController::class, 'show'])->whereUuid('conversation')->name('api.inbox.conversations.show');
+        Route::post('/inbox/conversations/{conversation}/messages', [InboxConversationMessageController::class, 'store'])->whereUuid('conversation')->middleware('throttle:inbox-send')->name('api.inbox.conversations.messages.store');
+        Route::get('/inbox/messages', [InboxMessageController::class, 'index'])->name('api.inbox.messages.index');
+        Route::post('/inbox/messages/{message}/replies', [InboxReplyController::class, 'store'])->whereUuid('message')->middleware('throttle:inbox-send')->name('api.inbox.replies.store');
+        Route::post('/inbox/messages/{message}/retry', [InboxReplyController::class, 'retry'])->whereUuid('message')->middleware('throttle:inbox-send')->name('api.inbox.replies.retry');
+        Route::post('/inbox/resolutions', [InboxResolutionController::class, 'store'])->name('api.inbox.resolutions.store');
+        Route::delete('/inbox/messages/{message}/resolution', [InboxResolutionController::class, 'destroy'])->whereUuid('message')->name('api.inbox.resolutions.destroy');
+        Route::get('/inbox/score', [InboxScoreController::class, 'show'])->name('api.inbox.score.show');
+        Route::post('/inbox/channels/{socialAccount}/sync', [InboxChannelSyncController::class, 'store'])->whereUuid('socialAccount')->middleware('throttle:inbox-sync')->name('api.inbox.channel-sync.store');
+    });
 
     Route::get('/social-accounts', [SocialAccountController::class, 'index'])->name('api.social-accounts.index');
     Route::get('/social-accounts/{account}/boards', [PinterestBoardController::class, 'index'])
