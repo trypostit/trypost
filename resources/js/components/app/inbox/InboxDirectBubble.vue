@@ -306,6 +306,7 @@ const retryMessage = (): void => {
             <div
                 class="min-w-0 rounded-lg text-sm leading-[21px] wrap-anywhere whitespace-pre-line max-md:text-base max-md:leading-6"
                 :class="bubbleClass"
+                data-testid="inbox-dm-bubble"
             >
                 <span v-if="isRemoved" class="text-muted-foreground italic" data-testid="inbox-dm-removed">{{
                     $t('inbox.direct.removed')

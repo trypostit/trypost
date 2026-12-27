@@ -792,3 +792,17 @@ test('filters that match no conversation say so on Messages', function () {
     waitForText($page, '@inbox-empty-filtered', __('inbox.direct.filtered_title'));
     $page->assertMissing('@inbox-dm-thread')->assertNoJavaScriptErrors();
 });
+
+test('a long link stays inside its bubble on a phone and opens in a new tab', function () {
+    $url = 'https://www.facebook.com/permalink.php?story_fbid=pfbid0'.str_repeat('Abc123', 30).'&id=61550000000000';
+    InboxMessage::query()->where('platform_message_id', 'm1')->update(['body' => "Ana replied to a post. View post({$url})"]);
+
+    $page = visit(route('app.inbox.conversations.show', $this->dm))->resize(390, 844);
+
+    waitFor($page, '@inbox-message-link');
+    waitForLayout($page, '@inbox-dm-bubble', '@inbox-dm-messages', 'a.left >= b.left && a.right <= b.right');
+    $page->assertAttribute('@inbox-message-link', 'href', $url)
+        ->assertAttribute('@inbox-message-link', 'target', '_blank')
+        ->assertAttribute('@inbox-message-link', 'rel', 'noopener noreferrer')
+        ->assertNoJavaScriptErrors();
+});
