@@ -78,7 +78,10 @@ const reconnectChannel = (): void => {
 
 <template>
     <InboxNotice :channel="channel" :test-id="`inbox-reconnect-${channel.id}`">
-        <p class="font-medium text-foreground" :data-testid="`inbox-reconnect-title-${channel.id}`">
+        <p
+            class="font-medium text-foreground"
+            :data-testid="`inbox-reconnect-title-${channel.id}`"
+        >
             {{ $t(titleKey, { name: channelName }) }}
         </p>
         <template v-if="canManageAccounts">

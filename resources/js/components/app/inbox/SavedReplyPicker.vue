@@ -19,7 +19,11 @@ import {
     PopoverTrigger,
 } from '@/components/ui/popover';
 import { useSavedReplies } from '@/composables/app/inbox/useSavedReplies';
-import { type SavedReply, type SavedReplyPerson, fillSavedReply } from '@/lib/app/savedReplies';
+import {
+    type SavedReply,
+    type SavedReplyPerson,
+    fillSavedReply,
+} from '@/lib/app/savedReplies';
 import { blank } from '@/lib/helpers';
 import { filterBySearch } from '@/lib/search';
 import {
@@ -64,7 +68,10 @@ const hasNoSavedReplies = computed(() => blank(savedReplies.value));
 const hasNoResults = computed(() => blank(filtered.value));
 
 const items = (): HTMLElement[] =>
-    Array.from(list.value?.querySelectorAll<HTMLElement>('[data-saved-reply-item]') ?? []);
+    Array.from(
+        list.value?.querySelectorAll<HTMLElement>('[data-saved-reply-item]') ??
+            [],
+    );
 
 const focusFirstItem = (event: Event): void => {
     event.preventDefault();
@@ -132,10 +139,15 @@ const save = async (): Promise<void> => {
     saveError.value = false;
 
     try {
-        const savedReply = (await form.post(savedRepliesStore.url())) as SavedReply | undefined;
+        const savedReply = (await form.post(savedRepliesStore.url())) as
+            SavedReply | undefined;
 
         if (savedReply) {
-            remember({ id: savedReply.id, name: savedReply.name, content: savedReply.content });
+            remember({
+                id: savedReply.id,
+                name: savedReply.name,
+                content: savedReply.content,
+            });
             search.value = '';
             view.value = 'list';
         }
@@ -163,7 +175,9 @@ const save = async (): Promise<void> => {
                         {{ $t('saved_replies.title') }}
                     </h3>
                     <div class="flex items-center gap-1">
-                        <InboxTooltip :label="$t('saved_replies.picker.manage')">
+                        <InboxTooltip
+                            :label="$t('saved_replies.picker.manage')"
+                        >
                             <Button
                                 as-child
                                 size="icon-sm"
@@ -172,7 +186,9 @@ const save = async (): Promise<void> => {
                             >
                                 <Link
                                     :href="savedRepliesIndex.url()"
-                                    :aria-label="$t('saved_replies.picker.manage')"
+                                    :aria-label="
+                                        $t('saved_replies.picker.manage')
+                                    "
                                     :data-testid="`${testIdPrefix}-settings`"
                                 >
                                     <IconSettings class="size-4" />
@@ -249,18 +265,22 @@ const save = async (): Promise<void> => {
                                 @keydown.up="moveFocus($event, -1)"
                             >
                                 <span class="flex min-w-0 flex-1 flex-col">
-                                    <span class="truncate text-sm font-emphasis text-foreground">{{
-                                        savedReply.name
-                                    }}</span>
-                                    <span class="truncate text-xs text-muted-foreground">{{
-                                        savedReply.content
-                                    }}</span>
+                                    <span
+                                        class="truncate text-sm font-emphasis text-foreground"
+                                        >{{ savedReply.name }}</span
+                                    >
+                                    <span
+                                        class="truncate text-xs text-muted-foreground"
+                                        >{{ savedReply.content }}</span
+                                    >
                                 </span>
                                 <span
                                     class="shrink-0 rounded-md bg-primary px-2 py-1 text-xs font-emphasis text-primary-foreground opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"
                                     aria-hidden="true"
                                     :data-testid="`${testIdPrefix}-insert-${savedReply.id}`"
-                                    >{{ $t('saved_replies.picker.insert') }}</span
+                                    >{{
+                                        $t('saved_replies.picker.insert')
+                                    }}</span
                                 >
                             </button>
                         </li>

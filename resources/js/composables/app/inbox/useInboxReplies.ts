@@ -31,9 +31,11 @@ export const useInboxReplies = () => {
         errors[messageId] = undefined;
     };
 
-    const isSending = (messageId: string): boolean => Boolean(sending[messageId]);
+    const isSending = (messageId: string): boolean =>
+        Boolean(sending[messageId]);
 
-    const errorFor = (messageId: string): string | undefined => errors[messageId];
+    const errorFor = (messageId: string): string | undefined =>
+        errors[messageId];
 
     const post = (
         messageId: string,

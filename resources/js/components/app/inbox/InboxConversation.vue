@@ -11,7 +11,11 @@ import { TableLoadMore } from '@/components/ui/table';
 import { useInboxReplyTarget } from '@/composables/app/inbox/useInboxReplyTarget';
 import { byCreatedAt, threadOf } from '@/lib/app/inbox/threads';
 import { blank } from '@/lib/helpers';
-import type { InboxChannel, InboxMessage, InboxPostConversation } from '@/types/app/inbox';
+import type {
+    InboxChannel,
+    InboxMessage,
+    InboxPostConversation,
+} from '@/types/app/inbox';
 
 const props = withDefaults(
     defineProps<{
@@ -29,7 +33,11 @@ const props = withDefaults(
 const threads = computed(() =>
     props.threads
         .map(threadOf)
-        .sort((a, b) => byCreatedAt(b.root, a.root) || b.root.id.localeCompare(a.root.id)),
+        .sort(
+            (a, b) =>
+                byCreatedAt(b.root, a.root) ||
+                b.root.id.localeCompare(a.root.id),
+        ),
 );
 const platform = computed(() => props.conversation.channel.platform ?? '');
 
@@ -40,7 +48,8 @@ const isReview = computed(() => props.conversation.kind === 'review');
 
 const answeredCount = computed(() => props.conversation.answered_count ?? 0);
 
-const { replyTargetId, hasChosenTarget, targetMessage, moveTarget } = useInboxReplyTarget(threads);
+const { replyTargetId, hasChosenTarget, targetMessage, moveTarget } =
+    useInboxReplyTarget(threads);
 
 /** Threads are newest first, so the divider goes under the last thread holding a comment that just arrived. */
 const dividerAfterIndex = computed(() => {
@@ -61,7 +70,8 @@ const dividerAfterIndex = computed(() => {
     return -1;
 });
 
-const isDividerAfter = (index: number): boolean => index === dividerAfterIndex.value;
+const isDividerAfter = (index: number): boolean =>
+    index === dividerAfterIndex.value;
 </script>
 
 <template>
@@ -93,8 +103,15 @@ const isDividerAfter = (index: number): boolean => index === dividerAfterIndex.v
             :params="{ data: { open_conversation: conversation.id } }"
             preserve-url
         >
-            <div id="inbox-conversation-items" class="flex flex-col gap-3" data-testid="inbox-conversation-items">
-                <template v-for="(thread, index) in threads" :key="thread.root.id">
+            <div
+                id="inbox-conversation-items"
+                class="flex flex-col gap-3"
+                data-testid="inbox-conversation-items"
+            >
+                <template
+                    v-for="(thread, index) in threads"
+                    :key="thread.root.id"
+                >
                     <InboxCommentCard
                         :thread="thread"
                         :platform="platform"
@@ -114,9 +131,17 @@ const isDividerAfter = (index: number): boolean => index === dividerAfterIndex.v
                         :aria-label="$t('inbox.conversation.new_divider')"
                         data-testid="inbox-new-comments-divider"
                     >
-                        <IconArrowUp class="size-4 shrink-0" aria-hidden="true" />
-                        <span class="shrink-0">{{ $t('inbox.conversation.new_divider') }}</span>
-                        <span class="ms-1 h-0.5 flex-1 rounded-full bg-primary-text/60" aria-hidden="true" />
+                        <IconArrowUp
+                            class="size-4 shrink-0"
+                            aria-hidden="true"
+                        />
+                        <span class="shrink-0">{{
+                            $t('inbox.conversation.new_divider')
+                        }}</span>
+                        <span
+                            class="ms-1 h-0.5 flex-1 rounded-full bg-primary-text/60"
+                            aria-hidden="true"
+                        />
                     </div>
                 </template>
             </div>

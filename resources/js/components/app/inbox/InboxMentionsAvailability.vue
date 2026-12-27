@@ -74,11 +74,19 @@ const connectNetwork = (network: InboxMentionNetwork): void => {
                         class="flex size-12 items-center justify-center rounded-full border border-dashed transition-control focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
                         :class="tileClass"
                         :disabled="!canManageAccounts"
-                        :aria-label="$t('inbox.mentions.connect', { network: getPlatformLabel(network.platform) })"
+                        :aria-label="
+                            $t('inbox.mentions.connect', {
+                                network: getPlatformLabel(network.platform),
+                            })
+                        "
                         :data-testid="`inbox-mentions-connect-${network.platform}`"
                         @click="connectNetwork(network)"
                     >
-                        <PlatformLogo :platform="network.platform" :size="24" plain />
+                        <PlatformLogo
+                            :platform="network.platform"
+                            :size="24"
+                            plain
+                        />
                     </button>
                     <span class="text-sm font-medium text-foreground">{{
                         getPlatformLabel(network.platform)

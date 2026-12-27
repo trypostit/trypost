@@ -7,7 +7,10 @@ import PlatformLogo from '@/components/PlatformLogo.vue';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
-import { directMessagePreviewKey, isOnlyLink } from '@/lib/app/inbox/directMessages';
+import {
+    directMessagePreviewKey,
+    isOnlyLink,
+} from '@/lib/app/inbox/directMessages';
 import { isOutbound } from '@/lib/app/inbox/threads';
 import { blank, filled, transform } from '@/lib/helpers';
 import type { InboxConversation } from '@/types/app/inbox';
@@ -43,13 +46,20 @@ const isAnswered = computed(() => props.conversation.open_count === 0);
 
 const lastMessage = computed(() => props.conversation.last_message ?? null);
 
-const isOwnLastMessage = computed(() => transform(lastMessage.value, isOutbound, false));
+const isOwnLastMessage = computed(() =>
+    transform(lastMessage.value, isOutbound, false),
+);
 
 /** An unsent message never shows what it said, and a lone link is named instead. */
 const previewBody = computed(() => {
     const message = lastMessage.value;
 
-    if (!message || blank(message.body) || message.removed_at || isOnlyLink(message.body)) {
+    if (
+        !message ||
+        blank(message.body) ||
+        message.removed_at ||
+        isOnlyLink(message.body)
+    ) {
         return null;
     }
 
@@ -58,7 +68,10 @@ const previewBody = computed(() => {
 
 const previewKey = computed((): string => {
     if (lastMessage.value) {
-        return directMessagePreviewKey(lastMessage.value, props.conversation.channel.platform);
+        return directMessagePreviewKey(
+            lastMessage.value,
+            props.conversation.channel.platform,
+        );
     }
 
     return 'inbox.direct.attachment';
@@ -167,7 +180,9 @@ const selectCard = (): void => {
                     <span
                         v-if="conversation.last_message_at"
                         class="shrink-0 text-xs leading-4.5 text-muted-foreground"
-                        >{{ date.diffForHumans(conversation.last_message_at) }}</span
+                        >{{
+                            date.diffForHumans(conversation.last_message_at)
+                        }}</span
                     >
                 </span>
                 <span class="flex min-w-0 items-center gap-2">
@@ -175,7 +190,9 @@ const selectCard = (): void => {
                         class="min-w-0 flex-1 truncate text-sm text-muted-foreground max-md:text-base max-md:leading-6"
                         data-testid="inbox-dm-card-preview"
                     >
-                        <template v-if="lastMessage">{{ previewText($t) }}</template>
+                        <template v-if="lastMessage">{{
+                            previewText($t)
+                        }}</template>
                     </span>
                     <IconCheck
                         v-if="isAnswered"
@@ -188,9 +205,13 @@ const selectCard = (): void => {
                         class="inline-flex h-4.5 min-w-4.5 shrink-0 items-center justify-center rounded-full px-1 text-xs font-medium tabular-nums max-md:text-sm"
                         :class="countClass"
                         :aria-label="
-                            $tChoice('inbox.direct.open_count', conversation.open_count, {
-                                count: String(conversation.open_count),
-                            })
+                            $tChoice(
+                                'inbox.direct.open_count',
+                                conversation.open_count,
+                                {
+                                    count: String(conversation.open_count),
+                                },
+                            )
                         "
                         data-testid="inbox-dm-card-count"
                         >{{ conversation.open_count }}</span

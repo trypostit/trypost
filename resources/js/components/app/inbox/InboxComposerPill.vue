@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { IconArrowUp, IconClipboardText, IconLoader2, IconMoodSmile } from '@tabler/icons-vue';
+import {
+    IconArrowUp,
+    IconClipboardText,
+    IconLoader2,
+    IconMoodSmile,
+} from '@tabler/icons-vue';
 import { computed, nextTick, ref, useTemplateRef } from 'vue';
 
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
@@ -15,7 +20,10 @@ import {
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
-import { insertAtSelection, type SavedReplyPerson } from '@/lib/app/savedReplies';
+import {
+    insertAtSelection,
+    type SavedReplyPerson,
+} from '@/lib/app/savedReplies';
 
 const props = withDefaults(
     defineProps<{
@@ -30,7 +38,12 @@ const props = withDefaults(
         counterInvalid?: boolean;
         maxHeightClass?: string;
     }>(),
-    { invalid: false, counter: null, counterInvalid: false, maxHeightClass: 'max-h-40' },
+    {
+        invalid: false,
+        counter: null,
+        counterInvalid: false,
+        maxHeightClass: 'max-h-40',
+    },
 );
 
 const emit = defineEmits<{
@@ -147,7 +160,7 @@ defineExpose({ focusAtEnd });
             v-model="text"
             rows="1"
             data-slot="input-group-control"
-            class="block min-h-0 w-full min-w-0 flex-1 resize-none bg-transparent py-2 ps-4 text-sm leading-5 text-foreground outline-none [field-sizing:content] placeholder:text-muted-foreground max-md:text-base max-md:leading-6"
+            class="block [field-sizing:content] min-h-0 w-full min-w-0 flex-1 resize-none bg-transparent py-2 ps-4 text-sm leading-5 text-foreground outline-none placeholder:text-muted-foreground max-md:text-base max-md:leading-6"
             :class="maxHeightClass"
             :placeholder="placeholder"
             :aria-label="placeholder"
@@ -155,7 +168,11 @@ defineExpose({ focusAtEnd });
             :data-testid="`${testIdPrefix}-input`"
             @keydown="handleKeydown"
         />
-        <InputGroupAddon align="inline-end" class="gap-1 pb-1.5" :data-testid="`${testIdPrefix}-footer`">
+        <InputGroupAddon
+            align="inline-end"
+            class="gap-1 pb-1.5"
+            :data-testid="`${testIdPrefix}-footer`"
+        >
             <span
                 v-if="counter"
                 class="me-1 text-xs tabular-nums"

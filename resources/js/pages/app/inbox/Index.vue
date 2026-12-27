@@ -24,7 +24,19 @@ import { useInboxRealtime } from '@/composables/app/inbox/useInboxRealtime';
 import { useInboxSyncErrors } from '@/composables/app/inbox/useInboxSyncErrors';
 import AppLayout from '@/layouts/AppLayout.vue';
 import { channelShowsInTab, syncErrorInTab } from '@/lib/app/inbox/channels';
-import { commentsView, conversationUrl, DEFAULT_INBOX_FILTERS, inboxItemKey, inboxPostUrl, inboxViewUrl, isInboxFiltered, isSameInboxItem, rememberCommentsView, rememberedPosts, rememberPosts } from '@/lib/app/inbox/filters';
+import {
+    commentsView,
+    conversationUrl,
+    DEFAULT_INBOX_FILTERS,
+    inboxItemKey,
+    inboxPostUrl,
+    inboxViewUrl,
+    isInboxFiltered,
+    isSameInboxItem,
+    rememberCommentsView,
+    rememberedPosts,
+    rememberPosts,
+} from '@/lib/app/inbox/filters';
 import { applyInboxFilters } from '@/lib/app/inbox/reload';
 import { byCreatedAt } from '@/lib/app/inbox/threads';
 import { blank, filled } from '@/lib/helpers';
@@ -76,7 +88,9 @@ const channelsInScope = (channelIds: string[]): InboxChannel[] => {
         return props.inboxChannels;
     }
 
-    return props.inboxChannels.filter((channel) => channelIds.includes(channel.id));
+    return props.inboxChannels.filter((channel) =>
+        channelIds.includes(channel.id),
+    );
 };
 
 const canSync = (channel: InboxChannel): boolean => {
@@ -168,7 +182,10 @@ const conversationChannel = computed(
         ) ?? null,
 );
 
-const newerOf = (newest: InboxMessage | null, message: InboxMessage): InboxMessage => {
+const newerOf = (
+    newest: InboxMessage | null,
+    message: InboxMessage,
+): InboxMessage => {
     if (!newest) {
         return message;
     }
@@ -189,7 +206,9 @@ const newestDirectMessage = computed(() =>
  * The open post or conversation is read again after every action, so its card
  * takes those numbers at once, before its own row is read again.
  */
-const openLastMessage = (item: InboxPostConversation): InboxMessage | null | undefined => {
+const openLastMessage = (
+    item: InboxPostConversation,
+): InboxMessage | null | undefined => {
     if (isMessagesView.value && newestDirectMessage.value) {
         return newestDirectMessage.value;
     }
@@ -197,7 +216,10 @@ const openLastMessage = (item: InboxPostConversation): InboxMessage | null | und
     return item.last_message;
 };
 
-const withOpenNumbers = (item: InboxPostConversation, open: InboxPostConversation): InboxPostConversation => ({
+const withOpenNumbers = (
+    item: InboxPostConversation,
+    open: InboxPostConversation,
+): InboxPostConversation => ({
     ...item,
     open_count: open.open_count,
     inbound_count: open.inbound_count,
@@ -218,10 +240,14 @@ const conversationList = computed(() => {
         return item;
     });
 });
-const isStoredConversation = (item: InboxPostConversation): item is InboxConversationData => filled(item.id);
+const isStoredConversation = (
+    item: InboxPostConversation,
+): item is InboxConversationData => filled(item.id);
 
 /** Direct message conversations always exist; only By post lists posts without one. */
-const directConversations = computed(() => conversationList.value.filter(isStoredConversation));
+const directConversations = computed(() =>
+    conversationList.value.filter(isStoredConversation),
+);
 
 const directConversation = computed((): InboxConversationData | null => {
     if (props.conversation && isStoredConversation(props.conversation)) {
@@ -232,7 +258,9 @@ const directConversation = computed((): InboxConversationData | null => {
 });
 
 const messageList = computed(() => props.messages?.data ?? []);
-const conversationThreadList = computed(() => props.conversationMessages?.data ?? []);
+const conversationThreadList = computed(
+    () => props.conversationMessages?.data ?? [],
+);
 
 const { newMessageIds, forgetNewComments } = useInboxRealtime({
     view: () => props.view,
@@ -340,7 +368,10 @@ const isBackOnComments = (changed: InboxFiltersData): boolean => {
     return props.filters.tab !== 'comments';
 };
 
-const opensReviewOnlyPosts = (view: InboxView, filters: InboxFiltersData): boolean => {
+const opensReviewOnlyPosts = (
+    view: InboxView,
+    filters: InboxFiltersData,
+): boolean => {
     if (view !== 'post' || blank(filters.channels)) {
         return false;
     }
@@ -386,7 +417,11 @@ const busyClass = computed((): string => {
 });
 
 const resetFilters = (): void => {
-    changeFilters({ ...DEFAULT_INBOX_FILTERS, tab: props.filters.tab, channel: props.filters.channel });
+    changeFilters({
+        ...DEFAULT_INBOX_FILTERS,
+        tab: props.filters.tab,
+        channel: props.filters.channel,
+    });
 };
 
 const threadPropOfView = (): 'directMessages' | 'conversationMessages' => {
@@ -461,14 +496,18 @@ const togglePostsPanel = (): void => {
 };
 
 const selectedIndex = computed(() =>
-    conversationList.value.findIndex((item) => isSameInboxItem(item, props.conversation)),
+    conversationList.value.findIndex((item) =>
+        isSameInboxItem(item, props.conversation),
+    ),
 );
 
 const page = usePage();
 
 const postList = useTemplateRef<InstanceType<typeof InboxPostList>>('postList');
 
-const hasMoreConversations = computed(() => filled(page.scrollProps?.conversations?.nextPage));
+const hasMoreConversations = computed(() =>
+    filled(page.scrollProps?.conversations?.nextPage),
+);
 
 const hasPreviousConversation = computed(() => selectedIndex.value > 0);
 
@@ -566,7 +605,9 @@ const feedMode = computed((): 'mentions' | 'comments' => {
     return 'comments';
 });
 
-const answeredRecentlyCountOrZero = computed(() => props.answeredRecentlyCount ?? 0);
+const answeredRecentlyCountOrZero = computed(
+    () => props.answeredRecentlyCount ?? 0,
+);
 
 const selectedConversationId = computed(() => props.conversation?.id ?? null);
 
@@ -601,7 +642,10 @@ const selectNextConversation = (): void => {
                 </h1>
                 <Deferred v-if="hasInboxChannels" data="inboxScore">
                     <template #fallback>
-                        <Skeleton class="mt-1 h-4 w-28" data-testid="inbox-score-skeleton" />
+                        <Skeleton
+                            class="mt-1 h-4 w-28"
+                            data-testid="inbox-score-skeleton"
+                        />
                     </template>
                     <InboxScoreBadge
                         v-if="inboxScore"
@@ -613,7 +657,11 @@ const selectNextConversation = (): void => {
             </HeaderTitle>
         </template>
         <template v-if="hasInboxChannels && showsViewToggle" #header-actions>
-            <InboxHeader :view="view" :filters="filters" class="max-md:hidden" />
+            <InboxHeader
+                :view="view"
+                :filters="filters"
+                class="max-md:hidden"
+            />
         </template>
 
         <div
@@ -645,7 +693,11 @@ const selectNextConversation = (): void => {
                     />
                 </template>
                 <template v-if="showsViewToggle" #view>
-                    <InboxHeader :view="view" :filters="filters" class="md:hidden" />
+                    <InboxHeader
+                        :view="view"
+                        :filters="filters"
+                        class="md:hidden"
+                    />
                 </template>
             </InboxFilters>
 

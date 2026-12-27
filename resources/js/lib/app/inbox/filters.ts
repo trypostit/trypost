@@ -5,7 +5,11 @@ import { show as channelInboxConversation } from '@/routes/app/channels/inbox/co
 import { index as inboxIndex } from '@/routes/app/inbox';
 import { show as showConversation } from '@/routes/app/inbox/conversations';
 import { index as inboxListIndex } from '@/routes/app/inbox/list';
-import type { InboxFilters, InboxPostsFilter, InboxView } from '@/types/app/inbox';
+import type {
+    InboxFilters,
+    InboxPostsFilter,
+    InboxView,
+} from '@/types/app/inbox';
 
 export const DEFAULT_INBOX_FILTERS: InboxFilters = {
     channels: [],
@@ -91,7 +95,10 @@ const showsAllPosts = (view: InboxView, filters: InboxFilters): boolean => {
     return filters.tab === 'comments';
 };
 
-const postsForView = (view: InboxView, filters: InboxFilters): InboxPostsFilter => {
+const postsForView = (
+    view: InboxView,
+    filters: InboxFilters,
+): InboxPostsFilter => {
     if (!showsAllPosts(view, filters)) {
         return 'commented';
     }
@@ -104,12 +111,18 @@ const postsForView = (view: InboxView, filters: InboxFilters): InboxPostsFilter 
 };
 
 /** "Show all posts" only applies to By post, which brings back the last choice. */
-const filtersForView = (view: InboxView, filters: InboxFilters): InboxFilters => ({
+const filtersForView = (
+    view: InboxView,
+    filters: InboxFilters,
+): InboxFilters => ({
     ...filters,
     posts: postsForView(view, filters),
 });
 
-const postViewUrl = (filters: InboxFilters, query: Record<string, string | string[]> = {}): string => {
+const postViewUrl = (
+    filters: InboxFilters,
+    query: Record<string, string | string[]> = {},
+): string => {
     if (filters.channel) {
         return channelInboxIndex.url(filters.channel, { query });
     }
@@ -117,7 +130,10 @@ const postViewUrl = (filters: InboxFilters, query: Record<string, string | strin
     return inboxIndex.url({ query });
 };
 
-const listViewUrl = (filters: InboxFilters, query: Record<string, string | string[]> = {}): string => {
+const listViewUrl = (
+    filters: InboxFilters,
+    query: Record<string, string | string[]> = {},
+): string => {
     if (filters.channel) {
         return channelInboxList.url(filters.channel, { query });
     }
@@ -125,7 +141,10 @@ const listViewUrl = (filters: InboxFilters, query: Record<string, string | strin
     return inboxListIndex.url({ query });
 };
 
-export const inboxViewUrl = (view: InboxView, filters: InboxFilters): string => {
+export const inboxViewUrl = (
+    view: InboxView,
+    filters: InboxFilters,
+): string => {
     const query = inboxQuery(filtersForView(view, filters));
 
     if (showsPostView(view, filters)) {
@@ -142,7 +161,10 @@ export const conversationUrl = (
     const query = inboxQuery(filters);
 
     if (filters.channel) {
-        return channelInboxConversation.url({ account: filters.channel, conversation: conversationId }, { query });
+        return channelInboxConversation.url(
+            { account: filters.channel, conversation: conversationId },
+            { query },
+        );
     }
 
     return showConversation.url(conversationId, { query });
@@ -172,10 +194,15 @@ export const isSameInboxItem = (
     return item.post_id === other.post_id;
 };
 
-export const inboxItemKey = (item: { id: string | null; post_id: string | null }): string =>
-    item.id ?? `post-${item.post_id}`;
+export const inboxItemKey = (item: {
+    id: string | null;
+    post_id: string | null;
+}): string => item.id ?? `post-${item.post_id}`;
 
-const appliedFilters = (view: InboxView, filters: InboxFilters): InboxFilters => {
+const appliedFilters = (
+    view: InboxView,
+    filters: InboxFilters,
+): InboxFilters => {
     if (showsAllPosts(view, filters)) {
         return filters;
     }
@@ -183,7 +210,10 @@ const appliedFilters = (view: InboxView, filters: InboxFilters): InboxFilters =>
     return { ...filters, posts: 'commented' };
 };
 
-export const filterVisitUrl = (view: InboxView, filters: InboxFilters): string => {
+export const filterVisitUrl = (
+    view: InboxView,
+    filters: InboxFilters,
+): string => {
     if (showsPostView(view, filters)) {
         return postViewUrl(filters);
     }
@@ -191,5 +221,8 @@ export const filterVisitUrl = (view: InboxView, filters: InboxFilters): string =
     return listViewUrl(filters);
 };
 
-export const filterVisitQuery = (view: InboxView, filters: InboxFilters): Record<string, string | string[]> =>
+export const filterVisitQuery = (
+    view: InboxView,
+    filters: InboxFilters,
+): Record<string, string | string[]> =>
     inboxQuery(appliedFilters(view, filters));

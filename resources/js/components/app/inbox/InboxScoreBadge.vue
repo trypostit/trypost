@@ -33,7 +33,10 @@ const pickedChannel = computed((): InboxChannel | null => {
         return null;
     }
 
-    return props.channels.find((channel) => channel.id === props.channelIds[0]) ?? null;
+    return (
+        props.channels.find((channel) => channel.id === props.channelIds[0]) ??
+        null
+    );
 });
 
 const scopeKey = computed((): string => {
@@ -60,7 +63,8 @@ const channelName = computed((): string => {
     return pickedChannel.value.username;
 });
 
-const localDay = (instant: string): string => dayjs(instant).tz(props.score.timezone).format('YYYY-MM-DD');
+const localDay = (instant: string): string =>
+    dayjs(instant).tz(props.score.timezone).format('YYYY-MM-DD');
 
 const period = computed(() =>
     date.formatDayMonthYearRange({
@@ -70,11 +74,17 @@ const period = computed(() =>
 );
 
 type Translate = (key: string, replacements?: Record<string, string>) => string;
-type TranslateChoice = (key: string, count: number, replacements?: Record<string, string>) => string;
+type TranslateChoice = (
+    key: string,
+    count: number,
+    replacements?: Record<string, string>,
+) => string;
 
 const summary = (translate: Translate): string => {
     if (hasScore.value) {
-        return translate('inbox.score.badge', { score: String(props.score.score) });
+        return translate('inbox.score.badge', {
+            score: String(props.score.score),
+        });
     }
 
     return translate('inbox.score.badge_empty');
@@ -93,10 +103,14 @@ const metricValue = (metric: Metric, translate: Translate): string => {
 const metricPercent = (metric: Metric): number => props.score[metric] ?? 0;
 
 const basis = (translateChoice: TranslateChoice): string => {
-    const answered = translateChoice('inbox.score.basis', props.score.comments_count, {
-        answered: String(props.score.answered_count),
-        count: String(props.score.comments_count),
-    });
+    const answered = translateChoice(
+        'inbox.score.basis',
+        props.score.comments_count,
+        {
+            answered: String(props.score.answered_count),
+            count: String(props.score.comments_count),
+        },
+    );
 
     return `${answered} · ${period.value}`;
 };
@@ -155,7 +169,9 @@ const emptyTestId = computed((): string | undefined => {
                         class="stroke-primary-strong"
                     />
                 </svg>
-                <span class="truncate" data-testid="inbox-score-summary">{{ summary($t) }}</span>
+                <span class="truncate" data-testid="inbox-score-summary">{{
+                    summary($t)
+                }}</span>
             </button>
         </PopoverTrigger>
 
@@ -169,13 +185,16 @@ const emptyTestId = computed((): string | undefined => {
                 <div class="px-4 py-3">
                     <div class="flex items-start justify-between gap-3">
                         <div class="min-w-0">
-                            <p class="text-xs text-muted-foreground" data-testid="inbox-score-title">
+                            <p
+                                class="text-xs text-muted-foreground"
+                                data-testid="inbox-score-title"
+                            >
                                 {{ $t(scopeKey, { channel: channelName }) }}
                             </p>
                             <p class="flex items-baseline gap-1">
                                 <span
                                     v-if="hasScore"
-                                    class="font-heading text-2xl leading-8 font-medium tabular-nums text-foreground"
+                                    class="font-heading text-2xl leading-8 font-medium text-foreground tabular-nums"
                                     data-testid="inbox-score-value"
                                     >{{ score.score }}</span
                                 >
@@ -184,7 +203,9 @@ const emptyTestId = computed((): string | undefined => {
                                     class="font-heading text-2xl leading-8 font-medium text-muted-foreground"
                                     >—</span
                                 >
-                                <span class="text-sm text-muted-foreground">/100</span>
+                                <span class="text-sm text-muted-foreground"
+                                    >/100</span
+                                >
                             </p>
                         </div>
                         <Badge
@@ -199,23 +220,30 @@ const emptyTestId = computed((): string | undefined => {
                     <Progress :model-value="scorePercent" class="mt-3 h-1.5" />
                 </div>
 
-                <div class="flex flex-col gap-3 border-t border-border px-4 py-3">
+                <div
+                    class="flex flex-col gap-3 border-t border-border px-4 py-3"
+                >
                     <div
                         v-for="metric in METRICS"
                         :key="metric"
                         :data-testid="`inbox-score-metric-${metric}`"
                     >
                         <div class="flex items-center justify-between gap-2">
-                            <span class="flex min-w-0 items-center gap-0.5 text-sm text-muted-foreground">
-                                <span class="truncate">{{ $t(`inbox.score.metrics.${metric}`) }}</span>
+                            <span
+                                class="flex min-w-0 items-center gap-0.5 text-sm text-muted-foreground"
+                            >
+                                <span class="truncate">{{
+                                    $t(`inbox.score.metrics.${metric}`)
+                                }}</span>
                                 <InfoTip
                                     :text="$t(`inbox.score.about.${metric}`)"
                                     :test-id="`inbox-score-about-${metric}`"
                                 />
                             </span>
-                            <span class="shrink-0 text-sm font-emphasis tabular-nums text-foreground">{{
-                                metricValue(metric, $t)
-                            }}</span>
+                            <span
+                                class="shrink-0 text-sm font-emphasis text-foreground tabular-nums"
+                                >{{ metricValue(metric, $t) }}</span
+                            >
                         </div>
                         <Progress
                             :model-value="metricPercent(metric)"

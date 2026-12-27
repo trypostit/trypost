@@ -34,7 +34,10 @@ const TAB_KINDS: Record<InboxTab, InboxConversationKind[]> = {
     messages: ['direct_message'],
 };
 
-const isChannelOnScreen = (channelId: string, filters: InboxFilters): boolean => {
+const isChannelOnScreen = (
+    channelId: string,
+    filters: InboxFilters,
+): boolean => {
     if (filled(filters.channel) && filters.channel !== channelId) {
         return false;
     }
@@ -47,7 +50,10 @@ const isChannelOnScreen = (channelId: string, filters: InboxFilters): boolean =>
 };
 
 /** Whether a change belongs to the tab and channels on screen. */
-const isOnScreen = (payload: InboxUpdatedPayload, filters: InboxFilters): boolean => {
+const isOnScreen = (
+    payload: InboxUpdatedPayload,
+    filters: InboxFilters,
+): boolean => {
     if (payload.kind && !TAB_KINDS[filters.tab].includes(payload.kind)) {
         return false;
     }
@@ -89,7 +95,9 @@ export const useInboxRealtime = (options: {
     let pendingFull = false;
     const pendingRows = new Map<string, string | null>();
 
-    const selectedThreadQuery = (openId: string | null): Record<string, string> => {
+    const selectedThreadQuery = (
+        openId: string | null,
+    ): Record<string, string> => {
         if (openId) {
             return { open_conversation: openId };
         }
@@ -106,7 +114,9 @@ export const useInboxRealtime = (options: {
             data: selectedThreadQuery(openId),
             preserveUrl: true,
             onSuccess: (page) => {
-                const returned = (page.props.conversation as { id: string } | null)?.id ?? null;
+                const returned =
+                    (page.props.conversation as { id: string } | null)?.id ??
+                    null;
 
                 if (returned && returned !== openId) {
                     router.reload({
@@ -119,7 +129,9 @@ export const useInboxRealtime = (options: {
                     return;
                 }
 
-                const arrived = [...inboundIds(options.messages())].filter((id) => !known.has(id));
+                const arrived = [...inboundIds(options.messages())].filter(
+                    (id) => !known.has(id),
+                );
 
                 if (filled(arrived)) {
                     newMessageIds.value = [...newMessageIds.value, ...arrived];
@@ -158,7 +170,11 @@ export const useInboxRealtime = (options: {
         }
     };
 
-    const reloadRow = (view: InboxView, conversationId: string, postId: string | null): void => {
+    const reloadRow = (
+        view: InboxView,
+        conversationId: string,
+        postId: string | null,
+    ): void => {
         if (view === 'list') {
             reloadListConversation(conversationId);
 
@@ -191,7 +207,9 @@ export const useInboxRealtime = (options: {
             reloadSelected(view, openId);
         }
 
-        rows.forEach(([conversationId, postId]) => reloadRow(view, conversationId, postId));
+        rows.forEach(([conversationId, postId]) =>
+            reloadRow(view, conversationId, postId),
+        );
     }, RELOAD_DELAY_MS);
 
     useWorkspaceEcho<InboxUpdatedPayload>('.inbox.updated', (payload) => {

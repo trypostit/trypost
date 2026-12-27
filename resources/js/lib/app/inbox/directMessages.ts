@@ -12,12 +12,20 @@ import { Platform, type PlatformValue } from '@/types/platform';
  * How a message Meta cannot show is named: Messenger says it expired,
  * Instagram that it is unavailable, as each app does.
  */
-export const unavailableMessageKeys = (platform: PlatformValue | null): { title: string; body: string } => {
+export const unavailableMessageKeys = (
+    platform: PlatformValue | null,
+): { title: string; body: string } => {
     if (platform === Platform.Facebook) {
-        return { title: 'inbox.direct.content.expired_title', body: 'inbox.direct.content.expired_body' };
+        return {
+            title: 'inbox.direct.content.expired_title',
+            body: 'inbox.direct.content.expired_body',
+        };
     }
 
-    return { title: 'inbox.direct.content.unavailable_title', body: 'inbox.direct.content.unavailable_body' };
+    return {
+        title: 'inbox.direct.content.unavailable_title',
+        body: 'inbox.direct.content.unavailable_body',
+    };
 };
 
 export const hasSharedPreview = (content: InboxDirectContent): boolean => {
@@ -73,9 +81,12 @@ export const isUnavailableMessage = (message: InboxMessage): boolean => {
     return !hasSharedPreview(content) && blank(content.url);
 };
 
-export const isOnlyLink = (body: string | null | undefined): boolean => /^https?:\/\/\S+$/i.test((body ?? '').trim());
+export const isOnlyLink = (body: string | null | undefined): boolean =>
+    /^https?:\/\/\S+$/i.test((body ?? '').trim());
 
-export const isStoryContent = (content: InboxDirectContent | null | undefined): content is InboxDirectContent => {
+export const isStoryContent = (
+    content: InboxDirectContent | null | undefined,
+): content is InboxDirectContent => {
     if (!content) {
         return false;
     }
@@ -91,7 +102,10 @@ const sharedPostPreviewKey = (content: InboxDirectContent): string => {
     return 'inbox.direct.content.shared_post';
 };
 
-export const directMessagePreviewKey = (message: InboxMessage, platform: PlatformValue | null): string => {
+export const directMessagePreviewKey = (
+    message: InboxMessage,
+    platform: PlatformValue | null,
+): string => {
     const content = message.content;
 
     if (message.removed_at) {

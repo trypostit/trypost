@@ -9,7 +9,10 @@ import { computed } from 'vue';
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
 import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
-import { answeredCount, answeredShare as shareOfAnswered } from '@/lib/app/inbox/threads';
+import {
+    answeredCount,
+    answeredShare as shareOfAnswered,
+} from '@/lib/app/inbox/threads';
 import type { InboxPostConversation } from '@/types/app/inbox';
 
 const props = defineProps<{
@@ -35,7 +38,9 @@ const shownAnsweredCount = computed((): number => {
     return Math.min(props.conversation.answered_count, total.value);
 });
 
-const answeredShare = computed(() => shareOfAnswered(shownAnsweredCount.value, total.value));
+const answeredShare = computed(() =>
+    shareOfAnswered(shownAnsweredCount.value, total.value),
+);
 
 const hasOpen = computed(() => props.conversation.open_count > 0);
 
@@ -53,7 +58,10 @@ const goToNext = (): void => {
 </script>
 
 <template>
-    <div class="flex h-8 min-w-0 items-center gap-3" data-testid="inbox-post-navigator">
+    <div
+        class="flex h-8 min-w-0 items-center gap-3"
+        data-testid="inbox-post-navigator"
+    >
         <InboxTooltip :label="$t('inbox.posts.show')">
             <Button
                 variant="outline"

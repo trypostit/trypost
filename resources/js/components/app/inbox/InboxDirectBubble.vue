@@ -1,5 +1,12 @@
 <script setup lang="ts">
-import { IconAt, IconExternalLink, IconHistory, IconLoader, IconMovie, IconPaperclip } from '@tabler/icons-vue';
+import {
+    IconAt,
+    IconExternalLink,
+    IconHistory,
+    IconLoader,
+    IconMovie,
+    IconPaperclip,
+} from '@tabler/icons-vue';
 import { computed, ref } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
@@ -9,13 +16,24 @@ import { Button } from '@/components/ui/button';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
-import { hasSharedPreview, isSharedReel, isStoryContent, isUnavailableMessage, unavailableMessageKeys } from '@/lib/app/inbox/directMessages';
+import {
+    hasSharedPreview,
+    isSharedReel,
+    isStoryContent,
+    isUnavailableMessage,
+    unavailableMessageKeys,
+} from '@/lib/app/inbox/directMessages';
 import { isOutbound as isOutboundMessage } from '@/lib/app/inbox/threads';
 import { isVisual } from '@/lib/app/inbox/visuals';
 import { safeHref } from '@/lib/app/safeHref';
 import { blank, filled } from '@/lib/helpers';
 import { isImage, isVideo } from '@/lib/mediaType';
-import { InboxDirectContentType, type InboxDirectContent, type InboxMediaItem, type InboxMessage } from '@/types/app/inbox';
+import {
+    InboxDirectContentType,
+    type InboxDirectContent,
+    type InboxMediaItem,
+    type InboxMessage,
+} from '@/types/app/inbox';
 import type { PlatformValue } from '@/types/platform';
 
 const props = defineProps<{
@@ -65,7 +83,9 @@ const isReel = computed((): boolean => {
 
     return isSharedReel(sharedPost.value);
 });
-const isVideoThumbnail = computed(() => isVideo({ type: sharedPost.value?.thumbnail_type }));
+const isVideoThumbnail = computed(() =>
+    isVideo({ type: sharedPost.value?.thumbnail_type }),
+);
 const story = computed((): InboxDirectContent | null => {
     if (isStoryContent(content.value)) {
         return content.value;
@@ -75,7 +95,9 @@ const story = computed((): InboxDirectContent | null => {
 });
 const storyUrl = computed(() => safeHref(story.value?.url));
 
-const isStoryReply = computed(() => story.value?.type === InboxDirectContentType.StoryReply);
+const isStoryReply = computed(
+    () => story.value?.type === InboxDirectContentType.StoryReply,
+);
 const attachment = computed((): InboxDirectContent | null => {
     if (content.value?.type === 'attachment') {
         return content.value;
@@ -98,7 +120,11 @@ const sharedVisual = computed(() => {
         return null;
     }
 
-    return { type: sharedVisualType.value, url: sharedPost.value.thumbnail_url, thumbnail_url: null };
+    return {
+        type: sharedVisualType.value,
+        url: sharedPost.value.thumbnail_url,
+        thumbnail_url: null,
+    };
 });
 const hasSharedPostText = computed((): boolean => {
     if (filled(sharedPost.value?.title)) {
@@ -162,7 +188,9 @@ const sharedPostLabelKey = computed((): string => {
 
     return 'inbox.direct.content.shared_post';
 });
-const storyTestId = computed((): string => `inbox-dm-${story.value?.type.replace('_', '-')}`);
+const storyTestId = computed(
+    (): string => `inbox-dm-${story.value?.type.replace('_', '-')}`,
+);
 const attachmentTag = computed((): string => {
     if (attachmentUrl.value) {
         return 'a';
@@ -191,7 +219,10 @@ const sentByName = computed((): string | null => {
 
     return props.message.sent_by?.name ?? null;
 });
-const rowClass = computed(() => ({ 'flex-row-reverse': isOutbound.value, 'opacity-60': isSending.value }));
+const rowClass = computed(() => ({
+    'flex-row-reverse': isOutbound.value,
+    'opacity-60': isSending.value,
+}));
 const columnClass = computed((): string => {
     if (isOutbound.value) {
         return 'items-end';
@@ -228,12 +259,17 @@ const failedReason = (translate: Translate): string => {
         return props.message.delivery_error;
     }
 
-    return translate('inbox.direct.failed', { network: getPlatformLabel(platformName.value) });
+    return translate('inbox.direct.failed', {
+        network: getPlatformLabel(platformName.value),
+    });
 };
 const reactions = computed(() =>
     Object.entries(
         (props.message.reactions ?? []).reduce<Record<string, number>>(
-            (counts, emoji) => ({ ...counts, [emoji]: (counts[emoji] ?? 0) + 1 }),
+            (counts, emoji) => ({
+                ...counts,
+                [emoji]: (counts[emoji] ?? 0) + 1,
+            }),
             {},
         ),
     ).map(([emoji, count]) => ({ emoji, count })),
@@ -271,7 +307,8 @@ const visualSource = (item: InboxMediaItem): string => {
     return item.url;
 };
 
-const showsReactionCount = (reaction: { count: number }): boolean => reaction.count > 1;
+const showsReactionCount = (reaction: { count: number }): boolean =>
+    reaction.count > 1;
 
 const hideThumbnail = (): void => {
     hasThumbnailFailed.value = true;
@@ -302,24 +339,41 @@ const retryMessage = (): void => {
             ring="card"
             class="shrink-0 self-end"
         />
-        <div class="flex max-w-[70%] min-w-0 flex-col gap-1 max-md:max-w-[80%]" :class="columnClass">
+        <div
+            class="flex max-w-[70%] min-w-0 flex-col gap-1 max-md:max-w-[80%]"
+            :class="columnClass"
+        >
             <div
                 class="min-w-0 rounded-lg text-sm wrap-anywhere whitespace-pre-line max-md:text-base max-md:leading-6"
                 :class="bubbleClass"
                 data-testid="inbox-dm-bubble"
             >
-                <span v-if="isRemoved" class="text-muted-foreground italic" data-testid="inbox-dm-removed">{{
-                    $t('inbox.direct.removed')
-                }}</span>
+                <span
+                    v-if="isRemoved"
+                    class="text-muted-foreground italic"
+                    data-testid="inbox-dm-removed"
+                    >{{ $t('inbox.direct.removed') }}</span
+                >
                 <template v-else>
-                    <span v-if="isUnavailable" class="flex flex-col whitespace-normal" data-testid="inbox-dm-unavailable">
-                        <span class="font-emphasis text-foreground">{{ $t(unavailableKeys.title) }}</span>
-                        <span class="text-sm text-muted-foreground">{{ $t(unavailableKeys.body) }}</span>
+                    <span
+                        v-if="isUnavailable"
+                        class="flex flex-col whitespace-normal"
+                        data-testid="inbox-dm-unavailable"
+                    >
+                        <span class="font-emphasis text-foreground">{{
+                            $t(unavailableKeys.title)
+                        }}</span>
+                        <span class="text-sm text-muted-foreground">{{
+                            $t(unavailableKeys.body)
+                        }}</span>
                     </span>
                     <span
                         v-if="sharedPost"
                         class="flex w-60 max-w-full flex-col overflow-hidden rounded-lg border border-border bg-card whitespace-normal"
-                        :class="{ 'mb-1': !isCardOnly, 'pb-2': hasSharedPostText }"
+                        :class="{
+                            'mb-1': !isCardOnly,
+                            'pb-2': hasSharedPostText,
+                        }"
                         data-testid="inbox-dm-shared-post"
                         :data-share-kind="sharedPostKind"
                     >
@@ -354,15 +408,24 @@ const retryMessage = (): void => {
                                 class="absolute end-2 top-2 flex size-6 items-center justify-center rounded-full bg-black/60 text-white"
                                 data-testid="inbox-dm-shared-reel-badge"
                             >
-                                <IconMovie class="size-3.5" :aria-label="$t('inbox.direct.content.shared_reel')" />
+                                <IconMovie
+                                    class="size-3.5"
+                                    :aria-label="
+                                        $t('inbox.direct.content.shared_reel')
+                                    "
+                                />
                             </span>
                         </button>
-                        <span v-if="sharedPost.title" class="line-clamp-2 px-3 pt-2 text-sm text-foreground">{{
-                            sharedPost.title
-                        }}</span>
-                        <span v-else-if="!sharedVisual" class="px-3 pt-2 text-sm text-muted-foreground">{{
-                            $t(sharedPostLabelKey)
-                        }}</span>
+                        <span
+                            v-if="sharedPost.title"
+                            class="line-clamp-2 px-3 pt-2 text-sm text-foreground"
+                            >{{ sharedPost.title }}</span
+                        >
+                        <span
+                            v-else-if="!sharedVisual"
+                            class="px-3 pt-2 text-sm text-muted-foreground"
+                            >{{ $t(sharedPostLabelKey) }}</span
+                        >
                         <a
                             v-if="sharedPostUrl"
                             :href="sharedPostUrl"
@@ -372,7 +435,11 @@ const retryMessage = (): void => {
                             data-testid="inbox-dm-shared-post-link"
                         >
                             <IconExternalLink class="size-3.5 shrink-0" />
-                            {{ $t('inbox.comment.open_on', { network: getPlatformLabel(platformName) }) }}
+                            {{
+                                $t('inbox.comment.open_on', {
+                                    network: getPlatformLabel(platformName),
+                                })
+                            }}
                         </a>
                     </span>
                     <span
@@ -382,7 +449,10 @@ const retryMessage = (): void => {
                         :data-testid="storyTestId"
                     >
                         <span class="flex items-center gap-1">
-                            <IconHistory v-if="isStoryReply" class="size-3.5 shrink-0" />
+                            <IconHistory
+                                v-if="isStoryReply"
+                                class="size-3.5 shrink-0"
+                            />
                             <IconAt v-else class="size-3.5 shrink-0" />
                             {{ $t(`inbox.direct.content.${story.type}`) }}
                         </span>
@@ -407,7 +477,11 @@ const retryMessage = (): void => {
                         <IconPaperclip class="size-4 shrink-0" />
                         {{ attachmentLabel($t) }}
                     </component>
-                    <InboxLinkedText v-if="hasBody" :text="bodyText" :class="{ block: story }" />
+                    <InboxLinkedText
+                        v-if="hasBody"
+                        :text="bodyText"
+                        :class="{ block: story }"
+                    />
                     <span
                         v-if="showsMediaPending"
                         class="mt-1 block size-40 animate-pulse rounded-lg bg-muted"
@@ -416,7 +490,11 @@ const retryMessage = (): void => {
                         :aria-label="$t('common.loading')"
                         data-testid="inbox-dm-media-pending"
                     />
-                    <span v-if="hasVisuals" class="mt-1 flex flex-wrap gap-2" :class="{ 'pt-1': hasBody }">
+                    <span
+                        v-if="hasVisuals"
+                        class="mt-1 flex flex-wrap gap-2"
+                        :class="{ 'pt-1': hasBody }"
+                    >
                         <button
                             v-for="(item, index) in visuals"
                             :key="`${index}-${item.url}`"
@@ -434,7 +512,13 @@ const retryMessage = (): void => {
                                 data-testid="inbox-dm-media-image"
                                 loading="lazy"
                             />
-                            <video v-else :src="item.url" class="size-full object-cover" muted preload="metadata" />
+                            <video
+                                v-else
+                                :src="item.url"
+                                class="size-full object-cover"
+                                muted
+                                preload="metadata"
+                            />
                         </button>
                     </span>
                 </template>
@@ -445,31 +529,47 @@ const retryMessage = (): void => {
                 :class="reactionsClass"
                 data-testid="inbox-dm-reactions"
             >
-                <span v-for="reaction in reactions" :key="reaction.emoji" class="flex items-center gap-0.5">
+                <span
+                    v-for="reaction in reactions"
+                    :key="reaction.emoji"
+                    class="flex items-center gap-0.5"
+                >
                     {{ reaction.emoji }}
-                    <span v-if="showsReactionCount(reaction)" class="text-xs text-muted-foreground tabular-nums">{{
-                        reaction.count
-                    }}</span>
+                    <span
+                        v-if="showsReactionCount(reaction)"
+                        class="text-xs text-muted-foreground tabular-nums"
+                        >{{ reaction.count }}</span
+                    >
                 </span>
             </span>
-            <span class="flex items-center gap-1 text-xs leading-4.5 text-muted-foreground">
+            <span
+                class="flex items-center gap-1 text-xs leading-4.5 text-muted-foreground"
+            >
                 <IconLoader
                     v-if="isSending"
                     class="size-3.5 animate-spin"
                     :aria-label="$t('inbox.comment.sending')"
                     data-testid="inbox-dm-sending"
                 />
-                <time v-if="message.platform_created_at" :datetime="message.platform_created_at" data-testid="inbox-dm-time">{{
-                    date.formatTime(message.platform_created_at)
-                }}</time>
-                <span v-if="sentByName">· {{ $t('inbox.direct.sent_by', { name: sentByName }) }}</span>
+                <time
+                    v-if="message.platform_created_at"
+                    :datetime="message.platform_created_at"
+                    data-testid="inbox-dm-time"
+                    >{{ date.formatTime(message.platform_created_at) }}</time
+                >
+                <span v-if="sentByName"
+                    >·
+                    {{ $t('inbox.direct.sent_by', { name: sentByName }) }}</span
+                >
             </span>
             <div
                 v-if="isFailed"
                 class="flex flex-wrap items-center gap-2 text-xs leading-4.5 text-destructive-text"
                 data-testid="inbox-dm-failed"
             >
-                <span data-testid="inbox-dm-failed-reason">{{ failedReason($t) }}</span>
+                <span data-testid="inbox-dm-failed-reason">{{
+                    failedReason($t)
+                }}</span>
                 <Button
                     v-if="canRetry"
                     variant="outline"

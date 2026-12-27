@@ -27,7 +27,11 @@ import dayjs from '@/dayjs';
 import { byCreatedAt, isInbound } from '@/lib/app/inbox/threads';
 import { safeHref } from '@/lib/app/safeHref';
 import { blank, filled } from '@/lib/helpers';
-import type { InboxChannel, InboxConversation, InboxMessage } from '@/types/app/inbox';
+import type {
+    InboxChannel,
+    InboxConversation,
+    InboxMessage,
+} from '@/types/app/inbox';
 
 const props = defineProps<{
     conversation: InboxConversation;
@@ -87,7 +91,9 @@ const person = computed((): string => {
 
 /** The server pages newest first; the thread reads oldest first. */
 const ordered = computed(() =>
-    [...props.messages].sort((a, b) => byCreatedAt(a, b) || a.id.localeCompare(b.id)),
+    [...props.messages].sort(
+        (a, b) => byCreatedAt(a, b) || a.id.localeCompare(b.id),
+    ),
 );
 
 const messageDay = (message: InboxMessage): string => {
@@ -99,7 +105,8 @@ const messageDay = (message: InboxMessage): string => {
 };
 
 const days = computed(() => {
-    const groups: { day: string; label: string; messages: InboxMessage[] }[] = [];
+    const groups: { day: string; label: string; messages: InboxMessage[] }[] =
+        [];
 
     ordered.value.forEach((message) => {
         const day = messageDay(message);
@@ -236,7 +243,8 @@ const showsComposerBar = computed((): boolean => {
 const DEFAULT_WINDOW_HOURS = 24;
 
 const windowHours = computed((): number => {
-    const { last_inbound_at: lastInboundAt, reply_window_ends_at: endsAt } = props.conversation;
+    const { last_inbound_at: lastInboundAt, reply_window_ends_at: endsAt } =
+        props.conversation;
 
     if (blank(lastInboundAt) || blank(endsAt)) {
         return DEFAULT_WINDOW_HOURS;
@@ -246,10 +254,22 @@ const windowHours = computed((): number => {
 });
 
 type Translate = (key: string, replacements?: Record<string, string>) => string;
-type TranslateChoice = (key: string, count: number, replacements?: Record<string, string>) => string;
+type TranslateChoice = (
+    key: string,
+    count: number,
+    replacements?: Record<string, string>,
+) => string;
 
-const windowCopy = (key: string, translate: Translate, translateChoice: TranslateChoice): string => {
-    const window = translateChoice('inbox.errors.window_hours', windowHours.value, { count: String(windowHours.value) });
+const windowCopy = (
+    key: string,
+    translate: Translate,
+    translateChoice: TranslateChoice,
+): string => {
+    const window = translateChoice(
+        'inbox.errors.window_hours',
+        windowHours.value,
+        { count: String(windowHours.value) },
+    );
 
     return translate(key, { network: networkLabel.value, window });
 };
@@ -283,7 +303,10 @@ const isNearBottom = (): boolean => {
         return true;
     }
 
-    return element.scrollHeight - element.scrollTop - element.clientHeight < NEAR_BOTTOM_PX;
+    return (
+        element.scrollHeight - element.scrollTop - element.clientHeight <
+        NEAR_BOTTOM_PX
+    );
 };
 
 /**
@@ -318,7 +341,10 @@ onMounted(scrollToBottom);
 </script>
 
 <template>
-    <div class="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col" data-testid="inbox-dm-thread">
+    <div
+        class="flex h-full min-h-0 w-full min-w-0 flex-1 flex-col"
+        data-testid="inbox-dm-thread"
+    >
         <div
             class="flex h-16 min-w-0 shrink-0 items-center gap-3 border-b border-border bg-card px-4 max-md:ps-2 md:px-8"
             data-testid="inbox-dm-header"
@@ -342,16 +368,35 @@ onMounted(scrollToBottom);
                 ring="card"
             />
             <div class="flex min-w-0 flex-1 flex-col">
-                <span class="truncate text-base leading-6 font-emphasis text-foreground" data-testid="inbox-dm-participant">{{
-                    participantName
-                }}</span>
-                <span class="flex min-w-0 items-center gap-1.5 text-sm leading-5 text-muted-foreground">
-                    <span v-if="conversation.participant.username" class="truncate">@{{ conversation.participant.username }}</span>
+                <span
+                    class="truncate text-base leading-6 font-emphasis text-foreground"
+                    data-testid="inbox-dm-participant"
+                    >{{ participantName }}</span
+                >
+                <span
+                    class="flex min-w-0 items-center gap-1.5 text-sm leading-5 text-muted-foreground"
+                >
+                    <span
+                        v-if="conversation.participant.username"
+                        class="truncate"
+                        >@{{ conversation.participant.username }}</span
+                    >
                     <template v-if="ourChannel">
-                        <span v-if="conversation.participant.username" class="shrink-0" aria-hidden="true">·</span>
-                        <span class="truncate text-xs" data-testid="inbox-dm-via">{{
-                            $t('inbox.direct.via_channel', { channel: ourChannel })
-                        }}</span>
+                        <span
+                            v-if="conversation.participant.username"
+                            class="shrink-0"
+                            aria-hidden="true"
+                            >·</span
+                        >
+                        <span
+                            class="truncate text-xs"
+                            data-testid="inbox-dm-via"
+                            >{{
+                                $t('inbox.direct.via_channel', {
+                                    channel: ourChannel,
+                                })
+                            }}</span
+                        >
                     </template>
                 </span>
             </div>
@@ -371,12 +416,25 @@ onMounted(scrollToBottom);
                         data-testid="inbox-dm-resolve"
                         @click="toggleResolve"
                     >
-                        <IconCircleCheckFilled v-if="isResolved" class="size-4" />
-                        <IconCircleCheck v-else class="size-4 text-muted-foreground" />
-                        <span class="max-md:sr-only">{{ $t(resolveButtonKey) }}</span>
+                        <IconCircleCheckFilled
+                            v-if="isResolved"
+                            class="size-4"
+                        />
+                        <IconCircleCheck
+                            v-else
+                            class="size-4 text-muted-foreground"
+                        />
+                        <span class="max-md:sr-only">{{
+                            $t(resolveButtonKey)
+                        }}</span>
                     </Button>
                 </InboxTooltip>
-                <InboxTooltip v-if="subjectUrl" :label="$t('inbox.comment.open_on', { network: networkLabel })">
+                <InboxTooltip
+                    v-if="subjectUrl"
+                    :label="
+                        $t('inbox.comment.open_on', { network: networkLabel })
+                    "
+                >
                     <Button
                         as="a"
                         :href="subjectUrl"
@@ -384,11 +442,19 @@ onMounted(scrollToBottom);
                         rel="noopener noreferrer"
                         variant="outline"
                         class="max-md:size-9 max-md:px-0"
-                        :aria-label="$t('inbox.comment.open_on', { network: networkLabel })"
+                        :aria-label="
+                            $t('inbox.comment.open_on', {
+                                network: networkLabel,
+                            })
+                        "
                         data-testid="inbox-dm-open"
                     >
                         <IconExternalLink class="size-4" />
-                        <span class="max-md:sr-only">{{ $t('inbox.comment.open_on', { network: networkLabel }) }}</span>
+                        <span class="max-md:sr-only">{{
+                            $t('inbox.comment.open_on', {
+                                network: networkLabel,
+                            })
+                        }}</span>
                     </Button>
                 </InboxTooltip>
             </div>
@@ -407,9 +473,16 @@ onMounted(scrollToBottom);
                 reverse
                 preserve-url
             >
-                <div id="inbox-dm-message-items" ref="items" class="flex flex-col gap-3 px-4 py-4 md:px-6">
+                <div
+                    id="inbox-dm-message-items"
+                    ref="items"
+                    class="flex flex-col gap-3 px-4 py-4 md:px-6"
+                >
                     <template v-for="group in days" :key="group.day">
-                        <p class="text-center text-xs leading-4.5 text-muted-foreground" role="separator">
+                        <p
+                            class="text-center text-xs leading-4.5 text-muted-foreground"
+                            role="separator"
+                        >
                             {{ group.label }}
                         </p>
                         <InboxDirectBubble
@@ -446,14 +519,25 @@ onMounted(scrollToBottom);
                     {{ $t('inbox.direct.window_closed_title', { person }) }}
                 </p>
                 <p class="text-sm text-muted-foreground">
-                    {{ windowCopy('inbox.direct.window_closed_description', $t, $tChoice) }}
+                    {{
+                        windowCopy(
+                            'inbox.direct.window_closed_description',
+                            $t,
+                            $tChoice,
+                        )
+                    }}
                 </p>
             </div>
-            <InboxReplyReconnect v-else-if="reconnectChannel" :channel="reconnectChannel" />
+            <InboxReplyReconnect
+                v-else-if="reconnectChannel"
+                :channel="reconnectChannel"
+            />
             <template v-else-if="showsComposer">
                 <InboxTooltip
                     v-if="isWindowOpen"
-                    :label="windowCopy('inbox.direct.window_tooltip', $t, $tChoice)"
+                    :label="
+                        windowCopy('inbox.direct.window_tooltip', $t, $tChoice)
+                    "
                     side="top"
                 >
                     <p
@@ -462,11 +546,24 @@ onMounted(scrollToBottom);
                         data-testid="inbox-dm-window"
                         data-state="open"
                     >
-                        <IconClock class="size-3.5 shrink-0" aria-hidden="true" />
-                        {{ $t('inbox.direct.window_open', { time: date.formatMonthDayTime(conversation.reply_window_ends_at) }) }}
+                        <IconClock
+                            class="size-3.5 shrink-0"
+                            aria-hidden="true"
+                        />
+                        {{
+                            $t('inbox.direct.window_open', {
+                                time: date.formatMonthDayTime(
+                                    conversation.reply_window_ends_at,
+                                ),
+                            })
+                        }}
                     </p>
                 </InboxTooltip>
-                <InboxDirectComposer :conversation="conversation" :channel="channel" @sent="scrollToBottom" />
+                <InboxDirectComposer
+                    :conversation="conversation"
+                    :channel="channel"
+                    @sent="scrollToBottom"
+                />
             </template>
         </div>
     </div>

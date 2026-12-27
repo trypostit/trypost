@@ -9,7 +9,9 @@ const drafts = reactive<Record<string, string>>({});
 const sending = reactive<Record<string, boolean>>({});
 const errors = reactive<Record<string, string | undefined>>({});
 
-const messageError = (validation: Record<string, string>): string | undefined => {
+const messageError = (
+    validation: Record<string, string>,
+): string | undefined => {
     if (filled(validation.text)) {
         return validation.text;
     }
@@ -30,11 +32,17 @@ export const useInboxDirectMessages = () => {
         errors[conversationId] = undefined;
     };
 
-    const isSending = (conversationId: string): boolean => Boolean(sending[conversationId]);
+    const isSending = (conversationId: string): boolean =>
+        Boolean(sending[conversationId]);
 
-    const errorFor = (conversationId: string): string | undefined => errors[conversationId];
+    const errorFor = (conversationId: string): string | undefined =>
+        errors[conversationId];
 
-    const send = (conversationId: string, prefill: string, onSent?: () => void): void => {
+    const send = (
+        conversationId: string,
+        prefill: string,
+        onSent?: () => void,
+    ): void => {
         if (isSending(conversationId)) {
             return;
         }

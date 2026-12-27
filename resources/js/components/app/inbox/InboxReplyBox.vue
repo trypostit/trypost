@@ -90,10 +90,12 @@ const channelName = computed((): string => {
     return props.channel.username;
 });
 
-
 const isX = computed((): boolean => props.channel?.platform === Platform.X);
 
-const replyCostMicros = (prices: XPublishPrices, linkTlds: readonly string[]): number => {
+const replyCostMicros = (
+    prices: XPublishPrices,
+    linkTlds: readonly string[],
+): number => {
     if (!isX.value) {
         return 0;
     }
@@ -170,7 +172,11 @@ const sendReply = (): void => {
 const handleKeydown = (event: KeyboardEvent): void => {
     const element = event.target as HTMLTextAreaElement;
 
-    if (event.key === 'ArrowUp' && element.selectionStart === 0 && element.selectionEnd === 0) {
+    if (
+        event.key === 'ArrowUp' &&
+        element.selectionStart === 0 &&
+        element.selectionEnd === 0
+    ) {
         event.preventDefault();
         emit('move', -1);
 
@@ -252,6 +258,10 @@ const handleKeydown = (event: KeyboardEvent): void => {
             test-id-prefix="inbox-reply-x-balance"
             data-testid="inbox-reply-x-balance-warning"
         />
-        <InputError :message="error" class="ms-10" data-testid="inbox-reply-error" />
+        <InputError
+            :message="error"
+            class="ms-10"
+            data-testid="inbox-reply-error"
+        />
     </div>
 </template>

@@ -21,17 +21,29 @@ const selectConversation = (conversation: InboxConversation): void => {
 
 <template>
     <div class="flex min-h-0 flex-col" data-testid="inbox-dm-list">
-        <div class="-mx-4 mb-4 flex h-16 shrink-0 items-center border-b border-border px-4 md:-ms-8 md:ps-8">
+        <div
+            class="-mx-4 mb-4 flex h-16 shrink-0 items-center border-b border-border px-4 md:-ms-8 md:ps-8"
+        >
             <h2 class="text-sm font-medium text-foreground max-md:text-base">
                 {{ $t('inbox.direct.title') }}
             </h2>
         </div>
 
-        <div class="relative min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4 [scrollbar-width:thin]">
+        <div
+            class="relative min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto overscroll-contain pb-4"
+        >
             <slot name="notices" />
-            <InfiniteScroll data="conversations" items-element="#inbox-dm-items" preserve-url>
+            <InfiniteScroll
+                data="conversations"
+                items-element="#inbox-dm-items"
+                preserve-url
+            >
                 <ul id="inbox-dm-items" class="flex flex-col gap-2">
-                    <li v-for="conversation in conversations" :key="conversation.id" data-testid="inbox-dm-item">
+                    <li
+                        v-for="conversation in conversations"
+                        :key="conversation.id"
+                        data-testid="inbox-dm-item"
+                    >
                         <InboxDirectCard
                             :conversation="conversation"
                             :selected="conversation.id === selectedId"

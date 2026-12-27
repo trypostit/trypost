@@ -7,17 +7,15 @@ export type InboxView = 'post' | 'list' | 'messages';
 export type InboxTab = 'comments' | 'mentions' | 'messages';
 
 export type InboxConversationKind =
-    | 'comment'
-    | 'review'
-    | 'mention'
-    | 'direct_message';
+    'comment' | 'review' | 'mention' | 'direct_message';
 
 export const InboxMessageDirection = {
     Inbound: 'inbound',
     Outbound: 'outbound',
 } as const;
 
-export type InboxMessageDirection = (typeof InboxMessageDirection)[keyof typeof InboxMessageDirection];
+export type InboxMessageDirection =
+    (typeof InboxMessageDirection)[keyof typeof InboxMessageDirection];
 
 export type InboxReviewReplyState = 'pending' | 'approved' | 'rejected';
 
@@ -33,11 +31,7 @@ export type InboxPostsFilter = 'commented' | 'all';
 export type InboxDateRange = '7d' | '30d' | '6m' | '12m';
 
 export type InboxResolveScope =
-    | 'message'
-    | 'thread'
-    | 'conversation'
-    | 'all'
-    | 'older';
+    'message' | 'thread' | 'conversation' | 'all' | 'older';
 
 export interface InboxMediaItem {
     type: MediaType;
@@ -53,7 +47,8 @@ export const InboxDirectContentType = {
     Unsupported: 'unsupported',
 } as const;
 
-export type InboxDirectContentType = (typeof InboxDirectContentType)[keyof typeof InboxDirectContentType];
+export type InboxDirectContentType =
+    (typeof InboxDirectContentType)[keyof typeof InboxDirectContentType];
 
 export const INBOX_STORY_CONTENT_TYPES: InboxDirectContentType[] = [
     InboxDirectContentType.StoryReply,
@@ -154,7 +149,9 @@ export interface InboxConversation {
 }
 
 /** A card of By post: a conversation, or with "Show all posts" a post nobody has commented on yet (no id). */
-export type InboxPostConversation = Omit<InboxConversation, 'id'> & { id: string | null };
+export type InboxPostConversation = Omit<InboxConversation, 'id'> & {
+    id: string | null;
+};
 
 export interface InboxChannel {
     id: string;
@@ -178,7 +175,8 @@ export interface InboxChannel {
     sync_states?: InboxSyncState[];
 }
 
-export type InboxSyncErrorCategory = 'messages_unavailable' | 'permission_missing' | 'failing';
+export type InboxSyncErrorCategory =
+    'messages_unavailable' | 'permission_missing' | 'failing';
 
 export interface InboxSyncState {
     kind: InboxConversationKind;

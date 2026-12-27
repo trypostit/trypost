@@ -30,7 +30,12 @@ import { useInboxReplies } from '@/composables/app/inbox/useInboxReplies';
 import { useInboxResolutions } from '@/composables/app/inbox/useInboxResolutions';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { inboxChannelName } from '@/lib/app/inbox/channels';
-import { inboxAuthorName, isInbound, isOutbound, type InboxThread } from '@/lib/app/inbox/threads';
+import {
+    inboxAuthorName,
+    isInbound,
+    isOutbound,
+    type InboxThread,
+} from '@/lib/app/inbox/threads';
 import { safeHref } from '@/lib/app/safeHref';
 import { filled } from '@/lib/helpers';
 import { copyToClipboard } from '@/lib/utils';
@@ -133,7 +138,9 @@ const rejectedReply = computed((): string | null => {
         return null;
     }
 
-    return [...props.thread.messages].reverse().find(isRejectedReply)?.body ?? null;
+    return (
+        [...props.thread.messages].reverse().find(isRejectedReply)?.body ?? null
+    );
 });
 
 const failedReply = computed(
@@ -177,7 +184,8 @@ const hasMenu = computed((): boolean => {
 const cardClass = computed(() => ({
     'border-foreground/30 shadow-sm': filled(replyTarget.value),
     'border-border-strong': !replyTarget.value,
-    'cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring': props.canReply,
+    'cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring':
+        props.canReply,
 }));
 
 const cardTabindex = computed((): number | undefined => {
@@ -188,8 +196,12 @@ const cardTabindex = computed((): number | undefined => {
     return undefined;
 });
 
-const cardLabel = (translate: (key: string, replacements?: Record<string, string>) => string): string =>
-    translate('inbox.comment.card_label', { name: inboxAuthorName(props.thread.root, props.platform) });
+const cardLabel = (
+    translate: (key: string, replacements?: Record<string, string>) => string,
+): string =>
+    translate('inbox.comment.card_label', {
+        name: inboxAuthorName(props.thread.root, props.platform),
+    });
 
 const mutedAttribute = computed((): string => String(isMuted.value));
 
@@ -211,7 +223,8 @@ const resolveButtonKey = computed((): string => {
     return 'inbox.comment.resolve';
 });
 
-const isConnected = (index: number): boolean => index < props.thread.messages.length - 1;
+const isConnected = (index: number): boolean =>
+    index < props.thread.messages.length - 1;
 
 const isRoot = (message: InboxMessage): boolean => message.id === root.value.id;
 
@@ -224,7 +237,10 @@ const refusesReply = computed(() => {
 });
 
 /** Clicking our own reply aims the reply box at the comment it answered. */
-const isParentComment = (candidate: InboxMessage, message: InboxMessage): boolean => {
+const isParentComment = (
+    candidate: InboxMessage,
+    message: InboxMessage,
+): boolean => {
     if (candidate.id !== message.parent_id) {
         return false;
     }
@@ -233,7 +249,9 @@ const isParentComment = (candidate: InboxMessage, message: InboxMessage): boolea
 };
 
 const answeredBy = (message: InboxMessage): InboxMessage | null => {
-    const parent = props.thread.messages.find((candidate) => isParentComment(candidate, message));
+    const parent = props.thread.messages.find((candidate) =>
+        isParentComment(candidate, message),
+    );
 
     if (parent) {
         return parent;
@@ -380,13 +398,12 @@ const moveReply = (direction: -1 | 1): void => {
                             :size="20"
                             ring="card"
                         />
-                        <span class="truncate">{{ inboxChannelName(channel) }}</span>
+                        <span class="truncate">{{
+                            inboxChannelName(channel)
+                        }}</span>
                     </span>
                 </template>
-                <InboxTooltip
-                    v-if="canReply"
-                    :label="$t(resolveTooltipKey)"
-                >
+                <InboxTooltip v-if="canReply" :label="$t(resolveTooltipKey)">
                     <Button
                         variant="outline"
                         :class="{ 'text-success-text': isResolved }"
@@ -395,8 +412,14 @@ const moveReply = (direction: -1 | 1): void => {
                         data-testid="inbox-resolve"
                         @click="toggleResolve"
                     >
-                        <IconCircleCheckFilled v-if="isResolved" class="size-4" />
-                        <IconCircleCheck v-else class="size-4 text-muted-foreground" />
+                        <IconCircleCheckFilled
+                            v-if="isResolved"
+                            class="size-4"
+                        />
+                        <IconCircleCheck
+                            v-else
+                            class="size-4 text-muted-foreground"
+                        />
                         {{ $t(resolveButtonKey) }}
                     </Button>
                 </InboxTooltip>
@@ -451,7 +474,11 @@ const moveReply = (direction: -1 | 1): void => {
         <ConfirmDeleteModal
             ref="deleteModal"
             :title="$t('inbox.comment.delete_title')"
-            :description="$t('inbox.comment.delete_description', { network: networkLabel })"
+            :description="
+                $t('inbox.comment.delete_description', {
+                    network: networkLabel,
+                })
+            "
             :action="$t('inbox.comment.delete_action')"
             :cancel="$t('common.cancel')"
             action-test-id="inbox-delete-reply-confirm"

@@ -13,7 +13,11 @@ import { Button } from '@/components/ui/button';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
-import { conversationVisuals, isVisual, postVisuals as visualsOfPost } from '@/lib/app/inbox/visuals';
+import {
+    conversationVisuals,
+    isVisual,
+    postVisuals as visualsOfPost,
+} from '@/lib/app/inbox/visuals';
 import { safeHref } from '@/lib/app/safeHref';
 import { videoFrameUrl } from '@/lib/app/videoFrame';
 import { clamp, filled } from '@/lib/helpers';
@@ -87,7 +91,9 @@ const postVisuals = computed(() => visualsOfPost(props.conversation));
 
 const postVisual = computed(() => postVisuals.value[0] ?? null);
 
-const hiddenVisuals = computed(() => clamp(postVisuals.value.length - 1, 0, Infinity));
+const hiddenVisuals = computed(() =>
+    clamp(postVisuals.value.length - 1, 0, Infinity),
+);
 
 const hasHiddenVisuals = computed(() => hiddenVisuals.value > 0);
 
@@ -110,7 +116,6 @@ const openDetailsTestId = computed((): string | undefined => {
 
     return undefined;
 });
-
 
 const isLightboxOpen = ref(false);
 
@@ -182,18 +187,26 @@ const setLoadingDetails = (isLoading: boolean): void => {
         <span
             v-if="conversation.subject.published_at"
             class="shrink-0 text-xs leading-4.5 font-medium text-muted-foreground"
-            >{{ date.formatMonthDayTime(conversation.subject.published_at) }}</span
+            >{{
+                date.formatMonthDayTime(conversation.subject.published_at)
+            }}</span
         >
         <InboxTooltip
             v-if="subjectUrl"
-            :label="$t('inbox.conversation.open_post', { network: networkLabel })"
+            :label="
+                $t('inbox.conversation.open_post', { network: networkLabel })
+            "
         >
             <a
                 :href="subjectUrl"
                 target="_blank"
                 rel="noopener noreferrer"
                 class="ms-auto inline-flex size-4.5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-control hover:bg-accent hover:text-foreground"
-                :aria-label="$t('inbox.conversation.open_post', { network: networkLabel })"
+                :aria-label="
+                    $t('inbox.conversation.open_post', {
+                        network: networkLabel,
+                    })
+                "
                 data-testid="inbox-subject-link"
                 @click.stop
             >
@@ -228,18 +241,30 @@ const setLoadingDetails = (isLoading: boolean): void => {
                 <span
                     v-if="conversation.subject.published_at"
                     class="shrink-0 text-xs leading-4.5 text-muted-foreground"
-                    >{{ date.formatMonthDayTime(conversation.subject.published_at) }}</span
+                    >{{
+                        date.formatMonthDayTime(
+                            conversation.subject.published_at,
+                        )
+                    }}</span
                 >
                 <InboxTooltip
                     v-if="subjectUrl"
-                    :label="$t('inbox.conversation.open_post', { network: networkLabel })"
+                    :label="
+                        $t('inbox.conversation.open_post', {
+                            network: networkLabel,
+                        })
+                    "
                 >
                     <a
                         :href="subjectUrl"
                         target="_blank"
                         rel="noopener noreferrer"
                         class="ms-auto inline-flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-control hover:bg-secondary hover:text-foreground"
-                        :aria-label="$t('inbox.conversation.open_post', { network: networkLabel })"
+                        :aria-label="
+                            $t('inbox.conversation.open_post', {
+                                network: networkLabel,
+                            })
+                        "
                         data-testid="inbox-subject-link"
                         @click.stop
                     >
@@ -299,7 +324,11 @@ const setLoadingDetails = (isLoading: boolean): void => {
                             v-if="conversation.subject.published_at"
                             class="truncate text-xs text-muted-foreground"
                             :datetime="conversation.subject.published_at"
-                            >{{ date.formatMonthDayTime(conversation.subject.published_at) }}</time
+                            >{{
+                                date.formatMonthDayTime(
+                                    conversation.subject.published_at,
+                                )
+                            }}</time
                         >
                     </div>
                 </div>
@@ -353,7 +382,12 @@ const setLoadingDetails = (isLoading: boolean): void => {
                 data-testid="inbox-subject-thumbnail"
                 @click.stop="openLightbox"
             >
-                <img :src="thumbnail" alt="" class="size-full object-cover" loading="lazy" />
+                <img
+                    :src="thumbnail"
+                    alt=""
+                    class="size-full object-cover"
+                    loading="lazy"
+                />
             </button>
         </div>
         <InboxCardFooter data-testid="inbox-subject-footer">
@@ -372,7 +406,11 @@ const setLoadingDetails = (isLoading: boolean): void => {
                 <template v-else-if="platform">
                     <InboxTooltip
                         v-if="post"
-                        :label="$t('posts.publish.published_directly_from', { network: networkLabel })"
+                        :label="
+                            $t('posts.publish.published_directly_from', {
+                                network: networkLabel,
+                            })
+                        "
                     >
                         <span
                             class="inline-flex min-w-0 cursor-default"
@@ -404,7 +442,11 @@ const setLoadingDetails = (isLoading: boolean): void => {
             </Button>
             <InboxTooltip
                 v-else-if="subjectUrl"
-                :label="$t('posts.publish.actions.open_on_network', { network: networkLabel })"
+                :label="
+                    $t('posts.publish.actions.open_on_network', {
+                        network: networkLabel,
+                    })
+                "
             >
                 <Button
                     as="a"

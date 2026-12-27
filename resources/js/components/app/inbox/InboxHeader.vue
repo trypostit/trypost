@@ -60,17 +60,19 @@ const optionClass = (key: InboxView): string => {
             :label="$t(option.label)"
             :disabled="showsLabels"
         >
-        <Link
-            :href="option.href"
-            :aria-label="$t(option.label)"
-            :aria-current="ariaCurrent(option.key)"
-            :data-testid="`inbox-view-${option.key}`"
-            class="inline-flex h-6 items-center justify-center gap-1 rounded-md border border-transparent px-2 text-sm font-medium transition-control"
-            :class="optionClass(option.key)"
-        >
-            <component :is="option.icon" class="size-4" />
-            <span class="hidden sm:inline" aria-hidden="true">{{ $t(option.label) }}</span>
-        </Link>
+            <Link
+                :href="option.href"
+                :aria-label="$t(option.label)"
+                :aria-current="ariaCurrent(option.key)"
+                :data-testid="`inbox-view-${option.key}`"
+                class="inline-flex h-6 items-center justify-center gap-1 rounded-md border border-transparent px-2 text-sm font-medium transition-control"
+                :class="optionClass(option.key)"
+            >
+                <component :is="option.icon" class="size-4" />
+                <span class="hidden sm:inline" aria-hidden="true">{{
+                    $t(option.label)
+                }}</span>
+            </Link>
         </InboxTooltip>
     </nav>
 </template>

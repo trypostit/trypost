@@ -7,7 +7,10 @@ export interface InboxThread {
     messages: InboxMessage[];
 }
 
-export const byCreatedAt = (a: { platform_created_at: string | null }, b: { platform_created_at: string | null }): number =>
+export const byCreatedAt = (
+    a: { platform_created_at: string | null },
+    b: { platform_created_at: string | null },
+): number =>
     (a.platform_created_at ?? '').localeCompare(b.platform_created_at ?? '');
 
 const replyRootId = (reply: InboxMessage, rootIds: Set<string>): string => {
@@ -37,10 +40,15 @@ export const buildThreads = (messages: InboxMessage[]): InboxThread[] => {
             ]);
         });
 
-    return [...roots].sort((a, b) => byCreatedAt(b, a)).map((root) => ({
-        root,
-        messages: [root, ...(repliesByRoot.get(root.id) ?? []).sort(byCreatedAt)],
-    }));
+    return [...roots]
+        .sort((a, b) => byCreatedAt(b, a))
+        .map((root) => ({
+            root,
+            messages: [
+                root,
+                ...(repliesByRoot.get(root.id) ?? []).sort(byCreatedAt),
+            ],
+        }));
 };
 
 export const threadOf = (message: InboxMessage): InboxThread =>
@@ -54,8 +62,12 @@ export const isInbound = (message: Pick<InboxMessage, 'direction'>): boolean =>
 export const isOutbound = (message: Pick<InboxMessage, 'direction'>): boolean =>
     message.direction === InboxMessageDirection.Outbound;
 
-export const answeredCount = (conversation: { inbound_count: number; open_count: number }): number =>
-    conversation.inbound_count - Math.min(conversation.open_count, conversation.inbound_count);
+export const answeredCount = (conversation: {
+    inbound_count: number;
+    open_count: number;
+}): number =>
+    conversation.inbound_count -
+    Math.min(conversation.open_count, conversation.inbound_count);
 
 export const answeredShare = (answered: number, total: number): number => {
     if (total <= 0) {
@@ -65,7 +77,10 @@ export const answeredShare = (answered: number, total: number): number => {
     return Math.round((clamp(answered, 0, total) / total) * 100);
 };
 
-export const inboxAuthorName = (message: InboxMessage, platform: string): string => {
+export const inboxAuthorName = (
+    message: InboxMessage,
+    platform: string,
+): string => {
     if (filled(message.author.name)) {
         return message.author.name;
     }

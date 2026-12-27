@@ -24,7 +24,8 @@ const emit = defineEmits<{
     sent: [];
 }>();
 
-const { draftFor, updateDraft, isSending, errorFor, send } = useInboxDirectMessages();
+const { draftFor, updateDraft, isSending, errorFor, send } =
+    useInboxDirectMessages();
 
 const { avatarSrc } = useAvatarFallback();
 
@@ -32,7 +33,10 @@ const { avatarSrc } = useAvatarFallback();
 const prefill = computed((): string => {
     const username = props.conversation.participant.username;
 
-    if (props.conversation.channel.platform === Platform.Mastodon && filled(username)) {
+    if (
+        props.conversation.channel.platform === Platform.Mastodon &&
+        filled(username)
+    ) {
         return `@${username} `;
     }
 
@@ -146,6 +150,10 @@ const sendMessage = (): void => {
             test-id-prefix="inbox-dm-x-balance"
             data-testid="inbox-dm-x-balance-warning"
         />
-        <InputError :message="error" class="ms-10" data-testid="inbox-dm-error" />
+        <InputError
+            :message="error"
+            class="ms-10"
+            data-testid="inbox-dm-error"
+        />
     </div>
 </template>

@@ -26,7 +26,10 @@ const emit = defineEmits<{
     dismiss: [channel: InboxChannel, error: InboxSyncError];
 }>();
 
-const INSTAGRAM_PLATFORMS: string[] = [Platform.Instagram, Platform.InstagramFacebook];
+const INSTAGRAM_PLATFORMS: string[] = [
+    Platform.Instagram,
+    Platform.InstagramFacebook,
+];
 
 const page = usePage();
 const { canManageAccounts, canPublishDirectly } = useWorkspaceAbilities();
@@ -36,7 +39,9 @@ const { startConnect } = useNetworkConnect(
 
 const name = computed(() => inboxChannelName(props.channel));
 const network = computed(() => getPlatformLabel(props.channel.platform));
-const isMessagesUnavailable = computed(() => props.error.sync_error === 'messages_unavailable');
+const isMessagesUnavailable = computed(
+    () => props.error.sync_error === 'messages_unavailable',
+);
 
 /** Reviews read as their own word on a channel that has no comments. */
 const noun = computed(() => {
@@ -72,7 +77,10 @@ const descriptionKey = computed((): string => {
         return messagesUnavailableKey();
     }
 
-    if (props.error.sync_error === 'permission_missing' && canManageAccounts.value) {
+    if (
+        props.error.sync_error === 'permission_missing' &&
+        canManageAccounts.value
+    ) {
         return 'inbox.sync_error.permission_description';
     }
 
@@ -99,7 +107,9 @@ const canReconnect = computed((): boolean => {
     return !isMessagesUnavailable.value;
 });
 
-const isPermissionMissing = computed(() => props.error.sync_error === 'permission_missing');
+const isPermissionMissing = computed(
+    () => props.error.sync_error === 'permission_missing',
+);
 
 /** A missing permission is fixed only by reconnecting, so trying again is not offered and Reconnect leads. */
 const canRetry = computed((): boolean => {
@@ -118,7 +128,9 @@ const reconnectVariant = computed((): 'default' | 'outline' => {
     return 'outline';
 });
 
-const lastSynced = computed(() => date.formatMonthDayTime(props.error.last_synced_at));
+const lastSynced = computed(() =>
+    date.formatMonthDayTime(props.error.last_synced_at),
+);
 
 const reconnectChannel = (): void => {
     startConnect(props.channel.platform, props.channel.id);
@@ -153,10 +165,16 @@ const dismissBanner = (): void => {
         :data-category="error.sync_error"
         :data-kind="error.kind"
     >
-        <p class="font-medium text-foreground" :data-testid="`inbox-sync-error-title-${channel.id}`">
+        <p
+            class="font-medium text-foreground"
+            :data-testid="`inbox-sync-error-title-${channel.id}`"
+        >
             {{ $t(titleKey, { name }) }}
         </p>
-        <p class="text-muted-foreground" :data-testid="`inbox-sync-error-description-${channel.id}`">
+        <p
+            class="text-muted-foreground"
+            :data-testid="`inbox-sync-error-description-${channel.id}`"
+        >
             {{ $t(descriptionKey, { name, network, time: lastSynced }) }}
         </p>
         <template #actions>

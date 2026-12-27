@@ -19,11 +19,15 @@ export const useInboxReplyTarget = (threads: Ref<InboxThread[]>) => {
     const hasChosenTarget = computed(() => filled(chosenTargetId.value));
 
     const openComments = computed(() =>
-        threads.value.flatMap((thread) => thread.messages.filter(isOpenComment)),
+        threads.value.flatMap((thread) =>
+            thread.messages.filter(isOpenComment),
+        ),
     );
 
     const isLoaded = (messageId: string): boolean =>
-        threads.value.some((thread) => thread.messages.some((message) => message.id === messageId));
+        threads.value.some((thread) =>
+            thread.messages.some((message) => message.id === messageId),
+        );
 
     const replyTargetId = computed((): string | null => {
         const chosen = chosenTargetId.value;
@@ -39,8 +43,13 @@ export const useInboxReplyTarget = (threads: Ref<InboxThread[]>) => {
         chosenTargetId.value = message.id;
     };
 
-    const nextTargetIndex = (list: InboxMessage[], direction: -1 | 1): number => {
-        const current = list.findIndex((message) => message.id === replyTargetId.value);
+    const nextTargetIndex = (
+        list: InboxMessage[],
+        direction: -1 | 1,
+    ): number => {
+        const current = list.findIndex(
+            (message) => message.id === replyTargetId.value,
+        );
 
         if (current === -1) {
             return 0;

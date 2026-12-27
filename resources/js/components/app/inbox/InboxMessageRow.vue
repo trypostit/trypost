@@ -1,7 +1,22 @@
 <script setup lang="ts">
-import { IconCheck, IconExternalLink, IconEyeOff, IconLink, IconLoader, IconTrash } from '@tabler/icons-vue';
+import {
+    IconCheck,
+    IconExternalLink,
+    IconEyeOff,
+    IconLink,
+    IconLoader,
+    IconTrash,
+} from '@tabler/icons-vue';
 import { useResizeObserver } from '@vueuse/core';
-import { computed, nextTick, onBeforeUnmount, onMounted, ref, useTemplateRef, watch } from 'vue';
+import {
+    computed,
+    nextTick,
+    onBeforeUnmount,
+    onMounted,
+    ref,
+    useTemplateRef,
+    watch,
+} from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
 import InboxLinkedText from '@/components/app/inbox/InboxLinkedText.vue';
@@ -12,7 +27,10 @@ import { Button } from '@/components/ui/button';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
-import { inboxAuthorName, isOutbound as isOutboundMessage } from '@/lib/app/inbox/threads';
+import {
+    inboxAuthorName,
+    isOutbound as isOutboundMessage,
+} from '@/lib/app/inbox/threads';
 import { safeHref } from '@/lib/app/safeHref';
 import { blank, filled } from '@/lib/helpers';
 import { copyToClipboard } from '@/lib/utils';
@@ -83,10 +101,14 @@ const isAnonymousReviewer = computed((): boolean => {
         return false;
     }
 
-    return blank(props.message.author.name) && blank(props.message.author.username);
+    return (
+        blank(props.message.author.name) && blank(props.message.author.username)
+    );
 });
 
-const authorName = computed(() => inboxAuthorName(props.message, props.platform));
+const authorName = computed(() =>
+    inboxAuthorName(props.message, props.platform),
+);
 
 const networkLabel = computed(() => getPlatformLabel(props.platform));
 
@@ -164,7 +186,8 @@ const measureClamp = async (): Promise<void> => {
     await nextTick();
 
     if (bodyEl.value && !isExpanded.value) {
-        isClamped.value = bodyEl.value.scrollHeight > bodyEl.value.clientHeight + 1;
+        isClamped.value =
+            bodyEl.value.scrollHeight > bodyEl.value.clientHeight + 1;
     }
 };
 
@@ -231,7 +254,9 @@ const deleteReply = (): void => {
         </div>
 
         <div class="min-w-0 flex-1" :class="{ 'pb-4': connected }">
-            <div class="flex min-h-7 min-w-0 items-center gap-1.5 max-md:flex-wrap">
+            <div
+                class="flex min-h-7 min-w-0 items-center gap-1.5 max-md:flex-wrap"
+            >
                 <span
                     class="truncate text-sm font-emphasis text-foreground max-md:text-base max-md:leading-6"
                     data-testid="inbox-message-author"
@@ -246,7 +271,9 @@ const deleteReply = (): void => {
                         :datetime="message.platform_created_at"
                         tabindex="0"
                         data-testid="inbox-message-time"
-                        >{{ date.diffForHumans(message.platform_created_at) }}</time
+                        >{{
+                            date.diffForHumans(message.platform_created_at)
+                        }}</time
                     >
                 </InboxTooltip>
                 <span
@@ -254,16 +281,23 @@ const deleteReply = (): void => {
                     class="shrink-0 text-xs leading-4.5 text-muted-foreground"
                     data-testid="inbox-message-origin"
                     :data-origin="message.origin"
-                    >· {{ $t('inbox.comment.sent_via', { via: sentVia }) }}</span
+                    >·
+                    {{ $t('inbox.comment.sent_via', { via: sentVia }) }}</span
                 >
                 <InboxTooltip
                     v-if="message.hidden_at"
-                    :label="$t('inbox.comment.hidden', { network: networkLabel })"
+                    :label="
+                        $t('inbox.comment.hidden', { network: networkLabel })
+                    "
                 >
                     <span
                         class="inline-flex shrink-0 text-muted-foreground"
                         tabindex="0"
-                        :aria-label="$t('inbox.comment.hidden', { network: networkLabel })"
+                        :aria-label="
+                            $t('inbox.comment.hidden', {
+                                network: networkLabel,
+                            })
+                        "
                         data-testid="inbox-message-hidden"
                     >
                         <IconEyeOff class="size-3.5" />
@@ -286,42 +320,51 @@ const deleteReply = (): void => {
                     class="ms-auto flex shrink-0 items-center gap-0.5 opacity-0 transition-opacity group-focus-within/message:opacity-100 group-hover/message:opacity-100 [@media(hover:none)]:opacity-100"
                     data-testid="inbox-message-actions"
                 >
-                    <InboxTooltip v-if="platformUrl" :label="$t('inbox.comment.view.comment')">
-                    <a
-                        :href="platformUrl"
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        class="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-control hover:bg-accent hover:text-foreground"
-                        :aria-label="$t('inbox.comment.view.comment')"
-                        data-testid="inbox-message-open"
-                        @click.stop
+                    <InboxTooltip
+                        v-if="platformUrl"
+                        :label="$t('inbox.comment.view.comment')"
                     >
-                        <IconExternalLink class="size-4" />
-                    </a>
+                        <a
+                            :href="platformUrl"
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            class="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-control hover:bg-accent hover:text-foreground"
+                            :aria-label="$t('inbox.comment.view.comment')"
+                            data-testid="inbox-message-open"
+                            @click.stop
+                        >
+                            <IconExternalLink class="size-4" />
+                        </a>
                     </InboxTooltip>
-                    <InboxTooltip v-if="platformUrl" :label="$t('inbox.comment.copy_link')">
-                    <button
-                        type="button"
-                        class="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-control hover:bg-accent hover:text-foreground"
-                        :aria-label="$t('inbox.comment.copy_link')"
-                        data-testid="inbox-message-copy-link"
-                        :data-copied="copiedAttribute"
-                        @click.stop="copyLink"
+                    <InboxTooltip
+                        v-if="platformUrl"
+                        :label="$t('inbox.comment.copy_link')"
                     >
-                        <IconCheck v-if="isLinkCopied" class="size-4" />
-                        <IconLink v-else class="size-4" />
-                    </button>
+                        <button
+                            type="button"
+                            class="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-control hover:bg-accent hover:text-foreground"
+                            :aria-label="$t('inbox.comment.copy_link')"
+                            data-testid="inbox-message-copy-link"
+                            :data-copied="copiedAttribute"
+                            @click.stop="copyLink"
+                        >
+                            <IconCheck v-if="isLinkCopied" class="size-4" />
+                            <IconLink v-else class="size-4" />
+                        </button>
                     </InboxTooltip>
-                    <InboxTooltip v-if="canDelete" :label="$t('inbox.comment.delete')">
-                    <button
-                        type="button"
-                        class="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-control hover:bg-accent hover:text-destructive"
-                        :aria-label="$t('inbox.comment.delete')"
-                        data-testid="inbox-message-delete"
-                        @click.stop="deleteReply"
+                    <InboxTooltip
+                        v-if="canDelete"
+                        :label="$t('inbox.comment.delete')"
                     >
-                        <IconTrash class="size-4" />
-                    </button>
+                        <button
+                            type="button"
+                            class="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-control hover:bg-accent hover:text-destructive"
+                            :aria-label="$t('inbox.comment.delete')"
+                            data-testid="inbox-message-delete"
+                            @click.stop="deleteReply"
+                        >
+                            <IconTrash class="size-4" />
+                        </button>
                     </InboxTooltip>
                 </span>
             </div>
@@ -362,7 +405,9 @@ const deleteReply = (): void => {
                 class="mt-2 flex flex-wrap items-center gap-2 text-xs leading-4.5 text-destructive-text"
                 data-testid="inbox-message-failed"
             >
-                <span data-testid="inbox-message-failed-reason">{{ failedReason($t) }}</span>
+                <span data-testid="inbox-message-failed-reason">{{
+                    failedReason($t)
+                }}</span>
                 <Button
                     v-if="canRetry"
                     variant="outline"

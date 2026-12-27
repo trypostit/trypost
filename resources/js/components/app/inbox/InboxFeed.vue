@@ -35,7 +35,8 @@ const isMentions = computed(() => props.mode === 'mentions');
 
 const threads = computed(() => props.messages.map(threadOf));
 
-const { replyTargetId, hasChosenTarget, targetMessage, moveTarget } = useInboxReplyTarget(threads);
+const { replyTargetId, hasChosenTarget, targetMessage, moveTarget } =
+    useInboxReplyTarget(threads);
 
 const channelFor = (message: InboxMessage): InboxChannel | null =>
     props.channels.find(
@@ -93,9 +94,11 @@ const repliedRecentlyKey = computed((): string => {
     return 'inbox.feed.answered_recently';
 });
 
-const kindOf = (message: InboxMessage): InboxConversationKind | null => message.conversation?.kind ?? null;
+const kindOf = (message: InboxMessage): InboxConversationKind | null =>
+    message.conversation?.kind ?? null;
 
-const ratingOf = (message: InboxMessage): number | null => message.conversation?.rating ?? null;
+const ratingOf = (message: InboxMessage): number | null =>
+    message.conversation?.rating ?? null;
 </script>
 
 <template>
@@ -120,11 +123,9 @@ const ratingOf = (message: InboxMessage): number | null => message.conversation?
             <span class="flex min-w-0 items-center gap-2">
                 <IconChartBar class="size-4 shrink-0 text-muted-foreground" />
                 <span class="truncate">{{
-                    $tChoice(
-                        repliedRecentlyKey,
-                        answeredRecentlyCount,
-                        { count: String(answeredRecentlyCount) },
-                    )
+                    $tChoice(repliedRecentlyKey, answeredRecentlyCount, {
+                        count: String(answeredRecentlyCount),
+                    })
                 }}</span>
             </span>
             <span
@@ -132,12 +133,25 @@ const ratingOf = (message: InboxMessage): number | null => message.conversation?
                 class="flex shrink-0 items-center gap-1 text-muted-foreground"
                 data-testid="inbox-replied-includes"
             >
-                <PlatformLogo :platform="platform" :size="14" :title="null" class="shrink-0" />
-                {{ $t('inbox.conversation.includes_replies', { network: getPlatformLabel(platform) }) }}
+                <PlatformLogo
+                    :platform="platform"
+                    :size="14"
+                    :title="null"
+                    class="shrink-0"
+                />
+                {{
+                    $t('inbox.conversation.includes_replies', {
+                        network: getPlatformLabel(platform),
+                    })
+                }}
             </span>
         </p>
 
-        <InfiniteScroll data="messages" items-element="#inbox-feed-items" preserve-url>
+        <InfiniteScroll
+            data="messages"
+            items-element="#inbox-feed-items"
+            preserve-url
+        >
             <div id="inbox-feed-items" class="flex flex-col gap-3">
                 <InboxCommentCard
                     v-for="(thread, index) in threads"

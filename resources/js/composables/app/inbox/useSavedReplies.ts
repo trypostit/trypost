@@ -4,7 +4,6 @@ import { computed, ref } from 'vue';
 import type { SavedReply } from '@/lib/app/savedReplies';
 import { blank } from '@/lib/helpers';
 
-
 type CreatedSavedReply = {
     savedReply: SavedReply;
     createdOver: SavedReply[];
@@ -31,9 +30,13 @@ export const useSavedReplies = () => {
     });
 
     const savedReplies = computed<SavedReply[]>(() => {
-        const known = new Set(fromPage.value.map((savedReply) => savedReply.id));
+        const known = new Set(
+            fromPage.value.map((savedReply) => savedReply.id),
+        );
         const created = createdHere.value
-            .filter((created) => created.createdOver === page.props.savedReplies)
+            .filter(
+                (created) => created.createdOver === page.props.savedReplies,
+            )
             .map((created) => created.savedReply)
             .filter((savedReply) => !known.has(savedReply.id));
 
@@ -42,8 +45,13 @@ export const useSavedReplies = () => {
 
     const remember = (savedReply: SavedReply): void => {
         createdHere.value = [
-            { savedReply, createdOver: page.props.savedReplies as SavedReply[] },
-            ...createdHere.value.filter((existing) => existing.savedReply.id !== savedReply.id),
+            {
+                savedReply,
+                createdOver: page.props.savedReplies as SavedReply[],
+            },
+            ...createdHere.value.filter(
+                (existing) => existing.savedReply.id !== savedReply.id,
+            ),
         ];
     };
 

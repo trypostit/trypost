@@ -18,7 +18,7 @@ const parts = computed(() => textParts(props.text));
                 :href="part.href"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="text-primary-text wrap-anywhere hover:underline"
+                class="wrap-anywhere text-primary-text hover:underline"
                 data-testid="inbox-message-link"
                 @click.stop
                 >{{ part.text }}</a

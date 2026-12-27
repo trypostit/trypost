@@ -2,12 +2,20 @@ import { router, usePage } from '@inertiajs/vue3';
 import { reactive } from 'vue';
 import { toast } from 'vue-sonner';
 
-import { inboxReloadOptions, inboxWriteOptions, reloadOpenConversation } from '@/lib/app/inbox/reload';
+import {
+    inboxReloadOptions,
+    inboxWriteOptions,
+    reloadOpenConversation,
+} from '@/lib/app/inbox/reload';
 import {
     destroy as destroyResolution,
     store as storeResolution,
 } from '@/routes/app/inbox/resolutions';
-import type { InboxMessage, InboxResolveScope, InboxTab } from '@/types/app/inbox';
+import type {
+    InboxMessage,
+    InboxResolveScope,
+    InboxTab,
+} from '@/types/app/inbox';
 
 const pending = reactive<Record<string, boolean>>({});
 

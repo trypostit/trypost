@@ -6,7 +6,9 @@
         <div class="flex min-w-0 items-center gap-1 text-sm text-foreground">
             <slot name="meta" />
         </div>
-        <div class="flex max-w-full shrink-0 flex-wrap items-center gap-1 max-sm:ms-auto">
+        <div
+            class="flex max-w-full shrink-0 flex-wrap items-center gap-1 max-sm:ms-auto"
+        >
             <slot />
         </div>
     </div>

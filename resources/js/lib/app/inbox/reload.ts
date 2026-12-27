@@ -1,7 +1,11 @@
 import { router, usePage } from '@inertiajs/vue3';
 import { toRaw } from 'vue';
 
-import { filterVisitQuery, filterVisitUrl, isSameInboxItem } from '@/lib/app/inbox/filters';
+import {
+    filterVisitQuery,
+    filterVisitUrl,
+    isSameInboxItem,
+} from '@/lib/app/inbox/filters';
 import { blank, filled } from '@/lib/helpers';
 import type {
     InboxFilters,
@@ -30,10 +34,17 @@ export const INBOX_RELOAD_KEYS: InboxReloadProp[] = [
     'inboxScore',
 ];
 
-export const INBOX_SCROLL_KEYS: InboxPageProp[] = ['conversations', 'messages', 'directMessages'];
+export const INBOX_SCROLL_KEYS: InboxPageProp[] = [
+    'conversations',
+    'messages',
+    'directMessages',
+];
 
 /** Leaving the open post (another post, tab or filters) also starts its comments over. */
-export const INBOX_NAVIGATION_SCROLL_KEYS: InboxPageProp[] = [...INBOX_SCROLL_KEYS, 'conversationMessages'];
+export const INBOX_NAVIGATION_SCROLL_KEYS: InboxPageProp[] = [
+    ...INBOX_SCROLL_KEYS,
+    'conversationMessages',
+];
 
 /**
  * Every prop of the inbox page. Inertia sends `reset` keys as partial data, so a
@@ -52,7 +63,11 @@ export const INBOX_PAGE_KEYS: InboxReloadProp[] = [
     'canReply',
 ];
 
-const OPEN_CONVERSATION_KEYS: InboxReloadProp[] = ['conversation', 'conversationMessages', 'directMessages'];
+const OPEN_CONVERSATION_KEYS: InboxReloadProp[] = [
+    'conversation',
+    'conversationMessages',
+    'directMessages',
+];
 
 export const INBOX_COUNT_KEYS: InboxReloadProp[] = [
     'inboxCounts',
@@ -69,8 +84,9 @@ export const INBOX_COUNT_KEYS: InboxReloadProp[] = [
  * out while one is open (the index route would pick its default one again) and
  * read again by name with `reloadOpenConversation`.
  */
-const withoutOpenConversation = <Key extends InboxReloadProp>(keys: Key[]): Key[] =>
-    keys.filter((key) => !OPEN_CONVERSATION_KEYS.includes(key));
+const withoutOpenConversation = <Key extends InboxReloadProp>(
+    keys: Key[],
+): Key[] => keys.filter((key) => !OPEN_CONVERSATION_KEYS.includes(key));
 
 export const inboxReloadOptions = (conversationId: string | null) => {
     if (conversationId) {
@@ -101,7 +117,11 @@ export const reloadInboxCounts = (): void => {
 };
 
 const listMessage = (messageId: string): InboxMessage | null =>
-    toRaw((usePage().props.messages as InboxScrollProp<InboxMessage> | null)?.data.find((message) => message.id === messageId) ?? null);
+    toRaw(
+        (
+            usePage().props.messages as InboxScrollProp<InboxMessage> | null
+        )?.data.find((message) => message.id === messageId) ?? null,
+    );
 
 /**
  * Reads the List view page holding `messageId` again, in place: the cards merge
@@ -118,11 +138,15 @@ export const reloadListMessage = (messageId: string): void => {
         preserveUrl: true,
         ...latestOnly('messages'),
         onSuccess: (page) => {
-            const isFiltered = (page.props.filters as InboxFilters | undefined)?.status !== 'all';
+            const isFiltered =
+                (page.props.filters as InboxFilters | undefined)?.status !==
+                'all';
 
             if (before && isFiltered && listMessage(messageId) === before) {
-                router.replaceProp('messages.data', (messages: InboxMessage[]) =>
-                    messages.filter((message) => message.id !== messageId),
+                router.replaceProp(
+                    'messages.data',
+                    (messages: InboxMessage[]) =>
+                        messages.filter((message) => message.id !== messageId),
                 );
             }
         },
@@ -201,7 +225,8 @@ export const reloadOpenConversation = (
         preserveUrl: true,
         ...latestOnly('conversation'),
         onSuccess: (page) => {
-            const returned = (page.props.conversation as { id: string } | null)?.id ?? null;
+            const returned =
+                (page.props.conversation as { id: string } | null)?.id ?? null;
 
             if (returned && returned !== conversationId) {
                 router.reload({
@@ -218,7 +243,10 @@ export const reloadOpenConversation = (
             if (aroundMessageId && page.props.conversationMessages) {
                 router.reload({
                     only: ['conversationMessages'],
-                    data: { open_conversation: conversationId, conversation_around: aroundMessageId },
+                    data: {
+                        open_conversation: conversationId,
+                        conversation_around: aroundMessageId,
+                    },
                     preserveUrl: true,
                     ...latestOnly('conversation'),
                 });
@@ -239,9 +267,13 @@ export const reloadInbox = (conversationId: string | null): void => {
     });
 };
 
-const hasMorePages = (prop: InboxPageProp): boolean => filled(usePage().scrollProps?.[prop]?.nextPage);
+const hasMorePages = (prop: InboxPageProp): boolean =>
+    filled(usePage().scrollProps?.[prop]?.nextPage);
 
-const isNewer = (row: InboxPostConversation, before: InboxPostConversation | null): boolean => {
+const isNewer = (
+    row: InboxPostConversation,
+    before: InboxPostConversation | null,
+): boolean => {
     if (!before) {
         return true;
     }
@@ -250,7 +282,11 @@ const isNewer = (row: InboxPostConversation, before: InboxPostConversation | nul
 };
 
 /** A row the sort shows newest first goes to the top once it has news. */
-const goesToTop = (row: InboxPostConversation, before: InboxPostConversation | null, sort: InboxSort): boolean => {
+const goesToTop = (
+    row: InboxPostConversation,
+    before: InboxPostConversation | null,
+    sort: InboxSort,
+): boolean => {
     if (!isNewer(row, before)) {
         return false;
     }
@@ -266,7 +302,10 @@ const goesToTop = (row: InboxPostConversation, before: InboxPostConversation | n
     return false;
 };
 
-const withoutRow = (rows: InboxPostConversation[], row: InboxPostConversation): InboxPostConversation[] =>
+const withoutRow = (
+    rows: InboxPostConversation[],
+    row: InboxPostConversation,
+): InboxPostConversation[] =>
     rows.filter((candidate) => !isSameInboxItem(candidate, row));
 
 /**
@@ -312,17 +351,31 @@ export const placeConversationRow = (
     return rows;
 };
 
-const conversationRow = (conversationId: string, postId: string | null): InboxPostConversation | null => {
-    const rows = (usePage().props.conversations as InboxScrollProp<InboxPostConversation> | null)?.data ?? [];
+const conversationRow = (
+    conversationId: string,
+    postId: string | null,
+): InboxPostConversation | null => {
+    const rows =
+        (
+            usePage().props
+                .conversations as InboxScrollProp<InboxPostConversation> | null
+        )?.data ?? [];
 
-    return toRaw(rows.find((row) => isSameInboxItem(row, { id: conversationId, post_id: postId })) ?? null);
+    return toRaw(
+        rows.find((row) =>
+            isSameInboxItem(row, { id: conversationId, post_id: postId }),
+        ) ?? null,
+    );
 };
 
 /**
  * Reads the row of a conversation that changed and puts it in the list
  * without starting the list over (By post and Messages).
  */
-export const reloadConversationRow = (conversationId: string, postId: string | null): void => {
+export const reloadConversationRow = (
+    conversationId: string,
+    postId: string | null,
+): void => {
     router.reload({
         only: ['liveConversation'],
         data: { live_conversation: conversationId },
@@ -330,18 +383,23 @@ export const reloadConversationRow = (conversationId: string, postId: string | n
         ...latestOnly(`row-${conversationId}`),
         onSuccess: (page) => {
             const filters = page.props.filters as InboxFilters;
-            const row = (page.props.liveConversation as InboxPostConversation | null) ?? null;
+            const row =
+                (page.props.liveConversation as InboxPostConversation | null) ??
+                null;
             const before = conversationRow(conversationId, postId);
             const hasMore = hasMorePages('conversations');
 
-            router.replaceProp('conversations.data', (rows: InboxPostConversation[]) =>
-                placeConversationRow(rows, before, row, filters, hasMore),
+            router.replaceProp(
+                'conversations.data',
+                (rows: InboxPostConversation[]) =>
+                    placeConversationRow(rows, before, row, filters, hasMore),
             );
         },
     });
 };
 
-const isCardOf = (message: InboxMessage, conversationId: string): boolean => message.conversation?.id === conversationId;
+const isCardOf = (message: InboxMessage, conversationId: string): boolean =>
+    message.conversation?.id === conversationId;
 
 /**
  * Puts the List view cards of a conversation that changed in the list: a
@@ -398,17 +456,28 @@ export const reloadListConversation = (conversationId: string): void => {
         ...latestOnly(`cards-${conversationId}`),
         onSuccess: (page) => {
             const filters = page.props.filters as InboxFilters;
-            const cards = (page.props.liveMessages as InboxMessage[] | undefined) ?? [];
+            const cards =
+                (page.props.liveMessages as InboxMessage[] | undefined) ?? [];
             const hasMore = hasMorePages('messages');
 
             router.replaceProp('messages.data', (messages: InboxMessage[]) =>
-                placeListCards(messages, conversationId, cards, filters, hasMore),
+                placeListCards(
+                    messages,
+                    conversationId,
+                    cards,
+                    filters,
+                    hasMore,
+                ),
             );
         },
     });
 };
 
-export const applyInboxFilters = (view: InboxView, filters: InboxFilters, callbacks: Pick<InboxWriteCallbacks, 'onStart' | 'onFinish'>): void => {
+export const applyInboxFilters = (
+    view: InboxView,
+    filters: InboxFilters,
+    callbacks: Pick<InboxWriteCallbacks, 'onStart' | 'onFinish'>,
+): void => {
     router.get(filterVisitUrl(view, filters), filterVisitQuery(view, filters), {
         preserveState: true,
         preserveScroll: true,

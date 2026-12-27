@@ -23,7 +23,10 @@ const everyCommentAnswered = computed((): boolean => {
         class="flex min-w-0 items-center gap-3 text-xs leading-4.5 text-foreground max-md:text-sm max-md:leading-[21px]"
         data-testid="inbox-status-line"
     >
-        <span v-if="everyCommentAnswered" class="flex min-w-0 items-center gap-1.5 max-md:shrink-0">
+        <span
+            v-if="everyCommentAnswered"
+            class="flex min-w-0 items-center gap-1.5 max-md:shrink-0"
+        >
             <IconCircleCheck class="size-4 shrink-0 text-success-text" />
             <span class="truncate">{{
                 $tChoice('inbox.conversation.all_answered', totalCount, {
@@ -33,11 +36,15 @@ const everyCommentAnswered = computed((): boolean => {
         </span>
         <TransSlots
             v-else
-            :message="$tChoice('inbox.conversation.answered_of_total', totalCount)"
+            :message="
+                $tChoice('inbox.conversation.answered_of_total', totalCount)
+            "
             class="truncate text-muted-foreground max-md:shrink-0"
         >
             <template #answered>
-                <span class="font-medium text-foreground">{{ answeredCount }}</span>
+                <span class="font-medium text-foreground">{{
+                    answeredCount
+                }}</span>
             </template>
             <template #total>{{ totalCount }}</template>
         </TransSlots>

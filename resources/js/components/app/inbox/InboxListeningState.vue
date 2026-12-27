@@ -1,5 +1,10 @@
 <script setup lang="ts">
-import { IconAccessPoint, IconInfoCircle, IconPencil, IconPlus } from '@tabler/icons-vue';
+import {
+    IconAccessPoint,
+    IconInfoCircle,
+    IconPencil,
+    IconPlus,
+} from '@tabler/icons-vue';
 import { computed } from 'vue';
 
 import ChannelAvatar from '@/components/app/ChannelAvatar.vue';
@@ -142,7 +147,11 @@ const connectMoreChannels = (): void => {
         <div
             class="flex size-12 items-center justify-center rounded-full bg-muted text-muted-foreground"
         >
-            <IconAccessPoint class="size-6" stroke-width="1.75" aria-hidden="true" />
+            <IconAccessPoint
+                class="size-6"
+                stroke-width="1.75"
+                aria-hidden="true"
+            />
         </div>
         <h3 class="mt-4 font-heading text-base font-medium text-foreground">
             {{ $t(copyKeys.title) }}
@@ -184,7 +193,10 @@ const connectMoreChannels = (): void => {
                 data-testid="inbox-listening-post"
                 @click="postSomethingNew"
             >
-                <IconPencil class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <IconPencil
+                    class="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                />
                 <span class="flex min-w-0 flex-col gap-1">
                     <span class="text-sm font-medium text-foreground">{{
                         $t('inbox.listening.post_title')
@@ -201,7 +213,10 @@ const connectMoreChannels = (): void => {
                 data-testid="inbox-listening-connect"
                 @click="connectMoreChannels"
             >
-                <IconPlus class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <IconPlus
+                    class="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                />
                 <span class="flex min-w-0 flex-col gap-1">
                     <span class="text-sm font-medium text-foreground">{{
                         $t('inbox.listening.connect_title')
@@ -215,7 +230,10 @@ const connectMoreChannels = (): void => {
                 class="flex gap-2 rounded-lg bg-muted p-4"
                 data-testid="inbox-listening-how"
             >
-                <IconInfoCircle class="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
+                <IconInfoCircle
+                    class="mt-0.5 size-4 shrink-0 text-muted-foreground"
+                    aria-hidden="true"
+                />
                 <span class="flex min-w-0 flex-col gap-1">
                     <span class="text-sm font-medium text-foreground">{{
                         $t('inbox.listening.how_title')

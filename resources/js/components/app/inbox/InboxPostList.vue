@@ -1,6 +1,10 @@
 <script setup lang="ts">
 import { InfiniteScroll } from '@inertiajs/vue3';
-import { IconLayoutSidebarLeftCollapse, IconMessages, IconStack2 } from '@tabler/icons-vue';
+import {
+    IconLayoutSidebarLeftCollapse,
+    IconMessages,
+    IconStack2,
+} from '@tabler/icons-vue';
 import { computed, useTemplateRef } from 'vue';
 
 import FilterEmptyState from '@/components/app/FilterEmptyState.vue';
@@ -72,7 +76,9 @@ const collapseList = (): void => {
     emit('collapse');
 };
 
-const scroller = useTemplateRef<{ fetchNext: (options?: { onSuccess?: () => void }) => void }>('scroller');
+const scroller = useTemplateRef<{
+    fetchNext: (options?: { onSuccess?: () => void }) => void;
+}>('scroller');
 
 /** Loads the next page of posts (the mobile navigator reached the last loaded one). */
 const loadMore = (onLoaded: () => void): void => {
@@ -89,33 +95,35 @@ defineExpose({ loadMore });
                 {{ $t('inbox.posts.title') }}
             </h2>
             <div class="flex items-center gap-1">
-            <InboxTooltip :label="$t(allPostsTooltipKey)">
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    class="size-6 rounded-full"
-                    :class="allPostsClass"
-                    :aria-label="$t('inbox.posts.show_all')"
-                    :aria-pressed="allPostsPressed"
-                    data-testid="inbox-all-posts"
-                    @click="toggleAllPosts"
-                >
-                    <IconStack2 class="size-4" />
-                </Button>
-            </InboxTooltip>
-            <InboxTooltip :label="$t('inbox.posts.hide')">
-                <Button
-                    variant="ghost"
-                    size="icon"
-                    class="size-6 rounded-full text-muted-foreground md:hidden"
-                    :aria-label="$t('inbox.posts.hide')"
-                    aria-expanded="true"
-                    data-testid="inbox-posts-collapse"
-                    @click="collapseList"
-                >
-                    <IconLayoutSidebarLeftCollapse class="size-4 rtl:-scale-x-100" />
-                </Button>
-            </InboxTooltip>
+                <InboxTooltip :label="$t(allPostsTooltipKey)">
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        class="size-6 rounded-full"
+                        :class="allPostsClass"
+                        :aria-label="$t('inbox.posts.show_all')"
+                        :aria-pressed="allPostsPressed"
+                        data-testid="inbox-all-posts"
+                        @click="toggleAllPosts"
+                    >
+                        <IconStack2 class="size-4" />
+                    </Button>
+                </InboxTooltip>
+                <InboxTooltip :label="$t('inbox.posts.hide')">
+                    <Button
+                        variant="ghost"
+                        size="icon"
+                        class="size-6 rounded-full text-muted-foreground md:hidden"
+                        :aria-label="$t('inbox.posts.hide')"
+                        aria-expanded="true"
+                        data-testid="inbox-posts-collapse"
+                        @click="collapseList"
+                    >
+                        <IconLayoutSidebarLeftCollapse
+                            class="size-4 rtl:-scale-x-100"
+                        />
+                    </Button>
+                </InboxTooltip>
             </div>
         </div>
 
@@ -129,7 +137,7 @@ defineExpose({ loadMore });
 
         <div
             v-else
-            class="min-h-0 flex-1 overflow-y-auto overscroll-contain pb-4 [scrollbar-width:thin]"
+            class="min-h-0 flex-1 [scrollbar-width:thin] overflow-y-auto overscroll-contain pb-4"
             data-testid="inbox-post-items-scroller"
         >
             <InfiniteScroll
@@ -138,10 +146,7 @@ defineExpose({ loadMore });
                 items-element="#inbox-post-items"
                 preserve-url
             >
-                <ul
-                    id="inbox-post-items"
-                    class="flex flex-col gap-2"
-                >
+                <ul id="inbox-post-items" class="flex flex-col gap-2">
                     <li
                         v-for="conversation in conversations"
                         :key="inboxItemKey(conversation)"

@@ -5,7 +5,10 @@ import { computed } from 'vue';
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { Progress } from '@/components/ui/progress';
 import { inboxItemKey } from '@/lib/app/inbox/filters';
-import { answeredCount, answeredShare as shareOfAnswered } from '@/lib/app/inbox/threads';
+import {
+    answeredCount,
+    answeredShare as shareOfAnswered,
+} from '@/lib/app/inbox/threads';
 import { conversationVisuals } from '@/lib/app/inbox/visuals';
 import { videoFrameUrl } from '@/lib/app/videoFrame';
 import { blank, clamp, filled } from '@/lib/helpers';
@@ -75,24 +78,36 @@ const hasNoComments = computed((): boolean => {
 
 const isAnswered = computed(() => props.conversation.open_count === 0);
 
-const testId = computed(() => `inbox-post-card-${inboxItemKey(props.conversation)}`);
+const testId = computed(
+    () => `inbox-post-card-${inboxItemKey(props.conversation)}`,
+);
 
-const statusLabel = computed((): { key: string; replacements: Record<string, string> } => {
-    if (hasNoComments.value) {
-        return { key: 'inbox.posts.no_comments', replacements: {} };
-    }
+const statusLabel = computed(
+    (): { key: string; replacements: Record<string, string> } => {
+        if (hasNoComments.value) {
+            return { key: 'inbox.posts.no_comments', replacements: {} };
+        }
 
-    if (isAnswered.value) {
-        return { key: 'inbox.posts.all_answered', replacements: {} };
-    }
+        if (isAnswered.value) {
+            return { key: 'inbox.posts.all_answered', replacements: {} };
+        }
 
-    return {
-        key: 'inbox.posts.progress',
-        replacements: { percent: String(answeredShare.value), count: String(props.conversation.open_count) },
-    };
-});
+        return {
+            key: 'inbox.posts.progress',
+            replacements: {
+                percent: String(answeredShare.value),
+                count: String(props.conversation.open_count),
+            },
+        };
+    },
+);
 
-const answeredShare = computed(() => shareOfAnswered(answeredCount(props.conversation), props.conversation.inbound_count));
+const answeredShare = computed(() =>
+    shareOfAnswered(
+        answeredCount(props.conversation),
+        props.conversation.inbound_count,
+    ),
+);
 
 const cardClass = computed((): string => {
     if (props.selected) {

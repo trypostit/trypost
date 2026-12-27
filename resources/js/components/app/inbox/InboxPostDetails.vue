@@ -40,7 +40,8 @@ const loadPost = async (): Promise<void> => {
 
     try {
         const posts = await http.get(showPostGroup.url(props.postId));
-        post.value = (posts ?? []).find((card) => card.id === props.postId) ?? null;
+        post.value =
+            (posts ?? []).find((card) => card.id === props.postId) ?? null;
     } catch {
         post.value = null;
     } finally {

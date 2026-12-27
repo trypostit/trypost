@@ -27,9 +27,21 @@ const { resolveMany } = useInboxResolutions();
 
 const isMentions = computed(() => props.tab === 'mentions');
 
-const LABEL_KEYS: Record<InboxTab, string> = { comments: 'label', mentions: 'mentions_label', messages: 'messages_label' };
-const ALL_KEYS: Record<InboxTab, string> = { comments: 'all', mentions: 'mentions_all', messages: 'messages_all' };
-const OLDER_KEYS: Record<InboxTab, string> = { comments: 'older', mentions: 'mentions_older', messages: 'messages_older' };
+const LABEL_KEYS: Record<InboxTab, string> = {
+    comments: 'label',
+    mentions: 'mentions_label',
+    messages: 'messages_label',
+};
+const ALL_KEYS: Record<InboxTab, string> = {
+    comments: 'all',
+    mentions: 'mentions_all',
+    messages: 'messages_all',
+};
+const OLDER_KEYS: Record<InboxTab, string> = {
+    comments: 'older',
+    mentions: 'mentions_older',
+    messages: 'messages_older',
+};
 
 const labelKey = computed(() => LABEL_KEYS[props.tab]);
 
@@ -70,39 +82,39 @@ const resolveConversation = (): void => {
 
 <template>
     <InboxTooltip :label="$t(`inbox.resolve_menu.${labelKey}`)" wrap>
-    <DropdownMenu>
-        <DropdownMenuTrigger as-child>
-            <Button
-                variant="ghost"
-                size="icon"
-                class="shrink-0 data-[state=open]:bg-accent"
-                :aria-label="$t(`inbox.resolve_menu.${labelKey}`)"
-                data-testid="inbox-bulk-resolve"
-            >
-                <IconCircleCheck class="size-4 text-muted-foreground" />
-            </Button>
-        </DropdownMenuTrigger>
-        <DropdownMenuContent align="end">
-            <DropdownMenuItem
-                data-testid="inbox-resolve-all"
-                @select="resolveAll"
-            >
-                {{ $t(`inbox.resolve_menu.${allKey}`) }}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-                data-testid="inbox-resolve-older"
-                @select="resolveOlder"
-            >
-                {{ $t(`inbox.resolve_menu.${olderKey}`) }}
-            </DropdownMenuItem>
-            <DropdownMenuItem
-                v-if="canResolveConversation"
-                data-testid="inbox-resolve-conversation"
-                @select="resolveConversation"
-            >
-                {{ $t(`inbox.resolve_menu.${conversationKey}`) }}
-            </DropdownMenuItem>
-        </DropdownMenuContent>
-    </DropdownMenu>
+        <DropdownMenu>
+            <DropdownMenuTrigger as-child>
+                <Button
+                    variant="ghost"
+                    size="icon"
+                    class="shrink-0 data-[state=open]:bg-accent"
+                    :aria-label="$t(`inbox.resolve_menu.${labelKey}`)"
+                    data-testid="inbox-bulk-resolve"
+                >
+                    <IconCircleCheck class="size-4 text-muted-foreground" />
+                </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+                <DropdownMenuItem
+                    data-testid="inbox-resolve-all"
+                    @select="resolveAll"
+                >
+                    {{ $t(`inbox.resolve_menu.${allKey}`) }}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                    data-testid="inbox-resolve-older"
+                    @select="resolveOlder"
+                >
+                    {{ $t(`inbox.resolve_menu.${olderKey}`) }}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                    v-if="canResolveConversation"
+                    data-testid="inbox-resolve-conversation"
+                    @select="resolveConversation"
+                >
+                    {{ $t(`inbox.resolve_menu.${conversationKey}`) }}
+                </DropdownMenuItem>
+            </DropdownMenuContent>
+        </DropdownMenu>
     </InboxTooltip>
 </template>

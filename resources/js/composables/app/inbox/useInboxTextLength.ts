@@ -44,7 +44,10 @@ export const useInboxTextLength = (
         }
 
         if (countsBytes.value) {
-            return translate('inbox.counter.bytes', { length: String(length.value), max: String(maxLength.value) });
+            return translate('inbox.counter.bytes', {
+                length: String(length.value),
+                max: String(maxLength.value),
+            });
         }
 
         return `${length.value}/${maxLength.value}`;
