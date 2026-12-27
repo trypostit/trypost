@@ -1,0 +1,17 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Enums\Inbox;
+
+/**
+ * The `changes` fields the inbox reads from a Page or Instagram webhook.
+ */
+enum MetaWebhookField: string
+{
+    case Feed = 'feed';
+    case Mention = 'mention';
+    case Mentions = 'mentions';
+    case Comments = 'comments';
+    case LiveComments = 'live_comments';
+}

@@ -11,6 +11,8 @@ use App\Actions\Inbox\UpsertInboxMessages;
 use App\Dto\Inbox\InboxWebhookEvents;
 use App\Dto\Inbox\IncomingMessage;
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\MetaWebhookField;
+use App\Enums\Inbox\MetaWebhookObject;
 use App\Enums\SocialAccount\Platform;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\TokenExpiredException;
@@ -53,9 +55,9 @@ class HandleMetaWebhook implements ShouldQueue
 
     public int $tries = 3;
 
-    private const array CHANGE_FIELDS = ['comments', 'live_comments', 'mentions', 'mention'];
+    private const array INSTAGRAM_COMMENT_FIELDS = [MetaWebhookField::Comments, MetaWebhookField::LiveComments];
 
-    private const array INSTAGRAM_COMMENT_FIELDS = ['comments', 'live_comments'];
+    private const string FEED_COMMENT_ITEM = 'comment';
 
     private const array THREADS_FIELDS = ['replies', 'mentions', 'delete'];
 
@@ -92,13 +94,13 @@ class HandleMetaWebhook implements ShouldQueue
     /** @param array<string, mixed> $change */
     private static function isRelevantChange(array $change): bool
     {
-        $field = data_get($change, 'field');
+        $field = MetaWebhookField::tryFrom((string) data_get($change, 'field'));
 
-        if ($field === 'feed') {
-            return data_get($change, 'value.item') === 'comment';
+        if ($field === MetaWebhookField::Feed) {
+            return data_get($change, 'value.item') === self::FEED_COMMENT_ITEM;
         }
 
-        return collect(self::CHANGE_FIELDS)->containsStrict($field);
+        return filled($field);
     }
 
     public function handle(): void
@@ -130,7 +132,13 @@ class HandleMetaWebhook implements ShouldQueue
             return;
         }
 
-        $accounts = $this->messagingAccounts((string) data_get($this->payload, 'object'), (string) data_get($entry, 'id'));
+        $object = MetaWebhookObject::tryFrom((string) data_get($this->payload, 'object'));
+
+        if (blank($object)) {
+            return;
+        }
+
+        $accounts = $this->messagingAccounts($object, (string) data_get($entry, 'id'));
         $time = (int) data_get($entry, 'time', now()->getTimestamp());
 
         foreach ($events as $event) {
@@ -169,33 +177,60 @@ class HandleMetaWebhook implements ShouldQueue
         $entryId = (string) data_get($entry, 'id');
         $time = (int) data_get($entry, 'time', now()->getTimestamp());
         $observedAt = CarbonImmutable::createFromTimestamp($time);
-        $object = data_get($this->payload, 'object');
+        $object = MetaWebhookObject::tryFrom((string) data_get($this->payload, 'object'));
+
+        if (blank($object)) {
+            return;
+        }
 
         foreach ((array) data_get($entry, 'changes', []) as $change) {
             $value = (array) data_get($change, 'value', []);
-            $field = data_get($change, 'field');
+            $field = MetaWebhookField::tryFrom((string) data_get($change, 'field'));
 
-            if ($object === 'page' && $field === 'feed' && data_get($value, 'item') === 'comment') {
-                $this->route($routed, $this->accounts(fn (Builder $query) => $query->facebookPage($entryId)),
-                    fn (SocialAccount $account): InboxWebhookEvents => app(FacebookInboxDriver::class)->webhookEvents($account, $value), $observedAt);
+            if (blank($field)) {
+                continue;
             }
 
-            if ($object === 'page' && $field === 'mention') {
-                $this->route($routed, $this->accounts(fn (Builder $query) => $query->facebookPage($entryId)),
-                    fn (SocialAccount $account): InboxWebhookEvents => app(FacebookInboxDriver::class)->mentionWebhookEvents($account, $value), $observedAt);
-            }
+            match ($object) {
+                MetaWebhookObject::Page => $this->routePageChange($routed, $entryId, $field, $value, $observedAt),
+                MetaWebhookObject::Instagram => $this->routeInstagramChange($routed, $entryId, $field, $value, $time, $observedAt),
+            };
+        }
+    }
 
-            if ($object === 'instagram' && collect(self::INSTAGRAM_COMMENT_FIELDS)->containsStrict($field)) {
-                $this->route($routed, $this->accounts(fn (Builder $query) => $query->instagramIdentity($entryId)),
-                    fn (SocialAccount $account): InboxWebhookEvents => app(InstagramInboxDriver::class)->webhookEvents($account, $value, $time), $observedAt);
-            }
+    /**
+     * @param  array<string, array{account: SocialAccount, events: list<array{read: Closure(SocialAccount): InboxWebhookEvents, at: CarbonImmutable}>}>  $routed
+     * @param  array<string, mixed>  $value
+     */
+    private function routePageChange(array &$routed, string $entryId, MetaWebhookField $field, array $value, CarbonImmutable $observedAt): void
+    {
+        if ($field === MetaWebhookField::Feed && data_get($value, 'item') === self::FEED_COMMENT_ITEM) {
+            $this->route($routed, $this->accounts(fn (Builder $query) => $query->facebookPage($entryId)),
+                fn (SocialAccount $account): InboxWebhookEvents => app(FacebookInboxDriver::class)->webhookEvents($account, $value), $observedAt);
+        }
 
-            if ($object === 'instagram' && $field === 'mentions') {
-                $this->route($routed, $this->accounts(fn (Builder $query) => $query
-                    ->where('platform', Platform::InstagramFacebook)
-                    ->where('platform_user_id', $entryId)),
-                    fn (SocialAccount $account): InboxWebhookEvents => app(InstagramInboxDriver::class)->mentionWebhookEvents($account, $value), $observedAt);
-            }
+        if ($field === MetaWebhookField::Mention) {
+            $this->route($routed, $this->accounts(fn (Builder $query) => $query->facebookPage($entryId)),
+                fn (SocialAccount $account): InboxWebhookEvents => app(FacebookInboxDriver::class)->mentionWebhookEvents($account, $value), $observedAt);
+        }
+    }
+
+    /**
+     * @param  array<string, array{account: SocialAccount, events: list<array{read: Closure(SocialAccount): InboxWebhookEvents, at: CarbonImmutable}>}>  $routed
+     * @param  array<string, mixed>  $value
+     */
+    private function routeInstagramChange(array &$routed, string $entryId, MetaWebhookField $field, array $value, int $time, CarbonImmutable $observedAt): void
+    {
+        if (collect(self::INSTAGRAM_COMMENT_FIELDS)->containsStrict($field)) {
+            $this->route($routed, $this->accounts(fn (Builder $query) => $query->instagramIdentity($entryId)),
+                fn (SocialAccount $account): InboxWebhookEvents => app(InstagramInboxDriver::class)->webhookEvents($account, $value, $time), $observedAt);
+        }
+
+        if ($field === MetaWebhookField::Mentions) {
+            $this->route($routed, $this->accounts(fn (Builder $query) => $query
+                ->where('platform', Platform::InstagramFacebook)
+                ->where('platform_user_id', $entryId)),
+                fn (SocialAccount $account): InboxWebhookEvents => app(InstagramInboxDriver::class)->mentionWebhookEvents($account, $value), $observedAt);
         }
     }
 
@@ -380,12 +415,11 @@ class HandleMetaWebhook implements ShouldQueue
      *
      * @return Collection<int, SocialAccount>
      */
-    private function messagingAccounts(string $object, string $entryId): Collection
+    private function messagingAccounts(MetaWebhookObject $object, string $entryId): Collection
     {
         return match ($object) {
-            'page' => $this->accounts(fn (Builder $query) => $query->facebookPage($entryId)),
-            'instagram' => $this->accounts(fn (Builder $query) => $query->instagramIdentity($entryId)),
-            default => new Collection,
+            MetaWebhookObject::Page => $this->accounts(fn (Builder $query) => $query->facebookPage($entryId)),
+            MetaWebhookObject::Instagram => $this->accounts(fn (Builder $query) => $query->instagramIdentity($entryId)),
         };
     }
 
