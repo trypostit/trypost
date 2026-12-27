@@ -130,6 +130,7 @@ use App\Models\WorkspaceSignature;
 use App\Services\Http\SafeHttpFetcher;
 use App\Services\WebhookService;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Http;
@@ -481,6 +482,8 @@ function mcpAuthParitySnapshot(array $fixture): array
         ->map(fn (Model $record): ?array => $record->fresh()?->makeVisible($record->getHidden())->attributesToArray())
         ->put('posts', Post::query()->where('workspace_id', $fixture['linkedin']->workspace_id)->count())
         ->put('media', Media::query()->where('workspace_id', $fixture['linkedin']->workspace_id)->count())
+        ->put('inbox_messages', InboxMessage::query()->whereHas('conversation', fn (Builder $conversations) => $conversations->where('workspace_id', $fixture['linkedin']->workspace_id))->count())
+        ->put('saved_replies', WorkspaceSavedReply::query()->where('workspace_id', $fixture['linkedin']->workspace_id)->count())
         ->all();
 }
 
