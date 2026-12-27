@@ -97,8 +97,16 @@ const countClass = computed((): string => {
 
 type Translate = (key: string, replacements?: Record<string, string>) => string;
 
+const previewOf = (translate: Translate): string => {
+    if (filled(previewBody.value)) {
+        return previewBody.value;
+    }
+
+    return translate(previewKey.value);
+};
+
 const previewText = (translate: Translate): string => {
-    const text = previewBody.value ?? translate(previewKey.value);
+    const text = previewOf(translate);
 
     if (isOwnLastMessage.value) {
         return translate('inbox.direct.you', { text });

@@ -8,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
-import { hasSharedPreview, isSharedReel, isUnavailableMessage, unavailableMessageKeys } from '@/lib/app/inbox';
+import { hasSharedPreview, isSharedReel, isUnavailableMessage, isVisual, unavailableMessageKeys } from '@/lib/app/inbox';
 import { safeHref } from '@/lib/app/safeHref';
 import { blank, filled } from '@/lib/helpers';
 import { isImage, isVideo } from '@/lib/mediaType';
@@ -80,7 +80,7 @@ const attachment = computed((): InboxDirectContent | null => {
     return null;
 });
 const attachmentUrl = computed(() => safeHref(attachment.value?.url));
-const visuals = computed(() => media.value.filter((item) => isImage(item) || isVideo(item)));
+const visuals = computed(() => media.value.filter(isVisual));
 const hasThumbnailFailed = ref(false);
 const sharedVisualType = computed((): 'video' | 'image' => {
     if (isVideoThumbnail.value) {

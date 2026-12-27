@@ -32,7 +32,11 @@ const thumbnail = computed((): string | null => {
         return null;
     }
 
-    return first.thumbnail_url ?? first.url;
+    if (filled(first.thumbnail_url)) {
+        return first.thumbnail_url;
+    }
+
+    return first.url;
 });
 
 const { avatarSrc } = useAvatarFallback();

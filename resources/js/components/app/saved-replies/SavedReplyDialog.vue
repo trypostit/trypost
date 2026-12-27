@@ -19,9 +19,17 @@ import {
 const props = defineProps<{ savedReply: SavedReply | null }>();
 const open = defineModel<boolean>('open', { default: false });
 
-const mode = computed<'create' | 'edit'>(() =>
-    props.savedReply ? 'edit' : 'create',
-);
+const mode = computed((): 'create' | 'edit' => {
+    if (props.savedReply) {
+        return 'edit';
+    }
+
+    return 'create';
+});
+
+const initialName = computed(() => props.savedReply?.name ?? '');
+
+const initialContent = computed(() => props.savedReply?.content ?? '');
 
 const form = useForm({ name: '', content: '' });
 
@@ -32,8 +40,8 @@ watch(
             return;
         }
 
-        form.name = props.savedReply?.name ?? '';
-        form.content = props.savedReply?.content ?? '';
+        form.name = initialName.value;
+        form.content = initialContent.value;
         form.clearErrors();
     },
     { immediate: true },
@@ -73,8 +81,8 @@ const submit = (): void => {
                 v-model:content="form.content"
                 :mode="mode"
                 id-prefix="saved-reply"
-                :initial-name="savedReply?.name ?? ''"
-                :initial-content="savedReply?.content ?? ''"
+                :initial-name="initialName"
+                :initial-content="initialContent"
                 :errors="form.errors"
                 :processing="form.processing"
                 @submit="submit"
