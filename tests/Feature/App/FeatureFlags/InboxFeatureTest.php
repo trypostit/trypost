@@ -58,7 +58,10 @@ test('a check without a signed-in user reads the inbox as off', function () {
 });
 
 test('an account can use the inbox only with the flag on and app access', function () {
+    expect($this->account->canUseInbox())->toBeFalse();
+
     $this->account->features()->activate(Inbox::class);
+    Feature::flushCache();
 
     expect($this->account->canUseInbox())->toBeTrue();
 
