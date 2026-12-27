@@ -14,12 +14,15 @@ use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\InboxView;
 use App\Enums\Inbox\StatusFilter;
 use App\Enums\SocialAccount\Platform;
+use App\Http\Controllers\App\Concerns\EnsuresChannelInCurrentWorkspace;
 use App\Http\Controllers\App\Concerns\ScopesInboxToChannel;
 use App\Http\Requests\App\Inbox\IndexInboxRequest;
 use App\Models\InboxConversation;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
 use App\Services\Inbox\InboxDrivers;
+use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Arr;
 use Inertia\Inertia;
@@ -28,37 +31,21 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class InboxConversationController extends Controller
 {
-    use ScopesInboxToChannel;
+    use EnsuresChannelInCurrentWorkspace, ScopesInboxToChannel;
 
-    public function index(IndexInboxRequest $request, ?SocialAccount $account = null): Response|RedirectResponse
+    public function index(IndexInboxRequest $request): Response|RedirectResponse
     {
-        $workspace = $request->user()->currentWorkspace;
-        $this->authorize('createPost', $workspace);
+        return $this->renderInbox($request, $request->filters());
+    }
 
-        $filters = $this->scopedFilters($request, $request->filters(), $account);
-
-        if ($filters->tab === InboxTab::Messages && ! BuildInboxPageProps::areDirectMessagesEnabled($workspace, $filters)) {
-            return $this->inboxRedirect('app.inbox.index', Arr::except($request->query(), ['tab', 'open_conversation', BuildInboxPageProps::DIRECT_MESSAGES_PAGE_NAME]), $account);
-        }
-
-        if ($filters->tab === InboxTab::Mentions || ($filters->tab === InboxTab::Comments && $this->isReviewOnly($workspace, $filters->channels))) {
-            return $this->inboxRedirect('app.inbox.list.index', Arr::except($request->query(), ['open_conversation', 'conversation_around', ListConversationThreads::PAGE_NAME]), $account);
-        }
-
-        return Inertia::render('app/inbox/Index', BuildInboxPageProps::execute(
-            $request->user(),
-            $workspace,
-            $filters,
-            InboxView::Post,
-            $this->onChannel($this->scrolledConversation($workspace, $filters, $request->openConversationId()), $account)
-                ?? $this->onChannel($this->pickedPost($workspace, $filters, $request->postId()), $account),
-            $request->validated('conversation_around'),
-        ));
+    public function channel(IndexInboxRequest $request, SocialAccount $account): Response|RedirectResponse
+    {
+        return $this->renderInbox($request, $this->channelFilters($request, $request->filters(), $account));
     }
 
     public function show(IndexInboxRequest $request, InboxConversation $conversation): Response|RedirectResponse
     {
-        return $this->renderConversation($request, $conversation, null);
+        return $this->renderConversation($request, $conversation, fn (): InboxFilters => $request->filters());
     }
 
     /**
@@ -66,10 +53,42 @@ class InboxConversationController extends Controller
      */
     public function showInChannel(IndexInboxRequest $request, SocialAccount $account, InboxConversation $conversation): Response|RedirectResponse
     {
-        return $this->renderConversation($request, $conversation, $account);
+        abort_if($conversation->social_account_id !== $account->id, HttpResponse::HTTP_NOT_FOUND);
+
+        return $this->renderConversation($request, $conversation, fn (): InboxFilters => $this->channelFilters($request, $request->filters(), $account));
     }
 
-    private function renderConversation(IndexInboxRequest $request, InboxConversation $conversation, ?SocialAccount $account): Response|RedirectResponse
+    private function renderInbox(IndexInboxRequest $request, InboxFilters $filters): Response|RedirectResponse
+    {
+        $workspace = $request->user()->currentWorkspace;
+        $this->authorize('createPost', $workspace);
+
+        if ($filters->tab === InboxTab::Messages && ! BuildInboxPageProps::areDirectMessagesEnabled($workspace, $filters)) {
+            return $this->inboxRedirect('app.inbox.index', Arr::except($request->query(), ['tab', 'open_conversation', BuildInboxPageProps::DIRECT_MESSAGES_PAGE_NAME]), $filters);
+        }
+
+        if ($filters->tab === InboxTab::Mentions || ($filters->tab === InboxTab::Comments && $this->isReviewOnly($workspace, $filters->channels))) {
+            return $this->inboxRedirect('app.inbox.list.index', Arr::except($request->query(), ['open_conversation', 'conversation_around', ListConversationThreads::PAGE_NAME]), $filters);
+        }
+
+        return Inertia::render('app/inbox/Index', BuildInboxPageProps::execute(
+            $request->user(),
+            $workspace,
+            $filters,
+            InboxView::Post,
+            $this->scrolledConversation($workspace, $filters, $request->openConversationId())
+                ?? $this->pickedPost($workspace, $filters, $request->postId()),
+            $request->validated('conversation_around'),
+        ));
+    }
+
+    /**
+     * The filters are read only once the conversation's workspace is the
+     * current one, since a channel page checks its channel against it.
+     *
+     * @param  Closure(): InboxFilters  $filters
+     */
+    private function renderConversation(IndexInboxRequest $request, InboxConversation $conversation, Closure $filters): Response|RedirectResponse
     {
         $user = $request->user();
 
@@ -85,23 +104,20 @@ class InboxConversationController extends Controller
             return redirect()->to($request->fullUrl());
         }
 
-        abort_if($account && $conversation->social_account_id !== $account->id, HttpResponse::HTTP_NOT_FOUND);
+        $conversationFilters = $filters()->onTab(InboxTab::forKind($conversation->kind));
 
         if ($conversation->kind === ConversationKind::Review) {
-            return $this->listRedirect($conversation, [], $account);
+            return $this->listRedirect($conversation, [], $conversationFilters);
         }
 
         if ($conversation->kind === ConversationKind::Mention) {
-            return $this->listRedirect($conversation, ['tab' => InboxTab::Mentions->value], $account);
+            return $this->listRedirect($conversation, ['tab' => InboxTab::Mentions->value], $conversationFilters);
         }
-
-        $workspace = $user->currentWorkspace;
-        $filters = $this->scopedFilters($request, $request->filters()->onTab(InboxTab::forKind($conversation->kind)), $account);
 
         return Inertia::render('app/inbox/Index', BuildInboxPageProps::execute(
             $user,
-            $workspace,
-            $filters,
+            $user->currentWorkspace,
+            $conversationFilters,
             InboxView::Post,
             $conversation,
             $request->validated('conversation_around'),
@@ -121,28 +137,23 @@ class InboxConversationController extends Controller
 
         $kind = $filters->tab === InboxTab::Messages ? ConversationKind::DirectMessage : ConversationKind::Comment;
 
-        return InboxConversation::query()->visibleIn($workspace)->where('kind', $kind)->find($conversationId);
+        return InboxConversation::query()
+            ->visibleIn($workspace)
+            ->where('kind', $kind)
+            ->when($filters->channels->ownPageChannelId, fn (Builder $query, string $channelId) => $query->where('social_account_id', $channelId))
+            ->find($conversationId);
     }
 
     /**
      * @param  array<string, string>  $query
      */
-    private function listRedirect(InboxConversation $conversation, array $query, ?SocialAccount $account): RedirectResponse
+    private function listRedirect(InboxConversation $conversation, array $query, InboxFilters $filters): RedirectResponse
     {
         return $this->inboxRedirect('app.inbox.list.index', [
             ...$query,
             'channels' => [$conversation->social_account_id],
             'status' => StatusFilter::All->value,
-        ], $account);
-    }
-
-    private function onChannel(?InboxConversation $conversation, ?SocialAccount $account): ?InboxConversation
-    {
-        if (blank($account) || $conversation?->social_account_id === $account->id) {
-            return $conversation;
-        }
-
-        return null;
+        ], $filters);
     }
 
     /**
@@ -155,7 +166,18 @@ class InboxConversationController extends Controller
             return null;
         }
 
-        return ListInboxPosts::forPost($workspace, $postId);
+        $post = ListInboxPosts::forPost($workspace, $postId);
+        $channelId = $filters->channels->ownPageChannelId;
+
+        if (blank($channelId)) {
+            return $post;
+        }
+
+        if ($post?->social_account_id === $channelId) {
+            return $post;
+        }
+
+        return null;
     }
 
     /**

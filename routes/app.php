@@ -284,8 +284,8 @@ Route::middleware(['auth', EnsureAccountReady::class, EnsureHasWorkspace::class]
         ->name('app.channels.insights.download');
     Route::get('channels/{account}/settings', [ChannelController::class, 'settings'])->name('app.channels.settings');
     Route::middleware(EnsureFeaturesAreActive::using(Inbox::class))->group(function (): void {
-        Route::get('channels/{account}/inbox', [InboxConversationController::class, 'index'])->name('app.channels.inbox');
-        Route::get('channels/{account}/inbox/list', [InboxListController::class, 'index'])->name('app.channels.inbox.list');
+        Route::get('channels/{account}/inbox', [InboxConversationController::class, 'channel'])->name('app.channels.inbox');
+        Route::get('channels/{account}/inbox/list', [InboxListController::class, 'channel'])->name('app.channels.inbox.list');
         Route::get('channels/{account}/inbox/conversations/{conversation}', [InboxConversationController::class, 'showInChannel'])
             ->whereUuid('conversation')
             ->name('app.channels.inbox.conversations.show');

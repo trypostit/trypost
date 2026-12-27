@@ -20,12 +20,8 @@ trait ScopesInboxToChannel
 {
     use EnsuresChannelInCurrentWorkspace;
 
-    private function scopedFilters(Request $request, InboxFilters $filters, ?SocialAccount $account): InboxFilters
+    private function channelFilters(Request $request, InboxFilters $filters, SocialAccount $account): InboxFilters
     {
-        if (! $account) {
-            return $filters;
-        }
-
         $this->ensureCurrentWorkspace($request, $account);
         abort_unless($account->platform->isInboxEnabled(), Response::HTTP_NOT_FOUND);
 
@@ -35,15 +31,17 @@ trait ScopesInboxToChannel
     /**
      * @param  array<string, mixed>  $parameters
      */
-    private function inboxRedirect(string $route, array $parameters, ?SocialAccount $account): RedirectResponse
+    private function inboxRedirect(string $route, array $parameters, InboxFilters $filters): RedirectResponse
     {
-        if (! $account) {
+        $channelId = $filters->channels->ownPageChannelId;
+
+        if (blank($channelId)) {
             return redirect()->route($route, $parameters);
         }
 
         return redirect()->route(match ($route) {
             'app.inbox.index' => 'app.channels.inbox',
             'app.inbox.list.index' => 'app.channels.inbox.list',
-        }, ['account' => $account->id, ...Arr::except($parameters, ['channels'])]);
+        }, ['account' => $channelId, ...Arr::except($parameters, ['channels'])]);
     }
 }
