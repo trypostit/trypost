@@ -11,6 +11,7 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useInboxResolutions } from '@/composables/app/inbox/useInboxResolutions';
+import { filled } from '@/lib/helpers';
 import type { InboxTab } from '@/types/app/inbox';
 
 const props = withDefaults(
@@ -26,17 +27,31 @@ const { resolveMany } = useInboxResolutions();
 
 const isMentions = computed(() => props.tab === 'mentions');
 
-const labelKey = computed(() =>
-    ({ comments: 'label', mentions: 'mentions_label', messages: 'messages_label' })[props.tab],
-);
+const LABEL_KEYS: Record<InboxTab, string> = { comments: 'label', mentions: 'mentions_label', messages: 'messages_label' };
+const ALL_KEYS: Record<InboxTab, string> = { comments: 'all', mentions: 'mentions_all', messages: 'messages_all' };
+const OLDER_KEYS: Record<InboxTab, string> = { comments: 'older', mentions: 'mentions_older', messages: 'messages_older' };
 
-const allKey = computed(() => ({ comments: 'all', mentions: 'mentions_all', messages: 'messages_all' })[props.tab]);
+const labelKey = computed(() => LABEL_KEYS[props.tab]);
 
-const olderKey = computed(
-    () => ({ comments: 'older', mentions: 'mentions_older', messages: 'messages_older' })[props.tab],
-);
+const allKey = computed(() => ALL_KEYS[props.tab]);
 
-const conversationKey = computed(() => (props.tab === 'messages' ? 'messages_conversation' : 'conversation'));
+const olderKey = computed(() => OLDER_KEYS[props.tab]);
+
+const conversationKey = computed((): string => {
+    if (props.tab === 'messages') {
+        return 'messages_conversation';
+    }
+
+    return 'conversation';
+});
+
+const canResolveConversation = computed((): boolean => {
+    if (isMentions.value) {
+        return false;
+    }
+
+    return filled(props.conversationId);
+});
 
 const resolveAll = (): void => {
     resolveMany('all', { channelIds: props.channelIds, tab: props.tab });
@@ -81,7 +96,7 @@ const resolveConversation = (): void => {
                 {{ $t(`inbox.resolve_menu.${olderKey}`) }}
             </DropdownMenuItem>
             <DropdownMenuItem
-                v-if="conversationId && !isMentions"
+                v-if="canResolveConversation"
                 data-testid="inbox-resolve-conversation"
                 @select="resolveConversation"
             >

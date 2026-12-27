@@ -8,7 +8,8 @@ import InboxNewActivityPill from '@/components/app/inbox/InboxNewActivityPill.vu
 import InboxStatusLine from '@/components/app/inbox/InboxStatusLine.vue';
 import InboxSubjectCard from '@/components/app/inbox/InboxSubjectCard.vue';
 import { TableLoadMore } from '@/components/ui/table';
-import { isInbound, threadOf } from '@/lib/app/inbox';
+import { byCreatedAt, isInbound, threadOf } from '@/lib/app/inbox';
+import { blank, filled } from '@/lib/helpers';
 import type { InboxChannel, InboxMessage, InboxPostConversation } from '@/types/app/inbox';
 
 const props = withDefaults(
@@ -34,22 +35,28 @@ const topEl = useTemplateRef<HTMLElement>('topEl');
 const threads = computed(() =>
     props.threads
         .map(threadOf)
-        .sort(
-            (a, b) =>
-                (b.root.platform_created_at ?? '').localeCompare(a.root.platform_created_at ?? '') ||
-                b.root.id.localeCompare(a.root.id),
-        ),
+        .sort((a, b) => byCreatedAt(b.root, a.root) || b.root.id.localeCompare(a.root.id)),
 );
 const messages = computed(() => threads.value.flatMap((thread) => thread.messages));
 const platform = computed(() => props.conversation.channel.platform ?? '');
 
 /** A post from "Show all posts" nobody has commented on yet. */
-const hasNoComments = computed(() => props.conversation.id === null);
+const hasNoComments = computed(() => blank(props.conversation.id));
+
+const isReview = computed(() => props.conversation.kind === 'review');
+
+const repliedCount = computed(() => props.conversation.replied_count ?? 0);
+
+const isOpenComment = (message: InboxMessage): boolean => {
+    if (!isInbound(message)) {
+        return false;
+    }
+
+    return message.is_open;
+};
 
 const openComments = computed(() =>
-    threads.value.flatMap((thread) =>
-        thread.messages.filter((message) => isInbound(message) && message.is_open),
-    ),
+    threads.value.flatMap((thread) => thread.messages.filter(isOpenComment)),
 );
 
 const chosenTargetId = ref<string | null>(null);
@@ -58,7 +65,7 @@ const hasChosenTarget = ref(false);
 const replyTargetId = computed(() => {
     const chosen = chosenTargetId.value;
 
-    if (chosen && messages.value.some((message) => message.id === chosen)) {
+    if (filled(chosen) && messages.value.some((message) => message.id === chosen)) {
         return chosen;
     }
 
@@ -70,15 +77,24 @@ const targetMessage = (message: InboxMessage): void => {
     hasChosenTarget.value = true;
 };
 
+const nextTargetIndex = (list: InboxMessage[], direction: -1 | 1): number => {
+    const current = list.findIndex((message) => message.id === replyTargetId.value);
+
+    if (current === -1) {
+        return 0;
+    }
+
+    return current + direction;
+};
+
 const moveTarget = (direction: -1 | 1): void => {
     const list = openComments.value;
 
-    if (list.length === 0) {
+    if (blank(list)) {
         return;
     }
 
-    const current = list.findIndex((message) => message.id === replyTargetId.value);
-    const next = list[current === -1 ? 0 : current + direction];
+    const next = list[nextTargetIndex(list, direction)];
 
     if (next) {
         targetMessage(next);
@@ -97,14 +113,19 @@ const dividerAfterIndex = computed(() => {
         thread.messages.some((message) => fresh.has(message.id)),
     );
 
-    return last < threads.value.length - 1 ? last : -1;
+    if (last < threads.value.length - 1) {
+        return last;
+    }
+
+    return -1;
 });
+
+const isDividerAfter = (index: number): boolean => index === dividerAfterIndex.value;
 
 const showNewComments = (): void => {
     topEl.value?.scrollIntoView({ behavior: 'smooth', block: 'start' });
     emit('showNew');
 };
-
 </script>
 
 <template>
@@ -136,10 +157,10 @@ const showNewComments = (): void => {
         </div>
 
         <InboxStatusLine
-            v-else-if="conversation.kind !== 'review'"
-            :replied-count="conversation.replied_count ?? 0"
+            v-else-if="!isReview"
+            :replied-count="repliedCount"
             :total-count="conversation.inbound_count"
-            :class="hidesStatusLineOnMobile ? 'max-md:hidden' : ''"
+            :class="{ 'max-md:hidden': hidesStatusLineOnMobile }"
         />
 
         <InfiniteScroll
@@ -164,7 +185,7 @@ const showNewComments = (): void => {
                         @move="moveTarget"
                     />
                     <div
-                        v-if="index === dividerAfterIndex"
+                        v-if="isDividerAfter(index)"
                         class="flex h-[18px] items-center gap-1 text-xs leading-[18px] font-medium text-primary-text"
                         role="separator"
                         :aria-label="$t('inbox.conversation.new_divider')"
