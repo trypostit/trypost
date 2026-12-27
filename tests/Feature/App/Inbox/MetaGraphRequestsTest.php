@@ -8,10 +8,12 @@ use App\Exceptions\Social\SocialPublishException;
 use App\Exceptions\TokenExpiredException;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Concerns\MetaGraphRequests;
+use App\Services\Social\ConnectionVerifier;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
+use Illuminate\Support\Sleep;
 
 beforeEach(function () {
     $this->graph = config('trypost.platforms.facebook.graph_api');
@@ -56,6 +58,49 @@ test('a server error is transient', function () {
 
     $this->client->read($this->account, "{$this->graph}/x");
 })->throws(PlatformUnavailableException::class);
+
+test('a token refused without code 190 is an expired token', function () {
+    Http::fake(["{$this->graph}/x*" => Http::response(['error' => ['code' => 102, 'message' => 'Session key invalid']], 401)]);
+
+    $this->client->read($this->account, "{$this->graph}/x");
+})->throws(TokenExpiredException::class);
+
+test('every documented rate limit is transient', function (array $body, int $status) {
+    Http::fake(["{$this->graph}/x*" => Http::response($body, $status)]);
+    Sleep::fake();
+
+    $this->client->read($this->account, "{$this->graph}/x");
+})->throws(PlatformUnavailableException::class)->with([
+    'user limit' => [['error' => ['code' => 17]], 400],
+    'user or app limit' => [['error' => ['code' => 32]], 400],
+    'custom limit' => [['error' => ['code' => 613]], 400],
+    'page business use case limit' => [['error' => ['code' => 80001]], 400],
+    'instagram business use case limit' => [['error' => ['code' => 80002]], 400],
+    'too many requests without a body' => [[], 429],
+]);
+
+test('a token expired before an inbox request is refreshed first and the request carries the new one', function () {
+    $this->account->forceFill(['token_expires_at' => now()->subMinute()])->save();
+    $this->mock(ConnectionVerifier::class)->shouldReceive('refreshToken')->once()->andReturnUsing(function (SocialAccount $account): bool {
+        $account->forceFill(['access_token' => 'refreshed-token'])->save();
+
+        return true;
+    });
+    Http::fake(["{$this->graph}/x*" => Http::response(['data' => []])]);
+
+    $this->client->read($this->account, "{$this->graph}/x");
+
+    Http::assertSent(fn (Request $request): bool => $request['access_token'] === 'refreshed-token');
+});
+
+test('a token still valid is not refreshed before an inbox request', function () {
+    $this->mock(ConnectionVerifier::class)->shouldNotReceive('refreshToken');
+    Http::fake(["{$this->graph}/x*" => Http::response(['data' => []])]);
+
+    $this->client->read($this->account, "{$this->graph}/x");
+
+    Http::assertSent(fn (Request $request): bool => $request['access_token'] === $this->account->access_token);
+});
 
 test('another rejection is the network exception', function () {
     Http::fake(["{$this->graph}/x*" => Http::response(['error' => ['code' => 100, 'message' => 'bad']], 400)]);
