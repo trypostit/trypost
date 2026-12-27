@@ -79,7 +79,9 @@ class NotifyInboxActivity
     /**
      * Counts the people behind the messages that arrived since the last email
      * and stamps notified_at with the arrival of the newest one counted, under
-     * the conversation's row lock.
+     * the conversation's row lock. created_at keeps whole seconds, so messages
+     * of the current second wait for the next run: one stored later in that
+     * second would otherwise share notified_at and never be emailed.
      */
     private static function claim(InboxConversation $conversation, CarbonInterface $since): int
     {
@@ -91,6 +93,7 @@ class NotifyInboxActivity
             }
 
             $messages = self::recent($locked->messages()->getQuery(), $since)
+                ->where('inbox_messages.created_at', '<', now()->startOfSecond())
                 ->when(filled($locked->notified_at), fn (Builder $query) => $query->where('inbox_messages.created_at', '>', $locked->notified_at))
                 ->get(['id', 'author_platform_id', 'created_at']);
 

@@ -34,6 +34,7 @@ function inboxActivityComment(InboxConversation $conversation, array $attributes
 {
     $message = InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_created_at' => now()->subMinutes(30),
+        'created_at' => now()->subSecond(),
         ...$attributes,
     ]);
 
@@ -59,7 +60,7 @@ test('new comments on a recent post email the people who publish directly, once'
         && $job->mailable->recipient->is($this->owner));
     Queue::assertPushed(SendNotification::class, fn (SendNotification $job): bool => $job->user->is($directMember));
     Queue::assertNotPushed(SendNotification::class, fn (SendNotification $job): bool => $job->user->is($approvalMember));
-    expect($this->conversation->fresh()->notified_at?->toDateTimeString())->toBe('2026-10-16 12:00:00');
+    expect($this->conversation->fresh()->notified_at?->toDateTimeString())->toBe('2026-10-16 11:59:59');
 
     expect(NotifyInboxActivity::execute())->toBe(0);
     Queue::assertPushed(SendNotification::class, 2);
@@ -200,7 +201,7 @@ test('an activity email is sent while something is open, unless the user turned 
 
 test('notified_at marks the newest message counted, so one stored meanwhile is emailed next', function () {
     $this->travelTo(CarbonImmutable::parse('2026-10-16 11:50:00', 'UTC'));
-    inboxActivityComment($this->conversation, ['author_platform_id' => 'did:plc:ana']);
+    inboxActivityComment($this->conversation, ['author_platform_id' => 'did:plc:ana', 'created_at' => now()]);
     $this->travelTo(CarbonImmutable::parse('2026-10-16 12:00:00', 'UTC'));
 
     expect(NotifyInboxActivity::execute())->toBe(1)
@@ -255,4 +256,15 @@ test('a queued activity email is dropped once its recipient no longer publishes 
     $job->handle();
 
     Mail::assertNothingQueued();
+});
+
+test('a comment stored in the same second as the email is emailed on the next run', function () {
+    inboxActivityComment($this->conversation, ['author_platform_id' => 'did:plc:ana', 'created_at' => now()]);
+    NotifyInboxActivity::execute();
+    inboxActivityComment($this->conversation, ['author_platform_id' => 'did:plc:bia', 'created_at' => now()]);
+
+    $this->travel(1)->hours();
+
+    expect(NotifyInboxActivity::execute())->toBe(1);
+    Queue::assertPushed(SendNotification::class, fn (SendNotification $job): bool => $job->mailable->peopleCount === 2);
 });
