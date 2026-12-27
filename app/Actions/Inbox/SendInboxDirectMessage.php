@@ -5,17 +5,12 @@ declare(strict_types=1);
 namespace App\Actions\Inbox;
 
 use App\Dto\Inbox\MessageLimit;
-use App\Enums\Inbox\DeliveryStatus;
-use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
-use App\Enums\Post\Origin;
 use App\Exceptions\Inbox\ReplyWindowClosedException;
-use App\Jobs\Inbox\SendInboxReply;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use App\Models\User;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -47,23 +42,7 @@ class SendInboxDirectMessage
 
         AssertXInboxWrite::execute($account, $conversation, $text);
 
-        $message = DB::transaction(fn (): InboxMessage => InboxMessage::query()->create([
-            'inbox_conversation_id' => $conversation->id,
-            'social_account_id' => $account->id,
-            'direction' => MessageDirection::Outbound,
-            'sent_by_user_id' => $user->id,
-            'origin' => Origin::TryPost,
-            'delivery_status' => DeliveryStatus::Sending,
-            'author_platform_id' => $account->platform_user_id,
-            'author_name' => $account->display_name,
-            'author_username' => $account->username,
-            'body' => $text,
-            'platform_created_at' => now(),
-        ]));
-
-        SendInboxReply::dispatch($message->id)->afterCommit();
-
-        return $message;
+        return QueueOutboundInboxMessage::execute($conversation, $user, $text);
     }
 
     /**

@@ -4,14 +4,10 @@ declare(strict_types=1);
 
 namespace App\Actions\Inbox;
 
-use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
-use App\Enums\Post\Origin;
-use App\Jobs\Inbox\SendInboxReply;
 use App\Models\InboxMessage;
 use App\Models\User;
 use App\Services\Inbox\InboxDrivers;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -47,24 +43,6 @@ class ReplyToInboxMessage
 
         AssertXInboxWrite::execute($account, $parent->conversation, $text);
 
-        $reply = DB::transaction(fn (): InboxMessage => InboxMessage::query()->create([
-            'inbox_conversation_id' => $parent->inbox_conversation_id,
-            'social_account_id' => $account->id,
-            'parent_id' => $parent->id,
-            'root_id' => $parent->root_id ?? $parent->id,
-            'direction' => MessageDirection::Outbound,
-            'sent_by_user_id' => $user->id,
-            'origin' => Origin::TryPost,
-            'delivery_status' => DeliveryStatus::Sending,
-            'author_platform_id' => $account->platform_user_id,
-            'author_name' => $account->display_name,
-            'author_username' => $account->username,
-            'body' => $text,
-            'platform_created_at' => now(),
-        ]));
-
-        SendInboxReply::dispatch($reply->id)->afterCommit();
-
-        return $reply;
+        return QueueOutboundInboxMessage::execute($parent->conversation, $user, $text, $parent);
     }
 }
