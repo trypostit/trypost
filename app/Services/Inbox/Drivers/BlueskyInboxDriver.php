@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Services\Inbox\Drivers;
 
+use App\Dto\Inbox\BlueskyFeedCursor;
+use App\Dto\Inbox\BlueskyFeedRead;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\MessageLimit;
@@ -69,16 +71,16 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
 
         $this->refreshSession($account);
 
-        $stopAt = filled($cursor) ? CarbonImmutable::parse($cursor) : $since;
+        $feeds = BlueskyFeedCursor::from($cursor);
         $service = $account->bluesky_service;
-        [$notifications, $newestNotification] = $this->notifications($account, $service, $stopAt, ['reply', 'mention']);
-        $ownReplies = $this->ownPosts($account, $service, $stopAt)
+        $notifications = $this->notifications($account, $service, $feeds->notifications, $since, ['reply', 'mention']);
+        $records = $this->ownPosts($account, $service, $feeds->records, $since);
+        $ownReplies = $records->items
             ->filter(fn (array $record): bool => $this->isOnOwnThread($account, (string) data_get($record, 'value.reply.root.uri'))
                 && ! $this->isOnOwnThread($account, (string) data_get($record, 'value.reply.parent.uri')))
             ->values();
-        $newestOwn = self::newestCreatedAt($ownReplies);
 
-        $replies = $notifications
+        $replies = $notifications->items
             ->filter(fn (array $item): bool => in_array(data_get($item, 'reason'), ['reply', 'mention'], true)
                 && $this->isOnOwnThread($account, (string) data_get($item, 'record.reply.root.uri')))
             ->unique(fn (array $item): string => (string) data_get($item, 'uri'))
@@ -94,26 +96,21 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
             ->values()
             ->all();
 
-        $newest = collect([$cursor, $newestNotification, $newestOwn])
-            ->filter()
-            ->sortBy(fn (string $at): float => (float) CarbonImmutable::parse($at)->format('U.u'))
-            ->last();
-
-        return new PollResult(
-            messages: $messages,
-            cursor: filled($newest) ? (string) $newest : $cursor,
-        );
+        return new PollResult($messages, $feeds->next($notifications, $records), partial: $notifications->stoppedEarly() || $records->stoppedEarly());
     }
 
     /**
+     * The notifications indexed after the feed's watermark, newest first,
+     * resuming the page an earlier poll stopped at.
+     *
      * @param  list<string>  $reasons
-     * @return array{0: Collection<int, array<string, mixed>>, 1: ?string}
      */
-    private function notifications(SocialAccount $account, string $service, CarbonImmutable $stopAt, array $reasons): array
+    private function notifications(SocialAccount $account, string $service, ResumableCursor $place, CarbonImmutable $since, array $reasons): BlueskyFeedRead
     {
+        $stopAt = $place->stopAt($since);
         $items = collect();
-        $newest = null;
-        $page = null;
+        $newest = $place->newest;
+        $page = $place->after;
 
         for ($i = 0; $i < self::MAX_PAGES; $i++) {
             $response = $this->socialHttp()->withToken($account->access_token)
@@ -128,28 +125,30 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
             }
 
             $notifications = collect((array) data_get($response->json(), 'notifications', []));
-            $newest ??= data_get($notifications->first(), 'indexedAt');
             $fresh = $notifications->takeWhile(fn (array $item): bool => CarbonImmutable::parse((string) data_get($item, 'indexedAt'))->gt($stopAt));
+            $newest = self::newer($newest, $fresh->map(fn (array $item): CarbonImmutable => CarbonImmutable::parse((string) data_get($item, 'indexedAt')))->max());
             $items = $items->concat($fresh);
-            $page = data_get($response->json(), 'cursor');
+            $page = $fresh->count() < $notifications->count() ? null : data_get($response->json(), 'cursor');
 
-            if ($fresh->count() < $notifications->count() || blank($page)) {
+            if (blank($page)) {
                 break;
             }
         }
 
-        return [$items, $newest];
+        return new BlueskyFeedRead($place, $items, $newest, $page);
     }
 
     /**
-     * The channel's own posts written after the stop time, newest first.
-     *
-     * @return Collection<int, array<string, mixed>>
+     * The channel's own posts written after the feed's watermark, newest
+     * first, resuming the page an earlier poll stopped at. A post dated in
+     * the future never moves the watermark.
      */
-    private function ownPosts(SocialAccount $account, string $service, CarbonImmutable $stopAt): Collection
+    private function ownPosts(SocialAccount $account, string $service, ResumableCursor $place, CarbonImmutable $since): BlueskyFeedRead
     {
+        $stopAt = $place->stopAt($since);
         $records = collect();
-        $page = null;
+        $newest = $place->newest;
+        $page = $place->after;
 
         for ($i = 0; $i < self::MAX_PAGES; $i++) {
             $response = $this->socialHttp()->withToken($account->access_token)
@@ -167,25 +166,32 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
             $batch = collect((array) data_get($response->json(), 'records', []));
             $fresh = $batch->takeWhile(fn (array $record): bool => filled(data_get($record, 'value.createdAt'))
                 && CarbonImmutable::parse((string) data_get($record, 'value.createdAt'))->gt($stopAt));
+            $newest = self::newer($newest, $fresh
+                ->map(fn (array $record): CarbonImmutable => CarbonImmutable::parse((string) data_get($record, 'value.createdAt')))
+                ->filter(fn (CarbonImmutable $at): bool => $at->lte(CarbonImmutable::now()))
+                ->max());
             $records = $records->concat($fresh);
-            $page = data_get($response->json(), 'cursor');
+            $page = $fresh->count() < $batch->count() ? null : data_get($response->json(), 'cursor');
 
-            if ($fresh->count() < $batch->count() || blank($page)) {
+            if (blank($page)) {
                 break;
             }
         }
 
-        return $records;
+        return new BlueskyFeedRead($place, $records, $newest, $page);
     }
 
-    /** @param Collection<int, array<string, mixed>> $records */
-    private static function newestCreatedAt(Collection $records): ?string
+    private static function newer(?CarbonImmutable $current, ?CarbonImmutable $candidate): ?CarbonImmutable
     {
-        return $records
-            ->map(fn (array $record): CarbonImmutable => CarbonImmutable::parse((string) data_get($record, 'value.createdAt')))
-            ->filter(fn (CarbonImmutable $at): bool => $at->lte(CarbonImmutable::now()))
-            ->max()
-            ?->toIso8601String();
+        if (blank($candidate)) {
+            return $current;
+        }
+
+        if (blank($current) || $candidate->gt($current)) {
+            return $candidate;
+        }
+
+        return $current;
     }
 
     /**
@@ -200,18 +206,22 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
     {
         $this->refreshSession($account);
 
-        $stopAt = filled($cursor) ? CarbonImmutable::parse($cursor) : $since;
+        $feeds = BlueskyFeedCursor::from($cursor);
         $service = $account->bluesky_service;
-        [$notifications, $newestNotification] = $this->notifications($account, $service, $stopAt, ['mention', 'reply']);
-        $records = $this->ownPosts($account, $service, $stopAt);
+        $notifications = $this->notifications($account, $service, $feeds->notifications, $since, ['mention', 'reply']);
+        $ownPosts = $this->ownPosts($account, $service, $feeds->records, $since);
+        $records = $ownPosts->items;
 
-        $mentions = $notifications
+        $mentions = $notifications->items
             ->filter(fn (array $item): bool => in_array(data_get($item, 'reason'), ['mention', 'reply'], true)
                 && data_get($item, 'author.did') !== $account->platform_user_id
                 && ! $this->isOnOwnThread($account, $this->rootUriOf((array) data_get($item, 'record'), (string) data_get($item, 'uri'))))
             ->values();
 
-        $knownParents = $this->storedMessageIds($account, $records->map(fn (array $record): string => (string) data_get($record, 'value.reply.parent.uri'))->filter()->values());
+        $knownParents = [
+            ...$this->storedMessageIds($account, $records->map(fn (array $record): string => (string) data_get($record, 'value.reply.parent.uri'))->filter()->values()),
+            ...$mentions->map(fn (array $item): string => (string) data_get($item, 'uri'))->all(),
+        ];
         $ownReplies = $records
             ->filter(fn (array $record): bool => filled(data_get($record, 'value.reply.root.uri'))
                 && ! $this->isOnOwnThread($account, (string) data_get($record, 'value.reply.root.uri'))
@@ -226,12 +236,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver
             ->values()
             ->all();
 
-        $newest = collect([$cursor, $newestNotification, self::newestCreatedAt($ownReplies)])
-            ->filter()
-            ->sortBy(fn (string $at): float => (float) CarbonImmutable::parse($at)->format('U.u'))
-            ->last();
-
-        return new PollResult($messages, filled($newest) ? (string) $newest : $cursor);
+        return new PollResult($messages, $feeds->next($notifications, $ownPosts), partial: $notifications->stoppedEarly() || $ownPosts->stoppedEarly());
     }
 
     private function isOnOwnThread(SocialAccount $account, string $uri): bool

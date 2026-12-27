@@ -24,6 +24,12 @@ beforeEach(function () {
     $this->appview = config('trypost.platforms.bluesky.public_appview');
 });
 
+/** @return array{notifications: ?string, records: ?string} */
+function blueskyFeedWatermarks(?string $cursor): array
+{
+    return ['notifications' => data_get(json_decode((string) $cursor, true), 'notifications'), 'records' => data_get(json_decode((string) $cursor, true), 'records')];
+}
+
 function blueskyReplyNotification(string $rkey, string $parentUri, string $indexedAt, string $author = 'did:plc:fan'): array
 {
     return [
@@ -62,7 +68,7 @@ test('poll returns replies on the account posts newer than the cursor', function
     $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, '2026-10-16T10:00:00Z', CarbonImmutable::parse('2026-09-16'));
 
     expect($result->messages)->toHaveCount(2)
-        ->and($result->cursor)->toBe('2026-10-16T12:00:00Z')
+        ->and(blueskyFeedWatermarks($result->cursor))->toBe(['notifications' => '2026-10-16T12:00:00+00:00', 'records' => '2026-10-16T10:00:00+00:00'])
         ->and($result->messages[0]->platformParentId)->toBe('at://did:plc:fan/app.bsky.feed.post/c1')
         ->and($result->messages[1]->platformParentId)->toBeNull()
         ->and($result->messages[1]->subject->text)->toBe('My post')
@@ -230,7 +236,58 @@ test('the cursor never moves backwards', function () {
 
     $result = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Comment, '2026-10-16T10:00:00Z', CarbonImmutable::parse('2026-09-16'));
 
-    expect($result->cursor)->toBe('2026-10-16T10:00:00Z');
+    expect(blueskyFeedWatermarks($result->cursor))->toBe(['notifications' => '2026-10-16T10:00:00+00:00', 'records' => '2026-10-16T10:00:00+00:00']);
+});
+
+test('an own reply dated ahead never moves the notifications past one not indexed yet', function () {
+    Http::fake([
+        "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => Http::sequence()
+            ->push(['notifications' => [blueskyReplyNotification('c1', 'at://did:plc:me/app.bsky.feed.post/root1', '2026-10-16T11:00:00Z')]])
+            ->push(['notifications' => [
+                blueskyReplyNotification('late', 'at://did:plc:me/app.bsky.feed.post/root1', '2026-10-16T11:30:00Z'),
+                blueskyReplyNotification('c1', 'at://did:plc:me/app.bsky.feed.post/root1', '2026-10-16T11:00:00Z'),
+            ]]),
+        "{$this->service}/xrpc/".BlueskyLexicon::LIST_RECORDS.'*' => Http::response(['records' => [
+            blueskyOwnReplyRecord('mine', 'at://did:plc:fan/app.bsky.feed.post/c1', '2026-10-16T11:45:00Z'),
+        ]]),
+        "{$this->appview}/xrpc/*" => Http::response(['posts' => []]),
+    ]);
+    $this->travelTo(CarbonImmutable::parse('2026-10-16T12:00:00Z'));
+    $driver = app(BlueskyInboxDriver::class);
+
+    $first = $driver->poll($this->account, ConversationKind::Comment, '2026-10-16T10:00:00Z', CarbonImmutable::parse('2026-09-16'));
+    $second = $driver->poll($this->account, ConversationKind::Comment, $first->cursor, CarbonImmutable::parse('2026-09-16'));
+
+    expect(collect($second->messages)->pluck('platformMessageId')->all())->toContain('at://did:plc:fan/app.bsky.feed.post/late');
+});
+
+test('a poll that stops at its page limit resumes the older notifications before moving the watermark', function () {
+    $page = fn (string $rkey, string $at, ?string $cursor): array => array_filter([
+        'notifications' => [blueskyReplyNotification($rkey, 'at://did:plc:me/app.bsky.feed.post/root1', $at)],
+        'cursor' => $cursor,
+    ]);
+    $sequence = Http::sequence();
+    foreach (range(1, 20) as $index) {
+        $sequence->push($page("n{$index}", now()->subMinutes($index)->toIso8601ZuluString(), "p{$index}"));
+    }
+    $sequence->push($page('n21', now()->subMinutes(21)->toIso8601ZuluString(), null));
+    Http::fake([
+        "{$this->service}/xrpc/".BlueskyLexicon::LIST_NOTIFICATIONS.'*' => $sequence,
+        "{$this->service}/xrpc/".BlueskyLexicon::LIST_RECORDS.'*' => Http::response(['records' => []]),
+        "{$this->appview}/xrpc/*" => Http::response(['posts' => []]),
+    ]);
+    $driver = app(BlueskyInboxDriver::class);
+    $watermark = now()->subDay()->toIso8601ZuluString();
+
+    $first = $driver->poll($this->account, ConversationKind::Comment, $watermark, CarbonImmutable::parse('2026-09-16'));
+    $second = $driver->poll($this->account, ConversationKind::Comment, $first->cursor, CarbonImmutable::parse('2026-09-16'));
+
+    expect($first->messages)->toHaveCount(20)
+        ->and($first->partial)->toBeTrue()
+        ->and(collect($second->messages)->pluck('platformMessageId')->all())->toBe(['at://did:plc:fan/app.bsky.feed.post/n21'])
+        ->and($second->partial)->toBeFalse()
+        ->and(data_get(blueskyFeedWatermarks($second->cursor), 'notifications'))->toBe(now()->subMinute()->toIso8601String());
+    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), BlueskyLexicon::LIST_NOTIFICATIONS) && str_contains($request->url(), 'cursor=p20'));
 });
 
 test('the driver reads comments and mentions and replies within the account limit', function () {

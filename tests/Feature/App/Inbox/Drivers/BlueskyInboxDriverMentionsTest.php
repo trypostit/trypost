@@ -66,7 +66,7 @@ test('a top-level mention becomes a mention whose subject is the post itself', f
         ->and($message->subject->platformId)->toBe('at://did:plc:fan/app.bsky.feed.post/m1')
         ->and($message->subject->participantUsername)->toBe('fan.bsky.social')
         ->and($message->subject->url)->toBe(config('trypost.platforms.bluesky.web_app').'/profile/fan.bsky.social/post/m1')
-        ->and($result->cursor)->toBe('2026-10-16T12:00:00Z');
+        ->and(data_get(json_decode((string) $result->cursor, true), 'notifications'))->toBe('2026-10-16T12:00:00+00:00');
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), 'reasons=mention') && str_contains($request->url(), 'reasons=reply'));
     Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), 'updateSeen'));
 });
@@ -120,6 +120,22 @@ test('the channel own reply under a stored mention is outbound, other own posts 
     expect($messages)->toHaveCount(1)
         ->and($messages[0]->direction)->toBe(MessageDirection::Outbound)
         ->and($messages[0]->platformMessageId)->toBe('at://did:plc:me/app.bsky.feed.post/r2');
+});
+
+test('the channel own reply to a mention read in the same poll is kept', function () {
+    fakeBluesky([blueskyNotification('mention', 'm1', '2026-10-16T12:00:00Z')], records: [[
+        'uri' => 'at://did:plc:me/app.bsky.feed.post/r1', 'cid' => 'cid-r1',
+        'value' => ['text' => 'Thanks!', 'createdAt' => '2026-10-16T12:30:00Z', 'reply' => [
+            'root' => ['uri' => 'at://did:plc:fan/app.bsky.feed.post/m1', 'cid' => 'x'],
+            'parent' => ['uri' => 'at://did:plc:fan/app.bsky.feed.post/m1', 'cid' => 'y'],
+        ]],
+    ]]);
+    $this->travelTo(CarbonImmutable::parse('2026-10-16T13:00:00Z'));
+
+    $messages = app(BlueskyInboxDriver::class)->poll($this->account, ConversationKind::Mention, null, CarbonImmutable::parse('2026-09-16'))->messages;
+
+    expect(collect($messages)->pluck('platformMessageId')->all())->toBe(['at://did:plc:fan/app.bsky.feed.post/m1', 'at://did:plc:me/app.bsky.feed.post/r1'])
+        ->and($messages[1]->direction)->toBe(MessageDirection::Outbound);
 });
 
 test('the comment poll is unchanged', function () {
