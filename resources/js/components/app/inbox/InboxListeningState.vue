@@ -81,19 +81,19 @@ const { canManageAccounts } = useWorkspaceAbilities();
 const { open: openConnectDialog } = useConnectChannelDialog();
 
 const listensForMentions = (channel: InboxChannel): boolean => {
-    if (!channel.supports_mentions) {
+    if (!filled(channel.mentions)) {
         return false;
     }
 
-    return channel.has_mention_access;
+    return channel.mentions.has_access;
 };
 
 const listensForMessages = (channel: InboxChannel): boolean => {
-    if (!channel.supports_direct_messages) {
+    if (!filled(channel.direct_messages)) {
         return false;
     }
 
-    return channel.has_direct_message_access;
+    return channel.direct_messages.has_access;
 };
 
 const isListened = (channel: InboxChannel): boolean => {

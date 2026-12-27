@@ -14,7 +14,11 @@ import { containsXLink } from '@/lib/app/xLinks';
 import { xCreatePriceMicros } from '@/lib/app/xPostCost';
 import { blank, filled } from '@/lib/helpers';
 import { currencyFromMicros } from '@/lib/money';
-import type { InboxChannel, InboxMessage } from '@/types/app/inbox';
+import type {
+    InboxChannel,
+    InboxMessage,
+    InboxTextLengthUnit,
+} from '@/types/app/inbox';
 import type { XPublishPrices } from '@/types/app/wallet';
 import { Platform } from '@/types/platform';
 
@@ -43,7 +47,7 @@ const prefill = computed(() => {
         return props.initialText;
     }
 
-    if (props.channel?.prefills_mention && filled(username.value)) {
+    if (props.channel?.replies.prefills_mention && filled(username.value)) {
         return `@${username.value} `;
     }
 
@@ -55,11 +59,26 @@ const text = computed({
     set: (value: string) => updateDraft(props.target.id, value),
 });
 
-const maxLength = computed(() => props.channel?.max_reply_length ?? 0);
+const maxLength = computed((): number => {
+    if (!props.channel) {
+        return 0;
+    }
+
+    return props.channel.replies.max_length;
+});
+
+const lengthUnit = computed((): InboxTextLengthUnit | null => {
+    if (!props.channel) {
+        return null;
+    }
+
+    return props.channel.replies.unit;
+});
+
 const { isTooLong, counterText } = useInboxTextLength(
     text,
     maxLength,
-    computed(() => props.channel?.reply_length_unit),
+    lengthUnit,
 );
 const sending = computed(() => isSending(props.target.id));
 const error = computed(() => errorFor(props.target.id));

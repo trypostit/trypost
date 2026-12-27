@@ -404,20 +404,33 @@ class BuildInboxPageProps
     }
 
     /**
-     * @return array{max_message_length: int, message_length_unit: string|null}
+     * @return array{has_access: bool, max_length: int, unit: string}|null
      */
-    private static function messageLimit(InboxDriver $driver, SocialAccount $account): array
+    private static function directMessages(InboxDriver $driver, SocialAccount $account): ?array
     {
         if (! $driver instanceof DirectMessageDriver || ! $account->platform->isInboxKindEnabled(ConversationKind::DirectMessage)) {
-            return ['max_message_length' => 0, 'message_length_unit' => null];
+            return null;
         }
 
         $limit = $driver->directMessageLimit($account);
 
         return [
-            'max_message_length' => $limit->max,
-            'message_length_unit' => $limit->unit->value,
+            'has_access' => $account->hasInboxAccessFor(ConversationKind::DirectMessage),
+            'max_length' => $limit->max,
+            'unit' => $limit->unit->value,
         ];
+    }
+
+    /**
+     * @return array{has_access: bool}|null
+     */
+    private static function mentions(SocialAccount $account): ?array
+    {
+        if (! $account->platform->isInboxKindEnabled(ConversationKind::Mention)) {
+            return null;
+        }
+
+        return ['has_access' => $account->hasInboxMentionAccess()];
     }
 
     /**
@@ -489,18 +502,17 @@ class BuildInboxPageProps
         return [
             ...self::channelIdentity($account),
             'has_inbox_comment_access' => $account->hasInboxCommentAccess(),
-            'supports_mentions' => $account->platform->isInboxKindEnabled(ConversationKind::Mention),
-            'has_mention_access' => $account->hasInboxMentionAccess(),
             'is_connected' => $account->status === Status::Connected,
             'open_count' => $openCount,
-            'max_reply_length' => $driver->maxReplyLength($account),
-            'prefills_mention' => $driver->prefillsMention(),
             'kinds' => collect($drivers->enabledKinds($account))->map(fn (ConversationKind $kind): string => $kind->value)->all(),
-            'reply_length_unit' => $driver->replyLengthUnit()->value,
-            'supports_direct_messages' => $account->platform->isInboxKindEnabled(ConversationKind::DirectMessage),
-            'has_direct_message_access' => $account->hasInboxAccessFor(ConversationKind::DirectMessage),
+            'replies' => [
+                'max_length' => $driver->maxReplyLength($account),
+                'unit' => $driver->replyLengthUnit()->value,
+                'prefills_mention' => $driver->prefillsMention(),
+            ],
+            'mentions' => self::mentions($account),
+            'direct_messages' => self::directMessages($driver, $account),
             'sync_states' => self::syncStates($drivers, $account),
-            ...self::messageLimit($driver, $account),
         ];
     }
 

@@ -77,8 +77,7 @@ test('a channel inbox keeps the messages tab of a channel that has not granted i
     $this->actingAs($this->user)->get(route('app.channels.inbox', $x))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('visibleTabs', fn ($tabs): bool => $tabs->pluck('tab')->contains('messages'))
-            ->where('inboxChannels.0.supports_direct_messages', true)
-            ->where('inboxChannels.0.has_direct_message_access', false));
+            ->where('inboxChannels.0.direct_messages.has_access', false));
 });
 
 test('the sidebar channels say which ones have an inbox', function () {

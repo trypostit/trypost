@@ -214,7 +214,7 @@ test('each inbox channel says whether a reply starts with the mention, and the p
     $this->actingAs($this->user)->get(route('app.inbox.index'))
         ->assertInertia(fn ($page) => $page
             ->where('backfillDays', 14)
-            ->where('inboxChannels', fn ($channels): bool => collect($channels)->pluck('prefills_mention', 'id')->all() === [
+            ->where('inboxChannels', fn ($channels): bool => collect($channels)->pluck('replies.prefills_mention', 'id')->all() === [
                 $this->conversation->social_account_id => true,
                 $facebook->id => false,
             ]));
@@ -317,7 +317,7 @@ test('the reply limit comes from the inbox driver', function () {
         ->assertSessionHasErrors('text');
 
     $this->actingAs($this->user)->get(route('app.inbox.index'))
-        ->assertInertia(fn ($page) => $page->where('inboxChannels.0.max_reply_length', 10));
+        ->assertInertia(fn ($page) => $page->where('inboxChannels.0.replies.max_length', 10));
 });
 
 test('resolving a thread on the web resolves its open replies', function () {
@@ -390,7 +390,7 @@ test('inbox channels carry their kinds and reply unit', function () {
     $this->actingAs($this->user)->get(route('app.inbox.index'))
         ->assertInertia(fn ($page) => $page
             ->where('inboxChannels.0.kinds', ['comment', 'mention'])
-            ->where('inboxChannels.0.reply_length_unit', 'characters'));
+            ->where('inboxChannels.0.replies.unit', 'characters'));
 });
 
 test('by post with a review-only channel opens the list view with the same filters', function () {
@@ -438,8 +438,7 @@ test('the mentions tab renders the feed with its own count', function () {
             ->where('answeredRecentlyCount', null)
             ->where('hasConversations', true)
             ->where('inboxChannels.0.open_count', 1)
-            ->where('inboxChannels.0.supports_mentions', true)
-            ->where('inboxChannels.0.has_mention_access', true)
+            ->where('inboxChannels.0.mentions', ['has_access' => true])
             ->where('mentionNetworks', [
                 ['platform' => 'x'],
                 ['platform' => 'facebook'],

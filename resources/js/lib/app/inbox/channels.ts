@@ -27,11 +27,11 @@ export const channelShowsInTab = (
     tab: InboxTab,
 ): boolean => {
     if (tab === 'mentions') {
-        return channel.supports_mentions;
+        return filled(channel.mentions);
     }
 
     if (tab === 'messages') {
-        return channel.supports_direct_messages;
+        return filled(channel.direct_messages);
     }
 
     return true;

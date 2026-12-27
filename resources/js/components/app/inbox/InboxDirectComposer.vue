@@ -11,7 +11,12 @@ import { useInboxTextLength } from '@/composables/app/inbox/useInboxTextLength';
 import { useXSendBalance } from '@/composables/app/useXSendBalance';
 import { isBlankText } from '@/lib/app/characters';
 import { filled } from '@/lib/helpers';
-import type { InboxChannel, InboxDirectConversation } from '@/types/app/inbox';
+import type {
+    InboxChannel,
+    InboxChannelDirectMessages,
+    InboxDirectConversation,
+    InboxTextLengthUnit,
+} from '@/types/app/inbox';
 import type { XPublishPrices } from '@/types/app/wallet';
 import { Platform } from '@/types/platform';
 
@@ -48,11 +53,34 @@ const text = computed({
     set: (value: string) => updateDraft(props.conversation.id, value),
 });
 
-const maxLength = computed(() => props.channel?.max_message_length ?? 0);
+const directMessages = computed((): InboxChannelDirectMessages | null => {
+    if (!props.channel) {
+        return null;
+    }
+
+    return props.channel.direct_messages;
+});
+
+const maxLength = computed((): number => {
+    if (!directMessages.value) {
+        return 0;
+    }
+
+    return directMessages.value.max_length;
+});
+
+const lengthUnit = computed((): InboxTextLengthUnit | null => {
+    if (!directMessages.value) {
+        return null;
+    }
+
+    return directMessages.value.unit;
+});
+
 const { isTooLong, counterText } = useInboxTextLength(
     text,
     maxLength,
-    computed(() => props.channel?.message_length_unit),
+    lengthUnit,
 );
 const sending = computed(() => isSending(props.conversation.id));
 const error = computed(() => errorFor(props.conversation.id));

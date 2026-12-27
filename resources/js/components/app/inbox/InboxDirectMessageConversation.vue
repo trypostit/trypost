@@ -209,11 +209,11 @@ const channelCanSendMessages = computed((): boolean => {
         return false;
     }
 
-    if (!props.channel.supports_direct_messages) {
+    if (!filled(props.channel.direct_messages)) {
         return false;
     }
 
-    return props.channel.has_direct_message_access;
+    return props.channel.direct_messages.has_access;
 });
 
 const isWindowClosed = computed(() => replyWindowState.value === 'closed');

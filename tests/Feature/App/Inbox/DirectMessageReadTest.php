@@ -77,9 +77,7 @@ test('the Messages tab and DM channel fields appear while the inbox is on', func
         ->get(route('app.inbox.index'))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('visibleTabs', fn ($tabs): bool => $tabs->contains(['tab' => 'messages', 'count' => 1]))
-            ->where('inboxChannels.0.supports_direct_messages', true)
-            ->where('inboxChannels.0.max_message_length', 1000)
-            ->where('inboxChannels.0.message_length_unit', 'bytes'));
+            ->where('inboxChannels.0.direct_messages', ['has_access' => true, 'max_length' => 1000, 'unit' => 'bytes']));
 });
 
 test('resolving all comments never resolves DMs', function () {

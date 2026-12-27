@@ -291,19 +291,31 @@ export interface InboxChannel {
     display_name: string | null;
     avatar_url: string | null;
     has_inbox_comment_access: boolean;
-    supports_mentions: boolean;
-    has_mention_access: boolean;
     is_connected: boolean;
     open_count: number;
-    max_reply_length: number;
-    prefills_mention: boolean;
     kinds: InboxConversationKind[];
-    reply_length_unit: InboxTextLengthUnit;
-    supports_direct_messages: boolean;
-    has_direct_message_access: boolean;
-    max_message_length: number;
-    message_length_unit: InboxTextLengthUnit | null;
+    replies: InboxChannelReplies;
+    mentions: InboxChannelMentions | null;
+    direct_messages: InboxChannelDirectMessages | null;
     sync_states?: InboxSyncState[];
+}
+
+export interface InboxChannelReplies {
+    max_length: number;
+    unit: InboxTextLengthUnit;
+    prefills_mention: boolean;
+}
+
+/** Present only on a channel whose network has mentions in the inbox. */
+export interface InboxChannelMentions {
+    has_access: boolean;
+}
+
+/** Present only on a channel whose network has direct messages in the inbox. */
+export interface InboxChannelDirectMessages {
+    has_access: boolean;
+    max_length: number;
+    unit: InboxTextLengthUnit;
 }
 
 export const INBOX_SYNC_ERROR_CATEGORIES = [

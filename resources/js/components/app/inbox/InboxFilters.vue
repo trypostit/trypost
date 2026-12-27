@@ -95,14 +95,14 @@ const reasonFor = (
     const network = { network: getPlatformLabel(channel.platform) };
 
     if (tab === 'mentions') {
-        if (!channel.supports_mentions) {
+        if (!filled(channel.mentions)) {
             return {
                 key: 'inbox.mentions.unsupported_channel',
                 params: network,
             };
         }
 
-        if (channel.has_mention_access) {
+        if (channel.mentions.has_access) {
             return null;
         }
 
@@ -110,11 +110,11 @@ const reasonFor = (
     }
 
     if (tab === 'messages') {
-        if (!channel.supports_direct_messages) {
+        if (!filled(channel.direct_messages)) {
             return { key: 'inbox.direct.unsupported_channel', params: network };
         }
 
-        if (channel.has_direct_message_access) {
+        if (channel.direct_messages.has_access) {
             return null;
         }
 

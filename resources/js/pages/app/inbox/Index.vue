@@ -83,7 +83,7 @@ const showsMentionsAvailability = computed((): boolean => {
         return false;
     }
 
-    return !props.inboxChannels.some((channel) => channel.supports_mentions);
+    return !props.inboxChannels.some((channel) => filled(channel.mentions));
 });
 
 const isFiltered = computed(() => isInboxFiltered(props.filters));
@@ -142,11 +142,11 @@ const channelsWithoutMentionAccess = computed((): InboxChannel[] => {
     }
 
     return props.inboxChannels.filter((channel) => {
-        if (!channel.supports_mentions || !canSync(channel)) {
+        if (!filled(channel.mentions) || !canSync(channel)) {
             return false;
         }
 
-        return !channel.has_mention_access;
+        return !channel.mentions.has_access;
     });
 });
 
@@ -156,11 +156,11 @@ const channelsWithoutMessageAccess = computed((): InboxChannel[] => {
     }
 
     return props.inboxChannels.filter((channel) => {
-        if (!channel.supports_direct_messages || !canSync(channel)) {
+        if (!filled(channel.direct_messages) || !canSync(channel)) {
             return false;
         }
 
-        return !channel.has_direct_message_access;
+        return !channel.direct_messages.has_access;
     });
 });
 
