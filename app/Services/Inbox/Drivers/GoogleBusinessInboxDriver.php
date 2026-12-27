@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Inbox\Drivers;
 
+use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
-use App\Dto\Inbox\PollResult;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -54,10 +54,10 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsWithSocialTimeout
         return [ConversationKind::Review];
     }
 
-    public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): PollResult
+    public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
         if ($kind !== ConversationKind::Review) {
-            return new PollResult([], $cursor);
+            return new InboxSyncRead([], $cursor);
         }
 
         $location = GoogleBusinessResourceName::connectedLocation($account->meta)
@@ -73,7 +73,7 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsWithSocialTimeout
             ->sortBy(fn (string $at): int => CarbonImmutable::parse($at)->getTimestamp())
             ->last();
 
-        return new PollResult(
+        return new InboxSyncRead(
             messages: $reviews->unique('name')->flatMap(fn (array $review): array => $this->toMessages($account, $review))->values()->all(),
             cursor: filled($newest) && (blank($cursor) || CarbonImmutable::parse($newest)->gt($stopAt)) ? $newest : $cursor,
         );

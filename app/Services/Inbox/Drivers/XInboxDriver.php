@@ -5,9 +5,9 @@ declare(strict_types=1);
 namespace App\Services\Inbox\Drivers;
 
 use App\Dto\Analytics\DiscoveredPublication;
+use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\MessageLimit;
-use App\Dto\Inbox\PollResult;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\ReplyLengthUnit;
@@ -104,21 +104,21 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
         };
     }
 
-    public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): PollResult
+    public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
         if ($kind === ConversationKind::DirectMessage) {
-            return $this->firstPageOrStopped($account, $kind, $cursor, fn (): PollResult => $this->readDirectMessages($account, $cursor, $since));
+            return $this->firstPageOrStopped($account, $kind, $cursor, fn (): InboxSyncRead => $this->readDirectMessages($account, $cursor, $since));
         }
 
         $kinds = collect(app(InboxDrivers::class)->kindsFor($account));
 
         if (! $this->readsMentions($kinds, $kind)) {
-            return new PollResult([], $cursor);
+            return new InboxSyncRead([], $cursor);
         }
 
         $cursor = $this->sharedCursor($account, $kind, $cursor);
 
-        return $this->firstPageOrStopped($account, $kind, $cursor, fn (): PollResult => $this->pollMentions($account, $kind, $kinds, $cursor, $since));
+        return $this->firstPageOrStopped($account, $kind, $cursor, fn (): InboxSyncRead => $this->pollMentions($account, $kind, $kinds, $cursor, $since));
     }
 
     /**
@@ -221,21 +221,21 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
      *
      * @param  list<IncomingMessage>  $messages
      */
-    private function stoppedPoll(SocialAccount $account, ConversationKind $kind, ?string $cursor, array $messages, Throwable $stopped, bool $rootsUnfunded = false): PollResult
+    private function stoppedPoll(SocialAccount $account, ConversationKind $kind, ?string $cursor, array $messages, Throwable $stopped, bool $rootsUnfunded = false): InboxSyncRead
     {
         if ($stopped instanceof XInboxReadSkipped && ! $stopped->forBalance) {
-            return new PollResult($messages, $cursor);
+            return new InboxSyncRead($messages, $cursor);
         }
 
         if ($stopped instanceof XInboxReadSkipped) {
-            return new PollResult($messages, $cursor, retryAt: now()->addMinutes(SyncInboxAccount::pollMinutes($account, $kind)), unfunded: true);
+            return new InboxSyncRead($messages, $cursor, retryAt: now()->addMinutes(SyncInboxAccount::pollMinutes($account, $kind)), isUnfunded: true);
         }
 
         if ($stopped instanceof XInboxReadFailed && $stopped->isLimit()) {
-            return new PollResult($messages, $cursor, retryAt: $this->limitLiftsAt($stopped));
+            return new InboxSyncRead($messages, $cursor, retryAt: $this->limitLiftsAt($stopped));
         }
 
-        return new PollResult($messages, $cursor, unfunded: $rootsUnfunded, failure: $stopped);
+        return new InboxSyncRead($messages, $cursor, isUnfunded: $rootsUnfunded, failure: $stopped);
     }
 
     /**
@@ -284,11 +284,11 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
      * reads nothing and comes back like a later page would; any other failure
      * fails the poll.
      *
-     * @param  Closure(): PollResult  $read
+     * @param  Closure(): InboxSyncRead  $read
      *
      * @throws XInboxReadFailed
      */
-    private function firstPageOrStopped(SocialAccount $account, ConversationKind $kind, ?string $cursor, Closure $read): PollResult
+    private function firstPageOrStopped(SocialAccount $account, ConversationKind $kind, ?string $cursor, Closure $read): InboxSyncRead
     {
         try {
             return $read();
@@ -316,18 +316,18 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
      * @throws XInboxReadSkipped
      * @throws XInboxReadFailed
      */
-    private function readDirectMessages(SocialAccount $account, ?string $cursor, CarbonImmutable $since): PollResult
+    private function readDirectMessages(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
         $newest = (array) $this->directMessageEvents($account, self::DIRECT_MESSAGE_PROBE_SIZE, null)->json('data.0', []);
         $newestId = data_get($newest, 'id');
         $stopAt = $this->readsSince($account, $since);
 
         if (blank($newestId) || (string) $newestId === $cursor) {
-            return new PollResult([], $cursor);
+            return new InboxSyncRead([], $cursor);
         }
 
         if (! $this->isNewDirectMessage($newest, $cursor, $stopAt)) {
-            return new PollResult([], $this->laterId($cursor, (string) $newestId));
+            return new InboxSyncRead([], $this->laterId($cursor, (string) $newestId));
         }
 
         $isNew = fn (array $event): bool => $this->isNewDirectMessage($event, $cursor, $stopAt);
@@ -350,7 +350,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
             return $this->stoppedPoll($account, ConversationKind::DirectMessage, $cursor, $messages, $stopped);
         }
 
-        return new PollResult($messages, (string) $newestId);
+        return new InboxSyncRead($messages, (string) $newestId);
     }
 
     private function laterId(?string $cursor, string $id): string
@@ -480,7 +480,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
      * @throws XInboxReadSkipped
      * @throws XInboxReadFailed
      */
-    private function pollMentions(SocialAccount $account, ConversationKind $kind, Collection $kinds, ?string $cursor, CarbonImmutable $since): PollResult
+    private function pollMentions(SocialAccount $account, ConversationKind $kind, Collection $kinds, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
         $stopAt = $this->readsSince($account, $since);
 
@@ -499,7 +499,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
             return $this->stoppedPoll($account, $kind, $cursor, $messages, $stopped, $roots['unfunded']);
         }
 
-        return new PollResult($messages, $this->nextCursor(Arr::first($responses), $cursor, $heldBack), unfunded: $roots['unfunded']);
+        return new InboxSyncRead($messages, $this->nextCursor(Arr::first($responses), $cursor, $heldBack), isUnfunded: $roots['unfunded']);
     }
 
     /**

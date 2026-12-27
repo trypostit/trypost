@@ -3,7 +3,7 @@
 declare(strict_types=1);
 
 use App\Console\Commands\Inbox\DispatchInboxSync;
-use App\Dto\Inbox\PollResult;
+use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\ReplyLengthUnit;
@@ -28,9 +28,9 @@ beforeEach(function () {
             return [ConversationKind::Comment, ConversationKind::DirectMessage];
         }
 
-        public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): PollResult
+        public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead
         {
-            return new PollResult([], $cursor);
+            return new InboxSyncRead([], $cursor);
         }
 
         public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage

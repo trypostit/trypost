@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Dto\Inbox\PollResult;
+use App\Dto\Inbox\InboxSyncRead;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\SyncError;
 use App\Enums\SocialAccount\Status;
@@ -134,7 +134,7 @@ test('three failures in a row read as failing and a good sync clears every error
         expect(InboxSyncState::query()->sole()->syncError())->toBe($attempt < 3 ? null : SyncError::Failing);
     }
 
-    $driver->shouldReceive('poll')->once()->andReturn(new PollResult([], 'c'));
+    $driver->shouldReceive('poll')->once()->andReturn(new InboxSyncRead([], 'c'));
     InboxSyncState::query()->sole()->forceFill(['error_category' => SyncError::Permission])->save();
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();

@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Inbox\Meta;
 
+use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\InboxWebhookEvents;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\MessageLimit;
 use App\Dto\Inbox\MetaMessageParts;
 use App\Dto\Inbox\MetaMessagingEndpoint;
-use App\Dto\Inbox\PollResult;
 use App\Dto\Inbox\ResumableCursor;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
@@ -26,7 +26,7 @@ use App\Exceptions\TokenExpiredException;
 use App\Models\InboxConversation;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Concerns\MetaGraphRequests;
-use App\Services\Inbox\PollBudget;
+use App\Services\Inbox\InboxSyncBudget;
 use App\Services\Social\Meta\GraphError;
 use App\Support\Inbox\GraphPage;
 use App\Support\Inbox\NetworkTime;
@@ -71,13 +71,13 @@ class MetaDirectMessages
      * resumes on the same page, skipping the messages it already read there
      * and the conversations it read whole, unless one got a message since.
      */
-    public function poll(SocialAccount $account, ?string $cursor, CarbonImmutable $since): PollResult
+    public function poll(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
         $this->platform = $account->platform;
         $endpoint = MetaMessagingEndpoint::for($account);
         $place = ResumableCursor::from($cursor);
         $stopAt = $place->stopAt($since);
-        $budget = app(PollBudget::class);
+        $budget = app(InboxSyncBudget::class);
         $messages = [];
         $newest = $place->newest;
         $after = $place->after;
@@ -103,8 +103,8 @@ class MetaDirectMessages
                     continue;
                 }
 
-                if ($hasRead && $budget->exhausted()) {
-                    return new PollResult($messages, $place->next($after, $newest, $done, $seen), partial: true);
+                if ($hasRead && $budget->isExhausted()) {
+                    return new InboxSyncRead($messages, $place->next($after, $newest, $done, $seen), isPartial: true);
                 }
 
                 $read = $this->conversationMessages($account, $endpoint, $conversationId, $readUpTo ?? $stopAt, $done, $hasRead);
@@ -112,7 +112,7 @@ class MetaDirectMessages
                 $hasRead = true;
 
                 if (! $read['complete']) {
-                    return new PollResult($messages, $place->next($after, $newest, [...$done, ...$read['read']], $seen), partial: true);
+                    return new InboxSyncRead($messages, $place->next($after, $newest, [...$done, ...$read['read']], $seen), isPartial: true);
                 }
 
                 $done = collect($done)->diff($read['read'])->values()->all();
@@ -124,12 +124,12 @@ class MetaDirectMessages
             $done = [];
             $seen = [];
 
-            if (blank($after) || $budget->exhausted()) {
+            if (blank($after) || $budget->isExhausted()) {
                 break;
             }
         }
 
-        return new PollResult($messages, $place->next($after, $newest), partial: filled($after));
+        return new InboxSyncRead($messages, $place->next($after, $newest), isPartial: filled($after));
     }
 
     /**
@@ -163,7 +163,7 @@ class MetaDirectMessages
     {
         $listed = collect((array) data_get($this->graphGet($account, "{$endpoint->graphApi}/{$conversationId}", ['fields' => 'messages']), 'messages.data', []))
             ->take(self::MESSAGE_DETAILS);
-        $budget = app(PollBudget::class);
+        $budget = app(InboxSyncBudget::class);
         $messages = [];
         $read = collect($done)->intersect($listed->pluck('id')->map(strval(...)))->values()->all();
 
@@ -175,7 +175,7 @@ class MetaDirectMessages
                 continue;
             }
 
-            if ($hasRead && $budget->exhausted()) {
+            if ($hasRead && $budget->isExhausted()) {
                 return ['messages' => $messages, 'read' => $read, 'complete' => false];
             }
 

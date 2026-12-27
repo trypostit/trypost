@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace App\Services\Inbox\Drivers;
 
+use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\MastodonCursor;
 use App\Dto\Inbox\MastodonFeeds;
 use App\Dto\Inbox\MastodonRead;
 use App\Dto\Inbox\MessageLimit;
-use App\Dto\Inbox\PollResult;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -90,7 +90,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
         return [ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage];
     }
 
-    public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): PollResult
+    public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
         $place = MastodonCursor::from($cursor);
 
@@ -98,17 +98,17 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             ConversationKind::Comment => $this->pollComments($account, $place, $since),
             ConversationKind::Mention => $this->pollMentions($account, $place, $since),
             ConversationKind::DirectMessage => $this->pollDirectMessages($account, $place, $since),
-            ConversationKind::Review => new PollResult([], $cursor),
+            ConversationKind::Review => new InboxSyncRead([], $cursor),
         };
     }
 
-    private function pollComments(SocialAccount $account, MastodonCursor $place, CarbonImmutable $since): PollResult
+    private function pollComments(SocialAccount $account, MastodonCursor $place, CarbonImmutable $since): InboxSyncRead
     {
         $feeds = $this->readFeeds($account, $place, $since);
         $failures = new FailedReads(self::MAX_ATTEMPTS, $place->attempts);
         $read = $this->readCommentThreads($account, $this->commentCandidates($place, $feeds), $failures);
 
-        return new PollResult($read->messages, $place->nextFeed($feeds, $read->backlog, $failures), $read->retryAt);
+        return new InboxSyncRead($read->messages, $place->nextFeed($feeds, $read->backlog, $failures), $read->retryAt);
     }
 
     private function readFeeds(SocialAccount $account, MastodonCursor $place, CarbonImmutable $since): MastodonFeeds
@@ -260,7 +260,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
      * @see https://docs.joinmastodon.org/methods/notifications/
      * @see https://docs.joinmastodon.org/entities/Status/#visibility
      */
-    private function pollMentions(SocialAccount $account, MastodonCursor $place, CarbonImmutable $since): PollResult
+    private function pollMentions(SocialAccount $account, MastodonCursor $place, CarbonImmutable $since): InboxSyncRead
     {
         $feeds = $this->readFeeds($account, $place, $since);
         $mentions = $this->notifiedMentions($account, $feeds);
@@ -270,7 +270,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
         $read = $this->readMentions($account, $place, $mentions, $stored, $failures);
         $answers = $this->mentionAnswers($ownReplies, $stored, $read->messages);
 
-        return new PollResult([...$read->messages, ...$answers], $place->nextFeed($feeds, $read->backlog, $failures), $read->retryAt);
+        return new InboxSyncRead([...$read->messages, ...$answers], $place->nextFeed($feeds, $read->backlog, $failures), $read->retryAt);
     }
 
     /**
@@ -525,14 +525,14 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
      * resumes where it stopped. A conversation with several people is never
      * read.
      */
-    private function pollDirectMessages(SocialAccount $account, MastodonCursor $place, CarbonImmutable $since): PollResult
+    private function pollDirectMessages(SocialAccount $account, MastodonCursor $place, CarbonImmutable $since): InboxSyncRead
     {
         $stopAt = NetworkTime::parse($place->watermark) ?? $since;
         $failures = new FailedReads(self::MAX_ATTEMPTS, $place->attempts);
         $read = $this->readConversations($account, $this->freshConversations($account, $stopAt), $stopAt, $failures);
         $watermark = $read->newest?->toIso8601String() ?? $place->watermark;
 
-        return new PollResult($read->messages, $place->nextDirectMessages($watermark, $failures), $read->retryAt);
+        return new InboxSyncRead($read->messages, $place->nextDirectMessages($watermark, $failures), $read->retryAt);
     }
 
     /**

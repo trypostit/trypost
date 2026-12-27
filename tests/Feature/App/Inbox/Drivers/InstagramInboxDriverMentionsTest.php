@@ -15,7 +15,7 @@ use App\Models\InboxMessage;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\InstagramInboxDriver;
-use App\Services\Inbox\PollBudget;
+use App\Services\Inbox\InboxSyncBudget;
 use App\Support\Inbox\InboxMediaSlots;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
@@ -276,7 +276,7 @@ test('a channel connected through facebook reads the media it was tagged in as m
         ->and($result->messages[0]->authorUsername)->toBe('friend')
         ->and($result->messages[0]->body)->toBe('With @me')
         ->and($result->messages[0]->meta)->toBe(['media_id' => '18011111111111111', 'tagged' => true])
-        ->and($result->partial)->toBeFalse();
+        ->and($result->isPartial)->toBeFalse();
     Http::assertSentCount(2);
     Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/tags') && data_get($request->data(), 'after') === 'a1');
 });
@@ -359,7 +359,7 @@ test('the tags poll reads at most five pages and resumes the older ones next tim
     $driver->poll($account, ConversationKind::Mention, $first->cursor, now()->subDays(30)->toImmutable());
 
     expect($first->messages)->toHaveCount(5)
-        ->and($first->partial)->toBeTrue();
+        ->and($first->isPartial)->toBeTrue();
     Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'after') === 'a5');
 });
 
@@ -368,16 +368,16 @@ test('a tags poll that spends its budget stops after the page it read and resume
     Http::fake(["{$this->facebookGraph}/17841405726653026/tags*" => Http::sequence()
         ->push(['data' => [['id' => '18011111111111111', 'caption' => 'With @me', 'media_type' => 'IMAGE', 'timestamp' => now()->subHour()->toIso8601String(), 'username' => 'friend']], 'paging' => ['cursors' => ['after' => 'a1']]])
         ->push(['data' => [['id' => '18011111111111112', 'caption' => 'With @me', 'media_type' => 'IMAGE', 'timestamp' => now()->subHours(2)->toIso8601String(), 'username' => 'friend']]])]);
-    app()->instance(PollBudget::class, new PollBudget(CarbonImmutable::now()->subSecond()));
+    app()->instance(InboxSyncBudget::class, new InboxSyncBudget(CarbonImmutable::now()->subSecond()));
     $driver = app(InstagramInboxDriver::class);
 
     $first = $driver->poll($account, ConversationKind::Mention, null, now()->subDays(30)->toImmutable());
     $second = $driver->poll($account, ConversationKind::Mention, $first->cursor, now()->subDays(30)->toImmutable());
 
     expect(collect($first->messages)->pluck('platformMessageId')->all())->toBe(['18011111111111111'])
-        ->and($first->partial)->toBeTrue()
+        ->and($first->isPartial)->toBeTrue()
         ->and(collect($second->messages)->pluck('platformMessageId')->all())->toBe(['18011111111111112'])
-        ->and($second->partial)->toBeFalse();
+        ->and($second->isPartial)->toBeFalse();
 });
 
 test('an Instagram Login comment on media the channel published, known only from its insights, stays a comment without asking its owner', function () {

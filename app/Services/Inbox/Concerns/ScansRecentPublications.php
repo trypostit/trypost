@@ -5,16 +5,16 @@ declare(strict_types=1);
 namespace App\Services\Inbox\Concerns;
 
 use App\Dto\Analytics\DiscoveredPublication;
+use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
-use App\Dto\Inbox\PollResult;
 use App\Enums\Analytics\PublicationContentType;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\TokenExpiredException;
 use App\Models\SocialAccount;
 use App\Services\Analytics\Collectors\Publications\PublicationHistoryCollectorFactory;
-use App\Services\Inbox\PollBudget;
+use App\Services\Inbox\InboxSyncBudget;
 use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Support\Collection;
@@ -31,7 +31,7 @@ trait ScansRecentPublications
      *
      * @param  Closure(DiscoveredPublication): list<IncomingMessage>  $read
      */
-    protected function scanPublications(SocialAccount $account, ?string $cursor, CarbonImmutable $since, Closure $read): PollResult
+    protected function scanPublications(SocialAccount $account, ?string $cursor, CarbonImmutable $since, Closure $read): InboxSyncRead
     {
         $pending = self::publicationsAfter($this->recentPublications($account, $since), (string) data_get(json_decode((string) $cursor, true), 'resume_after'));
         $messages = [];
@@ -39,12 +39,12 @@ trait ScansRecentPublications
         foreach ($pending as $index => $publication) {
             $messages = [...$messages, ...$read($publication)];
 
-            if ($index < $pending->count() - 1 && app(PollBudget::class)->exhausted()) {
-                return new PollResult($messages, (string) json_encode(['resume_after' => $publication->providerPostId]), partial: true);
+            if ($index < $pending->count() - 1 && app(InboxSyncBudget::class)->isExhausted()) {
+                return new InboxSyncRead($messages, (string) json_encode(['resume_after' => $publication->providerPostId]), isPartial: true);
             }
         }
 
-        return new PollResult($messages, now()->toIso8601String());
+        return new InboxSyncRead($messages, now()->toIso8601String());
     }
 
     /**

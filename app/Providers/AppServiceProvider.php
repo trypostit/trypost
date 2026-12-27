@@ -49,7 +49,7 @@ use App\Models\WorkspaceLabel;
 use App\Models\WorkspaceSavedReply;
 use App\Models\WorkspaceSignature;
 use App\Models\XBilledResource;
-use App\Services\Inbox\PollBudget;
+use App\Services\Inbox\InboxSyncBudget;
 use App\Services\PostHogService;
 use App\Socialite\DiscordProvider;
 use App\Socialite\InstagramProvider;
@@ -104,7 +104,7 @@ class AppServiceProvider extends ServiceProvider
             $this->app->register(TelescopeServiceProvider::class);
         }
 
-        $this->app->scoped(PollBudget::class, fn (): PollBudget => PollBudget::start());
+        $this->app->scoped(InboxSyncBudget::class, fn (): InboxSyncBudget => InboxSyncBudget::start());
         $this->app->scoped(DeliveryAttempt::class);
         $this->app->scoped(HostRequests::class);
     }

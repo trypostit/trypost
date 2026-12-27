@@ -6,10 +6,10 @@ namespace App\Services\Inbox\Drivers;
 
 use App\Dto\Inbox\BlueskyFeedCursor;
 use App\Dto\Inbox\BlueskyFeedRead;
+use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\MessageLimit;
-use App\Dto\Inbox\PollResult;
 use App\Dto\Inbox\ResumableCursor;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
@@ -56,7 +56,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
         return [ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage];
     }
 
-    public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): PollResult
+    public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
         if ($kind === ConversationKind::Mention) {
             return $this->pollMentions($account, $cursor, $since);
@@ -69,7 +69,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
         }
 
         if ($kind !== ConversationKind::Comment) {
-            return new PollResult([], $cursor);
+            return new InboxSyncRead([], $cursor);
         }
 
         $this->refreshSession($account);
@@ -99,7 +99,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             ->values()
             ->all();
 
-        return new PollResult($messages, $feeds->next($notifications, $records), partial: $notifications->stoppedEarly() || $records->stoppedEarly());
+        return new InboxSyncRead($messages, $feeds->next($notifications, $records), isPartial: $notifications->stoppedEarly() || $records->stoppedEarly());
     }
 
     /**
@@ -192,7 +192,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
      *
      * @see https://github.com/bluesky-social/atproto/blob/main/packages/bsky/lexicons/app/bsky/notification/listNotifications.json
      */
-    private function pollMentions(SocialAccount $account, ?string $cursor, CarbonImmutable $since): PollResult
+    private function pollMentions(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
         $this->refreshSession($account);
 
@@ -226,7 +226,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             ->values()
             ->all();
 
-        return new PollResult($messages, $feeds->next($notifications, $ownPosts), partial: $notifications->stoppedEarly() || $ownPosts->stoppedEarly());
+        return new InboxSyncRead($messages, $feeds->next($notifications, $ownPosts), isPartial: $notifications->stoppedEarly() || $ownPosts->stoppedEarly());
     }
 
     private function isOnOwnThread(SocialAccount $account, string $uri): bool
@@ -453,7 +453,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
      * back to it. listConvos documents no order, so its pages are read in
      * full; group convos are never read.
      */
-    private function pollDirectMessages(SocialAccount $account, ?string $cursor, CarbonImmutable $since): PollResult
+    private function pollDirectMessages(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
         $service = $this->chatService($account);
         $place = ResumableCursor::from($cursor);
@@ -487,7 +487,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             }
         }
 
-        return new PollResult($messages, $place->next($page, $newest));
+        return new InboxSyncRead($messages, $place->next($page, $newest));
     }
 
     /**

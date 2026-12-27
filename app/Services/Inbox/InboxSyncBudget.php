@@ -12,7 +12,7 @@ use Carbon\CarbonImmutable;
  * A driver checks it between units of work (a post, a page) and, once it is
  * spent, returns what it read with a cursor that resumes there.
  */
-final readonly class PollBudget
+final readonly class InboxSyncBudget
 {
     public function __construct(private CarbonImmutable $deadline) {}
 
@@ -21,7 +21,7 @@ final readonly class PollBudget
         return new self(now()->toImmutable()->addSeconds((int) config('trypost.inbox.poll_budget_seconds')));
     }
 
-    public function exhausted(): bool
+    public function isExhausted(): bool
     {
         return ! now()->lessThan($this->deadline);
     }

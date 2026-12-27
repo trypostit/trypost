@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs\Inbox;
 
 use App\Actions\Inbox\UpsertInboxMessages;
-use App\Dto\Inbox\PollResult;
+use App\Dto\Inbox\InboxSyncRead;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\SyncError;
@@ -22,7 +22,7 @@ use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\PaysPerRequest;
 use App\Services\Inbox\Contracts\ReceivesInboxWebhooks;
 use App\Services\Inbox\InboxDrivers;
-use App\Services\Inbox\PollBudget;
+use App\Services\Inbox\InboxSyncBudget;
 use App\Services\Social\Meta\GraphError;
 use App\Support\Analytics\AnalyticsRateLimits;
 use App\Support\Inbox\HostRequests;
@@ -84,7 +84,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        app()->instance(PollBudget::class, PollBudget::start());
+        app()->instance(InboxSyncBudget::class, InboxSyncBudget::start());
         $this->countHostRequests($account);
 
         try {
@@ -107,7 +107,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $completesBackfill = $this->backfill && ! $result->partial && blank($result->failure);
+        $completesBackfill = $this->backfill && ! $result->isPartial && blank($result->failure);
         $switchedDuringPoll = ! $account->inboxSwitchUnchanged();
 
         $state->forceFill([
@@ -122,7 +122,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         $state->save();
 
         if (filled($result->failure)) {
-            $this->recordPollFailure($account, $state, $result->failure, $switchedDuringPoll, $result->unfunded);
+            $this->recordPollFailure($account, $state, $result->failure, $switchedDuringPoll, $result->isUnfunded);
         } else {
             $state->forceFill([
                 'last_error' => self::lastErrorOf($result),
@@ -163,7 +163,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
      * failing, is recorded by what failed it. A poll the X Inbox switch was
      * turned during leaves the sync state as the switch left it.
      */
-    private function recordPollFailure(SocialAccount $account, InboxSyncState $state, Throwable $exception, bool $switchedDuringPoll, bool $unfunded = false): void
+    private function recordPollFailure(SocialAccount $account, InboxSyncState $state, Throwable $exception, bool $switchedDuringPoll, bool $isUnfunded = false): void
     {
         if ($exception instanceof TokenExpiredException) {
             $account->markAsTokenExpired($exception->getMessage());
@@ -184,12 +184,12 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         }
 
         if ($exception instanceof PlatformUnavailableException) {
-            $this->recordFailure($state, $exception, unfunded: $unfunded);
+            $this->recordFailure($state, $exception, isUnfunded: $isUnfunded);
 
             return;
         }
 
-        $this->recordFailure($state, $exception, self::errorCategory($account, $exception), $unfunded);
+        $this->recordFailure($state, $exception, self::errorCategory($account, $exception), $isUnfunded);
         $this->reportUnexpected($exception);
     }
 
@@ -206,13 +206,13 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         RedactedError::report($exception);
     }
 
-    private function nextSyncAt(SocialAccount $account, InboxSyncState $state, PollResult $result): CarbonInterface
+    private function nextSyncAt(SocialAccount $account, InboxSyncState $state, InboxSyncRead $result): CarbonInterface
     {
         if (filled($result->retryAt)) {
             return $result->retryAt;
         }
 
-        if ($result->partial) {
+        if ($result->isPartial) {
             return now();
         }
 
@@ -223,18 +223,18 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
      * A failed poll that also could not pay for a read keeps the waiting for
      * funds mark, so a credit brings it forward; the failure is still counted.
      */
-    private static function failureError(Throwable $exception, bool $unfunded): string
+    private static function failureError(Throwable $exception, bool $isUnfunded): string
     {
-        if ($unfunded) {
+        if ($isUnfunded) {
             return InboxSyncState::UNFUNDED;
         }
 
         return RedactedError::message($exception);
     }
 
-    private static function lastErrorOf(PollResult $result): ?string
+    private static function lastErrorOf(InboxSyncRead $result): ?string
     {
-        if ($result->unfunded) {
+        if ($result->isUnfunded) {
             return InboxSyncState::UNFUNDED;
         }
 
@@ -367,12 +367,12 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         return GraphError::isPermissionDenied(is_array($body) ? $body : null);
     }
 
-    private function recordFailure(InboxSyncState $state, Throwable $exception, ?SyncError $category = null, bool $unfunded = false): void
+    private function recordFailure(InboxSyncState $state, Throwable $exception, ?SyncError $category = null, bool $isUnfunded = false): void
     {
         $failures = $state->consecutive_failures + 1;
         $state->forceFill([
             'consecutive_failures' => $failures,
-            'last_error' => self::failureError($exception, $unfunded),
+            'last_error' => self::failureError($exception, $isUnfunded),
             'error_category' => $category,
             'next_sync_at' => self::retryAt($exception, $failures),
         ])->save();

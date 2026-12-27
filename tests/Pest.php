@@ -6,10 +6,10 @@ use App\Actions\Inbox\RecountInboxConversation;
 use App\Actions\Inbox\StoreInboxMedia;
 use App\Actions\Wallet\RecordWalletEntry;
 use App\Actions\Wallet\VerifyWalletLedger;
+use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\MessageLimit;
-use App\Dto\Inbox\PollResult;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxTab;
@@ -1988,9 +1988,9 @@ function fakeDirectMessageDriver(?int $windowHours = 24, int $max = 1000, ReplyL
             return [ConversationKind::Comment, ConversationKind::DirectMessage];
         }
 
-        public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): PollResult
+        public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead
         {
-            return new PollResult([], $cursor);
+            return new InboxSyncRead([], $cursor);
         }
 
         public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage

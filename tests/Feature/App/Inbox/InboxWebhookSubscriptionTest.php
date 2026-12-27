@@ -2,10 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\InboxWebhookEvents;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
-use App\Dto\Inbox\PollResult;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\SocialAccount\Status;
@@ -40,7 +40,7 @@ test('connecting an inbox-ready channel backfills by polling first and subscribe
     Queue::assertNotPushed(SubscribeInboxWebhooks::class);
 
     $this->mock(FacebookInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
-        ->shouldReceive('poll')->once()->andReturn(new PollResult([], 'done'));
+        ->shouldReceive('poll')->once()->andReturn(new InboxSyncRead([], 'done'));
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment, true))->handle();
 
@@ -51,7 +51,7 @@ test('a backfill that stopped at its budget does not subscribe yet', function ()
     Queue::fake([SubscribeInboxWebhooks::class, SyncInboxAccount::class]);
     $account = inboxReadyPage();
     $this->mock(FacebookInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
-        ->shouldReceive('poll')->once()->andReturn(new PollResult([], 'resume', partial: true));
+        ->shouldReceive('poll')->once()->andReturn(new InboxSyncRead([], 'resume', isPartial: true));
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment, true))->handle();
 

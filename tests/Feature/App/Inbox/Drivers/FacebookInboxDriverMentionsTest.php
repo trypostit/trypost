@@ -16,7 +16,7 @@ use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\FacebookInboxDriver;
-use App\Services\Inbox\PollBudget;
+use App\Services\Inbox\InboxSyncBudget;
 use App\Support\Inbox\InboxMediaSlots;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
@@ -254,7 +254,7 @@ test('the poll reads tagged posts inside the window', function () {
         ->and($result->messages[0]->kind)->toBe(ConversationKind::Mention)
         ->and($result->messages[0]->subject->text)->toBe('Loving @Acme today')
         ->and($result->messages[0]->platformCreatedAt->toIso8601String())->toBe(now()->subDay()->toIso8601String())
-        ->and($result->partial)->toBeFalse()
+        ->and($result->isPartial)->toBeFalse()
         ->and($result->cursor)->toBe(inboxWatermark(now()->subDay()));
     Http::assertSentCount(1);
     Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), "{$this->graph}/page-1/tagged")
@@ -285,19 +285,19 @@ test('the poll reads at most ten pages', function () {
     $result = $this->driver->poll($this->account, ConversationKind::Mention, null, now()->subDays(30)->toImmutable());
 
     Http::assertSentCount(10);
-    expect($result->partial)->toBeTrue();
+    expect($result->isPartial)->toBeTrue();
 });
 
 test('a spent poll budget resumes the tagged pages', function () {
     $this->freezeTime();
-    app()->instance(PollBudget::class, new PollBudget(CarbonImmutable::now()->subSecond()));
+    app()->instance(InboxSyncBudget::class, new InboxSyncBudget(CarbonImmutable::now()->subSecond()));
     Http::fake(["{$this->graph}/page-1/tagged*" => Http::response(['data' => [
         facebookMentioningPost(['tagged_time' => now()->subHour()->toIso8601String()]),
     ], 'paging' => ['next' => 'https://next', 'cursors' => ['after' => 'p2']]])]);
 
     $result = $this->driver->poll($this->account, ConversationKind::Mention, null, now()->subDays(30)->toImmutable());
 
-    expect($result->partial)->toBeTrue()
+    expect($result->isPartial)->toBeTrue()
         ->and(json_decode((string) $result->cursor, true))->toMatchArray(['after' => 'p2']);
     Http::assertSentCount(1);
 

@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Inbox\Drivers;
 
 use App\Dto\Analytics\DiscoveredPublication;
+use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\InboxWebhookEvents;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
-use App\Dto\Inbox\PollResult;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -26,7 +26,7 @@ use App\Services\Inbox\Contracts\DeletesOwnReplies;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\ReceivesInboxWebhooks;
 use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
-use App\Services\Inbox\PollBudget;
+use App\Services\Inbox\InboxSyncBudget;
 use App\Services\Social\ThreadsPublisher;
 use App\Support\Inbox\GraphPage;
 use App\Support\Inbox\InboxMediaSlots;
@@ -63,14 +63,14 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
         return [ConversationKind::Comment, ConversationKind::Mention];
     }
 
-    public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): PollResult
+    public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
         if ($kind === ConversationKind::Mention) {
             return $this->pollMentions($account, $cursor, $since);
         }
 
         if ($kind !== ConversationKind::Comment) {
-            return new PollResult([], $cursor);
+            return new InboxSyncRead([], $cursor);
         }
 
         $graph = config('trypost.platforms.threads.graph_api');
@@ -174,7 +174,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
      *
      * @see https://developers.facebook.com/documentation/threads/threads-mentions.md
      */
-    private function pollMentions(SocialAccount $account, ?string $cursor, CarbonImmutable $since): PollResult
+    private function pollMentions(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
         $graph = config('trypost.platforms.threads.graph_api');
         $resumed = json_decode((string) $cursor, true);
@@ -209,16 +209,16 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
 
             $after = GraphPage::afterWhileFresh($body, count($items));
 
-            if (blank($after) || app(PollBudget::class)->exhausted()) {
+            if (blank($after) || app(InboxSyncBudget::class)->isExhausted()) {
                 break;
             }
         }
 
         if (filled($after)) {
-            return new PollResult($messages, (string) json_encode(['since' => $from, 'until' => $until, 'after' => $after, 'newest' => $newest]), partial: true);
+            return new InboxSyncRead($messages, (string) json_encode(['since' => $from, 'until' => $until, 'after' => $after, 'newest' => $newest]), isPartial: true);
         }
 
-        return new PollResult($messages, transform($newest, fn (int $time): string => (string) $time));
+        return new InboxSyncRead($messages, transform($newest, fn (int $time): string => (string) $time));
     }
 
     /** @param array<string, mixed> $media */

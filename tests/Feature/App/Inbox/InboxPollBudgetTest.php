@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-use App\Dto\Inbox\PollResult;
+use App\Dto\Inbox\InboxSyncRead;
 use App\Enums\Inbox\ConversationKind;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
 use App\Jobs\Inbox\SyncInboxAccount;
@@ -13,8 +13,8 @@ use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\BlueskyInboxDriver;
 use App\Services\Inbox\Drivers\FacebookInboxDriver;
 use App\Services\Inbox\Drivers\YouTubeInboxDriver;
+use App\Services\Inbox\InboxSyncBudget;
 use App\Services\Inbox\Meta\MetaDirectMessages;
-use App\Services\Inbox\PollBudget;
 use Carbon\CarbonImmutable;
 use Illuminate\Queue\TimeoutExceededException;
 use Illuminate\Support\Facades\Http;
@@ -27,7 +27,7 @@ beforeEach(function () {
 
 function spendInboxPollBudget(): void
 {
-    app()->instance(PollBudget::class, new PollBudget(CarbonImmutable::now()->subSecond()));
+    app()->instance(InboxSyncBudget::class, new InboxSyncBudget(CarbonImmutable::now()->subSecond()));
 }
 
 test('a facebook poll that spends its budget keeps what it read and resumes after the last post it finished', function () {
@@ -48,9 +48,9 @@ test('a facebook poll that spends its budget keeps what it read and resumes afte
     $second = $driver->poll($account, ConversationKind::Comment, $first->cursor, now()->subDays(30)->toImmutable());
 
     expect(collect($first->messages)->pluck('platformMessageId')->all())->toBe(['c2'])
-        ->and($first->partial)->toBeTrue()
+        ->and($first->isPartial)->toBeTrue()
         ->and(collect($second->messages)->pluck('platformMessageId')->all())->toBe(['c1'])
-        ->and($second->partial)->toBeFalse();
+        ->and($second->isPartial)->toBeFalse();
 });
 
 test('a stopped facebook scan whose last post is no longer listed starts again from the newest', function () {
@@ -68,7 +68,7 @@ test('a stopped facebook scan whose last post is no longer listed starts again f
     $result = app(FacebookInboxDriver::class)->poll($account, ConversationKind::Comment, (string) json_encode(['resume_after' => 'page-1_deleted']), now()->subDays(30)->toImmutable());
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['c2', 'c1'])
-        ->and($result->partial)->toBeFalse();
+        ->and($result->isPartial)->toBeFalse();
 });
 
 test('a meta direct message poll that spends its budget resumes at the next conversation page', function () {
@@ -85,7 +85,7 @@ test('a meta direct message poll that spends its budget resumes at the next conv
 
     $result = app(MetaDirectMessages::class)->poll($account, null, now()->subDays(30)->toImmutable());
 
-    expect($result->partial)->toBeTrue()
+    expect($result->isPartial)->toBeTrue()
         ->and(data_get(json_decode((string) $result->cursor, true), 'after'))->toBe('page-2');
     Http::assertSentCount(2);
 });
@@ -105,7 +105,7 @@ test('a youtube poll that spends its budget keeps the threads it read and the cu
     $result = app(YouTubeInboxDriver::class)->poll($account, ConversationKind::Comment, inboxDay(-15)->toIso8601ZuluString(), now()->subDays(30)->toImmutable());
 
     expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['t1'])
-        ->and($result->partial)->toBeTrue()
+        ->and($result->isPartial)->toBeTrue()
         ->and($result->cursor)->toBe(inboxDay(-15)->toIso8601ZuluString());
 });
 
@@ -114,9 +114,9 @@ test('a partial sync stores what it read, comes back at once and finishes its ba
     Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'root1']);
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('kinds')->andReturn([ConversationKind::Comment])
         ->shouldReceive('poll')->once()->withArgs(fn ($account, $kind, ?string $cursor): bool => $cursor === null)
-        ->andReturn(new PollResult([inboxIncoming('at://fan/c1')], 'resume-here', partial: true))
+        ->andReturn(new InboxSyncRead([inboxIncoming('at://fan/c1')], 'resume-here', isPartial: true))
         ->shouldReceive('poll')->once()->withArgs(fn ($account, $kind, ?string $cursor): bool => $cursor === 'resume-here')
-        ->andReturn(new PollResult([], inboxTime('12:00')->toIso8601ZuluString()));
+        ->andReturn(new InboxSyncRead([], inboxTime('12:00')->toIso8601ZuluString()));
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment, true))->handle();
     $state = InboxSyncState::query()->sole();
@@ -165,24 +165,24 @@ test('a send keeps the publishing timeout while polls keep the short one', funct
 test('a poll budget lasts the configured seconds and is spent at its deadline', function () {
     $this->freezeSecond();
     config()->set('trypost.inbox.poll_budget_seconds', 40);
-    $budget = PollBudget::start();
+    $budget = InboxSyncBudget::start();
 
     $this->travel(39)->seconds();
-    expect($budget->exhausted())->toBeFalse();
+    expect($budget->isExhausted())->toBeFalse();
 
     $this->travel(1)->seconds();
-    expect($budget->exhausted())->toBeTrue();
+    expect($budget->isExhausted())->toBeTrue();
 });
 
 test('each queued sync starts its own poll budget', function () {
     config()->set('trypost.inbox.poll_budget_seconds', 40);
-    $first = app(PollBudget::class);
+    $first = app(InboxSyncBudget::class);
     $this->travel(41)->seconds();
 
-    expect(app(PollBudget::class))->toBe($first)
-        ->and($first->exhausted())->toBeTrue();
+    expect(app(InboxSyncBudget::class))->toBe($first)
+        ->and($first->isExhausted())->toBeTrue();
 
     app()->forgetScopedInstances();
 
-    expect(app(PollBudget::class)->exhausted())->toBeFalse();
+    expect(app(InboxSyncBudget::class)->isExhausted())->toBeFalse();
 });

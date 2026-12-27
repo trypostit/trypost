@@ -5,10 +5,10 @@ declare(strict_types=1);
 namespace App\Services\Inbox\Drivers;
 
 use App\Dto\Analytics\DiscoveredPublication;
+use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\InboxWebhookEvents;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
-use App\Dto\Inbox\PollResult;
 use App\Dto\Inbox\ResumableCursor;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
@@ -28,8 +28,8 @@ use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\ReceivesInboxWebhooks;
 use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Services\Inbox\InboxDrivers;
+use App\Services\Inbox\InboxSyncBudget;
 use App\Services\Inbox\Meta\MetaDirectMessages;
-use App\Services\Inbox\PollBudget;
 use App\Support\Inbox\GraphPage;
 use App\Support\Inbox\InboxMediaSlots;
 use App\Support\Inbox\NetworkTime;
@@ -81,7 +81,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         return [ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage];
     }
 
-    public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): PollResult
+    public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
         if ($kind === ConversationKind::DirectMessage) {
             return app(MetaDirectMessages::class)->poll($account, $cursor, $since);
@@ -92,7 +92,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         }
 
         if ($kind !== ConversationKind::Comment) {
-            return new PollResult([], $cursor);
+            return new InboxSyncRead([], $cursor);
         }
 
         $graph = config('trypost.platforms.facebook.graph_api');
@@ -359,7 +359,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
      * so posts tagged before the window end the read; comments that mention
      * the Page are not listed there and arrive by webhook only.
      */
-    private function pollMentions(SocialAccount $account, ?string $cursor, CarbonImmutable $since): PollResult
+    private function pollMentions(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
         $graph = config('trypost.platforms.facebook.graph_api');
         $place = ResumableCursor::from($cursor);
@@ -389,12 +389,12 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
 
             $after = GraphPage::afterWhileFresh($body, $fresh->count());
 
-            if (blank($after) || app(PollBudget::class)->exhausted()) {
+            if (blank($after) || app(InboxSyncBudget::class)->isExhausted()) {
                 break;
             }
         }
 
-        return new PollResult($messages, $place->next($after, $newest), partial: filled($after));
+        return new InboxSyncRead($messages, $place->next($after, $newest), isPartial: filled($after));
     }
 
     /**

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace App\Services\Inbox\Drivers;
 
+use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
-use App\Dto\Inbox\PollResult;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -18,7 +18,7 @@ use App\Models\SocialAccount;
 use App\Services\Inbox\Concerns\InboxHttpClient;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
-use App\Services\Inbox\PollBudget;
+use App\Services\Inbox\InboxSyncBudget;
 use App\Services\Inbox\YouTubeQuota;
 use App\Services\Social\ConnectionVerifier;
 use App\Support\Inbox\NetworkTime;
@@ -57,10 +57,10 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
         return [ConversationKind::Comment];
     }
 
-    public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): PollResult
+    public function poll(SocialAccount $account, ConversationKind $kind, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
         if ($kind !== ConversationKind::Comment) {
-            return new PollResult([], $cursor);
+            return new InboxSyncRead([], $cursor);
         }
 
         $this->refreshSession($account);
@@ -76,8 +76,8 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
         foreach ($changed as $index => $thread) {
             $messages = [...$messages, ...$this->threadMessages($account, $thread, $videos, $withinShare)];
 
-            if ($index < $changed->count() - 1 && app(PollBudget::class)->exhausted()) {
-                return new PollResult($messages, $cursor, partial: true);
+            if ($index < $changed->count() - 1 && app(InboxSyncBudget::class)->isExhausted()) {
+                return new InboxSyncRead($messages, $cursor, isPartial: true);
             }
         }
 
@@ -87,7 +87,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
             ->sortBy(fn (string $at): int => CarbonImmutable::parse($at)->getTimestamp())
             ->last();
 
-        return new PollResult($messages, $newest ?? $cursor ?? now()->toIso8601String());
+        return new InboxSyncRead($messages, $newest ?? $cursor ?? now()->toIso8601String());
     }
 
     public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage

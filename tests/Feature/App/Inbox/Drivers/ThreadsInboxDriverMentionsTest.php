@@ -17,7 +17,7 @@ use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Inbox\Drivers\ThreadsInboxDriver;
-use App\Services\Inbox\PollBudget;
+use App\Services\Inbox\InboxSyncBudget;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -127,10 +127,10 @@ test('a poll that stops at its page limit resumes the older mentions before movi
     $second = $driver->poll($this->account, ConversationKind::Mention, $first->cursor, inboxDay(-30));
 
     expect($first->messages)->toHaveCount(10)
-        ->and($first->partial)->toBeTrue()
+        ->and($first->isPartial)->toBeTrue()
         ->and($second->messages)->toHaveCount(1)
         ->and($second->messages[0]->platformMessageId)->toBe('m11')
-        ->and($second->partial)->toBeFalse()
+        ->and($second->isPartial)->toBeFalse()
         ->and($second->cursor)->toBe((string) inboxTime('10:33:16')->getTimestamp());
     Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'after') === 'a10'
         && (int) $request['since'] === 1760000000
@@ -273,16 +273,16 @@ test('a mentions poll that spends its budget stops after the page it read and re
         ['data' => [threadsMention('m1')], 'paging' => ['cursors' => ['after' => 'a1'], 'next' => "{$this->graph}/next"]],
         ['data' => [threadsMention('m2')]],
     ])]);
-    app()->instance(PollBudget::class, new PollBudget(CarbonImmutable::now()->subSecond()));
+    app()->instance(InboxSyncBudget::class, new InboxSyncBudget(CarbonImmutable::now()->subSecond()));
     $driver = app(ThreadsInboxDriver::class);
 
     $first = $driver->poll($this->account, ConversationKind::Mention, '1760000000', inboxDay(-30));
     $second = $driver->poll($this->account, ConversationKind::Mention, $first->cursor, inboxDay(-30));
 
     expect(collect($first->messages)->pluck('platformMessageId')->all())->toBe(['m1'])
-        ->and($first->partial)->toBeTrue()
+        ->and($first->isPartial)->toBeTrue()
         ->and(collect($second->messages)->pluck('platformMessageId')->all())->toBe(['m2'])
-        ->and($second->partial)->toBeFalse();
+        ->and($second->isPartial)->toBeFalse();
     Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'after') === 'a1');
 });
 
