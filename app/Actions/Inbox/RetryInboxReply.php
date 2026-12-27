@@ -44,7 +44,7 @@ class RetryInboxReply
     private static function refusal(InboxMessage $message): string
     {
         if ($message->delivery_error === InboxMessage::UNCONFIRMED) {
-            return __('inbox.errors.unconfirmed_retry');
+            return __('inbox.errors.unconfirmed_retry', ['network' => $message->socialAccount?->platform->label()]);
         }
 
         return __('inbox.errors.not_retryable');

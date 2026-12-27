@@ -187,7 +187,7 @@ return [
         'delivery_reply_not_allowed' => '无法在 :network 上回复：它只接受对提及你的帖子或你的串中帖子的回复。',
         'delivery_insufficient_balance' => '无法在 :network 上发送：余额不足。充值后再发送。',
         'delivery_inbox_off' => '无法在 :network 上发送：所有者已关闭此频道的收件箱。',
-        'unconfirmed_retry' => '这条可能已经发布在 X 上，因此无法从这里再次发送。请在 X 上确认，如果没有，再发送一条新的。',
+        'unconfirmed_retry' => '这条可能已经发布在 :network 上，因此无法从这里再次发送。请在 :network 上确认，如果没有，再发送一条新的。',
         'insufficient_balance' => '余额不足以在 X 上发送。充值后再发送。',
         'inbox_off' => '所有者已关闭此 X 频道的收件箱，因此无法从这里发送。',
         'not_direct_message' => '只有私信对话可以发送新消息。',

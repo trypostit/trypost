@@ -218,7 +218,7 @@ test('an unanswered reply keeps its charge and cannot be retried for free', func
         ->and(InboxMessageResource::make($reply)->resolve(HttpRequest::create('/'))['can_retry'])->toBeFalse()
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     expect(fn () => RetryInboxReply::execute($reply))
-        ->toThrow(ValidationException::class, __('inbox.errors.unconfirmed_retry'));
+        ->toThrow(ValidationException::class, __('inbox.errors.unconfirmed_retry', ['network' => 'X']));
     expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed);
 })->with([
     'a timeout' => [fn () => fn () => throw new ConnectionException('Timed out')],
@@ -288,7 +288,7 @@ test('a direct message that times out keeps its charge and cannot be retried for
         ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     expect(fn () => RetryInboxReply::execute($message))
-        ->toThrow(ValidationException::class, __('inbox.errors.unconfirmed_retry'));
+        ->toThrow(ValidationException::class, __('inbox.errors.unconfirmed_retry', ['network' => 'X']));
 });
 
 test('without balance the reply is refused before it is queued and nothing is charged', function (): void {

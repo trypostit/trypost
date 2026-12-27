@@ -187,7 +187,7 @@ return [
         'delivery_reply_not_allowed' => 'Impossibile rispondere su :network: accetta solo risposte ai post che ti menzionano o che fanno parte dei tuoi thread.',
         'delivery_insufficient_balance' => 'Impossibile inviare su :network: il saldo non bastava. Invialo di nuovo quando saranno aggiunti fondi.',
         'delivery_inbox_off' => 'Impossibile inviare su :network: il proprietario ha disattivato la Posta in arrivo di questo canale.',
-        'unconfirmed_retry' => 'Potrebbe essere già su X, quindi non si può inviare di nuovo da qui. Controlla su X e inviane uno nuovo se manca.',
+        'unconfirmed_retry' => 'Potrebbe essere già su :network, quindi non si può inviare di nuovo da qui. Controlla su :network e inviane uno nuovo se manca.',
         'insufficient_balance' => 'Il saldo non copre l\'invio su X. Invialo quando saranno aggiunti fondi.',
         'inbox_off' => 'Il proprietario ha disattivato la Posta in arrivo di questo canale X, quindi non puoi inviare da qui.',
         'not_direct_message' => 'Solo le conversazioni di messaggi accettano nuovi messaggi.',

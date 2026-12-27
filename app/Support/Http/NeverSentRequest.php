@@ -20,6 +20,11 @@ final class NeverSentRequest
             return false;
         }
 
-        return collect(self::CURL_ERRORS)->containsStrict(data_get($previous->getHandlerContext(), 'errno'));
+        return self::matchesConnect($previous);
+    }
+
+    public static function matchesConnect(ConnectException $exception): bool
+    {
+        return collect(self::CURL_ERRORS)->containsStrict(data_get($exception->getHandlerContext(), 'errno'));
     }
 }

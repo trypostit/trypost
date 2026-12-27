@@ -31,7 +31,10 @@ use App\Services\Inbox\Drivers\FacebookInboxDriver;
 use App\Services\Inbox\Drivers\InstagramInboxDriver;
 use App\Services\Inbox\Drivers\ThreadsInboxDriver;
 use Carbon\CarbonImmutable;
+use GuzzleHttp\Exception\ConnectException;
+use GuzzleHttp\Psr7\Request as GuzzleRequest;
 use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -521,4 +524,126 @@ test('a reply removed on the network answers nothing', function () {
     MarkInboxTreeAnswered::execute($removed);
 
     expect($this->comment->fresh()->answered_at)->toBeNull();
+});
+
+function instagramInboxReply(object $test): InboxMessage
+{
+    Queue::fake([SendInboxReply::class, SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
+    $account = SocialAccount::factory()->instagram()->withInboxScopes()->create([
+        'workspace_id' => $test->conversation->workspace_id,
+        'platform_user_id' => 'app-scoped-1',
+        'username' => 'brand',
+        'token_expires_at' => now()->addDays(30),
+        'meta' => ['ig_user_id' => '1784'],
+    ]);
+    Post::factory()->forAccount($account)->published()->create(['platform_post_id' => 'media-1']);
+    $comment = UpsertInboxMessage::execute($account, new IncomingMessage(
+        kind: ConversationKind::Comment,
+        subject: new IncomingSubject('media-1', 'Our post', [], 'https://example.com/post', null, 'media-1'),
+        platformMessageId: 'c1',
+        platformParentId: null,
+        direction: MessageDirection::Inbound,
+        authorPlatformId: 'fan-1',
+        authorName: 'Fan',
+        authorUsername: 'fan',
+        authorAvatarUrl: null,
+        body: 'Nice post',
+        media: [],
+        platformUrl: null,
+        platformCreatedAt: CarbonImmutable::now()->subHour(),
+    ));
+
+    return ReplyToInboxMessage::execute($comment, $test->user, 'Thanks!');
+}
+
+function inboxReplyNeverSent(): ConnectionException
+{
+    $previous = new ConnectException('cURL error 7', new GuzzleRequest('POST', config('trypost.platforms.instagram.graph_api').'/c1/replies'), null, ['errno' => CURLE_COULDNT_CONNECT]);
+
+    return new ConnectionException($previous->getMessage(), 0, $previous);
+}
+
+test('a reply the network may have received is unconfirmed and never offered again', function (Closure $answer) {
+    $reply = instagramInboxReply($this);
+    Http::fake([config('trypost.platforms.instagram.graph_api').'/c1/replies' => $answer]);
+
+    (new SendInboxReply($reply->id))->handle();
+
+    $reply->refresh();
+
+    expect($reply->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($reply->delivery_error)->toBe(InboxMessage::UNCONFIRMED)
+        ->and($reply->delivery_attempted_at)->not->toBeNull()
+        ->and($reply->canRetry())->toBeFalse();
+})->with([
+    'no answer' => [fn () => fn () => throw new ConnectionException('Operation timed out')],
+    'a server error' => [fn () => fn () => Http::response(['error' => ['message' => 'Oops']], 500)],
+    'a request timeout' => [fn () => fn () => Http::response([], 408)],
+    'a success without an id' => [fn () => fn () => Http::response([])],
+]);
+
+test('a reply the network refused or never received can be tried again', function (Closure $answer) {
+    $reply = instagramInboxReply($this);
+    Http::fake([config('trypost.platforms.instagram.graph_api').'/c1/replies' => $answer]);
+
+    (new SendInboxReply($reply->id))->handle();
+
+    $reply->refresh();
+
+    expect($reply->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($reply->delivery_error)->not->toBe(InboxMessage::UNCONFIRMED)
+        ->and($reply->canRetry())->toBeTrue();
+})->with([
+    'a refusal' => [fn () => fn () => Http::response(['error' => ['code' => 100, 'message' => 'Invalid parameter']], 400)],
+    'never sent' => [fn () => fn () => throw inboxReplyNeverSent()],
+]);
+
+test('a reply the network took but TryPost could not store is unconfirmed', function () {
+    $reply = instagramInboxReply($this);
+    Http::fake([config('trypost.platforms.instagram.graph_api').'/c1/replies' => Http::response(['id' => 'c9'])]);
+    $failed = false;
+    InboxMessage::updating(function (InboxMessage $message) use (&$failed): void {
+        if (! $failed && $message->delivery_status === DeliveryStatus::Sent) {
+            $failed = true;
+
+            throw new RuntimeException('Storing failed.');
+        }
+    });
+
+    (new SendInboxReply($reply->id))->handle();
+
+    expect($reply->fresh()->delivery_error)->toBe(InboxMessage::UNCONFIRMED)
+        ->and($reply->fresh()->canRetry())->toBeFalse();
+});
+
+test('a Threads reply whose publish gets no answer is unconfirmed', function () {
+    Sleep::fake();
+    Queue::fake([SendInboxReply::class, SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
+    $account = SocialAccount::factory()->threads()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id, 'platform_user_id' => 'threads-user-1', 'username' => 'brand', 'token_expires_at' => now()->addDays(30)]);
+    $graph = config('trypost.platforms.threads.graph_api');
+    Http::fake([
+        "{$graph}/threads-user-1/threads_publishing_limit*" => Http::response(['data' => [['reply_quota_usage' => 1, 'reply_config' => ['quota_total' => 1000]]]]),
+        "{$graph}/threads-user-1/threads" => Http::response(['id' => 'container-1']),
+        "{$graph}/container-1*" => Http::response(['status' => 'FINISHED']),
+        "{$graph}/threads-user-1/threads_publish" => Http::response(['error' => ['message' => 'Oops']], 500),
+    ]);
+    $comment = InboxMessage::factory()->for(InboxConversation::factory()->create(['social_account_id' => $account->id, 'workspace_id' => $account->workspace_id]), 'conversation')->create(['platform_message_id' => 'reply-1']);
+    $reply = ReplyToInboxMessage::execute($comment, $this->user, 'Thanks!');
+
+    (new SendInboxReply($reply->id))->handle();
+
+    expect($reply->fresh()->delivery_error)->toBe(InboxMessage::UNCONFIRMED)
+        ->and($reply->fresh()->canRetry())->toBeFalse();
+});
+
+test('a queued reply is not sent once its account loses the inbox', function () {
+    Queue::fake([SendInboxReply::class]);
+    $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
+    defineInboxFlag(false);
+    $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldNotReceive('reply');
+
+    (new SendInboxReply($reply->id))->handle();
+
+    expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($reply->fresh()->delivery_error)->toBe(InboxMessage::REPLY_FAILED);
 });

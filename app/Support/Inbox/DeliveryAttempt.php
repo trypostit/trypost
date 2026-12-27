@@ -1,0 +1,124 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Support\Inbox;
+
+use App\Support\Http\NeverSentRequest;
+use Closure;
+use GuzzleHttp\Exception\ConnectException;
+use Illuminate\Http\Client\ConnectionException;
+use Psr\Http\Message\RequestInterface;
+use Psr\Http\Message\ResponseInterface;
+use Symfony\Component\HttpFoundation\Response;
+use Throwable;
+
+/**
+ * Follows the writes a reply makes on a network whose driver does not
+ * report them itself (every network but X), through a global HTTP
+ * middleware: the first write marks the reply as attempted, and the outcome
+ * of the last one tells whether a failure may have published it. Drivers
+ * replace connection errors to redact their URL, so the outcome is read
+ * here, before they do.
+ */
+final class DeliveryAttempt
+{
+    private const array READ_METHODS = ['GET', 'HEAD', 'OPTIONS'];
+
+    private ?Closure $onFirstWrite = null;
+
+    private bool $wrote = false;
+
+    private bool $lastWriteNeverSent = false;
+
+    private ?int $lastWriteStatus = null;
+
+    public function watch(Closure $onFirstWrite): void
+    {
+        $this->onFirstWrite = $onFirstWrite;
+        $this->wrote = false;
+        $this->lastWriteNeverSent = false;
+        $this->lastWriteStatus = null;
+    }
+
+    public function stop(): void
+    {
+        $this->onFirstWrite = null;
+    }
+
+    /** @return Closure(callable): Closure */
+    public static function middleware(): Closure
+    {
+        return fn (callable $handler): Closure => fn (RequestInterface $request, array $options) => app(self::class)->send($handler, $request, $options);
+    }
+
+    public function mayHaveDelivered(): bool
+    {
+        if (! $this->wrote || $this->lastWriteNeverSent) {
+            return false;
+        }
+
+        if ($this->lastWriteStatus === null) {
+            return true;
+        }
+
+        return $this->lastWriteStatus < Response::HTTP_BAD_REQUEST
+            || $this->lastWriteStatus === Response::HTTP_REQUEST_TIMEOUT
+            || $this->lastWriteStatus >= Response::HTTP_INTERNAL_SERVER_ERROR;
+    }
+
+    /** @param array<string, mixed> $options */
+    private function send(callable $handler, RequestInterface $request, array $options): mixed
+    {
+        if (blank($this->onFirstWrite) || in_array($request->getMethod(), self::READ_METHODS, true)) {
+            return $handler($request, $options);
+        }
+
+        $this->startWrite();
+
+        try {
+            $promise = $handler($request, $options);
+        } catch (Throwable $exception) {
+            $this->lastWriteNeverSent = self::neverSent($exception);
+
+            throw $exception;
+        }
+
+        return $promise->then(
+            function (ResponseInterface $response): ResponseInterface {
+                $this->lastWriteStatus = $response->getStatusCode();
+
+                return $response;
+            },
+            function (mixed $reason): never {
+                $this->lastWriteNeverSent = $reason instanceof Throwable && self::neverSent($reason);
+
+                throw $reason;
+            },
+        );
+    }
+
+    private function startWrite(): void
+    {
+        if (! $this->wrote) {
+            ($this->onFirstWrite)();
+        }
+
+        $this->wrote = true;
+        $this->lastWriteNeverSent = false;
+        $this->lastWriteStatus = null;
+    }
+
+    private static function neverSent(Throwable $exception): bool
+    {
+        if ($exception instanceof ConnectException) {
+            return NeverSentRequest::matchesConnect($exception);
+        }
+
+        if ($exception instanceof ConnectionException) {
+            return NeverSentRequest::matches($exception);
+        }
+
+        return false;
+    }
+}

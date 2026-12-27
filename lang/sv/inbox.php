@@ -187,7 +187,7 @@ return [
         'delivery_reply_not_allowed' => 'Det gick inte att svara på :network: det tar bara emot svar på inlägg som nämner dig eller finns i dina trådar.',
         'delivery_insufficient_balance' => 'Det gick inte att skicka på :network: saldot räckte inte. Skicka igen när saldo har fyllts på.',
         'delivery_inbox_off' => 'Det gick inte att skicka på :network: ägaren har stängt av Inkorgen för den här kanalen.',
-        'unconfirmed_retry' => 'Det här kan redan finnas på X, så det går inte att skicka igen härifrån. Kontrollera på X och skicka ett nytt om det saknas.',
+        'unconfirmed_retry' => 'Det här kan redan finnas på :network, så det går inte att skicka igen härifrån. Kontrollera på :network och skicka ett nytt om det saknas.',
         'insufficient_balance' => 'Saldot räcker inte för att skicka det här på X. Skicka när saldo har fyllts på.',
         'inbox_off' => 'Ägaren har stängt av Inkorgen för den här X-kanalen, så du kan inte skicka härifrån.',
         'not_direct_message' => 'Bara meddelandekonversationer tar emot nya meddelanden.',

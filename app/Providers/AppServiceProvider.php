@@ -57,6 +57,7 @@ use App\Socialite\LinkedInPageExtendSocialite;
 use App\Socialite\TikTokProvider;
 use App\Support\Analytics\AnalyticsRateLimits;
 use App\Support\Auth\PasswordRequirements;
+use App\Support\Inbox\DeliveryAttempt;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Notifications\ResetPassword;
 use Illuminate\Auth\Notifications\VerifyEmail;
@@ -70,6 +71,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
@@ -101,6 +103,7 @@ class AppServiceProvider extends ServiceProvider
         }
 
         $this->app->scoped(PollBudget::class, fn (): PollBudget => PollBudget::start());
+        $this->app->scoped(DeliveryAttempt::class);
     }
 
     /**
@@ -110,6 +113,7 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->configureDefaults();
         $this->configureFeatureFlags();
+        $this->configureHttp();
         $this->configureMorphMap();
         $this->configureNightwatch();
         $this->configurePostHog();
@@ -137,6 +141,11 @@ class AppServiceProvider extends ServiceProvider
 
         Nightwatch::rejectQueries(fn (Query $query): bool => $this->app->runningInConsole()
             && $query->duration < $slowQueryMicroseconds);
+    }
+
+    protected function configureHttp(): void
+    {
+        Http::globalMiddleware(DeliveryAttempt::middleware());
     }
 
     protected function configureFeatureFlags(): void

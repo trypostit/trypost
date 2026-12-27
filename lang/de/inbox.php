@@ -187,7 +187,7 @@ return [
         'delivery_reply_not_allowed' => 'Antworten auf :network fehlgeschlagen: Es nimmt nur Antworten auf Beiträge an, die dich erwähnen oder in deinen Threads sind.',
         'delivery_insufficient_balance' => 'Senden auf :network fehlgeschlagen: Das Guthaben hat nicht gereicht. Sende es erneut, sobald Guthaben aufgeladen ist.',
         'delivery_inbox_off' => 'Senden auf :network fehlgeschlagen: Der Inhaber hat den Posteingang für diesen Kanal ausgeschaltet.',
-        'unconfirmed_retry' => 'Das ist vielleicht schon auf X, deshalb kann es hier nicht erneut gesendet werden. Prüfe es auf X und sende eine neue Nachricht, falls sie fehlt.',
+        'unconfirmed_retry' => 'Das ist vielleicht schon auf :network, deshalb kann es hier nicht erneut gesendet werden. Prüfe es auf :network und sende eine neue Nachricht, falls sie fehlt.',
         'insufficient_balance' => 'Das Guthaben reicht nicht, um das auf X zu senden. Sende es, sobald Guthaben aufgeladen ist.',
         'inbox_off' => 'Der Inhaber hat den Posteingang für diesen X-Kanal ausgeschaltet, deshalb kannst du hier nicht senden.',
         'not_direct_message' => 'Nur Nachrichten-Unterhaltungen nehmen neue Nachrichten an.',

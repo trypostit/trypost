@@ -187,7 +187,7 @@ return [
         'delivery_reply_not_allowed' => 'Couldn\'t reply on :network: it only accepts replies to posts that mention you or are in your threads.',
         'delivery_insufficient_balance' => 'Couldn\'t send on :network: the balance didn\'t cover it. Send it again once funds are added.',
         'delivery_inbox_off' => 'Couldn\'t send on :network: the owner turned off the Inbox for this channel.',
-        'unconfirmed_retry' => 'This may already be on X, so it can\'t be sent again from here. Check on X and send a new one if it\'s missing.',
+        'unconfirmed_retry' => 'This may already be on :network, so it can\'t be sent again from here. Check on :network and send a new one if it\'s missing.',
         'insufficient_balance' => 'The balance doesn\'t cover sending this on X. Send it once funds are added.',
         'inbox_off' => 'The owner turned off the Inbox for this X channel, so you can\'t send from here.',
         'not_direct_message' => 'Only message conversations accept new messages.',

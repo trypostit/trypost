@@ -187,7 +187,7 @@ return [
         'delivery_reply_not_allowed' => ':network üzerinde yanıtlanamadı: yalnızca sizden bahseden veya zincirlerinizdeki gönderilere yanıt kabul ediyor.',
         'delivery_insufficient_balance' => ':network üzerinde gönderilemedi: bakiye yetmedi. Bakiye eklendiğinde tekrar gönderin.',
         'delivery_inbox_off' => ':network üzerinde gönderilemedi: sahip bu kanalın Gelen kutusunu kapattı.',
-        'unconfirmed_retry' => 'Bu zaten X\'te olabilir, bu yüzden buradan tekrar gönderilemez. X\'te kontrol edin ve yoksa yeni bir tane gönderin.',
+        'unconfirmed_retry' => 'Bu zaten :network üzerinde olabilir, bu yüzden buradan tekrar gönderilemez. :network üzerinde kontrol edin ve yoksa yeni bir tane gönderin.',
         'insufficient_balance' => 'Bakiye bunu X\'te göndermeye yetmiyor. Bakiye eklendiğinde gönderin.',
         'inbox_off' => 'Sahip bu X kanalının Gelen kutusunu kapattı, bu yüzden buradan gönderemezsiniz.',
         'not_direct_message' => 'Yalnızca mesaj konuşmaları yeni mesaj kabul eder.',

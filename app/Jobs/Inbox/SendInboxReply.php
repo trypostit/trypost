@@ -28,6 +28,7 @@ use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\PaysPerRequest;
 use App\Services\Inbox\InboxDrivers;
+use App\Support\Inbox\DeliveryAttempt;
 use App\Support\Inbox\RedactedError;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -52,7 +53,7 @@ class SendInboxReply implements ShouldQueue
 
     public function handle(): void
     {
-        $message = InboxMessage::query()->with(['socialAccount', 'parent', 'conversation'])->find($this->messageId);
+        $message = InboxMessage::query()->with(['socialAccount.workspace.account', 'parent', 'conversation'])->find($this->messageId);
 
         if (! $message || $message->delivery_status !== DeliveryStatus::Sending) {
             return;
@@ -65,14 +66,26 @@ class SendInboxReply implements ShouldQueue
             $driver = $driver->forSending();
         }
 
+        $attempt = app(DeliveryAttempt::class);
+
         try {
             if (! $driver) {
                 throw new PlatformUnavailableException('No inbox driver available for this reply.');
             }
 
-            $sent = $this->send($driver, $message);
+            if (! $account->workspace->account->canUseInbox()) {
+                throw new PlatformUnavailableException('The inbox is not available for this account.');
+            }
+
+            $sent = $this->send($driver, $message, $attempt);
         } catch (Throwable $exception) {
-            $this->markUnsent($message, $exception);
+            $this->markUnsent($message, $exception, $attempt);
+
+            return;
+        }
+
+        if (blank($sent->platformMessageId)) {
+            $this->markFailed($message, null, InboxMessage::UNCONFIRMED);
 
             return;
         }
@@ -95,12 +108,29 @@ class SendInboxReply implements ShouldQueue
         }
     }
 
-    private function send(InboxDriver $driver, InboxMessage $message): SentReply
+    /**
+     * X reports its own writes (PaysPerRequest); every other network's
+     * writes are followed over HTTP by DeliveryAttempt.
+     */
+    private function send(InboxDriver $driver, InboxMessage $message, DeliveryAttempt $attempt): SentReply
     {
+        $markAttempted = fn () => $message->forceFill(['delivery_attempted_at' => now()])->save();
+
         if ($driver instanceof PaysPerRequest) {
-            $driver = $driver->beforeSending(fn () => $message->forceFill(['delivery_attempted_at' => now()])->save());
+            return $this->deliver($driver->beforeSending($markAttempted), $message);
         }
 
+        $attempt->watch($markAttempted);
+
+        try {
+            return $this->deliver($driver, $message);
+        } finally {
+            $attempt->stop();
+        }
+    }
+
+    private function deliver(InboxDriver $driver, InboxMessage $message): SentReply
+    {
         if ($message->conversation?->isFlat()) {
             return $this->sendDirectMessage($driver, $message);
         }
@@ -121,17 +151,27 @@ class SendInboxReply implements ShouldQueue
         return InboxMessage::REPLY_FAILED;
     }
 
-    private function markUnsent(InboxMessage $message, Throwable $exception): void
+    /**
+     * A refusal or a request that never left can be sent again; a failure
+     * once a write may have reached the network leaves the send unconfirmed.
+     */
+    private function markUnsent(InboxMessage $message, Throwable $exception, DeliveryAttempt $attempt): void
     {
         $knownError = self::knownDeliveryError($exception);
 
-        if (blank($knownError)) {
-            $this->markFailed($message, $exception);
+        if (filled($knownError)) {
+            $this->markFailed($message, null, $knownError);
 
             return;
         }
 
-        $this->markFailed($message, null, $knownError);
+        if ($attempt->mayHaveDelivered()) {
+            $this->markFailed($message, $exception, InboxMessage::UNCONFIRMED);
+
+            return;
+        }
+
+        $this->markFailed($message, $exception);
     }
 
     private static function knownDeliveryError(Throwable $exception): ?string

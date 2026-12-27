@@ -187,7 +187,7 @@ return [
         'delivery_reply_not_allowed' => 'Antwoorden op :network mislukt: het accepteert alleen antwoorden op posts die jou noemen of in je threads staan.',
         'delivery_insufficient_balance' => 'Versturen op :network mislukt: het tegoed was niet genoeg. Verstuur het opnieuw zodra er tegoed is toegevoegd.',
         'delivery_inbox_off' => 'Versturen op :network mislukt: de eigenaar heeft de Inbox voor dit kanaal uitgezet.',
-        'unconfirmed_retry' => 'Dit staat misschien al op X, dus het kan hier niet opnieuw worden verstuurd. Controleer het op X en stuur een nieuw bericht als het ontbreekt.',
+        'unconfirmed_retry' => 'Dit staat misschien al op :network, dus het kan hier niet opnieuw worden verstuurd. Controleer het op :network en stuur een nieuw bericht als het ontbreekt.',
         'insufficient_balance' => 'Het tegoed is niet genoeg om dit op X te versturen. Verstuur het zodra er tegoed is toegevoegd.',
         'inbox_off' => 'De eigenaar heeft de Inbox voor dit X-kanaal uitgezet, dus je kunt hier niet versturen.',
         'not_direct_message' => 'Alleen berichtgesprekken accepteren nieuwe berichten.',

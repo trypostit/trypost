@@ -187,7 +187,7 @@ return [
         'delivery_reply_not_allowed' => 'Gagal membalas di :network: hanya menerima balasan ke postingan yang menyebut kamu atau ada di thread kamu.',
         'delivery_insufficient_balance' => 'Gagal mengirim di :network: saldo tidak cukup. Kirim lagi setelah saldo ditambahkan.',
         'delivery_inbox_off' => 'Gagal mengirim di :network: pemilik mematikan Inbox untuk channel ini.',
-        'unconfirmed_retry' => 'Ini mungkin sudah ada di X, jadi tidak bisa dikirim lagi dari sini. Cek di X dan kirim yang baru jika tidak ada.',
+        'unconfirmed_retry' => 'Ini mungkin sudah ada di :network, jadi tidak bisa dikirim lagi dari sini. Cek di :network dan kirim yang baru jika tidak ada.',
         'insufficient_balance' => 'Saldo tidak cukup untuk mengirim ini di X. Kirim setelah saldo ditambahkan.',
         'inbox_off' => 'Pemilik mematikan Inbox untuk channel X ini, jadi kamu tidak bisa mengirim dari sini.',
         'not_direct_message' => 'Hanya percakapan pesan yang bisa menerima pesan baru.',
