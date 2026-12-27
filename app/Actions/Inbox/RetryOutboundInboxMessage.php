@@ -7,9 +7,11 @@ namespace App\Actions\Inbox;
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\OutboundMessageKind;
+use App\Enums\Wallet\Operation;
 use App\Jobs\Inbox\SendOutboundInboxMessage;
 use App\Models\InboxMessage;
 use App\Models\User;
+use App\Support\Wallet\XPublishCost;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -26,7 +28,7 @@ class RetryOutboundInboxMessage
 
             AssertInboxChannelConnected::execute($message->socialAccount, $user, 'message');
 
-            AssertXInboxWrite::execute($message->socialAccount, $message->conversation, $message->body, 'message');
+            AssertXInboxWrite::execute($message->socialAccount, self::xOperation($message), 'message');
 
             if ($message->conversation->isDirectMessage()) {
                 SendInboxDirectMessage::assertWindowOpen($message->conversation);
@@ -44,6 +46,14 @@ class RetryOutboundInboxMessage
         SendOutboundInboxMessage::dispatch($retried->id, OutboundMessageKind::in($retried->conversation))->afterCommit();
 
         return $retried;
+    }
+
+    private static function xOperation(InboxMessage $message): Operation
+    {
+        return match (OutboundMessageKind::in($message->conversation)) {
+            OutboundMessageKind::Reply => XPublishCost::segmentOperation($message->body),
+            OutboundMessageKind::DirectMessage => Operation::XDmCreate,
+        };
     }
 
     private static function refusal(InboxMessage $message): string

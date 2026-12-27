@@ -14,7 +14,7 @@ class AssertInboxChannelConnected
     /**
      * @throws ValidationException
      */
-    public static function execute(SocialAccount $account, User $user, string $field = 'text'): void
+    public static function execute(SocialAccount $account, User $user, string $field): void
     {
         if ($account->status === Status::Connected) {
             return;

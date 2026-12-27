@@ -6,6 +6,7 @@ namespace App\Actions\Inbox;
 
 use App\Dto\Inbox\MessageLimit;
 use App\Enums\Inbox\ReplyLengthUnit;
+use App\Enums\Wallet\Operation;
 use App\Exceptions\Inbox\ReplyWindowClosedException;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
@@ -29,7 +30,7 @@ class SendInboxDirectMessage
             throw ValidationException::withMessages(['conversation' => __('inbox.errors.not_direct_message')]);
         }
 
-        AssertInboxChannelConnected::execute($account, $user);
+        AssertInboxChannelConnected::execute($account, $user, 'text');
 
         self::assertWindowOpen($conversation);
 
@@ -43,7 +44,7 @@ class SendInboxDirectMessage
             throw ValidationException::withMessages(['text' => self::tooLongMessage($limit, $account)]);
         }
 
-        AssertXInboxWrite::execute($account, $conversation, $text);
+        AssertXInboxWrite::execute($account, Operation::XDmCreate, 'text');
 
         return QueueOutboundInboxMessage::directMessage($conversation, $user, $text);
     }

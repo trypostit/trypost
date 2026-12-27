@@ -52,16 +52,20 @@ final class InboxMediaSlots
         return blank(self::ownPath($url));
     }
 
-    /**
-     * A path read back from a media item's JSON may hold anything.
-     */
-    public static function publicUrl(mixed $path): ?string
+    public static function publicUrl(?string $path): ?string
     {
-        if (! is_string($path) || blank($path)) {
+        if (blank($path)) {
             return null;
         }
 
         return Storage::url($path);
+    }
+
+    private static function storedPath(mixed $item, string $key): ?string
+    {
+        $path = data_get($item, $key);
+
+        return is_string($path) ? $path : null;
     }
 
     /**
@@ -77,8 +81,8 @@ final class InboxMediaSlots
             ->filter(fn (mixed $item): bool => filled(data_get($item, 'path')))
             ->map(fn (mixed $item): array => [
                 'type' => data_get($item, 'type'),
-                'url' => (string) self::publicUrl(data_get($item, 'path')),
-                'thumbnail_url' => self::publicUrl(data_get($item, 'thumbnail_path')),
+                'url' => (string) self::publicUrl(self::storedPath($item, 'path')),
+                'thumbnail_url' => self::publicUrl(self::storedPath($item, 'thumbnail_path')),
             ])
             ->values()
             ->all();
@@ -95,8 +99,8 @@ final class InboxMediaSlots
         }
 
         $files = Arr::where([
-            'url' => self::publicUrl(data_get($content, 'path')),
-            'thumbnail_url' => self::publicUrl(data_get($content, 'thumbnail_path')),
+            'url' => self::publicUrl(self::storedPath($content, 'path')),
+            'thumbnail_url' => self::publicUrl(self::storedPath($content, 'thumbnail_path')),
         ], fn (?string $url): bool => filled($url));
 
         return [...collect($content)->except(['path', 'thumbnail_path', 'thumbnail_url'])->all(), ...$files];

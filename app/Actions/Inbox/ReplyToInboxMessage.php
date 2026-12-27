@@ -8,6 +8,7 @@ use App\Enums\Inbox\MessageDirection;
 use App\Models\InboxMessage;
 use App\Models\User;
 use App\Services\Inbox\InboxDrivers;
+use App\Support\Wallet\XPublishCost;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -31,7 +32,7 @@ class ReplyToInboxMessage
             throw ValidationException::withMessages(['message' => __('inbox.errors.tag_reply_unsupported')]);
         }
 
-        AssertInboxChannelConnected::execute($account, $user);
+        AssertInboxChannelConnected::execute($account, $user, 'text');
 
         if (blank($text)) {
             throw ValidationException::withMessages(['text' => __('inbox.errors.empty_reply')]);
@@ -43,7 +44,7 @@ class ReplyToInboxMessage
             throw ValidationException::withMessages(['text' => $driver->replyLengthUnit()->tooLongMessage($max)]);
         }
 
-        AssertXInboxWrite::execute($account, $parent->conversation, $text);
+        AssertXInboxWrite::execute($account, XPublishCost::segmentOperation($text), 'text');
 
         return QueueOutboundInboxMessage::reply($parent, $user, $text);
     }

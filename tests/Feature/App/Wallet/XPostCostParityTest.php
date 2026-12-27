@@ -2,18 +2,17 @@
 
 declare(strict_types=1);
 
-use App\Actions\Inbox\AssertXInboxWrite;
 use App\Actions\Wallet\PriceUnpaidXPost;
-use App\Enums\Inbox\ConversationKind;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\Platform;
+use App\Enums\Wallet\Operation;
 use App\Http\Resources\App\HandleInertiaRequests\XPublishPricesResource;
-use App\Models\InboxConversation;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Social\ContentSanitizer;
 use App\Support\LinkTlds;
 use App\Support\ThreadReplies;
+use App\Support\Wallet\XPublishCost;
 use Illuminate\Support\Arr;
 
 /**
@@ -93,16 +92,14 @@ test('the inbox prices an X reply as the server charges it', function () {
         ->values()
         ->all());
 
-    $fromPhp = Arr::map($texts, fn (string $text): int => AssertXInboxWrite::operationFor(null, $text)->priceMicros());
+    $fromPhp = Arr::map($texts, fn (string $text): int => XPublishCost::segmentOperation($text)->priceMicros());
 
     expect(collect($texts)->keys()->combine($fromTypeScript)->all())->toBe($fromPhp)
         ->and($fromPhp)->toBe(['plain' => 15_000, 'scheme' => 200_000, 'bare host' => 200_000, 'not a domain' => 15_000]);
 });
 
 test('the inbox reads the X direct message price the server charges', function () {
-    $conversation = InboxConversation::factory()->create(['kind' => ConversationKind::DirectMessage]);
-
     expect(XPublishPricesResource::make(null)->resolve()['direct_message_create_micros'])
-        ->toBe(AssertXInboxWrite::operationFor($conversation, 'Read https://acme.com')->priceMicros())
+        ->toBe(Operation::XDmCreate->priceMicros())
         ->toBe(15_000);
 });
