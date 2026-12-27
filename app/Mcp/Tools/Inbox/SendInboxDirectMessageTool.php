@@ -57,7 +57,7 @@ class SendInboxDirectMessageTool extends Tool
             return Response::error('Inbox conversation not found.');
         }
 
-        if ($denied = $this->denyUnlessCan($request, 'message', $conversation, 'Inbox conversation not found.')) {
+        if ($denied = $this->denyUnlessCan($request, 'sendDirectMessage', $conversation, 'Inbox conversation not found.')) {
             return $denied;
         }
 

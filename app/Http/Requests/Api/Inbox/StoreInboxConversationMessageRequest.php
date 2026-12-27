@@ -27,7 +27,7 @@ class StoreInboxConversationMessageRequest extends FormRequest
 
         $member = Gate::inspect('createPost', $workspace);
 
-        return $member->denied() ? $member : Gate::inspect('message', $conversation);
+        return $member->denied() ? $member : Gate::inspect('sendDirectMessage', $conversation);
     }
 
     /**

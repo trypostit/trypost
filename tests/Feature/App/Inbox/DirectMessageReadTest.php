@@ -104,9 +104,9 @@ test('a member who needs approval reads DMs but cannot send', function () {
     $member = workspaceMember($this->workspace, 'approval');
 
     expect($member->can('view', $this->dm))->toBeTrue()
-        ->and($member->can('message', $this->dm))->toBeFalse()
-        ->and($this->owner->can('message', $this->dm))->toBeTrue()
-        ->and($this->owner->can('message', InboxConversation::query()->where('kind', 'comment')->sole()))->toBeFalse();
+        ->and($member->can('sendDirectMessage', $this->dm))->toBeFalse()
+        ->and($this->owner->can('sendDirectMessage', $this->dm))->toBeTrue()
+        ->and($this->owner->can('sendDirectMessage', InboxConversation::query()->where('kind', 'comment')->sole()))->toBeFalse();
 });
 
 test('disconnecting a channel deletes its DMs', function () {

@@ -24,7 +24,7 @@ class InboxConversationPolicy
      * Sending a direct message: a member who reads the conversation and
      * publishes directly, as for replies.
      */
-    public function message(User $user, InboxConversation $conversation): Response|bool
+    public function sendDirectMessage(User $user, InboxConversation $conversation): Response|bool
     {
         $view = $this->view($user, $conversation);
 
