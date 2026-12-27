@@ -96,6 +96,26 @@ test('a valid signature queues the job', function () {
     Queue::assertPushedOn('inbox', HandleMetaWebhook::class);
 });
 
+test('a delivery starts no session and sets no cookie', function () {
+    Queue::fake();
+    config()->set('session.driver', 'database');
+
+    $response = postMetaWebhook($this, metaFixture('facebook-feed-comment'), 'fb-secret')->assertOk();
+
+    expect($response->headers->getCookies())->toBe([]);
+    $this->assertDatabaseCount('sessions', 0);
+    Queue::assertPushedOn('inbox', HandleMetaWebhook::class);
+});
+
+test('the verification starts no session and sets no cookie', function () {
+    config()->set('session.driver', 'database');
+
+    $response = $this->get(route('webhooks.meta.verify').'?hub.mode=subscribe&hub.verify_token=verify-me&hub.challenge=1')->assertOk();
+
+    expect($response->headers->getCookies())->toBe([]);
+    $this->assertDatabaseCount('sessions', 0);
+});
+
 test('deliveries signed with any configured meta app secret are accepted', function (string $fixture, string $secret) {
     Queue::fake();
 

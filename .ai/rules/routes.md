@@ -2,7 +2,7 @@
 paths:
   - routes/well-known.php
   - app/Http/Controllers/WellKnownController.php
-  - routes/stateless-webhook.php
+  - routes/webhook.php
 ---
 
 # Routes
@@ -16,4 +16,4 @@ Every /.well-known/{name} file is one entry in config('trypost.well_known') read
 - Plain-text tokens only. A JSON file (apple-app-site-association, assetlinks.json) needs its content type decided first; do not serve JSON as text/plain.
 
 ## Network webhooks are stateless routes
-Meta deliveries live in routes/stateless-webhook.php, loaded by bootstrap/app.php withRouting(then:) outside the web group: no session row, no cookie and no CSRF per delivery; the controllers verify the signature. Do not move them back into routes/webhook.php (web group) or re-add CSRF exceptions for them.
+Meta deliveries live in routes/webhook.php, next to Telegram, on `withoutMiddleware('web')` (like /.well-known): no session row, no cookie and no CSRF per delivery; the controller verifies the signature. Never drop that exclusion or add a CSRF exception for them instead. `MetaWebhookTest` asserts no session and no cookie.
