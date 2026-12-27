@@ -722,11 +722,11 @@ test('opening Messages drops a picked channel without messages and says why each
         ->assertScript("location.search.includes('{$youtube->id}')", false);
 
     $page->click('@inbox-channel-filter');
-    waitForState($page, "@inbox-channel-option-{$youtube->id}", inViewport()." && element.hasAttribute('data-disabled')");
+    waitForState($page, "@inbox-channel-option-{$youtube->id}", inViewport()." && element.getAttribute('aria-disabled') === 'true'");
     $page->hover("@inbox-channel-option-{$youtube->id}");
     waitForText($page, "@inbox-channel-reason-{$youtube->id}", __('inbox.direct.unsupported_channel', ['network' => 'YouTube']));
 
-    waitForState($page, "@inbox-channel-option-{$withoutMessages->id}", "element.hasAttribute('data-disabled')");
+    waitForState($page, "@inbox-channel-option-{$withoutMessages->id}", "element.getAttribute('aria-disabled') === 'true'");
     $page->hover("@inbox-channel-option-{$withoutMessages->id}");
     waitForText($page, "@inbox-channel-reason-{$withoutMessages->id}", __('inbox.direct.reconnect_channel'));
     $page->assertNoJavaScriptErrors();
