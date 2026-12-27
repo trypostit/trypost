@@ -390,6 +390,19 @@ test('the reply box warning goes away once funds land and the owner comes back',
     $page->assertNoJavaScriptErrors();
 });
 
+test('the reply box warning goes away once funds land while the owner stays on the page', function () {
+    xInboxComment($this->channel);
+    $this->actingAs($this->owner->fresh());
+
+    $page = visit(route('app.inbox.index'));
+    waitFor($page, '@inbox-reply-x-balance-warning');
+
+    setSignedInWalletBalance(1_000_000);
+
+    waitForGone($page, '@inbox-reply-x-balance-warning');
+    $page->assertNoJavaScriptErrors();
+});
+
 test('the message box warning goes away once funds land and the owner comes back', function () {
     xInboxDirectConversation($this->channel);
     $this->actingAs($this->owner->fresh());
