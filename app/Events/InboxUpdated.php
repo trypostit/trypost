@@ -4,17 +4,55 @@ declare(strict_types=1);
 
 namespace App\Events;
 
+use App\Enums\Inbox\ConversationKind;
 use App\Models\InboxConversation;
 use Illuminate\Broadcasting\InteractsWithSockets;
 use Illuminate\Broadcasting\PrivateChannel;
 use Illuminate\Contracts\Broadcasting\ShouldBroadcast;
 use Illuminate\Foundation\Events\Dispatchable;
+use Illuminate\Support\Collection;
 
-class InboxUpdated implements ShouldBroadcast
+/**
+ * Captures the conversation when it is dispatched, so the broadcast reads no
+ * row and still names a conversation deleted before it runs.
+ */
+class InboxUpdated implements ChangesInbox, ShouldBroadcast
 {
     use Dispatchable, InteractsWithSockets;
 
-    public function __construct(public string $workspaceId, public ?string $conversationId = null) {}
+    public readonly string $workspaceId;
+
+    public readonly string $conversationId;
+
+    public readonly ConversationKind $kind;
+
+    public readonly string $channelId;
+
+    public readonly ?string $postId;
+
+    public function __construct(InboxConversation $conversation)
+    {
+        $this->workspaceId = $conversation->workspace_id;
+        $this->conversationId = $conversation->id;
+        $this->kind = $conversation->kind;
+        $this->channelId = $conversation->social_account_id;
+        $this->postId = $conversation->post_id;
+    }
+
+    /**
+     * @param  Collection<int, string>  $conversationIds
+     */
+    public static function dispatchForConversations(Collection $conversationIds): void
+    {
+        if ($conversationIds->isEmpty()) {
+            return;
+        }
+
+        InboxConversation::query()
+            ->whereKey($conversationIds->unique()->values())
+            ->get(['id', 'workspace_id', 'kind', 'social_account_id', 'post_id'])
+            ->each(fn (InboxConversation $conversation) => self::dispatch($conversation));
+    }
 
     public function broadcastAs(): string
     {
@@ -32,19 +70,15 @@ class InboxUpdated implements ShouldBroadcast
      * opened before its first comment pick up the conversation that comment
      * started.
      *
-     * @return array{conversation_id: string|null, kind: string|null, channel_id: string|null, post_id: string|null}
+     * @return array{conversation_id: string, kind: string, channel_id: string, post_id: string|null}
      */
     public function broadcastWith(): array
     {
-        $conversation = filled($this->conversationId)
-            ? InboxConversation::query()->whereKey($this->conversationId)->first(['id', 'kind', 'social_account_id', 'post_id'])
-            : null;
-
         return [
             'conversation_id' => $this->conversationId,
-            'kind' => $conversation?->kind?->value,
-            'channel_id' => $conversation?->social_account_id,
-            'post_id' => $conversation?->post_id,
+            'kind' => $this->kind->value,
+            'channel_id' => $this->channelId,
+            'post_id' => $this->postId,
         ];
     }
 

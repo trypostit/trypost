@@ -16,11 +16,13 @@ use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
+use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ResolveScope;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status as SocialAccountStatus;
 use App\Events\InboxUpdated;
+use App\Events\InboxWorkspaceUpdated;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\BlueskyPublishException;
 use App\Exceptions\Social\ErrorCategory;
@@ -199,14 +201,14 @@ test('resolving resolves nothing on a network whose inbox is switched off', func
     $comment = InboxMessage::factory()->for($conversation, 'conversation')->create();
     switchInboxOnlyOn(Platform::Mastodon);
 
-    expect(ResolveInboxMessages::execute($conversation->workspace, $this->user, ResolveScope::Conversation, conversation: $conversation))->toBe(0)
+    expect(ResolveInboxMessages::conversation($this->user, $conversation))->toBe(0)
         ->and($comment->fresh()->resolved_at)->toBeNull();
 });
 
 test('resolving the conversation resolves its open messages and undo reopens one', function () {
     InboxMessage::factory()->for($this->conversation, 'conversation')->create();
 
-    $count = ResolveInboxMessages::execute($this->conversation->workspace, $this->user, ResolveScope::Conversation, conversation: $this->conversation);
+    $count = ResolveInboxMessages::conversation($this->user, $this->conversation);
 
     expect($count)->toBe(2)->and($this->conversation->fresh()->open_count)->toBe(0);
 
@@ -219,7 +221,7 @@ test('resolving older messages leaves recent ones open', function () {
     $this->comment->update(['platform_created_at' => now()->subMonths(2)]);
     $recent = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['platform_created_at' => now()->subDay()]);
 
-    ResolveInboxMessages::execute($this->conversation->workspace, $this->user, ResolveScope::Older);
+    ResolveInboxMessages::older($this->conversation->workspace, $this->user, InboxTab::DEFAULT, []);
 
     expect($this->comment->fresh()->resolved_at)->not->toBeNull()
         ->and($recent->fresh()->resolved_at)->toBeNull();
@@ -325,7 +327,7 @@ test('resolving a thread resolves the comment and its open replies', function ()
     $nested = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['parent_id' => $ours->id, 'root_id' => $this->comment->id]);
     $other = InboxMessage::factory()->for($this->conversation, 'conversation')->create();
 
-    $count = ResolveInboxMessages::execute($this->conversation->workspace, $this->user, ResolveScope::Thread, message: $this->comment);
+    $count = ResolveInboxMessages::thread($this->user, $this->comment);
 
     expect($count)->toBe(2)
         ->and($this->comment->fresh()->resolved_at)->not->toBeNull()
@@ -343,7 +345,7 @@ test('resolving a thread resolves the comment and its open replies', function ()
 test('resolving a thread from one of its replies resolves the whole tree', function () {
     $nested = InboxMessage::factory()->for($this->conversation, 'conversation')->create(['parent_id' => $this->comment->id, 'root_id' => $this->comment->id]);
 
-    ResolveInboxMessages::execute($this->conversation->workspace, $this->user, ResolveScope::Thread, message: $nested);
+    ResolveInboxMessages::thread($this->user, $nested);
 
     expect($this->comment->fresh()->resolved_at)->not->toBeNull()
         ->and($nested->fresh()->resolved_at)->not->toBeNull();
@@ -355,21 +357,22 @@ test('resolving older messages respects the channel', function () {
     $elsewhere->conversation->update(['workspace_id' => $this->conversation->workspace_id]);
     $elsewhere->socialAccount->update(['workspace_id' => $this->conversation->workspace_id]);
 
-    ResolveInboxMessages::execute($this->conversation->workspace, $this->user, ResolveScope::Older, channelIds: [$this->conversation->social_account_id]);
+    ResolveInboxMessages::older($this->conversation->workspace, $this->user, InboxTab::DEFAULT, [$this->conversation->social_account_id]);
 
     expect($this->comment->fresh()->resolved_at)->not->toBeNull()
         ->and($elsewhere->fresh()->resolved_at)->toBeNull();
 });
 
 test('a bulk resolve broadcasts once for the workspace', function () {
-    Event::fake([InboxUpdated::class]);
+    Event::fake([InboxUpdated::class, InboxWorkspaceUpdated::class]);
     $second = InboxConversation::factory()->create(['workspace_id' => $this->conversation->workspace_id, 'social_account_id' => $this->conversation->social_account_id]);
     InboxMessage::factory()->for($second, 'conversation')->create();
 
-    ResolveInboxMessages::execute($this->conversation->workspace, $this->user, ResolveScope::All);
+    ResolveInboxMessages::all($this->conversation->workspace, $this->user, InboxTab::DEFAULT, []);
 
-    Event::assertDispatchedTimes(InboxUpdated::class, 1);
-    Event::assertDispatched(InboxUpdated::class, fn (InboxUpdated $event): bool => $event->conversationId === null);
+    Event::assertNotDispatched(InboxUpdated::class);
+    Event::assertDispatchedTimes(InboxWorkspaceUpdated::class, 1);
+    Event::assertDispatched(InboxWorkspaceUpdated::class, fn (InboxWorkspaceUpdated $event): bool => $event->workspaceId === $this->conversation->workspace_id);
 });
 
 test('resolving recounts under a lock inside a transaction', function () {
@@ -378,7 +381,7 @@ test('resolving recounts under a lock inside a transaction', function () {
         $statements[] = [DB::transactionLevel(), $query->sql];
     });
 
-    ResolveInboxMessages::execute($this->conversation->workspace, $this->user, ResolveScope::Conversation, conversation: $this->conversation);
+    ResolveInboxMessages::conversation($this->user, $this->conversation);
 
     $locked = collect($statements)->first(fn (array $statement): bool => str_contains(strtolower($statement[1]), 'for update') || str_contains(strtolower($statement[1]), 'for share'));
     $updates = collect($statements)->filter(fn (array $statement): bool => str_starts_with(strtolower($statement[1]), 'update'));
@@ -509,7 +512,10 @@ test('resolving all or older messages never touches another workspace', function
     $foreign = InboxMessage::factory()->create(['platform_created_at' => now()->subMonths(2)]);
     RecountInboxConversation::execute($foreign->conversation);
 
-    ResolveInboxMessages::execute($this->conversation->workspace, $this->user, $scope);
+    match ($scope) {
+        ResolveScope::All => ResolveInboxMessages::all($this->conversation->workspace, $this->user, InboxTab::DEFAULT, []),
+        ResolveScope::Older => ResolveInboxMessages::older($this->conversation->workspace, $this->user, InboxTab::DEFAULT, []),
+    };
 
     expect($this->comment->fresh()->resolved_at)->not->toBeNull()
         ->and($foreign->fresh()->resolved_at)->toBeNull()
@@ -527,7 +533,7 @@ test('a message arriving while a bulk resolve runs stays open and counted', func
         }
     });
 
-    ResolveInboxMessages::execute($this->conversation->workspace, $this->user, ResolveScope::All);
+    ResolveInboxMessages::all($this->conversation->workspace, $this->user, InboxTab::DEFAULT, []);
 
     expect($this->comment->fresh()->resolved_at)->not->toBeNull()
         ->and($late->fresh()->resolved_at)->toBeNull()

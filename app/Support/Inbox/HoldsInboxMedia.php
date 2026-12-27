@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Inbox;
 
+use App\Models\InboxConversation;
+
 interface HoldsInboxMedia
 {
     /**
@@ -17,7 +19,5 @@ interface HoldsInboxMedia
      */
     public function inboxMediaSlots(array $source): array;
 
-    public function inboxConversationKey(): string;
-
-    public function inboxWorkspaceId(): ?string;
+    public function inboxConversation(): InboxConversation;
 }

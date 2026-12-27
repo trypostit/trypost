@@ -32,7 +32,7 @@ class UnresolveInboxMessage
             RecountInboxConversation::execute($conversation);
         });
 
-        InboxUpdated::dispatch($conversation->workspace_id, $conversation->id);
+        InboxUpdated::dispatch($conversation);
 
         return $message->refresh();
     }

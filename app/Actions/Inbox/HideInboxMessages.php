@@ -36,8 +36,7 @@ class HideInboxMessages
 
         InboxMessage::query()->whereKey($messages->pluck('id'))->update(['hidden_at' => $hidden ? now() : null]);
 
-        $messages->pluck('inbox_conversation_id')->unique()
-            ->each(fn (string $conversationId) => InboxUpdated::dispatch($account->workspace_id, $conversationId));
+        InboxUpdated::dispatchForConversations($messages->pluck('inbox_conversation_id'));
 
         return $messages->count();
     }

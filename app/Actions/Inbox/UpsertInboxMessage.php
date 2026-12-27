@@ -6,6 +6,7 @@ namespace App\Actions\Inbox;
 
 use App\Actions\Media\DeleteOwnedMedia;
 use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\UpsertedInboxMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReviewReplyState;
@@ -26,32 +27,36 @@ use Illuminate\Support\Facades\DB;
 
 class UpsertInboxMessage
 {
+    public static function execute(SocialAccount $account, IncomingMessage $incoming): InboxMessage
+    {
+        $upserted = self::upsert($account, $incoming);
+
+        InboxUpdated::dispatchForConversations(collect($upserted->touchedConversationIds()));
+
+        return $upserted->message;
+    }
+
     /**
      * A webhook and a poll may insert the same first message at once. On
      * MySQL the losing transaction cannot see the winner's row from its
      * snapshot, so the whole upsert runs again once, in a new transaction.
      */
-    public static function execute(SocialAccount $account, IncomingMessage $incoming, bool $shouldBroadcast = true): InboxMessage
+    public static function upsert(SocialAccount $account, IncomingMessage $incoming): UpsertedInboxMessage
     {
         try {
-            $message = self::store($account, $incoming);
+            $upserted = self::store($account, $incoming);
         } catch (UniqueConstraintViolationException) {
-            $message = self::store($account, $incoming);
+            $upserted = self::store($account, $incoming);
         }
 
-        StoreInboxMedia::dispatchFor($message);
+        StoreInboxMedia::dispatchFor($upserted->message);
 
-        if ($shouldBroadcast) {
-            collect([$message->inbox_conversation_id, ...$message->leftConversationIds])
-                ->each(fn (string $conversationId) => InboxUpdated::dispatch($account->workspace_id, $conversationId));
-        }
-
-        return $message;
+        return $upserted;
     }
 
-    private static function store(SocialAccount $account, IncomingMessage $incoming): InboxMessage
+    private static function store(SocialAccount $account, IncomingMessage $incoming): UpsertedInboxMessage
     {
-        return DB::transaction(function () use ($account, $incoming): InboxMessage {
+        return DB::transaction(function () use ($account, $incoming): UpsertedInboxMessage {
             $identity = [
                 'social_account_id' => $account->id,
                 'platform_message_hash' => PlatformIdHash::of($incoming->platformMessageId),
@@ -101,14 +106,14 @@ class UpsertInboxMessage
                 $message->forceFill(['hidden_at' => self::hiddenAt($incoming->hidden)])->save();
             }
 
-            $leftConversationIds = self::adoptOrphans($message);
+            $adoptedFromConversationIds = self::adoptOrphans($message);
 
             self::syncThreadAnswered($message, $conversation);
 
             RecountInboxConversation::execute($conversation);
 
-            $message->leftConversationIds = InboxConversation::query()
-                ->whereIn('id', collect([$previousConversationId, ...$leftConversationIds])
+            $leftConversationIds = InboxConversation::query()
+                ->whereIn('id', collect([$previousConversationId, ...$adoptedFromConversationIds])
                     ->filter()
                     ->reject(fn (string $id): bool => $id === $message->inbox_conversation_id)
                     ->values()
@@ -119,7 +124,7 @@ class UpsertInboxMessage
                 ->pluck('id')
                 ->all();
 
-            return $message->setRelation('conversation', $conversation);
+            return new UpsertedInboxMessage($message->setRelation('conversation', $conversation), $leftConversationIds);
         });
     }
 

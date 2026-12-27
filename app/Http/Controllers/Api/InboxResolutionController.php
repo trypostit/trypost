@@ -6,6 +6,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Actions\Inbox\ResolveInboxMessages;
 use App\Actions\Inbox\UnresolveInboxMessage;
+use App\Enums\Inbox\ResolveScope;
 use App\Http\Requests\Api\Inbox\DestroyInboxResolutionRequest;
 use App\Http\Requests\Api\Inbox\StoreInboxResolutionRequest;
 use App\Http\Resources\Api\InboxMessageResource;
@@ -18,15 +19,13 @@ class InboxResolutionController extends Controller
     {
         $user = $request->user();
 
-        $resolved = ResolveInboxMessages::execute(
-            $user->currentWorkspace,
-            $user,
-            $request->scope(),
-            $request->message(),
-            $request->conversation(),
-            $request->channelIds(),
-            $request->tab(),
-        );
+        $resolved = match ($request->scope()) {
+            ResolveScope::Message => ResolveInboxMessages::message($user, $request->message()),
+            ResolveScope::Thread => ResolveInboxMessages::thread($user, $request->message()),
+            ResolveScope::Conversation => ResolveInboxMessages::conversation($user, $request->conversation()),
+            ResolveScope::All => ResolveInboxMessages::all($user->currentWorkspace, $user, $request->tab(), $request->channelIds()),
+            ResolveScope::Older => ResolveInboxMessages::older($user->currentWorkspace, $user, $request->tab(), $request->channelIds()),
+        };
 
         return new InboxResolutionResource($resolved);
     }

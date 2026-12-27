@@ -283,13 +283,8 @@ class InboxConversation extends Model implements HoldsInboxMedia
         return ['participant_avatar_path', ...InboxMediaSlots::itemSlots($source, 'subject_media')];
     }
 
-    public function inboxConversationKey(): string
+    public function inboxConversation(): InboxConversation
     {
-        return $this->id;
-    }
-
-    public function inboxWorkspaceId(): ?string
-    {
-        return $this->workspace_id;
+        return $this;
     }
 }

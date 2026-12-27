@@ -108,7 +108,7 @@ class SendOutboundInboxMessage implements ShouldQueue
 
         if ($conversation) {
             RecountInboxConversation::execute($conversation);
-            InboxUpdated::dispatch($conversation->workspace_id, $conversation->id);
+            InboxUpdated::dispatch($conversation);
         }
     }
 
@@ -342,7 +342,7 @@ class SendOutboundInboxMessage implements ShouldQueue
         $conversation = InboxConversation::query()->find($message->inbox_conversation_id);
 
         if ($conversation) {
-            InboxUpdated::dispatch($conversation->workspace_id, $conversation->id);
+            InboxUpdated::dispatch($conversation);
         }
     }
 }

@@ -44,7 +44,7 @@ class ReactToInboxMessages
 
             if ($message->isDirty('meta')) {
                 $message->save();
-                InboxUpdated::dispatch($account->workspace_id, $message->inbox_conversation_id);
+                InboxUpdated::dispatch($message->conversation);
             }
         }
     }

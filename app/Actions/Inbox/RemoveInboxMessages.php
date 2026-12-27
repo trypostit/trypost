@@ -66,7 +66,7 @@ class RemoveInboxMessages
         });
 
         if ($changed > 0) {
-            $conversationIds->each(fn (string $conversationId) => InboxUpdated::dispatch($account->workspace_id, $conversationId));
+            InboxUpdated::dispatchForConversations($conversationIds);
         }
 
         return $changed;

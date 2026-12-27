@@ -99,7 +99,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         $this->spendHostRequests($account);
 
         try {
-            $touched = UpsertInboxMessages::execute($account, $result->messages, shouldBroadcast: false);
+            $touched = UpsertInboxMessages::upsert($account, $result->messages);
         } catch (Throwable $exception) {
             $this->recordFailure($state, $exception);
             RedactedError::report($exception);
@@ -137,7 +137,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
             $state->save();
         }
 
-        $touched->each(fn (string $conversationId) => InboxUpdated::dispatch($account->workspace_id, $conversationId));
+        InboxUpdated::dispatchForConversations($touched);
 
         if ($completesBackfill && $driver instanceof ReceivesInboxWebhooks) {
             SubscribeInboxWebhooks::dispatch($account->id);

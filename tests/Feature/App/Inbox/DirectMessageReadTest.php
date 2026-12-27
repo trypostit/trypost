@@ -9,7 +9,6 @@ use App\Actions\Inbox\UnresolveInboxMessage;
 use App\Actions\Inbox\UpsertInboxMessage;
 use App\Dto\Inbox\IncomingMessage;
 use App\Enums\Inbox\InboxTab;
-use App\Enums\Inbox\ResolveScope;
 use App\Enums\SocialAccount\Status;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
@@ -82,11 +81,11 @@ test('the Messages tab and DM channel fields appear while the inbox is on', func
 });
 
 test('resolving all comments never resolves DMs', function () {
-    ResolveInboxMessages::execute($this->workspace, $this->owner, ResolveScope::All, tab: InboxTab::Comments);
+    ResolveInboxMessages::all($this->workspace, $this->owner, InboxTab::Comments, []);
 
     expect($this->dm->fresh()->open_count)->toBe(1);
 
-    ResolveInboxMessages::execute($this->workspace, $this->owner, ResolveScope::All, tab: InboxTab::Messages);
+    ResolveInboxMessages::all($this->workspace, $this->owner, InboxTab::Messages, []);
 
     expect($this->dm->fresh()->open_count)->toBe(0);
 });
@@ -123,7 +122,7 @@ test('the web list view sends the Messages tab to the conversation view', functi
 
 test('undoing a resolve reopens the whole DM conversation', function () {
     UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m2', at: inboxTime('10:05')));
-    ResolveInboxMessages::execute($this->workspace, $this->owner, ResolveScope::Conversation, conversation: $this->dm);
+    ResolveInboxMessages::conversation($this->owner, $this->dm);
 
     expect($this->dm->fresh()->open_count)->toBe(0);
 

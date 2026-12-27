@@ -30,14 +30,6 @@ class InboxMessage extends Model implements HoldsInboxMedia
     /** @use HasFactory<InboxMessageFactory> */
     use HasFactory, HasUuids;
 
-    /**
-     * The conversations this message's thread left on its last upsert, so they
-     * can be refreshed live. Never stored.
-     *
-     * @var list<string>
-     */
-    public array $leftConversationIds = [];
-
     protected $fillable = [
         'inbox_conversation_id', 'social_account_id',
         'platform_message_id', 'platform_message_hash', 'platform_parent_id', 'platform_parent_hash',
@@ -289,13 +281,8 @@ class InboxMessage extends Model implements HoldsInboxMedia
         return ['author_avatar_path', ...InboxMediaSlots::itemSlots($source, 'media'), 'meta.content.path', 'meta.content.thumbnail_path'];
     }
 
-    public function inboxConversationKey(): string
+    public function inboxConversation(): InboxConversation
     {
-        return $this->inbox_conversation_id;
-    }
-
-    public function inboxWorkspaceId(): ?string
-    {
-        return InboxConversation::query()->whereKey($this->inbox_conversation_id)->value('workspace_id');
+        return $this->conversation;
     }
 }

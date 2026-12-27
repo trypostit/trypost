@@ -23,13 +23,12 @@ test('a batch broadcasts once per touched conversation, in time order', function
     $account = $this->account;
     Event::fake([InboxUpdated::class]);
 
-    $touched = UpsertInboxMessages::execute($account, [
+    UpsertInboxMessages::execute($account, [
         inboxIncoming('c2', 'c1', at: inboxTime('11:00')),
         inboxIncoming('c1', at: inboxTime('10:00')),
     ]);
 
-    expect($touched)->toHaveCount(1)
-        ->and(InboxMessage::query()->where('platform_message_id', 'c2')->value('parent_id'))
+    expect(InboxMessage::query()->where('platform_message_id', 'c2')->value('parent_id'))
         ->toBe(InboxMessage::query()->where('platform_message_id', 'c1')->value('id'));
     Event::assertDispatchedTimes(InboxUpdated::class, 1);
 });
@@ -39,7 +38,8 @@ test('replaying the same batch broadcasts nothing', function () {
     UpsertInboxMessages::execute($account, [inboxIncoming('c1')]);
     Event::fake([InboxUpdated::class]);
 
-    expect(UpsertInboxMessages::execute($account, [inboxIncoming('c1')]))->toBeEmpty();
+    expect(UpsertInboxMessages::upsert($account, [inboxIncoming('c1')]))->toBeEmpty();
+    UpsertInboxMessages::execute($account, [inboxIncoming('c1')]);
 
     Event::assertNotDispatched(InboxUpdated::class);
 });
@@ -48,7 +48,8 @@ test('an empty batch touches nothing', function () {
     $account = SocialAccount::factory()->bluesky()->create();
     Event::fake([InboxUpdated::class]);
 
-    expect(UpsertInboxMessages::execute($account, []))->toBeEmpty();
+    expect(UpsertInboxMessages::upsert($account, []))->toBeEmpty();
+    UpsertInboxMessages::execute($account, []);
 
     Event::assertNotDispatched(InboxUpdated::class);
 });

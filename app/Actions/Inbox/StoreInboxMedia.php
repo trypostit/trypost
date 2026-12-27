@@ -11,7 +11,6 @@ use App\Events\InboxUpdated;
 use App\Jobs\Inbox\StoreInboxMediaJob;
 use App\Models\InboxMessage;
 use App\Models\Media;
-use App\Models\Workspace;
 use App\Services\Media\RemoteMediaImporter;
 use App\Support\Inbox\HoldsInboxMedia;
 use App\Support\Inbox\InboxMediaSlots;
@@ -56,7 +55,7 @@ class StoreInboxMedia
             return false;
         }
 
-        $workspace = Workspace::query()->find($target->inboxWorkspaceId());
+        $workspace = $target->inboxConversation()->workspace;
 
         if (blank($workspace)) {
             return false;
@@ -164,7 +163,7 @@ class StoreInboxMedia
         }
 
         if ($adopted > 0) {
-            InboxUpdated::dispatch((string) $target->inboxWorkspaceId(), $target->inboxConversationKey());
+            InboxUpdated::dispatch($target->inboxConversation());
         }
     }
 

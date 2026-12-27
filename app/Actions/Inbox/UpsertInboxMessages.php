@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions\Inbox;
 
 use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\UpsertedInboxMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Events\InboxUpdated;
 use App\Models\InboxConversation;
@@ -27,9 +28,20 @@ class UpsertInboxMessages
      * from another one, so it is skipped instead of merged into it.
      *
      * @param  list<IncomingMessage>  $messages
+     */
+    public static function execute(SocialAccount $account, array $messages): void
+    {
+        InboxUpdated::dispatchForConversations(self::upsert($account, $messages));
+    }
+
+    /**
+     * Stores the messages without broadcasting and returns the conversations
+     * they changed, for a caller that broadcasts once its own state is saved.
+     *
+     * @param  list<IncomingMessage>  $messages
      * @return Collection<int, string>
      */
-    public static function execute(SocialAccount $account, array $messages, bool $shouldBroadcast = true): Collection
+    public static function upsert(SocialAccount $account, array $messages): Collection
     {
         $isPostStoredBySubject = [];
 
@@ -45,15 +57,11 @@ class UpsertInboxMessages
 
         $changedConversationIds = $ready
             ->sortBy(fn (IncomingMessage $message): int => $message->platformCreatedAt->getTimestamp())
-            ->map(fn (IncomingMessage $message): InboxMessage => UpsertInboxMessage::execute($account, $message, shouldBroadcast: false))
-            ->filter(fn (InboxMessage $message): bool => $message->wasRecentlyCreated || $message->wasChanged() || $message->leftConversationIds !== [])
-            ->flatMap(fn (InboxMessage $message): array => [$message->inbox_conversation_id, ...$message->leftConversationIds])
+            ->map(fn (IncomingMessage $message): UpsertedInboxMessage => UpsertInboxMessage::upsert($account, $message))
+            ->filter(fn (UpsertedInboxMessage $upserted): bool => $upserted->changedAnything())
+            ->flatMap(fn (UpsertedInboxMessage $upserted): array => $upserted->touchedConversationIds())
             ->unique()
             ->values();
-
-        if ($shouldBroadcast) {
-            $changedConversationIds->each(fn (string $conversationId) => InboxUpdated::dispatch($account->workspace_id, $conversationId));
-        }
 
         return $changedConversationIds;
     }

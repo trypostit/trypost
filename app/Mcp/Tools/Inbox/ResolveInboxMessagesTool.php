@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Mcp\Tools\Inbox;
 
 use App\Actions\Inbox\ResolveInboxMessages;
-use App\Dto\Inbox\ResolveTarget;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\ResolveScope;
 use App\Enums\SocialAccount\Platform;
@@ -16,6 +15,7 @@ use App\Mcp\Concerns\RegistersWithRequiredFeature;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\Workspace;
+use Closure;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\Rule;
 use Laravel\Mcp\Request;
@@ -54,61 +54,23 @@ class ResolveInboxMessagesTool extends Tool
             'tab' => ['sometimes', Rule::enum(InboxTab::class)],
         ]);
 
-        $scope = ResolveScope::from((string) data_get($validated, 'scope'));
-        $target = $this->target($request, $workspace, $scope, $validated);
+        $user = $request->user();
+        $tab = InboxTab::tryFrom((string) data_get($validated, 'tab')) ?? InboxTab::DEFAULT;
+        $channels = (array) data_get($validated, 'channels', []);
 
-        if (! $target instanceof ResolveTarget) {
-            return $target;
-        }
-
-        $resolved = ResolveInboxMessages::execute(
-            $workspace,
-            $request->user(),
-            $scope,
-            $target->message,
-            $target->conversation,
-            $target->channelIds,
-            InboxTab::tryFrom((string) data_get($validated, 'tab')) ?? InboxTab::DEFAULT,
-        );
-
-        return Response::structured(['resolved_count' => $resolved]);
+        return match (ResolveScope::from((string) data_get($validated, 'scope'))) {
+            ResolveScope::Message => $this->resolveMessage($request, $workspace, (string) data_get($validated, 'message_id'), fn (InboxMessage $message): int => ResolveInboxMessages::message($user, $message)),
+            ResolveScope::Thread => $this->resolveMessage($request, $workspace, (string) data_get($validated, 'message_id'), fn (InboxMessage $message): int => ResolveInboxMessages::thread($user, $message)),
+            ResolveScope::Conversation => $this->resolveConversation($request, $workspace, (string) data_get($validated, 'conversation_id')),
+            ResolveScope::All => $this->resolveTab($request, $workspace, $channels, fn (array $channelIds): int => ResolveInboxMessages::all($workspace, $user, $tab, $channelIds)),
+            ResolveScope::Older => $this->resolveTab($request, $workspace, $channels, fn (array $channelIds): int => ResolveInboxMessages::older($workspace, $user, $tab, $channelIds)),
+        };
     }
 
     /**
-     * @param  array<string, mixed>  $validated
+     * @param  Closure(InboxMessage): int  $resolve
      */
-    private function target(Request $request, Workspace $workspace, ResolveScope $scope, array $validated): ResolveTarget|Response|ResponseFactory
-    {
-        if ($scope->needsMessage()) {
-            return $this->messageTarget($request, $workspace, (string) data_get($validated, 'message_id'));
-        }
-
-        $target = $this->workspaceTarget($request, $workspace, $scope, $validated);
-
-        if (! $target instanceof ResolveTarget) {
-            return $target;
-        }
-
-        if ($denied = $this->denyUnlessCan($request, 'publishDirectly', $workspace)) {
-            return $denied;
-        }
-
-        return $target;
-    }
-
-    /**
-     * @param  array<string, mixed>  $validated
-     */
-    private function workspaceTarget(Request $request, Workspace $workspace, ResolveScope $scope, array $validated): ResolveTarget|Response|ResponseFactory
-    {
-        if ($scope === ResolveScope::Conversation) {
-            return $this->conversationTarget($request, $workspace, (string) data_get($validated, 'conversation_id'));
-        }
-
-        return $this->channelsTarget($workspace, (array) data_get($validated, 'channels', []));
-    }
-
-    private function messageTarget(Request $request, Workspace $workspace, string $messageId): ResolveTarget|Response|ResponseFactory
+    private function resolveMessage(Request $request, Workspace $workspace, string $messageId, Closure $resolve): Response|ResponseFactory
     {
         $message = InboxMessage::query()->visibleIn($workspace)->find($messageId);
 
@@ -120,10 +82,10 @@ class ResolveInboxMessagesTool extends Tool
             return $denied;
         }
 
-        return new ResolveTarget(message: $message);
+        return self::resolved($resolve($message));
     }
 
-    private function conversationTarget(Request $request, Workspace $workspace, string $conversationId): ResolveTarget|Response|ResponseFactory
+    private function resolveConversation(Request $request, Workspace $workspace, string $conversationId): Response|ResponseFactory
     {
         $conversation = InboxConversation::query()->visibleIn($workspace)->find($conversationId);
 
@@ -135,27 +97,36 @@ class ResolveInboxMessagesTool extends Tool
             return $denied;
         }
 
-        return new ResolveTarget(conversation: $conversation);
+        if ($denied = $this->denyUnlessCan($request, 'publishDirectly', $workspace)) {
+            return $denied;
+        }
+
+        return self::resolved(ResolveInboxMessages::conversation($request->user(), $conversation));
     }
 
     /**
      * @param  array<int, string>  $requestedIds
+     * @param  Closure(list<string>): int  $resolve
      */
-    private function channelsTarget(Workspace $workspace, array $requestedIds): ResolveTarget|Response|ResponseFactory
+    private function resolveTab(Request $request, Workspace $workspace, array $requestedIds, Closure $resolve): Response|ResponseFactory
     {
         $requested = collect($requestedIds)->unique()->values();
-
-        if ($requested->isEmpty()) {
-            return new ResolveTarget;
-        }
-
         $channelIds = $workspace->socialAccounts()->whereIn('platform', Platform::inboxNetworkValues())->whereKey($requested->all())->pluck('id');
 
         if ($channelIds->count() !== $requested->count()) {
             return Response::error('Social account not found.');
         }
 
-        return new ResolveTarget(channelIds: $channelIds->all());
+        if ($denied = $this->denyUnlessCan($request, 'publishDirectly', $workspace)) {
+            return $denied;
+        }
+
+        return self::resolved($resolve($channelIds->all()));
+    }
+
+    private static function resolved(int $count): ResponseFactory
+    {
+        return Response::structured(['resolved_count' => $count]);
     }
 
     public function schema(JsonSchema $schema): array

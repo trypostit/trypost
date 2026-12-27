@@ -128,12 +128,12 @@ class StoreInboxResolutionRequest extends FormRequest
         return ResolveScope::from($this->validated('scope'));
     }
 
-    public function message(): ?InboxMessage
+    public function message(): InboxMessage
     {
         return $this->targetMessage;
     }
 
-    public function conversation(): ?InboxConversation
+    public function conversation(): InboxConversation
     {
         return $this->targetConversation;
     }

@@ -6,6 +6,7 @@ use App\Actions\Inbox\CalculateInboxScore;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\ScoreLevel;
 use App\Events\InboxUpdated;
+use App\Events\InboxWorkspaceUpdated;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
@@ -171,7 +172,7 @@ test('consistency follows the days of the user\'s time zone', function () {
     expect(CalculateInboxScore::execute($this->workspace, $this->user->fresh())['consistency'])->toBe(100);
 });
 
-test('the cached score is read again once the inbox changes', function () {
+test('the cached score is read again once the inbox changes', function (Closure $change) {
     ($this->comment)(inboxTime('10:00', 2));
 
     expect(CalculateInboxScore::cached($this->workspace, $this->user)['answered_count'])->toBe(0);
@@ -180,10 +181,13 @@ test('the cached score is read again once the inbox changes', function () {
 
     expect(CalculateInboxScore::cached($this->workspace, $this->user)['answered_count'])->toBe(0);
 
-    InboxUpdated::dispatch($this->workspace->id, $this->conversation->id);
+    $change->call($this);
 
     expect(CalculateInboxScore::cached($this->workspace, $this->user)['answered_count'])->toBe(1);
-});
+})->with([
+    'one conversation' => [fn () => InboxUpdated::dispatch($this->conversation)],
+    'the whole workspace' => [fn () => InboxWorkspaceUpdated::dispatch($this->workspace->id)],
+]);
 
 test('the cached score of one channel or zone is never served for another', function () {
     $other = InboxConversation::factory()->create(['social_account_id' => SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->workspace->id])->id]);

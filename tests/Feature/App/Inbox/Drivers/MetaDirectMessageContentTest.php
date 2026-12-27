@@ -177,11 +177,11 @@ test('reading a stored empty message again fills what it carries', function () {
     Storage::fake();
     fakePublicDns();
     Http::fake(["{$this->igGraph}/igsid-9*" => Http::response(['username' => 'ana.fan']), 'https://cdn.example/*' => Http::response(file_get_contents(base_path('tests/fixtures/1x1.png')))]);
-    $stored = UpsertInboxMessage::execute($this->instagram, $this->service->parseEvent($this->instagram, ($this->event)(['text' => 'placeholder'])), shouldBroadcast: false);
+    $stored = UpsertInboxMessage::execute($this->instagram, $this->service->parseEvent($this->instagram, ($this->event)(['text' => 'placeholder'])));
     $stored->forceFill(['body' => null, 'media' => [], 'meta' => []])->save();
 
     $image = $this->service->parseEvent($this->instagram, ($this->event)(['attachments' => [['type' => 'image', 'payload' => ['url' => 'https://cdn.example/a.jpg']]]]));
-    UpsertInboxMessage::execute($this->instagram, $image, shouldBroadcast: false);
+    UpsertInboxMessage::execute($this->instagram, $image);
     storeAllInboxMedia();
 
     $message = InboxMessage::query()->sole();
@@ -196,11 +196,11 @@ test('a share keeps the webhook preview and gains the link a later poll reads', 
     fakePublicDns();
     Http::fake(["{$this->igGraph}/igsid-9*" => Http::response(['username' => 'ana.fan']), 'https://cdn.example/*' => Http::response(file_get_contents(base_path('tests/fixtures/sample.mp4')))]);
     $webhook = $this->service->parseEvent($this->instagram, ($this->event)(['attachments' => [['type' => 'ig_reel', 'payload' => ['url' => 'https://cdn.example/r.mp4', 'title' => 'New drop']]]]));
-    UpsertInboxMessage::execute($this->instagram, $webhook, shouldBroadcast: false);
+    UpsertInboxMessage::execute($this->instagram, $webhook);
 
     $polled = ($this->pollWith)(['shares' => ['data' => [['link' => 'https://www.instagram.com/reel/abc/']]], 'reactions' => ['data' => [['users' => [['id' => 'igsid-9']], 'emoji' => '❤']]]]);
-    UpsertInboxMessage::execute($this->instagram, $polled[0], shouldBroadcast: false);
-    UpsertInboxMessage::execute($this->instagram, $this->service->parseEvent($this->instagram, ($this->event)(['attachments' => [['type' => 'ig_reel', 'payload' => ['url' => 'https://cdn.example/r.mp4', 'title' => 'New drop']]]])), shouldBroadcast: false);
+    UpsertInboxMessage::execute($this->instagram, $polled[0]);
+    UpsertInboxMessage::execute($this->instagram, $this->service->parseEvent($this->instagram, ($this->event)(['attachments' => [['type' => 'ig_reel', 'payload' => ['url' => 'https://cdn.example/r.mp4', 'title' => 'New drop']]]])));
     storeAllInboxMedia();
 
     $resource = InboxMessageResource::make(InboxMessage::query()->sole())->toArray(HttpRequest::create('/'));

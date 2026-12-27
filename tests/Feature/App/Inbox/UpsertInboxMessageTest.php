@@ -193,7 +193,7 @@ test('a mention without the post snapshot keeps the stored one', function () {
 });
 
 test('an upsert without broadcast stays quiet', function () {
-    UpsertInboxMessage::execute($this->account, inboxIncoming('at://fan/c1'), shouldBroadcast: false);
+    UpsertInboxMessage::upsert($this->account, inboxIncoming('at://fan/c1'));
 
     Event::assertNotDispatched(InboxUpdated::class);
 });
@@ -244,7 +244,7 @@ test('the inbox broadcast names the conversation post, so a post opened before i
     $post = Post::factory()->forAccount(SocialAccount::factory()->bluesky()->create())->published()->create();
     $conversation = InboxConversation::factory()->linkedTo($post)->create();
 
-    expect((new InboxUpdated($conversation->workspace_id, $conversation->id))->broadcastWith())->toBe([
+    expect((new InboxUpdated($conversation))->broadcastWith())->toBe([
         'conversation_id' => $conversation->id,
         'kind' => $conversation->kind->value,
         'channel_id' => $conversation->social_account_id,
