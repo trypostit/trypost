@@ -22,6 +22,7 @@ use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Services\Social\ConnectionVerifier;
 use App\Support\GoogleBusinessResourceName;
+use App\Support\Inbox\NetworkTime;
 use App\Support\Inbox\RedactedError;
 use Carbon\CarbonImmutable;
 use Closure;
@@ -60,7 +61,7 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsWithSocialTimeout
 
         $location = GoogleBusinessResourceName::connectedLocation($account->meta)
             ?? throw new PlatformUnavailableException('This Google Business Profile channel has no location.');
-        $stopAt = filled($cursor) ? CarbonImmutable::parse($cursor) : $since;
+        $stopAt = NetworkTime::parse($cursor) ?? $since;
 
         $reviews = $this->withFreshToken($account, fn (): Collection => $this->reviews($account, $location['id'], $stopAt));
         $reviews = $reviews->concat($this->withFreshToken($account, fn (): Collection => $this->pendingReviews($account, $location['id'], $reviews)));
@@ -91,7 +92,7 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsWithSocialTimeout
         return new SentReply(
             platformMessageId: "{$name}/reply",
             platformUrl: $review->platform_url,
-            platformCreatedAt: filled($updatedAt) ? CarbonImmutable::parse((string) $updatedAt) : CarbonImmutable::now(),
+            platformCreatedAt: NetworkTime::parseOrNow($updatedAt),
             reviewReplyState: ReviewReplyState::fromGoogle(data_get($reply, 'reviewReplyState')) ?? ReviewReplyState::Pending,
         );
     }

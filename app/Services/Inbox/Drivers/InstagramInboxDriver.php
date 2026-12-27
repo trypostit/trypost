@@ -33,6 +33,8 @@ use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Services\Inbox\Meta\MetaDirectMessages;
 use App\Services\Inbox\PollBudget;
 use App\Services\Social\Meta\GraphError;
+use App\Support\Inbox\GraphPage;
+use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -106,7 +108,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
                     }
                 }
 
-                $after = filled(data_get($body, 'paging.next')) ? data_get($body, 'paging.cursors.after') : null;
+                $after = GraphPage::after($body);
 
                 if (blank($after)) {
                     break;
@@ -149,14 +151,18 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
             foreach ($fresh as $media) {
                 $mediaId = (string) data_get($media, 'id');
                 $taggedAt = CarbonImmutable::parse((string) data_get($media, 'timestamp'));
-                $newest = $newest === null || $taggedAt->gt($newest) ? $taggedAt : $newest;
+                $newest = NetworkTime::later($newest, $taggedAt);
 
                 if ($mediaId !== '') {
                     $messages[] = $this->mediaMention($account, $this->mentionSubject($mediaId, $media), $media, ['media_id' => $mediaId, 'tagged' => true]);
                 }
             }
 
-            $after = $listed !== [] && $fresh->count() === count($listed) ? data_get($body, 'paging.cursors.after') : null;
+            $after = null;
+
+            if (filled($listed) && $fresh->count() === count($listed)) {
+                $after = data_get($body, 'paging.cursors.after');
+            }
 
             if (blank($after) || app(PollBudget::class)->exhausted()) {
                 break;
@@ -230,7 +236,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
     {
         $commentId = (string) data_get($comment, 'id');
         $replies = array_values((array) data_get($comment, 'replies.data', []));
-        $after = filled(data_get($comment, 'replies.paging.next')) ? data_get($comment, 'replies.paging.cursors.after') : null;
+        $after = GraphPage::after((array) data_get($comment, 'replies', []));
 
         for ($page = 0; $page < self::MAX_REPLY_PAGES && filled($after); $page++) {
             $body = $this->graphGet($account, "{$base}/{$commentId}/replies", [
@@ -240,7 +246,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
             ]);
 
             $replies = [...$replies, ...array_values((array) data_get($body, 'data', []))];
-            $after = filled(data_get($body, 'paging.next')) ? data_get($body, 'paging.cursors.after') : null;
+            $after = GraphPage::after($body);
         }
 
         return $replies;
@@ -329,7 +335,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
             body: data_get($comment, 'text'),
             media: [],
             platformUrl: $subject->url,
-            platformCreatedAt: filled(data_get($comment, 'timestamp')) ? CarbonImmutable::parse((string) data_get($comment, 'timestamp')) : CarbonImmutable::now(),
+            platformCreatedAt: NetworkTime::parseOrNow(data_get($comment, 'timestamp')),
             meta: ['media_id' => $mediaId, 'comment_id' => $commentId],
         )]);
     }
@@ -483,7 +489,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
             ),
             platformMessageId: (string) data_get($value, 'id'),
             platformParentId: filled(data_get($value, 'parent_id')) ? (string) data_get($value, 'parent_id') : null,
-            direction: $this->isOwn($account, $value) ? MessageDirection::Outbound : MessageDirection::Inbound,
+            direction: MessageDirection::sentByChannel($this->isOwn($account, $value)),
             authorPlatformId: transform(data_get($value, 'from.id'), fn (mixed $id): string => (string) $id),
             authorName: $username,
             authorUsername: $username,
@@ -507,7 +513,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
             text: data_get($media, 'caption'),
             media: filled($thumbnail) ? [['type' => 'image', 'url' => (string) $thumbnail]] : [],
             url: data_get($media, 'permalink'),
-            publishedAt: filled(data_get($media, 'timestamp')) ? CarbonImmutable::parse((string) data_get($media, 'timestamp')) : null,
+            publishedAt: NetworkTime::parse(data_get($media, 'timestamp')),
             remoteId: null,
             participantName: $username,
             participantUsername: $username,
@@ -533,7 +539,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
             subject: $subject,
             platformMessageId: (string) data_get($comment, 'id'),
             platformParentId: filled($parentId) ? (string) $parentId : null,
-            direction: $this->isOwn($account, $comment) ? MessageDirection::Outbound : MessageDirection::Inbound,
+            direction: MessageDirection::sentByChannel($this->isOwn($account, $comment)),
             authorPlatformId: transform(data_get($comment, 'from.id'), fn (mixed $id): string => (string) $id),
             authorName: $username ?: null,
             authorUsername: $username ?: null,

@@ -21,6 +21,7 @@ use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Support\Inbox\DeliveryAttempt;
+use App\Support\Inbox\NetworkTime;
 use App\Support\Inbox\RedactedError;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
@@ -496,7 +497,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
         $place = json_decode((string) $cursor, true);
         $watermark = is_array($place) ? data_get($place, 'watermark') : $cursor;
         $attempts = is_array($place) ? (array) data_get($place, 'attempts', []) : [];
-        $stopAt = filled($watermark) ? CarbonImmutable::parse((string) $watermark) : $since;
+        $stopAt = NetworkTime::parse($watermark) ?? $since;
         $conversations = collect();
         $maxId = null;
 
@@ -657,7 +658,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             ),
             platformMessageId: (string) data_get($status, 'id'),
             platformParentId: null,
-            direction: $accountId === $account->platform_user_id ? MessageDirection::Outbound : MessageDirection::Inbound,
+            direction: MessageDirection::of($accountId, $account),
             authorPlatformId: $accountId,
             authorName: data_get($status, 'account.display_name') ?: data_get($status, 'account.acct'),
             authorUsername: data_get($status, 'account.acct'),
@@ -850,7 +851,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             subject: $subject,
             platformMessageId: (string) data_get($status, 'id'),
             platformParentId: $parentId === $rootId ? null : $parentId,
-            direction: $accountId === $account->platform_user_id ? MessageDirection::Outbound : MessageDirection::Inbound,
+            direction: MessageDirection::of($accountId, $account),
             authorPlatformId: $accountId,
             authorName: data_get($status, 'account.display_name') ?: data_get($status, 'account.username'),
             authorUsername: data_get($status, 'account.acct'),

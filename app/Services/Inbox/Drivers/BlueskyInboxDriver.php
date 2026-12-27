@@ -27,6 +27,7 @@ use App\Services\Social\BlueskyLexicon;
 use App\Services\Social\BlueskyPdsResolver;
 use App\Services\Social\BlueskyPublisher;
 use App\Services\Social\ConnectionVerifier;
+use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\PendingRequest;
 use Illuminate\Support\Collection;
@@ -127,7 +128,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
 
             $notifications = collect((array) data_get($response->json(), 'notifications', []));
             $fresh = $notifications->takeWhile(fn (array $item): bool => CarbonImmutable::parse((string) data_get($item, 'indexedAt'))->gt($stopAt));
-            $newest = self::newer($newest, $fresh->map(fn (array $item): CarbonImmutable => CarbonImmutable::parse((string) data_get($item, 'indexedAt')))->max());
+            $newest = NetworkTime::later($newest, $fresh->map(fn (array $item): CarbonImmutable => CarbonImmutable::parse((string) data_get($item, 'indexedAt')))->max());
             $items = $items->concat($fresh);
             $page = $fresh->count() < $notifications->count() ? null : data_get($response->json(), 'cursor');
 
@@ -167,7 +168,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             $batch = collect((array) data_get($response->json(), 'records', []));
             $fresh = $batch->takeWhile(fn (array $record): bool => filled(data_get($record, 'value.createdAt'))
                 && CarbonImmutable::parse((string) data_get($record, 'value.createdAt'))->gt($stopAt));
-            $newest = self::newer($newest, $fresh
+            $newest = NetworkTime::later($newest, $fresh
                 ->map(fn (array $record): CarbonImmutable => CarbonImmutable::parse((string) data_get($record, 'value.createdAt')))
                 ->filter(fn (CarbonImmutable $at): bool => $at->lte(CarbonImmutable::now()))
                 ->max());
@@ -180,19 +181,6 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
         }
 
         return new BlueskyFeedRead($place, $records, $newest, $page);
-    }
-
-    private static function newer(?CarbonImmutable $current, ?CarbonImmutable $candidate): ?CarbonImmutable
-    {
-        if (blank($candidate)) {
-            return $current;
-        }
-
-        if (blank($current) || $candidate->gt($current)) {
-            return $candidate;
-        }
-
-        return $current;
     }
 
     /**
@@ -481,13 +469,13 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             }
 
             foreach ((array) data_get($response->json(), 'convos', []) as $convo) {
-                $lastAt = filled(data_get($convo, 'lastMessage.sentAt')) ? CarbonImmutable::parse((string) data_get($convo, 'lastMessage.sentAt')) : null;
+                $lastAt = NetworkTime::parse(data_get($convo, 'lastMessage.sentAt'));
 
                 if (count((array) data_get($convo, 'members', [])) !== 2 || ! $lastAt?->gt($stopAt)) {
                     continue;
                 }
 
-                $newest = $newest === null || $lastAt->gt($newest) ? $lastAt : $newest;
+                $newest = NetworkTime::later($newest, $lastAt);
                 $messages = [...$messages, ...$this->convoMessages($account, $service, (array) $convo, $stopAt)];
             }
 
@@ -559,7 +547,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             ),
             platformMessageId: "chat:{$convoId}:".data_get($message, 'id'),
             platformParentId: null,
-            direction: $isOutbound ? MessageDirection::Outbound : MessageDirection::Inbound,
+            direction: MessageDirection::sentByChannel($isOutbound),
             authorPlatformId: (string) data_get($message, 'sender.did'),
             authorName: $isOutbound ? ($account->display_name ?: $account->username) : $name,
             authorUsername: $isOutbound ? $account->username : $handle,
@@ -609,7 +597,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             subject: $this->subject($account, $rootUri, (string) data_get($item, 'record.reply.root.cid'), $subjects),
             platformMessageId: (string) data_get($item, 'uri'),
             platformParentId: $parentUri === $rootUri ? null : $parentUri,
-            direction: data_get($item, 'author.did') === $account->platform_user_id ? MessageDirection::Outbound : MessageDirection::Inbound,
+            direction: MessageDirection::of((string) data_get($item, 'author.did'), $account),
             authorPlatformId: data_get($item, 'author.did'),
             authorName: data_get($item, 'author.displayName') ?: $authorHandle,
             authorUsername: $authorHandle,
@@ -661,7 +649,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             text: data_get($root, 'record.text'),
             media: collect((array) data_get($root, 'embed.images', []))->map(fn (array $image): array => ['type' => 'image', 'url' => (string) data_get($image, 'thumb')])->all(),
             url: "{$webApp}/profile/{$account->username}/post/".basename($rootUri),
-            publishedAt: filled(data_get($root, 'indexedAt')) ? CarbonImmutable::parse((string) data_get($root, 'indexedAt')) : null,
+            publishedAt: NetworkTime::parse(data_get($root, 'indexedAt')),
             remoteId: basename($rootUri),
             meta: ['cid' => $rootCid],
         );

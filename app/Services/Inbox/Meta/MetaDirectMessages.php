@@ -27,6 +27,8 @@ use App\Models\SocialAccount;
 use App\Services\Inbox\Concerns\MetaGraphRequests;
 use App\Services\Inbox\PollBudget;
 use App\Services\Social\Meta\GraphError;
+use App\Support\Inbox\GraphPage;
+use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
@@ -88,12 +90,12 @@ class MetaDirectMessages
                 'after' => $after,
             ]);
             $listed = (array) data_get($body, 'data', []);
-            $fresh = collect($listed)->filter(fn (array $conversation): bool => self::time(data_get($conversation, 'updated_time'))?->gt($stopAt) ?? false);
+            $fresh = collect($listed)->filter(fn (array $conversation): bool => NetworkTime::parse(data_get($conversation, 'updated_time'))?->gt($stopAt) ?? false);
 
             foreach ($fresh as $conversation) {
                 $conversationId = (string) data_get($conversation, 'id');
-                $updated = self::time(data_get($conversation, 'updated_time'));
-                $readUpTo = self::time(data_get($seen, $conversationId));
+                $updated = NetworkTime::parse(data_get($conversation, 'updated_time'));
+                $readUpTo = NetworkTime::parse(data_get($seen, $conversationId));
 
                 if (in_array($conversationId, $done, true) || $updated->lte($readUpTo ?? $stopAt) || count((array) data_get($conversation, 'participants.data', [])) > 2) {
                     continue;
@@ -113,10 +115,10 @@ class MetaDirectMessages
 
                 $done = array_values(array_diff($done, $read['read']));
                 $seen[$conversationId] = $updated->toIso8601String();
-                $newest = $newest === null || $updated->gt($newest) ? $updated : $newest;
+                $newest = NetworkTime::later($newest, $updated);
             }
 
-            $after = $fresh->count() === count($listed) && filled(data_get($body, 'paging.next')) ? data_get($body, 'paging.cursors.after') : null;
+            $after = GraphPage::afterWhileFresh($body, $fresh->count());
             $done = [];
             $seen = [];
 
@@ -145,7 +147,7 @@ class MetaDirectMessages
 
         foreach ($listed as $message) {
             $messageId = (string) data_get($message, 'id');
-            $createdAt = self::time(data_get($message, 'created_time'));
+            $createdAt = NetworkTime::parse(data_get($message, 'created_time'));
 
             if (in_array($messageId, $done, true) || ($createdAt && ! $createdAt->gt($stopAt))) {
                 continue;
@@ -174,7 +176,7 @@ class MetaDirectMessages
                 $isOutbound,
                 data_get($detail, 'message'),
                 $parts,
-                self::time(data_get($detail, 'created_time')) ?? CarbonImmutable::now(),
+                NetworkTime::parse(data_get($detail, 'created_time')) ?? CarbonImmutable::now(),
                 false,
                 $participant,
                 $conversationId,
@@ -259,7 +261,7 @@ class MetaDirectMessages
             ),
             platformMessageId: $messageId,
             platformParentId: null,
-            direction: $isOutbound ? MessageDirection::Outbound : MessageDirection::Inbound,
+            direction: MessageDirection::sentByChannel($isOutbound),
             authorPlatformId: $isOutbound ? (string) $account->platform_user_id : $participantId,
             authorName: $isOutbound ? ($account->display_name ?: $account->username) : $name,
             authorUsername: $isOutbound ? $account->username : $username,
@@ -413,10 +415,5 @@ class MetaDirectMessages
         return $this->platform === Platform::Facebook
             ? FacebookPublishException::fromApiResponse($response)
             : InstagramPublishException::fromApiResponse($response);
-    }
-
-    private static function time(mixed $value): ?CarbonImmutable
-    {
-        return filled($value) ? CarbonImmutable::parse((string) $value) : null;
     }
 }

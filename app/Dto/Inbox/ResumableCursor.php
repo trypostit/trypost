@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Dto\Inbox;
 
+use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
 
 /**
@@ -31,9 +32,9 @@ final readonly class ResumableCursor
 
         if (is_array($decoded)) {
             return new self(
-                filled(data_get($decoded, 'watermark')) ? CarbonImmutable::parse((string) data_get($decoded, 'watermark')) : null,
+                NetworkTime::parse(data_get($decoded, 'watermark')),
                 transform(data_get($decoded, 'after'), fn (mixed $after): string => (string) $after),
-                filled(data_get($decoded, 'newest')) ? CarbonImmutable::parse((string) data_get($decoded, 'newest')) : null,
+                NetworkTime::parse(data_get($decoded, 'newest')),
                 array_values(array_map(strval(...), (array) data_get($decoded, 'done', []))),
                 array_map(strval(...), (array) data_get($decoded, 'seen', [])),
             );

@@ -30,6 +30,8 @@ use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Services\Inbox\InboxDrivers;
 use App\Services\Inbox\Meta\MetaDirectMessages;
 use App\Services\Inbox\PollBudget;
+use App\Support\Inbox\GraphPage;
+use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Client\Response;
@@ -117,7 +119,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
                     );
                 }
 
-                $after = filled(data_get($body, 'paging.next')) ? data_get($body, 'paging.cursors.after') : null;
+                $after = GraphPage::after($body);
 
                 if (blank($after)) {
                     break;
@@ -375,7 +377,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
 
             foreach ($fresh as $post) {
                 $taggedAt = self::time(data_get($post, 'tagged_time') ?? data_get($post, 'created_time'));
-                $newest = $newest === null || $taggedAt->gt($newest) ? $taggedAt : $newest;
+                $newest = NetworkTime::later($newest, $taggedAt);
                 $postId = (string) data_get($post, 'id');
 
                 if ($postId !== '' && ! $this->isOwnPost($account, $postId)) {
@@ -383,7 +385,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
                 }
             }
 
-            $after = $fresh->count() === count($listed) && filled(data_get($body, 'paging.next')) ? data_get($body, 'paging.cursors.after') : null;
+            $after = GraphPage::afterWhileFresh($body, $fresh->count());
 
             if (blank($after) || app(PollBudget::class)->exhausted()) {
                 break;
@@ -475,7 +477,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
             subject: $subject,
             platformMessageId: (string) data_get($comment, 'id'),
             platformParentId: filled($parentId) ? (string) $parentId : null,
-            direction: (string) $authorId === (string) $account->platform_user_id ? MessageDirection::Outbound : MessageDirection::Inbound,
+            direction: MessageDirection::of((string) $authorId, $account),
             authorPlatformId: filled($authorId) ? (string) $authorId : null,
             authorName: data_get($comment, 'from.name'),
             authorUsername: null,
@@ -532,12 +534,16 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         return data_get($item, 'from.picture.data.is_silhouette') === true ? null : data_get($item, 'from.picture.data.url');
     }
 
+    /**
+     * A Graph time, read from a decoded payload: a webhook sends Unix seconds,
+     * a read sends ISO 8601.
+     */
     private static function time(mixed $value): CarbonImmutable
     {
-        return match (true) {
-            is_numeric($value) => CarbonImmutable::createFromTimestamp((int) $value),
-            filled($value) => CarbonImmutable::parse((string) $value),
-            default => CarbonImmutable::now(),
-        };
+        if (is_numeric($value)) {
+            return CarbonImmutable::createFromTimestamp((int) $value);
+        }
+
+        return NetworkTime::parseOrNow($value);
     }
 }

@@ -28,6 +28,8 @@ use App\Services\Inbox\Contracts\ReceivesInboxWebhooks;
 use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Services\Inbox\PollBudget;
 use App\Services\Social\ThreadsPublisher;
+use App\Support\Inbox\GraphPage;
+use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
 
@@ -92,7 +94,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
                     );
                 }
 
-                $after = filled(data_get($body, 'paging.next')) ? data_get($body, 'paging.cursors.after') : null;
+                $after = GraphPage::after($body);
 
                 if (blank($after)) {
                     break;
@@ -193,15 +195,18 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
             $items = (array) data_get($body, 'data', []);
 
             foreach ($items as $media) {
-                $timestamp = filled(data_get($media, 'timestamp')) ? CarbonImmutable::parse((string) data_get($media, 'timestamp'))->getTimestamp() : null;
-                $newest = max($newest ?? 0, $timestamp ?? 0) ?: $newest;
+                $timestamp = NetworkTime::parse(data_get($media, 'timestamp'))?->getTimestamp();
+
+                if (filled($timestamp) && $timestamp > ($newest ?? 0)) {
+                    $newest = $timestamp;
+                }
 
                 if (filled(data_get($media, 'id')) && ! $this->isOnOwnPost($account, $media)) {
                     $messages[] = $this->toMentionMessage($account, $media);
                 }
             }
 
-            $after = $items !== [] && filled(data_get($body, 'paging.next')) ? data_get($body, 'paging.cursors.after') : null;
+            $after = GraphPage::afterWhileFresh($body, count($items));
 
             if (blank($after) || app(PollBudget::class)->exhausted()) {
                 break;
@@ -240,7 +245,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
     private function toMentionMessage(SocialAccount $account, array $media, ?IncomingSubject $subject = null, ?string $parentId = null): IncomingMessage
     {
         $username = data_get($media, 'username');
-        $timestamp = filled(data_get($media, 'timestamp')) ? CarbonImmutable::parse((string) data_get($media, 'timestamp')) : CarbonImmutable::now();
+        $timestamp = NetworkTime::parseOrNow(data_get($media, 'timestamp'));
         $thumbnail = data_get($media, 'thumbnail_url') ?: data_get($media, 'media_url');
         $own = filled($account->username) && $username === $account->username;
         $parentId ??= self::answersStoredMessage($account, $media) ? (string) data_get($media, 'replied_to.id') : null;
@@ -260,7 +265,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
             ),
             platformMessageId: (string) data_get($media, 'id'),
             platformParentId: filled($parentId) ? $parentId : null,
-            direction: $own ? MessageDirection::Outbound : MessageDirection::Inbound,
+            direction: MessageDirection::sentByChannel($own),
             authorPlatformId: null,
             authorName: $username,
             authorUsername: $username,
@@ -356,7 +361,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
             subject: $subject,
             platformMessageId: (string) data_get($reply, 'id'),
             platformParentId: filled($parentId) && $parentId !== $rootId ? $parentId : null,
-            direction: $own ? MessageDirection::Outbound : MessageDirection::Inbound,
+            direction: MessageDirection::sentByChannel($own),
             authorPlatformId: null,
             authorName: $username,
             authorUsername: $username,
@@ -364,7 +369,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
             body: data_get($reply, 'text'),
             media: [],
             platformUrl: data_get($reply, 'permalink'),
-            platformCreatedAt: filled($timestamp) ? CarbonImmutable::parse((string) $timestamp) : CarbonImmutable::now(),
+            platformCreatedAt: NetworkTime::parseOrNow($timestamp),
             hidden: self::hidden($reply),
         );
     }

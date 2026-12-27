@@ -21,6 +21,7 @@ use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Services\Inbox\PollBudget;
 use App\Services\Inbox\YouTubeQuota;
 use App\Services\Social\ConnectionVerifier;
+use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Collection;
@@ -114,7 +115,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
         return new SentReply(
             platformMessageId: $id,
             platformUrl: $this->commentUrl($videoId, $id),
-            platformCreatedAt: filled($publishedAt) ? CarbonImmutable::parse((string) $publishedAt) : CarbonImmutable::now(),
+            platformCreatedAt: NetworkTime::parseOrNow($publishedAt),
         );
     }
 
@@ -270,7 +271,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
             text: data_get($video, 'snippet.title'),
             media: filled($thumbnail) ? [['type' => 'image', 'url' => (string) $thumbnail]] : [],
             url: config('trypost.platforms.youtube.web')."/watch?v={$videoId}",
-            publishedAt: filled($publishedAt) ? CarbonImmutable::parse((string) $publishedAt) : null,
+            publishedAt: NetworkTime::parse($publishedAt),
             remoteId: $videoId,
         );
     }
@@ -290,7 +291,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
             subject: $subject,
             platformMessageId: $id,
             platformParentId: $parentId,
-            direction: $authorId === $account->platform_user_id ? MessageDirection::Outbound : MessageDirection::Inbound,
+            direction: MessageDirection::of((string) $authorId, $account),
             authorPlatformId: $authorId,
             authorName: $displayName ?: null,
             authorUsername: ltrim($displayName, '@') ?: null,
