@@ -379,3 +379,38 @@ test('a member who needs approval sees no saved replies page', function () {
     waitForCondition($page, "document.readyState === 'complete'");
     $page->assertMissing('@create-saved-reply-button')->assertMissing('@saved-replies-empty');
 });
+
+test('a saved reply the picker could not save says so and stays on the form', function () {
+    [$user] = savedRepliesCommentInbox();
+    connectAiTo($user);
+    $this->actingAs($user);
+    $store = json_encode(route('app.saved-replies.store', absolute: false));
+
+    $page = visit(route('app.inbox.index'));
+
+    waitForState($page, '@inbox-reply-saved-replies', inViewport());
+    $page->script(<<<JS
+        (() => {
+            const open = XMLHttpRequest.prototype.open;
+            XMLHttpRequest.prototype.open = function (method, url, ...rest) {
+                const refused = method.toUpperCase() === 'POST' && new URL(url, location.href).pathname === {$store};
+
+                return open.call(this, method, refused ? 'http://127.0.0.1:9/' : url, ...rest);
+            };
+        })()
+    JS);
+    $page->click('@inbox-reply-saved-replies');
+    waitForState($page, '@inbox-reply-saved-replies-empty-create', inViewport());
+    $page->click('@inbox-reply-saved-replies-empty-create');
+    waitForState($page, '@inbox-reply-saved-replies-form-name', inViewport());
+    $page->fill('@inbox-reply-saved-replies-form-name', 'Welcome');
+    $page->fill('@inbox-reply-saved-replies-form-content', 'Welcome, {first_name}!');
+    waitForState($page, '@submit-inbox-reply-saved-replies-form', '!element.disabled');
+    $page->click('@submit-inbox-reply-saved-replies-form');
+
+    waitForText($page, '[role="alert"]', __('saved_replies.save_failed'));
+    waitForState($page, '@inbox-reply-saved-replies-form-name', "element.value === 'Welcome'");
+    waitForState($page, '@submit-inbox-reply-saved-replies-form', '!element.disabled');
+    $page->assertMissing('[data-testid^="inbox-reply-saved-replies-item-"]')->assertNoJavaScriptErrors();
+    expect(WorkspaceSavedReply::query()->exists())->toBeFalse();
+});
