@@ -26,6 +26,24 @@ const views = computed(() => [
         href: inboxViewUrl('list', props.filters),
     },
 ]);
+
+const isCurrent = (key: InboxView): boolean => props.view === key;
+
+const ariaCurrent = (key: InboxView): 'page' | undefined => {
+    if (isCurrent(key)) {
+        return 'page';
+    }
+
+    return undefined;
+};
+
+const optionClass = (key: InboxView): string => {
+    if (isCurrent(key)) {
+        return 'bg-primary-selected text-primary-text';
+    }
+
+    return 'text-foreground hover:bg-accent';
+};
 </script>
 
 <template>
@@ -41,14 +59,10 @@ const views = computed(() => [
         <Link
             :href="option.href"
             :aria-label="$t(option.label)"
-            :aria-current="view === option.key ? 'page' : undefined"
+            :aria-current="ariaCurrent(option.key)"
             :data-testid="`inbox-view-${option.key}`"
             class="inline-flex h-6 items-center justify-center gap-1 rounded-md border border-transparent px-2 text-sm font-medium transition-control"
-            :class="
-                view === option.key
-                    ? 'bg-primary-selected text-primary-text'
-                    : 'text-foreground hover:bg-accent'
-            "
+            :class="optionClass(option.key)"
         >
             <component :is="option.icon" class="size-4" />
             <span class="hidden sm:inline" aria-hidden="true">{{ $t(option.label) }}</span>

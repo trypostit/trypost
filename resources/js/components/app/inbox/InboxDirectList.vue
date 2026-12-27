@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { InfiniteScroll } from '@inertiajs/vue3';
-import { useTemplateRef, watch } from 'vue';
+import { computed, useTemplateRef, watch } from 'vue';
 
 import InboxDirectCard from '@/components/app/inbox/InboxDirectCard.vue';
 import InboxNewActivityPill from '@/components/app/inbox/InboxNewActivityPill.vue';
@@ -23,6 +23,14 @@ const emit = defineEmits<{
 }>();
 
 const scroller = useTemplateRef<HTMLElement>('scroller');
+
+const showsPill = computed((): boolean => {
+    if (props.hasNew) {
+        return true;
+    }
+
+    return props.reordering;
+});
 
 const showNew = (): void => {
     emit('showNew');
@@ -52,7 +60,7 @@ const selectConversation = (conversation: InboxConversation): void => {
 
         <div ref="scroller" class="relative -me-4 min-h-0 flex-1 overflow-y-auto pe-4 pb-4">
             <InboxNewActivityPill
-                v-if="hasNew || reordering"
+                v-if="showsPill"
                 class="mb-2"
                 :label="$t('inbox.new_activity.messages')"
                 :loading="reordering"

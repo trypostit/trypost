@@ -7,9 +7,13 @@ const props = defineProps<{
     totalCount: number;
 }>();
 
-const everyCommentReplied = computed(
-    () => props.totalCount > 0 && props.repliedCount >= props.totalCount,
-);
+const everyCommentReplied = computed((): boolean => {
+    if (props.totalCount <= 0) {
+        return false;
+    }
+
+    return props.repliedCount >= props.totalCount;
+});
 </script>
 
 <template>

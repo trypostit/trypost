@@ -1,9 +1,10 @@
 <script setup lang="ts">
 import { IconArrowUp } from '@tabler/icons-vue';
+import { computed } from 'vue';
 
 import { Button } from '@/components/ui/button';
 
-withDefaults(
+const props = withDefaults(
     defineProps<{
         label: string;
         testId: string;
@@ -15,6 +16,14 @@ withDefaults(
 const emit = defineEmits<{
     show: [];
 }>();
+
+const ariaBusy = computed((): 'true' | undefined => {
+    if (props.loading) {
+        return 'true';
+    }
+
+    return undefined;
+});
 
 const showNew = (): void => {
     emit('show');
@@ -30,7 +39,7 @@ const showNew = (): void => {
             size="sm"
             class="pointer-events-auto rounded-full px-3 shadow-sm"
             :loading="loading"
-            :aria-busy="loading ? 'true' : undefined"
+            :aria-busy="ariaBusy"
             :data-testid="testId"
             @click="showNew"
         >

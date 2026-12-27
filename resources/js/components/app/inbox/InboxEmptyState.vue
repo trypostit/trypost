@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { IconMessages, IconPlus } from '@tabler/icons-vue';
+import { computed } from 'vue';
 
 import EmptyState from '@/components/app/EmptyState.vue';
 import InboxEmptyIllustration from '@/components/app/inbox/InboxEmptyIllustration.vue';
@@ -7,7 +8,7 @@ import { Button } from '@/components/ui/button';
 import { useConnectChannelDialog } from '@/composables/app/useConnectChannelDialog';
 import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 
-withDefaults(
+const props = withDefaults(
     defineProps<{
         filtered: boolean;
         mentions?: boolean;
@@ -19,6 +20,26 @@ withDefaults(
 const { canManageAccounts } = useWorkspaceAbilities();
 const { open: openConnectDialog } = useConnectChannelDialog();
 
+const filteredTitleKey = computed((): string => {
+    if (props.messages) {
+        return 'inbox.direct.filtered_title';
+    }
+
+    if (props.mentions) {
+        return 'inbox.mentions.filtered_title';
+    }
+
+    return 'inbox.empty.filtered_title';
+});
+
+const descriptionKey = computed((): string => {
+    if (canManageAccounts.value) {
+        return 'inbox.empty.description';
+    }
+
+    return 'inbox.empty.member_description';
+});
+
 const connectChannel = (): void => {
     openConnectDialog();
 };
@@ -28,24 +49,14 @@ const connectChannel = (): void => {
     <EmptyState
         v-if="filtered"
         :icon="IconMessages"
-        :title="
-            messages
-                ? $t('inbox.direct.filtered_title')
-                : mentions
-                  ? $t('inbox.mentions.filtered_title')
-                  : $t('inbox.empty.filtered_title')
-        "
+        :title="$t(filteredTitleKey)"
         :description="$t('inbox.empty.filtered_description')"
         data-testid="inbox-empty-filtered"
     />
     <EmptyState
         v-else
         :title="$t('inbox.empty.title')"
-        :description="
-            canManageAccounts
-                ? $t('inbox.empty.description')
-                : $t('inbox.empty.member_description')
-        "
+        :description="$t(descriptionKey)"
         data-testid="inbox-empty"
     >
         <template #illustration>
