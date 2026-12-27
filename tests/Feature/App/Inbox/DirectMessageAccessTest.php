@@ -2,12 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Console\Commands\Inbox\DispatchInboxSync;
 use App\Dto\Inbox\PollResult;
 use App\Dto\Inbox\SentReply;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\ReplyLengthUnit;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\InboxMessage;
+use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\InboxDrivers;
@@ -107,6 +109,21 @@ test('the dispatcher queues a DM sync only for channels with DM access', functio
     Queue::assertPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job) => $job->socialAccountId === $with->id && $job->kind === ConversationKind::DirectMessage);
     Queue::assertNotPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job) => $job->socialAccountId === $without->id && $job->kind === ConversationKind::DirectMessage);
     Queue::assertPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job) => $job->socialAccountId === $without->id && $job->kind === ConversationKind::Comment);
+});
+
+test('the dispatcher puts off a kind the channel has no access to while the others still sync', function () {
+    Queue::fake();
+    $this->freezeSecond();
+    $account = SocialAccount::factory()->bluesky()->create(['access_token' => inboxBlueskyJwt('com.atproto.appPass')]);
+
+    $this->artisan('inbox:dispatch-sync')->assertSuccessful();
+
+    expect(InboxSyncState::query()->where('social_account_id', $account->id)->where('kind', ConversationKind::DirectMessage)->sole()->next_sync_at->equalTo(now()->addHours(DispatchInboxSync::NO_ACCESS_RECHECK_HOURS)))->toBeTrue();
+    Queue::assertPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job) => $job->socialAccountId === $account->id && $job->kind === ConversationKind::Comment);
+
+    $this->artisan('inbox:dispatch-sync')->assertSuccessful();
+
+    Queue::assertNotPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job) => $job->socialAccountId === $account->id && $job->kind === ConversationKind::DirectMessage);
 });
 
 test('DMs poll on their own interval', function () {
