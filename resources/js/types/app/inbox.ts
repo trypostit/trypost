@@ -61,13 +61,39 @@ export const INBOX_STORY_CONTENT_TYPES: InboxDirectContentType[] = [
     InboxDirectContentType.StoryMention,
 ];
 
-export interface InboxDirectContent {
-    type: InboxDirectContentType;
-    url?: string;
-    title?: string;
+interface InboxContentThumbnail {
     thumbnail_url?: string;
     thumbnail_type?: MediaType;
 }
+
+export interface InboxSharedPostContent extends InboxContentThumbnail {
+    type: typeof InboxDirectContentType.SharedPost;
+    url: string;
+    title?: string;
+}
+
+export interface InboxStoryContent extends InboxContentThumbnail {
+    type:
+        | typeof InboxDirectContentType.StoryReply
+        | typeof InboxDirectContentType.StoryMention;
+    url?: string;
+}
+
+export interface InboxAttachmentContent {
+    type: typeof InboxDirectContentType.Attachment;
+    url?: string;
+    title?: string;
+}
+
+export interface InboxUnsupportedContent {
+    type: typeof InboxDirectContentType.Unsupported;
+}
+
+export type InboxDirectContent =
+    | InboxSharedPostContent
+    | InboxStoryContent
+    | InboxAttachmentContent
+    | InboxUnsupportedContent;
 
 export interface InboxConversationChannel {
     id: string;
@@ -77,11 +103,10 @@ export interface InboxConversationChannel {
     avatar_url: string | null;
 }
 
-export interface InboxMessage {
+interface InboxMessageBase {
     id: string;
     parent_id: string | null;
     root_id: string | null;
-    direction: InboxMessageDirection | null;
     origin: 'trypost' | 'network' | null;
     author: {
         name: string | null;
@@ -94,14 +119,11 @@ export interface InboxMessage {
     reactions?: string[];
     platform_url: string | null;
     platform_created_at: string | null;
-    delivery_status: InboxDeliveryStatus | null;
-    delivery_error: string | null;
     can_retry: boolean;
     accepts_replies: boolean;
     can_delete: boolean;
     review_reply_state: InboxReviewReplyState | null;
     rejection_reason: string | null;
-    sent_by: { id: string; name: string } | null;
     resolved_at: string | null;
     removed_at: string | null;
     hidden_at: string | null;
@@ -111,6 +133,22 @@ export interface InboxMessage {
     thread?: InboxMessage[];
     conversation?: InboxConversation;
 }
+
+export interface InboxInboundMessage extends InboxMessageBase {
+    direction: typeof InboxMessageDirection.Inbound;
+    delivery_status: null;
+    delivery_error: null;
+    sent_by: null;
+}
+
+export interface InboxOutboundMessage extends InboxMessageBase {
+    direction: typeof InboxMessageDirection.Outbound;
+    delivery_status: InboxDeliveryStatus | null;
+    delivery_error: string | null;
+    sent_by: { id: string; name: string } | null;
+}
+
+export type InboxMessage = InboxInboundMessage | InboxOutboundMessage;
 
 export interface InboxLinkedPost {
     id: string;
@@ -270,12 +308,7 @@ export type InboxScoreLevel =
     | 'conversing_consistently'
     | 'community_champion';
 
-export interface InboxCommentScore {
-    score: number | null;
-    level: InboxScoreLevel | null;
-    response_rate: number | null;
-    response_speed: number | null;
-    consistency: number | null;
+interface InboxScoreBasis {
     comments_count: number;
     answered_count: number;
     window_days: number;
@@ -283,6 +316,25 @@ export interface InboxCommentScore {
     ends_at: string;
     timezone: string;
 }
+
+/** Too few comments in the window to score: every measure is missing together. */
+export interface InboxUnscored extends InboxScoreBasis {
+    score: null;
+    level: null;
+    response_rate: null;
+    response_speed: null;
+    consistency: null;
+}
+
+export interface InboxScored extends InboxScoreBasis {
+    score: number;
+    level: InboxScoreLevel;
+    response_rate: number;
+    response_speed: number;
+    consistency: number;
+}
+
+export type InboxScore = InboxUnscored | InboxScored;
 
 export interface InboxMentionNetwork {
     platform: PlatformValue;
@@ -308,7 +360,7 @@ export interface InboxPageProps {
     messages: InboxScrollProp<InboxMessage> | null;
     answeredRecentlyCount: number | null;
     tabCounts: InboxTabCounts;
-    inboxScore?: InboxCommentScore;
+    inboxScore?: InboxScore;
     mentionNetworks: InboxMentionNetwork[];
     inboxChannels: InboxChannel[];
     filterChannels: InboxFilterChannel[];

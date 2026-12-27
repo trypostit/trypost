@@ -5,6 +5,7 @@ import {
     InboxDirectContentType,
     type InboxDirectContent,
     type InboxMessage,
+    type InboxStoryContent,
 } from '@/types/app/inbox';
 import { Platform, type PlatformValue } from '@/types/platform';
 
@@ -86,7 +87,7 @@ export const isOnlyLink = (body: string | null | undefined): boolean =>
 
 export const isStoryContent = (
     content: InboxDirectContent | null | undefined,
-): content is InboxDirectContent => {
+): content is InboxStoryContent => {
     if (!content) {
         return false;
     }

@@ -12,10 +12,10 @@ import { Progress } from '@/components/ui/progress';
 import date from '@/date';
 import dayjs from '@/dayjs';
 import { filled } from '@/lib/helpers';
-import type { InboxChannel, InboxCommentScore } from '@/types/app/inbox';
+import type { InboxChannel, InboxScore } from '@/types/app/inbox';
 
 const props = defineProps<{
-    score: InboxCommentScore;
+    score: InboxScore;
     channels: InboxChannel[];
     channelIds: string[];
 }>();

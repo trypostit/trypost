@@ -30,7 +30,9 @@ import { blank, filled } from '@/lib/helpers';
 import { isImage, isVideo } from '@/lib/mediaType';
 import {
     InboxDirectContentType,
-    type InboxDirectContent,
+    type InboxAttachmentContent,
+    type InboxSharedPostContent,
+    type InboxStoryContent,
     type InboxMediaItem,
     type InboxMessage,
 } from '@/types/app/inbox';
@@ -60,7 +62,7 @@ const media = computed(() => props.message.media ?? []);
 const content = computed(() => props.message.content ?? null);
 const unavailableKeys = computed(() => unavailableMessageKeys(props.platform));
 
-const sharedPost = computed((): InboxDirectContent | null => {
+const sharedPost = computed((): InboxSharedPostContent | null => {
     if (content.value?.type !== InboxDirectContentType.SharedPost) {
         return null;
     }
@@ -86,7 +88,7 @@ const isReel = computed((): boolean => {
 const isVideoThumbnail = computed(() =>
     isVideo({ type: sharedPost.value?.thumbnail_type }),
 );
-const story = computed((): InboxDirectContent | null => {
+const story = computed((): InboxStoryContent | null => {
     if (isStoryContent(content.value)) {
         return content.value;
     }
@@ -98,8 +100,8 @@ const storyUrl = computed(() => safeHref(story.value?.url));
 const isStoryReply = computed(
     () => story.value?.type === InboxDirectContentType.StoryReply,
 );
-const attachment = computed((): InboxDirectContent | null => {
-    if (content.value?.type === 'attachment') {
+const attachment = computed((): InboxAttachmentContent | null => {
+    if (content.value?.type === InboxDirectContentType.Attachment) {
         return content.value;
     }
 
@@ -243,8 +245,10 @@ const hasLightbox = computed(() => filled(lightboxItems.value));
 type Translate = (key: string, replacements?: Record<string, string>) => string;
 
 const attachmentLabel = (translate: Translate): string => {
-    if (filled(attachment.value?.title)) {
-        return attachment.value.title;
+    const title = attachment.value?.title;
+
+    if (filled(title)) {
+        return title;
     }
 
     return translate('inbox.direct.content.open_attachment');
