@@ -10,12 +10,15 @@ use App\Enums\Inbox\MessageDirection;
 use App\Jobs\Inbox\HandleMetaWebhook;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
 use App\Jobs\Inbox\SyncInboxAccount;
+use App\Models\AnalyticsPublication;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Inbox\Drivers\ThreadsInboxDriver;
+use App\Services\Inbox\PollBudget;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
@@ -263,4 +266,31 @@ test('a mention answering a stored message keeps it as parent on the webhook and
     expect(InboxMessage::query()->where('platform_message_id', 'm-reply')->sole()->parent_id)
         ->toBe(InboxMessage::query()->where('platform_message_id', '8901234')->value('id'))
         ->and(InboxConversation::query()->count())->toBe(1);
+});
+
+test('a mentions poll that spends its budget stops after the page it read and resumes from it', function () {
+    Http::fake(["{$this->graph}/78901/mentions*" => Http::sequence([
+        ['data' => [threadsMention('m1')], 'paging' => ['cursors' => ['after' => 'a1'], 'next' => "{$this->graph}/next"]],
+        ['data' => [threadsMention('m2')]],
+    ])]);
+    app()->instance(PollBudget::class, new PollBudget(CarbonImmutable::now()->subSecond()));
+    $driver = app(ThreadsInboxDriver::class);
+
+    $first = $driver->poll($this->account, ConversationKind::Mention, '1760000000', inboxDay(-30));
+    $second = $driver->poll($this->account, ConversationKind::Mention, $first->cursor, inboxDay(-30));
+
+    expect(collect($first->messages)->pluck('platformMessageId')->all())->toBe(['m1'])
+        ->and($first->partial)->toBeTrue()
+        ->and(collect($second->messages)->pluck('platformMessageId')->all())->toBe(['m2'])
+        ->and($second->partial)->toBeFalse();
+    Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'after') === 'a1');
+});
+
+test('a polled mention in a reply under a published post of the channel is left to comments', function () {
+    AnalyticsPublication::factory()->create(['social_account_id' => $this->account->id, 'workspace_id' => $this->account->workspace_id, 'remote_id' => 'own-root']);
+    Http::fake(["{$this->graph}/78901/mentions*" => Http::response(['data' => [threadsMention('m1', isReply: true, root: 'own-root'), threadsMention('m2', isReply: true, root: 'foreign-root')]])]);
+
+    $result = app(ThreadsInboxDriver::class)->poll($this->account, ConversationKind::Mention, '1760000000', inboxDay(-30));
+
+    expect(collect($result->messages)->pluck('platformMessageId')->all())->toBe(['m2']);
 });

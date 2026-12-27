@@ -212,3 +212,54 @@ test('subscribing needs no request', function () {
     expect($this->driver->subscribeWebhooks($this->account))->toBeTrue()
         ->and($this->driver->prefillsMention())->toBeTrue();
 });
+
+test('a busy post pages its conversation and stops at the page cap', function () {
+    $page = 0;
+    Http::fake([
+        "{$this->graph}/threads-user-1/threads*" => Http::response(['data' => [[
+            'id' => 'root-1', 'media_type' => 'TEXT_POST', 'text' => 'Our post', 'timestamp' => now()->subDays(2)->toIso8601String(),
+        ]]]),
+        "{$this->graph}/root-1/conversation*" => function () use (&$page) {
+            $page++;
+
+            return Http::response([
+                'data' => [['id' => "reply-{$page}", 'text' => 'Hi', 'username' => 'fan', 'timestamp' => now()->subMinutes($page)->toIso8601String(), 'replied_to' => ['id' => 'root-1'], 'root_post' => ['id' => 'root-1'], 'is_reply_owned_by_me' => false]],
+                'paging' => ['cursors' => ['after' => "after-{$page}"], 'next' => "https://graph.example/next-{$page}"],
+            ]);
+        },
+    ]);
+
+    $messages = $this->driver->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable())->messages;
+
+    expect($messages)->toHaveCount(10)
+        ->and($messages[9]->platformMessageId)->toBe('reply-10');
+    Http::assertSent(fn (Request $request): bool => str_starts_with($request->url(), "{$this->graph}/root-1/conversation") && data_get($request->data(), 'after') === 'after-9');
+    Http::assertNotSent(fn (Request $request): bool => data_get($request->data(), 'after') === 'after-10');
+});
+
+test('a webhook reply without its id is ignored', function () {
+    Http::preventStrayRequests();
+
+    expect($this->driver->webhookEvents($this->account, array_replace(threadsReplyValue(), ['id' => null]))->messages)->toBe([]);
+});
+
+test('a quota read without the data wrapper still refuses a reply once used up', function () {
+    Http::fake(["{$this->graph}/threads-user-1/threads_publishing_limit*" => Http::response(['reply_quota_usage' => 1000, 'reply_config' => ['quota_total' => 1000]])]);
+    $parent = UpsertInboxMessage::execute($this->account, threadsReply('reply-1'));
+
+    expect(fn () => $this->driver->reply($this->account, $parent, 'Thanks!'))->toThrow(ThreadsPublishException::class);
+    Http::assertNotSent(fn (Request $request): bool => $request->url() === "{$this->graph}/threads-user-1/threads");
+});
+
+test('a quota read without a total lets the reply go out', function () {
+    Http::fake([
+        "{$this->graph}/threads-user-1/threads_publishing_limit*" => Http::response(['data' => [['reply_quota_usage' => 5000]]]),
+        "{$this->graph}/threads-user-1/threads" => Http::response(['id' => 'container-1']),
+        "{$this->graph}/container-1*" => Http::response(['status' => 'FINISHED']),
+        "{$this->graph}/threads-user-1/threads_publish" => Http::response(['id' => 'reply-9']),
+        "{$this->graph}/reply-9*" => Http::response(['permalink' => 'https://www.threads.net/@brand/post/x']),
+    ]);
+    $parent = UpsertInboxMessage::execute($this->account, threadsReply('reply-1'));
+
+    expect($this->driver->reply($this->account, $parent, 'Thanks!')->platformMessageId)->toBe('reply-9');
+});
