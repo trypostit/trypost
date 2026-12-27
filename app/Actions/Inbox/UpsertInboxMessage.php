@@ -375,7 +375,8 @@ class UpsertInboxMessage
             return $conversation;
         }
 
-        $conversation->fill(InboxMediaSlots::keepStored($conversation, InboxMediaSlots::fromNetwork([...Arr::where([
+        $conversation = InboxConversation::query()->whereKey($conversation->id)->lockForUpdate()->firstOrFail();
+        $known = InboxMediaSlots::keepStored($conversation, InboxMediaSlots::fromNetwork([...Arr::where([
             ...self::subjectSnapshot($incoming),
             'post_id' => self::missing($conversation->post_id, fn (): ?string => LinkInboxConversationPost::forSubject($account, $incoming)),
             'rating' => $incoming->rating,
@@ -383,7 +384,9 @@ class UpsertInboxMessage
             'participant_username' => $subject->participantUsername,
             'participant_avatar_url' => $subject->participantAvatarUrl,
             'analytics_publication_id' => self::missing($conversation->analytics_publication_id, fn (): ?string => self::publicationId($account, $incoming)),
-        ], fn (mixed $value): bool => filled($value)), 'meta' => $conversation->meta ?? []])));
+        ], fn (mixed $value): bool => filled($value)), 'meta' => $conversation->meta ?? []]));
+        $released = InboxMediaSlots::releasedCopies($conversation, $known);
+        $conversation->fill($known);
 
         foreach (['subject_media', 'meta'] as $key) {
             if (self::sameJson($conversation->getOriginal($key), $conversation->getAttribute($key))) {
@@ -394,6 +397,8 @@ class UpsertInboxMessage
         if ($conversation->isDirty()) {
             $conversation->save();
         }
+
+        DeleteOwnedMedia::forRows($released, fn (Builder $query) => $query->whereMorphedTo('mediable', $conversation));
 
         return $conversation;
     }

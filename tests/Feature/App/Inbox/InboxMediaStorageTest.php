@@ -496,3 +496,49 @@ test('a re-read never deletes a copy another row owns', function () {
 
     expect(Media::query()->whereKey($other->id)->exists())->toBeTrue();
 });
+
+/** @param  list<array<string, string>>  $media */
+function inboxMentionWithSubjectMedia(array $media): IncomingMessage
+{
+    return new IncomingMessage(
+        kind: ConversationKind::Mention,
+        subject: new IncomingSubject('post-9', 'Look at this', $media, null, null, null),
+        platformMessageId: 'm1',
+        platformParentId: null,
+        direction: MessageDirection::Inbound,
+        authorPlatformId: 'fan-1',
+        authorName: 'Ana Fan',
+        authorUsername: 'ana.fan',
+        authorAvatarUrl: null,
+        body: 'Look @brand',
+        media: [],
+        platformUrl: null,
+        platformCreatedAt: inboxTime('10:00'),
+    );
+}
+
+test('a re-read of a mention whose post shows fewer media deletes the copy of the item gone and keeps the one still shown', function () {
+    Http::fake(['https://scontent.xx.fbcdn.net/*' => fn () => Http::response($this->png)]);
+    Queue::fake([StoreInboxMediaJob::class]);
+    $first = 'https://scontent.xx.fbcdn.net/v/first.jpg?oh=1';
+    $message = UpsertInboxMessage::execute($this->account, inboxMentionWithSubjectMedia([['type' => 'image', 'url' => $first], ['type' => 'image', 'url' => 'https://scontent.xx.fbcdn.net/v/second.jpg']]));
+    storeInboxMediaNow($message->conversation);
+    $kept = InboxMediaSlots::markerOf(InboxMediaSlots::source($message->conversation->fresh()), 'subject_media.0.path');
+
+    UpsertInboxMessage::execute($this->account, inboxMentionWithSubjectMedia([['type' => 'image', 'url' => str_replace('oh=1', 'oh=2', $first)]]));
+
+    expect(Media::query()->pluck('id')->all())->toBe([$kept])
+        ->and(Storage::allFiles())->toBe([data_get($message->conversation->fresh()->subject_media, '0.path')]);
+});
+
+test('a re-read of a mention whose post media changed deletes the copy it replaced', function () {
+    Http::fake(['https://scontent.xx.fbcdn.net/*' => Http::response($this->png)]);
+    Queue::fake([StoreInboxMediaJob::class]);
+    $message = UpsertInboxMessage::execute($this->account, inboxMentionWithSubjectMedia([['type' => 'image', 'url' => 'https://scontent.xx.fbcdn.net/v/first.jpg']]));
+    storeInboxMediaNow($message->conversation);
+
+    UpsertInboxMessage::execute($this->account, inboxMentionWithSubjectMedia([['type' => 'video', 'url' => 'https://scontent.xx.fbcdn.net/v/clip.mp4']]));
+
+    expect(Media::query()->count())->toBe(0)
+        ->and(Storage::allFiles())->toBe([]);
+});
