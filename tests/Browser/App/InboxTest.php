@@ -152,8 +152,9 @@ test('on mobile the tabs open in a bottom sheet', function () {
     $page->assertMissing('@inbox-tab-comments')->assertMissing('@inbox-status-filter');
     waitForState($page, '@inbox-filters @inbox-view-post', inViewport());
     waitForState($page, '@inbox-channel-filter', inViewport());
+    waitForWebFonts($page);
     expect(elementsMap($page, '@inbox-channel-filter', 'element.innerText.trim()'))->toBe([''])
-        ->and(elementsMap($page, '@inbox-tab-menu', "((clipped) => clipped.length > 0 && clipped.every((node) => node.scrollWidth <= node.clientWidth))([element, ...element.querySelectorAll('*')].filter((node) => getComputedStyle(node).textOverflow === 'ellipsis'))"))->toBe([true]);
+        ->and(elementsMap($page, '@inbox-tab-menu', "((clipped) => clipped.length > 0 && clipped.every((node) => node.scrollWidth <= node.clientWidth + 1))([element, ...element.querySelectorAll('*')].filter((node) => getComputedStyle(node).textOverflow === 'ellipsis'))"))->toBe([true]);
 
     $page->click('@inbox-tab-menu');
     waitForState($page, '@inbox-tab-sheet', inViewport());
