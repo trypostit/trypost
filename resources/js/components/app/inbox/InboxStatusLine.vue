@@ -33,7 +33,7 @@ const everyCommentAnswered = computed((): boolean => {
         </span>
         <TransSlots
             v-else
-            :message="$t('inbox.conversation.answered_of_total')"
+            :message="$tChoice('inbox.conversation.answered_of_total', totalCount)"
             class="truncate text-muted-foreground max-md:shrink-0"
         >
             <template #answered>

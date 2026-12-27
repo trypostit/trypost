@@ -75,7 +75,7 @@ return [
         'next' => '下一个帖子',
     ],
     'conversation' => [
-        'answered_of_total' => '已回复 :answered 条 / 共 :total 条评论',
+        'answered_of_total' => '{1} 1 条评论中已回复 :answered 条|[0,*] :total 条评论中已回复 :answered 条',
         'all_answered' => '{1} 你已回复此帖子的评论|[0,*] 你已回复此帖子的全部 :count 条评论',
         'includes_replies' => '包含通过 :network 发出的回复',
         'open_post' => '在 :network 上打开帖子',

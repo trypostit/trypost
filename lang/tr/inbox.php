@@ -75,7 +75,7 @@ return [
         'next' => 'Sonraki gönderi',
     ],
     'conversation' => [
-        'answered_of_total' => ':answered yanıtlandı / toplam :total yorum',
+        'answered_of_total' => '{1} 1 yorumdan :answered tanesi yanıtlandı|[0,*] :total yorumdan :answered tanesi yanıtlandı',
         'all_answered' => '{1} Bu gönderideki yorumu yanıtladın|[0,*] Bu gönderideki :count yorumun hepsini yanıtladın',
         'includes_replies' => ':network üzerinden yanıtlar dahil',
         'open_post' => ':network üzerinde gönderiyi aç',

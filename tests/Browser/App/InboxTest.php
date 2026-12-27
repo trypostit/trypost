@@ -1033,3 +1033,10 @@ test('the conversation and messages panes scroll at the edge of the page, like P
     waitForLayout($page, '@inbox-conversation-column', '@inbox-page', 'Math.abs(a.right - b.right) <= 1');
     $page->assertNoJavaScriptErrors();
 });
+
+test('the status line counts one comment in the singular', function () {
+    $page = visit(route('app.inbox.index'))->resize(1280, 800);
+
+    waitForText($page, '@inbox-status-line', '0 of 1 comment replied');
+    $page->assertNoJavaScriptErrors();
+});

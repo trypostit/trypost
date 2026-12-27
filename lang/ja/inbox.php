@@ -75,7 +75,7 @@ return [
         'next' => '次の投稿',
     ],
     'conversation' => [
-        'answered_of_total' => '返信済み :answered件 / コメント合計 :total件',
+        'answered_of_total' => '{1} コメント1件中 :answered件に返信済み|[0,*] コメント:total件中 :answered件に返信済み',
         'all_answered' => '{1} この投稿のコメントに返信しました|[0,*] この投稿のコメント:count件すべてに返信しました',
         'includes_replies' => ':networkでの返信を含みます',
         'open_post' => ':networkで投稿を開く',

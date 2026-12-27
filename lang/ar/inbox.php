@@ -75,7 +75,7 @@ return [
         'next' => 'المنشور التالي',
     ],
     'conversation' => [
-        'answered_of_total' => 'تم الرد: :answered / إجمالي التعليقات: :total',
+        'answered_of_total' => '{1} تم الرد: :answered من تعليق واحد|[0,*] تم الرد: :answered من :total تعليقات',
         'all_answered' => '{1} تم الرد على تعليق هذا المنشور|[0,*] تم الرد على كل تعليقات هذا المنشور (:count)',
         'includes_replies' => 'يشمل الردود عبر :network',
         'open_post' => 'فتح المنشور على :network',

@@ -75,7 +75,7 @@ return [
         'next' => '다음 게시물',
     ],
     'conversation' => [
-        'answered_of_total' => '답변 :answered개 / 전체 댓글 :total개',
+        'answered_of_total' => '{1} 댓글 1개 중 :answered개 답변|[0,*] 댓글 :total개 중 :answered개 답변',
         'all_answered' => '{1} 이 게시물의 댓글에 답변했습니다|[0,*] 이 게시물의 댓글 :count개에 모두 답변했습니다',
         'includes_replies' => ':network에서 단 답글 포함',
         'open_post' => ':network에서 게시물 열기',

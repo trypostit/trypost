@@ -75,7 +75,7 @@ return [
         'next' => 'Next post',
     ],
     'conversation' => [
-        'answered_of_total' => ':answered replied / :total total comments',
+        'answered_of_total' => '{1} :answered of 1 comment replied|[0,*] :answered of :total comments replied',
         'all_answered' => "{1} You've replied to the comment on this post|[0,*] You've replied to all :count comments for this post",
         'includes_replies' => 'Includes replies via :network',
         'open_post' => 'Open post on :network',

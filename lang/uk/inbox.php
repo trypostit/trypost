@@ -75,7 +75,7 @@ return [
         'next' => 'Наступний пост',
     ],
     'conversation' => [
-        'answered_of_total' => 'З відповіддю: :answered / усього коментарів: :total',
+        'answered_of_total' => '{1} З відповіддю: :answered з 1 коментаря|[0,*] З відповіддю: :answered з :total коментарів',
         'all_answered' => '{1} Коментар до цього поста вже має відповідь|[0,*] Усі коментарі до цього поста (:count) вже мають відповідь',
         'includes_replies' => 'Разом із відповідями через :network',
         'open_post' => 'Відкрити пост у :network',
