@@ -25,16 +25,6 @@ use Throwable;
 
 trait ChargesXInboxWrites
 {
-    private ?Closure $beforeSending = null;
-
-    public function beforeSending(Closure $markAttempted): static
-    {
-        $copy = clone $this;
-        $copy->beforeSending = $markAttempted;
-
-        return $copy;
-    }
-
     /**
      * Charges the write right before it goes out and settles it like a
      * publishing write: a refusal, or a request that never left, is refunded
@@ -42,6 +32,7 @@ trait ChargesXInboxWrites
      *
      * @param  Closure(): Response  $send
      * @param  Closure(Response): ?string  $sentId
+     * @param  Closure(): void  $markAttempted
      *
      * @throws InboxDisabledException
      * @throws InsufficientBalanceException
@@ -57,6 +48,7 @@ trait ChargesXInboxWrites
         string $idempotencyKey,
         Closure $send,
         Closure $sentId,
+        Closure $markAttempted,
     ): string {
         if (! $account->isInboxEnabled()) {
             throw new InboxDisabledException('The X inbox is disabled for this channel.');
@@ -72,7 +64,7 @@ trait ChargesXInboxWrites
         );
 
         try {
-            $this->markAttempted();
+            $markAttempted();
         } catch (Throwable $exception) {
             $this->settleInboxWrite($charge, ChargeOutcome::Failed);
 
@@ -116,15 +108,6 @@ trait ChargesXInboxWrites
         $this->settleInboxWrite($charge, ChargeOutcome::Succeeded, $id);
 
         return $id;
-    }
-
-    private function markAttempted(): void
-    {
-        if (blank($this->beforeSending)) {
-            return;
-        }
-
-        ($this->beforeSending)();
     }
 
     /**

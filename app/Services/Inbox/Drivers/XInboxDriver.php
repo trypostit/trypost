@@ -52,6 +52,7 @@ use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
+use LogicException;
 use Throwable;
 
 class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
@@ -125,11 +126,16 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
         return $this->firstPageOrStopped($cursor, fn (): InboxSyncRead => $this->pollMentions($account, $kinds, $cursor, $since));
     }
 
+    public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage
+    {
+        throw new LogicException('An X reply is paid, so it goes out through replyPaid().');
+    }
+
     /**
      * @throws ReplyNotAllowedException
      * @throws DeliveryUnconfirmedException
      */
-    public function reply(SocialAccount $account, InboxMessage $parent, string $text): SentMessage
+    public function replyPaid(SocialAccount $account, InboxMessage $parent, string $text, Closure $markAttempted): SentMessage
     {
         $hash = sha1($text);
 
@@ -141,6 +147,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
                 "x-inbox-reply:{$parent->id}:{$hash}",
                 fn (): Response => $this->post($account, '/tweets', ['text' => $text, 'reply' => ['in_reply_to_tweet_id' => $parent->platform_message_id]]),
                 fn (Response $response): ?string => XResponseIds::at($response, 'data.id'),
+                $markAttempted,
             );
         } catch (XPublishException $exception) {
             if ($exception->platformErrorCode === ProblemType::NotAuthorizedForResource->value) {
@@ -172,10 +179,15 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
         return false;
     }
 
+    public function sendDirectMessage(SocialAccount $account, InboxConversation $conversation, string $text): SentMessage
+    {
+        throw new LogicException('An X direct message is paid, so it goes out through sendDirectMessagePaid().');
+    }
+
     /**
      * @throws DeliveryUnconfirmedException
      */
-    public function sendDirectMessage(SocialAccount $account, InboxConversation $conversation, string $text): SentMessage
+    public function sendDirectMessagePaid(SocialAccount $account, InboxConversation $conversation, string $text, Closure $markAttempted): SentMessage
     {
         $participantId = $this->participantId($account, $conversation);
         $hash = sha1($text);
@@ -187,6 +199,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest
             "x-inbox-dm:{$conversation->id}:{$hash}",
             fn (): Response => $this->post($account, "/dm_conversations/with/{$participantId}/messages", ['text' => $text]),
             fn (Response $response): ?string => XResponseIds::at($response, 'data.dm_event_id'),
+            $markAttempted,
         );
 
         return new SentMessage(

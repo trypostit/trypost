@@ -797,3 +797,25 @@ test('a direct message to a conversation that names no other participant fails b
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertNothingSent();
 });
+
+test('an x reply sent without the attempted mark is refused before anything is charged or sent', function (): void {
+    Http::fake();
+
+    expect(fn () => app(XInboxDriver::class)->reply($this->account, $this->parent, 'Thanks!'))->toThrow(LogicException::class);
+
+    expect(walletCharges())->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertNothingSent();
+});
+
+test('an x direct message sent without the attempted mark is refused before anything is charged or sent', function (): void {
+    Http::fake();
+
+    expect(fn () => app(XInboxDriver::class)->sendDirectMessage($this->account, $this->directMessages, 'Hello'))->toThrow(LogicException::class);
+
+    expect(walletCharges())->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+    Http::assertNothingSent();
+});

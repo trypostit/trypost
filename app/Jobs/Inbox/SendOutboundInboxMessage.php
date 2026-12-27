@@ -31,6 +31,7 @@ use App\Services\Inbox\InboxDrivers;
 use App\Support\Inbox\DeliveryAttempt;
 use App\Support\Inbox\PlatformIdHash;
 use App\Support\Inbox\RedactedError;
+use Closure;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -114,7 +115,7 @@ class SendOutboundInboxMessage implements ShouldQueue
         $markAttempted = fn () => $message->forceFill(['delivery_attempted_at' => now()])->save();
 
         if ($driver instanceof PaysPerRequest) {
-            return $this->send($driver->beforeSending($markAttempted), $message);
+            return $this->sendPaid($driver, $message, $markAttempted);
         }
 
         $attempt->watch($markAttempted, $message->id);
@@ -129,8 +130,24 @@ class SendOutboundInboxMessage implements ShouldQueue
     private function send(InboxDriver $driver, InboxMessage $message): SentMessage
     {
         return match ($this->kind) {
-            OutboundMessageKind::Reply => $this->sendReply($driver, $message),
+            OutboundMessageKind::Reply => $driver->reply($message->socialAccount, $this->replyParent($message), $message->body),
             OutboundMessageKind::DirectMessage => $this->sendDirectMessage($driver, $message),
+        };
+    }
+
+    /**
+     * @param  Closure(): void  $markAttempted
+     */
+    private function sendPaid(InboxDriver&PaysPerRequest $driver, InboxMessage $message, Closure $markAttempted): SentMessage
+    {
+        return match ($this->kind) {
+            OutboundMessageKind::Reply => $driver->replyPaid($message->socialAccount, $this->replyParent($message), $message->body, $markAttempted),
+            OutboundMessageKind::DirectMessage => $driver->sendDirectMessagePaid(
+                $message->socialAccount,
+                $message->conversation,
+                $this->directMessageDriver($driver, $message)->directMessageText($message->conversation, $message->body),
+                $markAttempted,
+            ),
         };
     }
 
@@ -183,6 +200,13 @@ class SendOutboundInboxMessage implements ShouldQueue
 
     private function sendDirectMessage(InboxDriver $driver, InboxMessage $message): SentMessage
     {
+        $directMessages = $this->directMessageDriver($driver, $message);
+
+        return $directMessages->sendDirectMessage($message->socialAccount, $message->conversation, $directMessages->directMessageText($message->conversation, $message->body));
+    }
+
+    private function directMessageDriver(InboxDriver $driver, InboxMessage $message): DirectMessageDriver
+    {
         $account = $message->socialAccount;
 
         if (! $driver instanceof DirectMessageDriver
@@ -193,16 +217,16 @@ class SendOutboundInboxMessage implements ShouldQueue
 
         SendInboxDirectMessage::assertWindowOpen($message->conversation);
 
-        return $driver->sendDirectMessage($message->socialAccount, $message->conversation, $driver->directMessageText($message->conversation, $message->body));
+        return $driver;
     }
 
-    private function sendReply(InboxDriver $driver, InboxMessage $message): SentMessage
+    private function replyParent(InboxMessage $message): InboxMessage
     {
         if (! $message->parent) {
             throw new PlatformUnavailableException('The message this reply answers is gone.');
         }
 
-        return $driver->reply($message->socialAccount, $message->parent, $message->body);
+        return $message->parent;
     }
 
     private function storeSentMessage(InboxMessage $message, SentMessage $sent): InboxMessage
