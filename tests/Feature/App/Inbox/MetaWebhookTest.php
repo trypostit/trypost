@@ -18,7 +18,9 @@ use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\FacebookInboxDriver;
 use App\Services\Inbox\Drivers\InstagramLoginInboxDriver;
 use App\Support\Inbox\PlatformIdHash;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Client\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
@@ -513,7 +515,10 @@ test('a threads delete of a reply still waiting for its post drops it and keeps 
     HandleMetaWebhook::dispatchSync(metaPayload('threads-reply'));
 
     expect(InboxMessage::query()->sole()->removed_at)->not->toBeNull();
-});
+})->with([
+    'a deadlock' => ['Deadlock found when trying to get lock'],
+    'a lost connection' => ['SQLSTATE[08006]: server closed the connection unexpectedly'],
+]);
 
 test('a threads delivery without a time is observed when it arrives', function () {
     $this->freezeSecond();
@@ -542,3 +547,28 @@ test('a messaging entry for an object that is neither a page nor instagram reach
 
     expect(InboxMessage::query()->count())->toBe(0);
 });
+
+test('a removal the database fails to store is left to the job retries instead of being lost', function (string $error) {
+    facebookInboxPage();
+    fakeFacebookPost($this->graph);
+    HandleMetaWebhook::dispatchSync(metaPayload('facebook-feed-comment'));
+    $removal = metaPayload('facebook-feed-comment', ['entry' => [['changes' => [['value' => ['verb' => 'remove']]]]]]);
+    $failed = false;
+    DB::beforeExecuting(function (string $query, array $bindings) use (&$failed, $error): void {
+        if (! $failed && str_contains($query, 'removed_at') && str_starts_with(strtolower($query), 'update')) {
+            $failed = true;
+
+            throw new QueryException('pgsql', $query, $bindings, new PDOException($error));
+        }
+    });
+
+    expect(fn () => (new HandleMetaWebhook($removal))->handle())->toThrow(PDOException::class)
+        ->and(InboxMessage::query()->sole()->removed_at)->toBeNull();
+
+    (new HandleMetaWebhook($removal))->handle();
+
+    expect(InboxMessage::query()->sole()->removed_at)->not->toBeNull();
+})->with([
+    'a deadlock' => ['Deadlock found when trying to get lock'],
+    'a lost connection' => ['SQLSTATE[08006]: server closed the connection unexpectedly'],
+]);

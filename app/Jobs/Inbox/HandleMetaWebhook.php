@@ -33,9 +33,12 @@ use Carbon\CarbonImmutable;
 use Closure;
 use Illuminate\Bus\Queueable;
 use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Database\DeadlockException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Bus\Dispatchable;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Support\Arr;
 use Throwable;
@@ -339,7 +342,7 @@ class HandleMetaWebhook implements ShouldQueue
             try {
                 $this->store($route['account'], $route['events']);
                 $stored++;
-            } catch (PlatformUnavailableException $exception) {
+            } catch (PlatformUnavailableException|QueryException|DeadlockException|ConnectionException $exception) {
                 $outage = $exception;
                 $unavailable[] = $route['account']->id;
             }
@@ -361,6 +364,9 @@ class HandleMetaWebhook implements ShouldQueue
      * delivery (Meta keeps no order and retries for 36 hours) never
      * overwrites a newer state. A delivery that brings messages marks their
      * kinds as receiving webhooks, which slows their polls to reconciliation.
+     * Meta never sends a delivery it got a 200 for again and polls never see
+     * a removal, so a failure that may pass (the network, the database) is
+     * left to the job's retries; the writes are idempotent.
      *
      * @param  list<array{read: Closure(SocialAccount): InboxWebhookEvents, at: CarbonImmutable}>  $events
      */
@@ -393,7 +399,7 @@ class HandleMetaWebhook implements ShouldQueue
             HideInboxMessages::execute($account, $shown, false);
         } catch (TokenExpiredException $exception) {
             $account->markAsTokenExpired($exception->getMessage());
-        } catch (PlatformUnavailableException $exception) {
+        } catch (PlatformUnavailableException|QueryException|DeadlockException|ConnectionException $exception) {
             throw $exception;
         } catch (Throwable $exception) {
             RedactedError::report($exception);
