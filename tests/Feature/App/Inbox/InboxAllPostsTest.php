@@ -48,7 +48,7 @@ test('all posts lists the published posts without comments next to the commented
     $quiet = collect(ListInboxConversations::paginate($this->workspace, InboxFilters::fromArray(['posts' => 'all']))->items())->last();
 
     expect($quiet->exists)->toBeFalse()
-        ->and($quiet->subject()['text'])->toBe('Quiet launch')
+        ->and($quiet->subject()->text)->toBe('Quiet launch')
         ->and($quiet->open_count)->toBe(0)
         ->and($quiet->inbound_count)->toBe(0)
         ->and($quiet->social_account_id)->toBe($this->account->id);

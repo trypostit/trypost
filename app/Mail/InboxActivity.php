@@ -147,8 +147,8 @@ class InboxActivity extends Mailable implements ShouldQueue
             'previewText' => __('mail.inbox_activity.subtitle'),
             'isReview' => false,
             'reviewerName' => null,
-            'excerpt' => PostExcerpt::from($subject['text'], self::EXCERPT_LENGTH),
-            'time' => $this->recipientTime($subject['published_at']),
+            'excerpt' => PostExcerpt::from($subject->text, self::EXCERPT_LENGTH),
+            'time' => $this->recipientTime($subject->publishedAt),
         ];
     }
 

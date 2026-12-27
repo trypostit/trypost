@@ -203,7 +203,7 @@ test('a facebook comment lands in the page inbox', function () {
         ->and($message->platform_message_id)->toBe('post-1_c1')
         ->and($message->conversation->open_count)->toBe(1)
         ->and($message->conversation->post_id)->not->toBeNull()
-        ->and($message->conversation->subject()['text'])->toBe('Our news');
+        ->and($message->conversation->subject()->text)->toBe('Our news');
 });
 
 test('a delivery fans out to every workspace that connected the page', function () {

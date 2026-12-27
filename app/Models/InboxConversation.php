@@ -4,21 +4,18 @@ declare(strict_types=1);
 
 namespace App\Models;
 
-use App\Dto\MediaItem;
+use App\Dto\Inbox\InboxSubject;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
-use App\Enums\Media\Type as MediaType;
 use App\Enums\SocialAccount\Platform;
 use App\Enums\SocialAccount\Status;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\InboxDrivers;
-use App\Services\Social\ContentSanitizer;
 use App\Support\Inbox\HoldsInboxMedia;
 use App\Support\Inbox\InboxMediaSlots;
 use App\Support\Inbox\PlatformIdHash;
 use Carbon\CarbonImmutable;
-use Carbon\CarbonInterface;
 use Closure;
 use Database\Factories\InboxConversationFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -164,32 +161,16 @@ class InboxConversation extends Model implements HoldsInboxMedia
      * What the conversation is about. A comment conversation reads its post
      * (eager load `post` with content, media, platform_url and published_at);
      * a mention keeps the third-party post it was read with.
-     *
-     * @return array{text: ?string, media: list<array<string, mixed>>, url: ?string, published_at: ?CarbonInterface}
      */
-    public function subject(): array
+    public function subject(): InboxSubject
     {
         $post = $this->subjectPost();
 
         if (filled($post)) {
-            return [
-                'text' => app(ContentSanitizer::class)->plainText((string) $post->content),
-                'media' => $post->media_items
-                    ->filter(fn (MediaItem $item): bool => $item->isImage())
-                    ->map(fn (MediaItem $item): array => ['type' => MediaType::Image->value, 'path' => $item->path])
-                    ->values()
-                    ->all(),
-                'url' => $post->platform_url,
-                'published_at' => $post->published_at,
-            ];
+            return InboxSubject::fromPost($post);
         }
 
-        return [
-            'text' => $this->subject_text,
-            'media' => collect($this->subject_media)->values()->all(),
-            'url' => $this->subject_url,
-            'published_at' => $this->subject_published_at,
-        ];
+        return InboxSubject::fromConversation($this);
     }
 
     private function subjectPost(): ?Post
