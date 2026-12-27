@@ -29,7 +29,7 @@ export const INBOX_RELOAD_KEYS: InboxReloadProp[] = [
     'inboxCounts',
     'inboxChannels',
     'answeredRecentlyCount',
-    'tabCounts',
+    'visibleTabs',
     'hasConversations',
     'inboxScore',
 ];
@@ -72,7 +72,7 @@ const OPEN_CONVERSATION_KEYS: InboxReloadProp[] = [
 export const INBOX_COUNT_KEYS: InboxReloadProp[] = [
     'inboxCounts',
     'inboxChannels',
-    'tabCounts',
+    'visibleTabs',
     'answeredRecentlyCount',
     'hasConversations',
 ];

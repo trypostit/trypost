@@ -68,7 +68,7 @@ test('a channel inbox shows only the tabs its channel has', function () {
     InboxConversation::factory()->create(['workspace_id' => $this->workspace->id, 'social_account_id' => $youtube->id, 'kind' => ConversationKind::Comment]);
 
     $this->actingAs($this->user)->get(route('app.channels.inbox', $youtube))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('tabCounts.mentions', null)->where('tabCounts.messages', null));
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('visibleTabs', [['tab' => 'comments', 'count' => 0]]));
 });
 
 test('a channel inbox keeps the messages tab of a channel that has not granted it, so it can ask for the permission', function () {
@@ -76,7 +76,7 @@ test('a channel inbox keeps the messages tab of a channel that has not granted i
 
     $this->actingAs($this->user)->get(route('app.channels.inbox', $x))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->whereNot('tabCounts.messages', null)
+            ->where('visibleTabs', fn ($tabs): bool => $tabs->pluck('tab')->contains('messages'))
             ->where('inboxChannels.0.supports_direct_messages', true)
             ->where('inboxChannels.0.has_direct_message_access', false));
 });
@@ -103,8 +103,7 @@ test('an x channel whose inbox switch is off opens its inbox page with nothing s
             ->where('inboxChannels.0.id', $channel->id)
             ->where('inboxChannels.0.kinds', [])
             ->where('inboxChannels.0.sync_states', [])
-            ->where('tabCounts.mentions', null)
-            ->where('tabCounts.messages', null)
+            ->where('visibleTabs', [['tab' => 'comments', 'count' => 0]])
             ->has('messages.data', 0));
 
     $channel->forceFill(['x_inbox_enabled_at' => now()])->save();
@@ -112,8 +111,7 @@ test('an x channel whose inbox switch is off opens its inbox page with nothing s
     $this->actingAs($this->user)->get(route('app.channels.inbox.list', $channel))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('inboxChannels.0.kinds', ['comment', 'mention', 'direct_message'])
-            ->where('tabCounts.mentions', 0)
-            ->where('tabCounts.messages', 0));
+            ->where('visibleTabs', [['tab' => 'comments', 'count' => 0], ['tab' => 'mentions', 'count' => 0], ['tab' => 'messages', 'count' => 0]]));
 });
 
 test('a channel inbox never opens a conversation or post of another channel', function (string $query) {

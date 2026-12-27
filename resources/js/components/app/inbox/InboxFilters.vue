@@ -32,14 +32,14 @@ import type {
     InboxSort,
     InboxStatusFilter,
     InboxTab,
-    InboxTabCounts,
+    InboxVisibleTab,
 } from '@/types/app/inbox';
 
 const props = defineProps<{
     filters: InboxFilters;
     channels: InboxChannel[];
     filterChannels: InboxFilterChannel[];
-    counts: InboxTabCounts;
+    tabs: InboxVisibleTab[];
     showsTabsOnly?: boolean;
 }>();
 
@@ -56,27 +56,6 @@ const STATUSES: InboxStatusFilter[] = [
 const SORTS: InboxSort[] = ['unanswered_first', 'newest', 'oldest'];
 const RANGES: InboxDateRange[] = ['7d', '30d', '6m', '12m'];
 
-interface TabItem {
-    tab: InboxTab;
-    count: number;
-}
-
-const tabs = computed((): TabItem[] => {
-    const items: TabItem[] = [
-        { tab: 'comments', count: props.counts.comments },
-    ];
-
-    if (filled(props.counts.mentions)) {
-        items.push({ tab: 'mentions', count: props.counts.mentions });
-    }
-
-    if (filled(props.counts.messages)) {
-        items.push({ tab: 'messages', count: props.counts.messages });
-    }
-
-    return items;
-});
-
 const STATUS_LABEL_KEYS: Record<InboxTab, string> = {
     comments: 'inbox.filters.status_label',
     mentions: 'inbox.filters.status_label_mentions',
@@ -89,11 +68,15 @@ const TAB_COUNT_KEYS: Record<InboxTab, string> = {
     messages: 'inbox.direct.open_count',
 };
 
-const activeTab = computed(
-    () =>
-        tabs.value.find((item) => item.tab === props.filters.tab) ??
-        tabs.value[0],
-);
+const activeTab = computed((): InboxVisibleTab => {
+    const openTab = props.tabs.find((item) => item.tab === props.filters.tab);
+
+    if (openTab) {
+        return openTab;
+    }
+
+    return props.tabs[0];
+});
 
 interface UnavailableReason {
     key: string;
@@ -265,10 +248,10 @@ const selectTab = (tab: InboxTab): void => {
 
 const isTabSheetOpen = ref<boolean>(false);
 
-const isActiveTab = (item: TabItem): boolean =>
+const isActiveTab = (item: InboxVisibleTab): boolean =>
     item.tab === activeTab.value.tab;
 
-const tabAriaCurrent = (item: TabItem): 'page' | undefined => {
+const tabAriaCurrent = (item: InboxVisibleTab): 'page' | undefined => {
     if (isActiveTab(item)) {
         return 'page';
     }
@@ -276,7 +259,7 @@ const tabAriaCurrent = (item: TabItem): 'page' | undefined => {
     return undefined;
 };
 
-const tabClass = (item: TabItem): string => {
+const tabClass = (item: InboxVisibleTab): string => {
     if (isActiveTab(item)) {
         return 'text-foreground';
     }
@@ -284,7 +267,7 @@ const tabClass = (item: TabItem): string => {
     return 'text-muted-foreground hover:text-foreground';
 };
 
-const tabCountTestId = (item: TabItem): string => {
+const tabCountTestId = (item: InboxVisibleTab): string => {
     if (item.tab === 'comments') {
         return 'inbox-comments-count';
     }

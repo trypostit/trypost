@@ -76,7 +76,7 @@ test('the Messages tab and DM channel fields appear while the inbox is on', func
     $this->actingAs($this->owner)
         ->get(route('app.inbox.index'))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('tabCounts.messages', 1)
+            ->where('visibleTabs', fn ($tabs): bool => $tabs->contains(['tab' => 'messages', 'count' => 1]))
             ->where('inboxChannels.0.supports_direct_messages', true)
             ->where('inboxChannels.0.max_message_length', 1000)
             ->where('inboxChannels.0.message_length_unit', 'bytes'));

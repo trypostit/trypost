@@ -355,10 +355,10 @@ export interface InboxFilters {
     posts: InboxPostsFilter;
 }
 
-export interface InboxTabCounts {
-    comments: number;
-    mentions: number | null;
-    messages: number | null;
+/** A tab the inbox shows, with its open count; a tab the channels in view cannot have is left out. */
+export interface InboxVisibleTab {
+    tab: InboxTab;
+    count: number;
 }
 
 export const INBOX_SCORE_LEVELS = [
@@ -422,7 +422,7 @@ export interface InboxPageProps {
     isConversationOpened: boolean;
     messages: InboxScrollProp<InboxMessage> | null;
     answeredRecentlyCount: number | null;
-    tabCounts: InboxTabCounts;
+    visibleTabs: InboxVisibleTab[];
     inboxScore?: InboxScore;
     mentionNetworks: InboxMentionNetwork[];
     inboxChannels: InboxChannel[];

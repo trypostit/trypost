@@ -86,7 +86,7 @@ class BuildInboxPageProps
             'liveConversation' => Inertia::optional(fn (): ?array => self::liveConversationProp($workspace, $filters, $view, $liveConversation)),
             'liveMessages' => Inertia::optional(fn (): array => self::liveMessagesProp($workspace, $filters, $view, $liveConversation)),
             'answeredRecentlyCount' => self::answeredRecentlyCountProp($workspace, $filters, $view),
-            'tabCounts' => fn (): array => self::tabCounts($workspace, $filters),
+            'visibleTabs' => fn (): array => self::visibleTabs($workspace, $filters),
             'inboxScore' => Inertia::defer(fn (): array => InboxScoreResource::make(CalculateInboxScore::cached($workspace, $user, $filters->channels))->resolve()),
             'mentionNetworks' => fn (): array => self::mentionNetworks(),
             'inboxChannels' => fn (): array => self::channels($workspace, $filters->tab, $filters->range, $filters->channels->ownPageChannelId),
@@ -295,15 +295,19 @@ class BuildInboxPageProps
     }
 
     /**
-     * @return array{comments: int, mentions: ?int, messages: ?int}
+     * @return list<array{tab: string, count: int}>
      */
-    private static function tabCounts(Workspace $workspace, InboxFilters $filters): array
+    private static function visibleTabs(Workspace $workspace, InboxFilters $filters): array
     {
-        return [
-            'comments' => self::openCount($workspace, InboxTab::Comments, $filters),
-            'mentions' => self::mentionsCount($workspace, $filters),
-            'messages' => self::directMessagesCount($workspace, $filters),
-        ];
+        return collect([
+            InboxTab::Comments->value => self::openCount($workspace, InboxTab::Comments, $filters),
+            InboxTab::Mentions->value => self::mentionsCount($workspace, $filters),
+            InboxTab::Messages->value => self::directMessagesCount($workspace, $filters),
+        ])
+            ->filter(fn (?int $count): bool => filled($count))
+            ->map(fn (int $count, string $tab): array => ['tab' => $tab, 'count' => $count])
+            ->values()
+            ->all();
     }
 
     private static function openCount(Workspace $workspace, InboxTab $tab, InboxFilters $filters): int

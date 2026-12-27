@@ -639,11 +639,15 @@ const showsFilteredListEmpty = computed((): boolean => {
 });
 
 const feedOpenCount = computed((): number => {
-    if (isMentionsTab.value) {
-        return props.tabCounts.mentions ?? 0;
+    const visibleTab = props.visibleTabs.find(
+        ({ tab }) => tab === props.filters.tab,
+    );
+
+    if (!visibleTab) {
+        return 0;
     }
 
-    return props.tabCounts.comments;
+    return visibleTab.count;
 });
 
 const feedMode = computed((): InboxFeedMode => {
@@ -734,7 +738,7 @@ const selectNextConversation = (): void => {
                 :filters="filters"
                 :channels="inboxChannels"
                 :filter-channels="filterChannels"
-                :counts="tabCounts"
+                :tabs="visibleTabs"
                 :shows-tabs-only="showsMentionsAvailability"
                 @change="changeFilters"
             >

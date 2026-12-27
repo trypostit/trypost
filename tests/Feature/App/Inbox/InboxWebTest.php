@@ -434,8 +434,7 @@ test('the mentions tab renders the feed with its own count', function () {
             ->component('app/inbox/Index', false)
             ->where('view', 'list')
             ->where('filters.tab', 'mentions')
-            ->where('tabCounts.comments', 1)
-            ->where('tabCounts.mentions', 1)
+            ->where('visibleTabs', [['tab' => 'comments', 'count' => 1], ['tab' => 'mentions', 'count' => 1], ['tab' => 'messages', 'count' => 0]])
             ->where('answeredRecentlyCount', null)
             ->where('hasConversations', true)
             ->where('inboxChannels.0.open_count', 1)
@@ -620,7 +619,7 @@ test('filtering by two channels keeps only their conversations, messages and cou
         ->assertOk()
         ->assertInertia(fn ($page) => $page->where('filters.channels', $channels)
             ->has('conversations.data', 2)
-            ->where('tabCounts.comments', 2));
+            ->where('visibleTabs.0', ['tab' => 'comments', 'count' => 2]));
 
     $this->actingAs($this->user)->get(route('app.inbox.list.index', ['channels' => $channels]))
         ->assertOk()

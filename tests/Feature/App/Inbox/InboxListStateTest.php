@@ -83,7 +83,7 @@ test('the inbox page counts follow the date range while the sidebar badge counts
     $this->actingAs($this->user)
         ->get(route('app.inbox.list.index', ['range' => InboxDateRange::Last7Days->value]))
         ->assertInertia(fn (AssertableInertia $page) => $page
-            ->where('tabCounts.comments', 1)
+            ->where('visibleTabs.0', ['tab' => 'comments', 'count' => 1])
             ->where('inboxChannels.0.open_count', 1));
 });
 
