@@ -11,6 +11,7 @@ use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use App\Models\User;
+use App\Support\Inbox\DirectMessageReplyWindow;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
@@ -22,7 +23,7 @@ class SendInboxDirectMessage
     {
         $text = Str::trim($text);
         $account = $conversation->socialAccount;
-        $driver = $conversation->directMessageDriver();
+        $driver = DirectMessageReplyWindow::of($conversation)->driver();
 
         if (! $driver) {
             throw ValidationException::withMessages(['conversation' => __('inbox.errors.not_direct_message')]);
@@ -56,7 +57,7 @@ class SendInboxDirectMessage
      */
     public static function assertWindowOpen(InboxConversation $conversation): void
     {
-        if ($conversation->isReplyWindowOpen()) {
+        if (DirectMessageReplyWindow::of($conversation)->isOpen()) {
             return;
         }
 
@@ -78,7 +79,7 @@ class SendInboxDirectMessage
 
     private static function windowHours(InboxConversation $conversation): int
     {
-        $endsAt = $conversation->liveReplyWindowEndsAt();
+        $endsAt = DirectMessageReplyWindow::of($conversation)->endsAt();
 
         if (blank($endsAt) || blank($conversation->last_inbound_at)) {
             return self::DEFAULT_WINDOW_HOURS;

@@ -689,6 +689,19 @@ class SocialAccount extends Model
         };
     }
 
+    public function acceptsDirectMessages(): bool
+    {
+        if ($this->status !== Status::Connected) {
+            return false;
+        }
+
+        if (! $this->platform->isInboxKindEnabled(ConversationKind::DirectMessage)) {
+            return false;
+        }
+
+        return $this->hasInboxAccessFor(ConversationKind::DirectMessage);
+    }
+
     public function hasInboxMentionAccess(): bool
     {
         return $this->hasInboxCommentAccess()

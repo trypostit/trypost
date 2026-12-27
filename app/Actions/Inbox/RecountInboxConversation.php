@@ -7,6 +7,7 @@ namespace App\Actions\Inbox;
 use App\Enums\Inbox\MessageDirection;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
+use App\Support\Inbox\DirectMessageReplyWindow;
 use Illuminate\Support\Facades\DB;
 
 class RecountInboxConversation
@@ -27,7 +28,7 @@ class RecountInboxConversation
                 'inbound_count' => (clone $inbound)->whereNull('removed_at')->count(),
                 'last_message_at' => (clone $messages)->max('platform_created_at'),
                 'last_inbound_at' => $lastInbound,
-                'reply_window_ends_at' => $conversation->liveReplyWindowEndsAt(),
+                'reply_window_ends_at' => DirectMessageReplyWindow::of($conversation)->endsAt(),
             ])->save();
         });
     }

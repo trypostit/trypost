@@ -9,13 +9,9 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\InboxTab;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\SocialAccount\Platform;
-use App\Enums\SocialAccount\Status;
-use App\Services\Inbox\Contracts\DirectMessageDriver;
-use App\Services\Inbox\InboxDrivers;
 use App\Support\Inbox\HoldsInboxMedia;
 use App\Support\Inbox\InboxMediaSlots;
 use App\Support\Inbox\PlatformIdHash;
-use Carbon\CarbonImmutable;
 use Closure;
 use Database\Factories\InboxConversationFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -202,68 +198,6 @@ class InboxConversation extends Model implements HoldsInboxMedia
     public function latestMessage(): HasOne
     {
         return $this->hasOne(InboxMessage::class)->orderByDesc('platform_created_at')->orderByDesc('id')->limit(1);
-    }
-
-    public function directMessageDriver(): ?DirectMessageDriver
-    {
-        if (! $this->isDirectMessage()) {
-            return null;
-        }
-
-        $driver = app(InboxDrivers::class)->forAccount($this->loadMissing('socialAccount')->socialAccount);
-
-        if (! $driver instanceof DirectMessageDriver) {
-            return null;
-        }
-
-        return $driver;
-    }
-
-    /**
-     * A direct message can go out now on this conversation: its channel is
-     * connected with the messages permission and the network's window is open.
-     */
-    public function acceptsMessage(): bool
-    {
-        $account = $this->socialAccount;
-
-        if (! $this->isDirectMessage() || blank($account) || $account->status !== Status::Connected) {
-            return false;
-        }
-
-        if (! $account->platform->isInboxKindEnabled(ConversationKind::DirectMessage) || ! $account->hasInboxAccessFor(ConversationKind::DirectMessage)) {
-            return false;
-        }
-
-        return $this->isReplyWindowOpen();
-    }
-
-    /**
-     * Until when the network accepts an answer, read now from the person's
-     * last message, never from the stored column, which only caches it.
-     */
-    public function liveReplyWindowEndsAt(): ?CarbonImmutable
-    {
-        return $this->directMessageDriver()?->replyWindowEndsAt($this->last_inbound_at?->toImmutable());
-    }
-
-    /**
-     * A network with a window accepts an answer only inside it; a
-     * conversation the person never wrote in has none.
-     */
-    public function isReplyWindowOpen(): bool
-    {
-        $driver = $this->directMessageDriver();
-
-        if (! $driver) {
-            return false;
-        }
-
-        if (! $driver->hasReplyWindow()) {
-            return true;
-        }
-
-        return (bool) $this->liveReplyWindowEndsAt()?->isFuture();
     }
 
     /**

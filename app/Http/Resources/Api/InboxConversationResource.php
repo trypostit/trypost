@@ -6,6 +6,7 @@ namespace App\Http\Resources\Api;
 
 use App\Enums\Post\Origin;
 use App\Models\Post;
+use App\Support\Inbox\DirectMessageReplyWindow;
 use App\Support\Inbox\InboxMediaSlots;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
@@ -107,8 +108,8 @@ class InboxConversationResource extends JsonResource
             'inbound_count' => $this->inbound_count,
             'last_message_at' => $this->last_message_at?->toIso8601String(),
             'last_inbound_at' => $this->last_inbound_at?->toIso8601String(),
-            'reply_window_ends_at' => $this->resource->liveReplyWindowEndsAt()?->toIso8601String(),
-            'can_send_message' => $this->resource->acceptsMessage() && $this->callerPublishesDirectly($request),
+            'reply_window_ends_at' => DirectMessageReplyWindow::of($this->resource)->endsAt()?->toIso8601String(),
+            'can_send_message' => DirectMessageReplyWindow::of($this->resource)->acceptsMessage() && $this->callerPublishesDirectly($request),
             'last_message' => InboxMessageResource::make($this->whenLoaded('latestMessage')),
             'created_at' => $this->created_at?->toIso8601String(),
             'updated_at' => $this->updated_at?->toIso8601String(),
