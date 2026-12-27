@@ -9,8 +9,9 @@ use App\Dto\Inbox\InboxWebhookEvents;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\MessageLimit;
+use App\Dto\Inbox\MetaConversationRead;
+use App\Dto\Inbox\MetaDirectMessageNode;
 use App\Dto\Inbox\MetaDirectMessagesCursor;
-use App\Dto\Inbox\MetaMessageParts;
 use App\Dto\Inbox\MetaMessagingEndpoint;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
@@ -100,14 +101,14 @@ class MetaDirectMessages
                 }
 
                 $read = $this->conversationMessages($account, $endpoint, $conversationId, $readUpTo ?? $stopAt, $done, $hasRead);
-                $messages = [...$messages, ...$read['messages']];
+                $messages = [...$messages, ...$read->messages];
                 $hasRead = true;
 
-                if (! $read['complete']) {
-                    return InboxSyncRead::stoppedAtBudget($messages, MetaDirectMessagesCursor::resumeAt($place->watermark, $after, $newest, [...$done, ...$read['read']], $seen)->toString());
+                if (! $read->isComplete) {
+                    return InboxSyncRead::stoppedAtBudget($messages, MetaDirectMessagesCursor::resumeAt($place->watermark, $after, $newest, [...$done, ...$read->readMessageIds], $seen)->toString());
                 }
 
-                $done = collect($done)->diff($read['read'])->values()->all();
+                $done = collect($done)->diff($read->readMessageIds)->values()->all();
                 $seen[$conversationId] = $updated->toIso8601String();
                 $newest = NetworkTime::later($newest, $updated);
             }
@@ -153,9 +154,8 @@ class MetaDirectMessages
      * read on an earlier run; stops early once the budget is spent.
      *
      * @param  list<string>  $done
-     * @return array{messages: list<IncomingMessage>, read: list<string>, complete: bool}
      */
-    private function conversationMessages(SocialAccount $account, MetaMessagingEndpoint $endpoint, string $conversationId, CarbonImmutable $stopAt, array $done, bool $hasRead): array
+    private function conversationMessages(SocialAccount $account, MetaMessagingEndpoint $endpoint, string $conversationId, CarbonImmutable $stopAt, array $done, bool $hasRead): MetaConversationRead
     {
         $conversation = $this->readUnlessMissing($account, $endpoint, "{$endpoint->graphApi}/{$conversationId}", ['fields' => 'messages']);
         $listed = collect((array) data_get($conversation, 'messages.data', []))->take(self::MESSAGE_DETAILS);
@@ -172,7 +172,7 @@ class MetaDirectMessages
             }
 
             if ($hasRead && $budget->isExhausted()) {
-                return ['messages' => $messages, 'read' => $read, 'complete' => false];
+                return MetaConversationRead::stoppedAtBudget($messages, $read);
             }
 
             $detail = $this->readUnlessMissing($account, $endpoint, "{$endpoint->graphApi}/{$messageId}", ['fields' => MetaMessageContent::nodeFields($endpoint)]);
@@ -187,21 +187,17 @@ class MetaDirectMessages
             $isOutbound = (string) data_get($detail, 'from.id') === $endpoint->ownId;
             $participant = (array) ($isOutbound ? data_get($detail, 'to.data.0', []) : data_get($detail, 'from', []));
 
-            $messages[] = $this->incoming(
-                $account,
-                (string) data_get($participant, 'id'),
-                (string) data_get($detail, 'id'),
-                $isOutbound,
-                data_get($detail, 'message'),
-                $parts,
-                NetworkTime::parse(data_get($detail, 'created_time')) ?? CarbonImmutable::now(),
-                false,
-                $participant,
-                $conversationId,
-            );
+            $messages[] = $this->incoming($account, new MetaDirectMessageNode(
+                participantId: (string) data_get($participant, 'id'),
+                messageId: (string) data_get($detail, 'id'),
+                direction: MessageDirection::fromSentByChannel($isOutbound),
+                text: data_get($detail, 'message'),
+                parts: $parts,
+                at: NetworkTime::parse(data_get($detail, 'created_time')) ?? CarbonImmutable::now(),
+            ), $participant, ['graph_conversation_id' => $conversationId], removed: false);
         }
 
-        return ['messages' => $messages, 'read' => $read, 'complete' => true];
+        return MetaConversationRead::complete($messages, $read);
     }
 
     /**
@@ -258,56 +254,54 @@ class MetaDirectMessages
             return null;
         }
 
-        return $this->incoming(
-            $account,
-            (string) data_get($event, $isEcho ? 'recipient.id' : 'sender.id'),
-            (string) data_get($message, 'mid'),
-            $isEcho,
-            data_get($message, 'text'),
-            $parts,
-            CarbonImmutable::createFromTimestampMs((int) data_get($event, 'timestamp', now()->getTimestampMs())),
-            $removed,
-            [],
-            null,
-        );
+        return $this->incoming($account, new MetaDirectMessageNode(
+            participantId: (string) data_get($event, $isEcho ? 'recipient.id' : 'sender.id'),
+            messageId: (string) data_get($message, 'mid'),
+            direction: MessageDirection::fromSentByChannel($isEcho),
+            text: data_get($message, 'text'),
+            parts: $parts,
+            at: CarbonImmutable::createFromTimestampMs((int) data_get($event, 'timestamp', now()->getTimestampMs())),
+        ), [], [], $removed);
     }
 
     /**
      * @param  array<string, mixed>  $participant  what the message itself tells about the person
+     * @param  array<string, string>  $subjectMeta
      */
-    private function incoming(SocialAccount $account, string $participantId, string $messageId, bool $isOutbound, ?string $text, MetaMessageParts $parts, CarbonImmutable $at, bool $removed, array $participant, ?string $conversationId): IncomingMessage
+    private function incoming(SocialAccount $account, MetaDirectMessageNode $node, array $participant, array $subjectMeta, bool $removed): IncomingMessage
     {
-        $profile = $this->profile($account, $participantId);
+        $profile = $this->profile($account, $node->participantId);
         $username = data_get($profile, 'username') ?? data_get($participant, 'username');
         $name = data_get($profile, 'name') ?? data_get($participant, 'name') ?? $username;
         $avatar = data_get($profile, 'profile_pic');
+        $isOutbound = $node->direction === MessageDirection::Outbound;
 
         return new IncomingMessage(
             kind: ConversationKind::DirectMessage,
             subject: new IncomingSubject(
-                platformId: $participantId,
+                platformId: $node->participantId,
                 text: null,
                 media: [],
                 url: null,
                 publishedAt: null,
                 remoteId: null,
-                meta: Arr::where(['graph_conversation_id' => $conversationId], fn (mixed $value): bool => filled($value)),
+                meta: $subjectMeta,
                 participantName: $name,
                 participantUsername: $username,
                 participantAvatarUrl: $avatar,
             ),
-            platformMessageId: $messageId,
+            platformMessageId: $node->messageId,
             platformParentId: null,
-            direction: MessageDirection::fromSentByChannel($isOutbound),
-            authorPlatformId: $isOutbound ? (string) $account->platform_user_id : $participantId,
+            direction: $node->direction,
+            authorPlatformId: $isOutbound ? (string) $account->platform_user_id : $node->participantId,
             authorName: $isOutbound ? $account->authorName() : $name,
             authorUsername: $isOutbound ? $account->username : $username,
             authorAvatarUrl: $isOutbound ? null : $avatar,
-            body: $text,
-            media: $parts->media,
+            body: $node->text,
+            media: $node->parts->media,
             platformUrl: null,
-            platformCreatedAt: $at,
-            meta: $parts->meta(),
+            platformCreatedAt: $node->at,
+            meta: $node->parts->meta(),
             removed: $removed,
         );
     }
