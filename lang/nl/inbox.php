@@ -285,12 +285,14 @@ return [
         'title_all' => 'Gemiddelde reactiescore van al je kanalen',
         'title_selected' => 'Gemiddelde reactiescore van de geselecteerde kanalen',
         'title_channel' => 'Reactiescore van :channel',
-        'description' => 'Hoe je de afgelopen 7 dagen op reacties en reviews antwoordt.',
         'empty' => 'Niemand heeft de afgelopen 7 dagen gereageerd, dus er is nog geen score. Die verschijnt zodra er nieuwe reacties binnenkomen.',
         'percent' => ':value%',
-        'how' => 'Zo berekenen we het',
-        'how_body' => 'De score gebruikt de afgelopen 7 dagen: responspercentage (50%), snelheid (30%) en consistentie (20%). Vermeldingen en directe berichten tellen niet mee.',
-        'how_details' => 'Een antwoord binnen 2 uur telt als snel. Met minder dan 10 reacties telt het responspercentage tot 20% (1–4 reacties) of 60% (5–9).',
+        'basis' => '{1} :answered van 1 reactie beantwoord|[0,*] :answered van :count reacties beantwoord',
+        'about' => [
+            'response_rate' => 'Reacties die je hebt beantwoord, van het totaal: 50% van de score. Bij 1–4 reacties telt het tot 20%, bij 5–9 tot 60%. Vermeldingen en directe berichten tellen niet mee.',
+            'response_speed' => 'Hoe snel je eerste antwoord komt: binnen 2 uur telt volledig, aflopend tot niets na 48 uur. 30% van de score.',
+            'consistency' => 'Dagen met reacties die dezelfde dag een antwoord kregen: 20% van de score.',
+        ],
         'metrics' => [
             'response_rate' => 'Responspercentage',
             'response_speed' => 'Responssnelheid',

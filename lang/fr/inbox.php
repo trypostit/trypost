@@ -285,12 +285,14 @@ return [
         'title_all' => 'Score moyen des commentaires de tous tes canaux',
         'title_selected' => 'Score moyen des commentaires des canaux sélectionnés',
         'title_channel' => 'Score des commentaires de :channel',
-        'description' => 'Ta façon de répondre aux commentaires et aux avis ces 7 derniers jours.',
         'empty' => 'Personne n\'a commenté ces 7 derniers jours, il n\'y a donc pas encore de score. Il apparaîtra dès l\'arrivée de nouveaux commentaires.',
         'percent' => ':value %',
-        'how' => 'Notre méthode de calcul',
-        'how_body' => 'Le score porte sur les 7 derniers jours : taux de réponse (50 %), rapidité (30 %) et régularité (20 %). Les mentions et les messages privés ne comptent pas.',
-        'how_details' => 'Une réponse en moins de 2 heures compte comme rapide. Avec moins de 10 commentaires, le taux de réponse compte au plus 20 % (1 à 4 commentaires) ou 60 % (5 à 9).',
+        'basis' => '{1} :answered sur 1 commentaire répondu|[0,*] :answered sur :count commentaires répondus',
+        'about' => [
+            'response_rate' => 'Commentaires auxquels tu as répondu, sur le total : 50 % du score. Avec 1 à 4 commentaires, il compte au plus 20 %, avec 5 à 9 au plus 60 %. Les mentions et les messages privés ne comptent pas.',
+            'response_speed' => 'La rapidité de ta première réponse : en moins de 2 heures, elle compte en entier, jusqu\'à rien à 48 heures. 30 % du score.',
+            'consistency' => 'Jours où les commentaires ont reçu une réponse le jour même : 20 % du score.',
+        ],
         'metrics' => [
             'response_rate' => 'Taux de réponse',
             'response_speed' => 'Rapidité de réponse',

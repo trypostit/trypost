@@ -1,13 +1,16 @@
 <script setup lang="ts">
-import { IconMessageCircle } from '@tabler/icons-vue';
 import { computed } from 'vue';
 
-import InboxScoreHow from '@/components/app/inbox/InboxScoreHow.vue';
+import InfoTip from '@/components/app/analytics/workspace/InfoTip.vue';
+import { Badge } from '@/components/ui/badge';
 import {
     Popover,
     PopoverContent,
     PopoverTrigger,
 } from '@/components/ui/popover';
+import { Progress } from '@/components/ui/progress';
+import date from '@/date';
+import dayjs from '@/dayjs';
 import { filled } from '@/lib/helpers';
 import type { InboxChannel, InboxCommentScore } from '@/types/app/inbox';
 
@@ -17,15 +20,13 @@ const props = defineProps<{
     channelIds: string[];
 }>();
 
-const GAUGE_PATH = 'M21.6 80.9 A42 42 0 1 1 78.4 80.9';
+const METRICS = ['response_rate', 'response_speed', 'consistency'] as const;
 
-const STRONG_METRIC = 61;
+type Metric = (typeof METRICS)[number];
 
 const hasScore = computed(() => filled(props.score.score));
 
-const scoreShare = computed(() => (props.score.score ?? 0) / 100);
-
-const hasScoreShare = computed(() => scoreShare.value > 0);
+const scorePercent = computed(() => props.score.score ?? 0);
 
 const pickedChannel = computed((): InboxChannel | null => {
     if (props.channelIds.length !== 1) {
@@ -35,7 +36,7 @@ const pickedChannel = computed((): InboxChannel | null => {
     return props.channels.find((channel) => channel.id === props.channelIds[0]) ?? null;
 });
 
-const titleKey = computed((): string => {
+const scopeKey = computed((): string => {
     if (pickedChannel.value) {
         return 'inbox.score.title_channel';
     }
@@ -59,33 +60,19 @@ const channelName = computed((): string => {
     return pickedChannel.value.username;
 });
 
-const ringClass = computed((): string => {
-    if (hasScore.value) {
-        return 'stroke-primary-subtle';
-    }
+const localDay = (instant: string): string => dayjs(instant).tz(props.score.timezone).format('YYYY-MM-DD');
 
-    return 'stroke-border-strong';
-});
-
-const valueClass = computed((): string => {
-    if (hasScore.value) {
-        return 'text-primary-text';
-    }
-
-    return 'text-muted-foreground';
-});
-
-const badgeValue = computed((): string => {
-    if (hasScore.value) {
-        return String(props.score.score);
-    }
-
-    return '–';
-});
+const period = computed(() =>
+    date.formatDayMonthYearRange({
+        start: localDay(props.score.starts_at),
+        end: localDay(props.score.ends_at),
+    }),
+);
 
 type Translate = (key: string, replacements?: Record<string, string>) => string;
+type TranslateChoice = (key: string, count: number, replacements?: Record<string, string>) => string;
 
-const badgeLabel = (translate: Translate): string => {
+const summary = (translate: Translate): string => {
     if (hasScore.value) {
         return translate('inbox.score.badge', { score: String(props.score.score) });
     }
@@ -93,20 +80,44 @@ const badgeLabel = (translate: Translate): string => {
     return translate('inbox.score.badge_empty');
 };
 
-const metricClass = (metric: { value: number }): string => {
-    if (metric.value >= STRONG_METRIC) {
-        return 'bg-success';
+const metricValue = (metric: Metric, translate: Translate): string => {
+    const value = props.score[metric];
+
+    if (value === null) {
+        return '—';
     }
 
-    return 'bg-warning';
+    return translate('inbox.score.percent', { value: String(value) });
 };
 
-const metrics = computed(() =>
-    (['response_rate', 'response_speed', 'consistency'] as const).map((key) => ({
-        key,
-        value: props.score[key] ?? 0,
-    })),
-);
+const metricPercent = (metric: Metric): number => props.score[metric] ?? 0;
+
+const basis = (translateChoice: TranslateChoice): string => {
+    const answered = translateChoice('inbox.score.basis', props.score.comments_count, {
+        answered: String(props.score.answered_count),
+        count: String(props.score.comments_count),
+    });
+
+    return `${answered} · ${period.value}`;
+};
+
+const hasScoreShare = computed(() => scorePercent.value > 0);
+
+const ringClass = computed((): string => {
+    if (hasScore.value) {
+        return 'stroke-primary-strong';
+    }
+
+    return 'stroke-border-strong';
+});
+
+const emptyTestId = computed((): string | undefined => {
+    if (hasScore.value) {
+        return undefined;
+    }
+
+    return 'inbox-score-empty';
+});
 </script>
 
 <template>
@@ -114,162 +125,113 @@ const metrics = computed(() =>
         <PopoverTrigger as-child>
             <button
                 type="button"
-                class="relative flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                :aria-label="badgeLabel($t)"
+                class="mt-0.5 flex max-w-full min-w-0 items-center gap-1 rounded-md text-sm text-muted-foreground transition-control hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring data-[state=open]:text-foreground"
                 data-testid="inbox-score-badge"
             >
                 <svg
-                    viewBox="0 0 36 36"
-                    class="absolute inset-0 size-full -rotate-90"
+                    viewBox="0 0 14 14"
+                    class="size-3.5 shrink-0 -rotate-90"
                     aria-hidden="true"
+                    data-testid="inbox-score-pie"
+                    :data-percent="scorePercent"
                 >
                     <circle
-                        cx="18"
-                        cy="18"
-                        r="16"
+                        cx="7"
+                        cy="7"
+                        r="6.25"
                         fill="none"
-                        stroke-width="2.5"
+                        stroke-width="1.5"
                         :class="ringClass"
                     />
                     <circle
-                        v-if="hasScore"
-                        cx="18"
-                        cy="18"
-                        r="16"
+                        v-if="hasScoreShare"
+                        cx="7"
+                        cy="7"
+                        r="2.25"
                         fill="none"
-                        stroke-width="2.5"
-                        stroke-linecap="round"
-                        pathLength="1"
-                        :stroke-dasharray="`${scoreShare} 1`"
+                        stroke-width="4.5"
+                        pathLength="100"
+                        :stroke-dasharray="`${scorePercent} 100`"
                         class="stroke-primary-strong"
                     />
                 </svg>
-                <span
-                    class="relative -mt-1 text-xs leading-none font-medium tabular-nums"
-                    :class="valueClass"
-                    data-testid="inbox-score-badge-value"
-                >
-                    {{ badgeValue }}
-                </span>
-                <IconMessageCircle
-                    class="absolute bottom-1 left-1/2 size-2.5 -translate-x-1/2"
-                    :class="valueClass"
-                    stroke-width="2.5"
-                    aria-hidden="true"
-                />
+                <span class="truncate" data-testid="inbox-score-summary">{{ summary($t) }}</span>
             </button>
         </PopoverTrigger>
 
         <PopoverContent
             align="start"
             :side-offset="8"
-            :collision-padding="16"
-            class="w-[min(30rem,calc(100vw-2rem))] p-4"
+            class="w-80 p-0"
             data-testid="inbox-score-popover"
         >
-            <div class="flex flex-col gap-0.5 border-b border-border pb-3">
-                <h3
-                    class="text-base leading-snug font-medium text-foreground"
-                    data-testid="inbox-score-title"
-                >
-                    {{ $t(titleKey, { channel: channelName }) }}
-                </h3>
-                <p class="text-xs text-muted-foreground">
-                    {{ $t('inbox.score.description') }}
-                </p>
-            </div>
-
-            <div
-                v-if="hasScore"
-                class="flex flex-col items-center gap-4 pt-4 sm:flex-row sm:items-start"
-            >
-                <div class="flex shrink-0 flex-col items-center gap-2 sm:w-48">
-                    <span
-                        class="rounded-full bg-primary-subtle px-2.5 py-1 text-xs font-medium whitespace-nowrap text-primary-text"
-                        data-testid="inbox-score-level"
-                    >
-                        {{ $t(`inbox.score.levels.${score.level}`) }}
-                    </span>
-                    <div class="relative size-40" data-testid="inbox-score-gauge">
-                        <svg viewBox="0 0 100 100" class="size-full" aria-hidden="true">
-                            <path
-                                :d="GAUGE_PATH"
-                                fill="none"
-                                stroke-width="8.5"
-                                stroke-linecap="round"
-                                class="stroke-primary-subtle"
-                            />
-                            <path
-                                v-if="hasScoreShare"
-                                :d="GAUGE_PATH"
-                                fill="none"
-                                stroke-width="8.5"
-                                stroke-linecap="round"
-                                pathLength="1"
-                                :stroke-dasharray="`${scoreShare} 1`"
-                                class="stroke-primary-strong"
-                            />
-                            <circle cx="50" cy="50" r="28" class="fill-primary-subtle" />
-                        </svg>
-                        <span
-                            class="absolute inset-x-0 top-1/2 -translate-y-1/2 text-center text-3xl font-medium tabular-nums text-primary-text"
-                            data-testid="inbox-score-value"
+            <div :data-testid="emptyTestId">
+                <div class="px-4 py-3">
+                    <div class="flex items-start justify-between gap-3">
+                        <div class="min-w-0">
+                            <p class="text-xs text-muted-foreground" data-testid="inbox-score-title">
+                                {{ $t(scopeKey, { channel: channelName }) }}
+                            </p>
+                            <p class="flex items-baseline gap-1">
+                                <span
+                                    v-if="hasScore"
+                                    class="font-heading text-2xl leading-8 font-medium tabular-nums text-foreground"
+                                    data-testid="inbox-score-value"
+                                    >{{ score.score }}</span
+                                >
+                                <span
+                                    v-else
+                                    class="font-heading text-2xl leading-8 font-medium text-muted-foreground"
+                                    >—</span
+                                >
+                                <span class="text-sm text-muted-foreground">/100</span>
+                            </p>
+                        </div>
+                        <Badge
+                            v-if="score.level"
+                            variant="secondary"
+                            class="shrink-0"
+                            data-testid="inbox-score-level"
                         >
-                            {{ score.score }}
-                        </span>
-                        <span class="absolute inset-x-0 bottom-1 text-center text-xs font-medium text-muted-foreground">
-                            /100
-                        </span>
+                            {{ $t(`inbox.score.levels.${score.level}`) }}
+                        </Badge>
                     </div>
+                    <Progress :model-value="scorePercent" class="mt-3 h-1.5" />
                 </div>
 
-                <div class="flex w-full min-w-0 flex-1 flex-col gap-3 sm:pt-2">
+                <div class="flex flex-col gap-3 border-t border-border px-4 py-3">
                     <div
-                        v-for="metric in metrics"
-                        :key="metric.key"
-                        class="flex flex-col gap-1.5"
-                        :data-testid="`inbox-score-metric-${metric.key}`"
+                        v-for="metric in METRICS"
+                        :key="metric"
+                        :data-testid="`inbox-score-metric-${metric}`"
                     >
-                        <div class="flex items-center justify-between gap-2 text-sm font-medium text-muted-foreground">
-                            <span class="truncate">{{ $t(`inbox.score.metrics.${metric.key}`) }}</span>
-                            <span class="shrink-0 tabular-nums">{{ $t('inbox.score.percent', { value: String(metric.value) }) }}</span>
+                        <div class="flex items-center justify-between gap-2">
+                            <span class="flex min-w-0 items-center gap-0.5 text-sm text-muted-foreground">
+                                <span class="truncate">{{ $t(`inbox.score.metrics.${metric}`) }}</span>
+                                <InfoTip
+                                    :text="$t(`inbox.score.about.${metric}`)"
+                                    :test-id="`inbox-score-about-${metric}`"
+                                />
+                            </span>
+                            <span class="shrink-0 text-sm font-emphasis tabular-nums text-foreground">{{
+                                metricValue(metric, $t)
+                            }}</span>
                         </div>
-                        <div
-                            class="h-1.5 overflow-hidden rounded-full bg-muted"
-                            role="progressbar"
-                            :aria-valuenow="metric.value"
-                            aria-valuemin="0"
-                            aria-valuemax="100"
-                            :aria-label="$t(`inbox.score.metrics.${metric.key}`)"
-                        >
-                            <div
-                                class="h-full rounded-full"
-                                :class="metricClass(metric)"
-                                :style="{ width: `${metric.value}%` }"
-                            />
-                        </div>
+                        <Progress
+                            :model-value="metricPercent(metric)"
+                            class="mt-1.5 h-1"
+                            :aria-label="$t(`inbox.score.metrics.${metric}`)"
+                        />
                     </div>
-
-                    <InboxScoreHow />
                 </div>
-            </div>
 
-            <div
-                v-else
-                class="flex items-start gap-3 pt-4"
-                data-testid="inbox-score-empty"
-            >
-                <span
-                    class="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground"
+                <p
+                    class="border-t border-border px-4 py-3 text-xs text-muted-foreground"
+                    data-testid="inbox-score-basis"
                 >
-                    <IconMessageCircle class="size-4" />
-                </span>
-                <div class="flex flex-col gap-3">
-                    <p class="text-sm text-muted-foreground">
-                        {{ $t('inbox.score.empty') }}
-                    </p>
-                    <InboxScoreHow />
-                </div>
+                    <template v-if="hasScore">{{ basis($tChoice) }}</template>
+                    <template v-else>{{ $t('inbox.score.empty') }}</template>
+                </p>
             </div>
         </PopoverContent>
     </Popover>

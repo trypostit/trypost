@@ -285,12 +285,14 @@ return [
         'title_all' => 'Puntuación media de comentarios de todos tus canales',
         'title_selected' => 'Puntuación media de comentarios de los canales seleccionados',
         'title_channel' => 'Puntuación de comentarios de :channel',
-        'description' => 'Cómo respondes a comentarios y reseñas en los últimos 7 días.',
         'empty' => 'Nadie ha comentado en los últimos 7 días, así que aún no hay puntuación. Aparecerá en cuanto lleguen nuevos comentarios.',
         'percent' => ':value %',
-        'how' => 'Cómo lo calculamos',
-        'how_body' => 'La puntuación usa los últimos 7 días: tasa de respuesta (50 %), velocidad (30 %) y constancia (20 %). Las menciones y los mensajes directos no cuentan.',
-        'how_details' => 'Una respuesta en menos de 2 horas cuenta como rápida. Con menos de 10 comentarios, la tasa de respuesta cuenta hasta un 20 % (1–4 comentarios) o un 60 % (5–9).',
+        'basis' => '{1} :answered de 1 comentario respondido|[0,*] :answered de :count comentarios respondidos',
+        'about' => [
+            'response_rate' => 'Comentarios que respondiste, del total: el 50 % de la puntuación. Con 1–4 comentarios cuenta hasta un 20 %, con 5–9 hasta un 60 %. Las menciones y los mensajes directos no cuentan.',
+            'response_speed' => 'Lo pronto que llega tu primera respuesta: en menos de 2 horas cuenta entera, hasta nada a las 48 horas. El 30 % de la puntuación.',
+            'consistency' => 'Días con comentarios que recibieron respuesta el mismo día: el 20 % de la puntuación.',
+        ],
         'metrics' => [
             'response_rate' => 'Tasa de respuesta',
             'response_speed' => 'Velocidad de respuesta',

@@ -285,12 +285,14 @@ return [
         'title_all' => 'Średni wynik komentarzy wszystkich Twoich kanałów',
         'title_selected' => 'Średni wynik komentarzy wybranych kanałów',
         'title_channel' => 'Wynik komentarzy kanału :channel',
-        'description' => 'Jak odpowiadasz na komentarze i opinie w ostatnich 7 dniach.',
         'empty' => 'W ostatnich 7 dniach nie było komentarzy, więc wyniku jeszcze nie ma. Pojawi się, gdy przyjdą nowe komentarze.',
         'percent' => ':value%',
-        'how' => 'Jak to liczymy',
-        'how_body' => 'Wynik obejmuje ostatnie 7 dni: odsetek odpowiedzi (50%), szybkość (30%) i regularność (20%). Wzmianki i wiadomości prywatne się nie liczą.',
-        'how_details' => 'Odpowiedź w ciągu 2 godzin liczy się jako szybka. Przy mniej niż 10 komentarzach odsetek odpowiedzi liczy się najwyżej jako 20% (1–4 komentarze) lub 60% (5–9).',
+        'basis' => '{1} Odpowiedź na :answered z 1 komentarza|[0,*] Odpowiedź na :answered z :count komentarzy',
+        'about' => [
+            'response_rate' => 'Komentarze z odpowiedzią spośród wszystkich: 50% wyniku. Przy 1–4 komentarzach liczy się najwyżej 20%, przy 5–9 najwyżej 60%. Wzmianki i wiadomości prywatne się nie liczą.',
+            'response_speed' => 'Jak szybko przychodzi pierwsza odpowiedź: w ciągu 2 godzin liczy się w pełni, do zera po 48 godzinach. 30% wyniku.',
+            'consistency' => 'Dni, w których komentarze dostały odpowiedź tego samego dnia: 20% wyniku.',
+        ],
         'metrics' => [
             'response_rate' => 'Odsetek odpowiedzi',
             'response_speed' => 'Szybkość odpowiedzi',

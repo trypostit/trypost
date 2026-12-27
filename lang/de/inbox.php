@@ -285,12 +285,14 @@ return [
         'title_all' => 'Durchschnittlicher Kommentar-Score aller deiner Kanäle',
         'title_selected' => 'Durchschnittlicher Kommentar-Score der ausgewählten Kanäle',
         'title_channel' => 'Kommentar-Score von :channel',
-        'description' => 'Wie du in den letzten 7 Tagen auf Kommentare und Bewertungen antwortest.',
         'empty' => 'In den letzten 7 Tagen hat niemand kommentiert, daher gibt es noch keinen Score. Er erscheint, sobald neue Kommentare eingehen.',
         'percent' => ':value %',
-        'how' => 'So berechnen wir ihn',
-        'how_body' => 'Der Score nutzt die letzten 7 Tage: Antwortquote (50 %), Antworttempo (30 %) und Beständigkeit (20 %). Erwähnungen und Direktnachrichten zählen nicht.',
-        'how_details' => 'Eine Antwort innerhalb von 2 Stunden gilt als schnell. Bei weniger als 10 Kommentaren zählt die Antwortquote höchstens 20 % (1–4 Kommentare) oder 60 % (5–9).',
+        'basis' => '{1} :answered von 1 Kommentar beantwortet|[0,*] :answered von :count Kommentaren beantwortet',
+        'about' => [
+            'response_rate' => 'Kommentare, auf die du geantwortet hast, von allen: 50 % des Scores. Bei 1–4 Kommentaren zählt sie höchstens 20 %, bei 5–9 höchstens 60 %. Erwähnungen und Direktnachrichten zählen nicht.',
+            'response_speed' => 'Wie schnell deine erste Antwort kommt: innerhalb von 2 Stunden zählt sie voll, bis gar nicht nach 48 Stunden. 30 % des Scores.',
+            'consistency' => 'Tage, an denen Kommentare noch am selben Tag eine Antwort bekamen: 20 % des Scores.',
+        ],
         'metrics' => [
             'response_rate' => 'Antwortquote',
             'response_speed' => 'Antworttempo',

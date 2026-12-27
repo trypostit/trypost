@@ -146,7 +146,6 @@ return [
     'create.tabs.feeds' => 10,
     'create.tabs.ideas' => 8,
     'create.tabs.templates' => 10,
-    'inbox.score.how' => 23,
     'inbox.score.levels.community_champion' => 24,
     'inbox.score.levels.conversing_consistently' => 23,
     'inbox.score.levels.finding_your_voice' => 23,

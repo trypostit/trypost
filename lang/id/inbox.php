@@ -285,12 +285,14 @@ return [
         'title_all' => 'Rata-rata skor komentar semua channel-mu',
         'title_selected' => 'Rata-rata skor komentar channel yang dipilih',
         'title_channel' => 'Skor komentar :channel',
-        'description' => 'Cara kamu membalas komentar dan ulasan dalam 7 hari terakhir.',
         'empty' => 'Tidak ada yang berkomentar dalam 7 hari terakhir, jadi belum ada skor. Skor muncul setelah ada komentar baru.',
         'percent' => ':value%',
-        'how' => 'Cara kami menghitungnya',
-        'how_body' => 'Skor memakai 7 hari terakhir: tingkat balasan (50%), kecepatan (30%), dan konsistensi (20%). Sebutan dan pesan langsung tidak dihitung.',
-        'how_details' => 'Balasan dalam 2 jam dihitung cepat. Dengan kurang dari 10 komentar, tingkat balasan dihitung maksimal 20% (1–4 komentar) atau 60% (5–9).',
+        'basis' => '{1} :answered dari 1 komentar dibalas|[0,*] :answered dari :count komentar dibalas',
+        'about' => [
+            'response_rate' => 'Komentar yang kamu balas dari semua komentar: 50% dari skor. Dengan 1–4 komentar dihitung maksimal 20%, dengan 5–9 maksimal 60%. Sebutan dan pesan langsung tidak dihitung.',
+            'response_speed' => 'Seberapa cepat balasan pertamamu: dalam 2 jam dihitung penuh, turun ke nol di 48 jam. 30% dari skor.',
+            'consistency' => 'Hari dengan komentar yang dibalas di hari yang sama: 20% dari skor.',
+        ],
         'metrics' => [
             'response_rate' => 'Tingkat balasan',
             'response_speed' => 'Kecepatan balasan',

@@ -285,12 +285,14 @@ return [
         'title_all' => 'Genomsnittlig kommentarspoäng för alla dina kanaler',
         'title_selected' => 'Genomsnittlig kommentarspoäng för de valda kanalerna',
         'title_channel' => 'Kommentarspoäng för :channel',
-        'description' => 'Hur du har svarat på kommentarer och recensioner de senaste 7 dagarna.',
         'empty' => 'Ingen har kommenterat de senaste 7 dagarna, så det finns ingen poäng än. Den visas när nya kommentarer kommer in.',
         'percent' => ':value %',
-        'how' => 'Så räknar vi ut det',
-        'how_body' => 'Poängen bygger på de senaste 7 dagarna: svarsfrekvens (50 %), hastighet (30 %) och kontinuitet (20 %). Omnämnanden och direktmeddelanden räknas inte.',
-        'how_details' => 'Ett svar inom 2 timmar räknas som snabbt. Med färre än 10 kommentarer räknas svarsfrekvensen upp till 20 % (1–4 kommentarer) eller 60 % (5–9).',
+        'basis' => '{1} :answered av 1 kommentar besvarad|[0,*] :answered av :count kommentarer besvarade',
+        'about' => [
+            'response_rate' => 'Kommentarer du svarat på, av alla: 50 % av poängen. Med 1–4 kommentarer räknas det upp till 20 %, med 5–9 upp till 60 %. Omnämnanden och direktmeddelanden räknas inte.',
+            'response_speed' => 'Hur snabbt ditt första svar kommer: inom 2 timmar räknas fullt, ner till inget efter 48 timmar. 30 % av poängen.',
+            'consistency' => 'Dagar med kommentarer som fick svar samma dag: 20 % av poängen.',
+        ],
         'metrics' => [
             'response_rate' => 'Svarsfrekvens',
             'response_speed' => 'Svarshastighet',

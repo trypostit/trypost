@@ -285,12 +285,14 @@ return [
         'title_all' => 'Punteggio medio dei commenti di tutti i tuoi canali',
         'title_selected' => 'Punteggio medio dei commenti dei canali selezionati',
         'title_channel' => 'Punteggio dei commenti di :channel',
-        'description' => 'Come rispondi a commenti e recensioni negli ultimi 7 giorni.',
         'empty' => 'Nessuno ha commentato negli ultimi 7 giorni, quindi non c\'è ancora un punteggio. Comparirà appena arriveranno nuovi commenti.',
         'percent' => ':value%',
-        'how' => 'Come lo calcoliamo',
-        'how_body' => 'Il punteggio usa gli ultimi 7 giorni: tasso di risposta (50%), velocità (30%) e costanza (20%). Menzioni e messaggi diretti non contano.',
-        'how_details' => 'Una risposta entro 2 ore conta come rapida. Con meno di 10 commenti, il tasso di risposta conta al massimo il 20% (1–4 commenti) o il 60% (5–9).',
+        'basis' => '{1} :answered di 1 commento con risposta|[0,*] :answered di :count commenti con risposta',
+        'about' => [
+            'response_rate' => 'Commenti a cui hai risposto, sul totale: il 50% del punteggio. Con 1–4 commenti conta al massimo il 20%, con 5–9 il 60%. Menzioni e messaggi diretti non contano.',
+            'response_speed' => 'Quanto presto arriva la tua prima risposta: entro 2 ore conta per intero, fino a zero a 48 ore. Il 30% del punteggio.',
+            'consistency' => 'Giorni con commenti che hanno avuto risposta lo stesso giorno: il 20% del punteggio.',
+        ],
         'metrics' => [
             'response_rate' => 'Tasso di risposta',
             'response_speed' => 'Velocità di risposta',

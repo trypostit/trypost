@@ -285,12 +285,14 @@ return [
         'title_all' => 'Tüm kanallarının ortalama yorum puanı',
         'title_selected' => 'Seçili kanalların ortalama yorum puanı',
         'title_channel' => ':channel yorum puanı',
-        'description' => 'Son 7 günde yorumlara ve değerlendirmelere nasıl yanıt verdiğin.',
         'empty' => 'Son 7 günde yorum gelmedi, bu yüzden henüz puan yok. Yeni yorumlar geldiğinde görünecek.',
         'percent' => '%:value',
-        'how' => 'Nasıl hesaplıyoruz',
-        'how_body' => 'Puan son 7 günü kullanır: yanıt oranı (%50), hız (%30) ve tutarlılık (%20). Bahsetmeler ve doğrudan mesajlar sayılmaz.',
-        'how_details' => '2 saat içinde verilen yanıt hızlı sayılır. 10\'dan az yorumda yanıt oranı en fazla %20 (1–4 yorum) veya %60 (5–9) sayılır.',
+        'basis' => '{1} 1 yorumdan :answered tanesi yanıtlandı|[0,*] :count yorumdan :answered tanesi yanıtlandı',
+        'about' => [
+            'response_rate' => 'Yanıtladığın yorumların tüm yorumlara oranı: puanın %50\'si. 1–4 yorumda en fazla %20, 5–9 yorumda en fazla %60 sayılır. Bahsetmeler ve doğrudan mesajlar sayılmaz.',
+            'response_speed' => 'İlk yanıtının ne kadar çabuk geldiği: 2 saat içinde tam sayılır, 48 saatte sıfıra iner. Puanın %30\'u.',
+            'consistency' => 'Yorumların aynı gün yanıt aldığı günler: puanın %20\'si.',
+        ],
         'metrics' => [
             'response_rate' => 'Yanıt oranı',
             'response_speed' => 'Yanıt hızı',

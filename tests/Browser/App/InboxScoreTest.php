@@ -29,33 +29,33 @@ function seedScoredComments(InboxConversation $conversation): void
     RecountInboxConversation::execute($conversation);
 }
 
-test('the comment score badge opens its breakdown inside the viewport', function (int $width) {
+test('the comment score sits under the title and opens its breakdown inside the viewport', function (int $width) {
     seedScoredComments($this->conversation);
 
     $page = visit(route('app.inbox.index'))->resize($width, 900);
 
-    waitForText($page, '@inbox-score-badge-value', '85');
+    waitForText($page, '@inbox-score-summary', __('inbox.score.badge', ['score' => 85]));
     waitForState($page, '@inbox-score-badge', inViewport());
-    $page->assertAttribute('@inbox-score-badge', 'aria-label', __('inbox.score.badge', ['score' => 85]));
+    waitForLayout($page, '@inbox-score-badge', '@header-title', 'a.top >= b.bottom && a.left === b.left');
+    $page->assertAttribute('@inbox-score-pie', 'data-percent', '85');
     $page->click('@inbox-score-badge');
 
     waitForState($page, '@inbox-score-popover', inViewport());
-    waitForState($page, '@inbox-score-gauge', inViewport());
+    waitForState($page, '@inbox-score-popover', 'element.getBoundingClientRect().width === 320');
     $page->assertSeeIn('@inbox-score-title', __('inbox.score.title_all'))
         ->assertSeeIn('@inbox-score-value', '85')
         ->assertSeeIn('@inbox-score-level', __('inbox.score.levels.community_champion'))
         ->assertSeeIn('@inbox-score-metric-response_rate', __('inbox.score.metrics.response_rate'))
         ->assertSeeIn('@inbox-score-metric-response_rate', '70%')
         ->assertSeeIn('@inbox-score-metric-response_speed', '100%')
-        ->assertSeeIn('@inbox-score-metric-consistency', '100%');
-    waitForState($page, '@inbox-score-metric-consistency', inViewport());
-    $page->assertMissing('@inbox-score-how-content');
+        ->assertSeeIn('@inbox-score-metric-consistency', '100%')
+        ->assertSeeIn('@inbox-score-basis', trans_choice('inbox.score.basis', 10, ['answered' => 7, 'count' => 10]))
+        ->assertMissing('@inbox-score-empty');
+    waitForState($page, '@inbox-score-basis', inViewport());
 
-    waitForState($page, '@inbox-score-how', inViewport());
-    $page->click('@inbox-score-how');
-    waitForState($page, '@inbox-score-how-content', inViewport());
-    $page->assertSeeIn('@inbox-score-how-content', __('inbox.score.how_body'))
-        ->assertNoJavaScriptErrors();
+    $page->hover('@inbox-score-about-response_speed');
+    waitForText($page, '@inbox-score-about-response_speed-content', __('inbox.score.about.response_speed'));
+    $page->assertNoJavaScriptErrors();
 })->with(['desktop' => 1280, 'mobile' => 390]);
 
 test('the popover names the channel picked in the filter or whose own inbox this is', function (string $route) {
@@ -64,7 +64,7 @@ test('the popover names the channel picked in the filter or whose own inbox this
 
     $page = visit($route === 'filter' ? route('app.inbox.index', ['channels' => [$account->id]]) : route('app.channels.inbox', $account));
 
-    waitForText($page, '@inbox-score-badge-value', '85');
+    waitForText($page, '@inbox-score-summary', __('inbox.score.badge', ['score' => 85]));
     $page->click('@inbox-score-badge');
     waitForState($page, '@inbox-score-popover', inViewport());
     $page->assertSeeIn('@inbox-score-title', __('inbox.score.title_channel', ['channel' => $account->display_name ?: $account->username]))
@@ -77,10 +77,14 @@ test('without comments this week the badge has no score and the popover says why
 
     $page = visit(route('app.inbox.index'))->resize(390, 844);
 
-    waitForText($page, '@inbox-score-badge-value', '–');
+    waitForText($page, '@inbox-score-summary', __('inbox.score.badge_empty'));
+    $page->assertAttribute('@inbox-score-pie', 'data-percent', '0');
     $page->click('@inbox-score-badge');
     waitForState($page, '@inbox-score-empty', inViewport());
-    $page->assertSeeIn('@inbox-score-empty', __('inbox.score.empty'))
-        ->assertMissing('@inbox-score-gauge')
+    waitForState($page, '@inbox-score-popover', 'element.getBoundingClientRect().width === 320');
+    $page->assertSeeIn('@inbox-score-basis', __('inbox.score.empty'))
+        ->assertMissing('@inbox-score-value')
+        ->assertMissing('@inbox-score-level')
+        ->assertSeeIn('@inbox-score-metric-response_rate', '—')
         ->assertNoJavaScriptErrors();
 });

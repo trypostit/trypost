@@ -285,12 +285,14 @@ return [
         'title_all' => 'Average comment score for all your channels',
         'title_selected' => 'Average comment score for the selected channels',
         'title_channel' => 'Comment score for :channel',
-        'description' => 'How you reply to comments and reviews in the last 7 days.',
         'empty' => 'Nobody commented in the last 7 days, so there\'s no score yet. It shows up once new comments come in.',
         'percent' => ':value%',
-        'how' => 'How we calculate it',
-        'how_body' => 'The score uses the last 7 days: response rate (50%), speed (30%) and consistency (20%). Mentions and direct messages don\'t count.',
-        'how_details' => 'A reply within 2 hours counts as fast. With fewer than 10 comments, response rate counts up to 20% (1–4 comments) or 60% (5–9).',
+        'basis' => '{1} :answered of 1 comment answered|[0,*] :answered of :count comments answered',
+        'about' => [
+            'response_rate' => 'Comments you replied to, out of all comments: 50% of the score. With 1–4 comments it counts up to 20%, with 5–9 up to 60%. Mentions and direct messages don\'t count.',
+            'response_speed' => 'How soon your first reply comes: within 2 hours counts in full, down to nothing at 48 hours. 30% of the score.',
+            'consistency' => 'Days with comments that got a reply the same day: 20% of the score.',
+        ],
         'metrics' => [
             'response_rate' => 'Response rate',
             'response_speed' => 'Response speed',
