@@ -10,6 +10,7 @@ use App\Http\Resources\Api\InboxMessageResource;
 use App\Mcp\Concerns\AuthorizesMcpTool;
 use App\Mcp\Concerns\RegistersWithInbox;
 use App\Models\InboxConversation;
+use App\Models\Post;
 use App\Models\Workspace;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
 use Illuminate\Validation\ValidationException;
@@ -41,7 +42,7 @@ class SendInboxDirectMessageTool extends Tool
 
         $validated = $request->validate([
             'conversation_id' => ['required', 'string', 'uuid'],
-            'text' => ['required', 'string', 'max:25000'],
+            'text' => ['required', 'string', 'max:'.Post::CONTENT_MAX_LENGTH],
         ]);
 
         $conversation = InboxConversation::query()

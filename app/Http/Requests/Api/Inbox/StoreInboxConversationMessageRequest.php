@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests\Api\Inbox;
 
 use App\Models\InboxConversation;
+use App\Models\Post;
 use Illuminate\Auth\Access\Response;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
@@ -35,7 +36,7 @@ class StoreInboxConversationMessageRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'text' => ['required', 'string', 'max:25000'],
+            'text' => ['required', 'string', 'max:'.Post::CONTENT_MAX_LENGTH],
         ];
     }
 }

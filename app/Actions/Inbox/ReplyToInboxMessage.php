@@ -6,7 +6,6 @@ namespace App\Actions\Inbox;
 
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
-use App\Enums\Inbox\ReplyLengthUnit;
 use App\Enums\Post\Origin;
 use App\Jobs\Inbox\SendInboxReply;
 use App\Models\InboxMessage;
@@ -27,10 +26,8 @@ class ReplyToInboxMessage
         $text = Str::trim($text);
         $account = $parent->socialAccount;
         $driver = app(InboxDrivers::class)->for($account->platform);
-        $max = $driver?->replyLength($account) ?? $account->maxContentLength();
-        $length = $driver?->replyLengthUnit()->measure($text) ?? mb_strlen($text);
 
-        if ($parent->direction !== MessageDirection::Inbound || filled($parent->removed_at) || blank($parent->platform_message_id)) {
+        if (blank($driver) || $parent->direction !== MessageDirection::Inbound || filled($parent->removed_at) || blank($parent->platform_message_id)) {
             throw ValidationException::withMessages(['message' => __('inbox.errors.not_replyable')]);
         }
 
@@ -38,12 +35,14 @@ class ReplyToInboxMessage
             throw ValidationException::withMessages(['message' => __('inbox.errors.tag_reply_unsupported')]);
         }
 
-        if ($text === '') {
+        if (blank($text)) {
             throw ValidationException::withMessages(['text' => __('inbox.errors.empty_reply')]);
         }
 
-        if ($length > $max) {
-            throw ValidationException::withMessages(['text' => ($driver?->replyLengthUnit() ?? ReplyLengthUnit::Characters)->tooLongMessage($max)]);
+        $max = $driver->replyLength($account);
+
+        if ($driver->replyLengthUnit()->measure($text) > $max) {
+            throw ValidationException::withMessages(['text' => $driver->replyLengthUnit()->tooLongMessage($max)]);
         }
 
         AssertXInboxWrite::execute($account, $parent->conversation, $text);
