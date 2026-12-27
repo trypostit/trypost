@@ -559,6 +559,24 @@ test('resolving all mentions from the menu leaves comments open', function () {
         ->and($this->comment->fresh()->resolved_at)->toBeNull();
 });
 
+test('resolving all mentions from a channel inbox leaves the other channels open', function () {
+    $mention = inboxMentionThread($this->conversation);
+    $otherChannel = SocialAccount::factory()->bluesky()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
+    $otherMention = inboxMentionThread(InboxConversation::factory()->create(['social_account_id' => $otherChannel->id]));
+
+    $page = visit(route('app.channels.inbox.messages', ['account' => $this->conversation->social_account_id, 'tab' => 'mentions']));
+    waitFor($page, '@inbox-bulk-resolve');
+    waitForState($page, '@inbox-bulk-resolve', inViewport());
+    $page->click('@inbox-bulk-resolve');
+    waitForState($page, '@inbox-resolve-all', inViewport());
+    $page->click('@inbox-resolve-all');
+    waitForState($page, '@inbox-mentions-count', "element.textContent.trim() === '0'");
+    $page->assertNoJavaScriptErrors();
+
+    expect($mention->fresh()->resolved_at)->not->toBeNull()
+        ->and($otherMention->fresh()->resolved_at)->toBeNull();
+});
+
 test('on mentions a channel without mentions is shown but cannot be picked', function () {
     inboxMentionThread($this->conversation);
     $youtube = SocialAccount::factory()->youtube()->withInboxScopes()->create(['workspace_id' => $this->conversation->workspace_id]);

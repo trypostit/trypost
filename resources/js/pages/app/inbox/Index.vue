@@ -38,6 +38,7 @@ import {
     rememberedPosts,
     syncErrorInTab,
 } from '@/lib/app/inbox';
+import { filled } from '@/lib/helpers';
 import { store as dismissReorderHint } from '@/routes/app/inbox/reorder-hint';
 import type {
     InboxChannel,
@@ -267,18 +268,26 @@ const isReviewOnly = (channelIds: string[]): boolean => {
     );
 };
 
+const scopedChannelIds = computed((): string[] => {
+    if (filled(props.filters.channel)) {
+        return [props.filters.channel];
+    }
+
+    return props.filters.channels;
+});
+
 /** The network of the picked channels, when they all share one. */
 const selectedPlatform = computed((): string | null => {
     const platforms = new Set(
         props.inboxChannels
-            .filter((channel) => (props.filters.channel ? [props.filters.channel] : props.filters.channels).includes(channel.id))
+            .filter((channel) => scopedChannelIds.value.includes(channel.id))
             .map((channel) => channel.platform),
     );
 
     return platforms.size === 1 ? [...platforms][0] : null;
 });
 
-const isReviewOnlyScope = computed(() => isReviewOnly(props.filters.channels));
+const isReviewOnlyScope = computed(() => isReviewOnly(scopedChannelIds.value));
 
 watch(
     () => [props.view, showsViewToggle.value] as const,
@@ -436,7 +445,7 @@ const toggleAllPosts = (): void => {
                         v-if="commentScore"
                         :score="commentScore"
                         :channels="inboxChannels"
-                        :channel-ids="filters.channel ? [filters.channel] : filters.channels"
+                        :channel-ids="scopedChannelIds"
                     />
                 </Deferred>
             </div>
@@ -468,7 +477,7 @@ const toggleAllPosts = (): void => {
             >
                 <template v-if="canReply" #actions>
                     <InboxBulkResolveMenu
-                        :channel-ids="filters.channels"
+                        :channel-ids="scopedChannelIds"
                         :conversation-id="bulkResolveConversationId"
                         :tab="filters.tab"
                     />
