@@ -668,3 +668,28 @@ test('every wallet email links to the balance tab of the billing page', function
 
     walletMailables()->each(fn (Mailable $mailable) => expect($mailable->render())->toContain("href=\"{$balanceTab}\""));
 });
+
+test('the review email names the channel by its handle, else by its network', function (array $account, string $channel) {
+    $recipient = User::factory()->create();
+    $conversation = inboxActivityConversation(['kind' => ConversationKind::Review, 'rating' => null], ['platform' => Platform::GoogleBusiness, ...$account]);
+
+    (new InboxActivity($conversation->id, 1, $recipient))
+        ->assertHasSubject(__('mail.inbox_activity.review_subject', ['channel' => $channel]));
+})->with([
+    'handle' => [['display_name' => null, 'username' => 'acmebakery'], 'acmebakery'],
+    'network' => [['display_name' => null, 'username' => null], 'Google Business'],
+]);
+
+test('a review whose message is gone still renders with the reviewer and no time', function () {
+    $recipient = User::factory()->create();
+    $conversation = inboxActivityConversation(
+        ['kind' => ConversationKind::Review, 'rating' => 5, 'participant_name' => 'Maria Souza', 'subject_text' => null, 'subject_published_at' => null],
+        ['platform' => Platform::GoogleBusiness, 'display_name' => 'Acme Bakery'],
+    );
+
+    $html = (new InboxActivity($conversation->id, 1, $recipient))->render();
+
+    expect($html)->toContain('Maria Souza')
+        ->toContain(e(__('mail.inbox_activity.review_heading_rated', ['stars' => '★★★★★'])))
+        ->not->toContain('mail.inbox_activity');
+});
