@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\Analytics\ResolveAnalyticsAccountKey;
+use App\Actions\Inbox\DeleteChannelInbox;
 use App\Actions\Inbox\ImportInboxConversationPost;
 use App\Actions\Inbox\RemoveInboxMessages;
 use App\Actions\Inbox\UpsertInboxMessages;
@@ -450,4 +451,39 @@ test('a publication that cannot become a post yet keeps its comments waiting', f
         ->toThrow(InboxPostUnavailableException::class, 'The post 18000000000000001 could not be imported yet.');
 
     expect(Post::query()->count())->toBe(0);
+});
+
+test('deleting a channel inbox drops the comments still waiting for their post, and only that channel', function () {
+    $other = SocialAccount::factory()->bluesky()->create(['workspace_id' => $this->account->workspace_id]);
+    InboxPendingMessage::factory()->create(['social_account_id' => $this->account->id]);
+    $kept = InboxPendingMessage::factory()->create(['social_account_id' => $other->id]);
+
+    DeleteChannelInbox::forAccount($this->account);
+
+    expect(InboxPendingMessage::query()->pluck('id')->all())->toBe([$kept->id]);
+});
+
+test('an older delivery of a waiting comment never overwrites the newer one, and the newer text is stored once the post lands', function () {
+    Queue::fake([ImportInboxPost::class, ImportExternalPostMedia::class]);
+    $publication = new DiscoveredPublication('18000000000000001', inboxTime('10:00', -2), PublicationContentType::Image, excerpt: 'Launch day');
+
+    UpsertInboxMessages::execute($this->account, [postFirstComment('c1', publication: $publication, observedAt: inboxTime('12:00', -1), body: 'Edited twice')]);
+    UpsertInboxMessages::execute($this->account, [postFirstComment('c1', publication: $publication, observedAt: inboxTime('11:00', -1), body: 'Edited once')]);
+
+    expect(InboxPendingMessage::query()->sole()->message()->body)->toBe('Edited twice');
+
+    (new ImportInboxPost($this->account->id, '18000000000000001'))->handle();
+
+    expect(InboxMessage::query()->sole()->body)->toBe('Edited twice');
+});
+
+test('several comments waiting on one post queue a single import of it', function () {
+    Queue::fake([ImportInboxPost::class, ImportExternalPostMedia::class]);
+
+    UpsertInboxMessages::execute($this->account, [postFirstComment('c1'), postFirstComment('c2'), postFirstComment('c3', postId: '18000000000000002')]);
+
+    expect(InboxPendingMessage::query()->count())->toBe(3);
+    Queue::assertPushed(ImportInboxPost::class, 2);
+    Queue::assertPushed(ImportInboxPost::class, fn (ImportInboxPost $job): bool => $job->platformPostId === '18000000000000001');
+    Queue::assertPushed(ImportInboxPost::class, fn (ImportInboxPost $job): bool => $job->platformPostId === '18000000000000002');
 });
