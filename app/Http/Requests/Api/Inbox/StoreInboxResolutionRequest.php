@@ -123,6 +123,11 @@ class StoreInboxResolutionRequest extends FormRequest
         return is_string($value) && Str::isUuid($value);
     }
 
+    public function scope(): ResolveScope
+    {
+        return ResolveScope::from($this->validated('scope'));
+    }
+
     public function message(): ?InboxMessage
     {
         return $this->targetMessage;

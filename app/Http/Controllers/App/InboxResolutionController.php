@@ -6,7 +6,6 @@ namespace App\Http\Controllers\App;
 
 use App\Actions\Inbox\ResolveInboxMessages;
 use App\Actions\Inbox\UnresolveInboxMessage;
-use App\Enums\Inbox\ResolveScope;
 use App\Http\Requests\App\Inbox\DestroyInboxResolutionRequest;
 use App\Http\Requests\App\Inbox\StoreInboxResolutionRequest;
 use App\Models\InboxMessage;
@@ -21,7 +20,7 @@ class InboxResolutionController extends Controller
         ResolveInboxMessages::execute(
             $user->currentWorkspace,
             $user,
-            ResolveScope::from($request->validated('scope')),
+            $request->scope(),
             $request->message(),
             $request->conversation(),
             $request->channelIds(),
