@@ -60,7 +60,7 @@ test('a direct message conversation says whether every message the person wrote 
     InboxMessage::query()->where('inbox_conversation_id', $dm->id)->update(['resolved_at' => now()]);
 
     DB::enableQueryLog();
-    $listed = ListInboxConversations::execute($account->workspace, $filters)->get();
+    $listed = ListInboxConversations::execute($account->workspace, $filters, $filters->tab->conversationKinds())->get();
     $queries = count(DB::getQueryLog());
     $resolved = InboxConversationResource::collection($listed)->resolve();
 

@@ -19,14 +19,14 @@ use Illuminate\Pagination\LengthAwarePaginator;
 class ListInboxConversations
 {
     /**
-     * @param  list<ConversationKind>|null  $kinds  narrows the tab's kinds
+     * @param  list<ConversationKind>  $kinds
      * @return Builder<InboxConversation>
      */
-    public static function execute(Workspace $workspace, InboxFilters $filters, ?array $kinds = null): Builder
+    public static function execute(Workspace $workspace, InboxFilters $filters, array $kinds): Builder
     {
         $query = InboxConversation::query()
             ->visibleInTab($workspace, $filters->tab)
-            ->when(filled($kinds), fn (Builder $conversations) => $conversations->whereIn('kind', $kinds))
+            ->whereIn('kind', $kinds)
             ->where('last_message_at', '>=', $filters->range->since())
             ->with('socialAccount');
 
@@ -58,21 +58,22 @@ class ListInboxConversations
      * One page of the list: the conversations, or with "Show all posts" every
      * published post of the Comments tab as its conversation.
      *
-     * @param  list<ConversationKind>|null  $kinds  narrows the tab's kinds
+     * @param  list<ConversationKind>  $kinds
      * @return LengthAwarePaginator<int, InboxConversation>
      */
-    public static function paginate(Workspace $workspace, InboxFilters $filters, ?array $kinds = null, ?int $page = null): LengthAwarePaginator
+    public static function paginate(Workspace $workspace, InboxFilters $filters, array $kinds, ?int $page): LengthAwarePaginator
     {
-        $perPage = (int) config('app.pagination.default');
-
         if ($filters->listsAllPosts()) {
-            return ListInboxPosts::paginate($workspace, $filters, $perPage, $page);
+            return ListInboxPosts::paginate($workspace, $filters, $page);
         }
 
-        return self::execute($workspace, $filters, $kinds)->paginate($perPage, page: $page);
+        return self::execute($workspace, $filters, $kinds)->paginate((int) config('app.pagination.default'), page: $page);
     }
 
-    public static function first(Workspace $workspace, InboxFilters $filters, ?array $kinds = null): ?InboxConversation
+    /**
+     * @param  list<ConversationKind>  $kinds
+     */
+    public static function first(Workspace $workspace, InboxFilters $filters, array $kinds): ?InboxConversation
     {
         if ($filters->listsAllPosts()) {
             return ListInboxPosts::first($workspace, $filters);

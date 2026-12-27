@@ -29,8 +29,8 @@ beforeEach(function () {
 });
 
 test('each tab lists only its kinds', function () {
-    $comments = ListInboxConversations::execute($this->workspace, inboxFilters([]))->pluck('id')->all();
-    $mentions = ListInboxConversations::execute($this->workspace, inboxFilters(['tab' => 'mentions']))->pluck('id')->all();
+    $comments = ListInboxConversations::execute($this->workspace, inboxFilters([]), InboxTab::Comments->conversationKinds())->pluck('id')->all();
+    $mentions = ListInboxConversations::execute($this->workspace, inboxFilters(['tab' => 'mentions']), InboxTab::Mentions->conversationKinds())->pluck('id')->all();
     $feed = ListInboxMessages::execute($this->workspace, inboxFilters(['tab' => 'mentions']))->pluck('inbox_conversation_id')->unique()->all();
 
     expect($comments)->toBe([$this->comment->id])

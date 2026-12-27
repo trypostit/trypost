@@ -68,7 +68,7 @@ class ListInboxConversationsTool extends Tool
             posts: PostsFilter::tryFrom((string) data_get($validated, 'posts')) ?? PostsFilter::DEFAULT,
         );
 
-        $conversations = ListInboxConversations::paginate($workspace, $filters, page: (int) data_get($validated, 'page', 1));
+        $conversations = ListInboxConversations::paginate($workspace, $filters, $filters->tab->conversationKinds(), page: (int) data_get($validated, 'page', 1));
 
         return Response::structured([
             'conversations' => InboxConversationResource::collection($conversations->items())->resolve(),

@@ -63,7 +63,7 @@ class ListInboxMessages
      * under its top-level comment), in the list's own order, so a reload
      * lands where the user was. Null when the list does not show it.
      */
-    public static function pageOf(Workspace $workspace, InboxFilters $filters, string $messageId, int $perPage): ?int
+    public static function pageOf(Workspace $workspace, InboxFilters $filters, string $messageId): ?int
     {
         $message = InboxMessage::query()->find($messageId, ['id', 'root_id']);
 
@@ -76,6 +76,6 @@ class ListInboxMessages
             ->pluck('inbox_messages.id')
             ->search($message->root_id ?? $message->id);
 
-        return $position === false ? null : intdiv($position, max(1, $perPage)) + 1;
+        return $position === false ? null : intdiv($position, max(1, (int) config('app.pagination.default'))) + 1;
     }
 }

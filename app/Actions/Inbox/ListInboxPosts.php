@@ -73,9 +73,9 @@ class ListInboxPosts
     /**
      * @return LengthAwarePaginator<int, InboxConversation>
      */
-    public static function paginate(Workspace $workspace, InboxFilters $filters, int $perPage, ?int $page = null, string $pageName = 'page'): LengthAwarePaginator
+    public static function paginate(Workspace $workspace, InboxFilters $filters, ?int $page): LengthAwarePaginator
     {
-        $rows = self::query($workspace, $filters)->paginate($perPage, pageName: $pageName, page: $page);
+        $rows = self::query($workspace, $filters)->paginate((int) config('app.pagination.default'), page: $page);
         $conversations = self::loadConversations($rows->getCollection()->pluck('conversation_id')->filter()->values()->all());
         $posts = Post::query()
             ->whereKey($rows->getCollection()->pluck('post_id')->filter()->values()->all())

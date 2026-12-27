@@ -18,9 +18,12 @@ class InboxConversationController extends Controller
 {
     public function index(IndexInboxRequest $request): AnonymousResourceCollection
     {
+        $filters = $request->filters();
         $conversations = ListInboxConversations::paginate(
             $request->user()->currentWorkspace,
-            $request->filters(),
+            $filters,
+            $filters->tab->conversationKinds(),
+            page: null,
         );
 
         return InboxConversationResource::collection($conversations);

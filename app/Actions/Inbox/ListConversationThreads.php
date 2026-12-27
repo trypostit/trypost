@@ -35,7 +35,7 @@ class ListConversationThreads
      * The page that holds the thread of this message, or null when the
      * message is not in the conversation.
      */
-    public static function pageOf(InboxConversation $conversation, string $messageId, int $perPage): ?int
+    public static function pageOf(InboxConversation $conversation, string $messageId): ?int
     {
         $message = InboxMessage::query()->where('inbox_conversation_id', $conversation->id)->find($messageId);
         $root = self::rootOf($message);
@@ -53,7 +53,7 @@ class ListConversationThreads
                 ->orWhere(fn (Builder $same) => $same->where('platform_created_at', $root->platform_created_at)->where('id', '>', $root->id)))
             ->count();
 
-        return intdiv($newer, max(1, $perPage)) + 1;
+        return intdiv($newer, max(1, (int) config('app.pagination.default'))) + 1;
     }
 
     public static function answeredCount(InboxConversation $conversation): int
