@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Features\Inbox;
 use App\Mcp\Servers\TryPostServer;
 use Illuminate\Testing\TestResponse;
 use Laravel\Pennant\Feature;
@@ -92,4 +93,21 @@ test('an account without the inbox flag cannot call an inbox tool it kept from a
     ])->assertJsonPath('error.code', -32602)
         ->assertJsonPath('error.message', 'Tool [list-inbox-messages-tool] not found.')
         ->assertJsonMissingPath('result');
+});
+
+test('ChatGPT without a token sees the inbox tools on self-hosted', function () {
+    Feature::define(Inbox::class);
+    config()->set('trypost.self_hosted', true);
+    fakeChatGptEgressRanges(['203.0.113.0/24']);
+
+    $response = $this->withServerVariables(['REMOTE_ADDR' => '203.0.113.5'])
+        ->withHeaders(['Accept' => 'application/json, text/event-stream'])
+        ->postJson(route('mcp.trypost'), [
+            'jsonrpc' => '2.0',
+            'id' => 1,
+            'method' => 'tools/list',
+            'params' => (object) [],
+        ])->assertSuccessful();
+
+    expect(collect($response->json('result.tools'))->pluck('name'))->toContain('list-inbox-messages-tool');
 });

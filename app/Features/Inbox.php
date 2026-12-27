@@ -10,7 +10,7 @@ use Laravel\Pennant\Attributes\Name;
 #[Name('inbox')]
 class Inbox
 {
-    public function before(Account $account): ?bool
+    public function before(?Account $account): ?bool
     {
         if (config('trypost.self_hosted')) {
             return true;

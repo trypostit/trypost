@@ -53,6 +53,12 @@ test('the default scope is the current workspace account', function () {
     expect(Feature::active(Inbox::class))->toBeTrue();
 });
 
+test('a check without a signed-in user reads the inbox as on on self-hosted', function () {
+    config()->set('trypost.self_hosted', true);
+
+    expect(Feature::active(Inbox::class))->toBeTrue();
+});
+
 test('a check without a signed-in user reads the inbox as off', function () {
     expect(Feature::active(Inbox::class))->toBeFalse();
 });
