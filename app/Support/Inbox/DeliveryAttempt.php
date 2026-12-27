@@ -50,6 +50,27 @@ final class DeliveryAttempt
         $this->messageId = null;
     }
 
+    /**
+     * Requests made on the reply's way out that are not the reply itself (a
+     * token refresh), so their outcome never decides whether it went out.
+     *
+     * @template TResult
+     *
+     * @param  Closure(): TResult  $requests
+     * @return TResult
+     */
+    public function unwatched(Closure $requests): mixed
+    {
+        $onFirstWrite = $this->onFirstWrite;
+        $this->onFirstWrite = null;
+
+        try {
+            return $requests();
+        } finally {
+            $this->onFirstWrite = $onFirstWrite;
+        }
+    }
+
     /** The outbound message being sent, so a network that dedupes requests keys them by it. */
     public function messageId(): ?string
     {

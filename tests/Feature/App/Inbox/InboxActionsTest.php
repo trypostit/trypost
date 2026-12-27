@@ -848,3 +848,25 @@ test('a Bluesky reply ends unconfirmed when its record may exist and retryable w
     'Bluesky answers 502' => [fn () => Http::response(['error' => 'UpstreamFailure'], 502), DeliveryError::Unconfirmed, false],
     'Bluesky refuses the record' => [fn () => Http::response(['error' => 'InvalidRequest', 'message' => 'Record/text must not be longer than 300 graphemes'], 400), DeliveryError::Failed, true],
 ]);
+
+test('a reply whose token refresh fails before it is sent can be tried again', function (Closure $refresh) {
+    Queue::fake([SendOutboundInboxMessage::class]);
+    $account = $this->conversation->socialAccount;
+    $account->update(['token_expires_at' => now()->subMinute()]);
+    Http::fake([
+        "{$account->bluesky_service}/xrpc/".BlueskyLexicon::REFRESH_SESSION => $refresh,
+        "{$account->bluesky_service}/xrpc/".BlueskyLexicon::CREATE_RECORD => Http::response(['uri' => 'at://did:plc:brand/app.bsky.feed.post/9', 'cid' => 'cid9']),
+    ]);
+    $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
+
+    (new SendOutboundInboxMessage($reply->id, OutboundMessageKind::Reply))->handle();
+
+    expect($reply->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($reply->fresh()->delivery_error)->toBe(DeliveryError::Failed)
+        ->and($reply->fresh()->delivery_attempted_at)->toBeNull()
+        ->and($reply->fresh()->canRetry())->toBeTrue();
+    Http::assertNotSent(fn (HttpClientRequest $request): bool => Str::endsWith($request->url(), BlueskyLexicon::CREATE_RECORD));
+})->with([
+    'Bluesky answers 502' => [fn () => Http::response(['error' => 'UpstreamFailure'], 502)],
+    'the request times out' => [fn () => throw new ConnectionException('cURL error 28: Operation timed out')],
+]);
