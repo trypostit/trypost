@@ -197,6 +197,80 @@ test('running the job again stores nothing twice', function () {
     Http::assertSentCount(1);
 });
 
+test('a copy made while a newer read changed the link is discarded and the slot waits for the new link', function () {
+    Queue::fake([StoreInboxMediaJob::class]);
+    $newer = 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=222';
+    $message = UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], null));
+    Http::fake(['https://lookaside.fbsbx.com/*' => function () use ($newer) {
+        UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'image', 'url' => $newer]], null));
+
+        return Http::response($this->png);
+    }]);
+
+    storeInboxMediaNow($message);
+
+    expect(Media::query()->count())->toBe(0)
+        ->and(Storage::allFiles())->toBe([])
+        ->and(InboxMediaSlots::pending($message->fresh()))->toBe(['media.0.path' => $newer]);
+});
+
+test('a copy made for a message deleted during the download is deleted', function () {
+    Queue::fake([StoreInboxMediaJob::class]);
+    $message = UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], null));
+    $target = $message->fresh();
+    Http::fake(['https://lookaside.fbsbx.com/*' => function () use ($message) {
+        InboxMessage::query()->whereKey($message->id)->delete();
+
+        return Http::response($this->png);
+    }]);
+
+    expect(StoreInboxMedia::execute($target, true, ImportRemoteMedia::timeoutSeconds()))->toBeFalse();
+
+    expect(Media::query()->count())->toBe(0)
+        ->and(Storage::allFiles())->toBe([]);
+});
+
+test('a copy whose row fails to save is deleted and the failure is rethrown', function () {
+    Http::fake(['https://lookaside.fbsbx.com/*' => Http::response($this->png)]);
+    Queue::fake([StoreInboxMediaJob::class]);
+    $message = UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'image', 'url' => $this->photo]], null));
+    InboxMessage::saving(fn (): never => throw new RuntimeException('Saving failed.'));
+
+    expect(fn () => storeInboxMediaNow($message))->toThrow(RuntimeException::class, 'Saving failed.');
+
+    expect(Media::query()->count())->toBe(0)
+        ->and(Storage::allFiles())->toBe([]);
+});
+
+test('a media job that dies marks every pending file unstored and they are never queued again', function () {
+    Queue::fake([StoreInboxMediaJob::class]);
+    $second = 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=222';
+    $message = UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'image', 'url' => $this->photo], ['type' => 'image', 'url' => $second]], null));
+
+    (new StoreInboxMediaJob(StoreInboxMediaJob::MESSAGE, $message->id))->failed(new RuntimeException('Timed out.'));
+
+    $source = InboxMediaSlots::source($message->fresh());
+    expect(InboxMediaSlots::markerOf($source, 'media.0.path'))->toBe(InboxMediaSlots::UNSTORED)
+        ->and(InboxMediaSlots::markerOf($source, 'media.1.path'))->toBe(InboxMediaSlots::UNSTORED)
+        ->and(InboxMediaSlots::pending($message->fresh()))->toBe([]);
+
+    Queue::fake([StoreInboxMediaJob::class]);
+    UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'image', 'url' => str_replace('first', 'second', $this->photo)], ['type' => 'image', 'url' => $second]], null));
+    Queue::assertNotPushed(StoreInboxMediaJob::class);
+});
+
+test('a link to a private address is never fetched and ends unstored', function () {
+    Http::preventStrayRequests();
+    Queue::fake([StoreInboxMediaJob::class]);
+    $message = UpsertInboxMessage::execute($this->account, inboxDirectWithMedia('m1', [['type' => 'image', 'url' => 'http://169.254.169.254/latest/meta-data.png']], null));
+
+    storeInboxMediaNow($message);
+
+    expect(InboxMediaSlots::markerOf(InboxMediaSlots::source($message->fresh()), 'media.0.path'))->toBe(InboxMediaSlots::UNSTORED)
+        ->and(Media::query()->count())->toBe(0);
+    Http::assertNothingSent();
+});
+
 test('the conversation owns its participant avatar and skips subject media shown by its post', function () {
     Http::fake(['https://scontent-gru1-1.cdninstagram.com/*' => Http::response($this->png)]);
     $post = Post::factory()->forAccount($this->account)->create();
@@ -230,6 +304,19 @@ test('disconnecting a channel deletes its inbox copies and their files', functio
     expect(Media::query()->count())->toBe(0)
         ->and(InboxConversation::query()->count())->toBe(0);
     Bus::assertDispatched(fn (DeleteMediaFiles $job): bool => in_array('medias/message.jpg', $job->paths, true));
+});
+
+test('deleting a channel inbox leaves the copies of another channel alone', function () {
+    Bus::fake();
+    $message = InboxMessage::factory()->for(InboxConversation::factory()->create(['social_account_id' => $this->account->id]), 'conversation')->create();
+    Media::factory()->ownedByInboxMessage($message)->create(['path' => 'medias/mine.jpg']);
+    $other = InboxMessage::factory()->create();
+    $kept = Media::factory()->ownedByInboxMessage($other)->create(['path' => 'medias/theirs.jpg']);
+
+    DeleteChannelInbox::forAccount($this->account);
+
+    expect(Media::query()->pluck('id')->all())->toBe([$kept->id]);
+    Bus::assertNotDispatched(DeleteMediaFiles::class, fn (DeleteMediaFiles $job): bool => in_array('medias/theirs.jpg', $job->paths, true));
 });
 
 test('pruning old threads deletes their copies', function () {

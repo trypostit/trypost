@@ -6,6 +6,7 @@ use App\Actions\Media\PruneTemporaryUploads;
 use App\Dto\MediaItem;
 use App\Enums\PostPlatform\ContentType;
 use App\Models\Account;
+use App\Models\InboxMessage;
 use App\Models\Media;
 use App\Models\Post;
 use App\Models\SocialAccount;
@@ -168,3 +169,20 @@ test('crop ages come from one directory listing, not a request per file', functi
 
     Storage::assertDirectoryEmpty($directory);
 });
+
+test('an inbox copy still marked as an upload is kept past the retention', function (string $owner) {
+    $message = InboxMessage::factory()->create();
+    $factory = Media::factory()->ownedByInboxMessage($message);
+
+    if ($owner === 'conversation') {
+        $factory = Media::factory()->ownedByInboxConversation($message->conversation);
+    }
+
+    $copy = $factory->create(['collection' => Media::COLLECTION_UPLOADS, 'upload_token' => (string) Str::uuid(), 'created_at' => now()->subDays(2)]);
+    Storage::put($copy->path, 'bytes');
+
+    expect(PruneTemporaryUploads::execute(now()))->toBe(['uploads' => 0, 'crops' => 0, 'chunks' => 0]);
+
+    expect(Media::query()->find($copy->id))->not->toBeNull();
+    Storage::assertExists($copy->path);
+})->with(['message', 'conversation']);
