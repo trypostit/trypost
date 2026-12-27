@@ -16,7 +16,7 @@ use App\Models\InboxPendingMessage;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\FacebookInboxDriver;
-use App\Services\Inbox\Drivers\InstagramInboxDriver;
+use App\Services\Inbox\Drivers\InstagramLoginInboxDriver;
 use App\Support\Inbox\PlatformIdHash;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Exceptions;
@@ -357,9 +357,9 @@ test('one failing channel does not stop the others', function () {
     $failing = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create($attributes);
     $working = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create($attributes);
     Http::fake();
-    $real = new InstagramInboxDriver;
+    $real = new InstagramLoginInboxDriver;
 
-    $this->partialMock(InstagramInboxDriver::class, function ($mock) use ($failing, $real) {
+    $this->partialMock(InstagramLoginInboxDriver::class, function ($mock) use ($failing, $real) {
         $mock->shouldReceive('webhookEvents')->andReturnUsing(function (SocialAccount $account, array $value, int $time) use ($failing, $real) {
             if ($account->is($failing)) {
                 throw new TokenExpiredException('expired');
@@ -475,9 +475,9 @@ test('a channel that fails for an unexpected reason is reported without its toke
     $failing = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create($attributes);
     $working = SocialAccount::factory()->instagram()->withInboxCommentScopes()->create($attributes);
     Http::fake();
-    $real = new InstagramInboxDriver;
+    $real = new InstagramLoginInboxDriver;
 
-    $this->partialMock(InstagramInboxDriver::class, function ($mock) use ($failing, $real) {
+    $this->partialMock(InstagramLoginInboxDriver::class, function ($mock) use ($failing, $real) {
         $mock->shouldReceive('webhookEvents')->andReturnUsing(function (SocialAccount $account, array $value, int $time) use ($failing, $real) {
             if ($account->is($failing)) {
                 throw new RuntimeException('Read failed for ?access_token=secret-token');

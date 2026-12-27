@@ -11,7 +11,8 @@ use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Drivers\BlueskyInboxDriver;
 use App\Services\Inbox\Drivers\FacebookInboxDriver;
 use App\Services\Inbox\Drivers\GoogleBusinessInboxDriver;
-use App\Services\Inbox\Drivers\InstagramInboxDriver;
+use App\Services\Inbox\Drivers\InstagramFacebookInboxDriver;
+use App\Services\Inbox\Drivers\InstagramLoginInboxDriver;
 use App\Services\Inbox\Drivers\MastodonInboxDriver;
 use App\Services\Inbox\Drivers\ThreadsInboxDriver;
 use App\Services\Inbox\Drivers\XInboxDriver;
@@ -23,7 +24,8 @@ class InboxDrivers
     {
         return match ($platform) {
             Platform::Bluesky => app(BlueskyInboxDriver::class),
-            Platform::Instagram, Platform::InstagramFacebook => app(InstagramInboxDriver::class),
+            Platform::Instagram => app(InstagramLoginInboxDriver::class),
+            Platform::InstagramFacebook => app(InstagramFacebookInboxDriver::class),
             Platform::Facebook => app(FacebookInboxDriver::class),
             Platform::Threads => app(ThreadsInboxDriver::class),
             Platform::YouTube => app(YouTubeInboxDriver::class),

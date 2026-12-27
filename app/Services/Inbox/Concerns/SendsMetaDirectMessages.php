@@ -48,7 +48,7 @@ trait SendsMetaDirectMessages
      *
      * @return list<string>
      */
-    private function directMessageWebhookFields(SocialAccount $account, string ...$fields): array
+    protected function directMessageWebhookFields(SocialAccount $account, string ...$fields): array
     {
         return $account->platform->isInboxKindEnabled(ConversationKind::DirectMessage) && $account->hasInboxAccessFor(ConversationKind::DirectMessage)
             ? $fields

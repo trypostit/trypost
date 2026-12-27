@@ -21,7 +21,9 @@ use App\Models\InboxPendingMessage;
 use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\FacebookInboxDriver;
+use App\Services\Inbox\Drivers\InstagramFacebookInboxDriver;
 use App\Services\Inbox\Drivers\InstagramInboxDriver;
+use App\Services\Inbox\Drivers\InstagramLoginInboxDriver;
 use App\Services\Inbox\Drivers\ThreadsInboxDriver;
 use App\Services\Inbox\InboxDrivers;
 use App\Services\Inbox\Meta\MetaDirectMessages;
@@ -148,6 +150,19 @@ class HandleMetaWebhook implements ShouldQueue
         }
     }
 
+    /**
+     * The `instagram` object's channels are only ever Instagram accounts, by
+     * either connection method (SocialAccount::scopeInstagramIdentity()).
+     */
+    private static function instagramDriver(SocialAccount $account): InstagramInboxDriver
+    {
+        if ($account->platform === Platform::InstagramFacebook) {
+            return app(InstagramFacebookInboxDriver::class);
+        }
+
+        return app(InstagramLoginInboxDriver::class);
+    }
+
     /** @param array<string, mixed> $event */
     private static function directMessageEvents(SocialAccount $account, array $event): InboxWebhookEvents
     {
@@ -223,14 +238,14 @@ class HandleMetaWebhook implements ShouldQueue
     {
         if (collect(self::INSTAGRAM_COMMENT_FIELDS)->containsStrict($field)) {
             $this->route($routed, $this->accounts(fn (Builder $query) => $query->instagramIdentity($entryId)),
-                fn (SocialAccount $account): InboxWebhookEvents => app(InstagramInboxDriver::class)->webhookEvents($account, $value, $time), $observedAt);
+                fn (SocialAccount $account): InboxWebhookEvents => self::instagramDriver($account)->webhookEvents($account, $value, $time), $observedAt);
         }
 
         if ($field === MetaWebhookField::Mentions) {
             $this->route($routed, $this->accounts(fn (Builder $query) => $query
                 ->where('platform', Platform::InstagramFacebook)
                 ->where('platform_user_id', $entryId)),
-                fn (SocialAccount $account): InboxWebhookEvents => app(InstagramInboxDriver::class)->mentionWebhookEvents($account, $value), $observedAt);
+                fn (SocialAccount $account): InboxWebhookEvents => app(InstagramFacebookInboxDriver::class)->mentionWebhookEvents($account, $value), $observedAt);
         }
     }
 

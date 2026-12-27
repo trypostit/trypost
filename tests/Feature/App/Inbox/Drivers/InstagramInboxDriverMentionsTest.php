@@ -14,7 +14,8 @@ use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\Post;
 use App\Models\SocialAccount;
-use App\Services\Inbox\Drivers\InstagramInboxDriver;
+use App\Services\Inbox\Drivers\InstagramFacebookInboxDriver;
+use App\Services\Inbox\InboxDrivers;
 use App\Services\Inbox\InboxSyncBudget;
 use App\Support\Inbox\InboxMediaSlots;
 use App\Support\Inbox\PlatformIdHash;
@@ -172,7 +173,7 @@ test('replying to a comment mention posts to the mentions edge', function () {
     ]);
     Http::fake(["{$this->facebookGraph}/17841405726653026/mentions" => Http::response(['id' => '17846319838228163'])]);
 
-    $sent = app(InstagramInboxDriver::class)->reply($account, $parent, 'Thanks!');
+    $sent = app(InboxDrivers::class)->forAccount($account)->reply($account, $parent, 'Thanks!');
 
     expect($sent->platformMessageId)->toBe('17846319838228163');
     Http::assertSent(fn (Request $request): bool => $request['media_id'] === '17918195224117851'
@@ -191,7 +192,7 @@ test('replying to a caption mention sends no comment id', function () {
     ]);
     Http::fake(["{$this->instagramGraph}/17841400000000000/mentions" => Http::response(['id' => 'c-1'])]);
 
-    app(InstagramInboxDriver::class)->reply($account, $parent, 'Thanks!');
+    app(InboxDrivers::class)->forAccount($account)->reply($account, $parent, 'Thanks!');
 
     Http::assertSent(fn (Request $request): bool => $request['media_id'] === '777' && blank($request['comment_id'] ?? null));
 });
@@ -200,8 +201,8 @@ test('instagram mentions are never backfilled', function () {
     $account = instagramLoginChannel();
     Http::fake();
 
-    expect(app(InstagramInboxDriver::class)->conversationKinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage])
-        ->and(app(InstagramInboxDriver::class)->poll($account, ConversationKind::Mention, 'c', inboxDay(-30))->messages)->toBe([]);
+    expect(app(InboxDrivers::class)->forAccount($account)->conversationKinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage])
+        ->and(app(InboxDrivers::class)->forAccount($account)->poll($account, ConversationKind::Mention, 'c', inboxDay(-30))->messages)->toBe([]);
     Http::assertNothingSent();
 });
 
@@ -269,7 +270,7 @@ test('a channel connected through facebook reads the media it was tagged in as m
         ]], 'paging' => ['cursors' => ['before' => 'b1', 'after' => 'a1']]])
         ->push(['data' => [], 'paging' => ['cursors' => []]])]);
 
-    $result = app(InstagramInboxDriver::class)->poll($account, ConversationKind::Mention, null, now()->subDays(30)->toImmutable());
+    $result = app(InboxDrivers::class)->forAccount($account)->poll($account, ConversationKind::Mention, null, now()->subDays(30)->toImmutable());
 
     expect($result->messages)->toHaveCount(1)
         ->and($result->messages[0]->kind)->toBe(ConversationKind::Mention)
@@ -288,7 +289,7 @@ test('tagged media older than the last poll ends the read', function () {
         'id' => '18022222222222222', 'caption' => 'Old', 'media_type' => 'IMAGE', 'timestamp' => inboxTime('10:00', -15)->format('Y-m-d\TH:i:sO'), 'username' => 'friend',
     ]], 'paging' => ['cursors' => ['after' => 'a1']]])]);
 
-    $result = app(InstagramInboxDriver::class)->poll($account, ConversationKind::Mention, inboxDay(-6)->toIso8601String(), now()->subDays(30)->toImmutable());
+    $result = app(InboxDrivers::class)->forAccount($account)->poll($account, ConversationKind::Mention, inboxDay(-6)->toIso8601String(), now()->subDays(30)->toImmutable());
 
     expect($result->messages)->toBe([]);
     Http::assertSentCount(1);
@@ -354,7 +355,7 @@ test('the tags poll reads at most five pages and resumes the older ones next tim
             'paging' => ['cursors' => ['after' => "a{$page}"]],
         ]);
     }]);
-    $driver = app(InstagramInboxDriver::class);
+    $driver = app(InstagramFacebookInboxDriver::class);
 
     $first = $driver->poll($account, ConversationKind::Mention, null, now()->subDays(30)->toImmutable());
     $driver->poll($account, ConversationKind::Mention, $first->cursor, now()->subDays(30)->toImmutable());
@@ -370,7 +371,7 @@ test('a tags poll that spends its budget stops after the page it read and resume
         ->push(['data' => [['id' => '18011111111111111', 'caption' => 'With @me', 'media_type' => 'IMAGE', 'timestamp' => now()->subHour()->toIso8601String(), 'username' => 'friend']], 'paging' => ['cursors' => ['after' => 'a1']]])
         ->push(['data' => [['id' => '18011111111111112', 'caption' => 'With @me', 'media_type' => 'IMAGE', 'timestamp' => now()->subHours(2)->toIso8601String(), 'username' => 'friend']]])]);
     app()->instance(InboxSyncBudget::class, new InboxSyncBudget(CarbonImmutable::now()->subSecond()));
-    $driver = app(InstagramInboxDriver::class);
+    $driver = app(InstagramFacebookInboxDriver::class);
 
     $first = $driver->poll($account, ConversationKind::Mention, null, now()->subDays(30)->toImmutable());
     $second = $driver->poll($account, ConversationKind::Mention, $first->cursor, now()->subDays(30)->toImmutable());
@@ -386,7 +387,7 @@ test('an Instagram Login comment on media the channel published, known only from
     AnalyticsPublication::factory()->create(['social_account_id' => $account->id, 'workspace_id' => $account->workspace_id, 'remote_id' => '999']);
     Http::fake();
 
-    $events = app(InstagramInboxDriver::class)->webhookEvents($account, [
+    $events = app(InboxDrivers::class)->forAccount($account)->webhookEvents($account, [
         'id' => '563', 'from' => ['id' => '42', 'username' => 'fan'], 'text' => 'nice', 'media' => ['id' => '999', 'media_product_type' => 'FEED'],
     ], 1760608800);
 

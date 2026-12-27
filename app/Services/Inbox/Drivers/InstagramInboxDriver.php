@@ -9,7 +9,6 @@ use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\InboxWebhookEvents;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
-use App\Dto\Inbox\InstagramTagsCursor;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -19,8 +18,6 @@ use App\Exceptions\Inbox\UndeclaredConversationKindException;
 use App\Exceptions\Social\ErrorCategory;
 use App\Exceptions\Social\InstagramPublishException;
 use App\Exceptions\Social\SocialPublishException;
-use App\Models\AnalyticsPublication;
-use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\Post;
 use App\Models\SocialAccount;
@@ -31,41 +28,33 @@ use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\Contracts\InboxDriver;
 use App\Services\Inbox\Contracts\ReceivesInboxWebhooks;
 use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
-use App\Services\Inbox\InboxSyncBudget;
 use App\Services\Inbox\Meta\MetaDirectMessages;
-use App\Services\Social\Meta\GraphError;
 use App\Support\Inbox\GraphPage;
 use App\Support\Inbox\InboxMediaSlots;
 use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
 use Illuminate\Support\Arr;
-use Illuminate\Support\Facades\Cache;
-use Throwable;
 
 /**
- * Comments on the channel's Instagram posts and its direct messages, for both
- * connection methods.
+ * Comments on the channel's Instagram posts and its direct messages, shared by
+ * both connection methods.
  *
  * @see https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-media/comments
  * @see https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-comment/replies
  * @see https://developers.facebook.com/docs/instagram-platform/webhooks
  */
-class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesInboxWebhooks, SendsWithSocialTimeout
+abstract class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesInboxWebhooks, SendsWithSocialTimeout
 {
     use MetaGraphRequests, ScansRecentPublications, SendsMetaDirectMessages;
 
     private const string COMMENT_FIELDS = 'id,text,timestamp,from{id,username},username,parent_id,hidden';
 
-    private const int PAGE_SIZE = 50;
+    protected const int PAGE_SIZE = 50;
 
     private const int MAX_COMMENT_PAGES = 10;
 
     private const int MAX_REPLY_PAGES = 10;
-
-    private const int MAX_TAG_PAGES = 5;
-
-    private const string TAG_FIELDS = 'id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,username';
 
     /** @return list<ConversationKind> */
     public function conversationKinds(): array
@@ -79,23 +68,23 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
             ConversationKind::Comment => $this->pollComments($account, $cursor, $since),
             ConversationKind::Mention => $this->pollMentions($account, $cursor, $since),
             ConversationKind::DirectMessage => app(MetaDirectMessages::class)->poll($account, $cursor, $since),
-            ConversationKind::Review => throw UndeclaredConversationKindException::for(self::class, $kind),
+            ConversationKind::Review => throw UndeclaredConversationKindException::for(static::class, $kind),
         };
     }
 
+    abstract protected function pollMentions(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead;
+
     /**
-     * Instagram Login has no tag read: its mentions arrive by webhook only.
+     * A webhook comment on media the channel does not own, read as a mention
+     * where the connection has no mention event of its own.
+     *
+     * @param  array<string, mixed>  $value
      */
-    private function pollMentions(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
-    {
-        if ($account->platform !== Platform::InstagramFacebook) {
-            return InboxSyncRead::caughtUp([], $cursor);
-        }
+    abstract protected function commentOnOtherMedia(SocialAccount $account, array $value, string $mediaId, CarbonImmutable $createdAt): ?IncomingMessage;
 
-        return $this->pollTags($account, $cursor, $since);
-    }
+    abstract protected function authorAvatar(SocialAccount $account, ?string $username): ?string;
 
-    private function pollComments(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
+    protected function pollComments(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
         $base = $account->platform->graphApiUrl();
         $fields = self::COMMENT_FIELDS;
@@ -136,65 +125,13 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
     }
 
     /**
-     * The media other accounts tagged the channel in (photo tags), newest
-     * first, read as mentions. The edge is documented for Facebook Login only
-     * and takes no time filter, so media older than the watermark end the
-     * read; it returns cursors without `next`, so a page continues while it
-     * carries an `after` cursor.
-     *
-     * @see https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-user/tags
-     */
-    private function pollTags(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
-    {
-        $place = InstagramTagsCursor::from($cursor, $since);
-        $stopAt = $place->watermark;
-        $messages = [];
-        $newest = $place->newest;
-        $after = $place->after;
-
-        for ($page = 0; $page < self::MAX_TAG_PAGES; $page++) {
-            $body = $this->graphGet($account, "{$account->platform->graphApiUrl()}/{$account->platform_user_id}/tags", [
-                'fields' => self::TAG_FIELDS,
-                'limit' => self::PAGE_SIZE,
-                'after' => $after,
-            ]);
-            $listed = (array) data_get($body, 'data', []);
-            $fresh = collect($listed)->filter(fn (array $media): bool => filled(data_get($media, 'timestamp')) && CarbonImmutable::parse((string) data_get($media, 'timestamp'))->gt($stopAt));
-
-            foreach ($fresh as $media) {
-                $mediaId = (string) data_get($media, 'id');
-                $taggedAt = CarbonImmutable::parse((string) data_get($media, 'timestamp'));
-                $newest = NetworkTime::later($newest, $taggedAt);
-
-                if ($mediaId !== '') {
-                    $messages[] = $this->mediaMention($account, $this->mentionSubject($mediaId, $media), $media, ['media_id' => $mediaId, 'tagged' => true]);
-                }
-            }
-
-            $after = null;
-
-            if (filled($listed) && $fresh->count() === collect($listed)->count()) {
-                $after = data_get($body, 'paging.cursors.after');
-            }
-
-            if (blank($after) || app(InboxSyncBudget::class)->isExhausted()) {
-                break;
-            }
-        }
-
-        $next = $place->endedAt($after, $newest);
-
-        return InboxSyncRead::endedAt($messages, $next);
-    }
-
-    /**
      * Media that mentions the channel in its caption or tags it, kept as the
      * mention itself.
      *
      * @param  array<string, mixed>  $media
      * @param  array<string, mixed>  $meta
      */
-    private function mediaMention(SocialAccount $account, IncomingSubject $subject, array $media, array $meta): IncomingMessage
+    protected function mediaMention(SocialAccount $account, IncomingSubject $subject, array $media, array $meta): IncomingMessage
     {
         return new IncomingMessage(
             kind: ConversationKind::Mention,
@@ -232,7 +169,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
      * @param  array<string, mixed>  $comment
      * @return array<string, array<string, mixed>>
      */
-    private static function mergeComment(array $comments, array $comment, ?string $parentId): array
+    protected static function mergeComment(array $comments, array $comment, ?string $parentId): array
     {
         $id = (string) data_get($comment, 'id');
         $known = data_get($comments, $id, []);
@@ -247,7 +184,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
         return $comments;
     }
 
-    private function replies(SocialAccount $account, string $base, array $comment): array
+    protected function replies(SocialAccount $account, string $base, array $comment): array
     {
         $commentId = (string) data_get($comment, 'id');
         $replies = collect((array) data_get($comment, 'replies.data', []))->values()->all();
@@ -282,8 +219,10 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
             return new InboxWebhookEvents;
         }
 
-        if ($account->platform === Platform::Instagram && ! $this->ownsMedia($account, $mediaId)) {
-            return new InboxWebhookEvents([$this->foreignCommentMention($account, $value, $mediaId, CarbonImmutable::createFromTimestamp($time))]);
+        $mention = $this->commentOnOtherMedia($account, $value, $mediaId, CarbonImmutable::createFromTimestamp($time));
+
+        if (filled($mention)) {
+            return new InboxWebhookEvents([$mention]);
         }
 
         return new InboxWebhookEvents([
@@ -295,64 +234,6 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
                 CarbonImmutable::createFromTimestamp($time),
             ),
         ]);
-    }
-
-    /**
-     * One `mentions` change (Facebook Login): a caption mention carries the
-     * media id, a comment mention the comment id too. Neither carries the
-     * content, so it is read back; one that cannot be read (comments turned
-     * off, media gone) cannot be answered and is dropped.
-     *
-     * @see https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/mentioned_media.md
-     * @see https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/mentioned_comment.md
-     *
-     * @param  array<string, mixed>  $value
-     */
-    public function mentionWebhookEvents(SocialAccount $account, array $value): InboxWebhookEvents
-    {
-        $mediaId = (string) data_get($value, 'media_id');
-        $commentId = (string) data_get($value, 'comment_id');
-
-        if ($mediaId === '') {
-            return new InboxWebhookEvents;
-        }
-
-        $url = "{$account->platform->graphApiUrl()}/{$account->instagramAccountId()}";
-
-        try {
-            $body = $commentId !== ''
-                ? $this->graphGet($account, $url, ['fields' => "mentioned_comment.comment_id({$commentId}){id,text,timestamp,from{id,username},media{id,caption,media_url,thumbnail_url,permalink,username,timestamp}}"])
-                : $this->graphGet($account, $url, ['fields' => "mentioned_media.media_id({$mediaId}){id,caption,media_type,media_url,thumbnail_url,timestamp,username}"]);
-        } catch (InstagramPublishException) {
-            return new InboxWebhookEvents;
-        }
-
-        $media = (array) data_get($body, self::mentionedMediaPath($commentId), []);
-        $subject = $this->mentionSubject($mediaId, $media);
-
-        if ($commentId === '') {
-            return new InboxWebhookEvents([$this->mediaMention($account, $subject, $media, ['media_id' => $mediaId])]);
-        }
-
-        $comment = (array) data_get($body, 'mentioned_comment', []);
-        $username = transform(data_get($comment, 'from.username'), fn (mixed $name): string => (string) $name);
-
-        return new InboxWebhookEvents([new IncomingMessage(
-            kind: ConversationKind::Mention,
-            subject: $subject,
-            platformMessageId: $commentId,
-            platformParentId: null,
-            direction: MessageDirection::Inbound,
-            authorPlatformId: transform(data_get($comment, 'from.id'), fn (mixed $id): string => (string) $id),
-            authorName: $username,
-            authorUsername: $username,
-            authorAvatarUrl: $this->authorAvatar($account, $username),
-            body: data_get($comment, 'text'),
-            media: [],
-            platformUrl: $subject->url,
-            platformCreatedAt: NetworkTime::parseOrNow(data_get($comment, 'timestamp')),
-            meta: ['media_id' => $mediaId, 'comment_id' => $commentId],
-        )]);
     }
 
     /**
@@ -404,27 +285,9 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
         return true;
     }
 
-    /**
-     * A Page's subscribed_fields cannot carry Instagram fields: `comments`,
-     * `mentions` and `messages` come from the app's `instagram` subscription,
-     * and subscribing the Page (with `feed`) installs the app on it.
-     *
-     * @see https://developers.facebook.com/docs/graph-api/reference/page/subscribed_apps/
-     * @see https://developers.facebook.com/docs/instagram-platform/webhooks
-     */
-    public function subscribeWebhooks(SocialAccount $account): bool
+    /** @param array<string, mixed> $body */
+    protected function acceptedSubscription(array $body): bool
     {
-        if ($account->platform === Platform::InstagramFacebook) {
-            $graph = config('trypost.platforms.facebook.graph_api');
-            $pageId = data_get($account->meta, 'page_id');
-            $body = $this->subscribePageFields($account, $graph, (string) $pageId, ['feed']);
-        } else {
-            $graph = config('trypost.platforms.instagram.graph_api');
-            $body = $this->graphPost($account, "{$graph}/me/subscribed_apps", [
-                'subscribed_fields' => Arr::join(['comments', 'live_comments', ...$this->directMessageWebhookFields($account, 'messages', 'message_reactions')], ','),
-            ]);
-        }
-
         if (data_get($body, 'success') !== true) {
             throw new InstagramPublishException(userMessage: 'Instagram did not accept the webhook subscription.', category: ErrorCategory::Unknown);
         }
@@ -437,88 +300,8 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
         return InstagramPublishException::fromApiResponse($response);
     }
 
-    /**
-     * Instagram Login has no mention event: a mention arrives as a comment on
-     * media the channel does not own. Instagram returns the media `owner` only
-     * to the account that created it, so media read without the channel as its
-     * owner, that it may not read or that does not exist for it is not the
-     * channel's; any other error propagates, so nothing is filed on a guess.
-     *
-     * @see https://developers.facebook.com/docs/instagram-platform/reference/instagram-media/
-     */
-    private function ownsMedia(SocialAccount $account, string $mediaId): bool
-    {
-        if (InboxConversation::query()->where('social_account_id', $account->id)->wherePlatformId($mediaId)->storedWithSubject(ConversationKind::Comment)->exists()
-            || AnalyticsPublication::query()->where('social_account_id', $account->id)->where('remote_id', $mediaId)->exists()
-            || Post::query()->where('social_account_id', $account->id)->where('platform_post_id', $mediaId)->exists()) {
-            return true;
-        }
-
-        try {
-            $media = $this->graphGet($account, "{$account->platform->graphApiUrl()}/{$mediaId}", ['fields' => 'id,owner{id}']);
-        } catch (InstagramPublishException $exception) {
-            if (self::isNotTheChannels($exception)) {
-                return false;
-            }
-
-            throw $exception;
-        }
-
-        $ownerId = (string) data_get($media, 'owner.id');
-        $accountId = $account->instagramAccountId();
-
-        return $ownerId !== '' && (blank($accountId) || $ownerId === $accountId);
-    }
-
-    /**
-     * The channel may not read the media (permission errors 10 and 200-299),
-     * or the media does not exist for it (100 with subcode 33), so it is not
-     * the channel's.
-     *
-     * @see https://developers.facebook.com/docs/graph-api/guides/error-handling/
-     */
-    private static function isNotTheChannels(InstagramPublishException $exception): bool
-    {
-        $body = json_decode((string) $exception->rawResponse, true);
-
-        return GraphError::isPermissionDenied(is_array($body) ? $body : null)
-            || GraphError::isMissingObject(is_array($body) ? $body : null);
-    }
-
-    /** @param array<string, mixed> $value */
-    private function foreignCommentMention(SocialAccount $account, array $value, string $mediaId, CarbonImmutable $createdAt): IncomingMessage
-    {
-        $username = transform(data_get($value, 'from.username'), fn (mixed $name): string => (string) $name);
-
-        return new IncomingMessage(
-            kind: ConversationKind::Mention,
-            subject: new IncomingSubject(
-                platformId: $mediaId,
-                text: null,
-                media: [],
-                url: null,
-                publishedAt: null,
-                remoteId: null,
-                participantName: $username,
-                participantUsername: $username,
-            ),
-            platformMessageId: (string) data_get($value, 'id'),
-            platformParentId: filled(data_get($value, 'parent_id')) ? (string) data_get($value, 'parent_id') : null,
-            direction: MessageDirection::fromSentByChannel($this->isOwn($account, $value)),
-            authorPlatformId: transform(data_get($value, 'from.id'), fn (mixed $id): string => (string) $id),
-            authorName: $username,
-            authorUsername: $username,
-            authorAvatarUrl: $this->isOwn($account, $value) ? null : $this->authorAvatar($account, $username),
-            body: data_get($value, 'text'),
-            media: [],
-            platformUrl: null,
-            platformCreatedAt: $createdAt,
-            meta: ['media_id' => $mediaId, 'comment_id' => (string) data_get($value, 'id')],
-        );
-    }
-
     /** @param array<string, mixed> $media */
-    private function mentionSubject(string $mediaId, array $media): IncomingSubject
+    protected function mentionSubject(string $mediaId, array $media): IncomingSubject
     {
         $thumbnail = data_get($media, 'thumbnail_url') ?: data_get($media, 'media_url');
         $username = transform(data_get($media, 'username'), fn (mixed $name): string => (string) $name);
@@ -539,13 +322,13 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
      * A comment's post is read when it is imported (ImportInboxPost), never
      * per delivery: the subject only names it.
      */
-    private function webhookSubject(string $mediaId): IncomingSubject
+    protected function webhookSubject(string $mediaId): IncomingSubject
     {
         return new IncomingSubject($mediaId, null, [], null, null, $mediaId);
     }
 
     /** @param array<string, mixed> $comment */
-    private function commentToMessage(SocialAccount $account, IncomingSubject $subject, array $comment, ?string $parentId, CarbonImmutable $createdAt): IncomingMessage
+    protected function commentToMessage(SocialAccount $account, IncomingSubject $subject, array $comment, ?string $parentId, CarbonImmutable $createdAt): IncomingMessage
     {
         $username = (string) (data_get($comment, 'from.username') ?? data_get($comment, 'username'));
 
@@ -567,61 +350,13 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
         );
     }
 
-    /**
-     * A commenter's picture, for a channel connected through Facebook only:
-     * Business Discovery answers for professional accounts and does not exist
-     * on Instagram Login. One read per person, kept (a person without a
-     * professional account too) for a week, so a busy post costs one call per
-     * author. Instagram refusing the person (not professional, not found) is
-     * kept as no picture; a failed request only leaves it out and is asked again.
-     *
-     * @see https://developers.facebook.com/docs/instagram-platform/instagram-api-with-facebook-login/business-discovery
-     */
-    private function authorAvatar(SocialAccount $account, ?string $username): ?string
-    {
-        if ($account->platform !== Platform::InstagramFacebook || blank($username)) {
-            return null;
-        }
-
-        $key = "inbox:instagram-avatar:{$account->id}:{$username}";
-        $cached = Cache::get($key);
-
-        if (is_array($cached)) {
-            return data_get($cached, 'url');
-        }
-
-        try {
-            $body = $this->graphGet($account, "{$account->platform->graphApiUrl()}/{$account->instagramAccountId()}", [
-                'fields' => "business_discovery.username({$username}){profile_picture_url}",
-            ]);
-        } catch (InstagramPublishException) {
-            $body = [];
-        } catch (Throwable) {
-            return null;
-        }
-
-        $url = data_get($body, 'business_discovery.profile_picture_url');
-        Cache::put($key, ['url' => $url], now()->addWeek());
-
-        return $url;
-    }
-
     /** @param array<string, mixed> $comment */
-    private function isOwn(SocialAccount $account, array $comment): bool
+    protected function isOwn(SocialAccount $account, array $comment): bool
     {
         $accountId = $account->instagramAccountId();
 
         return filled($accountId)
             ? (string) data_get($comment, 'from.id') === $accountId
             : filled($account->username) && (data_get($comment, 'from.username') ?? data_get($comment, 'username')) === $account->username;
-    }
-
-    private static function mentionedMediaPath(string $commentId): string
-    {
-        if (blank($commentId)) {
-            return 'mentioned_media';
-        }
-
-        return 'mentioned_comment.media';
     }
 }

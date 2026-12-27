@@ -13,7 +13,8 @@ use App\Jobs\Inbox\SubscribeInboxWebhooks;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\Post;
 use App\Models\SocialAccount;
-use App\Services\Inbox\Drivers\InstagramInboxDriver;
+use App\Services\Inbox\Drivers\InstagramFacebookInboxDriver;
+use App\Services\Inbox\Drivers\InstagramLoginInboxDriver;
 use App\Services\Inbox\InboxDrivers;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -30,7 +31,6 @@ beforeEach(function () {
         'token_expires_at' => now()->addDays(30),
         'meta' => ['ig_user_id' => '17841400000000001'],
     ]);
-    $this->driver = app(InstagramInboxDriver::class);
 });
 
 function instagramMediaPage(): array
@@ -92,9 +92,9 @@ function instagramComment(string $id, ?string $parent = null): IncomingMessage
     );
 }
 
-test('both instagram connection methods use the instagram driver', function () {
-    expect(app(InboxDrivers::class)->forPlatform(Platform::Instagram))->toBeInstanceOf(InstagramInboxDriver::class)
-        ->and(app(InboxDrivers::class)->forPlatform(Platform::InstagramFacebook))->toBeInstanceOf(InstagramInboxDriver::class);
+test('each instagram connection method has its own driver', function () {
+    expect(app(InboxDrivers::class)->forPlatform(Platform::Instagram))->toBeInstanceOf(InstagramLoginInboxDriver::class)
+        ->and(app(InboxDrivers::class)->forPlatform(Platform::InstagramFacebook))->toBeInstanceOf(InstagramFacebookInboxDriver::class);
 });
 
 test('poll reads every recent post with its replies under the top-level comment', function () {
@@ -111,7 +111,7 @@ test('poll reads every recent post with its replies under the top-level comment'
         ]]]),
     ]);
 
-    $messages = collect($this->driver->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable())->messages);
+    $messages = collect(app(InboxDrivers::class)->forAccount($this->account)->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable())->messages);
 
     expect($messages->pluck('platformMessageId')->all())->toBe(['c1', 'c2'])
         ->and($messages->firstWhere('platformMessageId', 'c1')->direction)->toBe(MessageDirection::Inbound)
@@ -145,7 +145,7 @@ test('a reply listed both at the top and under its comment is one outbound reply
         ]]),
     ]);
 
-    $messages = collect($this->driver->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable())->messages);
+    $messages = collect(app(InboxDrivers::class)->forAccount($this->account)->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable())->messages);
     $reply = $messages->firstWhere('platformMessageId', 'c2');
 
     expect($messages->where('platformMessageId', 'c2'))->toHaveCount(1)
@@ -163,7 +163,7 @@ test('poll follows the next comments page', function () {
             ->push(['data' => [['id' => 'c3', 'text' => 'Two', 'timestamp' => now()->subDay()->toIso8601String(), 'from' => ['id' => '9', 'username' => 'fan']]]]),
     ]);
 
-    $messages = $this->driver->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable())->messages;
+    $messages = app(InboxDrivers::class)->forAccount($this->account)->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable())->messages;
 
     expect(collect($messages)->pluck('platformMessageId')->all())->toBe(['c1', 'c3']);
     Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'after') === 'next-1');
@@ -185,7 +185,7 @@ test('poll pages the replies of a comment with more than one page of them', func
         ]]),
     ]);
 
-    $messages = collect($this->driver->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable())->messages);
+    $messages = collect(app(InboxDrivers::class)->forAccount($this->account)->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable())->messages);
 
     expect($messages->pluck('platformMessageId')->all())->toBe(['c1', 'r1', 'r51'])
         ->and($messages->firstWhere('platformMessageId', 'r51')->platformParentId)->toBe('c1');
@@ -203,7 +203,7 @@ test('a hidden comment is not a removed one', function () {
         ]]]),
     ]);
 
-    $messages = $this->driver->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable())->messages;
+    $messages = app(InboxDrivers::class)->forAccount($this->account)->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable())->messages;
 
     expect($messages)->toHaveCount(1)
         ->and($messages[0]->removed)->toBeFalse()
@@ -213,7 +213,7 @@ test('a hidden comment is not a removed one', function () {
 test('a webhook comment on an unknown post checks its owner and leaves the post to its import', function () {
     Http::fake(["{$this->ig}/18000000000000001*" => Http::response(['id' => '18000000000000001', 'owner' => ['id' => '17841400000000001'], 'caption' => 'Launch day', 'permalink' => 'https://www.instagram.com/p/abc/', 'timestamp' => inboxTime('10:00', -2)->format('Y-m-d\TH:i:sO')])]);
 
-    $events = $this->driver->webhookEvents($this->account, instagramWebhookValue(), 1760600000);
+    $events = app(InboxDrivers::class)->forAccount($this->account)->webhookEvents($this->account, instagramWebhookValue(), 1760600000);
 
     expect($events->messages)->toHaveCount(1)
         ->and($events->removedIds)->toBe([])
@@ -234,7 +234,7 @@ test('a webhook comment never reads its post, even when the post read would fail
         ->push(['id' => '18000000000000001', 'owner' => ['id' => '17841400000000001']])
         ->push(['error' => ['code' => 100]], 400)]);
 
-    $events = $this->driver->webhookEvents($this->account, instagramWebhookValue(), 1760600000);
+    $events = app(InboxDrivers::class)->forAccount($this->account)->webhookEvents($this->account, instagramWebhookValue(), 1760600000);
 
     expect($events->messages)->toHaveCount(1)
         ->and($events->messages[0]->subject->platformId)->toBe('18000000000000001')
@@ -247,7 +247,7 @@ test('a webhook comment on a known post makes no request', function () {
     Http::preventStrayRequests();
     Http::fake();
 
-    $events = $this->driver->webhookEvents($this->account, instagramWebhookValue(), 1760600000);
+    $events = app(InboxDrivers::class)->forAccount($this->account)->webhookEvents($this->account, instagramWebhookValue(), 1760600000);
 
     expect($events->messages)->toHaveCount(1);
     Http::assertNothingSent();
@@ -256,7 +256,7 @@ test('a webhook comment on a known post makes no request', function () {
 test('a webhook reply keeps its top-level parent', function () {
     instagramKnownSubject($this->account);
 
-    $events = $this->driver->webhookEvents($this->account, instagramWebhookValue(['parent_id' => 'earlier']), 1760600000);
+    $events = app(InboxDrivers::class)->forAccount($this->account)->webhookEvents($this->account, instagramWebhookValue(['parent_id' => 'earlier']), 1760600000);
 
     expect($events->messages[0]->platformParentId)->toBe('earlier');
 });
@@ -264,7 +264,7 @@ test('a webhook reply keeps its top-level parent', function () {
 test('own comments from the webhook are outbound', function () {
     instagramKnownSubject($this->account);
 
-    $events = $this->driver->webhookEvents($this->account, instagramWebhookValue(['from' => ['id' => '17841400000000001', 'username' => 'brand']]), 1760600000);
+    $events = app(InboxDrivers::class)->forAccount($this->account)->webhookEvents($this->account, instagramWebhookValue(['from' => ['id' => '17841400000000001', 'username' => 'brand']]), 1760600000);
 
     expect($events->messages[0]->direction)->toBe(MessageDirection::Outbound);
 });
@@ -273,7 +273,7 @@ test('without a stored professional account id the username decides', function (
     $this->account->forceFill(['meta' => []])->save();
     instagramKnownSubject($this->account);
 
-    $events = $this->driver->webhookEvents($this->account, instagramWebhookValue(['from' => ['id' => 'x', 'username' => 'brand']]), 1760600000);
+    $events = app(InboxDrivers::class)->forAccount($this->account)->webhookEvents($this->account, instagramWebhookValue(['from' => ['id' => 'x', 'username' => 'brand']]), 1760600000);
 
     expect($events->messages[0]->direction)->toBe(MessageDirection::Outbound);
 });
@@ -281,7 +281,7 @@ test('without a stored professional account id the username decides', function (
 test('a webhook without a media id is ignored', function () {
     Http::preventStrayRequests();
 
-    expect($this->driver->webhookEvents($this->account, ['id' => 'c1', 'text' => 'x'], 1760600000)->messages)->toBe([]);
+    expect(app(InboxDrivers::class)->forAccount($this->account)->webhookEvents($this->account, ['id' => 'c1', 'text' => 'x'], 1760600000)->messages)->toBe([]);
 });
 
 test('a reply to a nested reply goes to the top-level comment', function () {
@@ -290,7 +290,7 @@ test('a reply to a nested reply goes to the top-level comment', function () {
     $child = UpsertInboxMessage::execute($this->account, instagramComment('c2', 'c1'));
     Http::fake(["{$this->ig}/c1/replies" => Http::response(['id' => 'c3'])]);
 
-    $sent = $this->driver->reply($this->account, $child, 'thanks');
+    $sent = app(InboxDrivers::class)->forAccount($this->account)->reply($this->account, $child, 'thanks');
 
     Http::assertSent(fn (Request $request): bool => $request->url() === "{$this->ig}/c1/replies" && $request['message'] === 'thanks');
     expect($sent->platformMessageId)->toBe('c3')
@@ -309,8 +309,8 @@ test('facebook login reads and replies on graph.facebook.com and subscribes thro
         "{$this->fb}/c1/replies" => Http::response(['id' => 'c9']),
     ]);
 
-    expect($this->driver->subscribeWebhooks($account))->toBeTrue()
-        ->and($this->driver->reply($account, $root, 'hi')->platformMessageId)->toBe('c9');
+    expect(app(InboxDrivers::class)->forAccount($account)->subscribeWebhooks($account))->toBeTrue()
+        ->and(app(InboxDrivers::class)->forAccount($account)->reply($account, $root, 'hi')->platformMessageId)->toBe('c9');
 
     Http::assertSent(fn (Request $request): bool => $request->url() === config('trypost.platforms.facebook.graph_api').'/page-1/subscribed_apps' && $request['subscribed_fields'] === 'feed');
     Http::assertSent(fn (Request $request): bool => $request->url() === "{$this->fb}/c1/replies");
@@ -319,7 +319,7 @@ test('facebook login reads and replies on graph.facebook.com and subscribes thro
 test('instagram login subscribes comments on me', function () {
     Http::fake(["{$this->ig}/me/subscribed_apps" => Http::response(['success' => true])]);
 
-    expect($this->driver->subscribeWebhooks($this->account))->toBeTrue();
+    expect(app(InboxDrivers::class)->forAccount($this->account)->subscribeWebhooks($this->account))->toBeTrue();
 
     Http::assertSent(fn (Request $request): bool => $request->url() === "{$this->ig}/me/subscribed_apps"
         && $request['subscribed_fields'] === 'comments,live_comments'
@@ -329,16 +329,16 @@ test('instagram login subscribes comments on me', function () {
 test('a refused subscription throws', function (array $body, int $status) {
     Http::fake(["{$this->ig}/me/subscribed_apps" => Http::response($body, $status)]);
 
-    $this->driver->subscribeWebhooks($this->account);
+    app(InboxDrivers::class)->forAccount($this->account)->subscribeWebhooks($this->account);
 })->with([
     'success false' => [['success' => false], 200],
     'rejected' => [['error' => ['code' => 100, 'message' => 'bad']], 400],
 ])->throws(InstagramPublishException::class);
 
 test('the reply limit is the account limit and mentions are prefilled', function () {
-    expect($this->driver->maxReplyLength($this->account))->toBe($this->account->maxContentLength())
-        ->and($this->driver->prefillsMention())->toBeTrue()
-        ->and($this->driver->conversationKinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]);
+    expect(app(InboxDrivers::class)->forAccount($this->account)->maxReplyLength($this->account))->toBe($this->account->maxContentLength())
+        ->and(app(InboxDrivers::class)->forAccount($this->account)->prefillsMention())->toBeTrue()
+        ->and(app(InboxDrivers::class)->forAccount($this->account)->conversationKinds())->toBe([ConversationKind::Comment, ConversationKind::Mention, ConversationKind::DirectMessage]);
 });
 
 test('a channel connected through facebook shows a professional commenter picture, asked once per person', function () {
@@ -349,10 +349,10 @@ test('a channel connected through facebook shows a professional commenter pictur
         ->push(['business_discovery' => ['profile_picture_url' => 'https://cdn.example/fan.jpg', 'id' => '1']])
         ->push(['error' => ['code' => 110, 'error_subcode' => 2207013, 'message' => 'Invalid user id']], 400)]);
 
-    $fan = $this->driver->webhookEvents($account, instagramWebhookValue(), 1760600000)->messages[0];
-    $again = $this->driver->webhookEvents($account, instagramWebhookValue(['id' => '17900000000000002']), 1760600000)->messages[0];
-    $personal = $this->driver->webhookEvents($account, instagramWebhookValue(['id' => '17900000000000003', 'from' => ['id' => '17841400000000077', 'username' => 'personal.one']]), 1760600000)->messages[0];
-    $this->driver->webhookEvents($account, instagramWebhookValue(['id' => '17900000000000004', 'from' => ['id' => '17841400000000077', 'username' => 'personal.one']]), 1760600000);
+    $fan = app(InboxDrivers::class)->forAccount($account)->webhookEvents($account, instagramWebhookValue(), 1760600000)->messages[0];
+    $again = app(InboxDrivers::class)->forAccount($account)->webhookEvents($account, instagramWebhookValue(['id' => '17900000000000002']), 1760600000)->messages[0];
+    $personal = app(InboxDrivers::class)->forAccount($account)->webhookEvents($account, instagramWebhookValue(['id' => '17900000000000003', 'from' => ['id' => '17841400000000077', 'username' => 'personal.one']]), 1760600000)->messages[0];
+    app(InboxDrivers::class)->forAccount($account)->webhookEvents($account, instagramWebhookValue(['id' => '17900000000000004', 'from' => ['id' => '17841400000000077', 'username' => 'personal.one']]), 1760600000);
 
     expect($fan->authorAvatarUrl)->toBe('https://cdn.example/fan.jpg')
         ->and($again->authorAvatarUrl)->toBe('https://cdn.example/fan.jpg')
@@ -367,7 +367,7 @@ test('instagram login never asks for a commenter picture', function () {
     Http::preventStrayRequests();
     Http::fake();
 
-    $message = $this->driver->webhookEvents($this->account, instagramWebhookValue(), 1760600000)->messages[0];
+    $message = app(InboxDrivers::class)->forAccount($this->account)->webhookEvents($this->account, instagramWebhookValue(), 1760600000)->messages[0];
 
     expect($message->authorAvatarUrl)->toBeNull();
     Http::assertNothingSent();
@@ -385,7 +385,7 @@ test('poll never reads the comments of a story or of a post older than the windo
         "{$this->ig}/recent/comments*" => Http::response(['data' => [['id' => 'c1', 'text' => 'Nice', 'timestamp' => now()->subDay()->toIso8601String(), 'from' => ['id' => '9', 'username' => 'fan']]]]),
     ]);
 
-    $messages = $this->driver->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable())->messages;
+    $messages = app(InboxDrivers::class)->forAccount($this->account)->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable())->messages;
 
     expect(collect($messages)->pluck('platformMessageId')->all())->toBe(['c1'])
         ->and($messages[0]->subject->media)->toBe([['type' => 'image', 'url' => 'https://cdn.example/reel.jpg']]);
@@ -411,7 +411,7 @@ test('poll reads at most ten more pages of one comment replies', function () {
         },
     ]);
 
-    $messages = $this->driver->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable())->messages;
+    $messages = app(InboxDrivers::class)->forAccount($this->account)->poll($this->account, ConversationKind::Comment, null, now()->subDays(30)->toImmutable())->messages;
 
     expect($messages)->toHaveCount(11);
     Http::assertSent(fn (Request $request): bool => data_get($request->data(), 'after') === 'replies-9');
@@ -421,7 +421,7 @@ test('poll reads at most ten more pages of one comment replies', function () {
 test('a webhook comment without its id or its media is ignored', function (array $overrides) {
     Http::preventStrayRequests();
 
-    expect($this->driver->webhookEvents($this->account, array_replace(instagramWebhookValue(), $overrides), 1760600000)->messages)->toBe([]);
+    expect(app(InboxDrivers::class)->forAccount($this->account)->webhookEvents($this->account, array_replace(instagramWebhookValue(), $overrides), 1760600000)->messages)->toBe([]);
 })->with([
     'no comment id' => [['id' => null]],
     'no media' => [['media' => null]],
@@ -435,8 +435,8 @@ test('a commenter picture Instagram cannot answer for now is asked again next ti
         ->push(['error' => ['code' => 2, 'message' => 'Service temporarily unavailable']], 503)
         ->push(['business_discovery' => ['profile_picture_url' => 'https://cdn.example/fan.jpg', 'id' => '1']])]);
 
-    $first = $this->driver->webhookEvents($account, instagramWebhookValue(), 1760600000)->messages[0];
-    $second = $this->driver->webhookEvents($account, instagramWebhookValue(['id' => '17900000000000002']), 1760600000)->messages[0];
+    $first = app(InboxDrivers::class)->forAccount($account)->webhookEvents($account, instagramWebhookValue(), 1760600000)->messages[0];
+    $second = app(InboxDrivers::class)->forAccount($account)->webhookEvents($account, instagramWebhookValue(['id' => '17900000000000002']), 1760600000)->messages[0];
 
     expect($first->authorAvatarUrl)->toBeNull()
         ->and($second->authorAvatarUrl)->toBe('https://cdn.example/fan.jpg');

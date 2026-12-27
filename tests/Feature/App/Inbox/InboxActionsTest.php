@@ -37,8 +37,8 @@ use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\BlueskyInboxDriver;
 use App\Services\Inbox\Drivers\FacebookInboxDriver;
-use App\Services\Inbox\Drivers\InstagramInboxDriver;
 use App\Services\Inbox\Drivers\ThreadsInboxDriver;
+use App\Services\Inbox\InboxDrivers;
 use App\Services\Social\BlueskyLexicon;
 use App\Support\Inbox\PlatformIdHash;
 use Carbon\CarbonImmutable;
@@ -449,7 +449,7 @@ test('a reply from the inbox is sent through the network driver', function (stri
         'c1',
         fn () => Http::fake([config('trypost.platforms.instagram.graph_api').'/c1/replies' => Http::response(['id' => 'c9'])]),
         'c9',
-        fn (SocialAccount $account) => app(InstagramInboxDriver::class)->webhookEvents($account, ['id' => 'c9', 'parent_id' => 'c1', 'text' => 'Thanks!', 'from' => ['id' => '1784', 'username' => 'brand'], 'media' => ['id' => 'media-1']], now()->getTimestamp()),
+        fn (SocialAccount $account) => app(InboxDrivers::class)->forAccount($account)->webhookEvents($account, ['id' => 'c9', 'parent_id' => 'c1', 'text' => 'Thanks!', 'from' => ['id' => '1784', 'username' => 'brand'], 'media' => ['id' => 'media-1']], now()->getTimestamp()),
     ],
     'instagram via facebook' => [
         'instagramFacebook',
@@ -458,7 +458,7 @@ test('a reply from the inbox is sent through the network driver', function (stri
         'c1',
         fn () => Http::fake([config('trypost.platforms.instagram-facebook.graph_api').'/c1/replies' => Http::response(['id' => 'c9'])]),
         'c9',
-        fn (SocialAccount $account) => app(InstagramInboxDriver::class)->webhookEvents($account, ['id' => 'c9', 'parent_id' => 'c1', 'text' => 'Thanks!', 'from' => ['id' => '1784', 'username' => 'brand'], 'media' => ['id' => 'media-1']], now()->getTimestamp()),
+        fn (SocialAccount $account) => app(InboxDrivers::class)->forAccount($account)->webhookEvents($account, ['id' => 'c9', 'parent_id' => 'c1', 'text' => 'Thanks!', 'from' => ['id' => '1784', 'username' => 'brand'], 'media' => ['id' => 'media-1']], now()->getTimestamp()),
     ],
     'facebook' => [
         'facebook',
