@@ -9,6 +9,7 @@ use App\Actions\Inbox\UpsertInboxMessages;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Exceptions\Inbox\InboxPostUnavailableException;
+use App\Models\InboxMessage;
 use App\Models\InboxPendingMessage;
 use App\Models\SocialAccount;
 use App\Support\Inbox\PlatformIdHash;
@@ -84,9 +85,27 @@ class ImportInboxPost implements ShouldBeUnique, ShouldQueue
 
         for ($round = 0; $round < self::MAX_ROUNDS && $pending->isNotEmpty(); $round++) {
             UpsertInboxMessages::execute($account, $pending->map(fn (InboxPendingMessage $row): IncomingMessage => $row->incomingMessage())->values()->all());
-            $pending->each(fn (InboxPendingMessage $row) => InboxPendingMessage::query()->whereKey($row->getKey())->where('observed_at', $row->observed_at)->delete());
+            $pending->each(fn (InboxPendingMessage $row) => self::forgetStored($row));
             $pending = $this->pendingMessages();
         }
+    }
+
+    /**
+     * A row is dropped only once its message is in the inbox, and only while
+     * no newer delivery replaced it meanwhile.
+     */
+    private static function forgetStored(InboxPendingMessage $row): void
+    {
+        $isStored = InboxMessage::query()
+            ->where('social_account_id', $row->social_account_id)
+            ->where('platform_message_hash', $row->platform_message_hash)
+            ->exists();
+
+        if (! $isStored) {
+            return;
+        }
+
+        InboxPendingMessage::query()->whereKey($row->getKey())->where('observed_at', $row->observed_at)->delete();
     }
 
     /** @return Collection<int, InboxPendingMessage> */

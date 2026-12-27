@@ -14,7 +14,6 @@ use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Exceptions\Inbox\InboxPostUnavailableException;
 use App\Jobs\Post\ImportExternalPostMedia;
 use App\Models\AnalyticsPublication;
-use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Services\Analytics\Collectors\Publications\FindsPublication;
 use App\Services\Analytics\Collectors\Publications\PublicationHistoryCollectorFactory;
@@ -35,7 +34,7 @@ class ImportInboxConversationPost
     public static function execute(SocialAccount $account, IncomingSubject $subject): string
     {
         $remoteId = LinkInboxConversationPost::remoteIdOf($account, $subject);
-        $existing = self::post($account, $remoteId);
+        $existing = LinkInboxConversationPost::postOf($account, $remoteId);
 
         if (filled($existing)) {
             return $existing;
@@ -53,21 +52,13 @@ class ImportInboxConversationPost
             ImportExternalPostMedia::dispatch($created);
         }
 
-        $postId = $created ?? AnalyticsPublication::query()->whereKey($publication->id)->value('post_id') ?? self::post($account, $remoteId);
+        $postId = $created ?? AnalyticsPublication::query()->whereKey($publication->id)->value('post_id') ?? LinkInboxConversationPost::postOf($account, $remoteId);
 
         if (blank($postId)) {
             throw new InboxPostUnavailableException("The post {$remoteId} could not be imported yet.");
         }
 
         return (string) $postId;
-    }
-
-    private static function post(SocialAccount $account, string $remoteId): ?string
-    {
-        return Post::query()
-            ->where('social_account_id', $account->id)
-            ->where('platform_post_id', $remoteId)
-            ->value('id');
     }
 
     private static function publication(SocialAccount $account, string $remoteId, IncomingSubject $subject): AnalyticsPublication

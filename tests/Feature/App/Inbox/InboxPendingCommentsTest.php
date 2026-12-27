@@ -632,3 +632,47 @@ test('a post the network answers without its id or time, or that another account
     'threads, empty' => ['threads', []],
     'threads, no id' => ['threads', ['timestamp' => 'published']],
 ]);
+
+test('a comment on a Facebook video TryPost published under its video id lands under that post', function (bool $waiting) {
+    Http::preventStrayRequests();
+    $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
+    $post = Post::factory()->forAccount($page)->published()->create(['platform_post_id' => 'video-9']);
+    AnalyticsPublication::factory()->create([
+        'workspace_id' => $page->workspace_id,
+        'social_account_id' => $page->id,
+        'social_account_key' => app(ResolveAnalyticsAccountKey::class)->for($page),
+        'remote_id' => 'page-1_post-9',
+        'post_id' => $post->id,
+    ]);
+
+    if ($waiting) {
+        createPendingComment($page, 'page-1_post-9', 'fc1');
+        (new ImportInboxPost($page->id, 'page-1_post-9'))->handle();
+    } else {
+        UpsertInboxMessages::execute($page, [incomingCommentOnPost('fc1', 'page-1_post-9')]);
+    }
+
+    expect(InboxMessage::query()->sole()->conversation->post_id)->toBe($post->id)
+        ->and(InboxPendingMessage::query()->count())->toBe(0)
+        ->and(Post::query()->count())->toBe(1);
+    Queue::assertNotPushed(ImportInboxPost::class);
+})->with(['waiting for its post' => [true], 'delivered' => [false]]);
+
+test('a waiting comment the import could not store under its post keeps waiting instead of being dropped', function () {
+    Http::preventStrayRequests();
+    $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['platform_user_id' => 'page-1', 'token_expires_at' => null]);
+    $otherPage = SocialAccount::factory()->facebook()->create(['workspace_id' => $page->workspace_id]);
+    AnalyticsPublication::factory()->create([
+        'workspace_id' => $page->workspace_id,
+        'social_account_id' => $page->id,
+        'social_account_key' => app(ResolveAnalyticsAccountKey::class)->for($page),
+        'remote_id' => 'page-1_post-9',
+        'post_id' => Post::factory()->forAccount($otherPage)->published()->create()->id,
+    ]);
+    createPendingComment($page, 'page-1_post-9', 'fc1');
+
+    (new ImportInboxPost($page->id, 'page-1_post-9'))->handle();
+
+    expect(InboxMessage::query()->count())->toBe(0)
+        ->and(InboxPendingMessage::query()->sole()->platform_message_hash)->toBe(PlatformIdHash::of('fc1'));
+});

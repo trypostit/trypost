@@ -8,6 +8,7 @@ use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\SocialAccount\Platform;
+use App\Models\AnalyticsPublication;
 use App\Models\InboxConversation;
 use App\Models\Post;
 use App\Models\SocialAccount;
@@ -34,9 +35,32 @@ class LinkInboxConversationPost
             return null;
         }
 
+        return self::postOf($account, self::remoteIdOf($account, $incoming->subject));
+    }
+
+    /**
+     * A Facebook video or photo TryPost published keeps the media id in
+     * posts.platform_post_id while its comments name the Page post, which only
+     * its publication carries.
+     */
+    public static function postOf(SocialAccount $account, string $remoteId): ?string
+    {
+        $postId = Post::query()
+            ->where('social_account_id', $account->id)
+            ->where('platform_post_id', $remoteId)
+            ->value('id');
+
+        if (filled($postId)) {
+            return $postId;
+        }
+
         return Post::query()
             ->where('social_account_id', $account->id)
-            ->where('platform_post_id', self::remoteIdOf($account, $incoming->subject))
+            ->whereIn('id', AnalyticsPublication::query()
+                ->where('social_account_id', $account->id)
+                ->where('remote_id', $remoteId)
+                ->whereNotNull('post_id')
+                ->select('post_id'))
             ->value('id');
     }
 
