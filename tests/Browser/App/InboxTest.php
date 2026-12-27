@@ -30,7 +30,7 @@ beforeEach(function () {
     $this->actingAs($this->user->fresh());
 });
 
-test('reply to a comment from the inbox', function () {
+test('a reply sent from the inbox shows as sending and is queued', function () {
     $page = visit(route('app.inbox.index'));
 
     waitForText($page, "@inbox-post-card-{$this->conversation->id}", 'My launch post');
@@ -326,7 +326,7 @@ test('show all posts lists a post without comments and opens it with an empty st
         ->assertNoJavaScriptErrors();
 });
 
-test('show all posts works on mobile', function () {
+test('show all posts on mobile opens a post without comments with its empty state', function () {
     inboxSecondConversation($this->conversation);
     $quiet = Post::factory()->forAccount($this->conversation->socialAccount)->published()->create(['content' => '<p>Quiet launch</p>']);
     $card = "@inbox-post-card-post-{$quiet->id}";
@@ -439,7 +439,7 @@ test('the channel filter searches, selects every channel and clears them', funct
 });
 
 test('picking two channels lists only their posts', function () {
-    $makePost = function (string $subject): InboxConversation {
+    $createConversationOnNewChannel = function (string $subject): InboxConversation {
         $account = SocialAccount::factory()->bluesky()->withInboxCommentScopes()->create(['workspace_id' => $this->conversation->workspace_id]);
         $conversation = InboxConversation::factory()->create(['social_account_id' => $account->id, 'workspace_id' => $this->conversation->workspace_id, 'subject_text' => $subject]);
         InboxMessage::factory()->for($conversation, 'conversation')->create();
@@ -447,26 +447,26 @@ test('picking two channels lists only their posts', function () {
 
         return $conversation;
     };
-    $second = $makePost('Second post');
-    $third = $makePost('Third post');
+    $secondConversation = $createConversationOnNewChannel('Second post');
+    $thirdConversation = $createConversationOnNewChannel('Third post');
 
     $page = visit(route('app.inbox.index'));
-    waitFor($page, "@inbox-post-card-{$third->id}");
+    waitFor($page, "@inbox-post-card-{$thirdConversation->id}");
     $page->click('@inbox-channel-filter');
     waitForState($page, '[data-slot="popover-content"]', inViewport());
     waitForState($page, "@inbox-channel-option-{$this->conversation->social_account_id}", inViewport());
     $page->click("@inbox-channel-option-{$this->conversation->social_account_id}");
     waitForCondition($page, "location.search.includes('{$this->conversation->social_account_id}')");
-    waitForState($page, "@inbox-channel-option-{$second->social_account_id}", inViewport());
-    $page->click("@inbox-channel-option-{$second->social_account_id}");
-    waitForCondition($page, "location.search.includes('{$this->conversation->social_account_id}') && location.search.includes('{$second->social_account_id}')");
+    waitForState($page, "@inbox-channel-option-{$secondConversation->social_account_id}", inViewport());
+    $page->click("@inbox-channel-option-{$secondConversation->social_account_id}");
+    waitForCondition($page, "location.search.includes('{$this->conversation->social_account_id}') && location.search.includes('{$secondConversation->social_account_id}')");
 
-    waitForGone($page, "@inbox-post-card-{$third->id}");
-    waitFor($page, "@inbox-post-card-{$second->id}");
+    waitForGone($page, "@inbox-post-card-{$thirdConversation->id}");
+    waitFor($page, "@inbox-post-card-{$secondConversation->id}");
     $page->assertVisible("@inbox-post-card-{$this->conversation->id}")
-        ->assertVisible("@inbox-post-card-{$second->id}")
-        ->assertMissing("@inbox-post-card-{$third->id}")
-        ->assertScript("location.search.includes('{$third->social_account_id}')", false)
+        ->assertVisible("@inbox-post-card-{$secondConversation->id}")
+        ->assertMissing("@inbox-post-card-{$thirdConversation->id}")
+        ->assertScript("location.search.includes('{$thirdConversation->social_account_id}')", false)
         ->assertNoJavaScriptErrors();
 });
 
@@ -547,7 +547,7 @@ test('the mentions tab opens the mentions feed and resolves a mention', function
         ->and($this->comment->fresh()->resolved_at)->toBeNull();
 });
 
-test('the comments tab goes back from mentions', function () {
+test('the comments tab opens the by post view from mentions', function () {
     inboxMentionThread($this->conversation);
 
     $page = visit(route('app.inbox.list.index', ['tab' => 'mentions']));

@@ -33,7 +33,7 @@ beforeEach(function () {
     $this->actingAs($this->user->fresh());
 });
 
-test('the Messages tab opens from the tab row and answers a DM', function () {
+test('the Messages tab opens from the tab row and answers a direct message', function () {
     $page = visit(route('app.inbox.index'));
 
     waitForState($page, '@inbox-tab-messages', inViewport());
