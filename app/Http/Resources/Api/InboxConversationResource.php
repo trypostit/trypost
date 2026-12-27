@@ -101,7 +101,7 @@ class InboxConversationResource extends JsonResource
             ],
             'rating' => $this->rating,
             'open_count' => $this->open_count,
-            'resolved' => $this->when($this->resource->isFlat(), fn (): ?bool => $this->resource->isResolved()),
+            'resolved' => $this->when($this->resource->isDirectMessage(), fn (): ?bool => $this->resource->isResolved()),
             'answered_count' => $this->whenHas('answered_count'),
             'message_count' => $this->message_count,
             'inbound_count' => $this->inbound_count,

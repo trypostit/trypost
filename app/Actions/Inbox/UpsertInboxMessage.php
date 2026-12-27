@@ -148,7 +148,7 @@ class UpsertInboxMessage
      * A review reply is the exception to the frozen time: Google keeps one
      * reply per review under the same id, so a replaced reply brings its new
      * time. The review reply state always comes from the latest read, so a
-     * rejection replaces pending. A DM keeps its media and content when a
+     * rejection replaces pending. A direct message keeps its media and content when a
      * later read carries none.
      *
      * @param  array<string, mixed>  $values
@@ -239,7 +239,7 @@ class UpsertInboxMessage
     }
 
     /**
-     * A DM read again fills what an earlier read left empty without losing
+     * A direct message read again fills what an earlier read left empty without losing
      * what only the earlier read had: a webhook brings a shared post's
      * preview, the Conversations API its link. Reactions come from the
      * latest read that lists them.
@@ -485,7 +485,7 @@ class UpsertInboxMessage
     private static function syncThreadAnswered(InboxMessage $message, InboxConversation $conversation): void
     {
         $rootId = $message->threadRootId();
-        $thread = fn (Builder $query) => $query->when(! $conversation->isFlat(), fn (Builder $inThread) => $inThread->where('id', $rootId)->orWhere('root_id', $rootId));
+        $thread = fn (Builder $query) => $query->when(! $conversation->isDirectMessage(), fn (Builder $inThread) => $inThread->where('id', $rootId)->orWhere('root_id', $rootId));
 
         $latestOutbound = InboxMessage::query()
             ->where('inbox_conversation_id', $message->inbox_conversation_id)

@@ -102,7 +102,7 @@ test('the inbox prices an X reply as the server charges it', function () {
 test('the inbox reads the X direct message price the server charges', function () {
     $conversation = InboxConversation::factory()->create(['kind' => ConversationKind::DirectMessage]);
 
-    expect(XPublishPricesResource::make(null)->resolve()['dm_create_micros'])
+    expect(XPublishPricesResource::make(null)->resolve()['direct_message_create_micros'])
         ->toBe(AssertXInboxWrite::operationFor($conversation, 'Read https://acme.com')->priceMicros())
         ->toBe(15_000);
 });

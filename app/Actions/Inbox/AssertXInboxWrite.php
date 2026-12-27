@@ -40,7 +40,7 @@ class AssertXInboxWrite
 
     public static function operationFor(?InboxConversation $conversation, string $text): Operation
     {
-        if ($conversation?->isFlat()) {
+        if ($conversation?->isDirectMessage()) {
             return Operation::XDmCreate;
         }
 

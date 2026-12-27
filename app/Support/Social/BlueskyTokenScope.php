@@ -9,7 +9,7 @@ use Illuminate\Support\Str;
 /**
  * Reads the documented `scope` claim of a Bluesky session's access token:
  * `com.atproto.access` (account password), `com.atproto.appPassPrivileged`
- * (app password with DM access) or `com.atproto.appPass` (no DM access).
+ * (app password with direct message access) or `com.atproto.appPass` (no direct message access).
  *
  * @see https://github.com/bluesky-social/atproto/blob/main/packages/pds/src/auth-scope.ts
  */

@@ -56,16 +56,16 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
 
     public const int PAGE_SIZE = 100;
 
-    /** X serves at most the 800 latest mentions; a DM read stops there too. */
+    /** X serves at most the 800 latest mentions; a direct message read stops there too. */
     private const int MAX_PAGES = 8;
 
     private const array MENTION_KINDS = [ConversationKind::Comment, ConversationKind::Mention];
 
-    private const int DM_PROBE_SIZE = 1;
+    private const int DIRECT_MESSAGE_PROBE_SIZE = 1;
 
-    private const int DM_FIRST_PAGE_SIZE = 10;
+    private const int DIRECT_MESSAGE_FIRST_PAGE_SIZE = 10;
 
-    private const int DM_MAX_LENGTH = 10_000;
+    private const int MAX_DIRECT_MESSAGE_LENGTH = 10_000;
 
     private const int RATE_LIMIT_WINDOW_MINUTES = 15;
 
@@ -100,7 +100,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
     {
         return match ($kind) {
             ConversationKind::Comment, ConversationKind::Mention => self::PAGE_SIZE,
-            ConversationKind::DirectMessage => self::DM_PROBE_SIZE + self::DM_FIRST_PAGE_SIZE,
+            ConversationKind::DirectMessage => self::DIRECT_MESSAGE_PROBE_SIZE + self::DIRECT_MESSAGE_FIRST_PAGE_SIZE,
         };
     }
 
@@ -199,7 +199,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
 
     public function directMessageLimit(SocialAccount $account): MessageLimit
     {
-        return new MessageLimit(self::DM_MAX_LENGTH, ReplyLengthUnit::Characters);
+        return new MessageLimit(self::MAX_DIRECT_MESSAGE_LENGTH, ReplyLengthUnit::Characters);
     }
 
     public function hasReplyWindow(): bool
@@ -318,7 +318,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
      */
     private function readDirectMessages(SocialAccount $account, ?string $cursor, CarbonImmutable $since): PollResult
     {
-        $newest = (array) $this->dmEvents($account, self::DM_PROBE_SIZE, null)->json('data.0', []);
+        $newest = (array) $this->directMessageEvents($account, self::DIRECT_MESSAGE_PROBE_SIZE, null)->json('data.0', []);
         $newestId = data_get($newest, 'id');
         $stopAt = $this->readsSince($account, $since);
 
@@ -333,7 +333,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
         $isNew = fn (array $event): bool => $this->isNewDirectMessage($event, $cursor, $stopAt);
 
         [$responses, $stopped] = $this->readPages(
-            fn (int $page, ?string $paginationToken): Response => $this->dmEvents($account, $this->dmPageSize($page), $paginationToken),
+            fn (int $page, ?string $paginationToken): Response => $this->directMessageEvents($account, $this->directMessagePageSize($page), $paginationToken),
             fn (Response $response): bool => $response->collect('data')->every($isNew),
         );
 
@@ -362,10 +362,10 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
         return $id;
     }
 
-    private function dmPageSize(int $page): int
+    private function directMessagePageSize(int $page): int
     {
         if ($page === 0) {
-            return self::DM_FIRST_PAGE_SIZE;
+            return self::DIRECT_MESSAGE_FIRST_PAGE_SIZE;
         }
 
         return self::PAGE_SIZE;
@@ -416,7 +416,7 @@ class XInboxDriver implements DirectMessageDriver, InboxDriver, PaysPerRequest, 
      * @throws XInboxReadSkipped
      * @throws XInboxReadFailed
      */
-    private function dmEvents(SocialAccount $account, int $maxResults, ?string $paginationToken): Response
+    private function directMessageEvents(SocialAccount $account, int $maxResults, ?string $paginationToken): Response
     {
         try {
             return $this->chargedInboxRead(

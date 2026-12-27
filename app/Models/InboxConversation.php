@@ -220,7 +220,7 @@ class InboxConversation extends Model implements HoldsInboxMedia
 
     public function directMessageDriver(): ?DirectMessageDriver
     {
-        if (! $this->isFlat()) {
+        if (! $this->isDirectMessage()) {
             return null;
         }
 
@@ -241,7 +241,7 @@ class InboxConversation extends Model implements HoldsInboxMedia
     {
         $account = $this->socialAccount;
 
-        if (! $this->isFlat() || blank($account) || $account->status !== Status::Connected) {
+        if (! $this->isDirectMessage() || blank($account) || $account->status !== Status::Connected) {
             return false;
         }
 
@@ -284,7 +284,7 @@ class InboxConversation extends Model implements HoldsInboxMedia
      * A direct message conversation: its messages have no parent and no root,
      * and an answer covers every earlier message of the conversation.
      */
-    public function isFlat(): bool
+    public function isDirectMessage(): bool
     {
         return $this->kind === ConversationKind::DirectMessage;
     }

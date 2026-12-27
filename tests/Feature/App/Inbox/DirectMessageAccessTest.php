@@ -127,7 +127,7 @@ test('the dispatcher puts off a kind the channel has no access to while the othe
 });
 
 test('DMs poll on their own interval', function () {
-    config()->set('trypost.inbox.poll_minutes.direct_message.bluesky', 5);
+    config()->set('trypost.inbox.poll_minutes.messages.bluesky', 5);
     $account = SocialAccount::factory()->bluesky()->create();
 
     expect(SyncInboxAccount::pollMinutes($account, ConversationKind::DirectMessage))->toBe(5)

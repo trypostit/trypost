@@ -27,7 +27,7 @@ class RetryOutboundInboxMessage
 
             AssertXInboxWrite::execute($message->socialAccount, $message->conversation, $message->body, 'message');
 
-            if ($message->conversation?->isFlat()) {
+            if ($message->conversation?->isDirectMessage()) {
                 SendInboxDirectMessage::assertWindowOpen($message->conversation);
             }
 

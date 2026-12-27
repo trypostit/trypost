@@ -32,5 +32,5 @@ export interface XPublishPrices {
     post_create_micros: number;
     post_create_with_link_micros: number;
     media_metadata_create_micros: number;
-    dm_create_micros: number;
+    direct_message_create_micros: number;
 }

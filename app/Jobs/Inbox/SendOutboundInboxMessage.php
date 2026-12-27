@@ -133,7 +133,7 @@ class SendOutboundInboxMessage implements ShouldQueue
 
     private function sendByConversationKind(InboxDriver $driver, InboxMessage $message): SentMessage
     {
-        if ($message->conversation?->isFlat()) {
+        if ($message->conversation?->isDirectMessage()) {
             return $this->sendDirectMessage($driver, $message);
         }
 

@@ -34,7 +34,7 @@ use Inertia\ScrollProp;
 
 class BuildInboxPageProps
 {
-    public const string DIRECT_MESSAGES_PAGE_NAME = 'dm_page';
+    public const string DIRECT_MESSAGES_PAGE_NAME = 'direct_messages_page';
 
     /**
      * @return array<string, mixed>

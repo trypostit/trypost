@@ -87,7 +87,7 @@ class RemoveInboxMessages
 
     /**
      * A removed reply no longer answers anything: in its thread (the whole
-     * conversation when it is flat, a DM) the inbound messages written after
+     * conversation when it is a direct message one) the inbound messages written after
      * the newest reply still standing reopen. A reply still sending, one that
      * failed or a rejected review reply never answered anything.
      *
@@ -96,18 +96,18 @@ class RemoveInboxMessages
     private static function reopenUnansweredThreads(Collection $targets): void
     {
         $outbound = $targets->where('direction', MessageDirection::Outbound);
-        $flat = InboxConversation::query()
+        $directMessageConversationIds = InboxConversation::query()
             ->whereIn('id', $outbound->pluck('inbox_conversation_id')->unique())
             ->where('kind', ConversationKind::DirectMessage->value)
             ->pluck('id')
             ->all();
 
-        $outbound->whereIn('inbox_conversation_id', $flat)
+        $outbound->whereIn('inbox_conversation_id', $directMessageConversationIds)
             ->pluck('inbox_conversation_id')
             ->unique()
             ->each(fn (string $conversationId) => self::reopenUnanswered(fn (Builder $query) => $query->where('inbox_conversation_id', $conversationId)));
 
-        $outbound->whereNotIn('inbox_conversation_id', $flat)
+        $outbound->whereNotIn('inbox_conversation_id', $directMessageConversationIds)
             ->pluck('root_id')
             ->filter()
             ->unique()

@@ -272,7 +272,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
             return $minutes;
         }
 
-        return (int) config("trypost.inbox.poll_minutes.direct_message.{$platform}", $minutes);
+        return (int) config("trypost.inbox.poll_minutes.messages.{$platform}", $minutes);
     }
 
     /**

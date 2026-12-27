@@ -191,7 +191,7 @@ test('the open DM thread pages under its own page name, newest first', function 
             ->where('directMessages.data', fn ($messages): bool => collect($messages)->pluck('id')->all() === [$ids['m3'], $ids['m2']]));
 
     $this->actingAs($this->owner)
-        ->get(route('app.inbox.index', ['tab' => 'messages', 'dm_page' => 2]))
+        ->get(route('app.inbox.index', ['tab' => 'messages', 'direct_messages_page' => 2]))
         ->assertInertia(fn (AssertableInertia $page) => $page
             ->where('directMessages.data', fn ($messages): bool => collect($messages)->pluck('id')->all() === [$ids['m1']]));
 });

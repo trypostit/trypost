@@ -14,7 +14,7 @@ use Illuminate\Support\Uri;
 
 /**
  * The places an inbox row shows a file (an avatar, a media item's file or
- * thumbnail, a DM's shared content). A row stores only paths on our disk
+ * thumbnail, a direct message's shared content). A row stores only paths on our disk
  * there; a slot is a dotted path into the row's attributes
  * (`media.0.path`). A network link waits in `meta.pending_media` (slot with
  * dots written as colons -> link) until the file is copied, and

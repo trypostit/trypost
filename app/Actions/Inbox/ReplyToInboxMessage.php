@@ -15,7 +15,7 @@ class ReplyToInboxMessage
 {
     public static function execute(InboxMessage $parent, User $user, string $text): InboxMessage
     {
-        if ($parent->conversation?->isFlat()) {
+        if ($parent->conversation?->isDirectMessage()) {
             throw ValidationException::withMessages(['message' => __('inbox.errors.reply_in_conversation')]);
         }
 

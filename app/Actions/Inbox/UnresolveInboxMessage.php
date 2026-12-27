@@ -26,7 +26,7 @@ class UnresolveInboxMessage
                 ->where('inbox_conversation_id', $message->inbox_conversation_id)
                 ->where('direction', MessageDirection::Inbound->value)
                 ->whereNotNull('resolved_at')
-                ->when(! $conversation->isFlat(), fn (Builder $query) => $query->where(fn (Builder $thread) => $thread->where('id', $rootId)->orWhere('root_id', $rootId)))
+                ->when(! $conversation->isDirectMessage(), fn (Builder $query) => $query->where(fn (Builder $thread) => $thread->where('id', $rootId)->orWhere('root_id', $rootId)))
                 ->update(['resolved_at' => null, 'resolved_by_user_id' => null]);
 
             RecountInboxConversation::execute($conversation);

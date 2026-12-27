@@ -153,5 +153,5 @@ test('the x inbox is polled every five minutes unless the env says otherwise', f
         ->and(data_get(configWith('trypost', [$env => '12']), $key))->toBe(12);
 })->with([
     'comments and mentions' => ['INBOX_X_POLL_MINUTES', 'inbox.poll_minutes.x'],
-    'direct messages' => ['INBOX_X_DM_POLL_MINUTES', 'inbox.poll_minutes.direct_message.x'],
+    'direct messages' => ['INBOX_X_MESSAGES_POLL_MINUTES', 'inbox.poll_minutes.messages.x'],
 ]);

@@ -32,7 +32,7 @@ class InboxConversationPolicy
             return $view;
         }
 
-        if (! $conversation->isFlat()) {
+        if (! $conversation->isDirectMessage()) {
             return Response::denyAsNotFound();
         }
 

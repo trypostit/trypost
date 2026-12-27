@@ -122,13 +122,13 @@ return [
             'mastodon' => 15,
             'google_business' => 60,
             'x' => (int) env('INBOX_X_POLL_MINUTES', 5),
-            'direct_message' => [
+            'messages' => [
                 'bluesky' => 5,
                 'mastodon' => 5,
                 'instagram' => 5,
                 'instagram-facebook' => 5,
                 'facebook' => 5,
-                'x' => (int) env('INBOX_X_DM_POLL_MINUTES', 5),
+                'x' => (int) env('INBOX_X_MESSAGES_POLL_MINUTES', 5),
             ],
         ],
         'webhook_reconcile_minutes' => 360,

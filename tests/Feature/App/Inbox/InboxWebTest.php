@@ -556,7 +556,7 @@ test('the Messages tab without a channel that reads direct messages goes back to
     switchInboxOnlyOn(Platform::Bluesky, InboxTab::Comments, InboxTab::Mentions);
 
     $this->actingAs($this->user)
-        ->get(route('app.inbox.index', ['tab' => 'messages', 'open_conversation' => $this->conversation->id, 'dm_page' => 2, 'status' => 'all']))
+        ->get(route('app.inbox.index', ['tab' => 'messages', 'open_conversation' => $this->conversation->id, 'direct_messages_page' => 2, 'status' => 'all']))
         ->assertRedirect(route('app.inbox.index', ['status' => 'all']));
 });
 

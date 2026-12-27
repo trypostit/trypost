@@ -26,7 +26,7 @@ test('a DM conversation stores its participant and flat messages', function () {
     $conversation = InboxConversation::query()->sole();
 
     expect($conversation->kind)->toBe(ConversationKind::DirectMessage)
-        ->and($conversation->isFlat())->toBeTrue()
+        ->and($conversation->isDirectMessage())->toBeTrue()
         ->and($conversation->participant_name)->toBe('Ana Fan')
         ->and($conversation->participant_username)->toBe('ana.fan')
         ->and($conversation->participant_avatar_path)->toBeNull()

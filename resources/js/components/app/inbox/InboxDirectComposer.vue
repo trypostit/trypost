@@ -76,7 +76,7 @@ const messageCostMicros = (prices: XPublishPrices): number => {
         return 0;
     }
 
-    return prices.dm_create_micros;
+    return prices.direct_message_create_micros;
 };
 
 const { shortWallet } = useXSendBalance(messageCostMicros);
