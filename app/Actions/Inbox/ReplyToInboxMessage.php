@@ -45,6 +45,6 @@ class ReplyToInboxMessage
 
         AssertXInboxWrite::execute($account, $parent->conversation, $text);
 
-        return QueueOutboundInboxMessage::execute($parent->conversation, $user, $text, $parent);
+        return QueueOutboundInboxMessage::reply($parent, $user, $text);
     }
 }

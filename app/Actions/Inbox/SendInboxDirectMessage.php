@@ -45,7 +45,7 @@ class SendInboxDirectMessage
 
         AssertXInboxWrite::execute($account, $conversation, $text);
 
-        return QueueOutboundInboxMessage::execute($conversation, $user, $text);
+        return QueueOutboundInboxMessage::directMessage($conversation, $user, $text);
     }
 
     /**

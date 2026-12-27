@@ -15,15 +15,30 @@ use Illuminate\Support\Facades\DB;
 
 class QueueOutboundInboxMessage
 {
-    public static function execute(InboxConversation $conversation, User $user, string $text, ?InboxMessage $parent = null): InboxMessage
+    public static function reply(InboxMessage $parent, User $user, string $text): InboxMessage
+    {
+        return self::queue($parent->conversation, $user, $text, [
+            'parent_id' => $parent->id,
+            'root_id' => $parent->threadRootId(),
+        ]);
+    }
+
+    public static function directMessage(InboxConversation $conversation, User $user, string $text): InboxMessage
+    {
+        return self::queue($conversation, $user, $text, []);
+    }
+
+    /**
+     * @param  array{parent_id?: string, root_id?: string}  $thread
+     */
+    private static function queue(InboxConversation $conversation, User $user, string $text, array $thread): InboxMessage
     {
         $account = $conversation->socialAccount;
 
         $message = DB::transaction(fn (): InboxMessage => InboxMessage::query()->create([
+            ...$thread,
             'inbox_conversation_id' => $conversation->id,
             'social_account_id' => $account->id,
-            'parent_id' => $parent?->id,
-            'root_id' => $parent?->threadRootId(),
             'direction' => MessageDirection::Outbound,
             'sent_by_user_id' => $user->id,
             'origin' => Origin::TryPost,
