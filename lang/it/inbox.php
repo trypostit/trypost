@@ -134,7 +134,6 @@ return [
     ],
     'reconnect' => [
         'title' => 'Non hai ancora ricollegato :name',
-        'title_messages' => 'Non hai ancora ricollegato :name',
         'description' => 'Per vedere e rispondere ai suoi commenti qui, ricollega questo canale.',
         'description_messages' => 'Per vedere e rispondere ai suoi messaggi qui, ricollega questo canale.',
         'member_description' => 'Un admin del workspace deve ricollegarlo.',

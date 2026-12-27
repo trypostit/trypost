@@ -134,7 +134,6 @@ return [
     ],
     'reconnect' => [
         'title' => ':name kanalını henüz yeniden bağlamadın',
-        'title_messages' => ':name kanalını henüz yeniden bağlamadın',
         'description' => 'Yorumlarını burada görüp yanıtlamak için bu kanalı yeniden bağla.',
         'description_messages' => 'Mesajlarını burada görüp yanıtlamak için bu kanalı yeniden bağla.',
         'member_description' => 'Bunu bir çalışma alanı yöneticisi yapabilir.',

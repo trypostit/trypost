@@ -134,7 +134,6 @@ return [
     ],
     'reconnect' => [
         'title' => 'Je hebt :name nog niet opnieuw gekoppeld',
-        'title_messages' => 'Je hebt :name nog niet opnieuw gekoppeld',
         'description' => 'Koppel dit kanaal opnieuw om de reacties hier te zien en te beantwoorden.',
         'description_messages' => 'Koppel dit kanaal opnieuw om de berichten hier te zien en te beantwoorden.',
         'member_description' => 'Een workspace-admin moet het kanaal opnieuw koppelen.',

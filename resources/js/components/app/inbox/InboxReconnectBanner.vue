@@ -34,7 +34,7 @@ const titleKey = computed(() => {
         return 'inbox.mentions.reconnect_title';
     }
 
-    return props.tab === 'messages' ? 'inbox.reconnect.title_messages' : 'inbox.reconnect.title';
+    return 'inbox.reconnect.title';
 });
 
 /** What reconnecting brings back on the open tab, said to the admin who can do it. */

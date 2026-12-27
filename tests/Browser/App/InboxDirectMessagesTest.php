@@ -292,7 +292,7 @@ test('a messages channel that must be reconnected says its messages cannot show'
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
     waitForState($page, "@inbox-reconnect-title-{$this->account->id}", inViewport());
-    $page->assertSeeIn("@inbox-reconnect-title-{$this->account->id}", __('inbox.reconnect.title_messages', ['name' => '@brand']))
+    $page->assertSeeIn("@inbox-reconnect-title-{$this->account->id}", __('inbox.reconnect.title', ['name' => '@brand']))
         ->assertMissing('@inbox-dm-input')
         ->assertNoJavaScriptErrors();
 });

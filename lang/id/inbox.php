@@ -134,7 +134,6 @@ return [
     ],
     'reconnect' => [
         'title' => 'Kamu belum menghubungkan ulang :name',
-        'title_messages' => 'Kamu belum menghubungkan ulang :name',
         'description' => 'Untuk melihat dan membalas komentarnya di sini, hubungkan ulang channel ini.',
         'description_messages' => 'Untuk melihat dan membalas pesannya di sini, hubungkan ulang channel ini.',
         'member_description' => 'Admin workspace perlu menghubungkannya ulang.',

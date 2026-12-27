@@ -134,7 +134,6 @@ return [
     ],
     'reconnect' => [
         'title' => 'Du har inte återanslutit :name än',
-        'title_messages' => 'Du har inte återanslutit :name än',
         'description' => 'Återanslut den här kanalen för att se och svara på dess kommentarer här.',
         'description_messages' => 'Återanslut den här kanalen för att se och svara på dess meddelanden här.',
         'member_description' => 'En administratör för arbetsytan behöver återansluta den.',

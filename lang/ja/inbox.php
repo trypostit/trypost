@@ -134,7 +134,6 @@ return [
     ],
     'reconnect' => [
         'title' => ':nameをまだ再接続していません',
-        'title_messages' => ':nameをまだ再接続していません',
         'description' => 'ここでコメントを確認して返信するには、このチャンネルを再接続してください。',
         'description_messages' => 'ここでメッセージを確認して返信するには、このチャンネルを再接続してください。',
         'member_description' => 'ワークスペースの管理者が再接続できます。',

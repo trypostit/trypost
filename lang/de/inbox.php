@@ -134,7 +134,6 @@ return [
     ],
     'reconnect' => [
         'title' => 'Du hast :name noch nicht neu verbunden',
-        'title_messages' => 'Du hast :name noch nicht neu verbunden',
         'description' => 'Um seine Kommentare hier zu sehen und zu beantworten, verbinde diesen Kanal neu.',
         'description_messages' => 'Um seine Nachrichten hier zu sehen und zu beantworten, verbinde diesen Kanal neu.',
         'member_description' => 'Ein Workspace-Admin muss den Kanal erneut verbinden.',

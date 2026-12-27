@@ -134,7 +134,6 @@ return [
     ],
     'reconnect' => [
         'title' => '아직 :name을(를) 다시 연결하지 않았습니다',
-        'title_messages' => '아직 :name을(를) 다시 연결하지 않았습니다',
         'description' => '여기에서 댓글을 보고 답글을 달려면 이 채널을 다시 연결하세요.',
         'description_messages' => '여기에서 메시지를 보고 답장하려면 이 채널을 다시 연결하세요.',
         'member_description' => '워크스페이스 관리자가 재연결할 수 있습니다.',

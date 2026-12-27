@@ -134,7 +134,6 @@ return [
     ],
     'reconnect' => [
         'title' => 'Kanał :name nie został jeszcze ponownie połączony',
-        'title_messages' => 'Kanał :name nie został jeszcze ponownie połączony',
         'description' => 'Aby widzieć komentarze i odpowiadać na nie tutaj, połącz ten kanał ponownie.',
         'description_messages' => 'Aby widzieć wiadomości i odpowiadać na nie tutaj, połącz ten kanał ponownie.',
         'member_description' => "Może to zrobić admin workspace'u.",
