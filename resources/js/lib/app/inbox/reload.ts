@@ -4,7 +4,7 @@ import { toRaw } from 'vue';
 import {
     filterVisitQuery,
     filterVisitUrl,
-    isSameInboxItem,
+    isSamePostCard,
 } from '@/lib/app/inbox/filters';
 import { blank, filled } from '@/lib/helpers';
 import type {
@@ -91,7 +91,7 @@ const withoutOpenConversation = <Key extends InboxReloadProp>(
 const cancelTokens: Record<string, { cancel: () => void }> = {};
 
 /** Cancels the previous reload of the same kind, so an older response never lands after a newer one. */
-export const latestOnly = (key: string) => ({
+export const cancelsPreviousReload = (key: string) => ({
     onCancelToken: (token: { cancel: () => void }) => {
         cancelTokens[key]?.cancel();
         cancelTokens[key] = token;
@@ -124,10 +124,13 @@ export const inboxReloadOptions = () => {
 };
 
 export const reloadInboxCounts = (): void => {
-    router.reload({ only: INBOX_COUNT_KEYS, ...latestOnly('counts') });
+    router.reload({
+        only: INBOX_COUNT_KEYS,
+        ...cancelsPreviousReload('counts'),
+    });
 };
 
-const listMessage = (messageId: string): InboxMessage | null =>
+const loadedListMessage = (messageId: string): InboxMessage | null =>
     toRaw(
         (
             usePage().props.messages as InboxScrollProp<InboxMessage> | null
@@ -141,19 +144,23 @@ const listMessage = (messageId: string): InboxMessage | null =>
  * no longer matches it and leaves the list.
  */
 export const reloadListMessage = (messageId: string): void => {
-    const before = listMessage(messageId);
+    const before = loadedListMessage(messageId);
 
     router.reload({
         only: ['messages'],
         data: { list_around: messageId },
         preserveUrl: true,
-        ...latestOnly('messages'),
+        ...cancelsPreviousReload('messages'),
         onSuccess: (page) => {
             const isFiltered =
                 (page.props.filters as InboxFilters | undefined)?.status !==
                 'all';
 
-            if (before && isFiltered && listMessage(messageId) === before) {
+            if (
+                before &&
+                isFiltered &&
+                loadedListMessage(messageId) === before
+            ) {
                 router.replaceProp(
                     'messages.data',
                     (messages: InboxMessage[]) =>
@@ -244,7 +251,7 @@ export const reloadOpenConversation = (
         only: ['conversation', 'conversationMessages', 'directMessages'],
         data: { open_conversation: conversationId },
         preserveUrl: true,
-        ...latestOnly('conversation'),
+        ...cancelsPreviousReload('conversation'),
         onSuccess: (page) => {
             const returned =
                 (page.props.conversation as { id: string } | null)?.id ?? null;
@@ -255,7 +262,7 @@ export const reloadOpenConversation = (
                     reset: ['conversationMessages', 'directMessages'],
                     data: { open_conversation: returned },
                     preserveUrl: true,
-                    ...latestOnly('conversation'),
+                    ...cancelsPreviousReload('conversation'),
                 });
 
                 return;
@@ -269,7 +276,7 @@ export const reloadOpenConversation = (
                         conversation_around: aroundMessageId,
                     },
                     preserveUrl: true,
-                    ...latestOnly('conversation'),
+                    ...cancelsPreviousReload('conversation'),
                 });
             }
         },
@@ -319,7 +326,7 @@ const withoutRow = (
     rows: InboxListedConversation[],
     row: InboxListedConversation,
 ): InboxListedConversation[] =>
-    rows.filter((candidate) => !isSameInboxItem(candidate, row));
+    rows.filter((candidate) => !isSamePostCard(candidate, row));
 
 /**
  * Puts the row of a conversation that changed where the list shows it: in its
@@ -349,7 +356,7 @@ export const placeConversationRow = (
 
     if (before) {
         return rows.map((candidate) => {
-            if (isSameInboxItem(candidate, row)) {
+            if (isSamePostCard(candidate, row)) {
                 return row;
             }
 
@@ -376,7 +383,7 @@ const conversationRow = (
 
     return toRaw(
         rows.find((row) =>
-            isSameInboxItem(row, { id: conversationId, post_id: postId }),
+            isSamePostCard(row, { id: conversationId, post_id: postId }),
         ) ?? null,
     );
 };
@@ -393,7 +400,7 @@ export const reloadConversationRow = (
         only: ['liveConversation'],
         data: { live_conversation: conversationId },
         preserveUrl: true,
-        ...latestOnly(`row-${conversationId}`),
+        ...cancelsPreviousReload(`row-${conversationId}`),
         onSuccess: (page) => {
             const filters = page.props.filters as InboxFilters;
             const row =
@@ -467,7 +474,7 @@ export const reloadListConversation = (conversationId: string): void => {
         only: ['liveMessages'],
         data: { live_conversation: conversationId },
         preserveUrl: true,
-        ...latestOnly(`cards-${conversationId}`),
+        ...cancelsPreviousReload(`cards-${conversationId}`),
         onSuccess: (page) => {
             const filters = page.props.filters as InboxFilters;
             const cards =

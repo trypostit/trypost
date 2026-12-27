@@ -7,7 +7,7 @@ import { computed, onMounted, ref, useTemplateRef, watch } from 'vue';
 import InboxBulkResolveMenu from '@/components/app/inbox/InboxBulkResolveMenu.vue';
 import InboxConversation from '@/components/app/inbox/InboxConversation.vue';
 import InboxDirectList from '@/components/app/inbox/InboxDirectList.vue';
-import InboxDirectThread from '@/components/app/inbox/InboxDirectThread.vue';
+import InboxDirectMessageConversation from '@/components/app/inbox/InboxDirectMessageConversation.vue';
 import InboxEmptyState from '@/components/app/inbox/InboxEmptyState.vue';
 import InboxFeed from '@/components/app/inbox/InboxFeed.vue';
 import InboxFilters from '@/components/app/inbox/InboxFilters.vue';
@@ -28,13 +28,13 @@ import {
     commentsView,
     conversationUrl,
     DEFAULT_INBOX_FILTERS,
-    inboxItemKey,
+    postCardKey,
     inboxPostUrl,
     inboxViewUrl,
     isDirectConversation,
     isInboxFiltered,
     isPostConversation,
-    isSameInboxItem,
+    isSamePostCard,
     rememberCommentsView,
     rememberedPosts,
     rememberPosts,
@@ -106,7 +106,7 @@ const canSync = (channel: InboxChannel): boolean => {
     return channel.is_connected;
 };
 
-const channelsWithoutAccess = computed(() =>
+const channelsWithoutInboxAccess = computed(() =>
     props.inboxChannels.filter((channel) => {
         if (canSync(channel)) {
             return false;
@@ -165,7 +165,7 @@ const channelsWithoutMessageAccess = computed((): InboxChannel[] => {
 
 const hasBanners = computed((): boolean =>
     [
-        channelsWithoutAccess.value,
+        channelsWithoutInboxAccess.value,
         channelsWithoutMentionAccess.value,
         channelsWithoutMessageAccess.value,
         channelsWithSyncError.value,
@@ -174,10 +174,10 @@ const hasBanners = computed((): boolean =>
 
 const directMessageList = computed(() => props.directMessages?.data ?? []);
 
-const showsThreadOnMobile = ref(props.isConversationOpened);
+const showsConversationOnMobile = ref(props.isConversationOpened);
 
 const showConversationList = (): void => {
-    showsThreadOnMobile.value = false;
+    showsConversationOnMobile.value = false;
 };
 
 const conversationChannel = computed(
@@ -187,7 +187,7 @@ const conversationChannel = computed(
         ) ?? null,
 );
 
-const newerOf = (
+const newerMessage = (
     newest: InboxMessage | null,
     message: InboxMessage,
 ): InboxMessage => {
@@ -204,7 +204,7 @@ const newerOf = (
 
 /** The newest direct message loaded, which an open conversation's card previews. */
 const newestDirectMessage = computed(() =>
-    directMessageList.value.reduce<InboxMessage | null>(newerOf, null),
+    directMessageList.value.reduce<InboxMessage | null>(newerMessage, null),
 );
 
 /**
@@ -221,7 +221,7 @@ const openLastMessage = (
     return item.last_message;
 };
 
-const withOpenNumbers = (
+const withOpenConversationCounts = (
     item: InboxListedConversation,
     open: InboxListedConversation,
 ): InboxListedConversation => {
@@ -244,14 +244,14 @@ const conversationList = computed(() => {
     const open = props.conversation;
 
     return (props.conversations?.data ?? []).map((item) => {
-        if (open && isSameInboxItem(item, open)) {
-            return withOpenNumbers(item, open);
+        if (open && isSamePostCard(item, open)) {
+            return withOpenConversationCounts(item, open);
         }
 
         return item;
     });
 });
-const directConversations = computed(() =>
+const directMessageConversations = computed(() =>
     conversationList.value.filter(isDirectConversation),
 );
 
@@ -259,13 +259,15 @@ const postConversations = computed(() =>
     conversationList.value.filter(isPostConversation),
 );
 
-const directConversation = computed((): InboxDirectConversation | null => {
-    if (props.conversation && isDirectConversation(props.conversation)) {
-        return props.conversation;
-    }
+const openDirectMessageConversation = computed(
+    (): InboxDirectConversation | null => {
+        if (props.conversation && isDirectConversation(props.conversation)) {
+            return props.conversation;
+        }
 
-    return null;
-});
+        return null;
+    },
+);
 
 const postConversation = computed((): InboxPostConversation | null => {
     if (props.conversation && isPostConversation(props.conversation)) {
@@ -295,7 +297,7 @@ watch(
 watch(
     () => [props.view, JSON.stringify(props.filters)] as const,
     () => {
-        showsThreadOnMobile.value = false;
+        showsConversationOnMobile.value = false;
     },
 );
 
@@ -360,8 +362,8 @@ const isReviewOnlyScope = computed(() => isReviewOnly(scopedChannelIds.value));
 
 watch(
     () => [props.view, showsViewToggle.value] as const,
-    ([view, togglable]) => {
-        if (togglable && props.filters.tab === 'comments') {
+    ([view, showsToggle]) => {
+        if (showsToggle && props.filters.tab === 'comments') {
             rememberCommentsView(view);
         }
     },
@@ -442,7 +444,7 @@ const resetFilters = (): void => {
     });
 };
 
-const threadPropOfView = (): 'directMessages' | 'conversationMessages' => {
+const openConversationProp = (): 'directMessages' | 'conversationMessages' => {
     if (isMessagesView.value) {
         return 'directMessages';
     }
@@ -460,16 +462,16 @@ const inboxItemUrl = (conversation: InboxListedConversation): string => {
 
 const selectConversation = (conversation: InboxListedConversation): void => {
     if (isMessagesView.value) {
-        showsThreadOnMobile.value = true;
+        showsConversationOnMobile.value = true;
     }
 
-    if (isSameInboxItem(conversation, props.conversation)) {
+    if (isSamePostCard(conversation, props.conversation)) {
         revealConversationOnMobile();
 
         return;
     }
 
-    const threadProp = threadPropOfView();
+    const threadProp = openConversationProp();
 
     router.get(
         inboxItemUrl(conversation),
@@ -498,7 +500,7 @@ const isConversationVisible = computed((): boolean => {
         return false;
     }
 
-    return isDesktop.value || showsThreadOnMobile.value;
+    return isDesktop.value || showsConversationOnMobile.value;
 });
 
 const bulkResolveConversationId = computed((): string | null => {
@@ -515,7 +517,7 @@ const togglePostsPanel = (): void => {
 
 const selectedIndex = computed(() =>
     conversationList.value.findIndex((item) =>
-        isSameInboxItem(item, props.conversation),
+        isSamePostCard(item, props.conversation),
     ),
 );
 
@@ -541,7 +543,7 @@ const hasNextConversation = computed((): boolean => {
     return hasMoreConversations.value;
 });
 
-const selectSibling = (direction: -1 | 1): void => {
+const selectAdjacentConversation = (direction: -1 | 1): void => {
     const target = selectedIndex.value + direction;
     const sibling = conversationList.value[target];
 
@@ -638,15 +640,15 @@ const conversationKey = computed((): string => {
         return '';
     }
 
-    return inboxItemKey(props.conversation);
+    return postCardKey(props.conversation);
 });
 
 const selectPreviousConversation = (): void => {
-    selectSibling(-1);
+    selectAdjacentConversation(-1);
 };
 
 const selectNextConversation = (): void => {
-    selectSibling(1);
+    selectAdjacentConversation(1);
 };
 </script>
 
@@ -704,7 +706,7 @@ const selectNextConversation = (): void => {
                 :channels="inboxChannels"
                 :filter-channels="filterChannels"
                 :counts="tabCounts"
-                :tabs-only="showsMentionsAvailability"
+                :shows-tabs-only="showsMentionsAvailability"
                 @change="changeFilters"
             >
                 <template v-if="canReply" #actions>
@@ -726,7 +728,7 @@ const selectNextConversation = (): void => {
             <DefineNotices>
                 <InboxNotices
                     :tab="filters.tab"
-                    :without-access="channelsWithoutAccess"
+                    :without-access="channelsWithoutInboxAccess"
                     :without-mention-access="channelsWithoutMentionAccess"
                     :without-message-access="channelsWithoutMessageAccess"
                     :sync-errors="channelsWithSyncError"
@@ -777,8 +779,10 @@ const selectNextConversation = (): void => {
                     <template v-else>
                         <InboxDirectList
                             class="w-full shrink-0 px-4 max-md:min-h-0 max-md:flex-1 md:w-[300px] md:border-e md:border-border md:ps-8 md:pe-4"
-                            :class="{ 'max-md:hidden': showsThreadOnMobile }"
-                            :conversations="directConversations"
+                            :class="{
+                                'max-md:hidden': showsConversationOnMobile,
+                            }"
+                            :conversations="directMessageConversations"
                             :selected-id="selectedConversationId"
                             @select="selectConversation"
                         >
@@ -789,13 +793,15 @@ const selectNextConversation = (): void => {
                         <div
                             ref="conversationColumn"
                             class="flex min-h-0 min-w-0 flex-1 flex-col"
-                            :class="{ 'max-md:hidden': !showsThreadOnMobile }"
+                            :class="{
+                                'max-md:hidden': !showsConversationOnMobile,
+                            }"
                             data-testid="inbox-direct-message-pane"
                         >
-                            <InboxDirectThread
-                                v-if="directConversation"
-                                :key="directConversation.id"
-                                :conversation="directConversation"
+                            <InboxDirectMessageConversation
+                                v-if="openDirectMessageConversation"
+                                :key="openDirectMessageConversation.id"
+                                :conversation="openDirectMessageConversation"
                                 :messages="directMessageList"
                                 :channel="conversationChannel"
                                 :can-reply="canReply"

@@ -178,7 +178,7 @@ export const inboxPostUrl = (postId: string, filters: InboxFilters): string =>
     postViewUrl(filters, { ...inboxQuery(filters), post: postId });
 
 /** The same post card or conversation, even when one side has no conversation yet. */
-export const isSameInboxItem = (
+export const isSamePostCard = (
     item: { id: string | null; post_id: string | null },
     other: { id: string | null; post_id: string | null } | null,
 ): boolean => {
@@ -197,7 +197,7 @@ export const isSameInboxItem = (
     return item.post_id === other.post_id;
 };
 
-export const inboxItemKey = (item: {
+export const postCardKey = (item: {
     id: string | null;
     post_id: string | null;
 }): string => item.id ?? `post-${item.post_id}`;

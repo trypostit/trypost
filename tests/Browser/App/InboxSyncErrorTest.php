@@ -32,7 +32,7 @@ beforeEach(function () {
     $this->actingAs($this->user->fresh());
 });
 
-function inboxSyncState(SocialAccount $account, ConversationKind $kind, array $attributes): InboxSyncState
+function createInboxSyncState(SocialAccount $account, ConversationKind $kind, array $attributes): InboxSyncState
 {
     return InboxSyncState::factory()->create([
         'social_account_id' => $account->id,
@@ -43,7 +43,7 @@ function inboxSyncState(SocialAccount $account, ConversationKind $kind, array $a
 }
 
 test('a channel not sharing its messages says how to turn them on, on the Messages tab only', function () {
-    inboxSyncState($this->account, ConversationKind::DirectMessage, ['sync_error' => SyncError::MessagesUnavailable]);
+    createInboxSyncState($this->account, ConversationKind::DirectMessage, ['sync_error' => SyncError::MessagesUnavailable]);
     $banner = "@inbox-sync-error-{$this->account->id}";
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
@@ -62,7 +62,7 @@ test('a channel not sharing its messages says how to turn them on, on the Messag
 });
 
 test('Not now hides the banner', function () {
-    inboxSyncState($this->account, ConversationKind::DirectMessage, ['sync_error' => SyncError::MessagesUnavailable]);
+    createInboxSyncState($this->account, ConversationKind::DirectMessage, ['sync_error' => SyncError::MessagesUnavailable]);
     $banner = "@inbox-sync-error-{$this->account->id}";
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
@@ -74,7 +74,7 @@ test('Not now hides the banner', function () {
 });
 
 test('comments that keep failing to load say so on the Comments tab with when they last loaded', function () {
-    inboxSyncState($this->account, ConversationKind::Comment, ['consecutive_failures' => SyncError::FAILING_AFTER_ATTEMPTS]);
+    createInboxSyncState($this->account, ConversationKind::Comment, ['consecutive_failures' => SyncError::FAILING_AFTER_ATTEMPTS]);
     $banner = "@inbox-sync-error-{$this->account->id}";
 
     $page = visit(route('app.inbox.index'));
@@ -92,7 +92,7 @@ test('comments that keep failing to load say so on the Comments tab with when th
 });
 
 test('a channel that lost a permission offers to reconnect it', function () {
-    inboxSyncState($this->account, ConversationKind::Comment, ['sync_error' => SyncError::PermissionMissing]);
+    createInboxSyncState($this->account, ConversationKind::Comment, ['sync_error' => SyncError::PermissionMissing]);
 
     $page = visit(route('app.inbox.index'));
 
@@ -103,7 +103,7 @@ test('a channel that lost a permission offers to reconnect it', function () {
 });
 
 test('a member who cannot fix it sees who can and no action button', function () {
-    inboxSyncState($this->account, ConversationKind::DirectMessage, ['sync_error' => SyncError::MessagesUnavailable]);
+    createInboxSyncState($this->account, ConversationKind::DirectMessage, ['sync_error' => SyncError::MessagesUnavailable]);
     $member = workspaceMember($this->account->workspace);
     connectAiTo($member->fresh());
     $this->actingAs($member->fresh());
@@ -118,7 +118,7 @@ test('a member who cannot fix it sees who can and no action button', function ()
 });
 
 test('try again clears the error and syncs the channel again', function () {
-    $state = inboxSyncState($this->account, ConversationKind::DirectMessage, ['sync_error' => SyncError::MessagesUnavailable, 'consecutive_failures' => 4]);
+    $state = createInboxSyncState($this->account, ConversationKind::DirectMessage, ['sync_error' => SyncError::MessagesUnavailable, 'consecutive_failures' => 4]);
     $retry = "@inbox-sync-error-retry-{$this->account->id}";
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));

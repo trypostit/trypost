@@ -17,19 +17,19 @@ import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import {
-    hasSharedPreview,
+    hasSharedPostPreview,
     isSharedReel,
     isStoryContent,
     isUnavailableMessage,
     unavailableMessageKeys,
 } from '@/lib/app/inbox/directMessages';
 import { isOutbound as isOutboundMessage } from '@/lib/app/inbox/threads';
-import { isVisual } from '@/lib/app/inbox/visuals';
+import { isImageOrVideo } from '@/lib/app/inbox/visuals';
 import { safeHref } from '@/lib/app/safeHref';
 import { blank, filled } from '@/lib/helpers';
 import { isImage, isVideo } from '@/lib/mediaType';
 import {
-    InboxDirectContentType,
+    InboxDirectMessageContentType,
     type InboxAttachmentContent,
     type InboxSharedPostContent,
     type InboxStoryContent,
@@ -53,7 +53,7 @@ const emit = defineEmits<{
 
 const { avatarSrc } = useAvatarFallback();
 
-const platformName = computed((): string => props.platform ?? '');
+const platformValue = computed((): string => props.platform ?? '');
 const isOutbound = computed(() => isOutboundMessage(props.message));
 const isSending = computed(() => props.message.delivery_status === 'sending');
 const isFailed = computed(() => props.message.delivery_status === 'failed');
@@ -63,11 +63,11 @@ const content = computed(() => props.message.content ?? null);
 const unavailableKeys = computed(() => unavailableMessageKeys(props.platform));
 
 const sharedPost = computed((): InboxSharedPostContent | null => {
-    if (content.value?.type !== InboxDirectContentType.SharedPost) {
+    if (content.value?.type !== InboxDirectMessageContentType.SharedPost) {
         return null;
     }
 
-    if (hasSharedPreview(content.value)) {
+    if (hasSharedPostPreview(content.value)) {
         return content.value;
     }
 
@@ -98,17 +98,17 @@ const story = computed((): InboxStoryContent | null => {
 const storyUrl = computed(() => safeHref(story.value?.url));
 
 const isStoryReply = computed(
-    () => story.value?.type === InboxDirectContentType.StoryReply,
+    () => story.value?.type === InboxDirectMessageContentType.StoryReply,
 );
 const attachment = computed((): InboxAttachmentContent | null => {
-    if (content.value?.type === InboxDirectContentType.Attachment) {
+    if (content.value?.type === InboxDirectMessageContentType.Attachment) {
         return content.value;
     }
 
     return null;
 });
 const attachmentUrl = computed(() => safeHref(attachment.value?.url));
-const visuals = computed(() => media.value.filter(isVisual));
+const visuals = computed(() => media.value.filter(isImageOrVideo));
 const hasThumbnailFailed = ref(false);
 const sharedVisualType = computed((): 'video' | 'image' => {
     if (isVideoThumbnail.value) {
@@ -254,7 +254,7 @@ const attachmentLabel = (translate: Translate): string => {
     return translate('inbox.direct.content.open_attachment');
 };
 
-const failedReason = (translate: Translate): string => {
+const failureReason = (translate: Translate): string => {
     if (filled(props.retryError)) {
         return props.retryError;
     }
@@ -264,7 +264,7 @@ const failedReason = (translate: Translate): string => {
     }
 
     return translate('inbox.direct.failed', {
-        network: getPlatformLabel(platformName.value),
+        network: getPlatformLabel(platformValue.value),
     });
 };
 const reactions = computed(() =>
@@ -334,7 +334,7 @@ const retryMessage = (): void => {
     >
         <ChannelAvatar
             v-if="!isOutbound"
-            :platform="platformName"
+            :platform="platformValue"
             :name="participantName"
             :src="avatarSrc(message.author.avatar_url)"
             :size="32"
@@ -441,7 +441,7 @@ const retryMessage = (): void => {
                             <IconExternalLink class="size-3.5 shrink-0" />
                             {{
                                 $t('inbox.comment.open_on', {
-                                    network: getPlatformLabel(platformName),
+                                    network: getPlatformLabel(platformValue),
                                 })
                             }}
                         </a>
@@ -572,7 +572,7 @@ const retryMessage = (): void => {
                 data-testid="inbox-direct-message-failed"
             >
                 <span data-testid="inbox-direct-message-failed-reason">{{
-                    failedReason($t)
+                    failureReason($t)
                 }}</span>
                 <Button
                     v-if="canRetry"

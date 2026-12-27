@@ -40,7 +40,7 @@ const props = defineProps<{
     channels: InboxChannel[];
     filterChannels: InboxFilterChannel[];
     counts: InboxTabCounts;
-    tabsOnly?: boolean;
+    showsTabsOnly?: boolean;
 }>();
 
 const emit = defineEmits<{
@@ -192,7 +192,7 @@ const change = (patch: Partial<InboxFilters>): void => {
     emit('change', { ...props.filters, ...patch });
 };
 
-const sameIds = (left: string[], right: string[]): boolean => {
+const hasSameIds = (left: string[], right: string[]): boolean => {
     if (left.length !== right.length) {
         return false;
     }
@@ -205,7 +205,7 @@ const selectedChannelIds = ref<string[]>([...props.filters.channels]);
 watch(
     () => props.filters.channels,
     (channels) => {
-        if (!sameIds(selectedChannelIds.value, channels)) {
+        if (!hasSameIds(selectedChannelIds.value, channels)) {
             selectedChannelIds.value = [...channels];
         }
     },
@@ -214,7 +214,7 @@ watch(
 watch(
     selectedChannelIds,
     (channelIds) => {
-        if (!sameIds(channelIds, props.filters.channels)) {
+        if (!hasSameIds(channelIds, props.filters.channels)) {
             change({ channels: channelIds });
         }
     },
@@ -292,12 +292,13 @@ const tabCountTestId = (item: TabItem): string => {
     return `inbox-${item.tab}-count`;
 };
 
-const isStatus = (status: InboxStatusFilter): boolean =>
+const isSelectedStatus = (status: InboxStatusFilter): boolean =>
     props.filters.status === status;
 
-const isSort = (sort: InboxSort): boolean => props.filters.sort === sort;
+const isSelectedSort = (sort: InboxSort): boolean =>
+    props.filters.sort === sort;
 
-const isRange = (range: InboxDateRange): boolean =>
+const isSelectedRange = (range: InboxDateRange): boolean =>
     props.filters.range === range;
 
 type Translate = (key: string, replacements?: Record<string, string>) => string;
@@ -390,7 +391,7 @@ const statusFilterLabel = (translate: Translate): string =>
         </ResponsivePopover>
 
         <div
-            v-if="!tabsOnly"
+            v-if="!showsTabsOnly"
             class="flex min-w-0 items-center gap-1 max-md:shrink-0 md:gap-3"
         >
             <PostChannelFilter
@@ -431,7 +432,9 @@ const statusFilterLabel = (translate: Translate): string =>
                             >
                                 <IconCheck
                                     class="size-4"
-                                    :class="{ invisible: !isStatus(status) }"
+                                    :class="{
+                                        invisible: !isSelectedStatus(status),
+                                    }"
                                 />
                                 {{ $t(`inbox.filters.status.${status}`) }}
                             </DropdownMenuItem>
@@ -468,7 +471,7 @@ const statusFilterLabel = (translate: Translate): string =>
                             >
                                 {{ $t(`inbox.filters.status.${status}`) }}
                                 <IconCheck
-                                    v-if="isStatus(status)"
+                                    v-if="isSelectedStatus(status)"
                                     class="ms-auto size-4"
                                 />
                             </DropdownMenuItem>
@@ -487,7 +490,7 @@ const statusFilterLabel = (translate: Translate): string =>
                         >
                             {{ $t(`inbox.filters.sort.${sort}`) }}
                             <IconCheck
-                                v-if="isSort(sort)"
+                                v-if="isSelectedSort(sort)"
                                 class="ms-auto size-4"
                             />
                         </DropdownMenuItem>
@@ -505,7 +508,7 @@ const statusFilterLabel = (translate: Translate): string =>
                         >
                             {{ $t(`inbox.filters.range.${range}`) }}
                             <IconCheck
-                                v-if="isRange(range)"
+                                v-if="isSelectedRange(range)"
                                 class="ms-auto size-4"
                             />
                         </DropdownMenuItem>

@@ -195,7 +195,7 @@ test('a conversation the person never wrote in shows the closed window', functio
     $page->assertMissing('@inbox-direct-message-input')->assertNoJavaScriptErrors();
 });
 
-function secondDirectConversation(SocialAccount $account): InboxConversation
+function createSecondDirectConversation(SocialAccount $account): InboxConversation
 {
     UpsertInboxMessage::execute($account, inboxDirectIncoming('b1', at: now()->subMinutes(10), participant: 'igsid-2'));
     $conversation = InboxConversation::query()->where('platform_conversation_id', 'igsid-2')->sole();
@@ -205,7 +205,7 @@ function secondDirectConversation(SocialAccount $account): InboxConversation
 }
 
 test('resolving the conversation the index opened keeps that person on screen', function () {
-    secondDirectConversation($this->account);
+    createSecondDirectConversation($this->account);
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
@@ -295,7 +295,7 @@ test('a messages channel that must be reconnected says its messages cannot show'
  * @param  list<array{type: string, path: string}>  $media
  * @param  array<string, mixed>  $meta
  */
-function storeDirectContent(SocialAccount $account, string $id, int $minutesAgo, ?string $body, array $media = [], array $meta = [], MessageDirection $direction = MessageDirection::Inbound, string $participant = 'igsid-1'): InboxMessage
+function storeDirectMessage(SocialAccount $account, string $id, int $minutesAgo, ?string $body, array $media = [], array $meta = [], MessageDirection $direction = MessageDirection::Inbound, string $participant = 'igsid-1'): InboxMessage
 {
     $message = UpsertInboxMessage::execute($account, inboxDirectIncoming($id, $direction, at: now()->subMinutes($minutesAgo), participant: $participant));
     $message->forceFill(['body' => $body, 'media' => $media, 'meta' => $meta])->save();
@@ -303,7 +303,7 @@ function storeDirectContent(SocialAccount $account, string $id, int $minutesAgo,
     return $message;
 }
 
-function storeServedInboxImage(string $path): string
+function serveInboxImageFromTestDisk(string $path): string
 {
     config()->set('filesystems.disks.inbox_served_test', [
         'driver' => 'local',
@@ -319,8 +319,8 @@ function storeServedInboxImage(string $path): string
 }
 
 test('a shared reel with its preview opens the post, and the list names it', function () {
-    $share = storeDirectContent($this->account, 'm-share', 5, null, meta: [
-        'content' => ['type' => 'shared_post', 'url' => 'https://www.instagram.com/reel/abc/', 'title' => 'New drop is live', 'thumbnail_path' => storeServedInboxImage('inbox/share.gif'), 'thumbnail_type' => 'image'],
+    $share = storeDirectMessage($this->account, 'm-share', 5, null, meta: [
+        'content' => ['type' => 'shared_post', 'url' => 'https://www.instagram.com/reel/abc/', 'title' => 'New drop is live', 'thumbnail_path' => serveInboxImageFromTestDisk('inbox/share.gif'), 'thumbnail_type' => 'image'],
         'reactions' => [['emoji' => '❤', 'user_id' => 'igsid-1']],
     ]);
     $message = "[data-message-id=\"{$share->id}\"]";
@@ -346,7 +346,7 @@ test('a shared reel with its preview opens the post, and the list names it', fun
 });
 
 test('a share with only its link shows a link card that opens the post', function () {
-    $share = storeDirectContent($this->account, 'm-link-only', 10, null, meta: ['content' => ['type' => 'shared_post', 'url' => 'https://www.instagram.com/reel/abc/']]);
+    $share = storeDirectMessage($this->account, 'm-link-only', 10, null, meta: ['content' => ['type' => 'shared_post', 'url' => 'https://www.instagram.com/reel/abc/']]);
     $card = "[data-message-id=\"{$share->id}\"] [data-testid=\"inbox-direct-message-shared-post\"]";
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
@@ -360,8 +360,8 @@ test('a share with only its link shows a link card that opens the post', functio
 });
 
 test('a share without a link and unsupported content read as unavailable on Instagram', function () {
-    $share = storeDirectContent($this->account, 'm-no-link', 10, null, meta: ['content' => ['type' => 'shared_post']]);
-    $outbound = storeDirectContent($this->account, 'm-unsupported-out', 5, null, meta: ['content' => ['type' => 'unsupported']], direction: MessageDirection::Outbound);
+    $share = storeDirectMessage($this->account, 'm-no-link', 10, null, meta: ['content' => ['type' => 'shared_post']]);
+    $outbound = storeDirectMessage($this->account, 'm-unsupported-out', 5, null, meta: ['content' => ['type' => 'unsupported']], direction: MessageDirection::Outbound);
     $preview = "[data-testid=\"inbox-direct-message-card-{$this->dm->id}\"] [data-testid=\"inbox-direct-message-card-preview\"]";
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
@@ -383,8 +383,8 @@ test('a share without a link and unsupported content read as unavailable on Inst
 });
 
 test('a story reply shows its label, an image shows in its bubble', function () {
-    $image = storeDirectContent($this->account, 'm-image', 10, null, media: [['type' => 'image', 'path' => storeServedInboxImage('inbox/image.gif')]]);
-    $story = storeDirectContent($this->account, 'm-story', 5, null, meta: ['content' => ['type' => 'story_reply', 'url' => 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=1']]);
+    $image = storeDirectMessage($this->account, 'm-image', 10, null, media: [['type' => 'image', 'path' => serveInboxImageFromTestDisk('inbox/image.gif')]]);
+    $story = storeDirectMessage($this->account, 'm-story', 5, null, meta: ['content' => ['type' => 'story_reply', 'url' => 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=1']]);
     $imageElement = "[data-message-id=\"{$image->id}\"] [data-testid=\"inbox-direct-message-media-image\"]";
     $label = "[data-message-id=\"{$story->id}\"] [data-testid=\"inbox-direct-message-story-reply\"]";
     $preview = "[data-testid=\"inbox-direct-message-card-{$this->dm->id}\"] [data-testid=\"inbox-direct-message-card-preview\"]";
@@ -404,7 +404,7 @@ test('a story reply shows its label, an image shows in its bubble', function () 
 });
 
 test('an image in a direct message opens in the media viewer', function () {
-    $image = storeDirectContent($this->account, 'm-image-viewer', 10, null, media: [['type' => 'image', 'path' => storeServedInboxImage('inbox/viewer.gif')]]);
+    $image = storeDirectMessage($this->account, 'm-image-viewer', 10, null, media: [['type' => 'image', 'path' => serveInboxImageFromTestDisk('inbox/viewer.gif')]]);
     $thumbnail = "[data-message-id=\"{$image->id}\"] [data-testid=\"inbox-direct-message-media\"]";
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
@@ -423,7 +423,7 @@ test('an image in a direct message opens in the media viewer', function () {
 test('a Messenger message Meta cannot show reads as expired', function () {
     $page = SocialAccount::factory()->facebook()->withInboxCommentScopes()->create(['workspace_id' => $this->account->workspace_id, 'username' => 'brand-page', 'token_expires_at' => null]);
     $page->update(['scopes' => [...$page->scopes, 'pages_messaging']]);
-    storeDirectContent($page, 'm_fb', 0, null, meta: ['content' => ['type' => 'unsupported']], participant: 'psid-1');
+    storeDirectMessage($page, 'm_fb', 0, null, meta: ['content' => ['type' => 'unsupported']], participant: 'psid-1');
     $conversation = InboxConversation::query()->where('social_account_id', $page->id)->sole();
     $preview = "[data-testid=\"inbox-direct-message-card-{$conversation->id}\"] [data-testid=\"inbox-direct-message-card-preview\"]";
 
@@ -533,9 +533,9 @@ test('a message that arrives in the open conversation shows in the thread on its
 });
 
 test('every message the person wrote shows their picture, never initials on some', function () {
-    storeDirectContent($this->account, 'm-2', 40, 'Second one');
-    storeDirectContent($this->account, 'm-3', 30, 'Third one');
-    $this->dm->refresh()->forceFill(['participant_avatar_path' => storeServedInboxImage('inbox/ana.gif')])->save();
+    storeDirectMessage($this->account, 'm-2', 40, 'Second one');
+    storeDirectMessage($this->account, 'm-3', 30, 'Third one');
+    $this->dm->refresh()->forceFill(['participant_avatar_path' => serveInboxImageFromTestDisk('inbox/ana.gif')])->save();
     InboxMessage::query()->where('platform_message_id', 'm-2')->update(['author_avatar_path' => 'inbox/missing.gif']);
     $avatars = '@inbox-direct-message-message[data-direction="inbound"] [data-slot="avatar-image"]';
 
@@ -549,14 +549,14 @@ test('every message the person wrote shows their picture, never initials on some
 
 test('a message that is only a link reads as a shared link in the conversation list', function () {
     $preview = "[data-testid=\"inbox-direct-message-card-{$this->dm->id}\"] [data-testid=\"inbox-direct-message-card-preview\"]";
-    storeDirectContent($this->account, 'm-link', 5, 'https://www.instagram.com/p/DeIGhGDSnmz/?stkn=abc');
+    storeDirectMessage($this->account, 'm-link', 5, 'https://www.instagram.com/p/DeIGhGDSnmz/?stkn=abc');
 
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
     waitForText($page, $preview, __('inbox.direct.shared_link'));
     $page->assertSeeIn($preview, __('inbox.direct.shared_link'))->assertDontSeeIn($preview, 'https://');
 
-    storeDirectContent($this->account, 'm-own-link', 1, ' https://trypost.it/blog ', direction: MessageDirection::Outbound);
+    storeDirectMessage($this->account, 'm-own-link', 1, ' https://trypost.it/blog ', direction: MessageDirection::Outbound);
     $page = visit(route('app.inbox.index', ['tab' => 'messages']));
 
     waitForText($page, $preview, __('inbox.direct.you', ['text' => __('inbox.direct.shared_link')]));
@@ -564,7 +564,7 @@ test('a message that is only a link reads as a shared link in the conversation l
 });
 
 test('a photo still being copied shows as loading, never as an expired message', function () {
-    $photo = storeDirectContent($this->account, 'm-photo-pending', 5, null,
+    $photo = storeDirectMessage($this->account, 'm-photo-pending', 5, null,
         media: [['type' => 'image']],
         meta: [InboxMediaSlots::PENDING => ['media:0:path' => 'https://lookaside.fbsbx.com/ig_messaging_cdn/?asset_id=1']]);
     $bubble = "[data-message-id=\"{$photo->id}\"]";
@@ -576,8 +576,8 @@ test('a photo still being copied shows as loading, never as an expired message',
 });
 
 test('a shared post that came without its link opens its picture in the lightbox', function () {
-    $share = storeDirectContent($this->account, 'm-share-no-link', 5, null, meta: [
-        'content' => ['type' => 'shared_post', 'title' => 'We are ❤️', 'thumbnail_path' => storeServedInboxImage('inbox/shared-no-link.gif'), 'thumbnail_type' => 'image'],
+    $share = storeDirectMessage($this->account, 'm-share-no-link', 5, null, meta: [
+        'content' => ['type' => 'shared_post', 'title' => 'We are ❤️', 'thumbnail_path' => serveInboxImageFromTestDisk('inbox/shared-no-link.gif'), 'thumbnail_type' => 'image'],
     ]);
     $card = "[data-message-id=\"{$share->id}\"] [data-testid=\"inbox-direct-message-shared-post\"]";
 
@@ -590,7 +590,7 @@ test('a shared post that came without its link opens its picture in the lightbox
 });
 
 test('resolving this conversation from the menu resolves only the open one', function () {
-    $second = secondDirectConversation($this->account);
+    $second = createSecondDirectConversation($this->account);
     UpsertInboxMessage::execute($this->account, inboxDirectIncoming('m1-again', at: now()->subMinutes(30)));
 
     $page = visit(route('app.inbox.conversations.show', $this->dm));
@@ -618,8 +618,8 @@ test('a message the person deleted reads as deleted, never with what it said', f
 });
 
 test('an attachment opens its link with its title, and one with an unsafe link is only named', function () {
-    storeDirectContent($this->account, 'm-file', 10, null, meta: ['content' => ['type' => 'attachment', 'url' => 'https://cdn.example.test/menu.pdf', 'title' => 'menu.pdf']]);
-    $unsafe = storeDirectContent($this->account, 'm-unsafe', 5, null, meta: ['content' => ['type' => 'attachment', 'url' => 'javascript:alert(1)']]);
+    storeDirectMessage($this->account, 'm-file', 10, null, meta: ['content' => ['type' => 'attachment', 'url' => 'https://cdn.example.test/menu.pdf', 'title' => 'menu.pdf']]);
+    $unsafe = storeDirectMessage($this->account, 'm-unsafe', 5, null, meta: ['content' => ['type' => 'attachment', 'url' => 'javascript:alert(1)']]);
 
     $page = visit(route('app.inbox.conversations.show', $this->dm));
 
@@ -762,7 +762,7 @@ test('a message that arrives in the open conversation shows at once and keeps th
 
     waitForState($page, '@inbox-direct-message-input', inViewport());
     $page->fill('@inbox-direct-message-input', 'Half a thought');
-    storeDirectContent($this->account, 'm-live', 0, 'Still there?');
+    storeDirectMessage($this->account, 'm-live', 0, 'Still there?');
     broadcastToPage($page, "workspace.{$this->account->workspace_id}", 'inbox.updated', ['conversation_id' => $this->dm->id, 'kind' => 'direct_message', 'channel_id' => $this->account->id]);
 
     waitForText($page, '@inbox-direct-message-messages', 'Still there?');
@@ -771,7 +771,7 @@ test('a message that arrives in the open conversation shows at once and keeps th
 });
 
 test('each conversation keeps its own draft when the user switches between them', function () {
-    $second = secondDirectConversation($this->account);
+    $second = createSecondDirectConversation($this->account);
 
     $page = visit(route('app.inbox.conversations.show', $this->dm));
 

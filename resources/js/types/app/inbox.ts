@@ -47,7 +47,7 @@ export type InboxReviewReplyState = (typeof INBOX_REVIEW_REPLY_STATES)[number];
 
 export const INBOX_REPLY_LENGTH_UNITS = ['characters', 'bytes'] as const;
 
-export type InboxReplyLengthUnit = (typeof INBOX_REPLY_LENGTH_UNITS)[number];
+export type InboxTextLengthUnit = (typeof INBOX_REPLY_LENGTH_UNITS)[number];
 
 export const INBOX_DELIVERY_STATUSES = ['sending', 'sent', 'failed'] as const;
 
@@ -90,7 +90,7 @@ export interface InboxMediaItem {
     thumbnail_url?: string | null;
 }
 
-export const InboxDirectContentType = {
+export const InboxDirectMessageContentType = {
     SharedPost: 'shared_post',
     StoryReply: 'story_reply',
     StoryMention: 'story_mention',
@@ -98,12 +98,12 @@ export const InboxDirectContentType = {
     Unsupported: 'unsupported',
 } as const;
 
-export type InboxDirectContentType =
-    (typeof InboxDirectContentType)[keyof typeof InboxDirectContentType];
+export type InboxDirectMessageContentType =
+    (typeof InboxDirectMessageContentType)[keyof typeof InboxDirectMessageContentType];
 
-export const INBOX_STORY_CONTENT_TYPES: InboxDirectContentType[] = [
-    InboxDirectContentType.StoryReply,
-    InboxDirectContentType.StoryMention,
+export const INBOX_STORY_CONTENT_TYPES: InboxDirectMessageContentType[] = [
+    InboxDirectMessageContentType.StoryReply,
+    InboxDirectMessageContentType.StoryMention,
 ];
 
 interface InboxContentThumbnail {
@@ -112,29 +112,29 @@ interface InboxContentThumbnail {
 }
 
 export interface InboxSharedPostContent extends InboxContentThumbnail {
-    type: typeof InboxDirectContentType.SharedPost;
+    type: typeof InboxDirectMessageContentType.SharedPost;
     url: string;
     title?: string;
 }
 
 export interface InboxStoryContent extends InboxContentThumbnail {
     type:
-        | typeof InboxDirectContentType.StoryReply
-        | typeof InboxDirectContentType.StoryMention;
+        | typeof InboxDirectMessageContentType.StoryReply
+        | typeof InboxDirectMessageContentType.StoryMention;
     url?: string;
 }
 
 export interface InboxAttachmentContent {
-    type: typeof InboxDirectContentType.Attachment;
+    type: typeof InboxDirectMessageContentType.Attachment;
     url?: string;
     title?: string;
 }
 
 export interface InboxUnsupportedContent {
-    type: typeof InboxDirectContentType.Unsupported;
+    type: typeof InboxDirectMessageContentType.Unsupported;
 }
 
-export type InboxDirectContent =
+export type InboxDirectMessageContent =
     | InboxSharedPostContent
     | InboxStoryContent
     | InboxAttachmentContent
@@ -160,7 +160,7 @@ interface InboxMessageBase {
     };
     body: string | null;
     media: InboxMediaItem[] | null;
-    content?: InboxDirectContent | null;
+    content?: InboxDirectMessageContent | null;
     reactions?: string[];
     platform_url: string | null;
     platform_created_at: string | null;
@@ -298,11 +298,11 @@ export interface InboxChannel {
     max_reply_length: number;
     prefills_mention: boolean;
     kinds: InboxConversationKind[];
-    reply_length_unit: InboxReplyLengthUnit;
+    reply_length_unit: InboxTextLengthUnit;
     supports_direct_messages: boolean;
     has_direct_message_access: boolean;
     max_message_length: number;
-    message_length_unit: InboxReplyLengthUnit | null;
+    message_length_unit: InboxTextLengthUnit | null;
     sync_states?: InboxSyncState[];
 }
 

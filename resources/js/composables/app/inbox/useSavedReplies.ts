@@ -6,7 +6,7 @@ import { blank } from '@/lib/helpers';
 
 type CreatedSavedReply = {
     savedReply: SavedReply;
-    createdOver: SavedReply[];
+    createdOverList: SavedReply[];
 };
 
 /**
@@ -35,7 +35,8 @@ export const useSavedReplies = () => {
         );
         const created = createdHere.value
             .filter(
-                (created) => created.createdOver === page.props.savedReplies,
+                (created) =>
+                    created.createdOverList === page.props.savedReplies,
             )
             .map((created) => created.savedReply)
             .filter((savedReply) => !known.has(savedReply.id));
@@ -47,7 +48,7 @@ export const useSavedReplies = () => {
         createdHere.value = [
             {
                 savedReply,
-                createdOver: page.props.savedReplies as SavedReply[],
+                createdOverList: page.props.savedReplies as SavedReply[],
             },
             ...createdHere.value.filter(
                 (existing) => existing.savedReply.id !== savedReply.id,

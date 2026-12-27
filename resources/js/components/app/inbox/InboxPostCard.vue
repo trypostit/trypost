@@ -4,10 +4,10 @@ import { computed } from 'vue';
 
 import PlatformLogo from '@/components/PlatformLogo.vue';
 import { Progress } from '@/components/ui/progress';
-import { inboxItemKey } from '@/lib/app/inbox/filters';
+import { postCardKey } from '@/lib/app/inbox/filters';
 import {
     answeredCount,
-    answeredShare as shareOfAnswered,
+    answeredPercentage as shareOfAnswered,
 } from '@/lib/app/inbox/threads';
 import { conversationVisuals } from '@/lib/app/inbox/visuals';
 import { videoFrameUrl } from '@/lib/app/videoFrame';
@@ -79,7 +79,7 @@ const hasNoComments = computed((): boolean => {
 const isAnswered = computed(() => props.conversation.open_count === 0);
 
 const testId = computed(
-    () => `inbox-post-card-${inboxItemKey(props.conversation)}`,
+    () => `inbox-post-card-${postCardKey(props.conversation)}`,
 );
 
 const statusLabel = computed(
@@ -95,14 +95,14 @@ const statusLabel = computed(
         return {
             key: 'inbox.posts.progress',
             replacements: {
-                percent: String(answeredShare.value),
+                percent: String(answeredPercentage.value),
                 count: String(props.conversation.open_count),
             },
         };
     },
 );
 
-const answeredShare = computed(() =>
+const answeredPercentage = computed(() =>
     shareOfAnswered(
         answeredCount(props.conversation),
         props.conversation.inbound_count,
@@ -231,7 +231,7 @@ const selectCard = (): void => {
         </span>
         <span v-else class="flex h-5 w-full items-center gap-2">
             <Progress
-                :model-value="answeredShare"
+                :model-value="answeredPercentage"
                 class="h-0.5 flex-1"
                 aria-hidden="true"
             />

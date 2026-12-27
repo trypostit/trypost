@@ -11,7 +11,7 @@ import { Button } from '@/components/ui/button';
 import { Progress } from '@/components/ui/progress';
 import {
     answeredCount,
-    answeredShare as shareOfAnswered,
+    answeredPercentage as shareOfAnswered,
 } from '@/lib/app/inbox/threads';
 import type { InboxPostConversation } from '@/types/app/inbox';
 
@@ -38,13 +38,13 @@ const shownAnsweredCount = computed((): number => {
     return Math.min(props.conversation.answered_count, total.value);
 });
 
-const answeredShare = computed(() =>
+const answeredPercentage = computed(() =>
     shareOfAnswered(shownAnsweredCount.value, total.value),
 );
 
 const hasOpen = computed(() => props.conversation.open_count > 0);
 
-const togglePosts = (): void => {
+const showPosts = (): void => {
     emit('toggle');
 };
 
@@ -70,7 +70,7 @@ const goToNext = (): void => {
                 :aria-label="$t('inbox.posts.show')"
                 aria-expanded="false"
                 data-testid="inbox-posts-toggle"
-                @click="togglePosts"
+                @click="showPosts"
             >
                 <IconLayoutSidebarLeftExpand class="size-4 rtl:-scale-x-100" />
             </Button>
@@ -80,13 +80,13 @@ const goToNext = (): void => {
             class="flex h-5 min-w-0 flex-1 items-center gap-2"
             :aria-description="
                 $t('inbox.posts.progress', {
-                    percent: String(answeredShare),
+                    percent: String(answeredPercentage),
                     count: String(conversation.open_count),
                 })
             "
         >
             <Progress
-                :model-value="answeredShare"
+                :model-value="answeredPercentage"
                 class="h-0.5 min-w-0 flex-1"
                 aria-hidden="true"
             />

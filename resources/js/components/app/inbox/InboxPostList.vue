@@ -12,7 +12,7 @@ import InboxPostCard from '@/components/app/inbox/InboxPostCard.vue';
 import InboxTooltip from '@/components/app/inbox/InboxTooltip.vue';
 import { Button } from '@/components/ui/button';
 import { TableLoadMore } from '@/components/ui/table';
-import { inboxItemKey, isSameInboxItem } from '@/lib/app/inbox/filters';
+import { postCardKey, isSamePostCard } from '@/lib/app/inbox/filters';
 import { blank } from '@/lib/helpers';
 import type { InboxPostConversation } from '@/types/app/inbox';
 
@@ -149,12 +149,12 @@ defineExpose({ loadMore });
                 <ul id="inbox-post-items" class="flex flex-col gap-2">
                     <li
                         v-for="conversation in conversations"
-                        :key="inboxItemKey(conversation)"
+                        :key="postCardKey(conversation)"
                         data-testid="inbox-post-item"
                     >
                         <InboxPostCard
                             :conversation="conversation"
-                            :selected="isSameInboxItem(conversation, selected)"
+                            :selected="isSamePostCard(conversation, selected)"
                             @select="selectConversation"
                         />
                     </li>

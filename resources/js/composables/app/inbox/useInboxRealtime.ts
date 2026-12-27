@@ -21,7 +21,7 @@ import type {
     InboxView,
 } from '@/types/app/inbox';
 
-interface InboxUpdatedPayload {
+interface InboxUpdatedEvent {
     conversation_id: string | null;
     kind?: InboxConversationKind | null;
     channel_id?: string | null;
@@ -51,7 +51,7 @@ const isChannelOnScreen = (
 
 /** Whether a change belongs to the tab and channels on screen. */
 const isOnScreen = (
-    payload: InboxUpdatedPayload,
+    payload: InboxUpdatedEvent,
     filters: InboxFilters,
 ): boolean => {
     if (payload.kind && !TAB_KINDS[filters.tab].includes(payload.kind)) {
@@ -91,11 +91,11 @@ export const useInboxRealtime = (options: {
 }) => {
     const newMessageIds = ref<string[]>([]);
 
-    let pendingSelected = false;
-    let pendingFull = false;
+    let needsOpenConversationReload = false;
+    let needsFullReload = false;
     const pendingRows = new Map<string, string | null>();
 
-    const selectedThreadQuery = (
+    const openConversationQuery = (
         openId: string | null,
     ): Record<string, string> => {
         if (openId) {
@@ -111,7 +111,7 @@ export const useInboxRealtime = (options: {
 
         router.reload({
             only: ['conversation', 'conversationMessages'],
-            data: selectedThreadQuery(openId),
+            data: openConversationQuery(openId),
             preserveUrl: true,
             onSuccess: (page) => {
                 const returned =
@@ -140,7 +140,7 @@ export const useInboxRealtime = (options: {
         });
     };
 
-    const isSelected = (payload: InboxUpdatedPayload): boolean => {
+    const isAboutOpenConversation = (payload: InboxUpdatedEvent): boolean => {
         const selected = options.conversation();
 
         if (!selected) {
@@ -158,7 +158,10 @@ export const useInboxRealtime = (options: {
         return payload.post_id === selected.post_id;
     };
 
-    const reloadSelected = (view: InboxView, openId: string | null): void => {
+    const reloadOpenConversationOfView = (
+        view: InboxView,
+        openId: string | null,
+    ): void => {
         if (view === 'post') {
             reloadSelectedPost(openId);
 
@@ -186,11 +189,11 @@ export const useInboxRealtime = (options: {
 
     const flush = debounce(() => {
         const view = options.view();
-        const full = pendingFull;
-        const selected = pendingSelected;
+        const full = needsFullReload;
+        const selected = needsOpenConversationReload;
         const rows = [...pendingRows];
-        pendingFull = false;
-        pendingSelected = false;
+        needsFullReload = false;
+        needsOpenConversationReload = false;
         pendingRows.clear();
 
         const openId = options.conversation()?.id ?? null;
@@ -204,7 +207,7 @@ export const useInboxRealtime = (options: {
         reloadInboxCounts();
 
         if (selected) {
-            reloadSelected(view, openId);
+            reloadOpenConversationOfView(view, openId);
         }
 
         rows.forEach(([conversationId, postId]) =>
@@ -212,11 +215,11 @@ export const useInboxRealtime = (options: {
         );
     }, RELOAD_DELAY_MS);
 
-    useWorkspaceEcho<InboxUpdatedPayload>('.inbox.updated', (payload) => {
+    useWorkspaceEcho<InboxUpdatedEvent>('.inbox.updated', (payload) => {
         if (!payload.conversation_id) {
-            pendingFull = true;
+            needsFullReload = true;
         } else if (isOnScreen(payload, options.filters())) {
-            pendingSelected ||= isSelected(payload);
+            needsOpenConversationReload ||= isAboutOpenConversation(payload);
             pendingRows.set(payload.conversation_id, payload.post_id ?? null);
         }
 

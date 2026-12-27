@@ -1,10 +1,10 @@
 import { computed, type Ref, ref } from 'vue';
 
-import { type InboxThread, isInbound } from '@/lib/app/inbox/threads';
+import { type InboxCommentThread, isInbound } from '@/lib/app/inbox/threads';
 import { filled } from '@/lib/helpers';
 import type { InboxMessage } from '@/types/app/inbox';
 
-const isOpenComment = (message: InboxMessage): boolean => {
+const isOpenInbound = (message: InboxMessage): boolean => {
     if (!isInbound(message)) {
         return false;
     }
@@ -13,14 +13,14 @@ const isOpenComment = (message: InboxMessage): boolean => {
 };
 
 /** The comment the reply box answers: the one the user picked while it is loaded, else the first open one. */
-export const useInboxReplyTarget = (threads: Ref<InboxThread[]>) => {
+export const useInboxReplyTarget = (threads: Ref<InboxCommentThread[]>) => {
     const chosenTargetId = ref<string | null>(null);
 
     const hasChosenTarget = computed(() => filled(chosenTargetId.value));
 
     const openComments = computed(() =>
         threads.value.flatMap((thread) =>
-            thread.messages.filter(isOpenComment),
+            thread.messages.filter(isOpenInbound),
         ),
     );
 
@@ -39,7 +39,7 @@ export const useInboxReplyTarget = (threads: Ref<InboxThread[]>) => {
         return openComments.value[0]?.id ?? null;
     });
 
-    const targetMessage = (message: InboxMessage): void => {
+    const chooseReplyTarget = (message: InboxMessage): void => {
         chosenTargetId.value = message.id;
     };
 
@@ -63,9 +63,9 @@ export const useInboxReplyTarget = (threads: Ref<InboxThread[]>) => {
         const next = list[nextTargetIndex(list, direction)];
 
         if (next) {
-            targetMessage(next);
+            chooseReplyTarget(next);
         }
     };
 
-    return { replyTargetId, hasChosenTarget, targetMessage, moveTarget };
+    return { replyTargetId, hasChosenTarget, chooseReplyTarget, moveTarget };
 };

@@ -39,7 +39,7 @@ import type { InboxMessage } from '@/types/app/inbox';
 const props = defineProps<{
     message: InboxMessage;
     platform: string;
-    connected?: boolean;
+    connectsToNext?: boolean;
     canReply?: boolean;
     retrying?: boolean;
     retryError?: string;
@@ -170,7 +170,7 @@ const displayedAuthor = (translate: Translate): string => {
     return authorName.value;
 };
 
-const failedReason = (translate: Translate): string => {
+const failureReason = (translate: Translate): string => {
     if (filled(props.retryError)) {
         return props.retryError;
     }
@@ -247,13 +247,13 @@ const deleteReply = (): void => {
                 ring="card"
             />
             <span
-                v-if="connected"
+                v-if="connectsToNext"
                 class="mt-1 w-px flex-1 bg-border-strong"
                 aria-hidden="true"
             />
         </div>
 
-        <div class="min-w-0 flex-1" :class="{ 'pb-4': connected }">
+        <div class="min-w-0 flex-1" :class="{ 'pb-4': connectsToNext }">
             <div
                 class="flex min-h-7 min-w-0 items-center gap-1.5 max-md:flex-wrap"
             >
@@ -406,7 +406,7 @@ const deleteReply = (): void => {
                 data-testid="inbox-message-failed"
             >
                 <span data-testid="inbox-message-failed-reason">{{
-                    failedReason($t)
+                    failureReason($t)
                 }}</span>
                 <Button
                     v-if="canRetry"

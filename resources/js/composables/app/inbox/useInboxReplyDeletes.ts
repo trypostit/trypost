@@ -7,7 +7,7 @@ import { destroy as destroyReply } from '@/routes/app/inbox/replies';
 
 const deleting = reactive<Record<string, boolean>>({});
 
-export const useInboxDeletes = () => {
+export const useInboxReplyDeletes = () => {
     const isDeleting = (messageId: string): boolean =>
         Boolean(deleting[messageId]);
 

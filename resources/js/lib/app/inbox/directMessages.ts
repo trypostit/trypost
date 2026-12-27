@@ -2,8 +2,8 @@ import { blank, filled } from '@/lib/helpers';
 import { isVideo } from '@/lib/mediaType';
 import {
     INBOX_STORY_CONTENT_TYPES,
-    InboxDirectContentType,
-    type InboxDirectContent,
+    InboxDirectMessageContentType,
+    type InboxDirectMessageContent,
     type InboxMessage,
     type InboxStoryContent,
 } from '@/types/app/inbox';
@@ -29,8 +29,10 @@ export const unavailableMessageKeys = (
     };
 };
 
-export const hasSharedPreview = (content: InboxDirectContent): boolean => {
-    if (content.type !== InboxDirectContentType.SharedPost) {
+export const hasSharedPostPreview = (
+    content: InboxDirectMessageContent,
+): boolean => {
+    if (content.type !== InboxDirectMessageContentType.SharedPost) {
         return false;
     }
 
@@ -43,8 +45,8 @@ export const hasSharedPreview = (content: InboxDirectContent): boolean => {
 
 const REEL_URL = /\/reels?\//;
 
-export const isSharedReel = (content: InboxDirectContent): boolean => {
-    if (content.type !== InboxDirectContentType.SharedPost) {
+export const isSharedReel = (content: InboxDirectMessageContent): boolean => {
+    if (content.type !== InboxDirectMessageContentType.SharedPost) {
         return false;
     }
 
@@ -71,22 +73,22 @@ export const isUnavailableMessage = (message: InboxMessage): boolean => {
         return blank(message.body) && blank(message.media);
     }
 
-    if (content.type === InboxDirectContentType.Unsupported) {
+    if (content.type === InboxDirectMessageContentType.Unsupported) {
         return true;
     }
 
-    if (content.type !== InboxDirectContentType.SharedPost) {
+    if (content.type !== InboxDirectMessageContentType.SharedPost) {
         return false;
     }
 
-    return !hasSharedPreview(content) && blank(content.url);
+    return !hasSharedPostPreview(content) && blank(content.url);
 };
 
 export const isOnlyLink = (body: string | null | undefined): boolean =>
     /^https?:\/\/\S+$/i.test((body ?? '').trim());
 
 export const isStoryContent = (
-    content: InboxDirectContent | null | undefined,
+    content: InboxDirectMessageContent | null | undefined,
 ): content is InboxStoryContent => {
     if (!content) {
         return false;
@@ -95,7 +97,7 @@ export const isStoryContent = (
     return INBOX_STORY_CONTENT_TYPES.includes(content.type);
 };
 
-const sharedPostPreviewKey = (content: InboxDirectContent): string => {
+const sharedPostPreviewKey = (content: InboxDirectMessageContent): string => {
     if (isSharedReel(content)) {
         return 'inbox.direct.content.shared_reel';
     }
@@ -117,7 +119,7 @@ export const directMessagePreviewKey = (
         return unavailableMessageKeys(platform).title;
     }
 
-    if (content?.type === InboxDirectContentType.SharedPost) {
+    if (content?.type === InboxDirectMessageContentType.SharedPost) {
         return sharedPostPreviewKey(content);
     }
 

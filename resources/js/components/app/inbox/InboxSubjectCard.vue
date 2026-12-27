@@ -15,7 +15,7 @@ import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import {
     conversationVisuals,
-    isVisual,
+    isImageOrVideo,
     postVisuals as visualsOfPost,
 } from '@/lib/app/inbox/visuals';
 import { safeHref } from '@/lib/app/safeHref';
@@ -99,7 +99,7 @@ const hasHiddenVisuals = computed(() => hiddenVisuals.value > 0);
 
 const lightboxVisuals = computed(() =>
     conversationVisuals(props.conversation)
-        .filter(isVisual)
+        .filter(isImageOrVideo)
         .map(({ url, type }) => ({ url, type: type ?? undefined })),
 );
 

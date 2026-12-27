@@ -9,7 +9,7 @@ import PlatformLogo from '@/components/PlatformLogo.vue';
 import { TableLoadMore } from '@/components/ui/table';
 import { useInboxReplyTarget } from '@/composables/app/inbox/useInboxReplyTarget';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
-import { threadOf } from '@/lib/app/inbox/threads';
+import { threadFromTree } from '@/lib/app/inbox/threads';
 import type {
     InboxChannel,
     InboxFeedMode,
@@ -30,9 +30,9 @@ const props = defineProps<{
 
 const isMentions = computed(() => props.mode === 'mentions');
 
-const threads = computed(() => props.messages.map(threadOf));
+const threads = computed(() => props.messages.map(threadFromTree));
 
-const { replyTargetId, hasChosenTarget, targetMessage, moveTarget } =
+const { replyTargetId, hasChosenTarget, chooseReplyTarget, moveTarget } =
     useInboxReplyTarget(threads);
 
 const channelFor = (message: InboxMessage): InboxChannel | null =>
@@ -172,7 +172,7 @@ const repliedRecentlyKey = computed((): string => {
                     :conversation="card.conversation"
                     :shows-subject="showsSubjectAt(index)"
                     :autofocus-reply="hasChosenTarget"
-                    @target="targetMessage"
+                    @target="chooseReplyTarget"
                     @move="moveTarget"
                 />
             </div>

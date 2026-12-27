@@ -25,8 +25,8 @@ import {
     DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
-import { useInboxDeletes } from '@/composables/app/inbox/useInboxDeletes';
 import { useInboxReplies } from '@/composables/app/inbox/useInboxReplies';
+import { useInboxReplyDeletes } from '@/composables/app/inbox/useInboxReplyDeletes';
 import { useInboxResolutions } from '@/composables/app/inbox/useInboxResolutions';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { inboxChannelName } from '@/lib/app/inbox/channels';
@@ -34,7 +34,7 @@ import {
     inboxAuthorName,
     isInbound,
     isOutbound,
-    type InboxThread,
+    type InboxCommentThread,
 } from '@/lib/app/inbox/threads';
 import { safeHref } from '@/lib/app/safeHref';
 import { filled } from '@/lib/helpers';
@@ -49,7 +49,7 @@ import type {
 import type { PlatformValue } from '@/types/platform';
 
 const props = defineProps<{
-    thread: InboxThread;
+    thread: InboxCommentThread;
     conversation: InboxThreadConversation | null;
     platform: PlatformValue;
     channel: InboxChannel | null;
@@ -79,7 +79,7 @@ const emit = defineEmits<{
 
 const { retry, isSending, errorFor } = useInboxReplies();
 const { toggleResolved, isPending } = useInboxResolutions();
-const { deleteReply } = useInboxDeletes();
+const { deleteReply } = useInboxReplyDeletes();
 
 const deleteModal = ref<InstanceType<typeof ConfirmDeleteModal> | null>(null);
 const networkLabel = computed(() => getPlatformLabel(props.platform));
@@ -143,7 +143,7 @@ const replacesReply = computed((): boolean => {
     return props.thread.messages.some(isStandingReply);
 });
 
-const rejectedReply = computed((): string | null => {
+const rejectedReplyText = computed((): string | null => {
     if (!isReview.value) {
         return null;
     }
@@ -233,7 +233,7 @@ const resolveButtonKey = computed((): string => {
     return 'inbox.comment.resolve';
 });
 
-const isConnected = (index: number): boolean =>
+const connectsToNext = (index: number): boolean =>
     index < props.thread.messages.length - 1;
 
 const isRoot = (message: InboxMessage): boolean => message.id === root.value.id;
@@ -258,7 +258,7 @@ const isParentComment = (
     return isInbound(candidate);
 };
 
-const answeredBy = (message: InboxMessage): InboxMessage | null => {
+const answeredMessage = (message: InboxMessage): InboxMessage | null => {
     const parent = props.thread.messages.find((candidate) =>
         isParentComment(candidate, message),
     );
@@ -279,10 +279,10 @@ const replyTargetOf = (message: InboxMessage): InboxMessage | null => {
         return message;
     }
 
-    return answeredBy(message);
+    return answeredMessage(message);
 };
 
-const targetMessage = (message: InboxMessage): void => {
+const chooseReplyTarget = (message: InboxMessage): void => {
     if (!props.canReply) {
         return;
     }
@@ -295,7 +295,7 @@ const targetMessage = (message: InboxMessage): void => {
 };
 
 const targetRoot = (): void => {
-    targetMessage(root.value);
+    chooseReplyTarget(root.value);
 };
 
 const retryReply = (message: InboxMessage): void => {
@@ -315,7 +315,7 @@ const openDeleteDialog = (message: InboxMessage): void => {
     });
 };
 
-const toggleResolve = (): void => {
+const toggleResolvedState = (): void => {
     toggleResolved(root.value);
 };
 
@@ -356,12 +356,12 @@ const moveReply = (direction: -1 | 1): void => {
                     <div
                         v-for="(message, index) in thread.messages"
                         :key="message.id"
-                        @click.stop="targetMessage(message)"
+                        @click.stop="chooseReplyTarget(message)"
                     >
                         <InboxMessageRow
                             :message="message"
                             :platform="platform"
-                            :connected="isConnected(index)"
+                            :connects-to-next="connectsToNext(index)"
                             :can-reply="canReply"
                             :retrying="isSending(message.id)"
                             :retry-error="errorFor(message.id)"
@@ -390,7 +390,7 @@ const moveReply = (direction: -1 | 1): void => {
                         :channel="channel"
                         :autofocus="autofocusReply"
                         :replaces-reply="replacesReply"
-                        :initial-text="rejectedReply"
+                        :initial-text="rejectedReplyText"
                         @move="moveReply"
                     />
                 </template>
@@ -420,7 +420,7 @@ const moveReply = (direction: -1 | 1): void => {
                         :loading="isPending(root.id)"
                         :data-resolved="resolvedAttribute"
                         data-testid="inbox-resolve"
-                        @click="toggleResolve"
+                        @click="toggleResolvedState"
                     >
                         <IconCircleCheckFilled
                             v-if="isResolved"

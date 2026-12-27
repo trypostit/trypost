@@ -2,7 +2,7 @@ import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { clamp, filled } from '@/lib/helpers';
 import { InboxMessageDirection, type InboxMessage } from '@/types/app/inbox';
 
-export interface InboxThread {
+export interface InboxCommentThread {
     root: InboxMessage;
     messages: InboxMessage[];
 }
@@ -22,7 +22,9 @@ const replyRootId = (reply: InboxMessage, rootIds: Set<string>): string => {
 };
 
 /** Top-level comments newest first, each with its replies oldest first, as a thread reads. */
-export const buildThreads = (messages: InboxMessage[]): InboxThread[] => {
+export const buildThreads = (
+    messages: InboxMessage[],
+): InboxCommentThread[] => {
     const ids = new Set(messages.map((message) => message.id));
     const roots = messages.filter(
         (message) => !message.parent_id || !ids.has(message.parent_id),
@@ -51,7 +53,7 @@ export const buildThreads = (messages: InboxMessage[]): InboxThread[] => {
         }));
 };
 
-export const threadOf = (message: InboxMessage): InboxThread =>
+export const threadFromTree = (message: InboxMessage): InboxCommentThread =>
     buildThreads([message, ...(message.thread ?? [])]).find(
         (thread) => thread.root.id === message.id,
     ) ?? { root: message, messages: [message] };
@@ -69,7 +71,7 @@ export const answeredCount = (conversation: {
     conversation.inbound_count -
     Math.min(conversation.open_count, conversation.inbound_count);
 
-export const answeredShare = (answered: number, total: number): number => {
+export const answeredPercentage = (answered: number, total: number): number => {
     if (total <= 0) {
         return 100;
     }

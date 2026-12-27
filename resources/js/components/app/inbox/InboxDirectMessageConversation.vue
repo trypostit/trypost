@@ -69,7 +69,7 @@ const participantName = computed((): string => {
     return networkLabel.value;
 });
 
-const ourChannel = computed((): string | null => {
+const channelHandle = computed((): string | null => {
     if (!props.channel) {
         return '';
     }
@@ -81,7 +81,7 @@ const ourChannel = computed((): string | null => {
     return props.channel.display_name;
 });
 
-const person = computed((): string => {
+const participantHandle = computed((): string => {
     if (filled(props.conversation.participant.username)) {
         return `@${props.conversation.participant.username}`;
     }
@@ -90,7 +90,7 @@ const person = computed((): string => {
 });
 
 /** The server pages newest first; the thread reads oldest first. */
-const ordered = computed(() =>
+const messagesOldestFirst = computed(() =>
     [...props.messages].sort(
         (a, b) => byCreatedAt(a, b) || a.id.localeCompare(b.id),
     ),
@@ -104,11 +104,11 @@ const messageDay = (message: InboxMessage): string => {
     return '';
 };
 
-const days = computed(() => {
+const messagesByDay = computed(() => {
     const groups: { day: string; label: string; messages: InboxMessage[] }[] =
         [];
 
-    ordered.value.forEach((message) => {
+    messagesOldestFirst.value.forEach((message) => {
         const day = messageDay(message);
         const last = groups[groups.length - 1];
 
@@ -122,14 +122,14 @@ const days = computed(() => {
     return groups;
 });
 
-const latestInbound = computed<InboxMessage | undefined>(() =>
-    ordered.value.filter((message) => isInbound(message)).at(-1),
+const latestInboundMessage = computed<InboxMessage | undefined>(() =>
+    messagesOldestFirst.value.filter((message) => isInbound(message)).at(-1),
 );
 
 /** The conversation reads as resolved only when its newest inbound message was, so Undo reopens the one the reader sees last. */
 const resolvedInbound = computed<InboxMessage | undefined>(() => {
-    if (filled(latestInbound.value?.resolved_at)) {
-        return latestInbound.value;
+    if (filled(latestInboundMessage.value?.resolved_at)) {
+        return latestInboundMessage.value;
     }
 
     return undefined;
@@ -143,7 +143,7 @@ const isResolved = computed((): boolean => {
     return filled(resolvedInbound.value);
 });
 
-const resolveKey = computed((): string => {
+const resolvePendingKey = computed((): string => {
     if (resolvedInbound.value) {
         return resolvedInbound.value.id;
     }
@@ -169,7 +169,7 @@ const resolveButtonKey = computed((): string => {
 
 const resolvedAttribute = computed((): string => String(isResolved.value));
 
-const toggleResolve = (): void => {
+const toggleResolvedState = (): void => {
     if (isResolved.value && resolvedInbound.value) {
         toggleResolved(resolvedInbound.value);
 
@@ -182,19 +182,21 @@ const toggleResolve = (): void => {
 /** Closed means the network's time to answer ran out (or the person never wrote); unavailable means the channel cannot send messages at all. */
 const showsResolveLabel = useMediaQuery('(min-width: 768px)');
 
-const windowState = computed<'none' | 'open' | 'closed' | 'unavailable'>(() => {
-    if (props.conversation.can_send_message) {
-        return openWindowState.value;
-    }
+const replyWindowState = computed<'none' | 'open' | 'closed' | 'unavailable'>(
+    () => {
+        if (props.conversation.can_send_message) {
+            return openReplyWindowState.value;
+        }
 
-    if (channelCanSendMessages.value) {
-        return 'closed';
-    }
+        if (channelCanSendMessages.value) {
+            return 'closed';
+        }
 
-    return 'unavailable';
-});
+        return 'unavailable';
+    },
+);
 
-const openWindowState = computed((): 'open' | 'none' => {
+const openReplyWindowState = computed((): 'open' | 'none' => {
     if (filled(props.conversation.reply_window_ends_at)) {
         return 'open';
     }
@@ -214,13 +216,13 @@ const channelCanSendMessages = computed((): boolean => {
     return props.channel.has_direct_message_access;
 });
 
-const isWindowClosed = computed(() => windowState.value === 'closed');
-const isWindowOpen = computed(() => windowState.value === 'open');
-const showsComposer = computed(() => windowState.value !== 'unavailable');
+const isWindowClosed = computed(() => replyWindowState.value === 'closed');
+const isWindowOpen = computed(() => replyWindowState.value === 'open');
+const showsComposer = computed(() => replyWindowState.value !== 'unavailable');
 
 /** A channel that cannot send messages is fixed by reconnecting it, with access to messages. */
 const reconnectChannel = computed((): InboxChannel | null => {
-    if (windowState.value !== 'unavailable') {
+    if (replyWindowState.value !== 'unavailable') {
         return null;
     }
 
@@ -233,7 +235,7 @@ const showsComposerBar = computed((): boolean => {
         return false;
     }
 
-    if (windowState.value !== 'unavailable') {
+    if (replyWindowState.value !== 'unavailable') {
         return true;
     }
 
@@ -321,7 +323,7 @@ const pinToBottom = (): void => {
     scroller.value?.scrollTo({ top: scroller.value.scrollHeight });
 };
 
-const trackPinned = (): void => {
+const updatePinnedToBottom = (): void => {
     isPinnedToBottom = isNearBottom();
 };
 
@@ -381,7 +383,7 @@ onMounted(scrollToBottom);
                         class="truncate"
                         >@{{ conversation.participant.username }}</span
                     >
-                    <template v-if="ourChannel">
+                    <template v-if="channelHandle">
                         <span
                             v-if="conversation.participant.username"
                             class="shrink-0"
@@ -393,7 +395,7 @@ onMounted(scrollToBottom);
                             data-testid="inbox-direct-message-via"
                             >{{
                                 $t('inbox.direct.via_channel', {
-                                    channel: ourChannel,
+                                    channel: channelHandle,
                                 })
                             }}</span
                         >
@@ -410,11 +412,11 @@ onMounted(scrollToBottom);
                         variant="outline"
                         class="max-md:size-9 max-md:px-0"
                         :class="{ 'text-success-text': isResolved }"
-                        :loading="isPending(resolveKey)"
+                        :loading="isPending(resolvePendingKey)"
                         :aria-label="$t(resolveLabelKey)"
                         :data-resolved="resolvedAttribute"
                         data-testid="inbox-direct-message-resolve"
-                        @click="toggleResolve"
+                        @click="toggleResolvedState"
                     >
                         <IconCircleCheckFilled
                             v-if="isResolved"
@@ -464,7 +466,7 @@ onMounted(scrollToBottom);
             ref="scroller"
             class="min-h-0 w-full flex-1 overflow-y-auto overscroll-contain"
             data-testid="inbox-direct-message-messages"
-            @scroll.passive="trackPinned"
+            @scroll.passive="updatePinnedToBottom"
         >
             <InfiniteScroll
                 data="directMessages"
@@ -478,7 +480,7 @@ onMounted(scrollToBottom);
                     ref="items"
                     class="flex flex-col gap-3 px-4 py-4 md:px-6"
                 >
-                    <template v-for="group in days" :key="group.day">
+                    <template v-for="group in messagesByDay" :key="group.day">
                         <p
                             class="text-center text-xs leading-4.5 text-muted-foreground"
                             role="separator"
@@ -516,7 +518,11 @@ onMounted(scrollToBottom);
                 data-state="closed"
             >
                 <p class="text-sm font-medium text-foreground">
-                    {{ $t('inbox.direct.window_closed_title', { person }) }}
+                    {{
+                        $t('inbox.direct.window_closed_title', {
+                            person: participantHandle,
+                        })
+                    }}
                 </p>
                 <p class="text-sm text-muted-foreground">
                     {{

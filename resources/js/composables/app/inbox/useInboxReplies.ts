@@ -77,23 +77,23 @@ export const useInboxReplies = () => {
         post(messageId, text, onSent);
     };
 
-    const retry = (failedId: string): void => {
-        if (isSending(failedId)) {
+    const retry = (failedReplyId: string): void => {
+        if (isSending(failedReplyId)) {
             return;
         }
 
-        sending[failedId] = true;
-        errors[failedId] = undefined;
+        sending[failedReplyId] = true;
+        errors[failedReplyId] = undefined;
 
         router.post(
-            retryMessage.url(failedId),
+            retryMessage.url(failedReplyId),
             {},
-            inboxMessageWriteOptions(failedId, {
+            inboxMessageWriteOptions(failedReplyId, {
                 onError: (validation) => {
-                    errors[failedId] = validation.message;
+                    errors[failedReplyId] = validation.message;
                 },
                 onFinish: () => {
-                    sending[failedId] = false;
+                    sending[failedReplyId] = false;
                 },
             }),
         );

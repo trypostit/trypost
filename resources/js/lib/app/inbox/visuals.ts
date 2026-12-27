@@ -6,7 +6,7 @@ import type {
     InboxPostConversation,
 } from '@/types/app/inbox';
 
-export const isVisual = (item: {
+export const isImageOrVideo = (item: {
     type: string | null;
     mime_type?: string | null;
 }): boolean => {
@@ -20,7 +20,7 @@ export const isVisual = (item: {
 export const postVisuals = (
     conversation: InboxPostConversation,
 ): InboxLinkedPost['media'] =>
-    (conversation.post?.media ?? []).filter(isVisual);
+    (conversation.post?.media ?? []).filter(isImageOrVideo);
 
 /** The post's own media, as the open post shows it; the stored subject for a post not linked yet. */
 export const conversationVisuals = (

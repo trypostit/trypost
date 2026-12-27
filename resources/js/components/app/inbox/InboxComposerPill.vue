@@ -54,7 +54,7 @@ const emit = defineEmits<{
 const text = defineModel<string>({ required: true });
 
 const textarea = useTemplateRef<HTMLTextAreaElement>('textarea');
-const emojiOpen = ref(false);
+const isEmojiPickerOpen = ref(false);
 const pendingCaret = ref<number | null>(null);
 
 const isSendDisabled = computed((): boolean => {
@@ -133,7 +133,7 @@ const insertText = (insertion: string): number => {
 const selectEmoji = (emoji: string): void => {
     const caret = insertText(emoji);
 
-    emojiOpen.value = false;
+    isEmojiPickerOpen.value = false;
     placeCaret(caret);
 };
 
@@ -181,7 +181,7 @@ defineExpose({ focusAtEnd });
                 >{{ counter }}</span
             >
             <InboxTooltip :label="$t('inbox.reply.emoji')" wrap>
-                <Popover v-model:open="emojiOpen">
+                <Popover v-model:open="isEmojiPickerOpen">
                     <PopoverTrigger as-child>
                         <InputGroupButton
                             size="icon-xs"

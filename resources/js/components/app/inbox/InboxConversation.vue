@@ -9,7 +9,7 @@ import InboxStatusLine from '@/components/app/inbox/InboxStatusLine.vue';
 import InboxSubjectCard from '@/components/app/inbox/InboxSubjectCard.vue';
 import { TableLoadMore } from '@/components/ui/table';
 import { useInboxReplyTarget } from '@/composables/app/inbox/useInboxReplyTarget';
-import { byCreatedAt, threadOf } from '@/lib/app/inbox/threads';
+import { byCreatedAt, threadFromTree } from '@/lib/app/inbox/threads';
 import { blank } from '@/lib/helpers';
 import type {
     InboxChannel,
@@ -33,7 +33,7 @@ const props = withDefaults(
 /** Newest thread first, as the server pages them; a reload merges new threads in by id, so the order is kept here. */
 const threads = computed(() =>
     props.threads
-        .map(threadOf)
+        .map(threadFromTree)
         .sort(
             (a, b) =>
                 byCreatedAt(b.root, a.root) ||
@@ -59,7 +59,7 @@ const isReview = computed(() => props.conversation.kind === 'review');
 
 const answeredCount = computed(() => props.conversation.answered_count ?? 0);
 
-const { replyTargetId, hasChosenTarget, targetMessage, moveTarget } =
+const { replyTargetId, hasChosenTarget, chooseReplyTarget, moveTarget } =
     useInboxReplyTarget(threads);
 
 /** Threads are newest first, so the divider goes under the last thread holding a comment that just arrived. */
@@ -131,7 +131,7 @@ const isDividerAfter = (index: number): boolean =>
                         :can-reply="canReply"
                         :reply-target-id="replyTargetId"
                         :autofocus-reply="hasChosenTarget"
-                        @target="targetMessage"
+                        @target="chooseReplyTarget"
                         @move="moveTarget"
                     />
                     <div

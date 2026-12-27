@@ -28,7 +28,7 @@ const hasScore = computed(() => filled(props.score.score));
 
 const scorePercent = computed(() => props.score.score ?? 0);
 
-const pickedChannel = computed((): InboxChannel | null => {
+const selectedChannel = computed((): InboxChannel | null => {
     if (props.channelIds.length !== 1) {
         return null;
     }
@@ -40,7 +40,7 @@ const pickedChannel = computed((): InboxChannel | null => {
 });
 
 const scopeKey = computed((): string => {
-    if (pickedChannel.value) {
+    if (selectedChannel.value) {
         return 'inbox.score.title_channel';
     }
 
@@ -52,15 +52,15 @@ const scopeKey = computed((): string => {
 });
 
 const channelName = computed((): string => {
-    if (!pickedChannel.value) {
+    if (!selectedChannel.value) {
         return '';
     }
 
-    if (filled(pickedChannel.value.display_name)) {
-        return pickedChannel.value.display_name;
+    if (filled(selectedChannel.value.display_name)) {
+        return selectedChannel.value.display_name;
     }
 
-    return pickedChannel.value.username;
+    return selectedChannel.value.username;
 });
 
 const localDay = (instant: string): string =>
