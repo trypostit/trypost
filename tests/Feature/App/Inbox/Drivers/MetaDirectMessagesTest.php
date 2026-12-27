@@ -25,6 +25,7 @@ use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Sleep;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     Queue::fake([SyncInboxAccount::class, SubscribeInboxWebhooks::class]);
@@ -428,4 +429,33 @@ test('a message Meta refuses to return fails the whole direct message poll', fun
     });
 
     expect(fn () => $this->service->poll($this->facebook, null, inboxDay(-30)))->toThrow(FacebookPublishException::class);
+});
+
+test('a profile read refusing the token fails the poll instead of storing a nameless person', function () {
+    Http::fake(function (Request $request) {
+        return match (true) {
+            str_contains($request->url(), '/page-1/conversations') => Http::response(['data' => [['id' => 't_1', 'updated_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')]]]),
+            str_contains($request->url(), '/t_1') => Http::response(['messages' => ['data' => [['id' => 'm_1', 'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')]]]]),
+            str_contains($request->url(), '/m_1') => Http::response(['id' => 'm_1', 'created_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO'), 'from' => ['id' => 'psid-1'], 'to' => ['data' => [['id' => 'page-1']]], 'message' => 'Hello?']),
+            default => Http::response(['error' => ['code' => 190, 'message' => 'Error validating access token']], 400),
+        };
+    });
+
+    expect(fn () => $this->service->poll($this->facebook, null, inboxDay(-30)))->toThrow(TokenExpiredException::class);
+});
+
+test('a poll reads only the twenty newest messages of a conversation', function () {
+    $listed = collect(range(1, 25))->map(fn (int $index): array => ['id' => "m_{$index}", 'created_time' => inboxTime('11:00')->subMinutes($index)->format('Y-m-d\TH:i:sO')])->all();
+    Http::fake(function (Request $request) use ($listed) {
+        return match (true) {
+            str_contains($request->url(), '/page-1/conversations') => Http::response(['data' => [['id' => 't_1', 'updated_time' => inboxTime('11:00')->format('Y-m-d\TH:i:sO')]]]),
+            str_contains($request->url(), '/t_1') => Http::response(['messages' => ['data' => $listed]]),
+            filled(Str::match('#/(m_\d+)\?#', $request->url())) => Http::response(['id' => Str::match('#/(m_\d+)\?#', $request->url()), 'created_time' => inboxTime('10:00')->format('Y-m-d\TH:i:sO'), 'from' => ['id' => 'psid-1', 'name' => 'Ana Fan'], 'to' => ['data' => [['id' => 'page-1']]], 'message' => 'Hi']),
+            default => Http::response(['name' => 'Ana Fan']),
+        };
+    });
+
+    $result = $this->service->poll($this->facebook, null, inboxDay(-30));
+
+    expect(collect($result->messages)->pluck('platformMessageId')->unique()->values()->all())->toBe(collect(range(1, 20))->map(fn (int $index): string => "m_{$index}")->all());
 });
