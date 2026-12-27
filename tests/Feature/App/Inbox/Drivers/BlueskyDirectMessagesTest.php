@@ -2,13 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Actions\Inbox\SendInboxDirectMessage;
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\Inbox\DeliveryError;
+use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
+use App\Jobs\Inbox\SendInboxReply;
 use App\Jobs\Inbox\SyncInboxAccount;
 use App\Models\InboxConversation;
 use App\Models\SocialAccount;
 use App\Services\Inbox\Drivers\BlueskyInboxDriver;
 use App\Services\Inbox\InboxDrivers;
+use App\Services\Social\BlueskyLexicon;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -214,4 +219,73 @@ test('the PDS endpoint is read once per DID and remembered across polls', functi
 
     Http::assertSentCount(3);
     Http::assertSent(fn (Request $request) => str_starts_with($request->url(), config('trypost.platforms.bluesky.plc_directory')));
+});
+
+test('a convo is read page by page until a page reaches the watermark', function () {
+    Http::fake([
+        "{$this->service}/xrpc/chat.bsky.convo.listConvos*" => Http::response(['convos' => [$this->convos['convos'][0]]]),
+        "{$this->service}/xrpc/chat.bsky.convo.getMessages*" => Http::sequence()
+            ->push(['messages' => [['id' => 'msg-3', 'text' => 'Three', 'sender' => ['did' => 'did:plc:ana'], 'sentAt' => inboxTime('11:00')->toIso8601ZuluString()]], 'cursor' => 'm2'])
+            ->push(['messages' => [
+                ['id' => 'msg-2', 'text' => 'Two', 'sender' => ['did' => 'did:plc:ana'], 'sentAt' => inboxTime('10:30')->toIso8601ZuluString()],
+                ['id' => 'msg-1', 'text' => 'One', 'sender' => ['did' => 'did:plc:ana'], 'sentAt' => inboxTime('09:00')->toIso8601ZuluString()],
+            ], 'cursor' => 'm3']),
+    ]);
+
+    $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, inboxWatermark(inboxTime('10:00')), inboxDay(-30));
+
+    expect(collect($result->messages)->pluck('body')->all())->toBe(['Three', 'Two']);
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), 'getMessages') && str_contains($request->url(), 'cursor=m2'));
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'cursor=m3'));
+});
+
+test('a convo whose last message has no time is not read', function () {
+    $undated = $this->convos['convos'][0];
+    data_forget($undated, 'lastMessage.sentAt');
+    Http::fake([
+        "{$this->service}/xrpc/chat.bsky.convo.listConvos*" => Http::response(['convos' => [$undated]]),
+        "{$this->service}/xrpc/chat.bsky.convo.getMessages*" => Http::response(['messages' => []]),
+    ]);
+
+    $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, inboxWatermark(inboxTime('10:00')), inboxDay(-30));
+
+    expect($result->messages)->toBe([])
+        ->and($result->cursor)->toBe(inboxWatermark(inboxTime('10:00')));
+    Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'getMessages'));
+});
+
+test('a message Bluesky refuses fails retryable and nothing is stored as sent', function () {
+    Queue::fake([SendInboxReply::class, SyncInboxAccount::class]);
+    Http::fake(["{$this->service}/xrpc/chat.bsky.convo.sendMessage" => Http::response(['error' => 'InvalidConvo', 'message' => 'Convo not found'], 400)]);
+    $conversation = InboxConversation::factory()->for($this->account, 'socialAccount')->create([
+        'workspace_id' => $this->account->workspace_id,
+        'kind' => ConversationKind::DirectMessage,
+        'platform_conversation_id' => 'convo-1',
+        'platform_conversation_hash' => InboxConversation::hashOf('convo-1'),
+    ]);
+    $message = SendInboxDirectMessage::execute($conversation, $this->account->workspace->owner, 'Hello');
+
+    (new SendInboxReply($message->id))->handle();
+
+    expect($message->fresh()->delivery_status)->toBe(DeliveryStatus::Failed)
+        ->and($message->fresh()->delivery_error)->toBe(DeliveryError::ReplyFailed)
+        ->and($message->fresh()->canRetry())->toBeTrue()
+        ->and($message->fresh()->platform_message_id)->toBeNull();
+});
+
+test('an expired session is refreshed before a message is sent', function () {
+    $this->account->update(['token_expires_at' => now()->subMinute()]);
+    Http::fake([
+        "{$this->service}/xrpc/".BlueskyLexicon::REFRESH_SESSION => Http::response(['did' => 'did:plc:me', 'handle' => 'brand.bsky.social', 'accessJwt' => 'fresh-access', 'refreshJwt' => 'fresh-refresh']),
+        "{$this->service}/xrpc/chat.bsky.convo.sendMessage" => Http::response(['id' => 'msg-9', 'sentAt' => inboxTime('12:00')->toIso8601ZuluString()]),
+    ]);
+    $conversation = InboxConversation::factory()->for($this->account, 'socialAccount')->create([
+        'kind' => ConversationKind::DirectMessage,
+        'platform_conversation_id' => 'convo-1',
+        'platform_conversation_hash' => InboxConversation::hashOf('convo-1'),
+    ]);
+
+    $this->driver->sendDirectMessage($this->account, $conversation, 'Hi');
+
+    Http::assertSent(fn (Request $request) => str_contains($request->url(), 'sendMessage') && $request->hasHeader('Authorization', 'Bearer fresh-access'));
 });
