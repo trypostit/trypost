@@ -34,6 +34,7 @@ use App\Services\Inbox\Meta\MetaDirectMessages;
 use App\Services\Inbox\PollBudget;
 use App\Services\Social\Meta\GraphError;
 use App\Support\Inbox\GraphPage;
+use App\Support\Inbox\InboxMediaSlots;
 use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
@@ -511,7 +512,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
         return new IncomingSubject(
             platformId: $mediaId,
             text: data_get($media, 'caption'),
-            media: filled($thumbnail) ? [['type' => 'image', 'url' => (string) $thumbnail]] : [],
+            media: InboxMediaSlots::image((string) $thumbnail),
             url: data_get($media, 'permalink'),
             publishedAt: NetworkTime::parse(data_get($media, 'timestamp')),
             remoteId: null,

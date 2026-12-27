@@ -19,6 +19,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Illuminate\Support\Arr;
 use Throwable;
 
 /**
@@ -50,7 +51,9 @@ class ImportInboxPost implements ShouldBeUnique, ShouldQueue
 
     public function uniqueId(): string
     {
-        return "{$this->socialAccountId}:".InboxConversation::hashOf($this->platformPostId);
+        $postHash = InboxConversation::hashOf($this->platformPostId);
+
+        return "{$this->socialAccountId}:{$postHash}";
     }
 
     public function handle(): void
@@ -120,7 +123,7 @@ class ImportInboxPost implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        $this->release(self::BACKOFF[min($this->attempts(), count(self::BACKOFF)) - 1]);
+        $this->release(data_get(self::BACKOFF, $this->attempts() - 1, Arr::last(self::BACKOFF)));
     }
 
     /** @param Collection<int, InboxPendingMessage> $pending */

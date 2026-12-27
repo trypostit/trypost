@@ -31,6 +31,7 @@ use App\Services\Inbox\InboxDrivers;
 use App\Services\Inbox\Meta\MetaDirectMessages;
 use App\Services\Inbox\PollBudget;
 use App\Support\Inbox\GraphPage;
+use App\Support\Inbox\InboxMediaSlots;
 use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
@@ -415,7 +416,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         return new IncomingSubject(
             platformId: $postId,
             text: data_get($post, 'message'),
-            media: filled($picture) ? [['type' => 'image', 'url' => (string) $picture]] : [],
+            media: InboxMediaSlots::image((string) $picture),
             url: data_get($post, 'permalink_url'),
             publishedAt: filled(data_get($post, 'created_time')) ? self::time(data_get($post, 'created_time')) : null,
             remoteId: null,

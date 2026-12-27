@@ -19,11 +19,14 @@ class XInboxReadFailed extends SocialPublishException
     private bool $refusesResource = false;
 
     /**
+     * SocialPublishException declares the response as mixed; X reads always hand an HTTP client response.
+     *
+     * @param  Response  $response
+     *
      * @throws TokenExpiredException
      */
     public static function fromApiResponse(mixed $response): static
     {
-        /** @var Response $response */
         if (XPublishException::isConfirmedDeadToken($response)) {
             throw new TokenExpiredException('The X token was revoked or has expired.', platformErrorCode: (string) $response->status());
         }

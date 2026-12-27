@@ -347,7 +347,8 @@ class ImportExternalPosts
             'platform_url' => $publication->permalink ?? $target->platform_url,
             'publication_updated_at' => now(),
         ]);
-        LinkInboxConversationPost::toPost($target->forceFill(['platform_post_id' => $publication->remote_id])->setRelation('socialAccount', $account));
+        $target->forceFill(['platform_post_id' => $publication->remote_id])->setRelation('socialAccount', $account);
+        LinkInboxConversationPost::toPost($target);
 
         return true;
     }

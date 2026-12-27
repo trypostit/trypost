@@ -21,7 +21,7 @@ class ParkInboxMessages
     /** @param list<IncomingMessage> $messages */
     public static function execute(SocialAccount $account, array $messages): void
     {
-        $posts = [];
+        $postIds = collect();
 
         foreach ($messages as $message) {
             $postId = LinkInboxConversationPost::remoteIdOf($account, $message->subject);
@@ -36,12 +36,10 @@ class ParkInboxMessages
 
             self::park($identity, $values, $observedAt);
 
-            $posts[$postId] = true;
+            $postIds->push($postId);
         }
 
-        foreach (array_keys($posts) as $postId) {
-            ImportInboxPost::dispatch($account->id, (string) $postId);
-        }
+        $postIds->unique()->each(fn (string $postId) => ImportInboxPost::dispatch($account->id, $postId));
     }
 
     /**

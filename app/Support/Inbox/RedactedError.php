@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support\Inbox;
 
 use App\Services\Social\TokenRedactor;
+use Illuminate\Support\Str;
 use RuntimeException;
 use Throwable;
 
@@ -15,9 +16,11 @@ use Throwable;
  */
 class RedactedError
 {
+    private const int MAX_LENGTH = 255;
+
     public static function message(Throwable $exception): string
     {
-        return mb_substr((string) TokenRedactor::redact($exception->getMessage()), 0, 255);
+        return Str::substr((string) TokenRedactor::redact($exception->getMessage()), 0, self::MAX_LENGTH);
     }
 
     public static function report(Throwable $exception): void

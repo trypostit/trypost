@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Support\Social;
 
+use Illuminate\Support\Str;
+
 /**
  * Reads the documented `scope` claim of a Bluesky session's access token:
  * `com.atproto.access` (account password), `com.atproto.appPassPrivileged`
@@ -13,24 +15,30 @@ namespace App\Support\Social;
  */
 class BlueskyTokenScope
 {
+    private const int JWT_PARTS = 3;
+
     private const array DIRECT_MESSAGE_SCOPES = ['com.atproto.access', 'com.atproto.appPassPrivileged'];
 
     public static function allowsDirectMessages(?string $accessJwt): bool
     {
-        return in_array(self::of($accessJwt), self::DIRECT_MESSAGE_SCOPES, true);
+        return collect(self::DIRECT_MESSAGE_SCOPES)->containsStrict(self::of($accessJwt));
     }
 
     public static function of(?string $accessJwt): ?string
     {
-        $parts = explode('.', (string) $accessJwt);
+        $parts = Str::of((string) $accessJwt)->explode('.');
 
-        if (count($parts) !== 3) {
+        if ($parts->count() !== self::JWT_PARTS) {
             return null;
         }
 
-        $payload = json_decode((string) base64_decode(strtr($parts[1], '-_', '+/'), true), true);
-        $scope = is_array($payload) ? data_get($payload, 'scope') : null;
+        $payload = json_decode((string) base64_decode(strtr((string) $parts->get(1), '-_', '+/'), true), true);
+        $scope = data_get($payload, 'scope');
 
-        return is_string($scope) ? $scope : null;
+        if (! is_string($scope)) {
+            return null;
+        }
+
+        return $scope;
     }
 }

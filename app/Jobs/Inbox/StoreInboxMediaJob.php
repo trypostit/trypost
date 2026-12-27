@@ -12,6 +12,7 @@ use App\Support\Inbox\HoldsInboxMedia;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Arr;
 use Throwable;
 
 /**
@@ -58,7 +59,7 @@ class StoreInboxMediaJob implements ShouldBeUnique, ShouldQueue
         }
 
         if (StoreInboxMedia::execute($model, $this->attempts() >= $this->tries, $this->timeout)) {
-            $this->release(data_get(self::RETRY_DELAYS, $this->attempts() - 1, 300));
+            $this->release(data_get(self::RETRY_DELAYS, $this->attempts() - 1, Arr::last(self::RETRY_DELAYS)));
         }
     }
 

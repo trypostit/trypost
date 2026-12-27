@@ -8,6 +8,7 @@ use App\Models\WorkspaceSavedReply;
 
 class UpdateSavedReply
 {
+    /** @param array{name: string, content: string} $data */
     public static function execute(WorkspaceSavedReply $savedReply, array $data): WorkspaceSavedReply
     {
         $savedReply->update([

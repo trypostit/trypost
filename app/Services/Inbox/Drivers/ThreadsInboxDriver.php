@@ -29,6 +29,7 @@ use App\Services\Inbox\Contracts\SendsWithSocialTimeout;
 use App\Services\Inbox\PollBudget;
 use App\Services\Social\ThreadsPublisher;
 use App\Support\Inbox\GraphPage;
+use App\Support\Inbox\InboxMediaSlots;
 use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
@@ -255,7 +256,7 @@ class ThreadsInboxDriver implements DeletesOwnReplies, InboxDriver, ReceivesInbo
             subject: $subject ?? new IncomingSubject(
                 platformId: (string) data_get($media, 'id'),
                 text: data_get($media, 'text'),
-                media: filled($thumbnail) ? [['type' => 'image', 'url' => (string) $thumbnail]] : [],
+                media: InboxMediaSlots::image((string) $thumbnail),
                 url: data_get($media, 'permalink'),
                 publishedAt: $timestamp,
                 remoteId: null,

@@ -10,6 +10,7 @@ use App\Mcp\Concerns\AuthorizesMcpTool;
 use App\Mcp\Concerns\RegistersWithInbox;
 use App\Models\Workspace;
 use Illuminate\Contracts\JsonSchema\JsonSchema;
+use Illuminate\Support\Str;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\ResponseFactory;
@@ -41,7 +42,7 @@ class ListSavedRepliesTool extends Tool
             'page' => ['sometimes', 'integer', 'min:1'],
         ]);
 
-        $savedReplies = ListSavedReplies::execute($workspace, trim((string) data_get($validated, 'search')))
+        $savedReplies = ListSavedReplies::execute($workspace, Str::trim((string) data_get($validated, 'search')))
             ->paginate((int) config('app.pagination.default'), page: (int) data_get($validated, 'page', 1));
 
         return Response::structured([

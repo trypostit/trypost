@@ -25,14 +25,20 @@ class WebhookSignature
     {
         $signature = (string) $request->header('X-Hub-Signature-256');
 
-        if ($signature === '') {
+        if (blank($signature)) {
             return false;
         }
 
         foreach (self::META_SECRETS as $key) {
             $secret = (string) config($key);
 
-            if ($secret !== '' && hash_equals('sha256='.hash_hmac('sha256', $request->getContent(), $secret), $signature)) {
+            if (blank($secret)) {
+                continue;
+            }
+
+            $expected = hash_hmac('sha256', $request->getContent(), $secret);
+
+            if (hash_equals("sha256={$expected}", $signature)) {
                 return true;
             }
         }

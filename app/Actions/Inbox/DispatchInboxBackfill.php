@@ -12,9 +12,8 @@ use App\Support\Inbox\RedactedError;
 use Throwable;
 
 /**
- * A (re)connect reads the last 30 days by polling; the webhook subscription
- * follows once a backfill completes (SyncInboxAccount), so realtime starts
- * from a complete inbox.
+ * The webhook subscription follows once a backfill completes
+ * (SyncInboxAccount), so realtime starts from a complete inbox.
  */
 class DispatchInboxBackfill
 {

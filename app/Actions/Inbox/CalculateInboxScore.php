@@ -68,7 +68,7 @@ class CalculateInboxScore
 
         $rate = min($answeredCount / $commentsCount * 100, self::rateCap($commentsCount));
         $speed = self::speed($workspace, $channelIds, $startsAt, $answeredCount);
-        $daysWithComments = collect(array_keys($days))->filter(fn (int $index): bool => (int) data_get($totals, "day_{$index}_comments") === 1);
+        $daysWithComments = collect($days)->keys()->filter(fn (int $index): bool => (int) data_get($totals, "day_{$index}_comments") === 1);
         $daysReplied = $daysWithComments->filter(fn (int $index): bool => (int) data_get($totals, "day_{$index}_replied") === 1);
         $consistency = $daysReplied->count() / $daysWithComments->count() * 100;
         $score = (int) round(self::WEIGHTS['rate'] * $rate + self::WEIGHTS['speed'] * $speed + self::WEIGHTS['consistency'] * $consistency);
@@ -96,7 +96,8 @@ class CalculateInboxScore
         $scope = collect($channelIds)->sort()->implode(',');
         $day = CarbonImmutable::now($timezone)->toDateString();
         $version = Cache::get(self::versionKey($workspace->id), 0);
-        $key = "inbox-score.{$workspace->id}.{$version}.{$timezone}.{$day}.".hash('xxh128', $scope);
+        $scopeHash = hash('xxh128', $scope);
+        $key = "inbox-score.{$workspace->id}.{$version}.{$timezone}.{$day}.{$scopeHash}";
 
         return Cache::remember($key, now()->addMinutes(self::CACHE_MINUTES), fn (): array => self::execute($workspace, $user, $channelIds));
     }

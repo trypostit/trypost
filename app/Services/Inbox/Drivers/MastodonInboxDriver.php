@@ -12,6 +12,7 @@ use App\Dto\Inbox\SentReply;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReplyLengthUnit;
+use App\Enums\Media\Type as MediaType;
 use App\Exceptions\Social\MastodonPublishException;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
@@ -44,6 +45,8 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
 
     /** Statuses Mastodon answers for a status that no longer exists; any other failure is retried. */
     private const array GONE_STATUSES = ['404', '410'];
+
+    private const array MEDIA_ATTACHMENT_TYPES = ['image', 'video', 'gifv'];
 
     private const int TRANSIENT_RETRY_MINUTES = 5;
 
@@ -866,9 +869,9 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
     private function media(array $attachments): array
     {
         return collect($attachments)
-            ->filter(fn (mixed $attachment): bool => in_array(data_get($attachment, 'type'), ['image', 'video', 'gifv'], true))
+            ->filter(fn (mixed $attachment): bool => collect(self::MEDIA_ATTACHMENT_TYPES)->containsStrict(data_get($attachment, 'type')))
             ->map(fn (array $attachment): array => [
-                'type' => data_get($attachment, 'type') === 'image' ? 'image' : 'video',
+                'type' => self::mediaType(data_get($attachment, 'type')),
                 'url' => (string) data_get($attachment, 'url'),
                 'thumbnail_url' => data_get($attachment, 'preview_url'),
             ])
@@ -910,5 +913,17 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
             ->take(self::MAX_BACKLOG)
             ->values()
             ->all();
+    }
+
+    /**
+     * Mastodon's own attachment types: a GIF arrives as a looping `gifv` video.
+     */
+    private static function mediaType(mixed $attachmentType): string
+    {
+        if ($attachmentType === 'image') {
+            return MediaType::Image->value;
+        }
+
+        return MediaType::Video->value;
     }
 }
