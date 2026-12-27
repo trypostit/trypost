@@ -38,6 +38,7 @@ use App\Support\Inbox\InboxMediaSlots;
 use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Throwable;
 
@@ -161,7 +162,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
 
             $after = null;
 
-            if (filled($listed) && $fresh->count() === count($listed)) {
+            if (filled($listed) && $fresh->count() === collect($listed)->count()) {
                 $after = data_get($body, 'paging.cursors.after');
             }
 
@@ -549,7 +550,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
             media: [],
             platformUrl: $subject->url,
             platformCreatedAt: $createdAt,
-            hidden: array_key_exists('hidden', $comment) ? (bool) data_get($comment, 'hidden') : null,
+            hidden: Arr::exists($comment, 'hidden') ? (bool) data_get($comment, 'hidden') : null,
         );
     }
 

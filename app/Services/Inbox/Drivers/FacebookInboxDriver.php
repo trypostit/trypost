@@ -36,6 +36,7 @@ use App\Support\Inbox\NetworkTime;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Client\Response;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 
@@ -146,17 +147,17 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
             return new InboxWebhookEvents;
         }
 
-        if (in_array($verb, self::REMOVAL_VERBS, true)) {
+        if (collect(self::REMOVAL_VERBS)->containsStrict($verb)) {
             return new InboxWebhookEvents(removedIds: [$commentId]);
         }
 
-        if (array_key_exists($verb, self::VISIBILITY_VERBS)) {
+        if (Arr::exists(self::VISIBILITY_VERBS, $verb)) {
             return data_get(self::VISIBILITY_VERBS, $verb)
                 ? new InboxWebhookEvents(hiddenIds: [$commentId])
                 : new InboxWebhookEvents(shownIds: [$commentId]);
         }
 
-        if (! in_array($verb, self::MESSAGE_VERBS, true)) {
+        if (! collect(self::MESSAGE_VERBS)->containsStrict($verb)) {
             return new InboxWebhookEvents;
         }
 
@@ -192,19 +193,17 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         $verb = (string) data_get($value, 'verb');
         $postId = (string) data_get($value, 'post_id');
         $commentId = (string) data_get($value, 'comment_id');
-        $mentionId = $commentId !== '' ? $commentId : $postId;
+        $mentionId = filled($commentId) ? $commentId : $postId;
 
-        if ($postId === ''
-            || $this->isOwnPost($account, $postId)
-            || ! in_array(ConversationKind::Mention, app(InboxDrivers::class)->kindsFor($account), true)) {
+        if (blank($postId) || $this->isOwnPost($account, $postId) || ! self::readsMentions($account)) {
             return new InboxWebhookEvents;
         }
 
-        if (in_array($verb, self::MENTION_REMOVAL_VERBS, true)) {
+        if (collect(self::MENTION_REMOVAL_VERBS)->containsStrict($verb)) {
             return new InboxWebhookEvents(removedIds: $this->storedMentionIds($account, $mentionId));
         }
 
-        if (! in_array($verb, self::MESSAGE_VERBS, true)) {
+        if (! collect(self::MESSAGE_VERBS)->containsStrict($verb)) {
             return new InboxWebhookEvents;
         }
 
@@ -339,7 +338,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         $graph = config('trypost.platforms.facebook.graph_api');
         $body = $this->subscribePageFields($account, $graph, (string) $account->platform_user_id, [
             'feed',
-            ...(in_array(ConversationKind::Mention, app(InboxDrivers::class)->kindsFor($account), true) ? ['mention'] : []),
+            ...self::mentionWebhookFields($account),
             ...$this->directMessageWebhookFields($account, 'messages', 'message_echoes', 'message_reactions'),
         ]);
 
@@ -490,7 +489,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
             platformUrl: $url,
             platformCreatedAt: self::time(data_get($comment, 'created_time')),
             meta: $meta,
-            hidden: array_key_exists('is_hidden', $comment) ? (bool) data_get($comment, 'is_hidden') : null,
+            hidden: Arr::exists($comment, 'is_hidden') ? (bool) data_get($comment, 'is_hidden') : null,
         );
     }
 
@@ -566,5 +565,20 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         }
 
         return $parentId;
+    }
+
+    private static function readsMentions(SocialAccount $account): bool
+    {
+        return collect(app(InboxDrivers::class)->kindsFor($account))->containsStrict(ConversationKind::Mention);
+    }
+
+    /** @return list<string> */
+    private static function mentionWebhookFields(SocialAccount $account): array
+    {
+        if (! self::readsMentions($account)) {
+            return [];
+        }
+
+        return ['mention'];
     }
 }
