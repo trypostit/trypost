@@ -97,7 +97,7 @@ class MetaDirectMessages
                 $updated = NetworkTime::parse(data_get($conversation, 'updated_time'));
                 $readUpTo = NetworkTime::parse(data_get($seen, $conversationId));
 
-                if (in_array($conversationId, $done, true) || $updated->lte($readUpTo ?? $stopAt) || count((array) data_get($conversation, 'participants.data', [])) > 2) {
+                if (! self::needsReading($conversation, $done, $readUpTo ?? $stopAt)) {
                     continue;
                 }
 
@@ -113,7 +113,7 @@ class MetaDirectMessages
                     return new PollResult($messages, $place->next($after, $newest, [...$done, ...$read['read']], $seen), partial: true);
                 }
 
-                $done = array_values(array_diff($done, $read['read']));
+                $done = collect($done)->diff($read['read'])->values()->all();
                 $seen[$conversationId] = $updated->toIso8601String();
                 $newest = NetworkTime::later($newest, $updated);
             }
@@ -128,6 +128,26 @@ class MetaDirectMessages
         }
 
         return new PollResult($messages, $place->next($after, $newest), partial: filled($after));
+    }
+
+    /**
+     * A 1:1 conversation not finished by the poll before and updated since it
+     * was last read.
+     *
+     * @param  array<string, mixed>  $conversation
+     * @param  list<string>  $done
+     */
+    private static function needsReading(array $conversation, array $done, CarbonImmutable $readUpTo): bool
+    {
+        if (collect($done)->containsStrict((string) data_get($conversation, 'id'))) {
+            return false;
+        }
+
+        if (NetworkTime::parseOrNow(data_get($conversation, 'updated_time'))->lte($readUpTo)) {
+            return false;
+        }
+
+        return collect((array) data_get($conversation, 'participants.data', []))->count() <= 2;
     }
 
     /**

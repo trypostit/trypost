@@ -215,62 +215,85 @@ class GoogleBusinessInboxDriver implements InboxDriver, SendsWithSocialTimeout
      */
     private function toMessages(SocialAccount $account, array $review): array
     {
-        $name = (string) data_get($review, 'name');
-        $anonymous = (bool) data_get($review, 'reviewer.isAnonymous');
-        $reviewer = $anonymous ? null : data_get($review, 'reviewer.displayName');
-        $photo = $anonymous ? null : data_get($review, 'reviewer.profilePhotoUrl');
-        $url = data_get($review, 'reviewReplyUrl') ?? data_get($account->meta, 'maps_uri');
-        $createdAt = CarbonImmutable::parse((string) data_get($review, 'createTime'));
+        $subject = $this->reviewSubject($account, $review);
 
-        $subject = new IncomingSubject(
-            platformId: $name,
+        if (blank(data_get($review, 'reviewReply.comment'))) {
+            return [$this->reviewMessage($review, $subject)];
+        }
+
+        return [$this->reviewMessage($review, $subject), $this->replyMessage($account, $review, $subject)];
+    }
+
+    /** @param array<string, mixed> $review */
+    private function reviewSubject(SocialAccount $account, array $review): IncomingSubject
+    {
+        return new IncomingSubject(
+            platformId: (string) data_get($review, 'name'),
             text: data_get($review, 'comment'),
             media: $this->media((array) data_get($review, 'reviewMediaItems', [])),
-            url: $url,
-            publishedAt: $createdAt,
+            url: data_get($review, 'reviewReplyUrl') ?? data_get($account->meta, 'maps_uri'),
+            publishedAt: CarbonImmutable::parse((string) data_get($review, 'createTime')),
             remoteId: null,
-            participantName: $reviewer,
-            participantAvatarUrl: $photo,
+            participantName: self::reviewerDetail($review, 'displayName'),
+            participantAvatarUrl: self::reviewerDetail($review, 'profilePhotoUrl'),
         );
+    }
 
-        $messages = [new IncomingMessage(
+    /** @param array<string, mixed> $review */
+    private function reviewMessage(array $review, IncomingSubject $subject): IncomingMessage
+    {
+        return new IncomingMessage(
             kind: ConversationKind::Review,
             subject: $subject,
-            platformMessageId: $name,
+            platformMessageId: $subject->platformId,
             platformParentId: null,
             direction: MessageDirection::Inbound,
             authorPlatformId: null,
-            authorName: $reviewer,
+            authorName: $subject->participantName,
             authorUsername: null,
-            authorAvatarUrl: $photo,
+            authorAvatarUrl: $subject->participantAvatarUrl,
             body: data_get($review, 'comment'),
             media: [],
-            platformUrl: $url,
-            platformCreatedAt: $createdAt,
-            rating: self::STARS[(string) data_get($review, 'starRating')] ?? null,
-        )];
+            platformUrl: $subject->url,
+            platformCreatedAt: CarbonImmutable::parse((string) data_get($review, 'createTime')),
+            rating: data_get(self::STARS, (string) data_get($review, 'starRating')),
+        );
+    }
 
-        if (filled(data_get($review, 'reviewReply.comment'))) {
-            $messages[] = new IncomingMessage(
-                kind: ConversationKind::Review,
-                subject: $subject,
-                platformMessageId: "{$name}/reply",
-                platformParentId: $name,
-                direction: MessageDirection::Outbound,
-                authorPlatformId: $account->platform_user_id,
-                authorName: $account->authorName(),
-                authorUsername: null,
-                authorAvatarUrl: null,
-                body: data_get($review, 'reviewReply.comment'),
-                media: [],
-                platformUrl: $url,
-                platformCreatedAt: CarbonImmutable::parse((string) (data_get($review, 'reviewReply.updateTime') ?? data_get($review, 'updateTime'))),
-                meta: array_filter(['policy_violation' => data_get($review, 'reviewReply.policyViolation')]),
-                reviewReplyState: ReviewReplyState::fromGoogle(data_get($review, 'reviewReply.reviewReplyState')) ?? ReviewReplyState::Approved,
-            );
+    /** @param array<string, mixed> $review */
+    private function replyMessage(SocialAccount $account, array $review, IncomingSubject $subject): IncomingMessage
+    {
+        return new IncomingMessage(
+            kind: ConversationKind::Review,
+            subject: $subject,
+            platformMessageId: "{$subject->platformId}/reply",
+            platformParentId: $subject->platformId,
+            direction: MessageDirection::Outbound,
+            authorPlatformId: $account->platform_user_id,
+            authorName: $account->authorName(),
+            authorUsername: null,
+            authorAvatarUrl: null,
+            body: data_get($review, 'reviewReply.comment'),
+            media: [],
+            platformUrl: $subject->url,
+            platformCreatedAt: CarbonImmutable::parse((string) (data_get($review, 'reviewReply.updateTime') ?? data_get($review, 'updateTime'))),
+            meta: array_filter(['policy_violation' => data_get($review, 'reviewReply.policyViolation')]),
+            reviewReplyState: ReviewReplyState::fromGoogle(data_get($review, 'reviewReply.reviewReplyState')) ?? ReviewReplyState::Approved,
+        );
+    }
+
+    /**
+     * A reviewer detail, hidden for an anonymous reviewer.
+     *
+     * @param  array<string, mixed>  $review
+     */
+    private static function reviewerDetail(array $review, string $field): ?string
+    {
+        if (data_get($review, 'reviewer.isAnonymous')) {
+            return null;
         }
 
-        return $messages;
+        return data_get($review, "reviewer.{$field}");
     }
 
     /**
