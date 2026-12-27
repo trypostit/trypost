@@ -325,6 +325,15 @@ export interface InboxSyncError extends InboxSyncState {
     sync_error: InboxSyncErrorCategory;
 }
 
+/** What a channel's notice above the inbox asks: to reconnect it, or to look at why its sync stopped. */
+export type InboxChannelNotice =
+    | {
+          type: 'reconnect';
+          channel: InboxChannel;
+          reason: InboxReconnectReason;
+      }
+    | { type: 'sync_error'; channel: InboxChannel; error: InboxSyncError };
+
 export interface InboxFilterChannel {
     id: string;
     platform: PlatformValue;

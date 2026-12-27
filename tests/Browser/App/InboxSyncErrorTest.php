@@ -133,3 +133,14 @@ test('try again clears the error and syncs the channel again', function () {
     Queue::assertPushed(SyncInboxAccount::class);
     $page->assertMissing("@inbox-sync-error-{$this->account->id}")->assertNoJavaScriptErrors();
 });
+
+test('a channel that must be reconnected for its messages shows one notice, not its sync error too', function () {
+    $this->account->update(['scopes' => ['instagram_business_basic', 'instagram_business_content_publish', 'instagram_business_manage_insights', 'instagram_business_manage_comments']]);
+    createInboxSyncState($this->account, ConversationKind::DirectMessage, ['sync_error' => SyncError::PermissionMissing]);
+
+    $page = visit(route('app.inbox.index', ['tab' => 'messages']));
+
+    waitForState($page, "@inbox-reconnect-messages-{$this->account->id}", inViewport());
+    waitForCount($page, '@inbox-notices > *', 1);
+    $page->assertMissing("@inbox-sync-error-{$this->account->id}")->assertNoJavaScriptErrors();
+});

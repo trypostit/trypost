@@ -44,6 +44,7 @@ import { byCreatedAt } from '@/lib/app/inbox/threads';
 import { blank, filled } from '@/lib/helpers';
 import type {
     InboxChannel,
+    InboxChannelNotice,
     InboxFilters as InboxFiltersData,
     InboxMessage,
     InboxPageProps,
@@ -163,14 +164,42 @@ const channelsWithoutMessageAccess = computed((): InboxChannel[] => {
     });
 });
 
-const hasBanners = computed((): boolean =>
-    [
-        channelsWithoutInboxAccess.value,
-        channelsWithoutMentionAccess.value,
-        channelsWithoutMessageAccess.value,
-        channelsWithSyncError.value,
-    ].some(filled),
-);
+const reconnectNotices = computed((): InboxChannelNotice[] => [
+    ...channelsWithoutInboxAccess.value.map((channel) => ({
+        type: 'reconnect' as const,
+        channel,
+        reason: props.filters.tab,
+    })),
+    ...channelsWithoutMentionAccess.value.map((channel) => ({
+        type: 'reconnect' as const,
+        channel,
+        reason: 'mentions' as const,
+    })),
+    ...channelsWithoutMessageAccess.value.map((channel) => ({
+        type: 'reconnect' as const,
+        channel,
+        reason: 'message_access' as const,
+    })),
+]);
+
+/** One notice per channel: reconnecting also fixes its sync, so a channel asked to reconnect shows no sync error next to it. */
+const channelNotices = computed((): InboxChannelNotice[] => {
+    const reconnectingIds = reconnectNotices.value.map(
+        (notice) => notice.channel.id,
+    );
+
+    const syncErrorNotices = channelsWithSyncError.value
+        .filter(({ channel }) => !reconnectingIds.includes(channel.id))
+        .map(({ channel, error }) => ({
+            type: 'sync_error' as const,
+            channel,
+            error,
+        }));
+
+    return [...reconnectNotices.value, ...syncErrorNotices];
+});
+
+const hasBanners = computed((): boolean => filled(channelNotices.value));
 
 const directMessageList = computed(() => props.directMessages?.data ?? []);
 
@@ -728,10 +757,7 @@ const selectNextConversation = (): void => {
             <DefineNotices>
                 <InboxNotices
                     :tab="filters.tab"
-                    :without-access="channelsWithoutInboxAccess"
-                    :without-mention-access="channelsWithoutMentionAccess"
-                    :without-message-access="channelsWithoutMessageAccess"
-                    :sync-errors="channelsWithSyncError"
+                    :notices="channelNotices"
                     @dismiss="syncErrors.dismiss"
                 />
             </DefineNotices>
