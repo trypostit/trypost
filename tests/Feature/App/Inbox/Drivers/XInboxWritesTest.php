@@ -5,8 +5,13 @@ declare(strict_types=1);
 use App\Actions\Inbox\ReplyToInboxMessage;
 use App\Actions\Inbox\RetryOutboundInboxMessage;
 use App\Actions\Inbox\SendInboxDirectMessage;
+use App\Actions\Inbox\UpsertInboxMessage;
+use App\Actions\Wallet\ReconcileXCharges;
 use App\Actions\Wallet\RecordWalletEntry;
 use App\Actions\Wallet\SettleWalletCharge as SettleWalletChargeAction;
+use App\Dto\Inbox\IncomingMessage;
+use App\Dto\Inbox\IncomingParticipant;
+use App\Dto\Inbox\IncomingSubject;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\DeliveryStatus;
@@ -819,3 +824,63 @@ test('an x direct message sent without the attempted mark is refused before anyt
         ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
     Http::assertNothingSent();
 });
+
+function xInboxOwnEcho(ConversationKind $kind, IncomingSubject $subject, ?string $parentId): IncomingMessage
+{
+    return new IncomingMessage(
+        kind: $kind,
+        subject: $subject,
+        platformMessageId: '801',
+        platformParentId: $parentId,
+        direction: MessageDirection::Outbound,
+        authorPlatformId: '1',
+        authorName: 'Brand',
+        authorUsername: 'brand',
+        authorAvatarUrl: null,
+        body: 'Hello there',
+        media: [],
+        platformUrl: null,
+        platformCreatedAt: CarbonImmutable::now(),
+    );
+}
+
+test('an x send whose echo a poll stored first merges into it and stays paid once', function (string $urlKey, array $answer, Closure $echo, Closure $send): void {
+    Http::fake([$this->{$urlKey} => function () use ($echo, $answer) {
+        UpsertInboxMessage::execute($this->account, $echo());
+
+        return Http::response($answer, 201);
+    }]);
+
+    $sent = $send($this);
+
+    $outbound = InboxMessage::query()->where('direction', MessageDirection::Outbound->value)->sole();
+    expect($outbound->platform_message_id)->toBe('801')
+        ->and($outbound->origin)->toBe(Origin::TryPost)
+        ->and($outbound->sent_by_user_id)->toBe($this->user->id)
+        ->and($outbound->delivery_status)->toBe(DeliveryStatus::Sent)
+        ->and(InboxMessage::query()->find($sent->id))->toBeNull()
+        ->and(walletCharges()->sole()->settled_at)->not->toBeNull()
+        ->and(walletRefunds())->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+
+    $this->travel(2)->hours();
+    app(ReconcileXCharges::class)->execute();
+
+    expect(walletRefunds())->toBeEmpty()
+        ->and($this->wallet->fresh()->balance_micros)->toBe(1_000_000 - 15_000)
+        ->and(walletLedgerFailedChecks($this->wallet))->toBe([]);
+})->with([
+    'direct message' => [
+        'dmUrl',
+        ['data' => ['dm_conversation_id' => '1-9', 'dm_event_id' => '801']],
+        fn (): IncomingMessage => xInboxOwnEcho(ConversationKind::DirectMessage, IncomingSubject::directConversation('1-9', new IncomingParticipant('Fan', 'fan', null), null), null),
+        fn ($test): InboxMessage => SendInboxDirectMessage::execute($test->directMessages, $test->user, 'Hello there'),
+    ],
+    'reply' => [
+        'tweetsUrl',
+        ['data' => ['id' => '801', 'text' => 'Hello there']],
+        fn (): IncomingMessage => xInboxOwnEcho(ConversationKind::Mention, IncomingSubject::channelPostId('500'), '501'),
+        fn ($test): InboxMessage => ReplyToInboxMessage::execute($test->parent, $test->user, 'Hello there'),
+    ],
+]);
