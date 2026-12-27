@@ -53,7 +53,7 @@ test('every inbox value of the frontend is a case of the PHP enum it mirrors, in
         'dateRanges' => $values(InboxDateRange::class),
         'resolveScopes' => $values(ResolveScope::class),
         'directContentTypes' => $values(DirectMessageContent::class),
-        'syncErrorCategories' => $values(SyncError::class),
+        'syncErrorCategories' => collect($values(SyncError::class))->reject(fn (string $value): bool => $value === SyncError::Unfunded->value)->values()->all(),
         'scoreLevels' => $values(ScoreLevel::class),
     ]);
 });

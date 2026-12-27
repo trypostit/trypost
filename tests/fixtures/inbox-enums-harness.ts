@@ -25,7 +25,7 @@ console.log(
         postsFilters: inbox.INBOX_POSTS_FILTERS,
         dateRanges: inbox.INBOX_DATE_RANGES,
         resolveScopes: inbox.INBOX_RESOLVE_SCOPES,
-        directContentTypes: Object.values(inbox.InboxDirectContentType),
+        directContentTypes: Object.values(inbox.InboxDirectMessageContentType),
         syncErrorCategories: inbox.INBOX_SYNC_ERROR_CATEGORIES,
         scoreLevels: inbox.INBOX_SCORE_LEVELS,
     }),
