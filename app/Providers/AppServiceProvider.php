@@ -66,6 +66,7 @@ use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Http\Request;
 use Illuminate\Http\Resources\Json\JsonResource;
 use Illuminate\Notifications\Messages\MailMessage;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
@@ -75,6 +76,8 @@ use Illuminate\Validation\Rules\Password;
 use Laravel\Cashier\Cashier;
 use Laravel\Nightwatch\Facades\Nightwatch;
 use Laravel\Nightwatch\Records\Query;
+use Laravel\Pennant\Feature;
+use Laravel\Pennant\Middleware\EnsureFeaturesAreActive;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\GoogleProvider;
 use PostHog\PostHog;
@@ -83,6 +86,7 @@ use SocialiteProviders\LinkedIn\LinkedInExtendSocialite;
 use SocialiteProviders\Manager\SocialiteWasCalled;
 use SocialiteProviders\Pinterest\PinterestExtendSocialite;
 use Symfony\Component\HttpFoundation\IpUtils;
+use Symfony\Component\HttpFoundation\Response;
 
 class AppServiceProvider extends ServiceProvider
 {
@@ -105,6 +109,7 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         $this->configureDefaults();
+        $this->configureFeatureFlags();
         $this->configureMorphMap();
         $this->configureNightwatch();
         $this->configurePostHog();
@@ -132,6 +137,13 @@ class AppServiceProvider extends ServiceProvider
 
         Nightwatch::rejectQueries(fn (Query $query): bool => $this->app->runningInConsole()
             && $query->duration < $slowQueryMicroseconds);
+    }
+
+    protected function configureFeatureFlags(): void
+    {
+        Feature::useMorphMap();
+        Feature::resolveScopeUsing(fn (): ?Account => Auth::user()?->currentWorkspace?->account);
+        EnsureFeaturesAreActive::whenInactive(fn (): never => abort(Response::HTTP_FORBIDDEN, __('common.feature_unavailable')));
     }
 
     protected function configureMorphMap(): void

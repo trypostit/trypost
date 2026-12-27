@@ -90,4 +90,5 @@ return [
         'go_to' => 'Show item :number',
         'open' => 'Open preview',
     ],
+    'feature_unavailable' => 'This feature isn\'t turned on for your account yet.',
 ];

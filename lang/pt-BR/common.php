@@ -90,4 +90,5 @@ return [
         'go_to' => 'Mostrar item :number',
         'open' => 'Abrir visualização',
     ],
+    'feature_unavailable' => 'Este recurso ainda não está ativado para a sua conta.',
 ];

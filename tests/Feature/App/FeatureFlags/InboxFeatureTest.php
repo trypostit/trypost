@@ -1,0 +1,68 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Features\Inbox;
+use App\Models\Account;
+use App\Models\User;
+use App\Models\Workspace;
+use Illuminate\Support\Facades\DB;
+use Laravel\Pennant\Feature;
+
+beforeEach(function () {
+    Feature::define(Inbox::class);
+    config()->set('trypost.self_hosted', false);
+    $this->account = Account::factory()->create();
+    subscribeAccount($this->account);
+});
+
+test('the inbox is off on the cloud until it is turned on for the account', function () {
+    expect($this->account->features()->active(Inbox::class))->toBeFalse()
+        ->and(DB::table('feature_flags')->where('name', 'inbox')->where('scope', "account|{$this->account->id}")->value('value'))->toBe('false');
+
+    $this->account->features()->activate(Inbox::class);
+    Feature::flushCache();
+
+    expect($this->account->features()->active(Inbox::class))->toBeTrue();
+});
+
+test('turning the inbox on in the table reaches the account', function () {
+    expect($this->account->features()->active(Inbox::class))->toBeFalse();
+
+    DB::table('feature_flags')->where('name', 'inbox')->where('scope', "account|{$this->account->id}")->update(['value' => 'true']);
+    Feature::flushCache();
+
+    expect($this->account->features()->active(Inbox::class))->toBeTrue();
+});
+
+test('the inbox is on for every account on self-hosted, without storing anything', function () {
+    config()->set('trypost.self_hosted', true);
+
+    expect($this->account->features()->active(Inbox::class))->toBeTrue()
+        ->and(DB::table('feature_flags')->count())->toBe(0);
+});
+
+test('the default scope is the current workspace account', function () {
+    $user = User::factory()->create();
+    $workspace = Workspace::factory()->create(['account_id' => $this->account->id, 'user_id' => $user->id]);
+    $user->update(['current_workspace_id' => $workspace->id]);
+    $this->account->features()->activate(Inbox::class);
+
+    $this->actingAs($user);
+
+    expect(Feature::active(Inbox::class))->toBeTrue();
+});
+
+test('a check without a signed-in user reads the inbox as off', function () {
+    expect(Feature::active(Inbox::class))->toBeFalse();
+});
+
+test('an account can use the inbox only with the flag on and app access', function () {
+    $this->account->features()->activate(Inbox::class);
+
+    expect($this->account->canUseInbox())->toBeTrue();
+
+    $this->account->subscriptions()->delete();
+
+    expect($this->account->fresh()->canUseInbox())->toBeFalse();
+});

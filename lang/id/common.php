@@ -90,4 +90,5 @@ return [
         'go_to' => 'Tampilkan item :number',
         'open' => 'Buka pratinjau',
     ],
+    'feature_unavailable' => 'Fitur ini belum diaktifkan untuk akunmu.',
 ];

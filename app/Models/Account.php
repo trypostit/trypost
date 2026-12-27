@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\Account\LifecycleStage;
+use App\Features\Inbox;
 use App\Models\Traits\BillsOwnerAsStripeCustomer;
 use App\Models\Traits\HasUsage;
 use App\Observers\AccountObserver;
@@ -22,12 +23,13 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Laravel\Cashier\Cashier;
+use Laravel\Pennant\Concerns\HasFeatures;
 
 #[ObservedBy([AccountObserver::class])]
 class Account extends Model
 {
     /** @use HasFactory<AccountFactory> */
-    use BillsOwnerAsStripeCustomer, HasFactory, HasUsage, HasUuids;
+    use BillsOwnerAsStripeCustomer, HasFactory, HasFeatures, HasUsage, HasUuids;
 
     public const SUBSCRIPTION_NAME = 'default';
 
@@ -266,6 +268,15 @@ class Account extends Model
         }
 
         return $this->subscribed(self::SUBSCRIPTION_NAME) || $this->onGenericTrial();
+    }
+
+    public function canUseInbox(): bool
+    {
+        if (! $this->hasAppAccess()) {
+            return false;
+        }
+
+        return $this->features()->active(Inbox::class);
     }
 
     public function workspaceLimit(): ?int

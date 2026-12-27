@@ -71,6 +71,7 @@ use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Laravel\Cashier\Events\WebhookReceived;
 use Laravel\Mcp\Server\Testing\TestResponse as McpTestResponse;
+use Laravel\Pennant\Feature;
 use Stripe\ApiRequestor;
 use Stripe\HttpClient\ClientInterface;
 use Stripe\HttpClient\CurlClient;
@@ -103,6 +104,7 @@ pest()->extend(TestCase::class)
         fakeChatGptEgressRanges();
         withoutPublishingQuota();
         Queue::fake([BootstrapAccountAnalytics::class, StoreInboxMediaJob::class]);
+        Feature::define('inbox', true);
     })
     ->in('Feature', 'Unit');
 
@@ -111,6 +113,7 @@ pest()->extend(BrowserTestCase::class)
     ->beforeEach(function (): void {
         fakePwnedPasswords();
         config(['trypost.tours.enabled' => false]);
+        Feature::define('inbox', true);
     })
     ->in('Browser');
 

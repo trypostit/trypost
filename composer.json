@@ -45,6 +45,7 @@
         "laravel/mcp": "^1.1",
         "laravel/nightwatch": "^1.30.6",
         "laravel/passport": "^13.7",
+        "laravel/pennant": "^1.28",
         "laravel/reverb": "^1.0",
         "laravel/socialite": "^5.24",
         "laravel/tinker": "^3.0",
