@@ -214,6 +214,8 @@ test('a Bluesky rate limit waits for its reset without being reported and keeps 
         ->and($account->fresh()->status)->toBe(SocialAccountStatus::Connected)
         ->and(InboxMessage::query()->count())->toBe(0);
     Exceptions::assertNothingReported();
+});
+
 test('a post whose comments Graph refuses fails the whole comment sync and stores none of the comments read before it', function () {
     $account = facebookInboxChannel();
     Http::fake([
