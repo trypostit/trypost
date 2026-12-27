@@ -8,6 +8,7 @@ use App\Actions\SocialAccount\ReadBlueskySession;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\SocialAccount\Platform as SocialPlatform;
 use App\Exceptions\SocialAccount\ConnectFlowException;
+use App\Features\Inbox;
 use App\Models\SocialAccount;
 use App\Services\Social\BlueskyLexicon;
 use App\Support\Social\PendingConnection;
@@ -19,6 +20,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response as InertiaResponse;
+use Laravel\Pennant\Feature;
 
 class BlueskyController extends SocialController
 {
@@ -37,7 +39,7 @@ class BlueskyController extends SocialController
         return Inertia::render('app/accounts/BlueskyConnect', [
             'errors' => session('errors')?->getBag('default')?->toArray() ?? [],
             'backUrl' => PendingConnection::current()?->returnUrl() ?? PendingConnection::defaultReturnUrl(),
-            'asksForMessageAccess' => SocialPlatform::Bluesky->inboxKindEnabled(ConversationKind::DirectMessage),
+            'asksForMessageAccess' => SocialPlatform::Bluesky->inboxKindEnabled(ConversationKind::DirectMessage) && Feature::active(Inbox::class),
         ]);
     }
 

@@ -7,6 +7,8 @@ namespace App\Support;
 use App\Enums\PostPlatform\ContentType;
 use App\Enums\SocialAccount\GatedFeature;
 use App\Enums\SocialAccount\Platform;
+use App\Features\Inbox;
+use App\Models\Account;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\User;
@@ -50,8 +52,7 @@ class ChannelPermissions
      * publishing need (the publish scopes and `required_scopes`), so a list
      * that leaves one out turns an optional feature off and never breaks a
      * connect or a publish. A requirement any granted alternative meets adds
-     * nothing; else its first alternative is asked for. The inbox's scopes are
-     * added while the inbox is on.
+     * nothing; else its first alternative is asked for.
      *
      * @return list<string>
      */
@@ -66,7 +67,6 @@ class ChannelPermissions
 
         return collect($configured)
             ->merge(self::unmetRequirements($configured, $required))
-            ->merge($platform->inboxConnectScopes())
             ->unique()
             ->values()
             ->all();
@@ -83,18 +83,37 @@ class ChannelPermissions
      *
      * @return list<string>
      */
-    public static function scopesForConsent(Platform $platform): array
+    public static function scopesForConsent(Platform $platform, Account $account): array
+    {
+        return collect(self::consentPlatforms($platform))
+            ->flatMap(self::requestedScopes(...))
+            ->merge(self::inboxConsentScopes($platform, $account))
+            ->unique()
+            ->values()
+            ->all();
+    }
+
+    /** @return list<Platform> */
+    private static function consentPlatforms(Platform $platform): array
     {
         if ($platform !== Platform::LinkedIn) {
-            return self::requestedScopes($platform);
+            return [$platform];
         }
 
         return collect([Platform::LinkedIn, Platform::LinkedInPage])
             ->filter->isEnabled()
-            ->flatMap(self::requestedScopes(...))
-            ->unique()
             ->values()
             ->all();
+    }
+
+    /** @return list<string> */
+    private static function inboxConsentScopes(Platform $platform, Account $account): array
+    {
+        if ($account->features()->inactive(Inbox::class)) {
+            return [];
+        }
+
+        return $platform->inboxConnectScopes();
     }
 
     /**

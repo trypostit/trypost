@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Inbox\InboxTab;
 use App\Enums\SocialAccount\Platform;
+use App\Models\Account;
 use App\Models\User;
 use App\Models\Workspace;
 use App\Services\Inbox\InboxDrivers;
@@ -12,6 +13,7 @@ use App\Support\Social\PendingConnection;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
+use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
@@ -85,6 +87,7 @@ test('connecting a network asks for the scopes of each inbox tab only while that
         InboxTab::Mentions->value => $notAskedOtherwise($first($platform->inboxMentionScopes())),
         InboxTab::Messages->value => $notAskedOtherwise($first($platform->inboxDirectMessageScopes())),
     ];
+    $account = Account::factory()->create();
 
     expect($configured
         ->intersect([...$first($platform->inboxMentionScopes()), ...$first($platform->inboxDirectMessageScopes())])
@@ -93,14 +96,14 @@ test('connecting a network asks for the scopes of each inbox tab only while that
         ->all())->toBe([]);
 
     switchInbox(false);
-    expect(collect(ChannelPermissions::requestedScopes($platform))->intersect([...$notAskedOtherwise($first($platform->inboxScopes())), ...$tabScopes[InboxTab::Mentions->value], ...$tabScopes[InboxTab::Messages->value]])->values()->all())->toBe([]);
+    expect(collect(ChannelPermissions::scopesForConsent($platform, $account))->intersect([...$notAskedOtherwise($first($platform->inboxScopes())), ...$tabScopes[InboxTab::Mentions->value], ...$tabScopes[InboxTab::Messages->value]])->values()->all())->toBe([]);
 
     foreach ($tabScopes as $tab => $scopes) {
         switchInboxOnlyOn($platform, InboxTab::Comments);
-        expect(collect(ChannelPermissions::requestedScopes($platform))->intersect($scopes)->values()->all())->toBe([]);
+        expect(collect(ChannelPermissions::scopesForConsent($platform, $account))->intersect($scopes)->values()->all())->toBe([]);
 
         switchInboxOnlyOn($platform, InboxTab::from($tab));
-        expect(collect($scopes)->diff(ChannelPermissions::requestedScopes($platform))->values()->all())->toBe([]);
+        expect(collect($scopes)->diff(ChannelPermissions::scopesForConsent($platform, $account))->values()->all())->toBe([]);
     }
 })->with(fn (): array => collect(Platform::cases())
     ->filter(fn (Platform $platform): bool => app(InboxDrivers::class)->supports($platform))
@@ -117,3 +120,29 @@ test('connecting x asks for direct messages only while the inbox messages tab is
     expect($withoutMessages)->toContain('tweet.read', 'users.read')->not->toContain('dm.read')->not->toContain('dm.write')
         ->and($withMessages)->toContain('dm.read', 'dm.write');
 });
+
+test('an account without the inbox flag is asked for no inbox scope when it connects', function () {
+    switchInbox(true);
+    Feature::define('inbox', false);
+
+    $redirect = $this->actingAs($this->user)->get(route('app.social.instagram.connect'));
+    $scopes = connectRedirectScopes($redirect->headers->get('Location'));
+
+    expect($scopes)->toBe(ChannelPermissions::requestedScopes(Platform::Instagram))
+        ->and($scopes)->not->toContain('instagram_business_manage_messages');
+});
+
+test('an account with the inbox flag is asked for the inbox scopes when it connects', function () {
+    switchInbox(true);
+
+    $redirect = $this->actingAs($this->user)->get(route('app.social.instagram.connect'));
+
+    expect(connectRedirectScopes($redirect->headers->get('Location')))->toContain('instagram_business_manage_messages');
+});
+
+test('without the inbox flag the consent keeps every scope the network asks for', function (Platform $platform) {
+    switchInbox(true);
+    Feature::define('inbox', false);
+
+    expect(ChannelPermissions::scopesForConsent($platform, $this->user->account))->toBe(ChannelPermissions::requestedScopes($platform));
+})->with([Platform::Instagram, Platform::InstagramFacebook, Platform::Facebook, Platform::Threads, Platform::X]);

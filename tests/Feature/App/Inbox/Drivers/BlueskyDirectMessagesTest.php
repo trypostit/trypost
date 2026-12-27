@@ -14,6 +14,7 @@ use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Queue;
 use Inertia\Testing\AssertableInertia;
+use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     Queue::fake([SyncInboxAccount::class]);
@@ -97,6 +98,16 @@ test('no chat request without DM access', function () {
 
     expect(app(InboxDrivers::class)->kindsFor($this->account->fresh()))->not->toContain(ConversationKind::DirectMessage);
     Http::assertNotSent(fn (Request $request) => str_contains($request->url(), 'chat.bsky'));
+});
+
+test('the connect page does not ask an account without the inbox flag for DM access', function () {
+    Feature::define('inbox', false);
+    $owner = $this->account->workspace->owner;
+    $owner->update(['current_workspace_id' => $this->account->workspace_id]);
+
+    $this->actingAs($owner)
+        ->get(route('app.social.bluesky.connect'))
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('asksForMessageAccess', false));
 });
 
 test('Bluesky DMs have no reply window and a 1000 character limit', function () {

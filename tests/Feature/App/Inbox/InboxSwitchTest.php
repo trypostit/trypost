@@ -10,6 +10,7 @@ use App\Enums\Inbox\InboxTab;
 use App\Enums\SocialAccount\Platform;
 use App\Jobs\Inbox\SubscribeInboxWebhooks;
 use App\Jobs\Inbox\SyncInboxAccount;
+use App\Models\Account;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\InboxSyncState;
@@ -96,10 +97,11 @@ test('with one network on, another network of the workspace stays out of the inb
 
 test('a network asks for its inbox scopes only while its own switch is on', function () {
     switchInboxOnlyOn(Platform::Threads);
+    $account = Account::factory()->create();
 
-    expect(ChannelPermissions::requestedScopes(Platform::Threads))->toContain('threads_read_replies')
-        ->and(ChannelPermissions::requestedScopes(Platform::Instagram))->not->toContain('instagram_business_manage_messages')
-        ->and(ChannelPermissions::requestedScopes(Platform::Facebook))->not->toContain('pages_messaging');
+    expect(ChannelPermissions::scopesForConsent(Platform::Threads, $account))->toContain('threads_read_replies')
+        ->and(ChannelPermissions::scopesForConsent(Platform::Instagram, $account))->not->toContain('instagram_business_manage_messages')
+        ->and(ChannelPermissions::scopesForConsent(Platform::Facebook, $account))->not->toContain('pages_messaging');
 });
 
 test('with comments on and messages off, a channel that granted messages syncs and shows only its comments', function () {

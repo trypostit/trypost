@@ -42,7 +42,7 @@ final class PendingConnection
             'workspace_id' => $workspace->id,
             'reconnect_id' => $reconnectId,
             'switching_account' => $switchingAccount,
-            'requested_scopes' => ChannelPermissions::scopesForConsent($platform),
+            'requested_scopes' => ChannelPermissions::scopesForConsent($platform, $workspace->account),
             'return' => self::returnTarget($returnPath),
             'identities' => null,
             'expires_at' => null,

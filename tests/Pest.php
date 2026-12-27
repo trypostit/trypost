@@ -394,7 +394,7 @@ function billingAccount(string $price, array $subscriptionAttributes = [], int $
  */
 function startSocialConnect(Workspace|string $workspace, Platform $platform, SocialAccount|string|null $reconnect = null, ?string $returnTo = null): PendingConnection
 {
-    $workspace = $workspace instanceof Workspace ? $workspace : (new Workspace)->forceFill(['id' => $workspace]);
+    $workspace = $workspace instanceof Workspace ? $workspace : Workspace::query()->findOrFail($workspace);
 
     return PendingConnection::start($platform, $workspace, $reconnect instanceof SocialAccount ? $reconnect->id : $reconnect, $returnTo);
 }
