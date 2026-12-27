@@ -40,7 +40,7 @@ class UpdateChannelXInbox
         }
 
         rescue(function () use ($account, $enabled, $actor): void {
-            TrackChannelSwitchToggled::dispatchIf(PostHogService::isEnabled(), $actor->id, $account->id, XChannelSwitchEvent::inbox($enabled));
+            TrackChannelSwitchToggled::dispatchIf(PostHogService::isEnabled(), $actor->id, $account->id, XChannelSwitchEvent::forInbox($enabled));
         });
     }
 }

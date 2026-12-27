@@ -121,7 +121,7 @@ class RemoveInboxMessages
     {
         $lastReplyAt = InboxMessage::query()
             ->where($within)
-            ->answering()
+            ->countsAsAnswer()
             ->max('platform_created_at');
 
         InboxMessage::query()

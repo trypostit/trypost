@@ -20,7 +20,7 @@ class DispatchInboxBackfill
     public function handle(SocialAccount $socialAccount): void
     {
         try {
-            InboxSyncState::clearWaits($socialAccount->id);
+            InboxSyncState::makeDue($socialAccount->id);
 
             $channel = SocialAccount::query()->connected()->find($socialAccount->id);
 

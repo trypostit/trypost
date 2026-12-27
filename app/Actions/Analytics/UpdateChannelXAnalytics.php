@@ -45,7 +45,7 @@ class UpdateChannelXAnalytics
         }
 
         rescue(function () use ($account, $enabled, $actor): void {
-            TrackChannelSwitchToggled::dispatchIf(PostHogService::isEnabled(), $actor->id, $account->id, XChannelSwitchEvent::analytics($enabled));
+            TrackChannelSwitchToggled::dispatchIf(PostHogService::isEnabled(), $actor->id, $account->id, XChannelSwitchEvent::forAnalytics($enabled));
         });
     }
 

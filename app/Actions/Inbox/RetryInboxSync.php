@@ -23,7 +23,7 @@ class RetryInboxSync
             ->update([
                 'next_sync_at' => null,
                 'last_error' => null,
-                'error_category' => null,
+                'sync_error' => null,
                 'consecutive_failures' => 0,
             ]);
 

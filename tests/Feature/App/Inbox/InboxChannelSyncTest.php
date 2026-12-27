@@ -25,7 +25,7 @@ beforeEach(function () {
         'kind' => ConversationKind::Comment,
         'next_sync_at' => now()->addDay(),
         'last_error' => 'Network said no',
-        'error_category' => SyncError::Permission,
+        'sync_error' => SyncError::PermissionMissing,
         'consecutive_failures' => 5,
     ]);
     Cache::flush();

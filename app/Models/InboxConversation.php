@@ -314,7 +314,7 @@ class InboxConversation extends Model implements HoldsInboxMedia
      */
     public function scopeVisibleInTab(Builder $query, Workspace $workspace, InboxTab $tab): Builder
     {
-        $platforms = collect(Platform::inboxNetworkValues())->filter(fn (string $value): bool => $tab->enabledOn(Platform::from($value)))->values()->all();
+        $platforms = collect(Platform::inboxNetworkValues())->filter(fn (string $value): bool => $tab->isSyncedOn(Platform::from($value)))->values()->all();
 
         return $query
             ->where('workspace_id', $workspace->id)

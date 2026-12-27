@@ -77,7 +77,7 @@ class SocialAccountObserver
             app(DispatchAccountAnalytics::class)->handle($socialAccount);
             app(DispatchInboxBackfill::class)->handle($socialAccount);
         } elseif ($socialAccount->wasChanged('scopes')) {
-            InboxSyncState::clearWaits($socialAccount->id);
+            InboxSyncState::makeDue($socialAccount->id);
         }
 
         if ($connectionChanged && $wasConnected) {

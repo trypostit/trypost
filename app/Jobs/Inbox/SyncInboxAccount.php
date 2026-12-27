@@ -126,7 +126,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         } else {
             $state->forceFill([
                 'last_error' => self::lastErrorOf($result),
-                'error_category' => null,
+                'sync_error' => null,
                 'consecutive_failures' => 0,
             ]);
 
@@ -226,7 +226,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
     private static function failureError(Throwable $exception, bool $isUnfunded): string
     {
         if ($isUnfunded) {
-            return InboxSyncState::UNFUNDED;
+            return InboxSyncState::LAST_ERROR_UNFUNDED;
         }
 
         return RedactedError::message($exception);
@@ -235,7 +235,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
     private static function lastErrorOf(InboxSyncRead $result): ?string
     {
         if ($result->isUnfunded) {
-            return InboxSyncState::UNFUNDED;
+            return InboxSyncState::LAST_ERROR_UNFUNDED;
         }
 
         return null;
@@ -330,7 +330,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
     {
         $state->forceFill([
             'last_error' => DeliveryError::MessagesUnavailable->value,
-            'error_category' => SyncError::MessagesUnavailable,
+            'sync_error' => SyncError::MessagesUnavailable,
             'next_sync_at' => now()->addMinutes(self::pollMinutes($account, $this->kind, $state)),
         ])->save();
     }
@@ -349,7 +349,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
             return null;
         }
 
-        return SyncError::Permission;
+        return SyncError::PermissionMissing;
     }
 
     private static function isGraphPermissionError(Throwable $exception): bool
@@ -373,7 +373,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         $state->forceFill([
             'consecutive_failures' => $failures,
             'last_error' => self::failureError($exception, $isUnfunded),
-            'error_category' => $category,
+            'sync_error' => $category,
             'next_sync_at' => self::retryAt($exception, $failures),
         ])->save();
     }

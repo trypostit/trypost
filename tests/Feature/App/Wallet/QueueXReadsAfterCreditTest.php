@@ -15,7 +15,7 @@ function inboxStateWaiting(SocialAccount $channel, ConversationKind $kind = Conv
         'social_account_id' => $channel->id,
         'kind' => $kind,
         'next_sync_at' => now()->addHour(),
-        'last_error' => InboxSyncState::UNFUNDED,
+        'last_error' => InboxSyncState::LAST_ERROR_UNFUNDED,
         ...$attributes,
     ]);
 }

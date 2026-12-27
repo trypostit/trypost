@@ -12,8 +12,8 @@ namespace App\Enums\Inbox;
 enum SyncError: string
 {
     case MessagesUnavailable = 'messages_unavailable';
-    case Permission = 'permission';
+    case PermissionMissing = 'permission_missing';
     case Failing = 'failing';
 
-    public const int FAILING_AFTER = 3;
+    public const int FAILING_AFTER_ATTEMPTS = 3;
 }

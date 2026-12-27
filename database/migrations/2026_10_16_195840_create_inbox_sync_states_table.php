@@ -21,7 +21,7 @@ return new class extends Migration
             $table->timestamp('webhook_subscribed_at')->nullable();
             $table->timestamp('last_webhook_at')->nullable();
             $table->string('last_error')->nullable();
-            $table->string('error_category', 32)->nullable();
+            $table->string('sync_error', 32)->nullable();
             $table->unsignedSmallInteger('consecutive_failures')->default(0);
             $table->timestamps();
 

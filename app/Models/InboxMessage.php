@@ -166,7 +166,7 @@ class InboxMessage extends Model implements HoldsInboxMedia
      *
      * @param  Builder<self>  $query
      */
-    public function scopeAnswering(Builder $query): Builder
+    public function scopeCountsAsAnswer(Builder $query): Builder
     {
         return $query
             ->where('direction', MessageDirection::Outbound->value)

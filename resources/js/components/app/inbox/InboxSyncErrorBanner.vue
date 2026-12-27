@@ -80,11 +80,11 @@ const descriptionKey = computed((): string => {
         return messagesUnavailableKey();
     }
 
-    if (props.error.sync_error === 'permission' && canManageAccounts.value) {
+    if (props.error.sync_error === 'permission_missing' && canManageAccounts.value) {
         return 'inbox.sync_error.permission_description';
     }
 
-    if (props.error.sync_error === 'permission') {
+    if (props.error.sync_error === 'permission_missing') {
         return 'inbox.sync_error.permission_member';
     }
 

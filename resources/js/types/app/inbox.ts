@@ -165,7 +165,7 @@ export interface InboxChannel {
     sync_states?: InboxSyncState[];
 }
 
-export type InboxSyncErrorCategory = 'messages_unavailable' | 'permission' | 'failing';
+export type InboxSyncErrorCategory = 'messages_unavailable' | 'permission_missing' | 'failing';
 
 export interface InboxSyncState {
     kind: InboxConversationKind;

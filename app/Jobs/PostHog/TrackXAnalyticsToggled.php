@@ -30,6 +30,6 @@ class TrackXAnalyticsToggled implements ShouldQueue
 
     public function handle(PostHogService $postHog): void
     {
-        (new TrackChannelSwitchToggled($this->userId, $this->socialAccountId, XChannelSwitchEvent::analytics($this->enabled)))->handle($postHog);
+        (new TrackChannelSwitchToggled($this->userId, $this->socialAccountId, XChannelSwitchEvent::forAnalytics($this->enabled)))->handle($postHog);
     }
 }

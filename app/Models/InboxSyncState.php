@@ -18,11 +18,11 @@ class InboxSyncState extends Model
     /** @use HasFactory<InboxSyncStateFactory> */
     use HasFactory, HasUuids;
 
-    public const string UNFUNDED = 'unfunded';
+    public const string LAST_ERROR_UNFUNDED = 'unfunded';
 
     protected $fillable = [
         'social_account_id', 'kind', 'cursor', 'backfilled_at', 'last_synced_at', 'next_sync_at',
-        'webhook_subscribed_at', 'last_webhook_at', 'last_error', 'error_category', 'consecutive_failures',
+        'webhook_subscribed_at', 'last_webhook_at', 'last_error', 'sync_error', 'consecutive_failures',
     ];
 
     protected function casts(): array
@@ -34,7 +34,7 @@ class InboxSyncState extends Model
             'next_sync_at' => 'datetime',
             'webhook_subscribed_at' => 'datetime',
             'last_webhook_at' => 'datetime',
-            'error_category' => SyncError::class,
+            'sync_error' => SyncError::class,
             'consecutive_failures' => 'integer',
         ];
     }
@@ -44,7 +44,7 @@ class InboxSyncState extends Model
         return $this->belongsTo(SocialAccount::class);
     }
 
-    public static function clearWaits(string $socialAccountId): void
+    public static function makeDue(string $socialAccountId): void
     {
         self::query()->where('social_account_id', $socialAccountId)->update(['next_sync_at' => null]);
     }
@@ -86,11 +86,11 @@ class InboxSyncState extends Model
      */
     public function syncError(): ?SyncError
     {
-        if (filled($this->error_category)) {
-            return $this->error_category;
+        if (filled($this->sync_error)) {
+            return $this->sync_error;
         }
 
-        if ($this->consecutive_failures >= SyncError::FAILING_AFTER) {
+        if ($this->consecutive_failures >= SyncError::FAILING_AFTER_ATTEMPTS) {
             return SyncError::Failing;
         }
 

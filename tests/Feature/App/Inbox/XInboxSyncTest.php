@@ -125,7 +125,7 @@ test('a poll the balance cannot cover is marked as waiting for funds', function 
     SyncInboxAccount::dispatchSync($this->account->id, ConversationKind::Comment);
 
     $state = xSyncState($this->account, ConversationKind::Comment);
-    expect($state->last_error)->toBe(InboxSyncState::UNFUNDED)
+    expect($state->last_error)->toBe(InboxSyncState::LAST_ERROR_UNFUNDED)
         ->and($state->syncError())->toBeNull()
         ->and($state->consecutive_failures)->toBe(0)
         ->and($state->next_sync_at->equalTo(now()->addMinutes(5)))->toBeTrue()
@@ -139,7 +139,7 @@ test('a poll that reads again clears the waiting for funds mark', function (): v
         'social_account_id' => $this->account->id,
         'kind' => ConversationKind::Comment,
         'cursor' => '900',
-        'last_error' => InboxSyncState::UNFUNDED,
+        'last_error' => InboxSyncState::LAST_ERROR_UNFUNDED,
     ]);
     Http::fake(["{$this->api}/users/1/mentions*" => Http::response(['meta' => ['result_count' => 0]])]);
 
@@ -205,7 +205,7 @@ test('a later mentions page that fails stores the posts already paid for and rec
         ->and($state->cursor)->toBe('900')
         ->and($state->consecutive_failures)->toBe(1)
         ->and($state->last_error)->not->toBeNull()
-        ->and($state->last_error)->not->toBe(InboxSyncState::UNFUNDED)
+        ->and($state->last_error)->not->toBe(InboxSyncState::LAST_ERROR_UNFUNDED)
         ->and($state->next_sync_at->equalTo(now()->addMinutes(2)))->toBeTrue()
         ->and(walletRefundedMicros())->toBe(98 * 5_000 + 100 * 5_000)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000 - 2 * 5_000)
@@ -226,7 +226,7 @@ test('a first page that fails is refunded in full, keeps the cursor and records 
         ->and($state->cursor)->toBe($cursor)
         ->and($state->consecutive_failures)->toBe(1)
         ->and($state->last_error)->not->toBeNull()
-        ->and($state->last_error)->not->toBe(InboxSyncState::UNFUNDED)
+        ->and($state->last_error)->not->toBe(InboxSyncState::LAST_ERROR_UNFUNDED)
         ->and(walletCharges()->pluck('quantity')->all())->toBe([$hold])
         ->and(walletRefundedMicros())->toBe($hold * $unitMicros)
         ->and($this->wallet->fresh()->balance_micros)->toBe(10_000_000)
@@ -267,7 +267,7 @@ test('a poll whose root read waited for funds and whose later page failed record
     expect(InboxMessage::query()->where('social_account_id', $this->account->id)->pluck('platform_message_id')->all())->toBe(['1001'])
         ->and($state->cursor)->toBe('900')
         ->and($state->consecutive_failures)->toBe(1)
-        ->and($state->last_error)->toBe(InboxSyncState::UNFUNDED)
+        ->and($state->last_error)->toBe(InboxSyncState::LAST_ERROR_UNFUNDED)
         ->and($state->next_sync_at->equalTo(now()->addMinutes(2)))->toBeTrue()
         ->and(walletCharges()->pluck('quantity')->all())->toBe([100, 100])
         ->and($this->wallet->fresh()->balance_micros)->toBe(4_000)
@@ -408,11 +408,11 @@ test('turning the inbox off and on while a later page of a poll fails keeps the 
     Exceptions::assertReported(XInboxReadFailed::class);
 });
 
-test('a try again or a reconnect during the first direct message poll keeps the cursor and the next sync it found', function (Closure $clearWaits): void {
+test('a try again or a reconnect during the first direct message poll keeps the cursor and the next sync it found', function (Closure $makeDue): void {
     InboxSyncState::factory()->create(['social_account_id' => $this->account->id, 'kind' => ConversationKind::DirectMessage, 'cursor' => null, 'next_sync_at' => now()->addMinutes(15)]);
-    Http::fake(["{$this->api}/dm_events*" => function () use ($clearWaits) {
+    Http::fake(["{$this->api}/dm_events*" => function () use ($makeDue) {
         if (recordedRequests('/dm_events')->isEmpty()) {
-            $clearWaits($this->account);
+            $makeDue($this->account);
 
             return Http::response(xSyncDmPage([xSyncDmEvent('5003')]));
         }
@@ -435,7 +435,7 @@ test('a try again or a reconnect during the first direct message poll keeps the 
         Queue::fake([CheckWalletBalance::class, SyncInboxAccount::class]);
         RetryInboxSync::execute($account, ConversationKind::DirectMessage);
     }],
-    'a reconnect' => [fn (SocialAccount $account) => InboxSyncState::clearWaits($account->id)],
+    'a reconnect' => [fn (SocialAccount $account) => InboxSyncState::makeDue($account->id)],
 ]);
 
 test('an x backfill whose second page fails stays unfinished and keeps the posts already paid for', function (): void {

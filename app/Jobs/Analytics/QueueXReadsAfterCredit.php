@@ -54,7 +54,7 @@ class QueueXReadsAfterCredit implements ShouldBeUniqueUntilProcessing, ShouldQue
 
         InboxSyncState::query()
             ->whereIn('social_account_id', $channelsWithInboxOn)
-            ->where('last_error', InboxSyncState::UNFUNDED)
+            ->where('last_error', InboxSyncState::LAST_ERROR_UNFUNDED)
             ->update(['next_sync_at' => now()]);
     }
 }

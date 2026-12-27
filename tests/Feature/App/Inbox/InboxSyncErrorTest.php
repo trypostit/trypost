@@ -48,8 +48,8 @@ function failCommentSync(SocialAccount $account, array $error, int $status = 403
 test('a Meta permission error is a permission sync error, read by its code', function (array $error) {
     $state = failCommentSync(facebookInboxChannel(), $error);
 
-    expect($state->error_category)->toBe(SyncError::Permission)
-        ->and($state->syncError())->toBe(SyncError::Permission)
+    expect($state->sync_error)->toBe(SyncError::PermissionMissing)
+        ->and($state->syncError())->toBe(SyncError::PermissionMissing)
         ->and($state->consecutive_failures)->toBe(1);
 })->with([
     'api permission denied' => [['message' => '(#10) Requires pages_read_user_content', 'type' => 'OAuthException', 'code' => 10]],
@@ -66,7 +66,7 @@ test('a Meta permission error while reading comments is read by its code', funct
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
 
-    expect(InboxSyncState::query()->where('social_account_id', $account->id)->sole()->syncError())->toBe(SyncError::Permission);
+    expect(InboxSyncState::query()->where('social_account_id', $account->id)->sole()->syncError())->toBe(SyncError::PermissionMissing);
 });
 
 dataset('meta comment channels', [
@@ -93,7 +93,7 @@ test('a publications list that is rate limited or down defers the sync as a pass
 
     expect($account->fresh()->status)->toBe(Status::Connected)
         ->and($state->consecutive_failures)->toBe(1)
-        ->and($state->error_category)->toBeNull()
+        ->and($state->sync_error)->toBeNull()
         ->and($state->next_sync_at->isFuture())->toBeTrue();
     Exceptions::assertNotReported(AnalyticsCollectionException::class);
 })->with('meta comment channels')->with([
@@ -106,7 +106,7 @@ test('a publications list that is rate limited or down defers the sync as a pass
 test('an error whose text speaks of permissions is not a permission error without the code', function () {
     $state = failCommentSync(facebookInboxChannel(), ['message' => 'Missing permission to read this object', 'type' => 'GraphMethodException', 'code' => 100], 400);
 
-    expect($state->error_category)->toBeNull()
+    expect($state->sync_error)->toBeNull()
         ->and($state->syncError())->toBeNull();
 });
 
@@ -135,13 +135,13 @@ test('three failures in a row read as failing and a good sync clears every error
     }
 
     $driver->shouldReceive('poll')->once()->andReturn(new InboxSyncRead([], 'c'));
-    InboxSyncState::query()->sole()->forceFill(['error_category' => SyncError::Permission])->save();
+    InboxSyncState::query()->sole()->forceFill(['sync_error' => SyncError::PermissionMissing])->save();
 
     (new SyncInboxAccount($account->id, ConversationKind::Comment))->handle();
 
     $state = InboxSyncState::query()->sole();
     expect($state->syncError())->toBeNull()
-        ->and($state->error_category)->toBeNull()
+        ->and($state->sync_error)->toBeNull()
         ->and($state->last_synced_at)->not->toBeNull();
 });
 
@@ -164,8 +164,8 @@ test('the inbox page gives every channel the sync state of each kind it syncs', 
     $user->update(['current_workspace_id' => $workspace->id]);
     $account = SocialAccount::factory()->facebook()->withDirectMessageScopes()->create(['workspace_id' => $workspace->id, 'token_expires_at' => null]);
     InboxSyncState::query()->updateOrCreate(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment], ['consecutive_failures' => 3, 'last_synced_at' => inboxTime('10:00')]);
-    InboxSyncState::query()->updateOrCreate(['social_account_id' => $account->id, 'kind' => ConversationKind::DirectMessage], ['error_category' => SyncError::MessagesUnavailable, 'consecutive_failures' => 0, 'last_synced_at' => null]);
-    InboxSyncState::query()->updateOrCreate(['social_account_id' => $account->id, 'kind' => ConversationKind::Mention], ['error_category' => SyncError::Permission, 'consecutive_failures' => 1, 'last_synced_at' => inboxTime('09:00')]);
+    InboxSyncState::query()->updateOrCreate(['social_account_id' => $account->id, 'kind' => ConversationKind::DirectMessage], ['sync_error' => SyncError::MessagesUnavailable, 'consecutive_failures' => 0, 'last_synced_at' => null]);
+    InboxSyncState::query()->updateOrCreate(['social_account_id' => $account->id, 'kind' => ConversationKind::Mention], ['sync_error' => SyncError::PermissionMissing, 'consecutive_failures' => 1, 'last_synced_at' => inboxTime('09:00')]);
 
     $this->actingAs($user->fresh())->get(route('app.inbox.index'))
         ->assertOk()
@@ -173,7 +173,7 @@ test('the inbox page gives every channel the sync state of each kind it syncs', 
             ->where('inboxChannels.0.id', $account->id)
             ->where('inboxChannels.0.sync_states', [
                 ['kind' => 'comment', 'sync_error' => 'failing', 'last_synced_at' => inboxTime('10:00')->toIso8601String()],
-                ['kind' => 'mention', 'sync_error' => 'permission', 'last_synced_at' => inboxTime('09:00')->toIso8601String()],
+                ['kind' => 'mention', 'sync_error' => 'permission_missing', 'last_synced_at' => inboxTime('09:00')->toIso8601String()],
                 ['kind' => 'direct_message', 'sync_error' => 'messages_unavailable', 'last_synced_at' => null],
             ]));
 });

@@ -489,7 +489,7 @@ class UpsertInboxMessage
 
         $latestOutbound = InboxMessage::query()
             ->where('inbox_conversation_id', $message->inbox_conversation_id)
-            ->answering()
+            ->countsAsAnswer()
             ->where($thread)
             ->orderByDesc('platform_created_at')
             ->first();
