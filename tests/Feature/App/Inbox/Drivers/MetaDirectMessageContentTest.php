@@ -116,8 +116,11 @@ test('the poll maps what a message carries', function (array $detail, array $med
     ],
 ]);
 
-test('the poll keeps the reactions an Instagram message received', function () {
-    $messages = ($this->pollWith)(['message' => 'Hi', 'reactions' => ['data' => [['users' => [['username' => 'ana.fan', 'id' => '17841400000000001']], 'emoji' => '❤']]]]);
+test('the poll keeps the reactions an Instagram message received, leaving out one without an emoji', function () {
+    $messages = ($this->pollWith)(['message' => 'Hi', 'reactions' => ['data' => [
+        ['users' => [['username' => 'ana.fan', 'id' => '17841400000000001']], 'emoji' => '❤'],
+        ['users' => [['username' => 'other', 'id' => '17841400000000002']]],
+    ]]]);
 
     expect(data_get($messages[0]->meta, 'reactions'))->toEqual([['emoji' => '❤', 'user_id' => '17841400000000001']]);
 });
