@@ -9,13 +9,15 @@ use App\Dto\ImportedFile;
 use App\Dto\RemoteFile;
 use App\Events\InboxUpdated;
 use App\Jobs\Inbox\StoreInboxMediaJob;
-use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\Media;
 use App\Models\Workspace;
 use App\Services\Media\RemoteMediaImporter;
+use App\Support\Inbox\HoldsInboxMedia;
 use App\Support\Inbox\InboxMediaSlots;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Support\Uri;
 use Throwable;
 
 /**
@@ -46,12 +48,17 @@ class StoreInboxMedia
      * An unreachable one waits for the next attempt, or is marked unstored on
      * the last. Returns whether a file waits for another attempt.
      */
-    public static function execute(InboxMessage|InboxConversation $target, bool $lastAttempt, int $timeoutSeconds): bool
+    public static function execute(HoldsInboxMedia $target, bool $lastAttempt, int $timeoutSeconds): bool
     {
         $pending = InboxMediaSlots::pending($target);
-        $workspace = $pending === [] ? null : Workspace::query()->find(self::workspaceId($target));
 
-        if (! $workspace) {
+        if (blank($pending)) {
+            return false;
+        }
+
+        $workspace = Workspace::query()->find($target->inboxWorkspaceId());
+
+        if (blank($workspace)) {
             return false;
         }
 
@@ -80,7 +87,7 @@ class StoreInboxMedia
     /**
      * Marks every pending file unstored, for a job that will not run again.
      */
-    public static function giveUp(InboxMessage|InboxConversation $target): void
+    public static function giveUp(HoldsInboxMedia $target): void
     {
         self::write($target, collect(InboxMediaSlots::pending($target))
             ->map(fn (string $url, string $slot): array => ['slot' => $slot, 'url' => $url, 'stored' => InboxMediaSlots::UNSTORED])
@@ -95,7 +102,7 @@ class StoreInboxMedia
      *
      * @param  list<array{slot: string, url: string, stored: Media|string}>  $results
      */
-    private static function write(InboxMessage|InboxConversation $target, array $results): void
+    private static function write(HoldsInboxMedia $target, array $results): void
     {
         if ($results === []) {
             return;
@@ -131,7 +138,7 @@ class StoreInboxMedia
 
                     if ($stored instanceof Media) {
                         $stored->update([
-                            $locked instanceof InboxMessage ? 'inbox_message_id' : 'inbox_conversation_id' => $locked->getKey(),
+                            $locked->inboxMediaOwnerColumn() => $locked->getKey(),
                             'mediable_type' => null,
                             'mediable_id' => null,
                             'collection' => Media::COLLECTION_MEDIA,
@@ -158,15 +165,8 @@ class StoreInboxMedia
         }
 
         if ($adopted > 0) {
-            InboxUpdated::dispatch((string) self::workspaceId($target), $target instanceof InboxMessage ? $target->inbox_conversation_id : $target->id);
+            InboxUpdated::dispatch((string) $target->inboxWorkspaceId(), $target->inboxConversationKey());
         }
-    }
-
-    private static function workspaceId(InboxMessage|InboxConversation $target): ?string
-    {
-        return $target instanceof InboxConversation
-            ? $target->workspace_id
-            : InboxConversation::query()->whereKey($target->inbox_conversation_id)->value('workspace_id');
     }
 
     /**
@@ -176,8 +176,12 @@ class StoreInboxMedia
      */
     private static function remoteFile(string $url): RemoteFile
     {
-        $name = basename((string) parse_url($url, PHP_URL_PATH));
+        $name = Str::afterLast(Uri::of($url)->path(), '/');
 
-        return new RemoteFile($url, pathinfo($name, PATHINFO_EXTENSION) === '' ? '' : $name);
+        if (blank(pathinfo($name, PATHINFO_EXTENSION))) {
+            return new RemoteFile($url, '');
+        }
+
+        return new RemoteFile($url, $name);
     }
 }

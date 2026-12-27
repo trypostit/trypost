@@ -616,6 +616,23 @@ class SocialAccount extends Model
         return $this->hasMany(InboxConversation::class);
     }
 
+    /**
+     * Whether the inbox reads this channel now: connected, its network's
+     * inbox on, its grant enough and its account allowed the Inbox.
+     */
+    public function syncsInbox(): bool
+    {
+        if ($this->status !== Status::Connected || ! $this->platform->inboxEnabled()) {
+            return false;
+        }
+
+        if (! $this->hasInboxAccess()) {
+            return false;
+        }
+
+        return (bool) $this->workspace?->account?->canUseInbox();
+    }
+
     public function hasInboxAccess(): bool
     {
         if (! app(InboxDrivers::class)->supports($this->platform)) {

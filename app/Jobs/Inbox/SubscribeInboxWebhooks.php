@@ -5,7 +5,6 @@ declare(strict_types=1);
 namespace App\Jobs\Inbox;
 
 use App\Enums\Inbox\ConversationKind;
-use App\Enums\SocialAccount\Status;
 use App\Exceptions\PlatformUnavailableException;
 use App\Exceptions\Social\SocialPublishException;
 use App\Exceptions\TokenExpiredException;
@@ -47,12 +46,7 @@ class SubscribeInboxWebhooks implements ShouldBeUnique, ShouldQueue
         $account = SocialAccount::query()->with('workspace.account')->find($this->socialAccountId);
         $driver = app(InboxDrivers::class)->forAccount($account);
 
-        if (! $account
-            || ! $driver instanceof ReceivesInboxWebhooks
-            || $account->status !== Status::Connected
-            || ! $account->platform->inboxEnabled()
-            || ! $account->hasInboxAccess()
-            || ! $account->workspace?->account?->canUseInbox()) {
+        if (! $driver instanceof ReceivesInboxWebhooks || ! $account->syncsInbox()) {
             return;
         }
 

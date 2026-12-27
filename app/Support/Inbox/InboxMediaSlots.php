@@ -6,10 +6,10 @@ namespace App\Support\Inbox;
 
 use App\Enums\Inbox\DirectMessageContent;
 use App\Enums\Media\Type as MediaType;
-use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Support\Uri;
 
 /**
  * The places an inbox row shows a file (an avatar, a media item's file or
@@ -29,12 +29,24 @@ final class InboxMediaSlots
 
     public const string UNSTORED = 'unstored';
 
+    private const array WEB_SCHEMES = ['http', 'https'];
+
+    /**
+     * A decoded network payload may hold anything where a link is expected.
+     */
     public static function isNetworkHosted(mixed $url): bool
     {
-        return is_string($url)
-            && in_array(Str::lower((string) parse_url($url, PHP_URL_SCHEME)), ['http', 'https'], true)
-            && filled(parse_url($url, PHP_URL_HOST))
-            && self::ownPath($url) === null;
+        if (! is_string($url) || blank($url)) {
+            return false;
+        }
+
+        $uri = Uri::of($url);
+
+        if (! collect(self::WEB_SCHEMES)->containsStrict(Str::lower((string) $uri->scheme())) || blank($uri->host())) {
+            return false;
+        }
+
+        return blank(self::ownPath($url));
     }
 
     public static function url(mixed $path): ?string
@@ -145,11 +157,9 @@ final class InboxMediaSlots
     /**
      * @return array<string, mixed>
      */
-    public static function source(InboxMessage|InboxConversation $model): array
+    public static function source(HoldsInboxMedia $model): array
     {
-        return $model instanceof InboxMessage
-            ? ['author_avatar_path' => $model->author_avatar_path, 'media' => $model->media ?? [], 'meta' => $model->meta ?? []]
-            : ['participant_avatar_path' => $model->participant_avatar_path, 'subject_media' => $model->subject_media ?? [], 'meta' => $model->meta ?? []];
+        return $model->inboxMediaSource();
     }
 
     /**
@@ -159,12 +169,12 @@ final class InboxMediaSlots
      *
      * @return array<string, string>
      */
-    public static function pending(InboxMessage|InboxConversation $model): array
+    public static function pending(HoldsInboxMedia $model): array
     {
         $source = self::source($model);
         $links = (array) data_get($source, 'meta.'.self::PENDING, []);
 
-        return collect(self::slots($model, $source))
+        return collect($model->inboxMediaSlots($source))
             ->reject(fn (string $slot): bool => filled(self::markerOf($source, $slot)))
             ->mapWithKeys(fn (string $slot): array => [$slot => data_get($links, self::markerKey($slot))])
             ->filter(fn (mixed $url): bool => self::isNetworkHosted($url))
@@ -186,7 +196,7 @@ final class InboxMediaSlots
     /**
      * @return list<MediaType>
      */
-    public static function allowedTypes(InboxMessage|InboxConversation $model, string $slot): array
+    public static function allowedTypes(HoldsInboxMedia $model, string $slot): array
     {
         if (str_starts_with($slot, 'meta.content.')) {
             return MediaType::cases();
@@ -248,7 +258,7 @@ final class InboxMediaSlots
      * @param  array<string, mixed>  $values  stored values, from fromNetwork()
      * @return array<string, mixed>
      */
-    public static function keepStored(InboxMessage|InboxConversation $model, array $values): array
+    public static function keepStored(HoldsInboxMedia $model, array $values): array
     {
         $stored = self::source($model);
         $incomingKeys = array_keys(array_intersect_key($values, $stored));
@@ -277,24 +287,13 @@ final class InboxMediaSlots
             unset($pending[$key]);
         }
 
-        $slots = collect(self::slots($model, $final))->map(fn (string $slot): string => self::markerKey($slot))->all();
+        $slots = collect($model->inboxMediaSlots($final))->map(fn (string $slot): string => self::markerKey($slot))->all();
         $pending = array_intersect_key($pending, array_flip($slots));
 
         $meta = collect((array) data_get($final, 'meta', []))->except([self::MARKERS, self::PENDING])->all();
         $final['meta'] = array_filter([...$meta, self::MARKERS => $kept, self::PENDING => $pending], fn (mixed $value): bool => $value !== []);
 
         return [...$values, ...array_intersect_key($final, array_flip([...$incomingKeys, 'meta']))];
-    }
-
-    /**
-     * @param  array<string, mixed>  $source
-     * @return list<string>
-     */
-    private static function slots(InboxMessage|InboxConversation $model, array $source): array
-    {
-        return $model instanceof InboxMessage
-            ? ['author_avatar_path', ...self::itemSlots($source, 'media'), 'meta.content.path', 'meta.content.thumbnail_path']
-            : ['participant_avatar_path', ...(blank($model->post_id) ? self::itemSlots($source, 'subject_media') : [])];
     }
 
     private static function ownPath(string $url): ?string
@@ -308,7 +307,7 @@ final class InboxMediaSlots
      * @param  array<string, mixed>  $source
      * @return list<string>
      */
-    private static function itemSlots(array $source, string $key): array
+    public static function itemSlots(array $source, string $key): array
     {
         return collect((array) data_get($source, $key, []))
             ->keys()

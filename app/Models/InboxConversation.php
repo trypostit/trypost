@@ -13,6 +13,8 @@ use App\Enums\SocialAccount\Platform;
 use App\Services\Inbox\Contracts\DirectMessageDriver;
 use App\Services\Inbox\InboxDrivers;
 use App\Services\Social\ContentSanitizer;
+use App\Support\Inbox\HoldsInboxMedia;
+use App\Support\Inbox\InboxMediaSlots;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
 use Closure;
@@ -26,7 +28,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Arr;
 
-class InboxConversation extends Model
+class InboxConversation extends Model implements HoldsInboxMedia
 {
     /** @use HasFactory<InboxConversationFactory> */
     use HasFactory, HasUuids;
@@ -303,5 +305,44 @@ class InboxConversation extends Model
             ->where('workspace_id', $workspace->id)
             ->whereIn('kind', $tab->kindValues())
             ->whereHas('socialAccount', fn (Builder $accounts) => $accounts->whereIn('platform', $platforms));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function inboxMediaSource(): array
+    {
+        return ['participant_avatar_path' => $this->participant_avatar_path, 'subject_media' => $this->subject_media ?? [], 'meta' => $this->meta ?? []];
+    }
+
+    /**
+     * A conversation linked to a post shows the post's own media, so its
+     * subject media is never copied.
+     *
+     * @param  array<string, mixed>  $source
+     * @return list<string>
+     */
+    public function inboxMediaSlots(array $source): array
+    {
+        if (filled($this->post_id)) {
+            return ['participant_avatar_path'];
+        }
+
+        return ['participant_avatar_path', ...InboxMediaSlots::itemSlots($source, 'subject_media')];
+    }
+
+    public function inboxMediaOwnerColumn(): string
+    {
+        return 'inbox_conversation_id';
+    }
+
+    public function inboxConversationKey(): string
+    {
+        return $this->id;
+    }
+
+    public function inboxWorkspaceId(): ?string
+    {
+        return $this->workspace_id;
     }
 }

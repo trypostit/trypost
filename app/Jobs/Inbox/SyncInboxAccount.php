@@ -10,7 +10,6 @@ use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryError;
 use App\Enums\Inbox\SyncError;
 use App\Enums\SocialAccount\Platform;
-use App\Enums\SocialAccount\Status;
 use App\Events\InboxUpdated;
 use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Exceptions\Inbox\DirectMessagesUnavailableException;
@@ -41,6 +40,12 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
 {
     use Dispatchable, InteractsWithQueue, Queueable;
 
+    private const int DEFAULT_POLL_MINUTES = 15;
+
+    private const int MAX_BACKOFF_MINUTES = 60;
+
+    private const array GRAPH_PLATFORMS = [Platform::Facebook, Platform::Instagram, Platform::InstagramFacebook, Platform::Threads];
+
     public int $uniqueFor = 900;
 
     public int $tries = 1;
@@ -61,13 +66,13 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
     {
         $account = SocialAccount::query()->with('workspace.account.subscriptions')->find($this->socialAccountId);
 
-        if (! $account?->workspace?->account?->canUseInbox()) {
+        if (blank($account) || ! $account->syncsInbox()) {
             return;
         }
 
         $driver = app(InboxDrivers::class)->for($account->platform);
 
-        if (! $driver || ! in_array($this->kind, app(InboxDrivers::class)->kindsFor($account), true) || $account->status !== Status::Connected || ! $account->platform->inboxEnabled() || ! $account->hasInboxAccess()) {
+        if (! collect(app(InboxDrivers::class)->kindsFor($account))->containsStrict($this->kind)) {
             return;
         }
 
@@ -79,7 +84,7 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
             return;
         }
 
-        app(PollBudget::class);
+        app()->instance(PollBudget::class, PollBudget::start());
         $this->countHostRequests($account);
 
         try {
@@ -261,11 +266,13 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
         }
 
         $platform = $account->platform->value;
-        $minutes = (int) config("trypost.inbox.poll_minutes.{$platform}", 15);
+        $minutes = (int) config("trypost.inbox.poll_minutes.{$platform}", self::DEFAULT_POLL_MINUTES);
 
-        return $kind === ConversationKind::DirectMessage
-            ? (int) config("trypost.inbox.poll_minutes.direct_message.{$platform}", $minutes)
-            : $minutes;
+        if ($kind !== ConversationKind::DirectMessage) {
+            return $minutes;
+        }
+
+        return (int) config("trypost.inbox.poll_minutes.direct_message.{$platform}", $minutes);
     }
 
     /**
@@ -334,30 +341,56 @@ class SyncInboxAccount implements ShouldBeUnique, ShouldQueue
      */
     private static function errorCategory(SocialAccount $account, Throwable $exception): ?SyncError
     {
-        if (! in_array($account->platform, [Platform::Facebook, Platform::Instagram, Platform::InstagramFacebook, Platform::Threads], true)) {
+        if (! collect(self::GRAPH_PLATFORMS)->containsStrict($account->platform)) {
             return null;
         }
 
-        if ($exception instanceof AnalyticsCollectionException) {
-            return $exception->category === 'permission' ? SyncError::Permission : null;
+        if (! self::isGraphPermissionError($exception)) {
+            return null;
         }
 
-        $body = $exception instanceof SocialPublishException ? json_decode((string) $exception->rawResponse, true) : null;
+        return SyncError::Permission;
+    }
 
-        return GraphError::isPermissionDenied(is_array($body) ? $body : null) ? SyncError::Permission : null;
+    private static function isGraphPermissionError(Throwable $exception): bool
+    {
+        if ($exception instanceof AnalyticsCollectionException) {
+            return $exception->category === 'permission';
+        }
+
+        if (! $exception instanceof SocialPublishException) {
+            return false;
+        }
+
+        $body = json_decode((string) $exception->rawResponse, true);
+
+        return GraphError::isPermissionDenied(is_array($body) ? $body : null);
     }
 
     private function recordFailure(InboxSyncState $state, Throwable $exception, ?SyncError $category = null, bool $unfunded = false): void
     {
         $failures = $state->consecutive_failures + 1;
-        $backoff = now()->addMinutes(min(60, 2 ** $failures));
-        $retryAt = $exception instanceof SocialPublishException ? $exception->retryAt : null;
-
         $state->forceFill([
             'consecutive_failures' => $failures,
             'last_error' => self::failureError($exception, $unfunded),
             'error_category' => $category,
-            'next_sync_at' => $retryAt && $retryAt->greaterThan($backoff) ? $retryAt : $backoff,
+            'next_sync_at' => self::retryAt($exception, $failures),
         ])->save();
+    }
+
+    /**
+     * Doubles the wait with each failure in a row, up to an hour, unless the
+     * network asked for a later retry.
+     */
+    private static function retryAt(Throwable $exception, int $failures): CarbonInterface
+    {
+        $backoff = now()->addMinutes(min(self::MAX_BACKOFF_MINUTES, 2 ** $failures));
+        $networkRetryAt = $exception instanceof SocialPublishException ? $exception->retryAt : null;
+
+        if (blank($networkRetryAt) || ! $networkRetryAt->greaterThan($backoff)) {
+            return $backoff;
+        }
+
+        return $networkRetryAt;
     }
 }

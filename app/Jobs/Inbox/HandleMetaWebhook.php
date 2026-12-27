@@ -306,9 +306,7 @@ class HandleMetaWebhook implements ShouldQueue
         $query = SocialAccount::query()->connected()->with('workspace.account.subscriptions');
         $identity($query);
 
-        return $query->get()->filter(fn (SocialAccount $account): bool => $account->platform->inboxEnabled()
-            && $account->hasInboxAccess()
-            && (bool) $account->workspace?->account?->canUseInbox())->values();
+        return $query->get()->filter(fn (SocialAccount $account): bool => $account->syncsInbox())->values();
     }
 
     /**

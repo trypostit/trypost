@@ -8,6 +8,7 @@ use App\Actions\Inbox\StoreInboxMedia;
 use App\Jobs\Media\ImportRemoteMedia;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
+use App\Support\Inbox\HoldsInboxMedia;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
@@ -72,10 +73,11 @@ class StoreInboxMediaJob implements ShouldBeUnique, ShouldQueue
         }, report: false);
     }
 
-    private function model(): InboxMessage|InboxConversation|null
+    private function model(): ?HoldsInboxMedia
     {
-        return $this->target === self::CONVERSATION
-            ? InboxConversation::query()->find($this->id)
-            : InboxMessage::query()->find($this->id);
+        return match ($this->target) {
+            self::CONVERSATION => InboxConversation::query()->find($this->id),
+            self::MESSAGE => InboxMessage::query()->find($this->id),
+        };
     }
 }

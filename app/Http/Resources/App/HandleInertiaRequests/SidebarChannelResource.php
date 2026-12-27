@@ -10,7 +10,6 @@ use App\Models\SocialAccount;
 use App\Models\Workspace;
 use App\Support\Timezone;
 use Illuminate\Database\Eloquent\Builder;
-use Laravel\Pennant\Feature;
 
 class SidebarChannelResource
 {
@@ -37,7 +36,7 @@ class SidebarChannelResource
                 'status' => $account->status?->value,
                 'timezone' => Timezone::normalize($account->timezone),
                 'scheduled_posts_count' => (int) $account->scheduled_posts_count,
-                'has_inbox' => $account->platform->inboxEnabled() && Feature::active(Inbox::class),
+                'has_inbox' => $account->platform->inboxEnabled() && Inbox::isOn(),
             ])
             ->values()
             ->all();

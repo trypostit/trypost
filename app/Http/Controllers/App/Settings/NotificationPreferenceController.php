@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\App\Settings;
 
-use App\Enums\SocialAccount\Platform;
 use App\Features\Inbox;
 use App\Http\Controllers\App\Controller;
 use App\Http\Requests\App\Settings\UpdateNotificationPreferencesRequest;
@@ -13,7 +12,6 @@ use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
 use Inertia\Inertia;
 use Inertia\Response;
-use Laravel\Pennant\Feature;
 
 class NotificationPreferenceController extends Controller
 {
@@ -49,10 +47,6 @@ class NotificationPreferenceController extends Controller
 
     private function showsInboxActivity(): bool
     {
-        if (! Platform::inboxModuleEnabled()) {
-            return false;
-        }
-
-        return Feature::active(Inbox::class);
+        return Inbox::isOn();
     }
 }

@@ -9,6 +9,8 @@ use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
 use App\Enums\Inbox\ReviewReplyState;
 use App\Enums\Post\Origin;
+use App\Support\Inbox\HoldsInboxMedia;
+use App\Support\Inbox\InboxMediaSlots;
 use Carbon\CarbonInterface;
 use Database\Factories\InboxMessageFactory;
 use Illuminate\Database\Eloquent\Builder;
@@ -19,7 +21,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 
-class InboxMessage extends Model
+class InboxMessage extends Model implements HoldsInboxMedia
 {
     /** @use HasFactory<InboxMessageFactory> */
     use HasFactory, HasUuids;
@@ -221,5 +223,37 @@ class InboxMessage extends Model
         }
 
         return $query;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    public function inboxMediaSource(): array
+    {
+        return ['author_avatar_path' => $this->author_avatar_path, 'media' => $this->media ?? [], 'meta' => $this->meta ?? []];
+    }
+
+    /**
+     * @param  array<string, mixed>  $source
+     * @return list<string>
+     */
+    public function inboxMediaSlots(array $source): array
+    {
+        return ['author_avatar_path', ...InboxMediaSlots::itemSlots($source, 'media'), 'meta.content.path', 'meta.content.thumbnail_path'];
+    }
+
+    public function inboxMediaOwnerColumn(): string
+    {
+        return 'inbox_message_id';
+    }
+
+    public function inboxConversationKey(): string
+    {
+        return $this->inbox_conversation_id;
+    }
+
+    public function inboxWorkspaceId(): ?string
+    {
+        return InboxConversation::query()->whereKey($this->inbox_conversation_id)->value('workspace_id');
     }
 }

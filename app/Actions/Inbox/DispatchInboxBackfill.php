@@ -25,10 +25,7 @@ class DispatchInboxBackfill
 
             $channel = SocialAccount::query()->connected()->find($socialAccount->id);
 
-            if (! $channel
-                || ! $channel->platform->inboxEnabled()
-                || ! $channel->hasInboxAccess()
-                || ! $channel->workspace->account->canUseInbox()) {
+            if (blank($channel) || ! $channel->syncsInbox()) {
                 return;
             }
 

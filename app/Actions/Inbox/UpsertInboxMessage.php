@@ -13,6 +13,7 @@ use App\Models\AnalyticsPublication;
 use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
+use App\Support\Inbox\HoldsInboxMedia;
 use App\Support\Inbox\InboxMediaSlots;
 use Carbon\CarbonInterface;
 use Closure;
@@ -182,7 +183,7 @@ class UpsertInboxMessage
      * @param  list<string>  $keys
      * @return array<string, mixed>
      */
-    private static function withoutEquivalentJson(InboxMessage|InboxConversation $model, array $values, array $keys): array
+    private static function withoutEquivalentJson(HoldsInboxMedia $model, array $values, array $keys): array
     {
         foreach ($keys as $key) {
             if (array_key_exists($key, $values) && self::sameJson($model->getAttribute($key), data_get($values, $key))) {

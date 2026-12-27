@@ -38,7 +38,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Inertia\Inertia;
 use Inertia\Middleware;
-use Laravel\Pennant\Feature;
 
 class HandleInertiaRequests extends Middleware
 {
@@ -206,11 +205,7 @@ class HandleInertiaRequests extends Middleware
             return false;
         }
 
-        if (! SocialPlatform::inboxModuleEnabled()) {
-            return false;
-        }
-
-        return Feature::active(Inbox::class);
+        return Inbox::isOn();
     }
 
     /**
