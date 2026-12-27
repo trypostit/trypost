@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Dto\Inbox;
 
+use Carbon\CarbonImmutable;
+
 /**
  * A Bluesky comment or mention poll reads two feeds dated by different
  * clocks: notifications by the time the AppView indexed them, the channel's
@@ -14,29 +16,34 @@ namespace App\Dto\Inbox;
 final readonly class BlueskyFeedCursor
 {
     public function __construct(
-        public ResumableCursor $notifications,
-        public ResumableCursor $records,
+        public BlueskyNotificationsCursor $notifications,
+        public BlueskyRecordsCursor $records,
     ) {}
 
-    public static function from(?string $cursor): self
+    public static function from(?string $stored, CarbonImmutable $since): self
     {
-        $place = (array) json_decode((string) $cursor, true);
+        $place = (array) json_decode((string) $stored, true);
 
         return new self(
-            ResumableCursor::from(data_get($place, 'notifications')),
-            ResumableCursor::from(data_get($place, 'records')),
+            BlueskyNotificationsCursor::from(data_get($place, 'notifications'), $since),
+            BlueskyRecordsCursor::from(data_get($place, 'records'), $since),
         );
     }
 
-    public function next(BlueskyFeedRead $notifications, BlueskyFeedRead $records): ?string
+    public function isResuming(): bool
     {
-        $notificationsPlace = $notifications->next();
-        $recordsPlace = $records->next();
-
-        if (blank($notificationsPlace) && blank($recordsPlace)) {
-            return null;
+        if ($this->notifications->isResuming()) {
+            return true;
         }
 
-        return (string) json_encode(['notifications' => $notificationsPlace, 'records' => $recordsPlace]);
+        return $this->records->isResuming();
+    }
+
+    public function toString(): string
+    {
+        return (string) json_encode([
+            'notifications' => $this->notifications->toString(),
+            'records' => $this->records->toString(),
+        ]);
     }
 }

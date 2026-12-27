@@ -9,7 +9,7 @@ use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\InboxWebhookEvents;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
-use App\Dto\Inbox\ResumableCursor;
+use App\Dto\Inbox\InstagramTagsCursor;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -135,8 +135,8 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
      */
     private function pollTags(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
-        $place = ResumableCursor::from($cursor);
-        $stopAt = $place->stopAt($since);
+        $place = InstagramTagsCursor::from($cursor, $since);
+        $stopAt = $place->watermark;
         $messages = [];
         $newest = $place->newest;
         $after = $place->after;
@@ -171,7 +171,9 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
             }
         }
 
-        return new InboxSyncRead($messages, $place->next($after, $newest), isPartial: filled($after));
+        $next = $place->endedAt($after, $newest);
+
+        return new InboxSyncRead($messages, $next->toString(), isPartial: $next->isResuming());
     }
 
     /**

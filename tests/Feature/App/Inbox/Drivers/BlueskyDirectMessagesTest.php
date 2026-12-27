@@ -124,7 +124,7 @@ test('a poll stopped at its page budget resumes from the convo cursor', function
 
     $first = $this->driver->poll($this->account, ConversationKind::DirectMessage, inboxWatermark(inboxDay(-1)), inboxDay(-30));
 
-    expect(json_decode($first->cursor, true))->toEqual(['watermark' => inboxDay(-1)->toIso8601String(), 'after' => 'c9', 'newest' => null]);
+    expect(json_decode($first->cursor, true))->toEqual(['watermark' => inboxDay(-1)->toIso8601String(), 'after' => 'c9', 'newest' => inboxDay(-1)->toIso8601String()]);
 
     $second = $this->driver->poll($this->account, ConversationKind::DirectMessage, $first->cursor, inboxDay(-30));
 

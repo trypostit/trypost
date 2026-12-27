@@ -9,9 +9,9 @@ use App\Dto\Inbox\InboxWebhookEvents;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\MessageLimit;
+use App\Dto\Inbox\MetaDirectMessagesCursor;
 use App\Dto\Inbox\MetaMessageParts;
 use App\Dto\Inbox\MetaMessagingEndpoint;
-use App\Dto\Inbox\ResumableCursor;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -75,8 +75,8 @@ class MetaDirectMessages
     {
         $this->platform = $account->platform;
         $endpoint = MetaMessagingEndpoint::for($account);
-        $place = ResumableCursor::from($cursor);
-        $stopAt = $place->stopAt($since);
+        $place = MetaDirectMessagesCursor::from($cursor, $since);
+        $stopAt = $place->watermark;
         $budget = app(InboxSyncBudget::class);
         $messages = [];
         $newest = $place->newest;
@@ -104,7 +104,7 @@ class MetaDirectMessages
                 }
 
                 if ($hasRead && $budget->isExhausted()) {
-                    return new InboxSyncRead($messages, $place->next($after, $newest, $done, $seen), isPartial: true);
+                    return new InboxSyncRead($messages, MetaDirectMessagesCursor::resumeAt($place->watermark, $after, $newest, $done, $seen)->toString(), isPartial: true);
                 }
 
                 $read = $this->conversationMessages($account, $endpoint, $conversationId, $readUpTo ?? $stopAt, $done, $hasRead);
@@ -112,7 +112,7 @@ class MetaDirectMessages
                 $hasRead = true;
 
                 if (! $read['complete']) {
-                    return new InboxSyncRead($messages, $place->next($after, $newest, [...$done, ...$read['read']], $seen), isPartial: true);
+                    return new InboxSyncRead($messages, MetaDirectMessagesCursor::resumeAt($place->watermark, $after, $newest, [...$done, ...$read['read']], $seen)->toString(), isPartial: true);
                 }
 
                 $done = collect($done)->diff($read['read'])->values()->all();
@@ -129,7 +129,11 @@ class MetaDirectMessages
             }
         }
 
-        return new InboxSyncRead($messages, $place->next($after, $newest), isPartial: filled($after));
+        if (filled($after)) {
+            return new InboxSyncRead($messages, MetaDirectMessagesCursor::resumeAt($place->watermark, $after, $newest, [], [])->toString(), isPartial: true);
+        }
+
+        return new InboxSyncRead($messages, MetaDirectMessagesCursor::caughtUp($newest)->toString());
     }
 
     /**

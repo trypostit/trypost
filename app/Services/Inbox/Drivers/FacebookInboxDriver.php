@@ -5,11 +5,11 @@ declare(strict_types=1);
 namespace App\Services\Inbox\Drivers;
 
 use App\Dto\Analytics\DiscoveredPublication;
+use App\Dto\Inbox\FacebookTaggedPostsCursor;
 use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\InboxWebhookEvents;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
-use App\Dto\Inbox\ResumableCursor;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -362,8 +362,8 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
     private function pollMentions(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
         $graph = config('trypost.platforms.facebook.graph_api');
-        $place = ResumableCursor::from($cursor);
-        $stopAt = $place->stopAt($since);
+        $place = FacebookTaggedPostsCursor::from($cursor, $since);
+        $stopAt = $place->watermark;
         $messages = [];
         $newest = $place->newest;
         $after = $place->after;
@@ -394,7 +394,9 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
             }
         }
 
-        return new InboxSyncRead($messages, $place->next($after, $newest), isPartial: filled($after));
+        $next = $place->endedAt($after, $newest);
+
+        return new InboxSyncRead($messages, $next->toString(), isPartial: $next->isResuming());
     }
 
     /**

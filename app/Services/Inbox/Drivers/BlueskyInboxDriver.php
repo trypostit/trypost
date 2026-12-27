@@ -4,13 +4,16 @@ declare(strict_types=1);
 
 namespace App\Services\Inbox\Drivers;
 
+use App\Dto\Inbox\BlueskyConvosCursor;
 use App\Dto\Inbox\BlueskyFeedCursor;
-use App\Dto\Inbox\BlueskyFeedRead;
+use App\Dto\Inbox\BlueskyNotificationsCursor;
+use App\Dto\Inbox\BlueskyNotificationsRead;
+use App\Dto\Inbox\BlueskyRecordsCursor;
+use App\Dto\Inbox\BlueskyRecordsRead;
 use App\Dto\Inbox\InboxSyncRead;
 use App\Dto\Inbox\IncomingMessage;
 use App\Dto\Inbox\IncomingSubject;
 use App\Dto\Inbox\MessageLimit;
-use App\Dto\Inbox\ResumableCursor;
 use App\Dto\Inbox\SentMessage;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\MessageDirection;
@@ -74,10 +77,10 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
 
         $this->refreshSession($account);
 
-        $feeds = BlueskyFeedCursor::from($cursor);
+        $feeds = BlueskyFeedCursor::from($cursor, $since);
         $service = $account->bluesky_service;
-        $notifications = $this->notifications($account, $service, $feeds->notifications, $since, ['reply', 'mention']);
-        $records = $this->ownPosts($account, $service, $feeds->records, $since);
+        $notifications = $this->notifications($account, $service, $feeds->notifications, ['reply', 'mention']);
+        $records = $this->ownPosts($account, $service, $feeds->records);
         $ownReplies = $records->items
             ->filter(fn (array $record): bool => $this->isOnOwnThread($account, (string) data_get($record, 'value.reply.root.uri'))
                 && ! $this->isOnOwnThread($account, (string) data_get($record, 'value.reply.parent.uri')))
@@ -99,7 +102,9 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             ->values()
             ->all();
 
-        return new InboxSyncRead($messages, $feeds->next($notifications, $records), isPartial: $notifications->stoppedEarly() || $records->stoppedEarly());
+        $next = new BlueskyFeedCursor($notifications->cursor, $records->cursor);
+
+        return new InboxSyncRead($messages, $next->toString(), isPartial: $next->isResuming());
     }
 
     /**
@@ -108,9 +113,9 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
      *
      * @param  list<string>  $reasons
      */
-    private function notifications(SocialAccount $account, string $service, ResumableCursor $place, CarbonImmutable $since, array $reasons): BlueskyFeedRead
+    private function notifications(SocialAccount $account, string $service, BlueskyNotificationsCursor $place, array $reasons): BlueskyNotificationsRead
     {
-        $stopAt = $place->stopAt($since);
+        $stopAt = $place->watermark;
         $items = collect();
         $newest = $place->newest;
         $page = $place->after;
@@ -138,7 +143,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             }
         }
 
-        return new BlueskyFeedRead($place, $items, $newest, $page);
+        return new BlueskyNotificationsRead($items, $place->endedAt($page, $newest));
     }
 
     /**
@@ -146,9 +151,9 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
      * first, resuming the page an earlier poll stopped at. A post dated in
      * the future never moves the watermark.
      */
-    private function ownPosts(SocialAccount $account, string $service, ResumableCursor $place, CarbonImmutable $since): BlueskyFeedRead
+    private function ownPosts(SocialAccount $account, string $service, BlueskyRecordsCursor $place): BlueskyRecordsRead
     {
-        $stopAt = $place->stopAt($since);
+        $stopAt = $place->watermark;
         $records = collect();
         $newest = $place->newest;
         $page = $place->after;
@@ -181,7 +186,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             }
         }
 
-        return new BlueskyFeedRead($place, $records, $newest, $page);
+        return new BlueskyRecordsRead($records, $place->endedAt($page, $newest));
     }
 
     /**
@@ -196,10 +201,10 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
     {
         $this->refreshSession($account);
 
-        $feeds = BlueskyFeedCursor::from($cursor);
+        $feeds = BlueskyFeedCursor::from($cursor, $since);
         $service = $account->bluesky_service;
-        $notifications = $this->notifications($account, $service, $feeds->notifications, $since, ['mention', 'reply']);
-        $ownPosts = $this->ownPosts($account, $service, $feeds->records, $since);
+        $notifications = $this->notifications($account, $service, $feeds->notifications, ['mention', 'reply']);
+        $ownPosts = $this->ownPosts($account, $service, $feeds->records);
         $records = $ownPosts->items;
 
         $mentions = $notifications->items
@@ -226,7 +231,9 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             ->values()
             ->all();
 
-        return new InboxSyncRead($messages, $feeds->next($notifications, $ownPosts), isPartial: $notifications->stoppedEarly() || $ownPosts->stoppedEarly());
+        $next = new BlueskyFeedCursor($notifications->cursor, $ownPosts->cursor);
+
+        return new InboxSyncRead($messages, $next->toString(), isPartial: $next->isResuming());
     }
 
     private function isOnOwnThread(SocialAccount $account, string $uri): bool
@@ -456,8 +463,8 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
     private function pollDirectMessages(SocialAccount $account, ?string $cursor, CarbonImmutable $since): InboxSyncRead
     {
         $service = $this->chatService($account);
-        $place = ResumableCursor::from($cursor);
-        $stopAt = $place->stopAt($since);
+        $place = BlueskyConvosCursor::from($cursor, $since);
+        $stopAt = $place->watermark;
         $messages = [];
         $newest = $place->newest;
         $page = $place->after;
@@ -487,7 +494,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
             }
         }
 
-        return new InboxSyncRead($messages, $place->next($page, $newest));
+        return new InboxSyncRead($messages, $place->endedAt($page, $newest)->toString());
     }
 
     /**
