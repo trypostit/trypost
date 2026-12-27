@@ -34,11 +34,7 @@ class ParkInboxMessages
                 'observed_at' => $observedAt,
             ];
 
-            $pending = InboxPendingMessage::query()->createOrFirst($identity, $values);
-
-            if (! $pending->wasRecentlyCreated && ($pending->observed_at === null || $pending->observed_at->lte($observedAt))) {
-                $pending->fill($values)->save();
-            }
+            self::park($identity, $values, $observedAt);
 
             $posts[$postId] = true;
         }
@@ -46,5 +42,30 @@ class ParkInboxMessages
         foreach (array_keys($posts) as $postId) {
             ImportInboxPost::dispatch($account->id, (string) $postId);
         }
+    }
+
+    /**
+     * ImportInboxPost may store and delete the row between reading it here
+     * and updating it, so an update that finds no row parks the newer
+     * delivery again.
+     *
+     * @param  array<string, mixed>  $identity
+     * @param  array<string, mixed>  $values
+     */
+    private static function park(array $identity, array $values, CarbonImmutable $observedAt): void
+    {
+        $pending = InboxPendingMessage::query()->createOrFirst($identity, $values);
+
+        if ($pending->wasRecentlyCreated || ($pending->observed_at !== null && $pending->observed_at->gt($observedAt))) {
+            return;
+        }
+
+        $changes = $pending->fill($values)->getDirty();
+
+        if (blank($changes) || InboxPendingMessage::query()->whereKey($pending->getKey())->update($changes) > 0) {
+            return;
+        }
+
+        InboxPendingMessage::query()->createOrFirst($identity, $values);
     }
 }

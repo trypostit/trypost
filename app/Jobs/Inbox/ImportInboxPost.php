@@ -19,6 +19,7 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Bus\Dispatchable;
 use Illuminate\Queue\InteractsWithQueue;
+use Throwable;
 
 /**
  * Imports the post waiting comments are under, then stores them under it.
@@ -69,21 +70,19 @@ class ImportInboxPost implements ShouldBeUnique, ShouldQueue
         try {
             ImportInboxConversationPost::execute($account, self::subjectOf($pending));
         } catch (InboxPostUnavailableException $exception) {
-            if ($exception->dismissed || $this->attempts() >= self::MAX_ATTEMPTS) {
-                $this->giveUp($pending, $exception);
+            $this->retryOrGiveUp($pending, $exception, $exception->dismissed);
 
-                return;
-            }
-
-            $this->release(self::BACKOFF[min($this->attempts(), count(self::BACKOFF)) - 1]);
+            return;
+        } catch (Throwable $exception) {
+            $this->retryOrGiveUp($pending, $exception, false);
 
             return;
         }
 
         for ($round = 0; $round < self::MAX_ROUNDS && $pending->isNotEmpty(); $round++) {
-            InboxPendingMessage::query()->whereKey($pending->modelKeys())->delete();
             UpsertInboxMessages::execute($account, $pending->map(fn (InboxPendingMessage $row): IncomingMessage => $row->message())->values()->all());
-            $pending = $this->pending()->whereNotIn('id', $pending->modelKeys())->values();
+            $pending->each(fn (InboxPendingMessage $row) => InboxPendingMessage::query()->whereKey($row->getKey())->where('observed_at', $row->observed_at)->delete());
+            $pending = $this->pending();
         }
     }
 
@@ -113,11 +112,23 @@ class ImportInboxPost implements ShouldBeUnique, ShouldQueue
     }
 
     /** @param Collection<int, InboxPendingMessage> $pending */
-    private function giveUp(Collection $pending, InboxPostUnavailableException $exception): void
+    private function retryOrGiveUp(Collection $pending, Throwable $exception, bool $dismissed): void
+    {
+        if ($dismissed || $this->attempts() >= self::MAX_ATTEMPTS) {
+            $this->giveUp($pending, $exception, $dismissed);
+
+            return;
+        }
+
+        $this->release(self::BACKOFF[min($this->attempts(), count(self::BACKOFF)) - 1]);
+    }
+
+    /** @param Collection<int, InboxPendingMessage> $pending */
+    private function giveUp(Collection $pending, Throwable $exception, bool $dismissed): void
     {
         InboxPendingMessage::query()->forPost($this->socialAccountId, $this->platformPostId)->delete();
 
-        if (! $exception->dismissed) {
+        if (! $dismissed) {
             RedactedError::report(new InboxPostUnavailableException(
                 "Dropped {$pending->count()} inbox comments: their post {$this->platformPostId} could not be imported after {$this->attempts()} attempts. {$exception->getMessage()}",
                 previous: $exception,

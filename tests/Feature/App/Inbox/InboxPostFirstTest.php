@@ -171,6 +171,55 @@ test('after its last attempt a post that never came drops its waiting comments a
     Exceptions::assertReported(fn (InboxPostUnavailableException $exception): bool => str_contains($exception->getMessage(), 'Dropped 1 inbox comments'));
 });
 
+test('a comment stays waiting when storing it under its imported post fails', function () {
+    fakeInstagramMediaRead($this->ig);
+    InboxPendingMessage::factory()->create([
+        'social_account_id' => $this->account->id,
+        'platform_post_id' => '18000000000000001',
+        'platform_post_hash' => InboxConversation::hashOf('18000000000000001'),
+        'platform_message_hash' => InboxConversation::hashOf('c1'),
+        'payload' => postFirstComment('c1')->toArray(),
+    ]);
+    InboxMessage::creating(fn (): never => throw new RuntimeException('Storing failed.'));
+
+    expect(fn () => (new ImportInboxPost($this->account->id, '18000000000000001'))->handle())->toThrow(RuntimeException::class, 'Storing failed.');
+
+    expect(InboxPendingMessage::query()->count())->toBe(1)
+        ->and(InboxMessage::query()->count())->toBe(0);
+});
+
+test('a newer delivery of a waiting comment the import takes meanwhile still waits with the newer text', function () {
+    Queue::fake([ImportInboxPost::class, ImportExternalPostMedia::class]);
+    UpsertInboxMessages::execute($this->account, [postFirstComment('c1', observedAt: CarbonImmutable::now()->subMinute(), body: 'First')]);
+    InboxPendingMessage::retrieved(function (InboxPendingMessage $pending): void {
+        InboxPendingMessage::query()->whereKey($pending->getKey())->delete();
+    });
+
+    UpsertInboxMessages::execute($this->account, [postFirstComment('c1', observedAt: CarbonImmutable::now(), body: 'Edited')]);
+
+    expect(InboxPendingMessage::query()->sole()->message()->body)->toBe('Edited');
+});
+
+test('a post read that fails for any other reason is tried again with backoff, then dropped and reported', function () {
+    Exceptions::fake();
+    Http::fake(["{$this->ig}/18000000000000001*" => fn () => throw new RuntimeException('Read failed.')]);
+    InboxPendingMessage::factory()->create(['social_account_id' => $this->account->id, 'platform_post_id' => '18000000000000001', 'platform_post_hash' => InboxConversation::hashOf('18000000000000001')]);
+
+    $job = (new ImportInboxPost($this->account->id, '18000000000000001'))->withFakeQueueInteractions();
+    $job->handle();
+
+    $job->assertReleased(ImportInboxPost::BACKOFF[0]);
+    expect(InboxPendingMessage::query()->count())->toBe(1);
+
+    $last = (new ImportInboxPost($this->account->id, '18000000000000001'))->withFakeQueueInteractions();
+    $last->job->attempts = ImportInboxPost::MAX_ATTEMPTS;
+    $last->handle();
+
+    $last->assertNotReleased();
+    expect(InboxPendingMessage::query()->count())->toBe(0);
+    Exceptions::assertReported(fn (InboxPostUnavailableException $exception): bool => str_contains($exception->getMessage(), 'Dropped 1 inbox comments'));
+});
+
 test('a post the workspace removed from TryPost is not imported again and its comments stop waiting at once', function () {
     Exceptions::fake();
     Http::preventStrayRequests();
