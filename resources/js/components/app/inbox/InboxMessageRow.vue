@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button';
 import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
-import { isOutbound as isOutboundMessage } from '@/lib/app/inbox/threads';
+import { inboxAuthorName, isOutbound as isOutboundMessage } from '@/lib/app/inbox/threads';
 import { safeHref } from '@/lib/app/safeHref';
 import { blank, filled } from '@/lib/helpers';
 import { copyToClipboard } from '@/lib/utils';
@@ -86,19 +86,7 @@ const isAnonymousReviewer = computed((): boolean => {
     return blank(props.message.author.name) && blank(props.message.author.username);
 });
 
-const authorName = computed((): string => {
-    const author = props.message.author;
-
-    if (filled(author.name)) {
-        return author.name;
-    }
-
-    if (filled(author.username)) {
-        return author.username;
-    }
-
-    return getPlatformLabel(props.platform);
-});
+const authorName = computed(() => inboxAuthorName(props.message, props.platform));
 
 const networkLabel = computed(() => getPlatformLabel(props.platform));
 
@@ -245,7 +233,7 @@ const deleteReply = (): void => {
         <div class="min-w-0 flex-1" :class="{ 'pb-4': connected }">
             <div class="flex min-h-7 min-w-0 items-center gap-1.5 max-md:flex-wrap">
                 <span
-                    class="truncate text-sm leading-[21px] font-semibold text-foreground max-md:text-base max-md:leading-6"
+                    class="truncate text-sm font-emphasis text-foreground max-md:text-base max-md:leading-6"
                     data-testid="inbox-message-author"
                     >{{ displayedAuthor($t) }}</span
                 >
@@ -254,7 +242,7 @@ const deleteReply = (): void => {
                     :label="date.formatDateTime(message.platform_created_at)"
                 >
                     <time
-                        class="shrink-0 text-xs leading-[18px] text-muted-foreground"
+                        class="shrink-0 text-xs leading-4.5 text-muted-foreground"
                         :datetime="message.platform_created_at"
                         tabindex="0"
                         data-testid="inbox-message-time"
@@ -263,7 +251,7 @@ const deleteReply = (): void => {
                 </InboxTooltip>
                 <span
                     v-if="isOutbound"
-                    class="shrink-0 text-xs leading-[18px] text-muted-foreground"
+                    class="shrink-0 text-xs leading-4.5 text-muted-foreground"
                     data-testid="inbox-message-origin"
                     :data-origin="message.origin"
                     >· {{ $t('inbox.comment.sent_via', { via: sentVia }) }}</span
@@ -338,7 +326,7 @@ const deleteReply = (): void => {
                 </span>
             </div>
 
-            <div v-if="rating" class="mt-1 flex h-[14px] items-center">
+            <div v-if="rating" class="mt-1 flex h-3.5 items-center">
                 <InboxReviewStars :rating="rating" />
             </div>
 
@@ -346,7 +334,7 @@ const deleteReply = (): void => {
                 v-if="message.body"
                 ref="bodyEl"
                 data-testid="inbox-message-body"
-                class="text-sm leading-[21px] wrap-anywhere whitespace-pre-line text-foreground max-md:text-base max-md:leading-6"
+                class="text-sm wrap-anywhere whitespace-pre-line text-foreground max-md:text-base max-md:leading-6"
                 :class="bodyClass"
             >
                 <InboxLinkedText :text="message.body" />
@@ -363,7 +351,7 @@ const deleteReply = (): void => {
 
             <p
                 v-if="rejectionReason"
-                class="mt-2 text-xs leading-[18px] text-destructive-text"
+                class="mt-2 text-xs leading-4.5 text-destructive-text"
                 data-testid="inbox-review-rejected-reason"
             >
                 {{ rejectionReason }}
@@ -371,7 +359,7 @@ const deleteReply = (): void => {
 
             <div
                 v-if="isFailed"
-                class="mt-2 flex flex-wrap items-center gap-2 text-xs leading-[18px] text-destructive-text"
+                class="mt-2 flex flex-wrap items-center gap-2 text-xs leading-4.5 text-destructive-text"
                 data-testid="inbox-message-failed"
             >
                 <span data-testid="inbox-message-failed-reason">{{ failedReason($t) }}</span>

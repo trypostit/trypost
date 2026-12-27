@@ -127,7 +127,23 @@ const openDetails = (): void => {
     }
 };
 
-const openNestedDetails = (event: MouseEvent): void => {
+const nestedRole = computed((): string | undefined => {
+    if (post.value) {
+        return 'button';
+    }
+
+    return undefined;
+});
+
+const nestedTabindex = computed((): number | undefined => {
+    if (post.value) {
+        return 0;
+    }
+
+    return undefined;
+});
+
+const openNestedDetails = (event: Event): void => {
     if (post.value) {
         event.stopPropagation();
         detailsOpen.value = true;
@@ -150,7 +166,7 @@ const setLoadingDetails = (isLoading: boolean): void => {
 <template>
     <div
         v-if="isReview"
-        class="flex min-w-0 items-center gap-2 rounded-lg bg-muted p-2 leading-[18px]"
+        class="flex min-w-0 items-center gap-2 rounded-lg bg-muted p-2 leading-4.5"
         data-testid="inbox-subject-review"
     >
         <PlatformLogo
@@ -160,12 +176,12 @@ const setLoadingDetails = (isLoading: boolean): void => {
             class="rounded-md"
         />
         <span
-            class="truncate text-xs leading-[18px] font-medium text-muted-foreground"
+            class="truncate text-xs leading-4.5 font-medium text-muted-foreground"
             >{{ channelName }}</span
         >
         <span
             v-if="conversation.subject.published_at"
-            class="shrink-0 text-xs leading-[18px] font-medium text-muted-foreground"
+            class="shrink-0 text-xs leading-4.5 font-medium text-muted-foreground"
             >{{ date.formatMonthDayTime(conversation.subject.published_at) }}</span
         >
         <InboxTooltip
@@ -176,7 +192,7 @@ const setLoadingDetails = (isLoading: boolean): void => {
                 :href="subjectUrl"
                 target="_blank"
                 rel="noopener noreferrer"
-                class="ms-auto inline-flex size-[18px] shrink-0 items-center justify-center rounded-md text-muted-foreground transition-control hover:bg-accent hover:text-foreground"
+                class="ms-auto inline-flex size-4.5 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-control hover:bg-accent hover:text-foreground"
                 :aria-label="$t('inbox.conversation.open_post', { network: networkLabel })"
                 data-testid="inbox-subject-link"
                 @click.stop
@@ -187,14 +203,18 @@ const setLoadingDetails = (isLoading: boolean): void => {
     </div>
     <div
         v-else-if="nested"
-        class="flex min-w-0 gap-3 rounded-lg bg-muted p-3"
+        class="flex min-w-0 gap-3 rounded-lg bg-muted p-3 outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring"
         :class="{ 'cursor-pointer': post }"
+        :role="nestedRole"
+        :tabindex="nestedTabindex"
         :data-linked="linkedAttribute"
         data-testid="inbox-subject-card"
         @click="openNestedDetails"
+        @keydown.enter.self.prevent="openNestedDetails"
+        @keydown.space.self.prevent="openNestedDetails"
     >
         <div class="min-w-0 flex-1">
-            <div class="flex min-h-[18px] min-w-0 items-center gap-2">
+            <div class="flex min-h-4.5 min-w-0 items-center gap-2">
                 <PlatformLogo
                     v-if="platform"
                     :platform="platform"
@@ -202,12 +222,12 @@ const setLoadingDetails = (isLoading: boolean): void => {
                     class="rounded-md"
                 />
                 <span
-                    class="truncate text-xs leading-[18px] font-medium text-muted-foreground"
+                    class="truncate text-xs leading-4.5 font-medium text-muted-foreground"
                     >{{ conversation.channel.username }}</span
                 >
                 <span
                     v-if="conversation.subject.published_at"
-                    class="shrink-0 text-xs leading-[18px] text-muted-foreground"
+                    class="shrink-0 text-xs leading-4.5 text-muted-foreground"
                     >{{ date.formatMonthDayTime(conversation.subject.published_at) }}</span
                 >
                 <InboxTooltip
@@ -271,7 +291,7 @@ const setLoadingDetails = (isLoading: boolean): void => {
                     />
                     <div class="flex min-w-0 flex-col">
                         <span
-                            class="truncate text-sm font-semibold text-foreground"
+                            class="truncate text-sm font-emphasis text-foreground"
                             data-testid="inbox-subject-channel"
                             >{{ channelName }}</span
                         >
@@ -284,7 +304,7 @@ const setLoadingDetails = (isLoading: boolean): void => {
                     </div>
                 </div>
                 <p
-                    class="mt-3 line-clamp-3 text-sm leading-[21px] wrap-anywhere whitespace-pre-line text-foreground max-md:text-base max-md:leading-6"
+                    class="mt-3 line-clamp-3 text-sm wrap-anywhere whitespace-pre-line text-foreground max-md:text-base max-md:leading-6"
                     data-testid="inbox-subject-text"
                 >
                     {{ conversation.subject.text }}
@@ -320,7 +340,7 @@ const setLoadingDetails = (isLoading: boolean): void => {
                 </template>
                 <span
                     v-if="hasHiddenVisuals"
-                    class="absolute end-1 bottom-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-foreground/60 px-1 text-[11px] font-medium text-background"
+                    class="absolute end-1 bottom-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-black/60 px-1 text-xs font-medium text-white"
                     >+{{ hiddenVisuals }}</span
                 >
             </button>

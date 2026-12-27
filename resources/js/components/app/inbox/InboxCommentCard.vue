@@ -30,7 +30,7 @@ import { useInboxReplies } from '@/composables/app/inbox/useInboxReplies';
 import { useInboxResolutions } from '@/composables/app/inbox/useInboxResolutions';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { inboxChannelName } from '@/lib/app/inbox/channels';
-import { isInbound, isOutbound, type InboxThread } from '@/lib/app/inbox/threads';
+import { inboxAuthorName, isInbound, isOutbound, type InboxThread } from '@/lib/app/inbox/threads';
 import { safeHref } from '@/lib/app/safeHref';
 import { filled } from '@/lib/helpers';
 import { copyToClipboard } from '@/lib/utils';
@@ -188,6 +188,9 @@ const cardTabindex = computed((): number | undefined => {
     return undefined;
 });
 
+const cardLabel = (translate: (key: string, replacements?: Record<string, string>) => string): string =>
+    translate('inbox.comment.card_label', { name: inboxAuthorName(props.thread.root, props.platform) });
+
 const mutedAttribute = computed((): string => String(isMuted.value));
 
 const resolvedAttribute = computed((): string => String(isResolved.value));
@@ -305,6 +308,8 @@ const moveReply = (direction: -1 | 1): void => {
             class="min-w-0 overflow-hidden rounded-xl border bg-card transition-control"
             :class="cardClass"
             :tabindex="cardTabindex"
+            role="group"
+            :aria-label="cardLabel($t)"
             :data-muted="mutedAttribute"
             data-testid="inbox-comment-card"
             @click="targetRoot"

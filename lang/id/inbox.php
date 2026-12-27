@@ -85,6 +85,7 @@ return [
         'no_comments_description' => 'Saat ada yang berkomentar, komentarnya muncul di sini.',
     ],
     'comment' => [
+        'card_label' => 'Komentar dari :name',
         'see_more' => 'Selengkapnya',
         'see_less' => 'Ciutkan',
         'open_on' => 'Buka di :network',

@@ -85,6 +85,7 @@ return [
         'no_comments_description' => 'عندما يعلّق أحد عليه، ستظهر التعليقات هنا.',
     ],
     'comment' => [
+        'card_label' => 'تعليق من :name',
         'see_more' => 'عرض المزيد',
         'see_less' => 'عرض أقل',
         'open_on' => 'فتح على :network',

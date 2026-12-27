@@ -85,6 +85,7 @@ return [
         'no_comments_description' => 'Biri yorum yaptığında yorumlar burada görünür.',
     ],
     'comment' => [
+        'card_label' => ':name yorumu',
         'see_more' => 'Devamını gör',
         'see_less' => 'Daha az göster',
         'open_on' => ':network üzerinde aç',

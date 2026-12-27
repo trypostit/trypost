@@ -85,6 +85,7 @@ return [
         'no_comments_description' => 'Zodra iemand erop reageert, verschijnen de opmerkingen hier.',
     ],
     'comment' => [
+        'card_label' => 'Reactie van :name',
         'see_more' => 'Meer tonen',
         'see_less' => 'Minder tonen',
         'open_on' => 'Openen op :network',

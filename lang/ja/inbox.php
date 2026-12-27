@@ -85,6 +85,7 @@ return [
         'no_comments_description' => 'コメントが付くと、ここに表示されます。',
     ],
     'comment' => [
+        'card_label' => ':name のコメント',
         'see_more' => 'もっと見る',
         'see_less' => '閉じる',
         'open_on' => ':networkで開く',

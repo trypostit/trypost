@@ -85,6 +85,7 @@ return [
         'no_comments_description' => '有人评论后，评论会显示在这里。',
     ],
     'comment' => [
+        'card_label' => ':name 的评论',
         'see_more' => '展开',
         'see_less' => '收起',
         'open_on' => '在 :network 上打开',

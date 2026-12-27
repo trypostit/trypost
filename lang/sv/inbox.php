@@ -85,6 +85,7 @@ return [
         'no_comments_description' => 'När någon kommenterar det visas kommentarerna här.',
     ],
     'comment' => [
+        'card_label' => 'Kommentar från :name',
         'see_more' => 'Visa mer',
         'see_less' => 'Visa mindre',
         'open_on' => 'Öppna på :network',

@@ -85,6 +85,7 @@ return [
         'no_comments_description' => '누군가 댓글을 달면 여기에 표시돼요.',
     ],
     'comment' => [
+        'card_label' => ':name 님의 댓글',
         'see_more' => '더 보기',
         'see_less' => '접기',
         'open_on' => ':network에서 열기',

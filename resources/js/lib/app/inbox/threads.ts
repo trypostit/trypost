@@ -1,4 +1,5 @@
-import { clamp } from '@/lib/helpers';
+import { getPlatformLabel } from '@/composables/usePlatformLogo';
+import { clamp, filled } from '@/lib/helpers';
 import { InboxMessageDirection, type InboxMessage } from '@/types/app/inbox';
 
 export interface InboxThread {
@@ -62,4 +63,16 @@ export const answeredShare = (answered: number, total: number): number => {
     }
 
     return Math.round((clamp(answered, 0, total) / total) * 100);
+};
+
+export const inboxAuthorName = (message: InboxMessage, platform: string): string => {
+    if (filled(message.author.name)) {
+        return message.author.name;
+    }
+
+    if (filled(message.author.username)) {
+        return message.author.username;
+    }
+
+    return getPlatformLabel(platform);
 };

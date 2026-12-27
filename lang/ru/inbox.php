@@ -85,6 +85,7 @@ return [
         'no_comments_description' => 'Когда его прокомментируют, комментарии появятся здесь.',
     ],
     'comment' => [
+        'card_label' => 'Комментарий: :name',
         'see_more' => 'Показать ещё',
         'see_less' => 'Свернуть',
         'open_on' => 'Открыть в :network',

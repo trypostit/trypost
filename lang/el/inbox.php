@@ -85,6 +85,7 @@ return [
         'no_comments_description' => 'Μόλις κάποιος τη σχολιάσει, τα σχόλια θα εμφανιστούν εδώ.',
     ],
     'comment' => [
+        'card_label' => 'Σχόλιο από :name',
         'see_more' => 'Περισσότερα',
         'see_less' => 'Λιγότερα',
         'open_on' => 'Άνοιγμα στο :network',
