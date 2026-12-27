@@ -27,7 +27,7 @@ class HideInboxMessages
 
         $messages = InboxMessage::query()
             ->where('social_account_id', $account->id)
-            ->whereIn('platform_message_hash', InboxConversation::hashesOf($platformMessageIds))
+            ->whereIn('platform_message_hash', InboxConversation::hashPlatformIds($platformMessageIds))
             ->when($hidden, fn (Builder $query) => $query->whereNull('hidden_at'), fn (Builder $query) => $query->whereNotNull('hidden_at'))
             ->get(['id', 'inbox_conversation_id']);
 

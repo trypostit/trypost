@@ -84,7 +84,7 @@ test('a send goes to the convo through the chat proxy', function () {
     $conversation = InboxConversation::factory()->for($this->account, 'socialAccount')->create([
         'kind' => ConversationKind::DirectMessage,
         'platform_conversation_id' => 'convo-1',
-        'platform_conversation_hash' => InboxConversation::hashOf('convo-1'),
+        'platform_conversation_hash' => InboxConversation::hashPlatformId('convo-1'),
     ]);
 
     $sent = $this->driver->sendDirectMessage($this->account, $conversation, 'Hi');
@@ -170,7 +170,7 @@ test('every chat call goes to the PDS from the DID document, not the entryway', 
     $conversation = InboxConversation::factory()->for($this->account, 'socialAccount')->create([
         'kind' => ConversationKind::DirectMessage,
         'platform_conversation_id' => 'convo-1',
-        'platform_conversation_hash' => InboxConversation::hashOf('convo-1'),
+        'platform_conversation_hash' => InboxConversation::hashPlatformId('convo-1'),
     ]);
 
     $result = $this->driver->poll($this->account, ConversationKind::DirectMessage, null, inboxDay(-30));
@@ -261,7 +261,7 @@ test('a message Bluesky refuses fails retryable and nothing is stored as sent', 
         'workspace_id' => $this->account->workspace_id,
         'kind' => ConversationKind::DirectMessage,
         'platform_conversation_id' => 'convo-1',
-        'platform_conversation_hash' => InboxConversation::hashOf('convo-1'),
+        'platform_conversation_hash' => InboxConversation::hashPlatformId('convo-1'),
     ]);
     $message = SendInboxDirectMessage::execute($conversation, $this->account->workspace->owner, 'Hello');
 
@@ -282,7 +282,7 @@ test('an expired session is refreshed before a message is sent', function () {
     $conversation = InboxConversation::factory()->for($this->account, 'socialAccount')->create([
         'kind' => ConversationKind::DirectMessage,
         'platform_conversation_id' => 'convo-1',
-        'platform_conversation_hash' => InboxConversation::hashOf('convo-1'),
+        'platform_conversation_hash' => InboxConversation::hashPlatformId('convo-1'),
     ]);
 
     $this->driver->sendDirectMessage($this->account, $conversation, 'Hi');

@@ -122,7 +122,7 @@ test('reply posts under the parent with the root reference', function () {
     $conversation = InboxConversation::factory()->create([
         'social_account_id' => $this->account->id,
         'platform_conversation_id' => 'at://did:plc:me/app.bsky.feed.post/root1',
-        'platform_conversation_hash' => InboxConversation::hashOf('at://did:plc:me/app.bsky.feed.post/root1'),
+        'platform_conversation_hash' => InboxConversation::hashPlatformId('at://did:plc:me/app.bsky.feed.post/root1'),
         'meta' => ['cid' => 'cid-root1'],
     ]);
     $parent = InboxMessage::factory()->for($conversation, 'conversation')->create([

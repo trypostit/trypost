@@ -67,7 +67,7 @@ class InboxConversation extends Model implements HoldsInboxMedia
     /**
      * @return array<string, Closure(Builder<InboxMessage>): void>
      */
-    public static function unresolvedInboundCheck(): array
+    public static function withUnresolvedInbound(): array
     {
         $alias = self::HAS_UNRESOLVED_INBOUND;
 
@@ -105,7 +105,7 @@ class InboxConversation extends Model implements HoldsInboxMedia
         return ["{$through}post:{$columns}", "{$through}post.user:id,name"];
     }
 
-    public static function hashOf(string $platformId): string
+    public static function hashPlatformId(string $platformId): string
     {
         return hash('sha256', $platformId);
     }
@@ -114,21 +114,21 @@ class InboxConversation extends Model implements HoldsInboxMedia
      * @param  list<string>  $platformIds
      * @return list<string>
      */
-    public static function hashesOf(array $platformIds): array
+    public static function hashPlatformIds(array $platformIds): array
     {
-        return collect($platformIds)->unique()->map(fn (string $id): string => self::hashOf($id))->values()->all();
+        return collect($platformIds)->unique()->map(fn (string $id): string => self::hashPlatformId($id))->values()->all();
     }
 
     /**
      * Whether the channel keeps this conversation with what it is about: a
      * comment conversation under its post, any other with its subject read.
      */
-    public static function knows(SocialAccount $account, ConversationKind $kind, string $platformId): bool
+    public static function isStoredWithSubject(SocialAccount $account, ConversationKind $kind, string $platformId): bool
     {
         return self::query()
             ->where('social_account_id', $account->id)
             ->where('kind', $kind)
-            ->where('platform_conversation_hash', self::hashOf($platformId))
+            ->where('platform_conversation_hash', self::hashPlatformId($platformId))
             ->whereNotNull(self::subjectColumn($kind))
             ->exists();
     }

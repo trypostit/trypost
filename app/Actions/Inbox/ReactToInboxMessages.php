@@ -26,7 +26,7 @@ class ReactToInboxMessages
         foreach ($reactions as $reaction) {
             $message = InboxMessage::query()
                 ->where('social_account_id', $account->id)
-                ->where('platform_message_hash', InboxConversation::hashOf($reaction->platformMessageId))
+                ->where('platform_message_hash', InboxConversation::hashPlatformId($reaction->platformMessageId))
                 ->first();
 
             if (! $message) {

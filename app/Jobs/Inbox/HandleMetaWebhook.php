@@ -234,7 +234,7 @@ class HandleMetaWebhook implements ShouldQueue
         return $this->accounts(fn (Builder $query) => $query
             ->where('platform', Platform::Threads)
             ->whereIn('id', InboxMessage::query()
-                ->where('platform_message_hash', InboxConversation::hashOf((string) data_get($value, 'replied_to.id')))
+                ->where('platform_message_hash', InboxConversation::hashPlatformId((string) data_get($value, 'replied_to.id')))
                 ->select('social_account_id')));
     }
 
@@ -411,7 +411,7 @@ class HandleMetaWebhook implements ShouldQueue
      */
     private function accountsStoring(Platform $platform, string $platformMessageId): Collection
     {
-        $hash = InboxConversation::hashOf($platformMessageId);
+        $hash = InboxConversation::hashPlatformId($platformMessageId);
 
         return $this->accounts(fn (Builder $query) => $query
             ->where('platform', $platform)

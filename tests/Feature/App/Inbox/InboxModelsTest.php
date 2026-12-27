@@ -57,7 +57,7 @@ test('a channel knows a comment conversation only with its post and any other on
         'workspace_id' => $account->workspace_id,
         'kind' => $kind,
         'platform_conversation_id' => $id,
-        'platform_conversation_hash' => InboxConversation::hashOf($id),
+        'platform_conversation_hash' => InboxConversation::hashPlatformId($id),
         ...$attributes,
     ]);
     $conversation(ConversationKind::Comment, 'post-1', ['post_id' => $post->id]);
@@ -65,10 +65,10 @@ test('a channel knows a comment conversation only with its post and any other on
     $conversation(ConversationKind::Mention, 'media-1', ['subject_url' => 'https://www.instagram.com/p/abc/']);
     $conversation(ConversationKind::Mention, 'media-2', ['subject_url' => null]);
 
-    expect(InboxConversation::knows($account, ConversationKind::Comment, 'post-1'))->toBeTrue()
-        ->and(InboxConversation::knows($account, ConversationKind::Comment, 'post-2'))->toBeFalse()
-        ->and(InboxConversation::knows($account, ConversationKind::Mention, 'media-1'))->toBeTrue()
-        ->and(InboxConversation::knows($account, ConversationKind::Mention, 'media-2'))->toBeFalse()
-        ->and(InboxConversation::knows($account, ConversationKind::Mention, 'post-1'))->toBeFalse()
-        ->and(InboxConversation::knows(SocialAccount::factory()->create(), ConversationKind::Comment, 'post-1'))->toBeFalse();
+    expect(InboxConversation::isStoredWithSubject($account, ConversationKind::Comment, 'post-1'))->toBeTrue()
+        ->and(InboxConversation::isStoredWithSubject($account, ConversationKind::Comment, 'post-2'))->toBeFalse()
+        ->and(InboxConversation::isStoredWithSubject($account, ConversationKind::Mention, 'media-1'))->toBeTrue()
+        ->and(InboxConversation::isStoredWithSubject($account, ConversationKind::Mention, 'media-2'))->toBeFalse()
+        ->and(InboxConversation::isStoredWithSubject($account, ConversationKind::Mention, 'post-1'))->toBeFalse()
+        ->and(InboxConversation::isStoredWithSubject(SocialAccount::factory()->create(), ConversationKind::Comment, 'post-1'))->toBeFalse();
 });

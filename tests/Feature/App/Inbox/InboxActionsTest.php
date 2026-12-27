@@ -139,7 +139,7 @@ test('an echo that lands first is merged into one message', function () {
     $reply = ReplyToInboxMessage::execute($this->comment, $this->user, 'thanks!');
     $echo = InboxMessage::factory()->for($this->conversation, 'conversation')->outbound()->create([
         'platform_message_id' => 'at://me/r1',
-        'platform_message_hash' => InboxConversation::hashOf('at://me/r1'),
+        'platform_message_hash' => InboxConversation::hashPlatformId('at://me/r1'),
     ]);
     $this->mock(BlueskyInboxDriver::class)->shouldReceive('forSending')->andReturnSelf()->getMock()->shouldReceive('reply')->andReturn(new SentMessage('at://me/r1', null, CarbonImmutable::now()));
 
@@ -163,7 +163,7 @@ test('an echo inserted while the reply is being saved is merged', function () {
         $inserted = true;
         InboxMessage::factory()->for($conversation, 'conversation')->outbound()->create([
             'platform_message_id' => 'at://me/r2',
-            'platform_message_hash' => InboxConversation::hashOf('at://me/r2'),
+            'platform_message_hash' => InboxConversation::hashPlatformId('at://me/r2'),
             'parent_id' => $this->comment->id,
             'root_id' => $this->comment->id,
             'platform_created_at' => now(),

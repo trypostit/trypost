@@ -404,7 +404,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
     private function isOwnPost(SocialAccount $account, string $postId): bool
     {
         return str_starts_with($postId, "{$account->platform_user_id}_")
-            || InboxConversation::knows($account, ConversationKind::Comment, $postId);
+            || InboxConversation::isStoredWithSubject($account, ConversationKind::Comment, $postId);
     }
 
     /** @param array<string, mixed> $post */

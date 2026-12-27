@@ -445,7 +445,7 @@ class MastodonInboxDriver implements DirectMessageDriver, InboxDriver, SendsWith
 
         return InboxMessage::query()
             ->where('social_account_id', $account->id)
-            ->whereIn('platform_message_hash', InboxConversation::hashesOf($ids->all()))
+            ->whereIn('platform_message_hash', InboxConversation::hashPlatformIds($ids->all()))
             ->with('conversation:id,kind')
             ->get(['id', 'inbox_conversation_id', 'platform_message_id'])
             ->mapWithKeys(fn (InboxMessage $message): array => [$message->platform_message_id => $message->conversation->kind->value])

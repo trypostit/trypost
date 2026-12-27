@@ -166,7 +166,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
      */
     private function knownRoots(SocialAccount $account, Collection $threads): array
     {
-        $hashes = $threads->map(fn (array $thread): string => InboxConversation::hashOf((string) data_get($thread, 'id')))->all();
+        $hashes = $threads->map(fn (array $thread): string => InboxConversation::hashPlatformId((string) data_get($thread, 'id')))->all();
 
         return InboxMessage::query()
             ->where('social_account_id', $account->id)
@@ -182,7 +182,7 @@ class YouTubeInboxDriver implements InboxDriver, SendsWithSocialTimeout
      */
     private function hasChanged(array $thread, array $known): bool
     {
-        $stored = $known[InboxConversation::hashOf((string) data_get($thread, 'id'))] ?? null;
+        $stored = $known[InboxConversation::hashPlatformId((string) data_get($thread, 'id'))] ?? null;
 
         if (blank($stored)) {
             return true;

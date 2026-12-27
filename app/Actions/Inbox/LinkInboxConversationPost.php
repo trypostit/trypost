@@ -60,7 +60,7 @@ class LinkInboxConversationPost
             ->where('social_account_id', $account->id)
             ->whereIn('kind', self::KINDS)
             ->whereNull('post_id')
-            ->whereIn('platform_conversation_hash', InboxConversation::hashesOf(self::conversationIds($account, (string) $post->platform_post_id)))
+            ->whereIn('platform_conversation_hash', InboxConversation::hashPlatformIds(self::conversationIds($account, (string) $post->platform_post_id)))
             ->update(['post_id' => $post->id]);
     }
 

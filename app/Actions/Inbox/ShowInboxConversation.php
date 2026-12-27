@@ -18,7 +18,7 @@ class ShowInboxConversation
         $conversation->loadMissing(['socialAccount', ...InboxConversation::postWithAuthor()]);
 
         if ($conversation->isDirectMessage()) {
-            $conversation->load('latestMessage')->loadExists(InboxConversation::unresolvedInboundCheck());
+            $conversation->load('latestMessage')->loadExists(InboxConversation::withUnresolvedInbound());
         }
 
         $conversation->setAttribute('answered_count', $conversation->exists ? ListConversationThreads::answeredCount($conversation) : 0);

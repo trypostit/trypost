@@ -52,6 +52,6 @@ class InboxPendingMessage extends Model
     /** @param Builder<self> $query */
     public function scopeForPost(Builder $query, string $socialAccountId, string $platformPostId): Builder
     {
-        return $query->where('social_account_id', $socialAccountId)->where('platform_post_hash', InboxConversation::hashOf($platformPostId));
+        return $query->where('social_account_id', $socialAccountId)->where('platform_post_hash', InboxConversation::hashPlatformId($platformPostId));
     }
 }

@@ -53,7 +53,7 @@ class UpsertInboxMessage
         return DB::transaction(function () use ($account, $incoming): InboxMessage {
             $identity = [
                 'social_account_id' => $account->id,
-                'platform_message_hash' => InboxConversation::hashOf($incoming->platformMessageId),
+                'platform_message_hash' => InboxConversation::hashPlatformId($incoming->platformMessageId),
             ];
             $existing = self::lockedExisting($identity);
             $parent = self::parent($account, $incoming) ?? self::storedParent($existing);
@@ -65,7 +65,7 @@ class UpsertInboxMessage
                 'inbox_conversation_id' => $conversation->id,
                 'platform_message_id' => $incoming->platformMessageId,
                 'platform_parent_id' => $incoming->platformParentId,
-                'platform_parent_hash' => transform($incoming->platformParentId, InboxConversation::hashOf(...)),
+                'platform_parent_hash' => transform($incoming->platformParentId, InboxConversation::hashPlatformId(...)),
                 'parent_id' => $parent?->id,
                 'root_id' => $parent?->threadRootId(),
                 'direction' => $incoming->direction,
@@ -350,7 +350,7 @@ class UpsertInboxMessage
             [
                 'social_account_id' => $account->id,
                 'kind' => $incoming->kind,
-                'platform_conversation_hash' => InboxConversation::hashOf($subject->platformId),
+                'platform_conversation_hash' => InboxConversation::hashPlatformId($subject->platformId),
             ],
             fn (): array => InboxMediaSlots::fromNetwork([
                 'workspace_id' => $account->workspace_id,
@@ -444,7 +444,7 @@ class UpsertInboxMessage
 
         return InboxMessage::query()
             ->where('social_account_id', $account->id)
-            ->where('platform_message_hash', InboxConversation::hashOf($incoming->platformParentId))
+            ->where('platform_message_hash', InboxConversation::hashPlatformId($incoming->platformParentId))
             ->with('conversation')
             ->first();
     }

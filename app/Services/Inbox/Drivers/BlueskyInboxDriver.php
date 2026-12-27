@@ -252,7 +252,7 @@ class BlueskyInboxDriver implements DirectMessageDriver, InboxDriver, SendsWithS
 
         return InboxMessage::query()
             ->where('social_account_id', $account->id)
-            ->whereIn('platform_message_hash', $uris->map(fn (string $uri): string => InboxConversation::hashOf($uri))->all())
+            ->whereIn('platform_message_hash', $uris->map(fn (string $uri): string => InboxConversation::hashPlatformId($uri))->all())
             ->pluck('platform_message_id')
             ->all();
     }

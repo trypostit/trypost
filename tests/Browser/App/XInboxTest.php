@@ -34,12 +34,12 @@ function xInboxComment(SocialAccount $channel): InboxMessage
     $conversation = InboxConversation::factory()->create([
         'social_account_id' => $channel->id,
         'platform_conversation_id' => '500',
-        'platform_conversation_hash' => InboxConversation::hashOf('500'),
+        'platform_conversation_hash' => InboxConversation::hashPlatformId('500'),
         'subject_text' => 'My launch post',
     ]);
     $comment = InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => '501',
-        'platform_message_hash' => InboxConversation::hashOf('501'),
+        'platform_message_hash' => InboxConversation::hashPlatformId('501'),
         'author_username' => 'fan',
         'body' => 'Love it',
         'platform_url' => config('trypost.platforms.x.web').'/fan/status/501',
@@ -263,13 +263,13 @@ test('the message box of an X conversation is disabled with the balance warning 
         'social_account_id' => $this->channel->id,
         'kind' => ConversationKind::DirectMessage,
         'platform_conversation_id' => '1-9',
-        'platform_conversation_hash' => InboxConversation::hashOf('1-9'),
+        'platform_conversation_hash' => InboxConversation::hashPlatformId('1-9'),
         'participant_username' => 'fan',
         'last_inbound_at' => now()->subHour(),
     ]);
     InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => '700',
-        'platform_message_hash' => InboxConversation::hashOf('700'),
+        'platform_message_hash' => InboxConversation::hashPlatformId('700'),
         'author_platform_id' => '9',
     ]);
     RecountInboxConversation::execute($conversation);
@@ -330,13 +330,13 @@ function xInboxDirectConversation(SocialAccount $channel): InboxConversation
         'social_account_id' => $channel->id,
         'kind' => ConversationKind::DirectMessage,
         'platform_conversation_id' => '1-9',
-        'platform_conversation_hash' => InboxConversation::hashOf('1-9'),
+        'platform_conversation_hash' => InboxConversation::hashPlatformId('1-9'),
         'participant_username' => 'fan',
         'last_inbound_at' => now()->subHour(),
     ]);
     InboxMessage::factory()->for($conversation, 'conversation')->create([
         'platform_message_id' => '700',
-        'platform_message_hash' => InboxConversation::hashOf('700'),
+        'platform_message_hash' => InboxConversation::hashPlatformId('700'),
         'author_platform_id' => '9',
     ]);
     RecountInboxConversation::execute($conversation);

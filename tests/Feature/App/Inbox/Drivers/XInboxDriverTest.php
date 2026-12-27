@@ -106,7 +106,7 @@ test('a reply deep in the thread of the channel\'s post is a comment on that pos
         'social_account_id' => $this->account->id,
         'workspace_id' => $this->account->workspace_id,
         'platform_conversation_id' => '500',
-        'platform_conversation_hash' => InboxConversation::hashOf('500'),
+        'platform_conversation_hash' => InboxConversation::hashPlatformId('500'),
     ]);
     Http::fake([xMentionsUrl() => Http::response(xMentionsPage([xReply('700', '500', '650', '9')]))]);
 

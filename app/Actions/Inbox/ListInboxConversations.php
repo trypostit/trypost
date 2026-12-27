@@ -31,7 +31,7 @@ class ListInboxConversations
             ->with('socialAccount');
 
         if ($filters->tab === InboxTab::Messages) {
-            $query->with('latestMessage')->withExists(InboxConversation::unresolvedInboundCheck());
+            $query->with('latestMessage')->withExists(InboxConversation::withUnresolvedInbound());
         } else {
             $query->with(InboxConversation::postWithAuthor());
         }

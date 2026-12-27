@@ -43,7 +43,7 @@ beforeEach(function () {
         'workspace_id' => $account->workspace_id,
         'kind' => ConversationKind::DirectMessage,
         'platform_conversation_id' => $participant,
-        'platform_conversation_hash' => InboxConversation::hashOf($participant),
+        'platform_conversation_hash' => InboxConversation::hashPlatformId($participant),
         ...$attributes,
     ]);
 });
