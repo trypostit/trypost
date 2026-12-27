@@ -9,6 +9,7 @@ use App\Actions\SavedReply\DeleteSavedReply;
 use App\Actions\SavedReply\ListSavedReplies;
 use App\Actions\SavedReply\UpdateSavedReply;
 use App\Enums\SocialAccount\Platform;
+use App\Http\Requests\App\SavedReply\ListSavedRepliesRequest;
 use App\Http\Requests\App\SavedReply\StoreSavedReplyRequest;
 use App\Http\Requests\App\SavedReply\UpdateSavedReplyRequest;
 use App\Http\Resources\Api\SavedReplyResource;
@@ -22,15 +23,10 @@ use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 class SavedReplyController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(ListSavedRepliesRequest $request): Response
     {
-        abort_unless(Platform::inboxModuleEnabled(), HttpResponse::HTTP_NOT_FOUND);
-
         $workspace = $request->user()->currentWorkspace;
-
-        $this->authorize('publishDirectly', $workspace);
-
-        $search = $request->string('search')->trim()->toString();
+        $search = $request->search();
 
         return Inertia::render('app/saved-replies/Index', [
             'savedReplies' => Inertia::scroll(fn () => SavedReplyResource::collection(

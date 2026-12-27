@@ -9,6 +9,7 @@ use App\Actions\SavedReply\DeleteSavedReply;
 use App\Actions\SavedReply\ListSavedReplies;
 use App\Actions\SavedReply\UpdateSavedReply;
 use App\Enums\SocialAccount\Platform;
+use App\Http\Requests\Api\SavedReply\ListSavedRepliesRequest;
 use App\Http\Requests\Api\SavedReply\StoreSavedReplyRequest;
 use App\Http\Requests\Api\SavedReply\UpdateSavedReplyRequest;
 use App\Http\Resources\Api\SavedReplyResource;
@@ -21,15 +22,10 @@ use Symfony\Component\HttpFoundation\Response;
 
 class SavedReplyController extends Controller
 {
-    public function index(Request $request): AnonymousResourceCollection
+    public function index(ListSavedRepliesRequest $request): AnonymousResourceCollection
     {
-        abort_unless(Platform::inboxModuleEnabled(), Response::HTTP_NOT_FOUND);
-
         $workspace = $request->user()->currentWorkspace;
-
-        Gate::authorize('publishDirectly', $workspace);
-
-        $search = $request->string('search')->trim()->toString();
+        $search = $request->search();
 
         return SavedReplyResource::collection(
             ListSavedReplies::execute($workspace, $search)->paginate((int) config('app.pagination.default'))

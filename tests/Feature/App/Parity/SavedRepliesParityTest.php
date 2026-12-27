@@ -77,6 +77,16 @@ test('the web, api and mcp lists share one query, order, search and page size', 
         ->and(array_keys($api->json('data.0')))->toBe(['id', 'name', 'content', 'created_at', 'updated_at']);
 });
 
+test('a search longer than 255 characters is refused on the web, api and mcp', function () {
+    $search = str_repeat('a', 256);
+
+    $this->actingAs($this->user)->get(route('app.saved-replies.index', ['search' => $search]))->assertSessionHasErrors('search');
+    auth()->forgetGuards();
+
+    $this->withHeaders(parityApi($this->token))->getJson(route('api.saved-replies.index', ['search' => $search]))->assertUnprocessable()->assertJsonValidationErrors('search');
+    TryPostServer::actingAs($this->user)->tool(ListSavedRepliesTool::class, ['search' => $search])->assertHasErrors();
+});
+
 test('a saved reply of another workspace is not found on the web, api and mcp', function () {
     $foreign = WorkspaceSavedReply::factory()->create();
 
