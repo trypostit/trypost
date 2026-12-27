@@ -10,6 +10,7 @@ import { useWorkspaceAbilities } from '@/composables/app/useWorkspaceAbilities';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import { inboxChannelName, inboxWriteOptions } from '@/lib/app/inbox';
+import { filled } from '@/lib/helpers';
 import { store as syncChannel } from '@/routes/app/inbox/channel-sync';
 import type { InboxChannel, InboxSyncError, InboxTab } from '@/types/app/inbox';
 import type { AvailablePlatform } from '@/types/app/social-account';
@@ -35,6 +36,13 @@ const { startConnect } = useNetworkConnect(
 );
 
 const name = computed(() => inboxChannelName(props.channel));
+const avatarName = computed((): string => {
+    if (filled(props.channel.display_name)) {
+        return props.channel.display_name;
+    }
+
+    return props.channel.username;
+});
 const network = computed(() => getPlatformLabel(props.channel.platform));
 const isMessagesUnavailable = computed(() => props.error.sync_error === 'messages_unavailable');
 
@@ -47,30 +55,56 @@ const noun = computed(() => {
     return props.tab;
 });
 
-const titleKey = computed(() =>
-    isMessagesUnavailable.value ? 'inbox.sync_error.messages_unavailable_title' : `inbox.sync_error.title_${noun.value}`,
-);
-
-const descriptionKey = computed(() => {
+const titleKey = computed((): string => {
     if (isMessagesUnavailable.value) {
-        if (!canManageAccounts.value) {
-            return 'inbox.sync_error.messages_unavailable_member';
-        }
+        return 'inbox.sync_error.messages_unavailable_title';
+    }
 
-        return INSTAGRAM_PLATFORMS.includes(props.channel.platform)
-            ? 'inbox.sync_error.messages_unavailable_instagram'
-            : 'inbox.sync_error.messages_unavailable_description';
+    return `inbox.sync_error.title_${noun.value}`;
+});
+
+const messagesUnavailableKey = (): string => {
+    if (!canManageAccounts.value) {
+        return 'inbox.sync_error.messages_unavailable_member';
+    }
+
+    if (INSTAGRAM_PLATFORMS.includes(props.channel.platform)) {
+        return 'inbox.sync_error.messages_unavailable_instagram';
+    }
+
+    return 'inbox.sync_error.messages_unavailable_description';
+};
+
+const descriptionKey = computed((): string => {
+    if (isMessagesUnavailable.value) {
+        return messagesUnavailableKey();
+    }
+
+    if (props.error.sync_error === 'permission' && canManageAccounts.value) {
+        return 'inbox.sync_error.permission_description';
     }
 
     if (props.error.sync_error === 'permission') {
-        return canManageAccounts.value ? 'inbox.sync_error.permission_description' : 'inbox.sync_error.permission_member';
+        return 'inbox.sync_error.permission_member';
     }
 
     if (!canManageAccounts.value) {
         return 'inbox.sync_error.failing_member';
     }
 
-    return props.error.last_synced_at ? 'inbox.sync_error.failing_description' : 'inbox.sync_error.failing_description_never';
+    if (filled(props.error.last_synced_at)) {
+        return 'inbox.sync_error.failing_description';
+    }
+
+    return 'inbox.sync_error.failing_description_never';
+});
+
+const canReconnect = computed((): boolean => {
+    if (!canManageAccounts.value) {
+        return false;
+    }
+
+    return !isMessagesUnavailable.value;
 });
 
 const lastSynced = computed(() => date.formatMonthDayTime(props.error.last_synced_at));
@@ -111,7 +145,7 @@ const dismissBanner = (): void => {
     >
         <ChannelAvatar
             :platform="channel.platform"
-            :name="channel.display_name || channel.username"
+            :name="avatarName"
             :src="avatarSrc(channel.avatar_url)"
             :size="28"
             ring="card"
@@ -133,7 +167,7 @@ const dismissBanner = (): void => {
                 {{ $t('inbox.sync_error.not_now') }}
             </Button>
             <Button
-                v-if="canManageAccounts && !isMessagesUnavailable"
+                v-if="canReconnect"
                 variant="outline"
                 :data-testid="`inbox-sync-error-reconnect-${channel.id}`"
                 @click="reconnectChannel"

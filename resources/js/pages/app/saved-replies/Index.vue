@@ -5,7 +5,7 @@ import {
     IconPlus,
     IconTrash,
 } from '@tabler/icons-vue';
-import { ref, watch } from 'vue';
+import { computed, ref, watch } from 'vue';
 
 import EmptyState from '@/components/app/EmptyState.vue';
 import SavedRepliesEmptyIllustration from '@/components/app/saved-replies/SavedRepliesEmptyIllustration.vue';
@@ -18,6 +18,7 @@ import { TableLoadMore } from '@/components/ui/table';
 import debounce from '@/debounce';
 import SettingsLayout from '@/layouts/SettingsLayout.vue';
 import type { SavedReply } from '@/lib/app/savedReplies';
+import { blank } from '@/lib/helpers';
 import {
     destroy as savedRepliesDestroy,
     index as savedRepliesIndex,
@@ -32,6 +33,8 @@ interface Props {
 const props = defineProps<Props>();
 
 const searchQuery = ref(props.filters.search);
+
+const hasNoResults = computed(() => blank(props.savedReplies.data));
 
 const search = debounce(() => {
     router.get(
@@ -111,7 +114,7 @@ const confirmDelete = (savedReply: SavedReply): void => {
             />
 
             <EmptyState
-                v-if="savedReplies.data.length === 0"
+                v-if="hasNoResults"
                 :title="$t('saved_replies.no_search_results')"
                 :description="$t('saved_replies.try_different_search')"
                 data-testid="saved-replies-no-results"
