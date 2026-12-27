@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Actions\Inbox\HideInboxMessages;
+use App\Actions\Inbox\ReactToInboxMessages;
 use App\Actions\Inbox\RemoveInboxMessages;
 use App\Actions\Inbox\UpsertInboxMessage;
+use App\Dto\Inbox\InboxReaction;
 use App\Enums\Inbox\ConversationKind;
 use App\Enums\Inbox\DeliveryStatus;
 use App\Enums\Inbox\MessageDirection;
@@ -138,4 +140,19 @@ test('hiding a comment never crosses into another channel', function () {
 
     expect($mine->fresh()->hidden_at)->toBeNull()
         ->and($theirs->fresh()->hidden_at)->not->toBeNull();
+});
+
+test('a second reaction by the same person replaces their first and keeps the others', function () {
+    $message = UpsertInboxMessage::execute($this->account, inboxIncoming('c1'));
+
+    ReactToInboxMessages::execute($this->account, [
+        new InboxReaction('c1', 'fan-1', '❤️'),
+        new InboxReaction('c1', 'fan-2', '😂'),
+    ]);
+    ReactToInboxMessages::execute($this->account, [new InboxReaction('c1', 'fan-1', '👍')]);
+
+    expect(data_get($message->fresh()->meta, 'reactions'))->toEqual([
+        ['emoji' => '😂', 'user_id' => 'fan-2'],
+        ['emoji' => '👍', 'user_id' => 'fan-1'],
+    ]);
 });
