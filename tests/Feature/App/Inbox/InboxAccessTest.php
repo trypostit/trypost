@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 use App\Actions\Inbox\DispatchInboxBackfill;
 use App\Enums\Inbox\ConversationKind;
+use App\Enums\SocialAccount\Status;
 use App\Jobs\Inbox\SyncInboxAccount;
+use App\Models\InboxSyncState;
 use App\Models\SocialAccount;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Queue;
@@ -46,4 +48,20 @@ test('reconnecting with the scope backfills', function () {
     Queue::assertPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job): bool => $job->socialAccountId === $account->id
         && $job->kind === ConversationKind::Comment
         && $job->backfill);
+});
+
+test('a scope change on a connected channel clears its sync waits, and connecting it again queues its backfill by itself', function () {
+    $account = SocialAccount::factory()->mastodon()->create(['scopes' => ['read', 'write:statuses', 'write:media']]);
+    $state = InboxSyncState::factory()->create(['social_account_id' => $account->id, 'kind' => ConversationKind::Comment, 'next_sync_at' => now()->addHour()]);
+
+    $account->update(['scopes' => [...$account->scopes, 'read:notifications']]);
+
+    expect($state->fresh()->next_sync_at)->toBeNull();
+
+    $account->update(['status' => Status::TokenExpired]);
+    Queue::fake();
+
+    $account->update(['status' => Status::Connected]);
+
+    Queue::assertPushed(SyncInboxAccount::class, fn (SyncInboxAccount $job): bool => $job->socialAccountId === $account->id && $job->backfill);
 });
