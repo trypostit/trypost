@@ -459,3 +459,24 @@ test('a poll reads only the twenty newest messages of a conversation', function 
 
     expect(collect($result->messages)->pluck('platformMessageId')->unique()->values()->all())->toBe(collect(range(1, 20))->map(fn (int $index): string => "m_{$index}")->all());
 });
+
+test('a poll lists at most ten pages of conversations and says it stopped early', function () {
+    Http::fake(function (Request $request) {
+        $page = (int) Str::after((string) data_get($request->data(), 'after', 'p0'), 'p');
+
+        return match (true) {
+            str_contains($request->url(), '/page-1/conversations') => Http::response([
+                'data' => [['id' => 't_'.($page + 1), 'updated_time' => inboxTime('11:00')->subMinutes($page)->format('Y-m-d\TH:i:sO')]],
+                'paging' => ['cursors' => ['after' => 'p'.($page + 1)], 'next' => 'https://next/p'.($page + 1)],
+            ]),
+            str_contains($request->url(), '/t_') => Http::response(['messages' => ['data' => []]]),
+            default => Http::response(['name' => 'Ana Fan']),
+        };
+    });
+
+    $result = $this->service->poll($this->facebook, null, inboxDay(-30));
+
+    expect($result->partial)->toBeTrue();
+    Http::assertSent(fn (Request $request): bool => str_contains($request->url(), '/page-1/conversations') && data_get($request->data(), 'after') === 'p9');
+    Http::assertNotSent(fn (Request $request): bool => str_contains($request->url(), '/page-1/conversations') && data_get($request->data(), 'after') === 'p10');
+});
