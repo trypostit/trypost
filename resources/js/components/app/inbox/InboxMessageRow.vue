@@ -12,6 +12,7 @@ import { useAvatarFallback } from '@/composables/app/inbox/useAvatarFallback';
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import date from '@/date';
 import { safeHref } from '@/lib/app/safeHref';
+import { blank, filled } from '@/lib/helpers';
 import { copyToClipboard } from '@/lib/utils';
 import type { InboxMessage } from '@/types/app/inbox';
 
@@ -75,18 +76,99 @@ const showsActions = computed((): boolean => {
     return canDelete.value;
 });
 
-const isAnonymousReviewer = computed(
-    () => Boolean(props.rating) && !props.message.author.name && !props.message.author.username,
-);
+const isAnonymousReviewer = computed((): boolean => {
+    if (!props.rating) {
+        return false;
+    }
 
-const authorName = computed(
-    () =>
-        props.message.author.name ||
-        props.message.author.username ||
-        getPlatformLabel(props.platform),
-);
+    return blank(props.message.author.name) && blank(props.message.author.username);
+});
+
+const authorName = computed((): string => {
+    const author = props.message.author;
+
+    if (filled(author.name)) {
+        return author.name;
+    }
+
+    if (filled(author.username)) {
+        return author.username;
+    }
+
+    return getPlatformLabel(props.platform);
+});
 
 const networkLabel = computed(() => getPlatformLabel(props.platform));
+
+const messageTestId = computed((): string => {
+    if (isOutbound.value) {
+        return 'inbox-outbound-message';
+    }
+
+    return 'inbox-message';
+});
+
+const sentVia = computed((): string => {
+    if (props.message.origin === 'trypost') {
+        return 'TryPost';
+    }
+
+    return networkLabel.value;
+});
+
+const rejectionReason = computed((): string | null => {
+    if (!isOutbound.value) {
+        return null;
+    }
+
+    return props.message.rejection_reason;
+});
+
+const copiedAttribute = computed((): string => String(isLinkCopied.value));
+
+const bodyClass = computed(() => ({
+    'mt-1.5': Boolean(props.rating),
+    'mt-0.5': !props.rating,
+    'line-clamp-3': !isExpanded.value,
+}));
+
+const showsSeeMore = computed((): boolean => {
+    if (isClamped.value) {
+        return true;
+    }
+
+    return isExpanded.value;
+});
+
+const seeMoreKey = computed((): string => {
+    if (isExpanded.value) {
+        return 'inbox.comment.see_less';
+    }
+
+    return 'inbox.comment.see_more';
+});
+
+type Translate = (key: string, replacements?: Record<string, string>) => string;
+
+const displayedAuthor = (translate: Translate): string => {
+    if (isAnonymousReviewer.value) {
+        return translate('inbox.review.anonymous');
+    }
+
+    return authorName.value;
+};
+
+const failedReason = (translate: Translate): string => {
+    if (filled(props.retryError)) {
+        return props.retryError;
+    }
+
+    if (filled(props.message.delivery_error)) {
+        return props.message.delivery_error;
+    }
+
+    return translate('inbox.comment.failed', { network: networkLabel.value });
+};
 
 const measureClamp = async (): Promise<void> => {
     await nextTick();
@@ -133,8 +215,8 @@ const deleteReply = (): void => {
 <template>
     <div
         class="group/message relative flex min-w-0 gap-3"
-        :class="isSending ? 'opacity-60' : ''"
-        :data-testid="isOutbound ? 'inbox-outbound-message' : 'inbox-message'"
+        :class="{ 'opacity-60': isSending }"
+        :data-testid="messageTestId"
         :data-status="message.delivery_status ?? undefined"
         :data-message-id="message.id"
     >
@@ -144,7 +226,7 @@ const deleteReply = (): void => {
         >
             <ChannelAvatar
                 :platform="platform"
-                :name="isAnonymousReviewer ? $t('inbox.review.anonymous') : authorName"
+                :name="displayedAuthor($t)"
                 :src="avatarSrc(message.author.avatar_url)"
                 :size="28"
                 :badge="!isOutbound"
@@ -158,12 +240,12 @@ const deleteReply = (): void => {
             />
         </div>
 
-        <div class="min-w-0 flex-1" :class="connected ? 'pb-4' : ''">
+        <div class="min-w-0 flex-1" :class="{ 'pb-4': connected }">
             <div class="flex min-h-7 min-w-0 items-center gap-1.5 max-md:flex-wrap">
                 <span
                     class="truncate text-sm leading-[21px] font-semibold text-foreground max-md:text-base max-md:leading-6"
                     data-testid="inbox-message-author"
-                    >{{ isAnonymousReviewer ? $t('inbox.review.anonymous') : authorName }}</span
+                    >{{ displayedAuthor($t) }}</span
                 >
                 <InboxTooltip
                     v-if="message.platform_created_at"
@@ -182,7 +264,7 @@ const deleteReply = (): void => {
                     class="shrink-0 text-xs leading-[18px] text-muted-foreground"
                     data-testid="inbox-message-origin"
                     :data-origin="message.origin"
-                    >· {{ $t('inbox.comment.sent_via', { via: message.origin === 'trypost' ? 'TryPost' : networkLabel }) }}</span
+                    >· {{ $t('inbox.comment.sent_via', { via: sentVia }) }}</span
                 >
                 <InboxTooltip
                     v-if="message.hidden_at"
@@ -197,10 +279,12 @@ const deleteReply = (): void => {
                         <IconEyeOff class="size-3.5" />
                     </span>
                 </InboxTooltip>
-                <InboxReviewReplyState
-                    v-if="isOutbound && message.review_reply_state"
-                    :state="message.review_reply_state"
-                />
+                <template v-if="isOutbound">
+                    <InboxReviewReplyState
+                        v-if="message.review_reply_state"
+                        :state="message.review_reply_state"
+                    />
+                </template>
                 <IconLoader
                     v-if="isSending"
                     class="size-3.5 shrink-0 animate-spin text-muted-foreground"
@@ -231,7 +315,7 @@ const deleteReply = (): void => {
                         class="inline-flex size-6 items-center justify-center rounded-md text-muted-foreground transition-control hover:bg-accent hover:text-foreground"
                         :aria-label="$t('inbox.comment.copy_link')"
                         data-testid="inbox-message-copy-link"
-                        :data-copied="isLinkCopied ? 'true' : 'false'"
+                        :data-copied="copiedAttribute"
                         @click.stop="copyLink"
                     >
                         <IconCheck v-if="isLinkCopied" class="size-4" />
@@ -261,30 +345,26 @@ const deleteReply = (): void => {
                 ref="bodyEl"
                 data-testid="inbox-message-body"
                 class="text-sm leading-[21px] break-words whitespace-pre-line text-foreground max-md:text-base max-md:leading-6"
-                :class="[rating ? 'mt-1.5' : 'mt-0.5', isExpanded ? '' : 'line-clamp-3']"
+                :class="bodyClass"
             >
                 {{ message.body }}
             </p>
             <button
-                v-if="isClamped || isExpanded"
+                v-if="showsSeeMore"
                 type="button"
                 class="mt-2 text-xs font-medium text-foreground hover:underline max-md:text-sm"
                 data-testid="inbox-message-see-more"
                 @click.stop="toggleExpanded"
             >
-                {{
-                    isExpanded
-                        ? $t('inbox.comment.see_less')
-                        : $t('inbox.comment.see_more')
-                }}
+                {{ $t(seeMoreKey) }}
             </button>
 
             <p
-                v-if="isOutbound && message.rejection_reason"
+                v-if="rejectionReason"
                 class="mt-2 text-xs leading-[18px] text-destructive-text"
                 data-testid="inbox-review-rejected-reason"
             >
-                {{ message.rejection_reason }}
+                {{ rejectionReason }}
             </p>
 
             <div
@@ -292,11 +372,7 @@ const deleteReply = (): void => {
                 class="mt-2 flex flex-wrap items-center gap-2 text-xs leading-[18px] text-destructive-text"
                 data-testid="inbox-message-failed"
             >
-                <span data-testid="inbox-message-failed-reason">{{
-                    retryError ||
-                    message.delivery_error ||
-                    $t('inbox.comment.failed', { network: networkLabel })
-                }}</span>
+                <span data-testid="inbox-message-failed-reason">{{ failedReason($t) }}</span>
                 <Button
                     v-if="canRetry"
                     variant="outline"
