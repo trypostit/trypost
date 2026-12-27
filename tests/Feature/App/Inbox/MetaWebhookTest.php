@@ -44,7 +44,7 @@ function postMetaWebhook(TestCase $test, string $body, ?string $secret): TestRes
         $server['HTTP_X_HUB_SIGNATURE_256'] = 'sha256='.hash_hmac('sha256', $body, $secret);
     }
 
-    return $test->call('POST', route('webhooks.meta'), [], [], [], $server, $body);
+    return $test->call('POST', route('webhooks.meta.store'), [], [], [], $server, $body);
 }
 
 function metaFixture(string $name): string

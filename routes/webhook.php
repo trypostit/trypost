@@ -14,6 +14,6 @@ Route::group([
 
     Route::withoutMiddleware('web')->group(function (): void {
         Route::get('webhooks/meta', [MetaWebhookController::class, 'verify'])->name('webhooks.meta.verify');
-        Route::post('webhooks/meta', [MetaWebhookController::class, 'store'])->name('webhooks.meta');
+        Route::post('webhooks/meta', [MetaWebhookController::class, 'store'])->name('webhooks.meta.store');
     });
 });

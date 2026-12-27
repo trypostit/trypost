@@ -88,7 +88,7 @@ class FakeInboxWebhook extends Command
         $body = (string) json_encode($payload);
         $response = Http::withHeaders(['X-Hub-Signature-256' => self::signature($body, $secret)])
             ->withBody($body, 'application/json')
-            ->post(route('webhooks.meta'));
+            ->post(route('webhooks.meta.store'));
 
         if ($response->failed()) {
             $this->components->error("The webhook route answered HTTP {$response->status()}.");

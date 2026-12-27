@@ -30,9 +30,9 @@ beforeEach(function () {
 function forwardFakeWebhooks(mixed $test, array $graph = []): void
 {
     Http::fake([
-        route('webhooks.meta') => function (Request $request) use ($test) {
+        route('webhooks.meta.store') => function (Request $request) use ($test) {
             $test->deliveries[] = $request;
-            $response = $test->call('POST', route('webhooks.meta'), [], [], [], [
+            $response = $test->call('POST', route('webhooks.meta.store'), [], [], [], [
                 'CONTENT_TYPE' => 'application/json',
                 'HTTP_X_HUB_SIGNATURE_256' => $request->header('X-Hub-Signature-256')[0] ?? '',
             ], $request->body());
