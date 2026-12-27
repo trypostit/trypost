@@ -11,6 +11,7 @@ use App\Models\InboxConversation;
 use App\Models\InboxMessage;
 use App\Models\SocialAccount;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
 /**
@@ -30,14 +31,12 @@ class UpsertInboxMessages
      */
     public static function execute(SocialAccount $account, array $messages, bool $broadcast = true): Collection
     {
-        $known = [];
+        $storedPosts = [];
 
         [$waiting, $ready] = collect($messages)
             ->filter(fn (IncomingMessage $message): bool => filled($message->platformMessageId) && filled($message->subject->platformId))
-            ->partition(function (IncomingMessage $message) use ($account, &$known): bool {
-                return $message->kind === ConversationKind::Comment
-                    && ! ($known[$message->subject->platformId] ??= self::postIsStored($account, $message))
-                    && ! self::parentHasPost($account, $message);
+            ->partition(function (IncomingMessage $message) use ($account, &$storedPosts): bool {
+                return self::waitsForItsPost($account, $message, $storedPosts);
             });
 
         if ($waiting->isNotEmpty()) {
@@ -59,20 +58,51 @@ class UpsertInboxMessages
         return $touched;
     }
 
+    /**
+     * @param  array<string, bool>  $storedPosts  whether each subject's post is stored, read once per subject
+     */
+    private static function waitsForItsPost(SocialAccount $account, IncomingMessage $message, array &$storedPosts): bool
+    {
+        if ($message->kind !== ConversationKind::Comment) {
+            return false;
+        }
+
+        $subjectId = $message->subject->platformId;
+
+        if (! Arr::exists($storedPosts, $subjectId)) {
+            $storedPosts[$subjectId] = self::postIsStored($account, $message);
+        }
+
+        if ($storedPosts[$subjectId]) {
+            return false;
+        }
+
+        return ! self::parentHasPost($account, $message);
+    }
+
     private static function postIsStored(SocialAccount $account, IncomingMessage $message): bool
     {
-        return InboxConversation::query()
+        $linked = InboxConversation::query()
             ->where('social_account_id', $account->id)
             ->where('kind', ConversationKind::Comment->value)
             ->where('platform_conversation_hash', InboxConversation::hashOf($message->subject->platformId))
             ->whereNotNull('post_id')
-            ->exists()
-            || filled(LinkInboxConversationPost::forSubject($account, $message));
+            ->exists();
+
+        if ($linked) {
+            return true;
+        }
+
+        return filled(LinkInboxConversationPost::forSubject($account, $message));
     }
 
     private static function parentHasPost(SocialAccount $account, IncomingMessage $message): bool
     {
-        return filled($message->platformParentId) && InboxMessage::query()
+        if (blank($message->platformParentId)) {
+            return false;
+        }
+
+        return InboxMessage::query()
             ->where('social_account_id', $account->id)
             ->where('platform_message_hash', InboxConversation::hashOf($message->platformParentId))
             ->whereHas('conversation', fn (Builder $conversation) => $conversation->whereNotNull('post_id'))

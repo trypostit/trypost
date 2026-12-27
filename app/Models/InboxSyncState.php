@@ -62,15 +62,27 @@ class InboxSyncState extends Model
      */
     public static function recordWebhook(SocialAccount $account, array $kinds): void
     {
-        foreach (array_unique(array_map(fn (ConversationKind $kind): string => $kind->value, $kinds)) as $kind) {
+        foreach (collect($kinds)->map(fn (ConversationKind $kind): string => $kind->value)->unique() as $kind) {
             self::query()->updateOrCreate(['social_account_id' => $account->id, 'kind' => $kind], ['last_webhook_at' => now()]);
         }
     }
 
     public function receivesWebhooks(): bool
     {
-        return filled($this->last_webhook_at)
-            && $this->last_webhook_at->gte(now()->subHours((int) config('trypost.inbox.webhook_recent_hours')));
+        if (blank($this->last_webhook_at)) {
+            return false;
+        }
+
+        return $this->last_webhook_at->gte(now()->subHours((int) config('trypost.inbox.webhook_recent_hours')));
+    }
+
+    public function isWaiting(): bool
+    {
+        if (blank($this->next_sync_at)) {
+            return false;
+        }
+
+        return $this->next_sync_at->isFuture();
     }
 
     /**
@@ -83,7 +95,11 @@ class InboxSyncState extends Model
             return $this->error_category;
         }
 
-        return $this->consecutive_failures >= SyncError::FAILING_AFTER ? SyncError::Failing : null;
+        if ($this->consecutive_failures >= SyncError::FAILING_AFTER) {
+            return SyncError::Failing;
+        }
+
+        return null;
     }
 
     /** @param Builder<self> $query */

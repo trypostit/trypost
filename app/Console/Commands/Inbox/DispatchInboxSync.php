@@ -36,11 +36,13 @@ class DispatchInboxSync extends Command
      */
     public const int NO_ACCESS_RECHECK_HOURS = 24;
 
+    private const int CHUNK = 200;
+
     public function handle(InboxDrivers $drivers): int
     {
         $platforms = Platform::inboxValues();
 
-        if ($platforms === []) {
+        if (blank($platforms)) {
             return self::SUCCESS;
         }
 
@@ -57,55 +59,11 @@ class DispatchInboxSync extends Command
                 }
             })
             ->with(['inboxSyncStates', 'workspace.account.subscriptions'])
-            ->chunkById(200, function (Collection $accounts) use ($drivers): void {
+            ->chunkById(self::CHUNK, function (Collection $accounts) use ($drivers): void {
                 Feature::for($accounts->map(fn (SocialAccount $account): ?Account => $account->workspace?->account)->filter()->unique('id')->values()->all())
                     ->loadMissing([Inbox::class]);
 
-                foreach ($accounts as $account) {
-                    if (! $account->hasInboxAccess()) {
-                        self::postpone($account, $drivers->kindsOf($account->platform), now()->addHours(self::NO_ACCESS_RECHECK_HOURS));
-
-                        continue;
-                    }
-
-                    if (! $account->workspace?->account?->canUseInbox()) {
-                        self::postpone($account, $drivers->kindsOf($account->platform), now()->addHour());
-
-                        continue;
-                    }
-
-                    $kinds = $drivers->kindsFor($account);
-
-                    self::postpone(
-                        $account,
-                        collect($drivers->kindsOf($account->platform))->reject(fn (ConversationKind $kind): bool => collect($kinds)->containsStrict($kind))->values()->all(),
-                        now()->addHours(self::NO_ACCESS_RECHECK_HOURS),
-                    );
-
-                    $driver = $drivers->for($account->platform);
-
-                    $commentState = $account->inboxSyncStates->first(fn (InboxSyncState $state): bool => $state->kind === ConversationKind::Comment);
-                    $backfilled = $account->inboxSyncStates->contains(fn (InboxSyncState $state): bool => in_array($state->kind, $kinds, true) && filled($state->backfilled_at));
-
-                    if ($driver instanceof ReceivesInboxWebhooks && $backfilled && blank($commentState?->webhook_subscribed_at)) {
-                        SubscribeInboxWebhooks::dispatch($account->id);
-                    }
-
-                    foreach ($kinds as $kind) {
-                        $state = $account->inboxSyncStates->first(fn (InboxSyncState $state): bool => $state->kind === $kind);
-
-                        if ($state && filled($state->next_sync_at) && $state->next_sync_at->isFuture()) {
-                            continue;
-                        }
-
-                        $state = InboxSyncState::query()->updateOrCreate(
-                            ['social_account_id' => $account->id, 'kind' => $kind],
-                            ['next_sync_at' => now()->addMinutes(SyncInboxAccount::pollMinutes($account, $kind, $state))],
-                        );
-
-                        SyncInboxAccount::dispatch($account->id, $kind, $state->backfilled_at === null);
-                    }
-                }
+                $accounts->each(fn (SocialAccount $account) => self::syncAccount($account, $drivers));
             });
 
         self::resumePendingImports();
@@ -130,13 +88,60 @@ class DispatchInboxSync extends Command
             ->each(fn (InboxPendingMessage $pending) => ImportInboxPost::dispatch($pending->social_account_id, $pending->platform_post_id));
     }
 
+    private static function syncAccount(SocialAccount $account, InboxDrivers $drivers): void
+    {
+        if (! $account->hasInboxAccess()) {
+            self::postpone($account, $drivers->kindsOf($account->platform), now()->addHours(self::NO_ACCESS_RECHECK_HOURS));
+
+            return;
+        }
+
+        if (! $account->workspace?->account?->canUseInbox()) {
+            self::postpone($account, $drivers->kindsOf($account->platform), now()->addHour());
+
+            return;
+        }
+
+        $kinds = collect($drivers->kindsFor($account));
+
+        self::postpone(
+            $account,
+            collect($drivers->kindsOf($account->platform))->reject(fn (ConversationKind $kind): bool => $kinds->containsStrict($kind))->values()->all(),
+            now()->addHours(self::NO_ACCESS_RECHECK_HOURS),
+        );
+
+        $backfilled = $account->inboxSyncStates->contains(fn (InboxSyncState $state): bool => $kinds->containsStrict($state->kind) && filled($state->backfilled_at));
+
+        if ($drivers->for($account->platform) instanceof ReceivesInboxWebhooks && $backfilled && blank(self::stateOf($account, ConversationKind::Comment)?->webhook_subscribed_at)) {
+            SubscribeInboxWebhooks::dispatch($account->id);
+        }
+
+        foreach ($kinds as $kind) {
+            $state = self::stateOf($account, $kind);
+
+            if ($state?->isWaiting()) {
+                continue;
+            }
+
+            $state = InboxSyncState::query()->updateOrCreate(
+                ['social_account_id' => $account->id, 'kind' => $kind],
+                ['next_sync_at' => now()->addMinutes(SyncInboxAccount::pollMinutes($account, $kind, $state))],
+            );
+
+            SyncInboxAccount::dispatch($account->id, $kind, blank($state->backfilled_at));
+        }
+    }
+
+    private static function stateOf(SocialAccount $account, ConversationKind $kind): ?InboxSyncState
+    {
+        return $account->inboxSyncStates->first(fn (InboxSyncState $state): bool => $state->kind === $kind);
+    }
+
     /** @param array<int, ConversationKind> $kinds */
     private static function postpone(SocialAccount $account, array $kinds, CarbonInterface $until): void
     {
         foreach ($kinds as $kind) {
-            $state = $account->inboxSyncStates->first(fn (InboxSyncState $state): bool => $state->kind === $kind);
-
-            if ($state && filled($state->next_sync_at) && $state->next_sync_at->isFuture()) {
+            if (self::stateOf($account, $kind)?->isWaiting()) {
                 continue;
             }
 

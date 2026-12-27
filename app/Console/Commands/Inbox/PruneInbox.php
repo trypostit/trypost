@@ -23,17 +23,21 @@ class PruneInbox extends Command
      * A thread goes as a whole, once its newest message is past the
      * retention, so a reply never outlives the comment it answers.
      */
+    private const int MESSAGE_BATCH = 500;
+
+    private const int CONVERSATION_BATCH = 200;
+
     public function handle(): int
     {
         $cutoff = now()->subMonths((int) config('trypost.inbox.retention_months'));
-        $touched = [];
+        $touched = collect();
 
         do {
             $messages = InboxMessage::query()
                 ->inThreadsOlderThan($cutoff)
-                ->limit(500)
+                ->limit(self::MESSAGE_BATCH)
                 ->get(['id', 'root_id', 'inbox_conversation_id']);
-            $roots = $messages->map(fn (InboxMessage $message): string => $message->root_id ?? $message->id)->unique()->values();
+            $roots = $messages->map(fn (InboxMessage $message): string => $message->treeRootId())->unique()->values();
 
             DB::transaction(function () use ($roots): void {
                 DeleteOwnedMedia::forInboxMessages(InboxMessage::query()
@@ -44,10 +48,12 @@ class PruneInbox extends Command
                 InboxMessage::query()->whereIn('root_id', $roots)->delete();
                 InboxMessage::query()->whereKey($roots)->delete();
             });
-            $touched = array_unique([...$touched, ...$messages->pluck('inbox_conversation_id')->all()]);
+            $touched = $touched->concat($messages->pluck('inbox_conversation_id'))->unique();
         } while ($messages->isNotEmpty());
 
-        foreach (array_chunk($touched, 200) as $ids) {
+        foreach ($touched->chunk(self::CONVERSATION_BATCH) as $chunk) {
+            $ids = $chunk->values()->all();
+
             DB::transaction(function () use ($ids): void {
                 $empty = InboxConversation::query()->whereKey($ids)->doesntHave('messages')->pluck('id')->all();
 
