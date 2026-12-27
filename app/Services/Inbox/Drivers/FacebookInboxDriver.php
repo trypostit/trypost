@@ -334,7 +334,7 @@ class FacebookInboxDriver implements DirectMessageDriver, InboxDriver, ReceivesI
         $body = $this->subscribePageFields($account, $graph, (string) $account->platform_user_id, [
             'feed',
             ...(in_array(ConversationKind::Mention, app(InboxDrivers::class)->kindsFor($account), true) ? ['mention'] : []),
-            ...$this->directMessageWebhookFields($account, 'messages', 'message_echoes'),
+            ...$this->directMessageWebhookFields($account, 'messages', 'message_echoes', 'message_reactions'),
         ]);
 
         if (data_get($body, 'success') !== true) {

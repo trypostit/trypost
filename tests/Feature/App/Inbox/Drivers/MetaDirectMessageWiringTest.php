@@ -153,8 +153,8 @@ test('the webhook subscription adds the message fields once DMs are granted', fu
     (new SubscribeInboxWebhooks($page->id))->handle();
     (new SubscribeInboxWebhooks($this->instagram->id))->handle();
 
-    Http::assertSent(fn (Request $request) => $request->method() === 'POST' && str_contains($request->url(), 'page-1/subscribed_apps') && $request['subscribed_fields'] === 'feed,mention,messages,message_echoes');
-    Http::assertSent(fn (Request $request) => $request->method() === 'POST' && str_contains($request->url(), '/me/subscribed_apps') && $request['subscribed_fields'] === 'comments,live_comments,messages');
+    Http::assertSent(fn (Request $request) => $request->method() === 'POST' && str_contains($request->url(), 'page-1/subscribed_apps') && $request['subscribed_fields'] === 'feed,mention,messages,message_echoes,message_reactions');
+    Http::assertSent(fn (Request $request) => $request->method() === 'POST' && str_contains($request->url(), '/me/subscribed_apps') && $request['subscribed_fields'] === 'comments,live_comments,messages,message_reactions');
 });
 
 test('a Page subscription keeps the fields the app already has there', function (Platform $platform, array $existing, string $expected) {
@@ -175,6 +175,6 @@ test('a Page subscription keeps the fields the app already has there', function 
 
     Http::assertSent(fn (Request $request) => $request->method() === 'POST' && $request['subscribed_fields'] === $expected);
 })->with([
-    'messenger keeps feed set by the Instagram page' => [Platform::Facebook, ['feed'], 'feed,mention,messages,message_echoes'],
+    'messenger keeps feed set by the Instagram page' => [Platform::Facebook, ['feed'], 'feed,mention,messages,message_echoes,message_reactions'],
     'instagram via facebook keeps the Page messages' => [Platform::InstagramFacebook, ['messages', 'message_echoes'], 'messages,message_echoes,feed'],
 ]);

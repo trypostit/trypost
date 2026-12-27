@@ -399,7 +399,7 @@ class InstagramInboxDriver implements DirectMessageDriver, InboxDriver, Receives
         } else {
             $graph = config('trypost.platforms.instagram.graph_api');
             $body = $this->graphPost($account, "{$graph}/me/subscribed_apps", [
-                'subscribed_fields' => implode(',', ['comments', 'live_comments', ...$this->directMessageWebhookFields($account, 'messages')]),
+                'subscribed_fields' => implode(',', ['comments', 'live_comments', ...$this->directMessageWebhookFields($account, 'messages', 'message_reactions')]),
             ]);
         }
 
