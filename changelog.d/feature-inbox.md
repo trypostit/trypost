@@ -12,4 +12,4 @@
 - **Self-hosted: run php artisan migrate after you upgrade, and turn on each network's Inbox tabs
   with the INBOX_<NETWORK>_COMMENTS_ENABLED, _MENTIONS_ENABLED and _MESSAGES_ENABLED variables
   (for X: INBOX_X_COMMENTS_ENABLED, INBOX_X_MENTIONS_ENABLED and INBOX_X_MESSAGES_ENABLED, with
-  INBOX_X_POLL_MINUTES and INBOX_X_DM_POLL_MINUTES to change how often X is read).**
+  INBOX_X_POLL_MINUTES and INBOX_X_MESSAGES_POLL_MINUTES to change how often X is read).**
