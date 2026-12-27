@@ -30,6 +30,7 @@ import { useInboxResolutions } from '@/composables/app/inbox/useInboxResolutions
 import { getPlatformLabel } from '@/composables/usePlatformLogo';
 import { inboxChannelName, type InboxThread } from '@/lib/app/inbox';
 import { safeHref } from '@/lib/app/safeHref';
+import { filled } from '@/lib/helpers';
 import { copyToClipboard } from '@/lib/utils';
 import { destroy as destroyReply } from '@/routes/app/inbox/replies';
 import type {
@@ -67,37 +68,58 @@ const root = computed(() => props.thread.root);
 const rootUrl = computed(() => safeHref(root.value.platform_url));
 const { avatarSrc } = useAvatarFallback();
 
-const isResolved = computed(() => Boolean(root.value.resolved_at));
+const isResolved = computed(() => filled(root.value.resolved_at));
 const isReview = computed(() => props.kind === 'review');
 
-const kindKey = computed(() =>
-    props.kind === 'review' || props.kind === 'mention' ? props.kind : 'comment',
-);
+const VIEW_KINDS: InboxConversationKind[] = ['review', 'mention'];
 
-const ratingFor = (message: InboxMessage): number | null =>
-    isReview.value && message.id === root.value.id ? (props.rating ?? null) : null;
+const kindKey = computed((): InboxConversationKind => {
+    if (props.kind && VIEW_KINDS.includes(props.kind)) {
+        return props.kind;
+    }
 
-const replacesReply = computed(
-    () =>
-        isReview.value &&
-        props.thread.messages.some(
-            (message) =>
-                message.direction === 'outbound' &&
-                message.review_reply_state !== 'rejected',
-        ),
-);
+    return 'comment';
+});
 
-const rejectedReply = computed(() =>
-    isReview.value
-        ? ([...props.thread.messages]
-              .reverse()
-              .find(
-                  (message) =>
-                      message.direction === 'outbound' &&
-                      message.review_reply_state === 'rejected',
-              )?.body ?? null)
-        : null,
-);
+const ratingFor = (message: InboxMessage): number | null => {
+    if (!isReview.value || message.id !== root.value.id) {
+        return null;
+    }
+
+    return props.rating ?? null;
+};
+
+const isRejectedReply = (message: InboxMessage): boolean => {
+    if (message.direction !== 'outbound') {
+        return false;
+    }
+
+    return message.review_reply_state === 'rejected';
+};
+
+const isStandingReply = (message: InboxMessage): boolean => {
+    if (message.direction !== 'outbound') {
+        return false;
+    }
+
+    return message.review_reply_state !== 'rejected';
+};
+
+const replacesReply = computed((): boolean => {
+    if (!isReview.value) {
+        return false;
+    }
+
+    return props.thread.messages.some(isStandingReply);
+});
+
+const rejectedReply = computed((): string | null => {
+    if (!isReview.value) {
+        return null;
+    }
+
+    return [...props.thread.messages].reverse().find(isRejectedReply)?.body ?? null;
+});
 
 const failedReply = computed(
     () =>
@@ -113,17 +135,67 @@ const replyTarget = computed(
         ) ?? null,
 );
 
-const isMuted = computed(
-    () =>
-        !replyTarget.value &&
-        !props.thread.messages.some((message) => message.is_open),
-);
+const isMuted = computed((): boolean => {
+    if (replyTarget.value) {
+        return false;
+    }
 
-const hasMenu = computed(
-    () =>
-        Boolean(rootUrl.value) ||
-        (props.canReply && failedReply.value !== null),
-);
+    return !props.thread.messages.some((message) => message.is_open);
+});
+
+const canRetryFailedReply = computed((): boolean => {
+    if (!props.canReply) {
+        return false;
+    }
+
+    return filled(failedReply.value);
+});
+
+const hasMenu = computed((): boolean => {
+    if (filled(rootUrl.value)) {
+        return true;
+    }
+
+    return canRetryFailedReply.value;
+});
+
+const cardClass = computed(() => ({
+    'border-foreground/30 shadow-sm': filled(replyTarget.value),
+    'border-border-strong': !replyTarget.value,
+    'cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring': props.canReply,
+}));
+
+const cardTabindex = computed((): number | undefined => {
+    if (props.canReply) {
+        return 0;
+    }
+
+    return undefined;
+});
+
+const mutedAttribute = computed((): string => String(isMuted.value));
+
+const resolvedAttribute = computed((): string => String(isResolved.value));
+
+const resolveTooltipKey = computed((): string => {
+    if (isResolved.value) {
+        return 'inbox.comment.unresolve';
+    }
+
+    return 'inbox.comment.resolve';
+});
+
+const resolveButtonKey = computed((): string => {
+    if (isResolved.value) {
+        return 'inbox.comment.resolved';
+    }
+
+    return 'inbox.comment.resolve';
+});
+
+const isConnected = (index: number): boolean => index < props.thread.messages.length - 1;
+
+const isRoot = (message: InboxMessage): boolean => message.id === root.value.id;
 
 const refusesReply = computed(() => {
     if (!props.canReply) {
@@ -134,17 +206,42 @@ const refusesReply = computed(() => {
 });
 
 /** Clicking our own reply aims the reply box at the comment it answered. */
-const answeredBy = (message: InboxMessage): InboxMessage | null =>
-    props.thread.messages.find(
-        (candidate) => candidate.id === message.parent_id && candidate.direction === 'inbound',
-    ) ?? (root.value.direction === 'inbound' ? root.value : null);
+const isParentComment = (candidate: InboxMessage, message: InboxMessage): boolean => {
+    if (candidate.id !== message.parent_id) {
+        return false;
+    }
+
+    return candidate.direction === 'inbound';
+};
+
+const answeredBy = (message: InboxMessage): InboxMessage | null => {
+    const parent = props.thread.messages.find((candidate) => isParentComment(candidate, message));
+
+    if (parent) {
+        return parent;
+    }
+
+    if (root.value.direction === 'inbound') {
+        return root.value;
+    }
+
+    return null;
+};
+
+const replyTargetOf = (message: InboxMessage): InboxMessage | null => {
+    if (message.direction === 'inbound') {
+        return message;
+    }
+
+    return answeredBy(message);
+};
 
 const targetMessage = (message: InboxMessage): void => {
     if (!props.canReply) {
         return;
     }
 
-    const target = message.direction === 'inbound' ? message : answeredBy(message);
+    const target = replyTargetOf(message);
 
     if (target) {
         emit('target', target);
@@ -191,19 +288,16 @@ const moveReply = (direction: -1 | 1): void => {
     <div class="min-w-0" :data-testid="`inbox-thread-${root.id}`">
         <article
             class="min-w-0 overflow-hidden rounded-xl border bg-card transition-control"
-            :class="[
-                replyTarget ? 'border-foreground/30 shadow-sm' : 'border-border-strong',
-                canReply ? 'cursor-pointer outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-ring' : '',
-            ]"
-            :tabindex="canReply ? 0 : undefined"
-            :data-muted="isMuted ? 'true' : 'false'"
+            :class="cardClass"
+            :tabindex="cardTabindex"
+            :data-muted="mutedAttribute"
             data-testid="inbox-comment-card"
             @click="targetRoot"
             @keydown.enter.self.prevent="targetRoot"
         >
             <div
                 class="flex flex-col gap-4 px-4 pt-4 pb-2 transition-opacity"
-                :class="isMuted ? 'opacity-60' : ''"
+                :class="{ 'opacity-60': isMuted }"
             >
                 <InboxSubjectCard
                     v-if="subject"
@@ -219,12 +313,12 @@ const moveReply = (direction: -1 | 1): void => {
                         <InboxMessageRow
                             :message="message"
                             :platform="platform"
-                            :connected="index < thread.messages.length - 1"
+                            :connected="isConnected(index)"
                             :can-reply="canReply"
                             :retrying="isSending(message.id)"
                             :retry-error="errorFor(message.id)"
                             :rating="ratingFor(message)"
-                            :hides-actions="message.id === root.id"
+                            :hides-actions="isRoot(message)"
                             @retry="retryReply"
                             @delete="openDeleteDialog"
                         />
@@ -237,15 +331,17 @@ const moveReply = (direction: -1 | 1): void => {
                 >
                     {{ $t('inbox.errors.tag_reply_unsupported') }}
                 </p>
-                <InboxReplyBox
-                    v-else-if="canReply && replyTarget"
-                    :target="replyTarget"
-                    :channel="channel"
-                    :autofocus="autofocusReply"
-                    :replaces-reply="replacesReply"
-                    :initial-text="rejectedReply"
-                    @move="moveReply"
-                />
+                <template v-else-if="canReply">
+                    <InboxReplyBox
+                        v-if="replyTarget"
+                        :target="replyTarget"
+                        :channel="channel"
+                        :autofocus="autofocusReply"
+                        :replaces-reply="replacesReply"
+                        :initial-text="rejectedReply"
+                        @move="moveReply"
+                    />
+                </template>
             </div>
             <InboxCardFooter data-testid="inbox-comment-footer">
                 <template v-if="channel" #meta>
@@ -265,19 +361,19 @@ const moveReply = (direction: -1 | 1): void => {
                 </template>
                 <InboxTooltip
                     v-if="canReply"
-                    :label="isResolved ? $t('inbox.comment.unresolve') : $t('inbox.comment.resolve')"
+                    :label="$t(resolveTooltipKey)"
                 >
                     <Button
                         variant="outline"
-                        :class="isResolved ? 'text-success-text' : ''"
+                        :class="{ 'text-success-text': isResolved }"
                         :loading="isPending(root.id)"
-                        :data-resolved="isResolved ? 'true' : 'false'"
+                        :data-resolved="resolvedAttribute"
                         data-testid="inbox-resolve"
                         @click="toggleResolve"
                     >
                         <IconCircleCheckFilled v-if="isResolved" class="size-4" />
                         <IconCircleCheck v-else class="size-4 text-muted-foreground" />
-                        {{ isResolved ? $t('inbox.comment.resolved') : $t('inbox.comment.resolve') }}
+                        {{ $t(resolveButtonKey) }}
                     </Button>
                 </InboxTooltip>
                 <Button
@@ -317,7 +413,7 @@ const moveReply = (direction: -1 | 1): void => {
                             {{ $t('inbox.comment.copy_link') }}
                         </DropdownMenuItem>
                         <DropdownMenuItem
-                            v-if="canReply && failedReply"
+                            v-if="canRetryFailedReply"
                             data-testid="inbox-comment-retry"
                             @select="retryFailedReply"
                         >
