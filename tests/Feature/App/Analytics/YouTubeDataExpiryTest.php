@@ -13,11 +13,16 @@ use App\Exceptions\Analytics\AnalyticsCollectionException;
 use App\Jobs\Analytics\CollectAccountDailySnapshot;
 use App\Jobs\Analytics\CollectPublicationMetrics;
 use App\Jobs\Analytics\VerifyYouTubeChannel;
+use App\Jobs\Media\DeleteMediaFiles;
 use App\Jobs\RevokeGoogleGrant;
 use App\Jobs\SendNotification;
 use App\Models\AnalyticsAccountDailySnapshot;
 use App\Models\AnalyticsPublication;
 use App\Models\AnalyticsSyncState;
+use App\Models\InboxConversation;
+use App\Models\InboxMessage;
+use App\Models\InboxPendingMessage;
+use App\Models\Media;
 use App\Models\Post;
 use App\Models\SocialAccount;
 use App\Models\Workspace;
@@ -30,6 +35,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Exceptions;
 use Illuminate\Support\Facades\Http;
@@ -489,3 +495,35 @@ test('the youtube data expiry runs daily at 04:00 UTC without overlapping', func
         ->and($event->withoutOverlapping)->toBeTrue()
         ->and($event->onOneServer)->toBeTrue();
 });
+
+test('a youtube channel past its date loses its stored inbox comments and their copies, leaving other channels alone', function (bool $hasAppAccess) {
+    config(['trypost.self_hosted' => false]);
+    Bus::fake([DeleteMediaFiles::class, RevokeGoogleGrant::class]);
+    $channel = youtubeChannelExpiringAt(now()->subMinute());
+
+    if ($hasAppAccess) {
+        subscribeAccount($channel->workspace->account);
+    }
+    $conversation = InboxConversation::factory()->create(['social_account_id' => $channel->id, 'workspace_id' => $channel->workspace_id]);
+    $comment = InboxMessage::factory()->for($conversation, 'conversation')->create();
+    InboxMessage::factory()->for($conversation, 'conversation')->create(['parent_id' => $comment->id]);
+    Media::factory()->ownedByInboxMessage($comment)->create(['path' => 'medias/comment.jpg']);
+    Media::factory()->ownedByInboxConversation($conversation)->create(['path' => 'medias/avatar.jpg']);
+    InboxPendingMessage::factory()->create(['social_account_id' => $channel->id]);
+    $other = InboxMessage::factory()->create();
+    $kept = Media::factory()->ownedByInboxMessage($other)->create(['path' => 'medias/other.jpg']);
+
+    $this->artisan('analytics:expire-youtube-data')->assertSuccessful();
+
+    expect(InboxConversation::query()->where('social_account_id', $channel->id)->count())->toBe(0)
+        ->and(InboxMessage::query()->where('social_account_id', $channel->id)->count())->toBe(0)
+        ->and(InboxPendingMessage::query()->where('social_account_id', $channel->id)->count())->toBe(0)
+        ->and(InboxMessage::query()->pluck('id')->all())->toBe([$other->id])
+        ->and(Media::query()->pluck('id')->all())->toBe([$kept->id]);
+    Bus::assertDispatched(DeleteMediaFiles::class, fn (DeleteMediaFiles $job): bool => in_array('medias/comment.jpg', $job->paths, true)
+        && in_array('medias/avatar.jpg', $job->paths, true)
+        && ! in_array('medias/other.jpg', $job->paths, true));
+})->with([
+    'a paying account' => [true],
+    'an account without app access' => [false],
+]);
