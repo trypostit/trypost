@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Respuestas guardadas',
     'description' => 'Respuestas que tu equipo inserta en la bandeja.',

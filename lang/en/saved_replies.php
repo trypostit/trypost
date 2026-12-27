@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Saved replies',
     'description' => 'Answers your team can insert in inbox replies.',

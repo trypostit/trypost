@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Збережені відповіді',
     'description' => 'Відповіді, які команда вставляє у вхідних.',

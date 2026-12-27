@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Сохранённые ответы',
     'description' => 'Ответы, которые команда вставляет во входящих.',

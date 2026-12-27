@@ -1,21 +1,20 @@
 <?php
 
+declare(strict_types=1);
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('inbox_conversations', function (Blueprint $table) {
             $table->uuid('id')->primary();
             $table->foreignUuid('workspace_id')->constrained(indexName: 'inbox_conversation_cascade_workspace_id_foreign')->cascadeOnDelete();
             $table->foreignUuid('social_account_id')->constrained()->cascadeOnDelete();
-            $table->foreignUuid('analytics_publication_id')->nullable()->constrained()->nullOnDelete();
+            $table->foreignUuid('analytics_publication_id')->nullable()->index()->constrained()->nullOnDelete();
             $table->foreignUuid('post_id')->nullable()->index()->constrained()->nullOnDelete();
             $table->string('kind', 32);
             $table->string('platform_conversation_id', 512);
@@ -31,6 +30,7 @@ return new class extends Migration
             $table->json('meta')->nullable();
             $table->unsignedInteger('open_count')->default(0);
             $table->unsignedInteger('message_count')->default(0);
+            $table->unsignedInteger('inbound_count')->default(0);
             $table->timestamp('last_message_at')->nullable();
             $table->timestamp('last_inbound_at')->nullable();
             $table->timestamp('notified_at')->nullable();
@@ -43,9 +43,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('inbox_conversations');

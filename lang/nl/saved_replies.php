@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Opgeslagen antwoorden',
     'description' => 'Antwoorden die je team in de inbox invoegt.',

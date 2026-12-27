@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => '已保存的回复',
     'description' => '团队可在收件箱中插入的回复。',

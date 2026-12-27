@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Respostas salvas',
     'description' => 'Textos que a equipe insere nas respostas.',

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Kayıtlı yanıtlar',
     'description' => 'Ekibinin gelen kutusunda eklediği yanıtlar.',

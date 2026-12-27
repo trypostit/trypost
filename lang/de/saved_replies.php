@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Gespeicherte Antworten',
     'description' => 'Antworten, die dein Team im Posteingang einfügt.',

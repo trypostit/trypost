@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'الردود المحفوظة',
     'description' => 'ردود يُدرجها فريقك في صندوق الوارد.',

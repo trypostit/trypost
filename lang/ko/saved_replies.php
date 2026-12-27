@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => '저장된 답글',
     'description' => '팀이 받은 편지함에서 넣을 수 있는 답글입니다.',

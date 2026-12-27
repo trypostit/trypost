@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Zapisane odpowiedzi',
     'description' => 'Odpowiedzi, które zespół wstawia w skrzynce.',

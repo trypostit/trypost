@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => '保存済みの返信',
     'description' => 'チームが受信箱で挿入できる返信です。',

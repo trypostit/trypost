@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 return [
     'title' => 'Réponses enregistrées',
     'description' => 'Des réponses que ton équipe insère dans la boîte.',

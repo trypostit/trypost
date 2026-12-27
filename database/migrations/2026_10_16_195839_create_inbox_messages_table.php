@@ -1,14 +1,13 @@
 <?php
 
+declare(strict_types=1);
+
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 return new class extends Migration
 {
-    /**
-     * Run the migrations.
-     */
     public function up(): void
     {
         Schema::create('inbox_messages', function (Blueprint $table) {
@@ -19,13 +18,14 @@ return new class extends Migration
             $table->char('platform_message_hash', 64)->nullable();
             $table->string('platform_parent_id', 512)->nullable();
             $table->char('platform_parent_hash', 64)->nullable();
-            $table->uuid('parent_id')->nullable();
-            $table->uuid('root_id')->nullable();
+            $table->uuid('parent_id')->nullable()->index();
+            $table->uuid('root_id')->nullable()->index();
             $table->string('direction', 16);
             $table->string('origin', 16)->default('network');
             $table->foreignUuid('sent_by_user_id')->nullable()->constrained('users')->nullOnDelete();
             $table->string('delivery_status', 16)->nullable();
             $table->string('delivery_error')->nullable();
+            $table->timestamp('delivery_attempted_at')->nullable();
             $table->string('author_platform_id', 512)->nullable();
             $table->string('author_name')->nullable();
             $table->string('author_username')->nullable();
@@ -34,7 +34,7 @@ return new class extends Migration
             $table->json('media')->nullable();
             $table->json('meta')->nullable();
             $table->string('platform_url', 2048)->nullable();
-            $table->timestamp('platform_created_at')->nullable();
+            $table->timestamp('platform_created_at')->nullable()->index();
             $table->timestamp('observed_at')->nullable();
             $table->string('review_reply_state', 16)->nullable();
             $table->timestamp('answered_at')->nullable();
@@ -58,9 +58,6 @@ return new class extends Migration
         });
     }
 
-    /**
-     * Reverse the migrations.
-     */
     public function down(): void
     {
         Schema::dropIfExists('inbox_messages');
