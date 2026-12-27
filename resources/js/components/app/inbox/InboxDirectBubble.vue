@@ -136,7 +136,7 @@ const isCardOnly = computed((): boolean => {
 });
 const hasVisuals = computed(() => filled(visuals.value));
 const showsMediaPending = computed((): boolean => {
-    if (!props.message.media_pending) {
+    if (!props.message.has_pending_media) {
         return false;
     }
 

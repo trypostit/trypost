@@ -53,7 +53,7 @@ const showsXInboxToggle = computed((): boolean => {
         return false;
     }
 
-    return props.channel.x_inbox_available;
+    return props.channel.is_x_inbox_available;
 });
 
 const state = ref<ChannelScheduleState>({ ...props.schedule });

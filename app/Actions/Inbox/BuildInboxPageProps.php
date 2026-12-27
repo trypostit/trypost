@@ -66,7 +66,7 @@ class BuildInboxPageProps
             'answeredRecentlyCount' => self::answeredRecentlyCountProp($workspace, $filters, $view),
             'tabCounts' => fn (): array => self::tabCounts($workspace, $filters),
             'commentScore' => Inertia::defer(fn (): array => InboxScoreResource::make(CalculateInboxScore::cached($workspace, $user, $filters->channelIds))->resolve()),
-            'mentionsAvailability' => fn (): array => self::mentionsAvailability(),
+            'mentionNetworks' => fn (): array => self::mentionNetworks(),
             'inboxChannels' => fn (): array => self::channels($workspace, $filters->tab, $filters->range, $filters->scopedChannelId),
             'filterChannels' => fn (): array => self::filterChannels($workspace),
             'hasInboxChannels' => fn (): bool => $workspace->socialAccounts()->whereIn('platform', Platform::inboxNetworkValues())->exists(),
@@ -334,7 +334,7 @@ class BuildInboxPageProps
     /**
      * @return list<array{platform: string}>
      */
-    private static function mentionsAvailability(): array
+    private static function mentionNetworks(): array
     {
         if (! self::areMentionsEnabled()) {
             return [];
@@ -434,7 +434,7 @@ class BuildInboxPageProps
 
         return [
             ...self::channelIdentity($account),
-            'has_inbox_access' => $account->hasInboxCommentAccess(),
+            'has_inbox_comment_access' => $account->hasInboxCommentAccess(),
             'supports_mentions' => $account->platform->isInboxKindEnabled(ConversationKind::Mention),
             'has_mention_access' => $account->hasInboxMentionAccess(),
             'is_connected' => $account->status === Status::Connected,

@@ -27,7 +27,7 @@ test('an old mastodon channel shows the banner and is never synced', function ()
 
     $this->actingAs($account->workspace->owner->fresh())
         ->get(route('app.inbox.index'))
-        ->assertInertia(fn ($page) => $page->where('inboxChannels.0.has_inbox_access', false));
+        ->assertInertia(fn ($page) => $page->where('inboxChannels.0.has_inbox_comment_access', false));
 });
 
 test('read or read:notifications grants mastodon inbox access', function (array $scopes) {

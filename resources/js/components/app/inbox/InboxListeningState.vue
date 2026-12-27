@@ -96,7 +96,7 @@ const listensForMessages = (channel: InboxChannel): boolean => {
 };
 
 const isListened = (channel: InboxChannel): boolean => {
-    if (!channel.has_inbox_access || !channel.is_connected) {
+    if (!channel.has_inbox_comment_access || !channel.is_connected) {
         return false;
     }
 

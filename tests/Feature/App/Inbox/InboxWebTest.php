@@ -457,7 +457,7 @@ test('the mentions tab renders the feed with its own count', function () {
             ->where('inboxChannels.0.open_count', 1)
             ->where('inboxChannels.0.supports_mentions', true)
             ->where('inboxChannels.0.has_mention_access', true)
-            ->where('mentionsAvailability', [
+            ->where('mentionNetworks', [
                 ['platform' => 'x'],
                 ['platform' => 'facebook'],
                 ['platform' => 'instagram'],
@@ -505,7 +505,7 @@ test('the inbox filter visit asks for every prop of the page except the once pro
 
 test('the mentions availability lists each network once', function () {
     $this->actingAs($this->user)->get(route('app.inbox.list.index', ['tab' => 'mentions']))
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('mentionsAvailability', [
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('mentionNetworks', [
             ['platform' => 'x'],
             ['platform' => 'facebook'],
             ['platform' => 'instagram'],

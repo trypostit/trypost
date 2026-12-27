@@ -69,7 +69,7 @@ const props = defineProps<{
     answeredRecentlyCount: number | null;
     tabCounts: InboxTabCounts;
     commentScore?: InboxCommentScore;
-    mentionsAvailability: InboxMentionNetwork[];
+    mentionNetworks: InboxMentionNetwork[];
     inboxChannels: InboxChannel[];
     filterChannels: InboxFilterChannel[];
     hasInboxChannels: boolean;
@@ -116,7 +116,7 @@ const channelsInScope = (channelIds: string[]): InboxChannel[] => {
 };
 
 const canSync = (channel: InboxChannel): boolean => {
-    if (!channel.has_inbox_access) {
+    if (!channel.has_inbox_comment_access) {
         return false;
     }
 
@@ -721,7 +721,7 @@ const selectNextConversation = (): void => {
                 class="min-h-0 flex-1 overflow-y-auto px-4"
                 data-testid="inbox-list"
             >
-                <InboxMentionsAvailability :networks="mentionsAvailability" />
+                <InboxMentionsAvailability :networks="mentionNetworks" />
             </div>
 
             <div

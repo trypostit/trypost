@@ -105,7 +105,7 @@ class InboxMessageResource extends JsonResource
             'body' => $this->body,
             'media' => InboxMediaSlots::itemUrls($this->media),
             'content' => InboxMediaSlots::contentUrls(data_get($this->meta, 'content')),
-            'media_pending' => InboxMediaSlots::hasPendingContent($this->resource),
+            'has_pending_media' => InboxMediaSlots::hasPendingContent($this->resource),
             'reactions' => collect((array) data_get($this->meta, 'reactions', []))->pluck('emoji')->values()->all(),
             'platform_url' => $this->platform_url,
             'platform_created_at' => $this->platform_created_at?->toIso8601String(),

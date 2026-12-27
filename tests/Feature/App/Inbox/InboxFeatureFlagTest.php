@@ -150,7 +150,7 @@ test('an x channel offers the inbox switch next to the shared inbox flag', funct
 
     $this->actingAs($this->user)->get(route('app.channels.settings', $x))
         ->assertOk()
-        ->assertInertia(fn (AssertableInertia $page) => $page->where('channel.x_inbox_available', true)
+        ->assertInertia(fn (AssertableInertia $page) => $page->where('channel.is_x_inbox_available', true)
             ->where('featureFlags.inbox', $active));
 })->with([
     'with the flag' => [true],

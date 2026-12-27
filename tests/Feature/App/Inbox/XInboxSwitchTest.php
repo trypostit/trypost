@@ -174,7 +174,7 @@ test('the channel settings page tells the owner the switch', function () {
         ->assertInertia(fn ($page) => $page
             ->where('channel.x_inbox_enabled', false)
             ->where('channel.can_toggle_x_inbox', true)
-            ->where('channel.x_inbox_available', true));
+            ->where('channel.is_x_inbox_available', true));
 });
 
 test('the channel settings page does not offer the switch to a workspace admin', function () {
@@ -190,7 +190,7 @@ test('the X inbox is not available with every X switch off', function () {
 
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $this->channel))
-        ->assertInertia(fn ($page) => $page->where('channel.x_inbox_available', false));
+        ->assertInertia(fn ($page) => $page->where('channel.is_x_inbox_available', false));
 });
 
 test('the X inbox is not available on a channel that is not X', function () {
@@ -199,7 +199,7 @@ test('the X inbox is not available on a channel that is not X', function () {
 
     $this->actingAs($this->owner)
         ->get(route('app.channels.settings', $linkedin))
-        ->assertInertia(fn ($page) => $page->where('channel.x_inbox_available', false));
+        ->assertInertia(fn ($page) => $page->where('channel.is_x_inbox_available', false));
 });
 
 test('the channel settings page offers no X inbox switch with the wallet off', function () {
@@ -211,5 +211,5 @@ test('the channel settings page offers no X inbox switch with the wallet off', f
         ->assertInertia(fn ($page) => $page
             ->where('channel.x_inbox_enabled', true)
             ->where('channel.can_toggle_x_inbox', false)
-            ->where('channel.x_inbox_available', false));
+            ->where('channel.is_x_inbox_available', false));
 });

@@ -142,7 +142,7 @@ test('a channel connected before the network was turned on shows the reconnect b
     ($withInboxCommentScopes ? $factory->withInboxCommentScopes() : $factory)->create(['workspace_id' => $this->workspace->id]);
 
     $this->actingAs($this->workspace->owner)->get(route('app.inbox.index'))
-        ->assertInertia(fn ($page) => $page->where('inboxChannels.0.has_inbox_access', $withInboxCommentScopes));
+        ->assertInertia(fn ($page) => $page->where('inboxChannels.0.has_inbox_comment_access', $withInboxCommentScopes));
 })->with([
     'publish scopes only' => [false],
     'inbox scopes granted' => [true],

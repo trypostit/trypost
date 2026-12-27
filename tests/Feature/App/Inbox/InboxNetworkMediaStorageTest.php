@@ -269,12 +269,12 @@ test('a message whose media is still being copied says so, and stops saying it o
         'avatar' => 'https://cdn.bsky.app/img/avatar/plain/did:plc:fan/bafkreiavatar@jpeg',
     ]));
 
-    expect(data_get($resource($withMedia), 'media_pending'))->toBeTrue()
-        ->and(data_get($resource($avatarOnly), 'media_pending'))->toBeFalse();
+    expect(data_get($resource($withMedia), 'has_pending_media'))->toBeTrue()
+        ->and(data_get($resource($avatarOnly), 'has_pending_media'))->toBeFalse();
 
     (new StoreInboxMediaJob(StoreInboxMediaJob::MESSAGE, $withMedia->id))->handle();
 
-    expect(data_get($resource($withMedia), 'media_pending'))->toBeFalse();
+    expect(data_get($resource($withMedia), 'has_pending_media'))->toBeFalse();
 });
 
 test('a message the channel wrote shows the channel\'s current picture and stores none', function () {

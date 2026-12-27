@@ -91,7 +91,7 @@ export interface InboxMessage {
     resolved_at: string | null;
     removed_at: string | null;
     hidden_at: string | null;
-    media_pending?: boolean;
+    has_pending_media?: boolean;
     is_open: boolean;
     is_subject?: boolean;
     thread?: InboxMessage[];
@@ -149,7 +149,7 @@ export interface InboxChannel {
     username: string;
     display_name: string | null;
     avatar_url: string | null;
-    has_inbox_access: boolean;
+    has_inbox_comment_access: boolean;
     supports_mentions: boolean;
     has_mention_access: boolean;
     is_connected: boolean;

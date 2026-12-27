@@ -56,7 +56,7 @@ const INBOX_PAGE_KEYS = [
     'view',
     'filters',
     'isConversationOpened',
-    'mentionsAvailability',
+    'mentionNetworks',
     'filterChannels',
     'hasInboxChannels',
     'showsReorderHint',
@@ -551,7 +551,7 @@ export const isSharedReel = (content: InboxDirectContent): boolean => {
  * Media still being copied to our storage is on its way, not missing.
  */
 export const isUnavailableMessage = (message: InboxMessage): boolean => {
-    if (message.removed_at || message.media_pending) {
+    if (message.removed_at || message.has_pending_media) {
         return false;
     }
 
