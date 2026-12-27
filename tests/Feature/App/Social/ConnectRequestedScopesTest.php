@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\Inbox\InboxTab;
 use App\Enums\SocialAccount\Platform;
+use App\Features\Inbox;
 use App\Models\Account;
 use App\Models\User;
 use App\Models\Workspace;
@@ -11,8 +12,10 @@ use App\Services\Inbox\InboxDrivers;
 use App\Support\ChannelPermissions;
 use App\Support\Social\PendingConnection;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Support\Uri;
+use Laravel\Pennant\Feature;
 
 beforeEach(function () {
     $this->user = User::factory()->create();
@@ -146,3 +149,18 @@ test('without the inbox flag the consent keeps every scope the network asks for'
 
     expect(ChannelPermissions::scopesForConsent($platform, $this->user->account))->toBe(ChannelPermissions::requestedScopes($platform));
 })->with([Platform::Instagram, Platform::InstagramFacebook, Platform::Facebook, Platform::Threads, Platform::X]);
+
+test('a self-hosted account with no stored inbox flag is asked for the inbox scopes, a cloud one is not', function (bool $selfHosted, bool $asked) {
+    switchInbox(true);
+    Feature::define(Inbox::class);
+    Feature::purge('inbox');
+    config()->set('trypost.self_hosted', $selfHosted);
+
+    $scopes = ChannelPermissions::scopesForConsent(Platform::Instagram, $this->user->account);
+
+    expect(collect($scopes)->contains('instagram_business_manage_messages'))->toBe($asked)
+        ->and(DB::table('feature_flags')->where('name', 'inbox')->exists())->toBe(! $selfHosted);
+})->with([
+    'self-hosted' => [true, true],
+    'cloud' => [false, false],
+]);
